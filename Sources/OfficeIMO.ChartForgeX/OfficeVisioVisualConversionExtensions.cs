@@ -98,10 +98,11 @@ public static partial class OfficeVisioVisualConversionExtensions {
         bool preserve = ShouldPreserveLayout(envelope, options);
         bool nativeShapeGroups = options.UseNativeShapeGroups && options.IncludeGroups && preserve && !flow;
         List<VisioGraphNodeRecord> nodes = envelope.Nodes.Select(node => MapGraphNode(node, options, report, flow)).ToList();
-        List<VisioGraphEdgeRecord> edges = envelope.Edges.Select(edge => MapGraphEdge(edge, options, report, flow, preserve)).ToList();
         List<VisioGraphClusterRecord> groups = options.IncludeGroups
             ? MapGraphGroups(envelope, options, report, nativeShapeGroups)
             : new List<VisioGraphClusterRecord>();
+        var endpoints = MapGroupEndpoints(envelope, groups, nodes);
+        var edges = envelope.Edges.Select(edge => MapGraphEdge(edge, options, report, flow, preserve, endpoints)).ToList();
         report.GroupCount = groups.Count;
         report.AnnotationCount = 0;
         foreach (VisualArtifactInterchangeAnnotation annotation in envelope.Annotations) {
@@ -125,7 +126,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
         ReportScenarioFidelity(envelope, report);
         ReportGraphSemanticFidelity(envelope, report, flow, preserve);
 
-        if (preserve) ApplyPreparedGeometry(envelope, options, nodes, edges, groups, report);
+        if (preserve) ApplyPreparedGeometry(envelope, options, nodes, edges, groups, report, endpoints);
         document.GraphDiagram(options.PageName, builder => {
             builder.Theme(ResolveNativeTheme(envelope, options, report));
             if (preserve) {
@@ -135,6 +136,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             builder.Import(nodes, edges, groups);
         });
         var page = document.Pages[document.Pages.Count - 1];
+        if (endpoints.Count > 0) ReconnectGroupEndpoints(page, endpoints, preserve);
         if (!flow) ApplyAuthoredNodeShapes(page, envelope, report);
         if (preserve) {
             RouteComputedConnectors(page, envelope, report);
@@ -202,8 +204,11 @@ public static partial class OfficeVisioVisualConversionExtensions {
         OfficeVisioVisualOptions options,
         OfficeVisioVisualConversionReport report,
         bool flow,
-        bool preserve = false) {
-        var record = new VisioGraphEdgeRecord(edge.Id, edge.SourceId, edge.TargetId) {
+        bool preserve,
+        Dictionary<string, string> endpoints) {
+        var record = new VisioGraphEdgeRecord(edge.Id,
+            endpoints.TryGetValue(edge.SourceId, out var from) ? from : edge.SourceId,
+            endpoints.TryGetValue(edge.TargetId, out var to) ? to : edge.TargetId) {
             Kind = MapEdgeKind(edge, flow),
             Label = CombineEdgeLabel(edge),
             HyperlinkAddress = options.IncludeHyperlinks ? edge.Href : null,

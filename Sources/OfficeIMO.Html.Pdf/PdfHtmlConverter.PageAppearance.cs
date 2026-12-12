@@ -60,8 +60,8 @@ public static partial class PdfHtmlConverterExtensions {
         if (ContainsUnaccountedDrawingImagePayload(drawing, page, token)) {
             return ReportUnaccountedImageAppearanceFallback(options);
         }
-        long remaining = options.MaximumOutputCharacters.HasValue
-            ? options.MaximumOutputCharacters.Value - (long)builder.Length
+        long remaining = options.MaxOutputCharacters.HasValue
+            ? options.MaxOutputCharacters.Value - (long)builder.Length
             : int.MaxValue;
         if (remaining <= 0) throw new InvalidOperationException("Generated HTML exceeded its output limit.");
         long base64Capacity = remaining - PageAppearancePrefix.Length - PageAppearanceSuffix.Length;

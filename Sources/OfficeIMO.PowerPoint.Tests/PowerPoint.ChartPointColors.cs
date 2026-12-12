@@ -320,7 +320,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened = PowerPointDocument.Load(bytes);
             AssertColorPixels(reopened.Slides.Single().ToImage().Bytes, Colors[0]!.Value, Colors[2]!.Value);
             var options = new PowerPointPdfExportOptions();
-            byte[] pdf = reopened.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            byte[] pdf = reopened.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
             Assert.DoesNotContain(options.Warnings, warning => warning.Code == "unsupported-chart");
             PdfCore.PdfPageRenderResult page = Assert.Single(PdfCore.PdfDocument.Load(pdf).Render.Pages(options:
                 new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, MaxOutputs = 1 }));

@@ -33,7 +33,7 @@ public sealed class PdfRichWordDecorationVisualOrderTests {
             else if (owner == "Footer") page.Footer(footer => footer.Text(builder => builder.Run(run)));
         }));
 
-        using var pdf = PdfPigDocument.Open(document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var strokes = pdf.GetPage(1).Paths.Where(path => path.IsStroked)
             .Select(path => path.GetBoundingRectangle()).Where(bounds => bounds.HasValue)
             .Select(bounds => bounds!.Value).OrderBy(bounds => bounds.Left).ToArray();

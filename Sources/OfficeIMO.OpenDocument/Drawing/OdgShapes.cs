@@ -74,6 +74,13 @@ public sealed partial class OdgShapes : IReadOnlyList<OdgShape> {
         XElement removed = this[index].Element;
         var ids = new HashSet<string>(removed.DescendantsAndSelf().Attributes().Where(attribute =>
             attribute.Name == XNamespace.Xml + "id" || attribute.Name == OdfNamespaces.Draw + "id").Select(attribute => attribute.Value), StringComparer.Ordinal);
+        // An empty nested group also invalidates the envelope of each enclosing group.
+        if (_parent.Name == OdfNamespaces.Draw + "g" && !NativeElements.Skip(1).Any()) {
+            foreach (var group in _parent.AncestorsAndSelf(OdfNamespaces.Draw + "g")) {
+                if (group.Attribute(XNamespace.Xml + "id") is XAttribute xmlId) ids.Add(xmlId.Value);
+                if (group.Attribute(OdfNamespaces.Draw + "id") is XAttribute drawId) ids.Add(drawId.Value);
+            }
+        }
         XElement? page = DrawingContext;
         var detachments = new List<Action>();
         foreach (XElement element in page?.Descendants(OdfNamespaces.Draw + "connector") ?? Enumerable.Empty<XElement>()) {

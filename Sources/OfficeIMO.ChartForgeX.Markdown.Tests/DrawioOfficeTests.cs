@@ -170,7 +170,11 @@ public sealed class DrawioOfficeTests {
     [Fact]
     public void DrawioTopologyRemainsEditableAndGluedAfterVisioSaveAndReload() {
         var rendered = ParseFixture().Pages.Single(page => page.Id == "review").Render();
-        var visio = rendered.Topology.ToInterchangeEnvelope().ToOfficeVisio(new OfficeVisioVisualOptions {
+        var envelope = rendered.Topology.ToInterchangeEnvelope();
+        var route = Assert.Single(envelope.Edges).ResolvedRoute;
+        const double pixelsPerInch = 96;
+        var visio = envelope.ToOfficeVisio(new OfficeVisioVisualOptions {
+            PixelsPerInch = pixelsPerInch,
             PageName = "Review steps",
             LayoutMode = OfficeVisioVisualLayoutMode.Preserve
         });
@@ -192,7 +196,15 @@ public sealed class DrawioOfficeTests {
             Assert.Same(to, connector.To);
             Assert.Equal("Complete", connector.Label);
             Assert.Equal(VisioConnectorRerouteBehavior.Never, connector.RerouteBehavior);
-            Assert.Equal(2, connector.Waypoints.Count);
+            // The interior samples include each bend, including any rounded corners.
+            Assert.Contains(route, point => Math.Abs(point.X - 290) < 0.001 && point.Y < 70);
+            Assert.Contains(route, point => Math.Abs(point.X - 290) < 0.001 && point.Y > 170);
+            Assert.Equal(route.Count - 2, connector.Waypoints.Count);
+            for (int i = 0; i < connector.Waypoints.Count; i++) {
+                var point = route[i + 1];
+                Assert.Equal(point.X / pixelsPerInch, connector.Waypoints[i].X, precision: 5);
+                Assert.Equal((envelope.Height!.Value - point.Y) / pixelsPerInch, connector.Waypoints[i].Y, precision: 5);
+            }
         } finally {
             if (File.Exists(file)) File.Delete(file);
         }

@@ -1,0 +1,25 @@
+{
+  "source": "native-exports/harbor-v16/harbor.key",
+  "sourceSha256": "31976aeb07b9b3abdeb57c6918e8479bbe16b076af33216cb441eea5f7aa8ad3",
+  "producer": "Keynote 16.0",
+  "buildHistory": [
+    "Template: 21_BasicWhite (dev/winter2026)",
+    "M16.0-7052.0.68-2"
+  ],
+  "license": "MIT (OfficeIMO authored content)",
+  "origin": "Basic White, two blank slides. Each text box is 440 points wide with 28-point text. The retained native copy excludes unused theme images. Keynote reopened it for the PDF.",
+  "artifacts": [
+    {
+      "path": "native-exports/harbor-v16/harbor.pptx",
+      "sha256": "34d3cb3770b95760bf94da59bc3df056ff1d409e766c5131a87196e09a1d183b"
+    },
+    {
+      "path": "native-exports/harbor-v16/harbor.pdf",
+      "sha256": "93fa44b66ed4eacb173814b61a02237309707906e4fab59d2e949a3056983436"
+    }
+  ],
+  "fonts": [
+    "Helvetica"
+  ],
+  "comparison": "The two text frames differ in height by 4.2 and 8.8 points from the Apple export. Centers agree within one EMU. Both slides rendered identically at 440 pixels wide when Keynote imported the PPTX."
+}

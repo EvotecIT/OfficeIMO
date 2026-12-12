@@ -79,7 +79,7 @@ public sealed class NewOfficeOcrOptionsCommand : PSCmdlet {
             ExecutionOptions = ExecutionOptions ?? new OfficeDocumentOcrExecutionOptions(),
             RecognitionOptions = RecognitionOptions ?? new PdfOcrMergeOptions { ReconstructLayout = true }
         });
-        if (MinimumConfidence.HasValue) effective.RecognitionOptions.MinimumConfidence = MinimumConfidence.Value;
+        if (MinimumConfidence.HasValue) effective.RecognitionOptions.MinConfidence = MinimumConfidence.Value;
         if (ParameterSetName == "Process") effective.Provider = new ProcessOcrEngine(ProcessOptions!);
         else if (ParameterSetName == "Engine") effective.Provider = Engine;
         else {

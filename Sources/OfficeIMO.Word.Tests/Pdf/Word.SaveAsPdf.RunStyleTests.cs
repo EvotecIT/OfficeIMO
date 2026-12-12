@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+                    PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
                 });
             }
 
@@ -163,8 +163,8 @@ namespace OfficeIMO.Tests {
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                    ResourcePolicy = PdfResourcePolicy.CreateTrustedHost(),
-                    IncludePageNumbers = false
+                    IncludePageNumbers = false,
+                    PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
                 });
             }
 
@@ -196,7 +196,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    ResourcePolicy = PdfResourcePolicy.CreateTrustedHost()
+                    PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
                 });
             }
 
@@ -236,7 +236,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    ResourcePolicy = PdfResourcePolicy.CreateTrustedHost()
+                    PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
                 });
             }
 
@@ -263,7 +263,7 @@ namespace OfficeIMO.Tests {
             document.Save();
             PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                ResourcePolicy = PdfResourcePolicy.CreateTrustedHost()
+                PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
             });
 
             string content = PdfOperatorSearchText.From(result.ToBytes());
@@ -288,7 +288,7 @@ namespace OfficeIMO.Tests {
 
             PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                ResourcePolicy = PdfResourcePolicy.CreateTrustedHost()
+                PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
             });
 
             PdfConversionWarning warning = Assert.Single(
@@ -309,7 +309,7 @@ namespace OfficeIMO.Tests {
 
             PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+                PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
             });
 
             PdfConversionWarning warning = Assert.Single(
@@ -340,8 +340,8 @@ namespace OfficeIMO.Tests {
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                    ResourcePolicy = PdfResourcePolicy.CreateTrustedHost(),
-                    IncludePageNumbers = false
+                    IncludePageNumbers = false,
+                    PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
                 });
             }
 
@@ -379,8 +379,8 @@ namespace OfficeIMO.Tests {
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                    ResourcePolicy = PdfResourcePolicy.CreateTrustedHost(),
-                    IncludePageNumbers = false
+                    IncludePageNumbers = false,
+                    PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
                 });
             }
 
@@ -467,7 +467,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    FontFamily = "Helvetica"
+                    PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
 
@@ -524,7 +524,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    FontFamily = "Helvetica"
+                    PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
 
@@ -569,7 +569,7 @@ namespace OfficeIMO.Tests {
                     IncludePageNumbers = false,
                     PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
                     Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
-                    FontFamily = "Helvetica"
+                    PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
 

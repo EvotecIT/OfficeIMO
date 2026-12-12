@@ -85,10 +85,9 @@ public sealed class PdfConversionTypographyTests {
 
         string unsupportedScalar = char.ConvertFromUtf32(0x10FFFF);
         var options = new MarkdownPdfExportOptions {
-            ApplyDefaultTheme = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             PdfOptions = CreatePdfOptions(fontPath)
         };
+        options.PdfOptions.ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic();
 
         using var source = OfficeIMO.Markdown.MarkdownDocument.Parse("# Missing Glyph\n\nUnsupported " + unsupportedScalar);
         OfficeConversionException failure = Assert.Throws<OfficeConversionException>(() => source.ToPdf(options));
@@ -239,8 +238,7 @@ public sealed class PdfConversionTypographyTests {
             document.Save();
 
             return (document.ToPdf(new WordPdf.WordPdfExportOptions {
-                PdfOptions = CreatePdfOptions(fontPath),
-                ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
+                PdfOptions = Portable(CreatePdfOptions(fontPath)),
                 IncludePageNumbers = false
             })).ToBytes();
         } finally {
@@ -270,8 +268,7 @@ public sealed class PdfConversionTypographyTests {
             document.Save();
 
             var options = new ExcelPdfExportOptions {
-                PdfOptions = CreatePdfOptions(fontPath),
-                ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
+                PdfOptions = Portable(CreatePdfOptions(fontPath)),
                 IncludeSheetHeadings = false
             };
             PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
@@ -287,10 +284,9 @@ public sealed class PdfConversionTypographyTests {
 
     private static byte[] CreateMarkdownPdf(string fontPath) {
         var options = new MarkdownPdfExportOptions {
-            ApplyDefaultTheme = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             PdfOptions = CreatePdfOptions(fontPath)
         };
+        options.PdfOptions.ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic();
         PdfCore.PdfDocumentConversionResult result = OfficeIMO.Markdown.MarkdownDocument.Parse("""
 # Converter typography report
 
@@ -308,9 +304,9 @@ Zażółć gęślą jaźń
     }
 
     private static byte[] CreateHtmlPdf(string fontPath) {
-        var options = new HtmlPdfExportOptions {
-            FontFamily = PdfCore.PdfEmbeddedFontFamily.FromFiles(FamilyName, fontPath)
-        };
+        var options = new HtmlPdfExportOptions();
+        options.PdfOptions.RegisterNamedFontFamily(PdfCore.PdfEmbeddedFontFamily.FromFiles(FamilyName, fontPath));
+        options.PdfOptions.FontFamily = FamilyName;
 
         byte[] pdf = HtmlConversionDocument.Parse("""
 <html>
@@ -351,8 +347,7 @@ Zażółć gęślą jaźń
             for (int column = 0; column < table.Columns.Count; column++) table.GetCell(row, column).FontFamily = FamilyName;
 
         var options = new PowerPointPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            PdfOptions = CreateSlidePdfOptions(fontPath)
+            PdfOptions = Portable(CreateSlidePdfOptions(fontPath))
         };
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(options);
         byte[] pdf = result.ToBytes();
@@ -414,7 +409,6 @@ Zażółć gęślą jaźń
 
     private static PdfCore.PdfConversionReport CreateMarkdownOpenTypeReport(string fontPath, bool scalar) {
         var options = new MarkdownPdfExportOptions {
-            ApplyDefaultTheme = false,
             PdfOptions = CreateOpenTypePdfOptions(fontPath, scalar)
         };
         PdfCore.PdfDocumentConversionResult result = OfficeIMO.Markdown.MarkdownDocument.Parse("office cafe\u0301").ConvertToPdfWithEvidence(options);
@@ -497,8 +491,7 @@ Zażółć gęślą jaźń
 
     private static PdfCore.PdfConversionReport CreateMarkdownComplexScriptReport(string text = "مرحبا", bool allowMissingGlyphFailure = false) {
         var options = new MarkdownPdfExportOptions {
-            PdfOptions = new PdfCore.PdfCreateOptions { TextShapingMode = PdfCore.PdfTextShapingMode.UnicodeScalar },
-            ApplyDefaultTheme = false
+            PdfOptions = new PdfCore.PdfCreateOptions { TextShapingMode = PdfCore.PdfTextShapingMode.UnicodeScalar }
         };
         PdfCore.PdfDocumentConversionResult? result = null;
         AssertRenderAttempt(() => (result = OfficeIMO.Markdown.MarkdownDocument.Parse(text).ConvertToPdfWithEvidence(options)).ToBytes(), allowMissingGlyphFailure);
@@ -560,5 +553,10 @@ Zażółć gęślą jaźń
 
         Directory.CreateDirectory(outputDirectory);
         File.WriteAllBytes(Path.Combine(outputDirectory, fileName), bytes);
+    }
+
+    private static PdfCore.PdfCreateOptions Portable(PdfCore.PdfCreateOptions options) {
+        options.ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic();
+        return options;
     }
 }

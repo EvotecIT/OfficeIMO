@@ -10,7 +10,7 @@ public sealed class PdfTableOfContentsOptions {
     /// <summary>Optional TOC heading; set null to omit it.</summary>
     public string? Title { get; set; } = "Contents";
     /// <summary>Lowest section level included.</summary>
-    public int MinimumLevel {
+    public int MinLevel {
         get => _minimumLevel;
         set {
             ValidateLevel(value, nameof(value));
@@ -18,7 +18,7 @@ public sealed class PdfTableOfContentsOptions {
         }
     }
     /// <summary>Highest section level included.</summary>
-    public int MaximumLevel {
+    public int MaxLevel {
         get => _maximumLevel;
         set {
             ValidateLevel(value, nameof(value));
@@ -43,11 +43,11 @@ public sealed class PdfTableOfContentsOptions {
     public IReadOnlyList<PdfTableOfContentsEntry>? Entries { get; set; }
 
     internal PdfTableOfContentsOptions Clone() {
-        if (MinimumLevel > MaximumLevel) throw new ArgumentException("TOC minimum level cannot exceed maximum level.");
+        if (MinLevel > MaxLevel) throw new ArgumentException("TOC minimum level cannot exceed maximum level.");
         return new PdfTableOfContentsOptions {
             Title = Title,
-            MinimumLevel = MinimumLevel,
-            MaximumLevel = MaximumLevel,
+            MinLevel = MinLevel,
+            MaxLevel = MaxLevel,
             IndentPerLevel = IndentPerLevel,
             Leader = Leader,
             PageNumberFormatter = PageNumberFormatter,

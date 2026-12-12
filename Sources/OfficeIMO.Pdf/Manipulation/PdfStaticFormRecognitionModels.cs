@@ -66,7 +66,7 @@ public sealed class PdfStaticFormRecognitionOptions {
     /// <summary>Maximum supplied OCR text items.</summary>
     public int MaxOcrTextItems { get; set; } = 5_000;
     /// <summary>Minimum confidence retained as a proposal.</summary>
-    public double MinimumConfidence { get; set; } = 0.6D;
+    public double MinConfidence { get; set; } = 0.6D;
 
     internal void Validate() {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxPages);
@@ -74,8 +74,8 @@ public sealed class PdfStaticFormRecognitionOptions {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxCandidateScanWork);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDiagnostics);
         ArgumentOutOfRangeException.ThrowIfNegative(MaxOcrTextItems);
-        if (double.IsNaN(MinimumConfidence) || MinimumConfidence < 0D || MinimumConfidence > 1D) {
-            throw new ArgumentOutOfRangeException(nameof(MinimumConfidence));
+        if (double.IsNaN(MinConfidence) || MinConfidence < 0D || MinConfidence > 1D) {
+            throw new ArgumentOutOfRangeException(nameof(MinConfidence));
         }
     }
 }

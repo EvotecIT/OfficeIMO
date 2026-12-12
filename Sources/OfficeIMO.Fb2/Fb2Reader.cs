@@ -102,8 +102,7 @@ public static partial class Fb2Reader {
                 book = EpubImportedPublication.Create(title, "und", identifier);
             }
             AddMetadata(book, description, titleInfo);
-            if (root.Elements(Fb + "stylesheet").Any())
-                Report("FB2_STYLE_OMITTED", "FictionBook stylesheets are omitted. Semantic formatting is retained.");
+            ReadStyles(root);
             AddImages(book, root);
             var navigation = new List<EpubNavigationEntry>();
             string? cover = (string?)titleInfo?.Element(Fb + "coverpage")?.Element(Fb + "image")?.Attribute(Link + "href");
@@ -126,7 +125,7 @@ public static partial class Fb2Reader {
                 var content = new XElement("div", body.Nodes().Select(node => Render(node, i, 1)));
                 if (body.Attribute(XNamespace.Xml + "lang") is { } lang) content.Add(new XAttribute(lang));
                 if (_elementIds.TryGetValue(body, out string? anchor)) content.SetAttributeValue("id", anchor);
-                ReportDroppedAttributes(body, content);
+                ProjectAttributes(body, content);
                 book.AddChapter("body-" + Ordinal(i + 1), path, label, content.ToString(SaveOptions.DisableFormatting));
                 EpubNavigationEntry[] sections = ReadNavigation(body, path).ToArray();
                 if (bodies.Length == 1 && sections.Length != 0) navigation.AddRange(sections);

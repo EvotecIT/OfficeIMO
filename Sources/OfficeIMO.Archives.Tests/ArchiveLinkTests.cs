@@ -73,7 +73,7 @@ public sealed class ArchiveLinkTests {
             archiveDirectory: "app").Append(ArchiveWriteEntry.FromFile(loose, preserveUnixPermissions: true)));
 
         using ArchiveReader reader = ArchiveReader.Open(archive);
-        int? Mode(string path) => reader.Entries.Single(entry => entry.AuthoredPath.TrimEnd('/') == path).UnixMode & 0xFFF;
+        int? Mode(string path) => reader.Entries.Single(entry => entry.AuthoredPath?.TrimEnd('/') == path).UnixMode & 0xFFF;
         Assert.Equal(0x1C0, Mode("app"));
         Assert.Equal(0x1ED, Mode("app/run.sh"));
         Assert.Equal(0x1E8, Mode("tool.sh"));

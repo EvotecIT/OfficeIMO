@@ -182,7 +182,7 @@ internal static class HtmlMhtmlEvidenceRunner {
         options.ViewportHeight = ViewportHeight;
         options.Margins = HtmlRenderMargins.All(0);
         options.HonorCssPageRules = false;
-        options.ResourcePolicy.AllowDocumentFontEmbedding = allowDocumentFontEmbedding;
+        options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding = allowDocumentFontEmbedding;
         if (profile == HtmlRenderIntentProfile.ScreenSnapshotPaged) {
             options.PageSize = new OfficePageSize(
                 global::OfficeIMO.OfficeLength.Inches(ViewportWidth / HtmlRenderOptions.CssPixelsPerInch),

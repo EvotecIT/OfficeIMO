@@ -5,8 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Options for exporting normalized logical PDF tables to lightweight text formats.
 /// </summary>
-[PowerForge.Fluent.Fluent]
-public sealed class PdfLogicalTableTextExportOptions {
+internal sealed class PdfLogicalTableTextExportOptions {
     /// <summary>
     /// PDF text layout options used when a path, stream, or byte array is loaded directly.
     /// </summary>

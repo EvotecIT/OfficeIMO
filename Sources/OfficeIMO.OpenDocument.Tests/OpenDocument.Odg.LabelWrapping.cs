@@ -7,13 +7,14 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
     [Theory]
     [InlineData("horizontal", false)]
     [InlineData("horizontal", true)]
+    [InlineData("margin", false)]
     [InlineData("vertical", false)]
     [InlineData("vertical", true)]
     [InlineData("diagonal", false)]
     [InlineData("diagonal", true)]
     [InlineData("curve", false)]
     [InlineData("bent", false)]
-    public void DeclaredWrappingRetainsTheCompleteUnwrappedCaptionAndAnExplicitLoss(string route, bool line) {
+    public void DeclaredWrappingUsesAvailableRouteWidthAndReportsZeroWidthFallback(string route, bool line) {
         var document = OdgDocument.Create(); var page = document.AddPage();
         OfficePoint start = route == "vertical" ? new(200, 40) : new(100, 100);
         OfficePoint end = route switch { "vertical" => new(200, 180), "diagonal" => new(180, 200), _ => new(180, 100) };
@@ -25,18 +26,30 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         if (route == "bent") shape.ConnectorRoute(new[] { OfficePathCommand.MoveTo(start), OfficePathCommand.LineTo(100, 240),
             OfficePathCommand.LineTo(180, 240), OfficePathCommand.LineTo(end) });
         shape.Name = "Caption"; AddLabel(document, shape);
+        if (route == "margin") shape.Paragraphs[0].MarginLeft = OdfLength.Points(90);
         shape.Paragraphs[0].Text = "Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu";
         Graphic(document, shape).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "wrap");
+        if (route == "vertical") {
+            foreach (var side in new[] { "left", "right" })
+                Graphic(document, shape).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "padding-" + side, "5pt");
+        }
         string before = document.GetXml("content.xml").ToString();
         foreach (var read in RoundTrips(document)) {
             var result = read.Pages[0].ToDrawing();
             var frame = Assert.Single(Frames(result.Value));
             Assert.Equal("Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu\nSecond line", frame.Text.PlainText);
-            Assert.False(frame.Text.WrapText);
+            bool degenerate = route == "margin" || (!line && route == "vertical");
+            Assert.Equal(!degenerate, frame.Text.WrapText);
             Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Caption:text:label-wrapping" &&
-                m.Status == OdfConversionMappingStatus.Unsupported && m.Message!.Contains("unwrapped"));
-            Assert.DoesNotContain(result.Report.Mappings, m => m.Feature == "shape:Caption:text" && m.Status == OdfConversionMappingStatus.Skipped);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+                m.Status == (degenerate ? OdfConversionMappingStatus.Unsupported : OdfConversionMappingStatus.Approximated));
+            if (degenerate) {
+                Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            } else {
+                double width = line ? OfficeGeometry.Distance(start, end) : end.X - start.X;
+                // Each endpoint rounds independently to the nearest 0.01 mm.
+                Assert.InRange(Math.Abs(width - frame.Text.Width), 0, 72d / 2540);
+                read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            }
             Assert.Equal((start.X + end.X) / 2, Center(frame).X, 2);
             Assert.InRange(Center(frame).Y, (route switch { "curve" => 160D, "bent" => 170D, _ => (start.Y + end.Y) / 2 }) - .02,
                 (route switch { "curve" => 160D, "bent" => 170D, _ => (start.Y + end.Y) / 2 }) + .02);

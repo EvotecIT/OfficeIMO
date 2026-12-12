@@ -82,7 +82,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(OfficeColor.FromRgb(0, 0, 255), last.GetPixel(100, offset < 0 ? 10 : 150));
 
         byte[] pdf = (input.ToPdf(new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         })).ToBytes();
         var links = PdfCore.PdfInspector.Inspect(pdf).LinkAnnotations.Where(link => link.Uri == "https://example.test/relative-image").ToArray();
         Assert.Equal(offset < 0 ? new[] { 1, 2, 3, 4 } : new[] { 2, 3, 4 },
@@ -115,7 +115,7 @@ public sealed partial class HtmlRenderingTests {
         OfficeRasterImage first = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
         Assert.Equal(OfficeColor.FromRgb(255, 255, 0), first.GetPixel(1, 321));
         var links = PdfCore.PdfInspector.Inspect((input.ToPdf(new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         })).ToBytes()).LinkAnnotations.Where(link => link.Uri == uri).ToArray();
         Assert.Single(links);
         Assert.Equal(1, links[0].PageNumber);

@@ -72,8 +72,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void AddNativeHeaderFooterParagraphImage(List<NativeHeaderFooterImage> images, WordParagraph paragraph, global::OfficeIMO.OfficeAlignment? alignOverride, WordPdfExportOptions? options, string source) {
             global::OfficeIMO.OfficeAlignment align = alignOverride ?? ResolveNativeParagraphAlign(paragraph, allowJustify: false);
-            int imageLimit = options?.MaxImagesPerParagraph ?? 1_000;
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(imageLimit, nameof(WordPdfExportOptions.MaxImagesPerParagraph));
+            int imageLimit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
             int imageCount = 0;
             void AddImage(WordImage image) {
                 options?.CancellationToken.ThrowIfCancellationRequested();

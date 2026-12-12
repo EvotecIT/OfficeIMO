@@ -17,7 +17,7 @@ public sealed class HtmlPdfFontCoverageTests {
         const string html = "<p>A−B</p>";
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         var request = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         });
 
         HtmlPdfRenderRequestResult result = document.ToPdf(request);
@@ -33,8 +33,8 @@ public sealed class HtmlPdfFontCoverageTests {
     [Fact]
     public void HtmlPdf_UncoveredUnicodeStillFailsWhenLossIsNotAllowed() {
         var request = HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            LossPolicy = OfficeLossPolicy.Fail
+            LossPolicy = OfficeLossPolicy.Fail,
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         });
 
         HtmlConversionException failure = Assert.Throws<HtmlConversionException>(() =>
@@ -62,7 +62,7 @@ public sealed class HtmlPdfFontCoverageTests {
                 + Convert.ToBase64String(bold) + ");font-weight:bold}</style>" + paragraph
             : paragraph;
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         if (!sourceFont) options.PdfOptions.RegisterNamedFontFamily(
             new PdfCore.PdfEmbeddedFontFamily("Scoped", regular, bold));

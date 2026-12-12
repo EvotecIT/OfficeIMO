@@ -52,7 +52,6 @@ public sealed class HtmlEditableLayoutReviewWave21Tests {
         PdfCore.PdfResourcePolicy resourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost();
         resourcePolicy.AllowEmbeddedPackageResources = allowEmbeddedResources;
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = resourcePolicy,
             ResourceResolver = (request, cancellationToken) => {
                 resolverCalls++;
                 return Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(
@@ -60,7 +59,8 @@ public sealed class HtmlEditableLayoutReviewWave21Tests {
                     "image/png",
                     new Uri("https://other.test/legacy.png"),
                     redirectCount: 1));
-            }
+            },
+            PdfOptions = { ResourcePolicy = resourcePolicy }
         };
 
         var result = await document.ToPdfAsync(options);
@@ -80,7 +80,7 @@ public sealed class HtmlEditableLayoutReviewWave21Tests {
         int fetcherCalls = 0;
         PdfCore.PdfResourcePolicy resourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost();
         resourcePolicy.AllowEmbeddedPackageResources = false;
-        var options = new HtmlPdfExportOptions { ResourcePolicy = resourcePolicy };
+        var options = new HtmlPdfExportOptions { PdfOptions = { ResourcePolicy = resourcePolicy } };
         MhtmlRemoteResourcePolicy remotePolicy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile();
         remotePolicy.ResourceFetcher = (request, cancellationToken) => {
             fetcherCalls++;

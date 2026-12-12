@@ -200,11 +200,11 @@ namespace OfficeIMO.Core.Internal {
         private static byte[] ReadRegularChain(Stream input, long basePosition, uint startSector, long size,
             int sectorSize, int physicalSectorCount, IReadOnlyList<uint> fatSectorIds,
             IDictionary<uint, byte[]> fatCache,
-            CancellationToken cancellationToken) {
+            CancellationToken cancellationToken, long startOffset = -1) {
             using (var output = new MemoryStream(checked((int)size))) {
                 CopyRegularChain(input, output, startSector, size, basePosition, sectorSize,
                     physicalSectorCount, fatSectorIds, fatCache,
-                    cancellationToken);
+                    cancellationToken, startOffset);
                 return output.ToArray();
             }
         }
@@ -212,39 +212,46 @@ namespace OfficeIMO.Core.Internal {
         private static void CopyRegularChain(Stream input, Stream output, uint startSector, long size,
             long basePosition, int sectorSize, int physicalSectorCount, IReadOnlyList<uint> fatSectorIds,
             IDictionary<uint, byte[]> fatCache,
-            CancellationToken cancellationToken) {
+            CancellationToken cancellationToken, long startOffset = -1) {
             uint sector = startSector;
             long remaining = size;
+            long pointer = startOffset;
             var visited = new HashSet<uint>();
             while (remaining > 0) {
                 if (sector == EndOfChain || sector == FreeSect || sector >= physicalSectorCount ||
                     !visited.Add(sector)) {
-                    throw new InvalidDataException("Compound sector chain is shorter than its declared stream size.");
+                    const string message = "Compound sector chain is shorter than its declared stream size.";
+                    throw pointer < 0 ? new InvalidDataException(message) : Corrupt(pointer, message);
                 }
                 byte[] bytes = ReadSector(input, basePosition, sector,
                     sectorSize, physicalSectorCount, cancellationToken);
                 int write = (int)Math.Min(bytes.Length, remaining);
                 output.Write(bytes, 0, write);
                 remaining -= write;
+                pointer = FatEntryOffset(sector, sectorSize, fatSectorIds);
                 sector = ReadFatEntry(input, basePosition, sector, sectorSize, physicalSectorCount,
                     fatSectorIds, fatCache, cancellationToken);
             }
         }
 
+        // startOffset is where startSector is stored, reported when the chain breaks at its first sector, or -1 when unknown.
         private static List<uint> GetRegularSectorChain(Stream input, long basePosition, uint startSector,
             long size, int sectorSize, int physicalSectorCount, IReadOnlyList<uint> fatSectorIds,
             IDictionary<uint, byte[]> fatCache,
-            CancellationToken cancellationToken) {
+            CancellationToken cancellationToken, long startOffset = -1) {
             int required = checked((int)((size + sectorSize - 1) / sectorSize));
             var result = new List<uint>(required);
             var visited = new HashSet<uint>();
             uint sector = startSector;
+            long pointer = startOffset;
             while (result.Count < required) {
                 if (sector == EndOfChain || sector == FreeSect || sector >= physicalSectorCount ||
                     !visited.Add(sector)) {
-                    throw new InvalidDataException("Compound mini stream chain is shorter than its declared size.");
+                    const string message = "Compound mini stream chain is shorter than its declared size.";
+                    throw pointer < 0 ? new InvalidDataException(message) : Corrupt(pointer, message);
                 }
                 result.Add(sector);
+                pointer = FatEntryOffset(sector, sectorSize, fatSectorIds);
                 sector = ReadFatEntry(input, basePosition, sector, sectorSize, physicalSectorCount,
                     fatSectorIds, fatCache, cancellationToken);
             }

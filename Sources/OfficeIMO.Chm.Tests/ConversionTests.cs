@@ -65,11 +65,31 @@ public sealed class ConversionTests {
     public void PdfKeepsTopicPageBoundariesAndSearchableContent() {
         ChmDocument book = ChmDocument.Load(ChmFixture.Book());
         using PdfDocument converted = book.ToPdf(null, out OfficeConversionReport report);
-        PdfDocument read = PdfDocument.Load(new System.IO.MemoryStream(converted.ToBytes(new PdfSaveOptions { AllowLoss = true })));
+        PdfDocument read = PdfDocument.Load(new System.IO.MemoryStream(converted.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Equal(2, read.Pages.Count); string text = read.ExtractText();
         Assert.Contains("Café", text); Assert.Contains("Second topic", text); Assert.Contains("42", text);
         Assert.NotEmpty(read.Pages[0].GetImages());
         Assert.Contains(report.Diagnostics, item => item.Code == "CHM_PDF_TOPIC_LINKS");
+    }
+
+    [Fact]
+    public void PdfSaveHonoursTheOuterFileConflictAndOutputLimitWithoutChangingCallerOptions() {
+        ChmDocument book = ChmDocument.Load(ChmFixture.Book());
+        var options = new ChmPdfExportOptions();
+        PdfTaggedStructureMode tagging = options.HtmlPdfOptions.PdfOptions.TaggedStructureMode;
+        string folder = Path.Combine(Path.GetTempPath(), "officeimo-chm-pdf-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try {
+            string path = Path.Combine(folder, "book.pdf");
+            book.SaveAsPdf(path, options);
+            Assert.NotEqual(PdfTaggedStructureMode.None, tagging);
+            Assert.Equal(tagging, options.HtmlPdfOptions.PdfOptions.TaggedStructureMode);
+            options.FileConflict = OfficeFileConflictPolicy.Fail;
+            Assert.Throws<IOException>(() => book.SaveAsPdf(path, options));
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+        Assert.Throws<InvalidDataException>(() => book.ToPdf(new ChmPdfExportOptions { MaxOutputBytes = 64 }));
     }
 
     [Fact]
@@ -81,12 +101,12 @@ public sealed class ConversionTests {
         }));
         int delegated = 0;
         var rendering = new HtmlPdfExportOptions { ResourceResolver = (request, token) => { delegated++; return Task.FromResult<HtmlResolvedResource?>(null); } };
-        rendering.ResourcePolicy.AllowRemoteResourceResolution = true;
-        var result = await book.ToPdfAsync(new ChmPdfExportOptions { PdfOptions = rendering });
+        rendering.PdfOptions.ResourcePolicy.AllowRemoteResourceResolution = true;
+        var result = await book.ToPdfAsync(new ChmPdfExportOptions { HtmlPdfOptions = rendering });
         Assert.Equal(0, delegated); Assert.NotEmpty(result.Value.ToBytes());
         Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes())).Pages[0].GetImages());
-        rendering.ResourcePolicy.AllowEmbeddedPackageResources = false;
-        var withoutImages = await book.ToPdfAsync(new ChmPdfExportOptions { PdfOptions = rendering });
+        rendering.PdfOptions.ResourcePolicy.AllowEmbeddedPackageResources = false;
+        var withoutImages = await book.ToPdfAsync(new ChmPdfExportOptions { HtmlPdfOptions = rendering });
         Assert.Empty(PdfDocument.Load(new System.IO.MemoryStream(withoutImages.Value.ToBytes())).Pages[0].GetImages());
     }
 

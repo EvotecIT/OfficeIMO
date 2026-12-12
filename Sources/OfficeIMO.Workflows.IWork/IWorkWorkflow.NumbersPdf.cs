@@ -32,7 +32,7 @@ public static partial class IWorkWorkflow {
         }
         if (paddedTables.Count > 0) {
             if (options.WorksheetLayout != ExcelPdfWorksheetLayoutMode.WorksheetCanvas
-                || !options.UseWorksheetColumnWidths || !options.UseWorksheetRowHeights) {
+                || !options.WorksheetFeatures.HasFlag(ExcelPdfWorksheetFeatures.ColumnWidths) || !options.WorksheetFeatures.HasFlag(ExcelPdfWorksheetFeatures.RowHeights)) {
                 throw new NotSupportedException("Numbers PDF needs the worksheet canvas with row heights and column widths to render source cell padding.");
             }
         }

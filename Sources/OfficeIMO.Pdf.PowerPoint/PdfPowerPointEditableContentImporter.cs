@@ -25,11 +25,6 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfCore.PdfDocument? sourceDocument,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (options.MaxEditableObjectsPerPage <= 0) {
-            throw new ArgumentOutOfRangeException(
-                nameof(options.MaxEditableObjectsPerPage),
-                "The editable object limit must be positive.");
-        }
 
         using var presentationOwner = new PresentationConstructionScope();
         PptCore.PowerPointDocument presentation = presentationOwner.Value;
@@ -46,7 +41,7 @@ public static partial class PdfPowerPointConverterExtensions {
         }
 
         Dictionary<int, IReadOnlyList<PdfCore.PdfLogicalTableExtraction>> tablesByPage =
-            PdfCore.PdfLogicalTableAnalysis.ExtractTables(logical, options.MaxRows, cancellationToken)
+            PdfCore.PdfLogicalTableAnalysis.ExtractTables(logical, options.MaxRows ?? 0, cancellationToken)
                 .GroupBy(static extraction => extraction.PageIndex)
                 .ToDictionary(
                     static group => group.Key,

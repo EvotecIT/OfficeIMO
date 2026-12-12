@@ -23,7 +23,7 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static IReadOnlyList<string> GetExportRanges(ExcelSheetReader sheet, ExcelSheet? workbookSheet, ExcelPdfExportOptions options) {
-            IReadOnlyList<string> areas = options.UseWorksheetPrintAreas && workbookSheet != null
+            IReadOnlyList<string> areas = options.Uses(ExcelPdfWorksheetFeatures.PrintAreas) && workbookSheet != null
                 ? workbookSheet.PageSetup.PrintAreas
                 : Array.Empty<string>();
             if (areas.Count == 0) return new[] { ExtendUsedRangeToMergedCells(sheet.GetUsedRangeA1(), workbookSheet, options) };
@@ -50,7 +50,7 @@ namespace OfficeIMO.Excel.Pdf {
         /// merge extents so a title merged across A1:F1 is not cut at the last value column.
         /// </summary>
         private static string ExtendUsedRangeToMergedCells(string usedRange, ExcelSheet? workbookSheet, ExcelPdfExportOptions options) {
-            if (workbookSheet == null || !options.UseWorksheetMergedCells || IsBoundedWorksheetRead(options) ||
+            if (workbookSheet == null || !options.Uses(ExcelPdfWorksheetFeatures.MergedCells) || IsBoundedWorksheetRead(options) ||
                 !ExcelA1.TryParseRange(NormalizeA1Range(usedRange), out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
                 return usedRange;
             }
@@ -73,13 +73,13 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static bool IsBoundedWorksheetRead(ExcelPdfExportOptions options) =>
-            options.UseBoundedWorksheetRead && options.MaxRowsPerSheet.HasValue;
+            options.WorksheetRead == ExcelPdfWorksheetRead.Bounded;
 
         private static bool HasWorksheetPrintArea(ExcelSheet? workbookSheet, ExcelPdfExportOptions options) =>
             !string.IsNullOrWhiteSpace(GetWorksheetPrintArea(workbookSheet, options));
 
         private static string? GetWorksheetPrintArea(ExcelSheet? workbookSheet, ExcelPdfExportOptions options) =>
-            options.UseWorksheetPrintAreas && workbookSheet != null ? workbookSheet.PageSetup.PrintArea : null;
+            options.Uses(ExcelPdfWorksheetFeatures.PrintAreas) && workbookSheet != null ? workbookSheet.PageSetup.PrintArea : null;
 
         private static SheetExportData ReadSheetExportData(ExcelDocument document, ExcelSheetReader sheet, ExcelSheet? workbookSheet, string exportRange, ExcelPdfExportOptions options, PdfCore.PdfStandardFont defaultFontFamily) {
             string normalizedRange = NormalizeA1Range(exportRange);
@@ -97,10 +97,9 @@ namespace OfficeIMO.Excel.Pdf {
             RowLayoutData? rowHeights = bodyRange.RowHeights;
             // A spreadsheet repeats only its print-title rows on later pages. The worksheet canvas
             // follows that unless the caller asks for header rows explicitly.
-            int headerRows = options.WorksheetLayout == ExcelPdfWorksheetLayoutMode.WorksheetCanvas && !options.HeaderRowCountSpecified
-                ? 0
-                : options.HeaderRowCount;
-            if (!options.UseWorksheetPrintTitleRows || metadataSheet == null) {
+            int headerRows = options.HeaderRowCount
+                ?? (options.WorksheetLayout == ExcelPdfWorksheetLayoutMode.WorksheetCanvas ? 0 : 1);
+            if (!options.Uses(ExcelPdfWorksheetFeatures.PrintTitleRows) || metadataSheet == null) {
                 return CreateSheetExportData(metadataSheet, values, styles, hyperlinks, cellReferences, mergedCells, columnWidths, rowHeights, headerRows, rangeFirstRow, structuredTables, options);
             }
 
@@ -155,7 +154,7 @@ namespace OfficeIMO.Excel.Pdf {
                 workbookSheet,
                 values,
                 cellReferences,
-                options.UseWorksheetCellStyles);
+                options.Uses(ExcelPdfWorksheetFeatures.CellStyles));
 
             IReadOnlyList<int> titleColumns = GetPrintTitleColumnIndexes(workbookSheet, cellReferences, options);
             IReadOnlyList<int> titleRows = GetPrintTitleRowIndexes(workbookSheet, cellReferences, options);
@@ -200,7 +199,7 @@ namespace OfficeIMO.Excel.Pdf {
                 normalizedRange,
                 rawValues.GetLength(0),
                 rawValues.GetLength(1),
-                options.RespectWorksheetHiddenRowsAndColumns,
+                options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns),
                 options.CancellationToken);
             object?[,] values = FilterValues(rawValues, visibility);
             int rowCount = values.GetLength(0);
@@ -216,7 +215,7 @@ namespace OfficeIMO.Excel.Pdf {
                 normalizedRange,
                 rowCount,
                 columnCount,
-                options.UseWorksheetCellStyles,
+                options.Uses(ExcelPdfWorksheetFeatures.CellStyles),
                 defaultFontFamily,
                 boundedRead,
                 visibility);
@@ -225,27 +224,27 @@ namespace OfficeIMO.Excel.Pdf {
                 normalizedRange,
                 rowCount,
                 columnCount,
-                options.UseWorksheetHyperlinks,
+                options.Uses(ExcelPdfWorksheetFeatures.Hyperlinks),
                 visibility);
             MergeLayoutData? mergedCells = ReadMergeLayoutData(
                 metadataSheet,
                 normalizedRange,
                 rowCount,
                 columnCount,
-                options.UseWorksheetMergedCells,
+                options.Uses(ExcelPdfWorksheetFeatures.MergedCells),
                 visibility);
             ColumnLayoutData? columnWidths = ReadColumnLayoutData(
                 metadataSheet,
                 normalizedRange,
                 columnCount,
-                options.UseWorksheetColumnWidths,
+                options.Uses(ExcelPdfWorksheetFeatures.ColumnWidths),
                 options.CancellationToken,
                 visibility);
             RowLayoutData? rowHeights = ReadRowLayoutData(
                 metadataSheet,
                 normalizedRange,
                 rowCount,
-                options.UseWorksheetRowHeights,
+                options.Uses(ExcelPdfWorksheetFeatures.RowHeights),
                 visibility);
 
             return new RangeExportData(values, styles, hyperlinks, cellReferences, mergedCells, columnWidths, rowHeights);

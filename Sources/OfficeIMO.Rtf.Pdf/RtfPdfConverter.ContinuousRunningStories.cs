@@ -46,7 +46,7 @@ internal static partial class RtfPdfConverter {
         RtfSection previousSection, PdfCore.PdfCreateOptions previousOptions, PdfCore.PdfCreateOptions defaults,
         RtfPdfExportOptions options, out PdfCore.PdfCreateOptions? nextPageOptions) {
         nextPageOptions = null;
-        if (!options.IncludeHeaderFooters ||
+        if (!options.Includes(RtfPdfContent.HeaderFooters) ||
             HasRunningStoryPresentationOverrides(options.PdfOptions, isFooter: false) ||
             HasRunningStoryPresentationOverrides(options.PdfOptions, isFooter: true) ||
             options.PdfOptions?.PageSetup.DifferentFirstPage == true ||

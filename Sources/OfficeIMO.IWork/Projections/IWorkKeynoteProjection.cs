@@ -142,7 +142,7 @@ public sealed partial class IWorkKeynoteProjection {
 
     internal IWorkConversionReport CreateConversionReport(IWorkProjectionKind kind,
         IWorkPreviewAsset? preview, IReadOnlyList<IWorkDiagnostic> additionalDiagnostics,
-        bool allowPartialEditableReconstruction = false) {
+        bool allowPartialEditableReconstruction = false, bool omitCellComments = false) {
         ValidateReportRequest(kind, preview, allowPartialEditableReconstruction);
         return _source.CreateReport(kind, Diagnostics.Concat(additionalDiagnostics).ToArray(), preview,
             kind == IWorkProjectionKind.VisualFallback
@@ -151,7 +151,7 @@ public sealed partial class IWorkKeynoteProjection {
                     + slide.Tables.Count(table => table.RowCount > 0 && table.ColumnCount > 0)
                     + slide.Tables.Where(table => table.RowCount > 0 && table.ColumnCount > 0).Sum(table => table.Cells.Count)
                     + (slide.TitleBox != null ? 1 : 0) + (slide.PresenterNotes.Length > 0 ? 1 : 0)),
-            ReconstructedUnits(), OmittedUnits(), Slides.SelectMany(slide => slide.Tables), SourceReferenceIssues, SourceDeclarationIssues);
+            ReconstructedUnits(), OmittedUnits(), Slides.SelectMany(slide => slide.Tables), SourceReferenceIssues, SourceDeclarationIssues, omitCellComments);
     }
 
     private void ValidateReportRequest(IWorkProjectionKind kind, IWorkPreviewAsset? preview,

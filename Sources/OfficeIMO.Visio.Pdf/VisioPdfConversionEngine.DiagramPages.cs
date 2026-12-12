@@ -5,10 +5,12 @@ namespace OfficeIMO.Visio.Pdf;
 
 internal static partial class VisioPdfConversionEngine {
     private static PdfDocumentConversionResult ConvertDiagramPages(VisioDocument source, VisioPdfExportOptions options, CancellationToken token) {
-        VisioDrawingOptions drawingOptions = options.DrawingOptions?.Clone() ?? new VisioDrawingOptions();
+        VisioDrawingOptions drawingOptions = options.DrawingOptions.Clone();
         if (options.SourceName != null) drawingOptions.SourceName = options.SourceName;
+        // LossPolicy.Fail stops in the drawing projection, so the failure carries the located Visio source report.
+        drawingOptions.FailOnLoss = options.LossPolicy == OfficeLossPolicy.Fail;
         var report = new PdfConversionReport();
-        PdfCreateOptions pdfOptions = options.PdfOptions?.Clone() ?? new PdfCreateOptions();
+        PdfCreateOptions pdfOptions = options.CreatePdfSnapshot();
         pdfOptions.ReportDiagnosticsTo(report, "OfficeIMO.Visio.Pdf");
         var profile = new OfficeRenderingProfile(
             "visio-diagram-pages",

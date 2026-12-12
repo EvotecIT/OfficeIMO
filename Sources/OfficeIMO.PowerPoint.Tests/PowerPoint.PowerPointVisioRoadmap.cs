@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
                 Assert.NotEmpty(svg.Bytes);
                 Assert.Contains("Revenue", System.Text.Encoding.UTF8.GetString(svg.Bytes),
                     StringComparison.Ordinal);
-                byte[] pdf = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                byte[] pdf = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
                 Assert.True(pdf.Length > 100);
                 Assert.Equal("%PDF-", System.Text.Encoding.ASCII.GetString(pdf, 0, 5));
             }

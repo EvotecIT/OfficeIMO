@@ -13,6 +13,7 @@ public sealed partial class OdgPage {
                     if (ReferenceEquals(candidate, page.Element)) pageNumber = pageCount;
                 }
             }
+            Properties = page._document.Properties;
             PageCount = pageCount; PageNumber = pageNumber;
             XElement layout = page.LayoutProperties;
             NumberFormat = (string?)layout.Attribute(OdfNamespaces.Style + "num-format");
@@ -20,6 +21,7 @@ public sealed partial class OdgPage {
             DateTimeFields = dateTimeFields;
             TextFlowParticipants = FindTextFlowParticipants(page._document, cancellationToken);
         }
+        internal OdfDocumentMetadata Properties { get; }
         internal int PageNumber { get; }
         internal int PageCount { get; }
         internal string? NumberFormat { get; }
@@ -45,6 +47,22 @@ public sealed partial class OdgPage {
             bool isFixed = false;
             if (fixedRaw != null && (!OdfBoolean.TryParseXml(fixedRaw, out isFixed) || kind == OdfTextFieldKind.PageCount))
                 return Unsupported("field-fixed", "The invalid native fixed flag is preserved; cached text is retained.");
+            if (kind is OdfTextFieldKind.Title or OdfTextFieldKind.Subject or OdfTextFieldKind.Description or OdfTextFieldKind.InitialCreator) {
+                if (element.Attributes().Any(a => !a.IsNamespaceDeclaration && a.Name != XNamespace.Xml + "id" &&
+                    a.Name != OdfNamespaces.Text + "fixed"))
+                    return Unsupported("field-attributes", "Unrecognized document field attributes are preserved with the cached text.");
+                if (isFixed) return cache;
+                string? value = kind switch {
+                    OdfTextFieldKind.Title => _context.Properties.Title,
+                    OdfTextFieldKind.Subject => _context.Properties.Subject,
+                    OdfTextFieldKind.Description => _context.Properties.Description,
+                    _ => _context.Properties.Creator
+                };
+                if (value == null)
+                    return Unsupported("field-property-missing", "The document property is absent. The field retains its cached text.");
+                Approximate("field-property", "The field uses the current document property. Native applications may retain the saved text.");
+                return value;
+            }
             if (kind is OdfTextFieldKind.Date or OdfTextFieldKind.Time && _context.DateTimeFields.EvaluatesValues) {
                 try {
                     string formatted = _context.DateTimeFields.Resolve(element, kind, isFixed);

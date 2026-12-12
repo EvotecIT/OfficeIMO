@@ -39,7 +39,7 @@ public static partial class MarkdownPdfConverterExtensions {
 
             string? reason = null;
             var fonts = new OfficeFontFaceCollection();
-            if (!options.ResourcePolicy.AllowSystemFontEmbedding) {
+            if (!options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding) {
                 reason = "No compatible mathematical face was supplied as the math family, and the resource policy does not allow installed fonts.";
             } else if (!fonts.TryAddInstalledFamily("math", OfficeFontFaceDescriptor.Regular, MathFontByteLimit,
                            options.CancellationToken, out _, out string? error, MathFontByteLimit)) {

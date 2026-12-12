@@ -24,9 +24,9 @@ public partial class Excel {
         sheet.ColumnWidth(1, ExcelColumnWidth.Characters(14D));
         sheet.ColumnWidth(2, ExcelColumnWidth.Characters(secondWidth));
         var options = CreateDirectionPdfOptions(layout);
-        using PdfPigDocument leftToRight = PdfPigDocument.Open(workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument leftToRight = PdfPigDocument.Open(workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         sheet.View.RightToLeft = true;
-        using PdfPigDocument rightToLeft = PdfPigDocument.Open(workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument rightToLeft = PdfPigDocument.Open(workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
 
         Assert.Equal(1, rightToLeft.NumberOfPages);
         var before = leftToRight.GetPage(1);
@@ -60,7 +60,7 @@ public partial class Excel {
         sheet.PageSetup.PrintArea = "A1:E1";
         sheet.PageSetup.PrintTitles(firstRow: null, lastRow: null, firstColumn: 1, lastColumn: 1);
         sheet.AddManualColumnPageBreak(4);
-        using PdfPigDocument pdf = PdfPigDocument.Open(workbook.ToPdf(CreateDirectionPdfOptions(layout)).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(workbook.ToPdf(CreateDirectionPdfOptions(layout)).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
 
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.DoesNotContain("Hidden", pdf.GetPage(1).Text);
@@ -85,9 +85,9 @@ public partial class Excel {
             OffsetX = OfficeLength.Points(3)
         });
         var options = CreateDirectionPdfOptions(ExcelPdfWorksheetLayoutMode.WorksheetCanvas);
-        byte[] beforeBytes = workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true });
+        byte[] beforeBytes = workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         sheet.View.RightToLeft = true;
-        byte[] afterBytes = workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true });
+        byte[] afterBytes = workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument before = PdfPigDocument.Open(beforeBytes);
         using PdfPigDocument after = PdfPigDocument.Open(afterBytes);
         var imageBefore = Assert.Single(PdfCore.PdfImageExtractor.ExtractImagePlacements(beforeBytes));
@@ -112,9 +112,9 @@ public partial class Excel {
             ContentType = "image/png", Width = OfficeLength.Points(1000), Height = OfficeLength.Points(20)
         });
         var options = CreateDirectionPdfOptions(ExcelPdfWorksheetLayoutMode.WorksheetCanvas);
-        using PdfPigDocument leftToRight = PdfPigDocument.Open(workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument leftToRight = PdfPigDocument.Open(workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         sheet.View.RightToLeft = true;
-        using PdfPigDocument rightToLeft = PdfPigDocument.Open(workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument rightToLeft = PdfPigDocument.Open(workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
 
         Assert.Equal(2, leftToRight.NumberOfPages);
         Assert.Equal(2, rightToLeft.NumberOfPages);
@@ -138,12 +138,12 @@ public partial class Excel {
         ExcelPdfExportOptions options = CreateDirectionPdfOptions(layout);
         // Flow tables can also have a report-wide grid. Isolate the worksheet
         // table style's own outline in both directions.
-        options.PdfOptions = new PdfCore.PdfCreateOptions {
+        options.PdfOptions = (new PdfCore.PdfCreateOptions {
             DefaultTableStyle = new PdfCore.PdfTableStyle { BorderColor = null }
-        };
-        using PdfPigDocument leftToRight = PdfPigDocument.Open(workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
+        }).KeepingResourcesOf(options.PdfOptions);
+        using PdfPigDocument leftToRight = PdfPigDocument.Open(workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         sheet.View.RightToLeft = true;
-        using PdfPigDocument rightToLeft = PdfPigDocument.Open(workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument rightToLeft = PdfPigDocument.Open(workbook.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         foreach (PdfPigDocument pdf in new[] { leftToRight, rightToLeft }) {
             Assert.Equal(1, pdf.NumberOfPages);
             var boxes = pdf.GetPage(1).Paths.Select(path => path.GetBoundingRectangle())
@@ -176,16 +176,16 @@ public partial class Excel {
         ExcelPartRef worksheetPart = Assert.Single(ExcelPartRef.WorksheetParts(loaded));
         Assert.False(worksheetPart.IsRootLoaded);
         ExcelPdfExportOptions options = CreateDirectionPdfOptions(layout);
-        options.UseBoundedWorksheetRead = true;
+        options.WorksheetRead = ExcelPdfWorksheetRead.Bounded;
         options.MaxRowsPerSheet = 1;
-        using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.False(worksheetPart.IsRootLoaded);
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.True(FindWordStartX(pdf.GetPage(1), "ColumnB") < FindWordStartX(pdf.GetPage(1), "ColumnA"));
         Assert.True(input.CanRead);
     }
 
-    private static ExcelPdfExportOptions CreateDirectionPdfOptions(ExcelPdfWorksheetLayoutMode layout) => new() {
+    private static ExcelPdfExportOptions CreateDirectionPdfOptions(ExcelPdfWorksheetLayoutMode layout) => new ExcelPdfExportOptions {
         IncludeSheetHeadings = false, HeaderRowCount = 0, WorksheetLayout = layout,
         PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(700), OfficeLength.Points(500)),
         Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(20))

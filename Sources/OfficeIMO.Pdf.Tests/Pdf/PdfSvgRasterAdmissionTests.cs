@@ -85,7 +85,7 @@ public sealed class PdfSvgRasterAdmissionTests {
             Size = new PdfPageSize(OfficeLength.Points(24), OfficeLength.Points(24)),
             Margins = { Left = OfficeLength.Points(0), Top = OfficeLength.Points(0), Right = OfficeLength.Points(0), Bottom = OfficeLength.Points(0) }
         } })
-            .Canvas(canvas => canvas.ForegroundImage(svg, 0, 0, 8, 8)).ToBytes(new PdfSaveOptions { AllowLoss = true });
+            .Canvas(canvas => canvas.ForegroundImage(svg, 0, 0, 8, 8)).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         byte[] pdf = Export();
         Assert.Empty(PdfDocument.Load(pdf).Reader.Images());
         OfficeRasterImage actual = OfficeDrawingRasterRenderer.Render(PdfReadDocument.Open(pdf).Pages[0].ToDrawing(), background: OfficeColor.White);

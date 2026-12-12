@@ -1046,7 +1046,7 @@ public partial class PdfDocumentVisualQualityTests {
                 new[] { "Margin", "99%" },
                 new[] { "EU", "€1,234.50" }
             }, style: style)
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         var page = pdf.GetPage(1);
@@ -1087,7 +1087,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     new[] { "Margin", "99%" },
                                     new[] { "EU", "€1,234.50" }
                                 }, style: style))))))
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         var page = pdf.GetPage(1);

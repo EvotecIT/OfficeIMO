@@ -29,7 +29,7 @@ public sealed class WordChartDoughnutTests {
                 Assert.True(snapshot.Data.Series[0].PointStyles![1]!.NoFill);
                 Assert.Empty(document.ValidateDocument());
                 var options = new WordPdfExportOptions { IncludePageNumbers = false };
-                byte[] pdf = document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                byte[] pdf = document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
                 var page = Assert.Single(OfficeIMO.Pdf.PdfDocument.Load(pdf).Render.Pages(options:
                     new OfficeIMO.Pdf.PdfImageExportOptions { Scale = 72 / 96D, MaxOutputs = 1 }));
                 Assert.True(OfficePngReader.TryDecode(page.Bytes!, out OfficeRasterImage? raster));

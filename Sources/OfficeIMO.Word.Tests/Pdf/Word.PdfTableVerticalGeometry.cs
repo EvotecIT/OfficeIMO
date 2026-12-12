@@ -123,7 +123,7 @@ public partial class Word {
             IncludePageNumbers = false,
             PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(400), OfficeLength.Points(500)),
             Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(40)),
-            FontFamily = "Helvetica"
+            PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes());
 
     private static double VerticalGeometryBaseline(PdfPigDocument pdf, string text) {

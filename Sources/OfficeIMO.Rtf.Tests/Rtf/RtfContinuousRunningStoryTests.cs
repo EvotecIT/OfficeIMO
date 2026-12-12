@@ -488,7 +488,7 @@ public class RtfContinuousRunningStoryTests {
     private static Converted Convert(RtfDocument source, string artifactName) {
         string before = source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
         PdfCore.PdfDocumentConversionResult result = source.ConvertToPdfWithEvidence(new RtfPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         });
         byte[] bytes = result.ToBytes();
         Assert.Equal(before, source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value);

@@ -6,14 +6,13 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Latex.Pdf;
 
 internal static class LatexPdfConversionEngine {
-    internal static PdfCore.PdfDocumentConversionResult Convert(LatexDocument document, LatexPdfExportOptions? options, System.Threading.CancellationToken cancellationToken) {
+    internal static PdfCore.PdfDocumentConversionResult Convert(LatexDocument document, LatexPdfExportOptions effective, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(document);
         document = document.GetCurrentView(cancellationToken);
 
-        LatexPdfExportOptions operation = (options ?? new LatexPdfExportOptions()).CloneForConversion();
-        var projection = document.ToMarkdown(operation.ProjectionOptions, out OfficeConversionReport projectionReport, cancellationToken);
-        PdfCore.PdfDocumentConversionResult result = projection.ConvertToPdfWithEvidence(operation.MarkdownOptions, cancellationToken);
+        var projection = document.ToMarkdown(effective.ProjectionOptions, out OfficeConversionReport projectionReport, cancellationToken);
+        PdfCore.PdfDocumentConversionResult result = MarkdownPdfConverterExtensions.ConvertSnapshot(projection, effective.MarkdownOptions, cancellationToken);
         return result
             .WithSourceConversionReport(projectionReport)
             .WithAdditionalWarnings(ToPdfWarnings(document));

@@ -172,8 +172,7 @@ public partial class Word {
             ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 'A', 'B', 'E', 'F', 'O', 'R', 'T')));
         return new WordPdfExportOptions {
             IncludePageNumbers = false,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
-            PdfOptions = pdfOptions
+            PdfOptions = (pdfOptions).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
         };
     }
 

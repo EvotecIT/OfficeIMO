@@ -156,7 +156,7 @@ public class PdfAnnotationReviewWorkflowTests {
         Assert.Throws<InvalidOperationException>(() => PdfAnnotationReviewCatalog.Build(annotations));
         PdfAnnotationReviewCatalog catalog = PdfAnnotationReviewCatalog.Build(
             annotations,
-            new PdfAnnotationReviewCatalogOptions { MaximumThreadDepth = 256 });
+            new PdfAnnotationReviewCatalogOptions { MaxThreadDepth = 256 });
         Assert.Equal(130, catalog.AnnotationCount);
     }
 
@@ -194,7 +194,7 @@ public class PdfAnnotationReviewWorkflowTests {
 
         Assert.Throws<InvalidOperationException>(() => PdfAnnotationReviewCatalog.Build(
             annotations,
-            new PdfAnnotationReviewCatalogOptions { MaximumRelationships = 1 }));
+            new PdfAnnotationReviewCatalogOptions { MaxRelationships = 1 }));
     }
 
     [Fact]

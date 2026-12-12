@@ -69,7 +69,7 @@ public sealed class MermaidDocumentTests {
         Assert.Contains(xml.Descendants().Attributes("descr"), value => value.Value == image.PlainAlt);
 
         using var convertedPdf = document.ToPdf();
-        byte[] pdf = convertedPdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = convertedPdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var text = Encoding.ASCII.GetString(pdf);
         Assert.StartsWith("%PDF-", text);
         Assert.Contains("/Subtype /Image", text);

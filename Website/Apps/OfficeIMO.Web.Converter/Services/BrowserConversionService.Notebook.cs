@@ -30,16 +30,14 @@ public sealed partial class BrowserConversionService {
         PdfCreateOptions pdf = BrowserPortablePdfProfile.CreateOptions(profile);
         pdf.RenderingProfile(NotebookFonts.Value, OfficeRenderingProfileApplyMode.Overlay);
         pdf.EmbedStandardFontSnapshot(PdfStandardFont.Courier, NotebookFontAssets.MonospaceBytes, "LiberationMono");
-        pdf.MaxGeneratedOutputBytes = BrowserPdfPolicy.MaxOutputBytes;
+        pdf.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
+        pdf.Metadata.Title = string.IsNullOrWhiteSpace(settings.Title) ? null : settings.Title;
+        pdf.Metadata.Author = string.IsNullOrWhiteSpace(settings.Author) ? null : settings.Author;
         var options = new JupyterPdfExportOptions {
             IncludeCode = !settings.HideCode,
             IncludeOutputs = !settings.HideOutputs,
-            Title = settings.Title,
-            Author = settings.Author,
-            MarkdownOptions = new MarkdownPdfExportOptions {
-                ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
-                PdfOptions = pdf
-            }
+            MaxOutputBytes = BrowserPdfPolicy.MaxOutputBytes,
+            MarkdownOptions = new MarkdownPdfExportOptions { PdfOptions = pdf }
         };
         PdfDocumentConversionResult conversion = notebook.ConvertToPdfWithEvidence(options, default);
         using PdfDocument document = conversion.Value;

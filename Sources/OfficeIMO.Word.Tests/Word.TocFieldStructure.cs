@@ -303,7 +303,7 @@ namespace OfficeIMO.Tests {
                     OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithLayoutMetrics(2048, 1923, -577, 2068, 563, byCharacter)));
                 pdf.RegisterFontFamilySubstitution(family, metricFamily, PdfFontFamilySubstitutionImpact.Compatible);
             }
-            return new WordPdfExportOptions { PdfOptions = pdf, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+            return new WordPdfExportOptions { PdfOptions = (pdf).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); }) };
         }
 
         private readonly record struct TocPdfPages(int PageCount, int TocTopicOnePage, int TopicOnePage);

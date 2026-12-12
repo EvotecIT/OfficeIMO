@@ -118,7 +118,7 @@ internal sealed partial class OfficeImoAgentService {
         IOcrEngine engine = _pdfOcrCatalog.Create(providerId, _pdfOcrProviderOptions);
         try {
             var options = OcrOptions(settings);
-            options.Language = language; options.MinimumConfidence = minimumConfidence;
+            options.Language = language; options.MinConfidence = minimumConfidence;
             PdfSearchableWorkflowResult result = await new OfficeWorkflowRunner().MakePdfSearchableAsync(new PdfSearchableWorkflowRequest {
                 InputPath = input, InputStream = PdfInput(input), OutputPath = destination, PdfPassword = password,
                 Ocr = options, PageSelector = settings.Selector(), FileConflict = settings.FileConflict,

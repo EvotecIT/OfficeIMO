@@ -27,7 +27,7 @@ namespace OfficeIMO.Word.Pdf {
             int imageCount = 0;
             // Keep cancellation, image limits and resource policy, while keeping
             // this read-only preparation's warnings out of the real operation.
-            ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, options?.CloneForConversion(), style,
+            ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, options?.CloneForProjection(), style,
                 null, ref imageCount);
             return style.AnchoredCanvas != null;
         }
@@ -64,7 +64,7 @@ namespace OfficeIMO.Word.Pdf {
                     } else if (GetNativeGroupFallbackPicture(paragraph._document, drawing) is { } picture) {
                         // Word keeps a picture of the group for consumers that cannot draw it; the group's text boxes
                         // and connectors appear there at the group's own size.
-                        if (++imageCount > (options?.MaxImagesPerParagraph ?? 1_000))
+                        if (++imageCount > (options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph))
                             throw new InvalidDataException("Word paragraph image count exceeds the PDF export limit.");
                         if (renderFallbackPicture != null) renderedFlowObject |= renderFallbackPicture(picture);
                     }
@@ -233,8 +233,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static void CountNativeVmlGroupImages(OfficeXmlNode group, WordPdfExportOptions? options, ref int imageCount) {
-            int imageLimit = options?.MaxImagesPerParagraph ?? 1_000;
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(imageLimit, nameof(WordPdfExportOptions.MaxImagesPerParagraph));
+            int imageLimit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
             foreach (OfficeXmlNode image in group.DescendantElements(V, "imagedata")) {
                 options?.CancellationToken.ThrowIfCancellationRequested();
                 if (image.Ancestors().Any(ancestor => (ancestor.Is(V, "shape") || ancestor.Is(V, "group")) &&

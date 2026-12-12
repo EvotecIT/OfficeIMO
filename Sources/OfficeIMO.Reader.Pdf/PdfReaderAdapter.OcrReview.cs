@@ -60,7 +60,7 @@ internal static partial class PdfReaderAdapter {
         }
 
         return options.IncludeMixedPageOcrCandidates &&
-            HasSubstantialImageContent(page, options.MinimumMixedPageImageAreaRatio, cancellationToken)
+            HasSubstantialImageContent(page, options.MinMixedPageImageAreaRatio, cancellationToken)
                 ? "PDF page contains substantial image content alongside native text; review whether OCR is needed for the image content."
                 : null;
     }

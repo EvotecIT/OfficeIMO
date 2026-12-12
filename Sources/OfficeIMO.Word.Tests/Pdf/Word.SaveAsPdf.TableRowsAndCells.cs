@@ -152,7 +152,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
                 Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -233,14 +233,12 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(260)),
                 Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
-                FontFamily = "Helvetica",
                 PdfOptions = new PdfCore.PdfCreateOptions {
                     DefaultTableStyle = new PdfCore.PdfTableStyle {
                         KeepWithNext = true,
                         CellPaddingX = global::OfficeIMO.OfficeLength.Points(4),
                         CellPaddingY = global::OfficeIMO.OfficeLength.Points(3)
-                    }
-                }
+                    }, FontFamily = "Helvetica" }
             });
         }
 
@@ -354,7 +352,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(320)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -425,7 +423,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(260)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -467,7 +465,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(220)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -556,7 +554,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -593,7 +591,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -639,7 +637,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -673,7 +671,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -720,7 +718,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -788,7 +786,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -884,7 +882,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(260)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -937,7 +935,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -992,7 +990,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -1045,7 +1043,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(240)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -1081,7 +1079,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(240)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -1122,7 +1120,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(300)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -1166,7 +1164,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(180)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -1332,8 +1330,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72)),
-                FontFamily = "Helvetica",
-                ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+                PdfOptions = { FontFamily = "Helvetica", ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
             });
         }
 
@@ -1369,7 +1366,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(180)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -1402,7 +1399,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -1447,7 +1444,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 
@@ -1520,7 +1517,7 @@ public partial class Word {
         rowTwo.StyleId("SpacedContextual");
         table.Rows[1].Cells[1].Paragraphs[0].StyleId("PlainCell");
 
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, FontFamily = "Helvetica" }).ToBytes();
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = { FontFamily = "Helvetica" } }).ToBytes();
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         var words = pdf.GetPage(1).GetWords().ToList();
         double first = Assert.Single(words, word => word.Text == "RowOneMarker").BoundingBox.Bottom;
@@ -1564,7 +1561,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 

@@ -63,8 +63,8 @@ public static partial class PowerPointPdfConverterExtensions {
     }
 
     private static string? ResolveNativeTextDefaultFontFamily(PowerPointPdfExportOptions options, PdfCore.PdfCreateOptions pdfOptions) {
-        bool hasExplicitDefaultFont = options.HasExplicitPdfFontConfiguration && options.PdfOptions?.HasExplicitDefaultFont == true;
-        return string.IsNullOrWhiteSpace(options.FontFamily) && !hasExplicitDefaultFont ? null
+        bool hasExplicitDefaultFont = options.HasExplicitPdfFontConfiguration && options.PdfOptions.HasExplicitDefaultFont;
+        return string.IsNullOrWhiteSpace(options.PdfOptions.FontFamily) && !hasExplicitDefaultFont ? null
             : PdfCore.PdfFontNames.ToBaseFontName(PdfCore.PdfStandardFontMapper.GetStyledFont(pdfOptions.DefaultFont, false, false));
     }
 
@@ -75,7 +75,14 @@ public static partial class PowerPointPdfConverterExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(presentation);
 
-        PowerPointPdfExportOptions operation = (options ?? new PowerPointPdfExportOptions()).CloneForConversion();
+        return ConvertEffective(presentation, PowerPointPdfExportOptions.CreateEffective(options), cancellationToken);
+    }
+
+    /// <summary>Converts with options already copied and validated by <see cref="PowerPointPdfExportOptions.CreateEffective"/>.</summary>
+    private static PdfCore.PdfDocumentConversionResult ConvertEffective(PptCore.PowerPointDocument presentation,
+        PowerPointPdfExportOptions operation, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        ArgumentNullException.ThrowIfNull(presentation);
         operation.CancellationToken = cancellationToken;
         PdfCore.PdfDocument pdf = ConvertToPdfDocument(presentation, operation);
         return new PdfCore.PdfDocumentConversionResult(pdf, operation.Report);

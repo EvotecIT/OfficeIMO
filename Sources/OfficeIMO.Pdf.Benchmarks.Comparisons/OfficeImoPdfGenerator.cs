@@ -76,12 +76,17 @@ internal static class OfficeImoPdfGenerator {
             }
         }), options).Meta(title: scenario.Name);
 
-        return document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        return document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     internal static byte[] GenerateHtml(string html, PdfEmbeddedFontFamily? fontFamily = null) {
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
-        using PdfDocument document = source.ToPdf(new HtmlPdfExportOptions { FontFamily = fontFamily });
+        var options = new HtmlPdfExportOptions();
+        if (fontFamily != null) {
+            options.PdfOptions.RegisterNamedFontFamily(fontFamily);
+            options.PdfOptions.FontFamily = fontFamily.FamilyName;
+        }
+        using PdfDocument document = source.ToPdf(options);
         return document.ToBytes();
     }
 }

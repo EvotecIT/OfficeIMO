@@ -117,7 +117,7 @@ public sealed class PdfDrawingLineMarkerTests {
             if (footer) page.Footer(content => content.Shape(shape));
             else page.Header(content => content.Shape(shape));
             page.Content(content => content.Spacer(global::OfficeIMO.OfficeLength.Points(10)));
-        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.NotEmpty(bytes);
         var warnings = report.Warnings.Where(warning => warning.Code == "header-footer-page-bounds-clipped").ToArray();
         if (clipped) Assert.Empty(warnings);
@@ -148,7 +148,7 @@ public sealed class PdfDrawingLineMarkerTests {
         shape.StrokeStartMarker = new OfficeLineMarker(OfficeLineMarkerKind.Arrow, 60, 30);
         byte[] bytes = PdfDocument.Create(options).Compose(b => b.Page(page => {
             page.Header(c => c.Shape(shape)); page.Content(c => c.Spacer(global::OfficeIMO.OfficeLength.Points(10)));
-        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.NotEmpty(bytes);
         Assert.Contains(report.Warnings, w => w.Code == "header-footer-page-bounds-clipped" && w.Source == "Header");
         Assert.True(report.HasLoss);
@@ -183,7 +183,7 @@ public sealed class PdfDrawingLineMarkerTests {
         }
         byte[] bytes = PdfDocument.Create(options).Compose(b => b.Page(page => {
             page.Header(c => c.Shape(shape)); page.Content(c => c.Spacer(global::OfficeIMO.OfficeLength.Points(10)));
-        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.NotEmpty(bytes);
         Assert.Equal(radialVisible, report.Warnings.Any(w => w.Code == "header-footer-page-bounds-clipped"));
         Assert.Equal(radialVisible, report.HasLoss);
@@ -203,7 +203,7 @@ public sealed class PdfDrawingLineMarkerTests {
         shape.StrokeStartMarker = new OfficeLineMarker(OfficeLineMarkerKind.Arrow, 60, 30);
         byte[] bytes = PdfDocument.Create(options).Compose(b => b.Page(page => {
             page.Header(c => c.Shape(shape)); page.Content(c => c.Spacer(global::OfficeIMO.OfficeLength.Points(10)));
-        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.NotEmpty(bytes);
         Assert.Contains(report.Warnings, w => w.Code == "header-footer-page-bounds-clipped" && w.Source == "Header");
     }
@@ -246,7 +246,7 @@ public sealed class PdfDrawingLineMarkerTests {
         shape.StrokeWidth = 4; shape.StrokeGradient = OfficeLinearGradient.Horizontal(OfficeColor.Red, OfficeColor.Blue);
         byte[] bytes = PdfDocument.Create(options).Compose(b => b.Page(page => {
             page.Header(c => c.Shape(shape)); page.Content(c => c.Spacer(global::OfficeIMO.OfficeLength.Points(10)));
-        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.NotEmpty(bytes);
         Assert.Contains(report.Warnings, w => w.Code == "header-footer-page-bounds-clipped");
     }
@@ -267,7 +267,7 @@ public sealed class PdfDrawingLineMarkerTests {
         } }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
         byte[] bytes = PdfDocument.Create(options).Compose(b => b.Page(page => {
             page.Header(c => c.Shape(shape)); page.Content(c => c.Spacer(global::OfficeIMO.OfficeLength.Points(10)));
-        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.NotEmpty(bytes);
         var warning = Assert.Single(report.Warnings, w => w.Code == "header-footer-paint-bounds-unmeasured");
         Assert.Equal(OfficeConversionLossKind.Unassessed, warning.LossKind);

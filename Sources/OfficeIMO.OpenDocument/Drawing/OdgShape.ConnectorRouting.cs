@@ -44,7 +44,7 @@ public sealed partial class OdgShape {
                 (string?)candidate.Attribute(XNamespace.Xml + "id") == otherId || (string?)candidate.Attribute(OdfNamespaces.Draw + "id") == otherId);
             if (element == null) throw new InvalidDataException("Connector target is missing: " + otherId);
             var otherShape = AttachmentShape(element);
-            if (otherShape.IsGroup || otherShape.ElementName is "line" or "connector")
+            if (otherShape.ElementName is "line" or "connector")
                 throw new NotSupportedException("Automatic glue selection requires bounded attachment shapes.");
             OdfRect bounds = otherShape.AttachmentBounds;
             other = otherShape.PageTransform.TransformPoint(new OfficePoint(

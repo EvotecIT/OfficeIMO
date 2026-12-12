@@ -14,7 +14,8 @@ namespace OfficeIMO.Pdf.Excel {
             PdfExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(document);
-            return ReadForExcel(document, options, cancellationToken).ConvertToExcelWithEvidence(options, cancellationToken);
+            PdfExcelExportOptions operation = PdfExcelExportOptions.CreateEffective(options);
+            return ConvertCore(document.Read(operation.ReadOptions, cancellationToken), operation, cancellationToken);
         }
 
 
@@ -25,12 +26,6 @@ namespace OfficeIMO.Pdf.Excel {
 
 
 
-        private static PdfCore.PdfDocumentReadResult ReadForExcel(
-            PdfCore.PdfDocument document,
-            PdfExcelExportOptions? options,
-            CancellationToken cancellationToken = default) {
-            return document.Read(options?.ReadOptions, cancellationToken);
-        }
 
 
 
@@ -44,7 +39,13 @@ namespace OfficeIMO.Pdf.Excel {
             PdfExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(document);
-            PdfExcelExportOptions operation = (options ?? new PdfExcelExportOptions()).Clone();
+            return ConvertCore(document, PdfExcelExportOptions.CreateEffective(options), cancellationToken);
+        }
+
+        private static PdfExcelTableImportResult ConvertCore(
+            PdfCore.PdfDocumentReadResult document,
+            PdfExcelExportOptions operation,
+            CancellationToken cancellationToken) {
             operation.CancellationToken = cancellationToken;
             PdfCore.PdfLogicalContentProjection.RequireComplete(document, cancellationToken);
             ExcelDocument workbook = ExcelDocument.Create();
@@ -71,13 +72,13 @@ namespace OfficeIMO.Pdf.Excel {
             PdfExcelExportOptions options,
             List<OfficeDiagnostic> diagnostics) {
             options.CancellationToken.ThrowIfCancellationRequested();
+            bool firstRowHeader = options.HeaderRow == PdfExcelHeaderRow.FirstRow;
+            int groupRowLimit = options.MaxRows is int maxRows
+                ? firstRowHeader && maxRows < int.MaxValue ? maxRows + 1 : maxRows
+                : 0;
             IReadOnlyList<PdfCore.PdfLogicalTableContinuationGroup> tables = PdfCore.PdfLogicalTableContinuations.Group(
                 document,
-                options.UseFirstRowAsHeader && options.MaxRows > 0 && options.MaxRows < int.MaxValue ? options.MaxRows + 1 : options.MaxRows,
-                options.MergePageContinuations,
-                options.SuppressRepeatedBodyHeaderRows,
-                options.MaximumContinuationSegments,
-                options.ContinuationGeometryTolerancePoints,
+                options.CreateTableContinuation(groupRowLimit),
                 options.CancellationToken);
             if (tables.Count == 0) {
                 AddEmptyWorkbookSheet(workbook, options);
@@ -91,11 +92,11 @@ namespace OfficeIMO.Pdf.Excel {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 PdfCore.PdfLogicalTableContinuationGroup group = tables[i];
                 PdfCore.PdfLogicalTableExtraction extraction = group.Primary;
-                bool confirmedHeader = options.UseFirstRowAsHeader && !group.Data.Structure.HasHeaderRow && group.Rows.Count > 0;
+                bool confirmedHeader = firstRowHeader && !group.Data.Structure.HasHeaderRow && group.Rows.Count > 0;
                 IReadOnlyList<string> columns = confirmedHeader ? group.Rows[0] : group.Columns;
                 IReadOnlyList<IReadOnlyList<string>> rows = confirmedHeader ? group.Rows.Skip(1).ToArray() : group.Rows;
                 int totalRows = group.TotalRowCount - (confirmedHeader ? 1 : 0);
-                if (options.UseFirstRowAsHeader && options.MaxRows > 0) rows = rows.Take(options.MaxRows).ToArray();
+                if (firstRowHeader && options.MaxRows is int rowLimit) rows = rows.Take(rowLimit).ToArray();
                 string requestedTableName = BuildTableName(options.TableNamePrefix, extraction, i);
                 (DataTable dataTable, IReadOnlyList<ExcelPdfTableColumnKind> columnKinds, IReadOnlyList<string?> currencyTokens,
                     IReadOnlyList<PdfCore.PdfLogicalCurrencyAffixPosition?> currencyAffixPositions,
@@ -378,12 +379,12 @@ namespace OfficeIMO.Pdf.Excel {
             var currencyAffixUsesSpacing = new bool?[profiles.Count];
             for (int columnIndex = 0; columnIndex < profiles.Count; columnIndex++) {
                 kinds[columnIndex] = profiles[columnIndex].Kind switch {
-                    PdfCore.PdfLogicalTableValueKind.Boolean when options.ConvertBooleanColumns => ExcelPdfTableColumnKind.Boolean,
-                    PdfCore.PdfLogicalTableValueKind.Percentage when options.ConvertPercentageColumns => ExcelPdfTableColumnKind.Percentage,
-                    PdfCore.PdfLogicalTableValueKind.Time when options.ConvertDateTimeColumns => ExcelPdfTableColumnKind.Time,
-                    PdfCore.PdfLogicalTableValueKind.Number when options.ConvertNumericColumns => ExcelPdfTableColumnKind.Number,
-                    PdfCore.PdfLogicalTableValueKind.Currency when options.ConvertNumericColumns => ExcelPdfTableColumnKind.Currency,
-                    PdfCore.PdfLogicalTableValueKind.DateTime when options.ConvertDateTimeColumns => ExcelPdfTableColumnKind.DateTime,
+                    PdfCore.PdfLogicalTableValueKind.Boolean when (options.TypedColumns & PdfExcelTypedColumns.Booleans) != 0 => ExcelPdfTableColumnKind.Boolean,
+                    PdfCore.PdfLogicalTableValueKind.Percentage when (options.TypedColumns & PdfExcelTypedColumns.Percentages) != 0 => ExcelPdfTableColumnKind.Percentage,
+                    PdfCore.PdfLogicalTableValueKind.Time when (options.TypedColumns & PdfExcelTypedColumns.DatesAndTimes) != 0 => ExcelPdfTableColumnKind.Time,
+                    PdfCore.PdfLogicalTableValueKind.Number when (options.TypedColumns & PdfExcelTypedColumns.Numbers) != 0 => ExcelPdfTableColumnKind.Number,
+                    PdfCore.PdfLogicalTableValueKind.Currency when (options.TypedColumns & PdfExcelTypedColumns.Numbers) != 0 => ExcelPdfTableColumnKind.Currency,
+                    PdfCore.PdfLogicalTableValueKind.DateTime when (options.TypedColumns & PdfExcelTypedColumns.DatesAndTimes) != 0 => ExcelPdfTableColumnKind.DateTime,
                     _ => ExcelPdfTableColumnKind.Text
                 };
                 currencyTokens[columnIndex] = kinds[columnIndex] == ExcelPdfTableColumnKind.Currency

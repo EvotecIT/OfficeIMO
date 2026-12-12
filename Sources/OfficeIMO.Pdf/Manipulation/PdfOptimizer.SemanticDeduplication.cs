@@ -11,14 +11,14 @@ internal static partial class PdfOptimizer {
         foreach (KeyValuePair<int, PdfIndirectObject> entry in objects.OrderBy(static item => item.Key)) {
             options.CancellationToken.ThrowIfCancellationRequested();
             if (entry.Value.Value is not PdfStream stream || !string.Equals(ReadName(stream.Dictionary, "Subtype"), "Image", StringComparison.Ordinal)) continue;
-            long remainingDecodedBytes = options.MaximumTotalDecodedImageBytes - totalDecodedBytes;
+            long remainingDecodedBytes = options.MaxTotalDecodedImageBytes - totalDecodedBytes;
             if (remainingDecodedBytes <= 0) {
                 skippedActions.Add(new PdfOptimizationSkippedAction("DeduplicateImage", entry.Key, stream.Data.LongLength, "AggregateDecodeLimit", "Stopped semantic image deduplication after the aggregate decoded-image budget was exhausted."));
                 break;
             }
-            int maximumDecodedBytes = (int)Math.Min(options.MaximumDecodedImageBytes, Math.Min(int.MaxValue, remainingDecodedBytes));
+            int maximumDecodedBytes = (int)Math.Min(options.MaxDecodedImageBytes, Math.Min(int.MaxValue, remainingDecodedBytes));
             if (!StreamDecoder.TryDecode(stream, maximumDecodedBytes, out byte[] decoded, objects)) {
-                string reason = maximumDecodedBytes < options.MaximumDecodedImageBytes
+                string reason = maximumDecodedBytes < options.MaxDecodedImageBytes
                     ? "AggregateDecodeLimit"
                     : "UnsupportedImageFilter";
                 string description = reason == "AggregateDecodeLimit"

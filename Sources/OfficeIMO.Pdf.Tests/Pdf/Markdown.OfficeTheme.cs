@@ -24,11 +24,10 @@ public partial class MarkdownPdfTests {
         using var source = MarkdownDocument.Parse("# Heading *italic* [link](https://example.test)\n\nBodyone\n\nBodytwo\n\n#### Deep **bold**\n\n| Header | Count |\n| --- | --- |\n| Tablecell | 2 |\n");
         var options = new MarkdownPdfExportOptions {
             Theme = MarkdownVisualTheme.FromOfficeTheme(native),
-            PdfOptions = new PdfCore.PdfCreateOptions().EnableTaggedPdfCatalogMarkers(),
-            ShowPageNumbers = false,
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None,
-            ResourcePolicy = new PdfCore.PdfResourcePolicy { AllowSystemFontEmbedding = false }
+            PdfOptions = new PdfCore.PdfCreateOptions().EnableTaggedPdfCatalogMarkers()
         };
+        options.PdfOptions.TextFallbacks = PdfCore.PdfTextFallbackFeatures.None;
+        options.PdfOptions.ResourcePolicy = new PdfCore.PdfResourcePolicy { AllowSystemFontEmbedding = false };
         using PdfCore.PdfDocument model = source.ToPdf(options);
         byte[] bytes = model.ToBytes();
         using var artifact = PdfPigDocument.Open(bytes);
@@ -93,10 +92,31 @@ public partial class MarkdownPdfTests {
         Assert.Contains("Helvetica", explicitWords.Single(word => word.Text == "Deep").Letters[0].FontName, StringComparison.OrdinalIgnoreCase);
 
         options.Style = MarkdownPdfStyle.Plain();
-        options.PdfOptions = null;
+        options.PdfOptions = new PdfCore.PdfCreateOptions();
         using PdfCore.PdfDocument explicitStyle = source.ToPdf(options);
         using var explicitStyleArtifact = PdfPigDocument.Open(explicitStyle.ToBytes());
         Assert.Equal(11D, explicitStyleArtifact.GetPage(1).GetWords().Single(word => word.Text == "Bodyone").Letters[0].PointSize, 2);
-        Assert.Null(options.PdfOptions);
+    }
+
+    [Fact]
+    public void Markdown_PdfIsNeutralUntilPdfOptionsThemeIsSet() {
+        OfficeTheme theme = OfficeTheme.Modern
+            .WithTypeScale(OfficeTheme.Modern.TypeScale.With(heading1: OfficeLength.Points(29)))
+            .WithTextStyle(OfficeTheme.Modern.TextStyle.With(headingColor: OfficeColor.Parse("#800000")));
+        using var source = MarkdownDocument.Parse("# Heading\n\nBody");
+
+        byte[] neutral = source.ToPdf(new MarkdownPdfExportOptions()).ToBytes();
+        var themedOptions = new MarkdownPdfExportOptions();
+        themedOptions.PdfOptions.Theme = theme;
+        byte[] themed = source.ToPdf(themedOptions).ToBytes();
+
+        double HeadingSize(byte[] bytes) {
+            using var artifact = PdfPigDocument.Open(bytes);
+            return artifact.GetPage(1).GetWords().Single(word => word.Text == "Heading").Letters[0].PointSize;
+        }
+        Assert.NotEqual(29D, HeadingSize(neutral), 2);
+        Assert.DoesNotContain("0.502 0 0 rg", PdfTestContentText.ReadDecoded(neutral), StringComparison.Ordinal);
+        Assert.Equal(29D, HeadingSize(themed), 2);
+        Assert.Contains("0.502 0 0 rg", PdfTestContentText.ReadDecoded(themed), StringComparison.Ordinal);
     }
 }

@@ -98,7 +98,7 @@ public sealed class HtmlFontUsageTests {
     public async Task PdfReportPreservesFontUseAttribution(string families, bool expectedLoss) {
         var options = new HtmlPdfExportOptions {
             ResourceResolver = CreateOptions().ResourceResolver,
-            ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreateTrustedHost()
+            PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreateTrustedHost() }
         };
         var result = await HtmlConversionDocument.Parse(Style("p{font-family:" + families + "}") + "<p>Visible text</p>")
             .ConvertToPdfWithEvidenceAsync(options);

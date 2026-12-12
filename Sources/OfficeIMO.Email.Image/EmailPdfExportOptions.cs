@@ -4,12 +4,15 @@ namespace OfficeIMO.Email;
 
 /// <summary>Settings for rendering one email message as a styled PDF.</summary>
 /// <remarks>
-/// Inline MIME resources share the limits on <see cref="Pdf"/> (<c>MaxResourceCount</c>, <c>MaxResourceBytes</c> and
-/// <c>MaxTotalResourceBytes</c>). Network references in the body are kept only when <see cref="Pdf"/> has a
-/// <c>ResourceResolver</c>; without one they are removed.
+/// Inline MIME resources share the limits on <see cref="HtmlPdfOptions"/> (<c>MaxResourceCount</c>, <c>MaxResourceBytes</c>
+/// and <c>MaxTotalResourceBytes</c>). Network references in the body are kept only when <see cref="HtmlPdfOptions"/> has a
+/// <c>ResourceResolver</c>; without one they are removed. <see cref="OfficeOutputOptions.LossPolicy"/> defaults to
+/// <see cref="OfficeLossPolicy.Report"/> and is the one loss switch for the call; it covers the body projection as well as
+/// the HTML-to-PDF rendering. Email to PDF reports no progress and formats no culture-dependent values, so
+/// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
 /// </remarks>
-public sealed class EmailPdfExportOptions {
-    private HtmlPdfExportOptions _pdf = new();
+public sealed class EmailPdfExportOptions : OfficeOutputOptions {
+    private HtmlPdfExportOptions _htmlPdfOptions = new();
 
     /// <summary>Renders subject, sender, recipients, and date above the message body.</summary>
     public bool IncludeMessageHeaders { get; set; } = true;
@@ -23,18 +26,43 @@ public sealed class EmailPdfExportOptions {
     /// <summary>Allows MIME related attachments to satisfy content-id and content-location image references.</summary>
     public bool IncludeInlineResources { get; set; } = true;
 
-    /// <summary>Page, font, resource and PDF document settings for the HTML-to-PDF renderer.</summary>
-    public HtmlPdfExportOptions Pdf {
-        get => _pdf;
-        set => _pdf = value ?? throw new ArgumentNullException(nameof(value));
+    /// <summary>
+    /// Page, font, resource and PDF document settings for the HTML-to-PDF renderer. The loss policy, file conflict, culture,
+    /// progress and output byte limit of these email options apply to the whole call and replace the values set here.
+    /// </summary>
+    public HtmlPdfExportOptions HtmlPdfOptions {
+        get => _htmlPdfOptions;
+        set => _htmlPdfOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    /// <summary>Creates an independent options snapshot.</summary>
-    public EmailPdfExportOptions Clone() => new() {
-        IncludeMessageHeaders = IncludeMessageHeaders,
-        IncludeAttachmentList = IncludeAttachmentList,
-        PreferHtmlBody = PreferHtmlBody,
-        IncludeInlineResources = IncludeInlineResources,
-        Pdf = Pdf.Clone()
-    };
+    /// <summary>Creates an independent copy of these settings.</summary>
+    public EmailPdfExportOptions Clone() => (EmailPdfExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new EmailPdfExportOptions {
+            IncludeMessageHeaders = IncludeMessageHeaders,
+            IncludeAttachmentList = IncludeAttachmentList,
+            PreferHtmlBody = PreferHtmlBody,
+            IncludeInlineResources = IncludeInlineResources,
+            HtmlPdfOptions = HtmlPdfOptions.Clone()
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Email to PDF");
+        if (Progress != null) throw new ArgumentException("Email to PDF reports no progress, so Progress must stay null.", nameof(Progress));
+        HtmlPdfOptions.Validate();
+    }
+
+    /// <summary>The validated copy one conversion works on, with this call's shared settings on the rendering options.</summary>
+    internal static EmailPdfExportOptions CreateEffective(EmailPdfExportOptions? options) {
+        EmailPdfExportOptions effective = (options ?? new EmailPdfExportOptions()).Clone();
+        effective.CopyOutputOptionsTo(effective.HtmlPdfOptions);
+        effective.Validate();
+        return effective;
+    }
 }

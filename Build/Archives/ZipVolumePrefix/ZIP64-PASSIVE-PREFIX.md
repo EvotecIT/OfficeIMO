@@ -30,7 +30,7 @@ Both produce 327,680 bytes, CRC-32 35369a3d, and SHA-256 `4d4e56fe734681b891946a
 | All offsets relative to the embedded ZIP, including the locator | Python extracted exact bytes and Info-ZIP returned exact bytes with warning exit 1. 7-Zip rejected and Windows bsdtar emitted no exact member output. The all-masked variant has the same exact data outcomes. |
 | Absolute central and member offsets, relative locator | The absolute model fails. 7-Zip rejected, Python did not decode, and Windows bsdtar emitted no exact member output. Info-ZIP recovered exact bytes with exit zero. |
 
-The [relative ZIP64 supplement](RELATIVE-ZIP64-WIRE.md) describes the uniformly relative compatibility profile. Mixed coordinate modes, V2, archive decryption or central encryption, extensible ZIP64 end records in a prefix, actual offsets or sizes over 4 GiB, empty prefixed ZIP64, SFX execution or discovery, and additional archive-record families remain outside the qualified profiles.
+The [relative ZIP64 supplement](RELATIVE-ZIP64-WIRE.md) describes the uniformly relative compatibility profile. Mixed coordinate modes, V2, archive decryption or central encryption, extensible ZIP64 end records in a prefix, empty prefixed ZIP64, SFX execution or discovery, and additional archive-record families remain outside the qualified profiles.
 
 ## Saturated classic counts
 
@@ -61,3 +61,5 @@ Run in WSL with the [pinned tools](EVIDENCE.md#producers-and-consumers) and an
 absent output path under a Windows-visible scratch directory.
 
     python3 -B Build/Archives/ZipVolumePrefix/replay_zip64_prefix.py /scratch/new-output /path/to/7zz /path/to/unzip /mnt/c/Windows/System32/tar.exe
+
+The [generated large-offset cases](ZIP64-SPLIT-SUPPLEMENT.md#generated-layouts) verify a 4,294,967,297-byte Stored member by CRC-32 and a later Deflate member by SHA-256. Deflate members of 4 GiB or more remain unqualified in this profile.

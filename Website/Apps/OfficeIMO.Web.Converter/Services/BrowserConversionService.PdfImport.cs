@@ -123,8 +123,10 @@ public sealed partial class BrowserConversionService {
         PowerPointPdfImportMode mode = profile.Mode;
         var options = new PdfPowerPointExportOptions {
             Mode = profile.Mode,
-            RenderFonts = BrowserPortablePdfProfile.CreateDrawingFonts(),
-            TextShapingProvider = OfficeHarfBuzzTextShapingProvider.Instance
+            PageImages = {
+                Fonts = BrowserPortablePdfProfile.CreateDrawingFonts(),
+                TextShapingProvider = OfficeHarfBuzzTextShapingProvider.Instance
+            }
         };
         PdfPowerPointConversionResult conversion = pdf.ConvertToPowerPointWithEvidence(options);
         using var presentation = conversion.Value;

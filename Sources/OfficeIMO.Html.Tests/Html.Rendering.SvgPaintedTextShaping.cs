@@ -17,7 +17,7 @@ public sealed partial class HtmlRenderingTests {
             + "<text x='8' y='40' font-family='Painted' font-size='22' fill='url(#ink)'>" + text + "</text></svg>";
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.Fonts.Add("Painted", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphOutlines('A', 0x0301));
 

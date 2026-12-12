@@ -154,7 +154,7 @@ public static partial class WordPdfConverterExtensions {
         int imageCount = 0;
         bool flowed = false;
         // A read-only projection: keep its warnings out of the real operation.
-        ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, options?.CloneForConversion(), style,
+        ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, options?.CloneForProjection(), style,
             _ => flowed = true, ref imageCount, runningStory: true, anchorSection: section);
         return !flowed && (style.AnchoredCanvas?.Items.Count ?? 0) == groups;
     }
@@ -293,9 +293,9 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static bool HasNativeRunningStoryOverrides(PdfCore.PdfCreateOptions? options, bool isFooter) => options != null &&
         (isFooter
-            ? options.PageSetup.Footer.Offset.ToPoints() != 18D || options.PageSetup.Footer.HasExplicitStandardFont || options.PageSetup.Footer.FontFamily != null ||
+            ? options.PageSetup.Footer.Offset.ToPoints() != PdfDefaultRunningOffset || options.PageSetup.Footer.HasExplicitStandardFont || options.PageSetup.Footer.FontFamily != null ||
                 options.PageSetup.Footer.FontSize.ToPoints() != 9D || options.PageSetup.Footer.Color.HasValue || options.PageSetup.Footer.Alignment != global::OfficeIMO.OfficeAlignment.Center
-            : options.PageSetup.Header.Offset.ToPoints() != 18D || options.PageSetup.Header.HasExplicitStandardFont || options.PageSetup.Header.FontFamily != null ||
+            : options.PageSetup.Header.Offset.ToPoints() != PdfDefaultRunningOffset || options.PageSetup.Header.HasExplicitStandardFont || options.PageSetup.Header.FontFamily != null ||
                 options.PageSetup.Header.FontSize.ToPoints() != 9D || options.PageSetup.Header.Color.HasValue || options.PageSetup.Header.Alignment != global::OfficeIMO.OfficeAlignment.Center);
 
     private static void ConfigureNativeRunningHeaderFooter(PdfCore.PdfPageBuilder page, WordSection section,
