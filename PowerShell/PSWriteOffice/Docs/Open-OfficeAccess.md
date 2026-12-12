@@ -11,12 +11,12 @@ Reads a native database without running queries, macros, or linked connections.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeAccess [-Path] <string> [-Table <string[]>] [-MaxInputBytes <long>] [-MaxRows <long>] [<CommonParameters>]
+Open-OfficeAccess [-Path] <string> [-ReadWrite] [-Table <string[]>] [-MaxInputBytes <long>] [-MaxRows <long>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeAccess -LiteralPath <string> [-Table <string[]>] [-MaxInputBytes <long>] [-MaxRows <long>] [<CommonParameters>]
+Open-OfficeAccess -LiteralPath <string> [-ReadWrite] [-Table <string[]>] [-MaxInputBytes <long>] [-MaxRows <long>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -96,8 +96,24 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
+### -ReadWrite
+Open a complete catalog for offline editing or conversion. Changes require Save-OfficeAccess.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Table
-Optional user-table selection.
+Optional user-table selection for read-only inspection.
 
 ```yaml
 Type: String[]

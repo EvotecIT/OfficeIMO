@@ -1,3 +1,5 @@
+using OfficeIMO.Entities.Internal;
+
 namespace OfficeIMO.Invoicing;
 
 public static partial class InvoiceModelValidator {
@@ -30,11 +32,15 @@ public static partial class InvoiceModelValidator {
         if (registration.Kind == InvoiceTaxRegistrationKind.Vat) {
             string value = registration.Identifier.Trim();
             var national = VatScheme(string.Equals(country, "GR", StringComparison.OrdinalIgnoreCase) ? "EL" : country);
-            if (value.Length < 2 || !char.IsLetter(value[0]) || !char.IsLetter(value[1])) return national;
+            // A compact identifier permits one separator between its issuer letters.
+            // Validate the original spelling so invalid separators are still rejected.
+            int second = value.Length > 1 && EntityCharacters.IsSeparator(value[1]) ? 2 : 1;
+            if (value.Length <= second || !EntityCharacters.IsLetter(EntityCharacters.Upper(value[0])) ||
+                !EntityCharacters.IsLetter(EntityCharacters.Upper(value[second]))) return national;
 
             // A French national key can itself look like an issuer prefix. UK GD and HA
             // numbers also begin with letters. Let the schemes decide ambiguous cases.
-            var issuer = VatScheme(value.Substring(0, 2));
+            var issuer = VatScheme(string.Concat(value[0], value[second]));
             if (national == null || issuer == national || issuer?.IsValid(value) == true) return issuer;
             var status = national.Validate(value).Status;
             return status is EntityValidationStatus.Valid or EntityValidationStatus.NotAllocated or EntityValidationStatus.InvalidCheckDigit

@@ -71,7 +71,7 @@ namespace OfficeIMO.Access {
             if (DecodeApplicationObjects) LoadApplicationObjects(cancellation);
         }
         private AccessTable Model(AccessNativeTable definition, bool system) {
-            AccessTable table = new AccessTable(_document, definition.Name) { NativeTable = definition, IsSystem = system }; definition.Model = table;
+            AccessTable table = new AccessTable(_document, definition.Name) { NativeDefinitionPage = definition.DefinitionPage, IsSystem = system }; definition.Model = table;
             foreach (AccessNativeColumn native in definition.Columns) {
                 bool unsupportedEncoding = Layout.IsJet3 && (native.Type == 10 || native.Type == 12) && native.CodePage != 0 && !QualifiedJet3CodePage(native.CodePage);
                 AccessDataType dataType = DataType(native);

@@ -22,28 +22,14 @@ internal static partial class CsvWriter
         var delimiter = GetDelimiterChar(options);
         var delimiterText = GetDelimiterText(options);
         var culture = options.Culture;
-        var includeHeader = options.IncludeHeader;
         var newLine = options.NewLine;
         var formulaInjectionPolicy = options.FormulaInjectionPolicy;
         var quoteMode = options.ResolvedQuoteMode;
         var quoteFields = CreateQuoteFieldSet(options.QuoteFields);
 
-        if (includeHeader && document.Header.Count > 0)
-        {
-            if (delimiterText.Length == 1)
-            {
-                WriteRecord(writer, document.Header, delimiter, newLine, CultureInfo.InvariantCulture, formulaInjectionPolicy, quoteMode, quoteFields, document.Header);
-            }
-            else
-            {
-                WriteRecord(writer, document.Header, delimiterText, newLine, CultureInfo.InvariantCulture, formulaInjectionPolicy, quoteMode, quoteFields, document.Header);
-            }
-        }
+        WriteHeader(writer, document, options, delimiter, delimiterText, quoteFields);
 
-        if (writer is StringWriter textWriter && delimiterText.Length == 1
-            && options.NullValue == null && options.DateTimeFormat == null && !options.UseUtc
-            && formulaInjectionPolicy == CsvFormulaInjectionPolicy.Preserve
-            && quoteMode == CsvQuoteMode.AsNeeded && quoteFields == null)
+        if (writer is StringWriter textWriter && UsesDefaultRecordText(options, delimiterText, quoteFields))
         {
             StringBuilder output = textWriter.GetStringBuilder();
             foreach (var row in document.AsEnumerable())
@@ -63,4 +49,111 @@ internal static partial class CsvWriter
         }
     }
 
+    private static void WriteHeader(TextWriter writer, CsvDocument document, CsvSaveOptions options, char delimiter, string delimiterText, HashSet<string>? quoteFields)
+    {
+        if (!options.IncludeHeader || document.Header.Count == 0) return;
+
+        if (delimiterText.Length == 1)
+        {
+            WriteRecord(writer, document.Header, delimiter, options.NewLine, CultureInfo.InvariantCulture, options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Header);
+        }
+        else
+        {
+            WriteRecord(writer, document.Header, delimiterText, options.NewLine, CultureInfo.InvariantCulture, options.FormulaInjectionPolicy, options.ResolvedQuoteMode, quoteFields, document.Header);
+        }
+    }
+
+    private static bool UsesDefaultRecordText(CsvSaveOptions options, string delimiterText, HashSet<string>? quoteFields) =>
+        delimiterText.Length == 1
+        && options.NullValue == null && options.DateTimeFormat == null && !options.UseUtc
+        && options.FormulaInjectionPolicy == CsvFormulaInjectionPolicy.Preserve
+        && options.ResolvedQuoteMode == CsvQuoteMode.AsNeeded && quoteFields == null;
+
+#if NET8_0_OR_GREATER
+    private const int InMemoryBatchCharacters = 16 * 1024;
+
+    /// <summary>
+    /// Writes rows held in memory straight into the result string, or returns null when the options need the general
+    /// writer. A first pass formats the rows into a small reused builder only to count the characters; the second
+    /// formats them again into the string itself. The text therefore never sits in builder chunks that the garbage
+    /// collector has to promote, and no second full-size copy exists next to the result.
+    /// </summary>
+    internal static string? TryWriteInMemoryToString(CsvDocument document, CsvSaveOptions options)
+    {
+        if (options.UsesCustomQuoting || document.InMemoryRows is not { } rows) return null;
+        var delimiterText = GetDelimiterText(options);
+        var quoteFields = CreateQuoteFieldSet(options.QuoteFields);
+        if (!UsesDefaultRecordText(options, delimiterText, quoteFields) || !HasOnlyRepeatableValues(rows)) return null;
+
+        var text = new InMemoryText(document, rows, options, GetDelimiterChar(options), delimiterText, quoteFields);
+        long length = 0;
+        for (text.Reset(); text.FillBatch();) length += text.Batch.Length;
+        if (length > Array.MaxLength) return null;
+
+        try
+        {
+            return string.Create((int)length, text, static (destination, state) =>
+            {
+                int written = 0;
+                for (state.Reset(); state.FillBatch();)
+                {
+                    StringBuilder batch = state.Batch;
+                    // A value that formats differently the second time cannot fit the counted length.
+                    if (batch.Length > destination.Length - written) throw new InMemoryTextChangedException();
+                    batch.CopyTo(0, destination.Slice(written), batch.Length);
+                    written += batch.Length;
+                }
+                if (written != destination.Length) throw new InMemoryTextChangedException();
+            });
+        }
+        catch (InMemoryTextChangedException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The two passes format every value twice, so they are used only when every value is a type whose text is the
+    /// same each time; a custom <see cref="object.ToString"/> is left to the general writer, which formats it once.
+    /// </summary>
+    private static bool HasOnlyRepeatableValues(List<CsvRow> rows)
+    {
+        foreach (CsvRow row in rows)
+            foreach (object? value in row.Values)
+                if (value is not (null or string or bool or char or byte or sbyte or short or ushort or int or uint or long or ulong
+                    or float or double or decimal or DateTime or DateTimeOffset or TimeSpan or Guid or Enum
+                    or DateOnly or TimeOnly))
+                    return false;
+        return true;
+    }
+
+    private sealed class InMemoryText(CsvDocument document, List<CsvRow> rows, CsvSaveOptions options, char delimiter, string delimiterText, HashSet<string>? quoteFields)
+    {
+        private int _next = -1;
+
+        internal StringBuilder Batch { get; } = new(InMemoryBatchCharacters + 1024);
+
+        internal void Reset() => _next = -1;
+
+        /// <summary>Formats the header, then rows, into <see cref="Batch"/> until it is full; false once nothing is left.</summary>
+        internal bool FillBatch()
+        {
+            Batch.Clear();
+            if (_next < 0)
+            {
+                using (var header = new StringWriter(Batch, CultureInfo.InvariantCulture))
+                    WriteHeader(header, document, options, delimiter, delimiterText, quoteFields);
+                _next = 0;
+            }
+
+            CultureInfo culture = options.Culture;
+            string newLine = options.NewLine;
+            while (_next < rows.Count && Batch.Length < InMemoryBatchCharacters)
+                AppendRecordDefault(Batch, rows[_next++].Values, delimiter, newLine, culture);
+            return Batch.Length > 0;
+        }
+    }
+
+    private sealed class InMemoryTextChangedException : Exception;
+#endif
 }

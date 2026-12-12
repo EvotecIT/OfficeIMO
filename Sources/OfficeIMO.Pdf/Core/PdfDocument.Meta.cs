@@ -156,6 +156,10 @@ public sealed partial class PdfDocument : IDisposable {
         CancellationToken cancellationToken) =>
         new PdfDocument(PdfDocumentSource.FromOwnedMemory(pdf, loadOptions), cancellationToken);
 
+    /// <summary>Opens canonical writer output whose page count is known, leaving the parse to first use.</summary>
+    internal static PdfDocument LoadOwnedRewritten(PdfDocumentSource source, byte[] pdf, int pageCount) =>
+        new PdfDocument(source, PdfPipelineReport.Opened(PdfArtifactInfo.CaptureOwnedKnownPageCount(pdf, pageCount)));
+
     /// <summary>Opens an internally owned artifact together with its already validated canonical parse.</summary>
     internal static PdfDocument LoadOwned(
         byte[] pdf,
