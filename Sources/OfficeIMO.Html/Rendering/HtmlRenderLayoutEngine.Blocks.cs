@@ -525,6 +525,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         double columnOverflowExtent = outerHeight;
         if (_columnContentDepth > 0 && style.OverflowY == "visible" && !usesVerticalBlockFormatting) {
+            // An empty block has no line or child boundaries. Its content area
+            // can still fragment when balancing the columns before a spanner.
+            if (_allowEmptyColumnBreaks && style.Display == "block" && style.ExplicitHeight.HasValue && !IsAtomicPaginationOwner(style)
+                && children.Count == 0 && contentVisuals.Count == 0 && !hasLocallyPositionedPseudo
+                && !element.HasChildNodes && boxHeight > style.VerticalInsets) {
+                contentSafeBreakRanges.Add(new HtmlRenderBreakRange(0D, boxHeight - style.VerticalInsets));
+            }
             columnOverflowExtent = Math.Max(columnOverflowExtent, ResolveColumnStaticPositionPaintExtent(visuals));
             if (style.ExplicitHeight.HasValue || style.MaxHeight.HasValue || style.AspectRatio.HasValue)
                 columnOverflowExtent = Math.Max(columnOverflowExtent, contentYForBreaks + contentHeight);
