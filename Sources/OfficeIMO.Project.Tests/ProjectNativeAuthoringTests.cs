@@ -5,6 +5,37 @@ public sealed class ProjectNativeAuthoringTests {
         new ProjectSaveOptions { Format = format, AllowLoss = allowLoss };
 
     [Fact]
+    public void CalculatedDelayKeepsEligibleStartAndZeroSlackOnStrictSave() {
+        var monday = new DateTime(2026, 10, 5, 8, 0, 0);
+        using var document = ProjectDocument.Create().StartsOn(monday).StandardWorkingWeek();
+        var task = document.Tasks.Add("Delayed");
+        task.Duration = ProjectDuration.WorkingDays(1);
+        task.LevelingDelay = ProjectDuration.ElapsedHours(1.5m);
+        document.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+        using var output = new MemoryStream();
+        document.Save(output, Native());
+        using var reload = ProjectDocument.Load(new MemoryStream(output.ToArray()));
+        var copy = reload.Tasks.GetByUid(task.Uid);
+        Assert.Equal(monday, copy.EarlyStart);
+        Assert.Equal(monday.AddMinutes(90), copy.Start);
+        Assert.Equal(monday.AddDays(1).AddMinutes(90), copy.Finish);
+        Assert.Equal(0m, copy.TotalSlackMinutes);
+    }
+
+    [Fact]
+    public void ElapsedTaskDelayRoundTripsAndWorkingDelayCannotBeSilentlyReinterpreted() {
+        using var document = Create();
+        var task = document.Tasks.GetByUid(2);
+        task.LevelingDelay = ProjectDuration.WorkingHours(1);
+        Assert.Contains(document.AssessSave(Native()).Diagnostics, d => d.Code == "PROJECT_NATIVE_LEVELING_PROFILE");
+        task.LevelingDelay = ProjectDuration.ElapsedHours(1.5m);
+        using var output = new MemoryStream();
+        document.Save(output, Native());
+        using var reload = ProjectDocument.Load(new MemoryStream(output.ToArray()));
+        Assert.Equal(task.LevelingDelay, reload.Tasks.GetByUid(2).LevelingDelay);
+    }
+
+    [Fact]
     public void NewNativeDocumentNeedsNoSourceAndRetainsItsMappedModel() {
         using var document = Create();
         document.Tasks.GetByUid(2).Baselines.Single().FixedCost = 25.75m;

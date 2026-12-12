@@ -7,7 +7,9 @@ internal static partial class ProjectNativeSchedulingProfile {
     private const uint SubprojectCount = 0x02400084;
     private const uint SubprojectData = 0x024000a2;
     private const uint SubprojectTaskCount = 0x024000a4;
-    private const uint TaskLevelingDelay = 0x0b400014;
+    internal const uint TaskLevelingDelay = 0x0b400014;
+    internal const uint TaskLevelingDelayFormat = 0x0b4000b2;
+
     private const uint RecurringTaskData = 0x0b4000cb;
     private const uint IgnoreResourceCalendar = 0x0b40018f;
     private const uint AssignmentDelay = 0x0f400019;
@@ -16,6 +18,8 @@ internal static partial class ProjectNativeSchedulingProfile {
     internal const uint HasActualWorkCurve = 0x0f400029;
     internal const uint ActualWorkCurve = 0x0f400032;
     private const uint AssignmentLevelingDelay = 0x0f400091;
+
+    internal static bool SupportsDelayFormat(int? format) => format is 4 or 6 or 8 or 10;
 
     internal static OfficeDiagnostic? CheckProperties(Dictionary<uint, ProjectNativeValue> properties) {
         if (IsNonDefault(Get(CriticalSlackLimit), 4) || IsNonDefault(Get(MultipleCriticalPaths), 2))
@@ -28,10 +32,17 @@ internal static partial class ProjectNativeSchedulingProfile {
         ProjectNativeValue? Get(uint key) => properties.TryGetValue(key, out var value) ? value : null;
     }
 
-    internal static OfficeDiagnostic? CheckTask(ProjectNativeRecord task) {
+    internal static OfficeDiagnostic? CheckTask(ProjectNativeRecord task, ProjectDocument document, out ProjectDuration? delay) {
+        delay = null;
         try {
-            if (IsNonDefault(task.Value(TaskLevelingDelay), 4))
-                return Issue("PROJECT_NATIVE_LEVELING_PROFILE", "The task has a non-default native leveling delay.", TaskLocation(task) + "/LevelingDelay");
+            if (task.Value(TaskLevelingDelay) is ProjectNativeValue stored) {
+                if (stored.Length == 4 && stored.Int32() >= 0 && task.Value(TaskLevelingDelayFormat)?.Length == 2 &&
+                    SupportsDelayFormat(task.Integer(TaskLevelingDelayFormat))) {
+                    delay = ProjectNativeCodec.Duration(task, TaskLevelingDelay, TaskLevelingDelayFormat, document);
+                } else if (IsNonDefault(stored, 4)) {
+                    return Issue("PROJECT_NATIVE_LEVELING_PROFILE", "The native task delay requires nonnegative elapsed minutes, hours, days or weeks.", TaskLocation(task) + "/LevelingDelay");
+                }
+            }
             if (task.Value(RecurringTaskData) is ProjectNativeValue recurrence && recurrence.Length != 0)
                 return Issue("PROJECT_NATIVE_RECURRENCE_PROFILE", "The task has a native recurrence record.", TaskLocation(task) + "/Recurrence");
             if (task.Boolean(IgnoreResourceCalendar) == true)

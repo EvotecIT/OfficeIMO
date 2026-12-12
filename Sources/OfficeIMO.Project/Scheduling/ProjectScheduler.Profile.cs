@@ -34,7 +34,7 @@ internal sealed partial class ProjectScheduler {
                 CheckNativeDateProfile(native);
             else
                 _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_SCHEDULE_PROJECTION", OfficeDiagnosticSeverity.Warning,
-                    "Calculation uses decoded scalar values and calendars. Native contours, splits, leveling, and other opaque scheduling records are not interpreted; this is a projection of the supported model.", "/Project"));
+                    "Calculation uses decoded scalar values and calendars. Unrecognized native contours, splits, assignment delays, and other opaque scheduling records are not interpreted; this is a projection of the supported model.", "/Project"));
         }
         foreach (var task in _document.AllTasks) {
             _token.ThrowIfCancellationRequested();

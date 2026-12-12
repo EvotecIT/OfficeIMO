@@ -17,19 +17,28 @@ public sealed class ProjectScheduleDecisionTests {
     }
 
     [Theory]
+    [InlineData("delay", 7)]
+    [InlineData("delayed-links", 7)]
+    [InlineData("delay-types", 7)]
     [InlineData("mixed", 11)]
     [InlineData("span", 19)]
     [InlineData("external", 13)]
-    public void RollupSlackAndDeadlinesMatchProjectWithoutApplyingTheSchedule(string name, int count) {
+    public void ScheduleInteractionsMatchProjectWithoutApplyingTheSchedule(string name, int count) {
         using var native = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".mpp", "Project2024Interactions"));
         using var expected = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".xml", "Project2024Interactions"));
         var revision = native.Revision;
-        var schedule = native.CalculateSchedule();
+        var schedule = native.CalculateSchedule(new ProjectScheduleOptions { RequireQualifiedNativeInput = true });
         schedule.Report.ThrowIfErrors();
         Assert.Equal(revision, native.Revision);
         Assert.Equal(count, schedule.Tasks.Count);
         foreach (var task in schedule.Tasks) {
             var stored = expected.Tasks.GetByUid(task.TaskUid);
+            if (name.StartsWith("delay", StringComparison.Ordinal))
+                Assert.Equal(stored.LevelingDelay, native.Tasks.GetByUid(task.TaskUid).LevelingDelay);
+            Assert.Equal(stored.EarlyStart, task.EarlyStart);
+            Assert.Equal(stored.EarlyFinish, task.EarlyFinish);
+            Assert.Equal(stored.LateStart, task.LateStart);
+            Assert.Equal(stored.LateFinish, task.LateFinish);
             Assert.Equal(stored.Start, task.Start);
             Assert.Equal(stored.Finish, task.Finish);
             Assert.Equal(stored.TotalSlackMinutes, task.TotalSlackMinutes);

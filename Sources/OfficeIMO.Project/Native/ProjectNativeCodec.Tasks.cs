@@ -11,11 +11,15 @@ internal static partial class ProjectNativeCodec {
                 document.NativeSource!.HasSyntheticSummary = true;
                 continue;
             }
-            if (document.NativeInfo!.Profile == ProjectNativeProfile.Mpp14)
-                document.NativeSource!.SchedulingProfileIssue ??= ProjectNativeSchedulingProfile.CheckTask(record);
+            ProjectDuration? delay = null;
+            if (document.NativeInfo!.Profile == ProjectNativeProfile.Mpp14) {
+                var issue = ProjectNativeSchedulingProfile.CheckTask(record, document, out delay);
+                document.NativeSource!.SchedulingProfileIssue ??= issue;
+            }
             CheckEntityBudget(document, options);
             if (ordered.Count >= options.MaxTasks) throw new InvalidDataException("Native task budget exceeded.");
             var task = new ProjectTask(document, record.Uid) {
+                LevelingDelay = delay,
                 DisplayId = record.Integer(0x0b400017), Name = record.Text(0x0b40000e),
                 Wbs = record.Text(0x0b400010), Contact = record.Text(0x0b400070), IsNull = false,
                 PhysicalPercentComplete = record.Integer(0x0b40045f),

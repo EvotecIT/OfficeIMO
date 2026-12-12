@@ -5,7 +5,16 @@ internal static partial class ProjectNativeSchedulingProfile {
     internal static decimal? DerivedTotalSlack(ProjectTask task, CancellationToken token) {
         if (task.EarlyStart is not DateTime start || task.EarlyFinish is not DateTime finish ||
             task.LateStart is not DateTime lateStart || task.LateFinish is not DateTime lateFinish ||
-            task.Start != start || task.Finish != finish) return null;
+            task.Start is not DateTime actual || task.Finish != finish) return null;
+        if (actual != start) {
+            // The producer stores early start before leveling. Require the exact delay,
+            // without any inferred movement across a nonworking interval.
+            if (task.IsSummary || task.IsManual == true || actual < start ||
+                task.LevelingDelay is not { IsElapsed: true, IsEstimated: false } delay ||
+                delay.Minutes(ProjectXmlValue.MinutesPerUnit(delay.Unit, true, task.Document)) !=
+                    (actual - start).Ticks / (decimal)TimeSpan.TicksPerMinute) return null;
+            start = actual;
+        }
         if (start == lateStart && finish == lateFinish && task.FreeSlackMinutes == 0 && task.IsCritical == true) return 0;
         if (task.IsSummary || task.IsManual == true || task.IsCritical != false || task.Deadline != null ||
             task.Duration?.IsElapsed != false || task.FreeSlackMinutes is not decimal free || free <= 0 ||

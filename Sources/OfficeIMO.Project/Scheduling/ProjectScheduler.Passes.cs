@@ -48,7 +48,10 @@ internal sealed partial class ProjectScheduler {
                 if (start != previous || task.ConstraintType is ProjectConstraintType.MustStartOn or ProjectConstraintType.MustFinishOn)
                     trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Constraint, start, null, constraint: task.ConstraintType));
             }
-            node.BeforeLevelingAnchor = start;
+            // Elapsed delay begins at the first eligible working instant, even after a Friday finish.
+            var eligible = Snap(node, start, true);
+            if (start != eligible) trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Calendar, eligible, null));
+            node.BeforeLevelingAnchor = start = eligible;
             if (task.LevelingDelay is ProjectDuration leveling && leveling.Value > 0) {
                 decimal delay = leveling.Minutes(ProjectXmlValue.MinutesPerUnit(leveling.Unit, leveling.IsElapsed, _document));
                 start = leveling.IsElapsed ? start.Add(ProjectXmlValue.MinutesToSpan(delay)) : node.Calendar.Add(start, delay);
@@ -93,7 +96,7 @@ internal sealed partial class ProjectScheduler {
                 node.Minutes = node.Allocation.Build(finish, false).Duration;
             foreach (var link in node.Out) {
                 var successor = _nodes[link.Successor];
-                DateTime bound = Lag(link, ToFinish(link) ? successor.LateFinish : successor.LateStart, true, out decimal reverseLag);
+                DateTime bound = Lag(link, BeforeDelay(successor, ToFinish(link) ? successor.LateFinish : successor.LateStart), true, out decimal reverseLag);
                 DateTime candidate = FromFinish(link) ? bound : Add(node, bound, node.Minutes);
                 if (candidate <= finish) trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Dependency,
                     null, candidate, link.Successor.Uid, link, -reverseLag));
@@ -164,6 +167,12 @@ internal sealed partial class ProjectScheduler {
                     "The proposed finish exceeds the deadline; total float includes this target.", "/Task[UID=" + task.Uid + "]"));
         }
     }
+    private DateTime BeforeDelay(Node node, DateTime date) {
+        if (node.Task.LevelingDelay is not ProjectDuration delay || delay.Value <= 0 || node.Task.IsManual == true) return date;
+        decimal minutes = delay.Minutes(ProjectXmlValue.MinutesPerUnit(delay.Unit, delay.IsElapsed, _document));
+        return delay.IsElapsed ? date.Subtract(ProjectXmlValue.MinutesToSpan(minutes)) : node.Calendar.Add(date, -minutes);
+    }
+
     private IEnumerable<ProjectTaskSchedule> BuildResults(DateTime horizon) {
         var results = new Dictionary<ProjectTask, ProjectTaskSchedule>();
         foreach (var node in _order) {
@@ -175,7 +184,7 @@ internal sealed partial class ProjectScheduler {
             decimal free = MinutesBetween(node, node.Finish, horizon);
             foreach (var link in node.Out) {
                 var successor = _nodes[link.Successor];
-                DateTime bound = Lag(link, ToFinish(link) ? successor.Finish : successor.Start, true);
+                DateTime bound = Lag(link, BeforeDelay(successor, ToFinish(link) ? successor.Finish : successor.Start), true);
                 DateTime anchor = FromFinish(link) ? node.Finish : node.Start;
                 free = Math.Min(free, MinutesBetween(node, anchor, bound));
             }
@@ -183,7 +192,8 @@ internal sealed partial class ProjectScheduler {
                 free = Math.Min(free, deadline <= node.Finish ? 0m : MinutesBetween(node, node.Finish, deadline));
             if (node.Task.ConstraintType is ProjectConstraintType.MustStartOn or ProjectConstraintType.MustFinishOn) free = 0;
             else if (node.Task.ConstraintType is ProjectConstraintType.StartNoLaterThan or ProjectConstraintType.FinishNoLaterThan) free = Math.Min(free, total);
-            results.Add(node.Task, new ProjectTaskSchedule(node.Task.Uid, node.Start, node.Finish, node.EarlyStart, node.EarlyFinish,
+            results.Add(node.Task, new ProjectTaskSchedule(node.Task.Uid, node.Start, node.Finish,
+                node.Task.LevelingDelay?.Value > 0 ? node.BeforeLevelingAnchor : node.EarlyStart, node.EarlyFinish,
                 node.LateStart, node.LateFinish, total, free, total <= _criticalSlackMinutes, false,
                 ResultDuration(node.Task, node.Plan?.Duration ?? node.Minutes, node.Elapsed), node.Plan == null ? null : node.Allocation!.Totals(node.Plan),
                 node.BeforeLevelingAnchor, node.EarlyAnchor, FinalDecisions(node)));

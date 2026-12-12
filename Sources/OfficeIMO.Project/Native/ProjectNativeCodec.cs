@@ -132,7 +132,7 @@ internal static partial class ProjectNativeCodec {
     private static ProjectWork? Work(ProjectNativeRecord record, uint id) {
         decimal? value = record.Number(id); return value.HasValue ? new ProjectWork(value.Value / 1000m) : (ProjectWork?)null;
     }
-    private static ProjectDuration? Duration(ProjectNativeRecord record, uint id, uint formatId, ProjectDocument document) {
+    internal static ProjectDuration? Duration(ProjectNativeRecord record, uint id, uint formatId, ProjectDocument document) {
         int? value = record.Integer(id);
         if (!value.HasValue) return null;
         int format = NormalizeDurationFormat(record.Integer(formatId)) ?? 7;

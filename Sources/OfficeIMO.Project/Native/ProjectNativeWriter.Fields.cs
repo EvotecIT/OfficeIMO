@@ -79,6 +79,17 @@ internal sealed partial class ProjectNativeWriter {
         Field(editor, uid, path, "ActualCost", 0x0b400000u | 0x07, Kind.Number, 100);
         Field(editor, uid, path, "RemainingCost", 0x0b400000u | 0x0a, Kind.Number, 100);
         Field(editor, uid, path, "FixedCost", 0x0b400000u | 0x08, Kind.Number, 100);
+        if (_profile == ProjectNativeProfile.Mpp14 && Changed(path + "/LevelingDelay")) {
+            if (_current.TryGetValue(path + "/LevelingDelay", out var value) && value is ProjectDuration delay &&
+                (delay.Value < 0 || !ProjectNativeSchedulingProfile.SupportsDelayFormat(DurationFormat(delay)))) {
+                Loss("PROJECT_NATIVE_LEVELING_PROFILE",
+                    "MPP14 task delays require nonnegative elapsed minutes, hours, days or weeks. The requested delay cannot be written.", path + "/LevelingDelay");
+                Handle(path + "/LevelingDelay");
+            } else {
+                Field(editor, uid, path, "LevelingDelay", ProjectNativeSchedulingProfile.TaskLevelingDelay, Kind.Duration,
+                    format: ProjectNativeSchedulingProfile.TaskLevelingDelayFormat);
+            }
+        }
         Field(editor, uid, path, "FreeSlackMinutes", 0x0b400000u | 0x15, Kind.ScaledInteger, 10);
         // Total slack has no record in the qualified producer map. Let the model inventory
         // report its omission instead of inventing a field or failing inside the table editor.
