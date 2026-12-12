@@ -31,7 +31,7 @@ public sealed class TomlValue : TomlNode {
         get {
             object current = _value;
             if (current is not TomlDocument source) return current;
-            return _value = Decode(source._source.AsSpan(_start, _end - _start));
+            return _value = Decode(source.SourceSlice(_start, _end - _start));
         }
     }
 
@@ -84,7 +84,7 @@ public sealed class TomlValue : TomlNode {
     /// <summary>Returns the decoded text of a string, or the TOML spelling of any other value.</summary>
     internal string GetText() {
         if (_kind == TomlNodeKind.String) return (string)Value;
-        if (IsSource && (_state & TomlNodeState.Dirty) == 0) return _document._source.Substring(_start, _end - _start);
+        if (IsSource && (_state & TomlNodeState.Dirty) == 0) return _document.SourceSlice(_start, _end - _start).ToString();
         var text = new StringBuilder();
         TomlFormatter.AppendScalar(text, this);
         return text.ToString();

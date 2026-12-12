@@ -25,12 +25,17 @@ public sealed partial class TomlDocument {
     /// <exception cref="TomlException">The input is not valid UTF-8 or TOML, or exceeds a limit.</exception>
     public static TomlDocument Load(Stream stream, TomlLoadOptions? options = null) {
         options ??= TomlLoadOptions.Default;
-        string text = ReadText(stream, options, out bool bom);
-        return Build(text, bom, options, CancellationToken.None);
+        return ReadStream(stream, options, static (bytes, settings) => FromBytes(bytes, settings, CancellationToken.None));
     }
 
     /// <summary>Reads a stream to its end and decodes it as <see cref="Load(Stream, TomlLoadOptions?)"/> does, without parsing it.</summary>
     internal static string ReadText(Stream stream, TomlLoadOptions options, out bool byteOrderMark) {
+        var result = ReadStream(stream, options, static (bytes, _) => (Text: Decode(bytes, out bool bom), Bom: bom));
+        byteOrderMark = result.Bom;
+        return result.Text;
+    }
+
+    private static T ReadStream<T>(Stream stream, TomlLoadOptions options, Func<ReadOnlyMemory<byte>, TomlLoadOptions, T> consume) {
         RequireReadable(stream);
         byte[] buffer = ArrayPool<byte>.Shared.Rent(InitialCapacity(stream, options.MaxInputBytes));
         try {
@@ -42,7 +47,7 @@ public sealed partial class TomlDocument {
                 count += read;
                 CheckInputSize(count, options);
             }
-            return Decode(buffer.AsMemory(0, count), out byteOrderMark);
+            return consume(buffer.AsMemory(0, count), options);
         } finally {
             ArrayPool<byte>.Shared.Return(buffer);
         }
@@ -114,6 +119,11 @@ public sealed partial class TomlDocument {
 
     private static TomlDocument FromBytes(ReadOnlyMemory<byte> utf8, TomlLoadOptions options, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
+#if NET8_0_OR_GREATER
+        if (utf8.Length >= ChunkedInputThreshold && utf8.Length <= MaxChunkedInput) {
+            return BuildChunked(utf8.Span, options, cancellationToken);
+        }
+#endif
         string text = Decode(utf8, out bool bom);
         return Build(text, bom, options, cancellationToken);
     }
@@ -134,11 +144,14 @@ public sealed partial class TomlDocument {
             return StrictUtf8.GetString(buffer.Slice(offset).ToArray());
 #endif
         } catch (DecoderFallbackException ex) {
-            // DecoderFallbackException.Index is not comparable across runtimes, so locate the first invalid byte with
-            // the same rules the stream reader applies.
-            int index = FirstInvalidUtf8(buffer, offset, count);
-            throw new TomlException(TomlErrorCodes.InvalidEncoding, "The input is not valid UTF-8.", BytePosition(buffer, offset, index), ex);
+            throw InvalidUtf8(buffer, offset, ex);
         }
+    }
+
+    private static TomlException InvalidUtf8(ReadOnlySpan<byte> buffer, int offset, DecoderFallbackException ex) {
+        // DecoderFallbackException.Index is not comparable across runtimes.
+        int index = FirstInvalidUtf8(buffer, offset, buffer.Length);
+        return new TomlException(TomlErrorCodes.InvalidEncoding, "The input is not valid UTF-8.", BytePosition(buffer, offset, index), ex);
     }
 
     /// <summary>Returns the index of the first byte that starts an invalid or truncated UTF-8 sequence.</summary>
@@ -195,7 +208,11 @@ public sealed partial class TomlDocument {
 
     private static TomlDocument Build(string text, bool byteOrderMark, TomlLoadOptions options, CancellationToken cancellationToken) {
         var document = new TomlDocument(text, byteOrderMark, filePath: null);
-        var reader = new TomlReader(text.AsMemory(), options.ReaderOptions, cancellationToken);
+        return Populate(document, text.AsMemory(), options, cancellationToken);
+    }
+
+    private static TomlDocument Populate(TomlDocument document, ReadOnlyMemory<char> text, TomlLoadOptions options, CancellationToken cancellationToken) {
+        var reader = new TomlReader(text, options.ReaderOptions, cancellationToken);
         new TomlTreeBuilder(document, options).Run(reader);
         return document;
     }
