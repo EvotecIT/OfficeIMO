@@ -223,9 +223,11 @@ internal static class IppPdfPrinter {
         // a compatible raster format or a failure before submission.
         bool Fits(int device, int scale) {
             double dpi = (double)device / scale;
-            return sheets.Sheets.All(sheet =>
-                Math.Ceiling(sheet.PaperSize.Width.ToPoints() * dpi / 72) * scale *
-                Math.Ceiling(sheet.PaperSize.Height.ToPoints() * dpi / 72) * scale <= maximumPixels);
+            return sheets.Sheets.All(sheet => {
+                double width = Math.Ceiling(sheet.PaperSize.Width.ToPoints() * dpi / 72) * scale;
+                double height = Math.Ceiling(sheet.PaperSize.Height.ToPoints() * dpi / 72) * scale;
+                return width <= RasterPage.MaximumDimension && height <= RasterPage.MaximumDimension && width * height <= maximumPixels;
+            });
         }
         bool Renders(RasterFormat format) => RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi, Fits) is not null;
         RasterFormat? raster = rasterFormats.FirstOrDefault(format => (grayscale || format.Rgb) && Renders(format))

@@ -335,6 +335,17 @@ public sealed class IppPrinterDeliveryTests {
     }
 
     [Fact]
+    public void OversizeDeviceSideUsesPdfEvenWhenPixelCountFits() {
+        var printer = new IppPrinterCapabilities {
+            DocumentFormats = ["image/pwg-raster", "application/pdf"], PwgRasterTypes = PdfAndRaster.PwgRasterTypes,
+            PwgRasterResolutions = [new(600, 600, IppResolutionUnits.DotsPerInch)]
+        };
+        var sheets = Sheets(OfficeLength.Points(60), OfficeLength.Points(8000), 1, PdfPrintColorMode.Grayscale);
+        var plan = Plan(sheets, PdfPrintContentKind.Vector, new PdfPrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, printer);
+        Assert.Equal(IppDocumentKind.RasterPdf, plan.Kind);
+    }
+
+    [Fact]
     public void ExpandedRasterAccountsForBothRoundedDimensionsBeforeSubmission() {
         var printer = new IppPrinterCapabilities {
             DocumentFormats = ["image/pwg-raster"], PwgRasterTypes = PdfAndRaster.PwgRasterTypes,

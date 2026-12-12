@@ -237,6 +237,7 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
 
     private void ClearPreview() {
         _preparedPrint = null;
+        Summary = T("Summary.None");
         foreach (PrintPreviewSheetViewModel sheet in Sheets) sheet.Dispose();
         Sheets.Clear();
         RenderingNotices.Clear();
