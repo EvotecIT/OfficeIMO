@@ -5,6 +5,77 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Access.Tests {
     public sealed partial class AccessSelectTests {
         [Theory]
+        [InlineData("OrderedJoins.mdb.gz", "Text")]
+        [InlineData("OrderedJoins.accdb.gz", "Text(255)")]
+        public void DaoJoinRetainsFilteredFieldsOrderingAndTextWidths(string fixture, string width) {
+            using var input = DesktopDatabase(fixture);
+            using var db = AccessDocument.Load(input);
+            var fields = db.Tables["Customers"].Columns;
+            var id = fields["CustomerId"];
+            var name = fields["Last Name"];
+            var price = fields["Price"];
+            var item = db.Tables["Other"].Columns["ItemId"];
+            var query = db.Queries["ByName"];
+            var original = query.Sql;
+            Assert.Contains("WHERE [Other].[ItemId] = [PickId] AND [Customers].[Price] = [PickPrice]", original);
+            Assert.Contains("ORDER BY [Customers].[Last Name] DESC, [Other].[ItemId]", original);
+            var join = AccessJoin.Left(id, item, name, item).As(name, "ContactName");
+            var filtered = join.WhereEqual(item, "InputId").WhereEqual(price, "Amount")
+                .OrderBy(item, descending: true).ThenBy(name);
+            Assert.Throws<ArgumentException>(() => filtered.ThenBy(item));
+            Assert.Throws<InvalidOperationException>(() => join.ThenBy(name));
+            Assert.Throws<ArgumentException>(() => join.WhereEqual(item, "Price"));
+            Assert.Throws<ArgumentException>(() => join.WhereEqual(price, "ContactName"));
+            Assert.Throws<ArgumentException>(() => filtered.As(item, "inputid"));
+            Assert.Throws<ArgumentException>(() => filtered.WhereEqual(id, "AMOUNT"));
+            using (db.BeginUpdate()) {
+                query.Replace(join);
+                Assert.Empty(query.Parameters);
+                Assert.DoesNotContain("ORDER BY", query.Sql);
+            }
+            Assert.Equal(original, query.Sql);
+            query.Replace(filtered);
+            db.Queries["AddedLookup"].Replace(AccessJoin.Right(item, id, item, price)
+                .WhereEqual(name, "CustomerName").OrderBy(item));
+            using var output = new MemoryStream();
+            db.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var saved = copy.Queries["ByName"];
+            Assert.Equal(new[] { "[InputId]", "Amount" }, saved.Parameters.Select(p => p.Name));
+            Assert.Equal(new[] { AccessDataType.Int32, AccessDataType.Currency }, saved.Parameters.Select(p => p.DataType));
+            Assert.Contains("ORDER BY [Other].[ItemId] DESC, [Customers].[Last Name]", saved.Sql);
+            Assert.Contains($"PARAMETERS [CustomerName] {width};", copy.Queries["AddedLookup"].Sql);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void ParameterJoinReportUsesSuppliedOutputsWithoutRequestingFilterFields(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var parents = schema.Tables.Add("Parents").Columns;
+            var id = parents.Add("Id", AccessDataType.AutoNumber);
+            var name = parents.Add("Title", AccessDataType.ShortText, 50);
+            var children = schema.Tables.Add("Children").Columns;
+            var parent = children.Add("ParentId", AccessDataType.Int32);
+            var units = children.Add("Units", AccessDataType.Int32);
+            var date = children.Add("Recorded", AccessDataType.DateTime);
+            var listing = AccessJoin.Inner(id, parent, units).WhereEqual(name, "Category")
+                .WhereEqual(date, "AsOfDate").OrderBy(name).ThenBy(units, descending: true).As(units, "Quantity");
+            schema.Queries.Add("Listing", listing);
+            using var app = schema.BuildApplication();
+            var query = app.Queries["Listing"];
+            Assert.Equal(new[] { AccessDataType.ShortText, AccessDataType.DateTime }, query.Parameters.Select(p => p.DataType));
+            var layout = new AccessDesign("Example").Bind(query)
+                .CalculatedTextBox("Pairs", AccessExpression.Parse("=[Quantity]*2"), 0, 0, 1200, 360);
+            var plan = app.Reports.Add("Summary", layout).PrepareReport();
+            Assert.Equal("Quantity", Assert.Single(plan.RequiredFields).Key);
+            var rows = new[] { new AccessRowValues { ["Quantity"] = 4 }, new AccessRowValues { ["Quantity"] = 7 } };
+            var details = plan.Evaluate("Listing", rows, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1));
+            Assert.Equal(new object?[] { 8, 14 }, details.Select(d => d.Values["Pairs"]));
+        }
+
+        [Theory]
         [InlineData("Joined.mdb.gz")]
         [InlineData("Joined.accdb.gz")]
         public void DaoJoinCanBeReplacedAndRolledBackWithoutRewritingItsSibling(string fixture) {

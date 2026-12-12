@@ -31,6 +31,19 @@ namespace OfficeIMO.Access {
             return Add(new Key(field, descending, projected, null, projected ? source.Alias(field) : null), append);
         }
 
+        internal static void ValidateType(AccessColumn field) {
+            if (field.DataType is not (AccessDataType.AutoNumber or AccessDataType.Byte or AccessDataType.Int16 or
+                AccessDataType.Int32 or AccessDataType.Single or AccessDataType.Double or AccessDataType.Decimal or
+                AccessDataType.Currency or AccessDataType.DateTime or AccessDataType.Boolean or AccessDataType.Guid or
+                AccessDataType.ShortText))
+                throw new NotSupportedException("The field type is unsupported for saved query ordering.");
+        }
+
+        internal AccessQueryOrder AddField(AccessColumn field, bool descending, bool append) {
+            ValidateType(field);
+            return Add(new Key(field, descending, false, null), append);
+        }
+
         internal AccessQueryOrder AddOrdinal(AccessSelect source, int ordinal, bool descending, bool append) {
             if (ordinal < 1 || ordinal > source.Columns.Length) throw new ArgumentOutOfRangeException(nameof(ordinal));
             var field = source.Columns[ordinal - 1];

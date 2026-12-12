@@ -1,9 +1,10 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
-        private static IEnumerable<object?[]> QueryRows(int id, AccessQuery model, bool desktopDelete = false, AccessQueryDefinition? source = null) {
+        private static IEnumerable<object?[]> QueryRows(int id, AccessQuery model, bool desktopDelete = false, IReadOnlyList<AccessQueryRecord>? source = null) {
+            int? joinExtra = null;
             // Access numbers each attribute group independently, in big-endian order.
             object?[] Row(byte attribute, int ordinal = 1, string? name = null, string? expression = null, short? flag = null, string? alias = null) =>
-                new object?[] { id, attribute, new byte[] { 0, 0, (byte)(ordinal >> 8), (byte)ordinal }, name, alias, expression, flag, null };
+                new object?[] { id, attribute, new byte[] { 0, 0, (byte)(ordinal >> 8), (byte)ordinal }, name, alias, expression, flag, joinExtra };
 
             IEnumerable<object?[]> Ordering(AccessQueryOrder order) {
                 int position = 0;
@@ -14,16 +15,6 @@ namespace OfficeIMO.Access {
             yield return Row(0, flag: 0);
             if (model is AccessPassThrough passThrough) {
                 yield return Row(1, name: "ODBC;", expression: passThrough.Sql, flag: 8);
-                yield return Row(255);
-                yield break;
-            }
-            if (model is AccessJoin join) {
-                yield return Row(5, 1, join.LeftKey.Table.Name);
-                yield return Row(5, 2, join.RightKey.Table.Name);
-                int position = 0;
-                foreach (var column in join.Columns)
-                    yield return Row(6, ++position, join.Alias(column), AccessJoin.Field(column), 0);
-                yield return Row(7, name: join.LeftKey.Table.Name, alias: join.RightKey.Table.Name, expression: join.Condition, flag: (short)join.Kind);
                 yield return Row(255);
                 yield break;
             }
@@ -47,14 +38,34 @@ namespace OfficeIMO.Access {
                 yield return Row(255);
                 yield break;
             }
+            var declarations = source?.Where(r => r.Attribute == 2).ToArray();
             int ordinal = 0;
             foreach (var parameter in model.Parameters) {
                 // DAO stores the declaration style independently at each position.
                 // New parameters use simple names. References are already delimited.
-                var name = source != null && ordinal < source.Parameters.Count &&
-                    AccessQueryParameter.IsDelimited(source.Parameters[ordinal].Name)
+                var prior = declarations != null && ordinal < declarations.Length ? declarations[ordinal] : null;
+                var name = prior?.Name1 is string previous && AccessQueryParameter.IsDelimited(previous)
                     ? "[" + parameter.Name + "]" : parameter.Name;
-                yield return Row(2, ++ordinal, name, flag: (short)parameter.NativeType);
+                // In a join DAO starts writing zero extras at the first Text
+                // declaration. It may expand that declaration to Text(255) on resave.
+                bool joinText = model is AccessJoin && parameter.DataType == AccessDataType.ShortText;
+                if (joinText) joinExtra = 0;
+                var declaration = Row(2, ++ordinal, name, flag: (short)parameter.NativeType);
+                if (joinText && prior is { Flag: 10, Extra: 255 }) declaration[7] = 255;
+                yield return declaration;
+            }
+            if (model is AccessJoin join) {
+                yield return Row(5, 1, join.LeftKey.Table.Name);
+                yield return Row(5, 2, join.RightKey.Table.Name);
+                int position = 0;
+                foreach (var column in join.Columns)
+                    yield return Row(6, ++position, join.Alias(column), AccessJoin.Field(column), 0);
+                yield return Row(7, name: join.LeftKey.Table.Name, alias: join.RightKey.Table.Name, expression: join.Condition, flag: (short)join.Kind);
+                if (join.Predicate is string predicate) yield return Row(8, expression: predicate);
+                foreach (var row in Ordering(join.Order)) yield return row;
+                joinExtra = null;
+                yield return Row(255);
+                yield break;
             }
             if (model is AccessAction action) {
                 yield return Row(1, flag: (short)(action.Target == null ? 5 : 4));

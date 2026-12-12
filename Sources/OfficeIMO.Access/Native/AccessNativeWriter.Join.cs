@@ -4,7 +4,7 @@ namespace OfficeIMO.Access {
         // Match field identities directly instead of interpreting arbitrary SQL.
         internal static AccessJoin ReadJoin(AccessDocument document, IReadOnlyList<AccessQueryRecord> records) {
             NotSupportedException Unsupported() => new NotSupportedException("Unqualified saved join.");
-            if (records.Count is < 6 or > 260 || records.Any(r => r.Extra != null)) throw Unsupported();
+            if (records.Count is < 6 or > 771) throw Unsupported();
             var joins = records.Where(r => r.Attribute == 7).ToArray();
             if (joins.Length != 1 || joins[0].Expression is not string condition) throw Unsupported();
             AccessTable Table(string? name) => document.Tables.SingleOrDefault(t => t.Name == name && !t.IsLinked && !t.IsSystem)
@@ -28,12 +28,20 @@ namespace OfficeIMO.Access {
             };
             for (int i = 0; i < columns.Length; i++)
                 if (outputs[i].Name1 is string alias) model = model.As(columns[i], alias);
+            foreach (var filter in ReadEqualityFilters(records, fields))
+                model = model.WhereEqual(filter.Field, filter.Name);
+            foreach (var sort in records.Where(r => r.Attribute == 11)) {
+                if (sort.Expression == null || !fields.TryGetValue(sort.Expression, out var field)) throw Unsupported();
+                model = model.Order.Keys.Count == 0 ? model.OrderBy(field, sort.Name1 == "d") : model.ThenBy(field, sort.Name1 == "d");
+            }
             model.Validate(document);
-            var expected = QueryRows(0, model).OrderBy(r => (byte)r[1]!).ToArray();
+            var expected = QueryRows(0, model, source: records).OrderBy(r => (byte)r[1]!).ToArray();
             if (expected.Length != records.Count) throw Unsupported();
             int index = 0;
-            foreach (var record in records.OrderBy(r => r.Attribute))
-                if (!MatchesQueryRow(record, expected[index++], record.Expression)) throw Unsupported();
+            foreach (var record in records.OrderBy(r => r.Attribute)) {
+                var row = expected[index++];
+                if (!MatchesQueryRow(record, row, record.Expression) || record.Extra != (int?)row[7]) throw Unsupported();
+            }
             return model;
         }
     }

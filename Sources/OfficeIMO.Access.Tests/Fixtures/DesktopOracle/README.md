@@ -86,6 +86,29 @@ For `OuterJoins.mdb.gz` and `OuterJoins.accdb.gz`, repeat this procedure
 from the same `LocalQueries` inputs. Change `INNER JOIN` to `LEFT JOIN` in
 `ByName` and `RIGHT JOIN` in `AddedLookup`. Keep table and key order unchanged.
 
+## Parameterized joins
+
+For `OrderedJoins.mdb.gz` and `OrderedJoins.accdb.gz`, use the same local
+query files and DAO procedure. Save the following queries as `ByName` and
+`AddedLookup`. For ACCDB use `Text(255)` in place of `Text` in the second
+declaration to cover the explicit width produced by a DAO resave.
+
+```sql
+PARAMETERS [PickId] Long, PickPrice Currency;
+SELECT [Customers].[CustomerId], [Customers].[Last Name] AS ContactName, [Other].[ItemId] AS Product
+FROM [Customers] LEFT JOIN [Other] ON [Customers].[CustomerId] = [Other].[ItemId]
+WHERE [Other].[ItemId] = [PickId] AND [Customers].[Price] = [PickPrice]
+ORDER BY [Customers].[Last Name] DESC, [Other].[ItemId];
+```
+
+```sql
+PARAMETERS PickName Text;
+SELECT [Other].[ItemId], [Customers].[Price]
+FROM [Other] RIGHT JOIN [Customers] ON [Other].[ItemId] = [Customers].[CustomerId]
+WHERE [Customers].[Last Name] = [PickName]
+ORDER BY [Other].[ItemId] DESC;
+```
+
 ## Imported navigation groups
 
 `CustomGroups.mdb.gz` and `CustomGroups.accdb.gz` contain synthetic query

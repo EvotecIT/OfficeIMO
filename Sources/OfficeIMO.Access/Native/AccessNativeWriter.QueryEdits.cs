@@ -81,6 +81,25 @@ namespace OfficeIMO.Access {
             return projection;
         }
 
+        // The modeled rows are compared again in full, including separators,
+        // declaration order, native types and any trailing predicate text.
+        private static IEnumerable<(AccessColumn Field, string Name)> ReadEqualityFilters(
+            IReadOnlyList<AccessQueryRecord> records, Dictionary<string, AccessColumn> fields) {
+            var predicate = records.FirstOrDefault(r => r.Attribute == 8)?.Expression;
+            int offset = 0;
+            foreach (var declaration in records.Where(r => r.Attribute == 2)) {
+                if (predicate == null || offset >= predicate.Length || declaration.Name1 is not string raw)
+                    throw new NotSupportedException("A saved query parameter has no matching equality.");
+                var name = AccessQueryParameter.Unwrap(raw);
+                var suffix = $" = [{name}]";
+                int end = predicate.IndexOf(suffix, offset, StringComparison.Ordinal);
+                if (end < 0 || !fields.TryGetValue(predicate.Substring(offset, end - offset), out var field))
+                    throw new NotSupportedException("Unresolved field or parameter in a saved query filter.");
+                yield return (field, name);
+                offset = end + suffix.Length + " AND ".Length;
+            }
+        }
+
         // Decode only the grammar we can reproduce record for record. Normalized SQL alone
         // cannot prove that replacing the underlying rows would preserve unknown attributes.
         internal static AccessSelect RequireCanonicalSelect(AccessDocument document, AccessQueryDefinition query) {
@@ -102,16 +121,8 @@ namespace OfficeIMO.Access {
             } else {
                 select = ReadProjection(table, projections.Select(r => (r.Expression ?? throw Unsupported(), r.Name1)).ToArray());
             }
-            string? predicate = records.FirstOrDefault(r => r.Attribute == 8)?.Expression;
-            int offset = 0;
-            foreach (var parameter in query.Parameters) {
-                if (predicate == null || offset >= predicate.Length) throw Unsupported();
-                string suffix = " = [" + parameter.IdentifierName + "]";
-                int end = predicate.IndexOf(suffix, offset, StringComparison.Ordinal);
-                if (end < 0) throw Unsupported();
-                select = select.WhereEqual(Field(predicate.Substring(offset, end - offset)), parameter.IdentifierName);
-                offset = end + suffix.Length + " AND ".Length;
-            }
+            foreach (var filter in ReadEqualityFilters(records, fields))
+                select = select.WhereEqual(filter.Field, filter.Name);
             foreach (var sort in records.Where(r => r.Attribute == 11)) {
                 var field = Field(sort.Expression);
                 if (select.Order.Keys.Any(k => k.Field == field)) throw Unsupported();
@@ -168,7 +179,7 @@ namespace OfficeIMO.Access {
             var records = query.NativeRecords;
             bool desktopDelete = model is AccessAction { Target: null } && records.Any(r => r.Attribute == 3);
             bool desktopUpdate = model is AccessAction { Target: not null } && records.Any(r => r.Attribute == 8 && r.Extra != null);
-            var expected = QueryRows(0, model, desktopDelete, query).OrderBy(r => (byte)r[1]!).ToArray();
+            var expected = QueryRows(0, model, desktopDelete, records).OrderBy(r => (byte)r[1]!).ToArray();
             if (desktopMatch != null) {
                 var select = (AccessSelect)model;
                 bool bracketed = AccessQueryParameter.IsDelimited(query.Parameters.Single().Name);
@@ -209,6 +220,10 @@ namespace OfficeIMO.Access {
                         };
                         if (record.Extra != extra) throw Unsupported();
                     }
+                    continue;
+                }
+                if (model is AccessJoin) {
+                    if (record.Extra != (int?)row[7]) throw Unsupported();
                     continue;
                 }
                 if (record.Extra != null && model is not AccessSelect) throw Unsupported();
@@ -302,7 +317,7 @@ namespace OfficeIMO.Access {
             }
             if (count != expectedCount) throw new InvalidDataException("Saved query rows changed.");
             var additions = definition == null ? Array.Empty<object?[]>() :
-                QueryRows(id, definition, source: previous).Where(row => Replace((byte)row[1]!, (byte[])row[2]!)).ToArray();
+                QueryRows(id, definition, source: previous?.NativeRecords).Where(row => Replace((byte)row[1]!, (byte[])row[2]!)).ToArray();
             if (desktopUpdate) {
                 foreach (var row in additions) {
                     if ((byte)row[1]! == 8) row[7] = predicateExtra;

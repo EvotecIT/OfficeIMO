@@ -131,7 +131,10 @@ var items = schema.Tables.Add("Items").Columns;
 var parent = items.Add("GroupId", AccessDataType.Int32);
 var title = items.Add("Title", AccessDataType.ShortText, 80);
 var listing = AccessJoin.Left(groupId, parent, title, groupTitle)
-    .As(groupTitle, "GroupName");
+    .As(groupTitle, "GroupName")
+    .WhereEqual(groupTitle, "WhichGroup")
+    .OrderBy(groupTitle)
+    .ThenBy(title);
 schema.Queries.Add("Listing", listing);
 
 using var app = schema.BuildApplication();
@@ -143,7 +146,9 @@ app.Reports.Add("Summary", layout);
 app.Save("Items.accdb");
 ```
 
-For `PrepareReport().Evaluate`, supply rows for `Listing` containing `Title` and `GroupName`. OfficeIMO stores the join and checks the projected fields. The caller supplies the joined rows. In this left join, a group without an item has a `GroupName` and an explicit null `Title`. Omitting `Title` is an error.
+`WhereEqual` adds a parameterized `WHERE` condition after the join. A filter on the optional side can exclude unmatched rows. `OrderBy` sets the first sort key and `ThenBy` adds a tie breaker. Both can reference either table.
+
+For `PrepareReport().Evaluate`, supply the already filtered and ordered rows for `Listing` containing `Title` and `GroupName`. Omit the query parameter `WhichGroup`. OfficeIMO stores the join and checks the projected fields. The caller supplies the joined rows. In this left join, a group without an item has a `GroupName` and an explicit null `Title`. Omitting `Title` is an error.
 
 ## Application objects
 

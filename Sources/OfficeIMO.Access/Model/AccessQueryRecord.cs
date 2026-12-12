@@ -31,7 +31,8 @@ namespace OfficeIMO.Access {
             name.Length > 2 && name[0] == '[' && name[name.Length - 1] == ']' &&
             name.IndexOf('[', 1) < 0 && name.IndexOf(']') == name.Length - 1;
 
-        internal string IdentifierName => IsDelimited(Name) ? Name.Substring(1, Name.Length - 2) : Name;
+        internal static string Unwrap(string name) => IsDelimited(name) ? name.Substring(1, name.Length - 2) : name;
+        internal string IdentifierName => Unwrap(Name);
 
         internal static AccessQueryParameter ForField(AccessColumn field, string parameterName) {
             field.EnsureAttached();
