@@ -11,9 +11,12 @@ namespace OfficeIMO.Visio;
 /// </summary>
 internal static class VisioPackageMetadata {
     private const string Token = @"[!#$%&'*+\-.^_`|~0-9A-Za-z]+";
+    // A quoted value may escape any character, the quote included. The alternatives never match the same character, so
+    // a value that fails is not tried in more than one way.
+    private const string QuotedValue = "\"(?:[^\"\\\\]|\\\\.)*\"";
     private static readonly Regex MediaType = new(
-        "^" + Token + "/" + Token + @"(?:[ \t]*;[ \t]*" + Token + "=(?:" + Token + "|\"[^\"]*\"))*\\z",
-        RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        "^" + Token + "/" + Token + @"(?:[ \t]*;[ \t]*" + Token + "=(?:" + Token + "|" + QuotedValue + "))*\\z",
+        RegexOptions.CultureInvariant | RegexOptions.Singleline, TimeSpan.FromSeconds(1));
 
     private enum TargetMode { Internal, External }
 
@@ -109,9 +112,9 @@ internal static class VisioPackageMetadata {
         }
     }
 
-    // A part name is an absolute URI path that escapes only what needs it.
+    // Beyond the path rules every package shares, a name in the catalog is a URI that escapes only what needs it.
     private static bool IsPartName(string name) {
-        if (name.Length < 2 || name[0] != '/' || name[1] == '/' || name[name.Length - 1] == '/') return false;
+        if (!OfficeOpcPartNames.IsCanonicalPartPath(name)) return false;
         for (int index = 0; index < name.Length; index++) {
             char value = name[index];
             if (value == '%') {
@@ -122,9 +125,6 @@ internal static class VisioPackageMetadata {
             } else if (!IsUnreserved(value) && "/!$&'()*+,;=:@[]".IndexOf(value) < 0) {
                 return false;
             }
-        }
-        foreach (string segment in name.Split('/')) {
-            if (segment is "." or "..") return false;
         }
         return true;
     }

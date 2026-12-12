@@ -4,7 +4,8 @@ using OfficeIMO.Visio;
 using Xunit;
 
 namespace OfficeIMO.Tests {
-    // The expected results are those of System.IO.Packaging, which read these parts before.
+    // The expected results are those of System.IO.Packaging, which read these parts before, except that it let a part
+    // name contain an empty segment.
     public class VisioPackageMetadataTests {
         private const string Types = "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" +
             "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
@@ -28,6 +29,8 @@ namespace OfficeIMO.Tests {
         [InlineData("</Types>", "<Override PartName=\"/a.xml\" ContentType=\"a/b\"/><Override PartName=\"/a.xml\" ContentType=\"a/b\"/></Types>")]
         [InlineData("</Types>", "<Override PartName=\"a.xml\" ContentType=\"a/b\"/></Types>")]
         [InlineData("</Types>", "<Override PartName=\"/%61.xml\" ContentType=\"a/b\"/></Types>")]
+        [InlineData("</Types>", "<Override PartName=\"/a//b.xml\" ContentType=\"a/b\"/></Types>")]
+        [InlineData("</Types>", "<Default Extension=\"q\" ContentType=\"a/b;c=&quot;d\\&quot;\"/></Types>")]
         [InlineData("</Types>", "<Override PartName=\"/x/../a.xml\" ContentType=\"a/b\"/></Types>")]
         [InlineData("</Types>", "<Override PartName=\"/_rels/a.xml.rels\" ContentType=\"a/b\"/></Types>")]
         public void RejectsContentTypesOutsideTheFormat(string value, string replacement) {
@@ -76,6 +79,7 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData("<Default Extension=\"q\" ContentType=\"\"/>", "application/xml")]
         [InlineData("<Override PartName=\"/a.xml\" ContentType=\"a/b; c=&quot;d e&quot;\"/>", "a/b; c=\"d e\"")]
+        [InlineData("<Override PartName=\"/a.xml\" ContentType=\"a/b;c=&quot;d\\&quot;e&quot;;f=g\"/>", "a/b;c=\"d\\\"e\";f=g")]
         [InlineData("<Override PartName=\"/A.xml\" ContentType=\"a/upper\"/><Override PartName=\"/a.xml\" ContentType=\"a/lower\"/>", "a/lower")]
         public void KeepsAcceptedContentTypes(string entries, string expected) {
             (string contentType, _) = Read(Types.Replace("</Types>", entries + "</Types>"), Relationships);
