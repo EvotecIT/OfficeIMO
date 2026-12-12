@@ -79,8 +79,9 @@ namespace OfficeIMO.Access {
             definition.Validate(this);
             var tables = QuerySources(definition);
             int id = Catalog.Single(e => e.NativeType == 5 && e.Name == query.Name).NativeId;
-            EditSavedQuery(query, null, (writer, source) => writer.ReplaceQueryRows(source, id, definition, query.NativeRecords.Count, query),
-                (candidate, writer) => ApplyReplacement(query, tables, definition, candidate, writer));
+            bool rebuild = AccessNativeWriter.RequiresUpdateRebuild(query, definition);
+            EditSavedQuery(query, null, (writer, source) => writer.ReplaceQueryRows(source, id, definition, query.NativeRecords.Count, rebuild ? null : query),
+                (candidate, writer) => ApplyReplacement(query, tables, definition, candidate, writer, rebuild));
         }
 
         private void EditSavedQuery(AccessQueryDefinition? target, int? removedId, Action<AccessNativeWriter, AccessNativeDatabase> edit,
@@ -132,12 +133,15 @@ namespace OfficeIMO.Access {
             return true;
         }
 
-        private void ApplyReplacement(AccessQueryDefinition query, AccessTable[] tables, AccessQuery definition, AccessDocument candidate, AccessNativeWriter writer) {
+        private void ApplyReplacement(AccessQueryDefinition query, AccessTable[] tables, AccessQuery definition, AccessDocument candidate, AccessNativeWriter writer, bool rebuild) {
             var result = candidate.Queries[query.Name];
             if (result.NativeFlags != definition.Flags || !result.HasSql || candidate.Queries.Count != Queries.Count)
                 throw new InvalidDataException("The saved query failed native verification.");
             AccessNativeWriter.VerifyRecords(result, definition);
-            if (definition is AccessAction) {
+            if (rebuild) {
+                if (result.NativeRecords.Any(r => r.Extra != null))
+                    throw new InvalidDataException("The saved UPDATE retained metadata from the previous table.");
+            } else if (definition is AccessAction) {
                 foreach (var record in query.NativeRecords.Where(r => r.Attribute == 3 || (r.Attribute == 8 && r.Extra != null))) {
                     var retained = result.NativeRecords.Single(r => r.Attribute == record.Attribute);
                     // VerifyRecords already compared each modeled column with the requested

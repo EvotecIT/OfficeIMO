@@ -681,6 +681,45 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData("LocalQueries.mdb.gz")]
         [InlineData("LocalQueries.accdb.gz")]
+        public void RebuildAccessSavedUpdateOnAnotherTable(string fixture) {
+            using var input = DesktopDatabase(fixture);
+            using var document = AccessDocument.Load(input);
+            document.Queries.Remove("LookupItem");
+            var other = document.Tables["Other"];
+            var fields = other.Columns;
+            var price = fields.Add("Last Name", AccessDataType.Currency);
+            var label = fields.Add("Label", AccessDataType.ShortText);
+            var update = document.Queries["ChangeById"];
+            var id = document.Catalog[update.Name].NativeId;
+            var original = update.Sql;
+            var predicate = update.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.GetBytes();
+            Guid? Source() => document.Dependencies.Single(d => d.SourceObjectId == update.Id && d.Kind == "query-table").TargetObjectId;
+            Assert.Throws<NotSupportedException>(() => update.Replace(
+                AccessAction.UpdateWhereEqual(fields["ItemId"], "MatchId", label, "NewName")));
+            Assert.Equal(original, update.Sql);
+            var replacement = AccessAction.UpdateWhereEqual(fields["ItemId"], "MatchId", price, "NewName");
+            using (document.BeginUpdate()) {
+                update.Replace(replacement);
+                Assert.Equal(other.Id, Source());
+            }
+            Assert.Equal(document.Tables["Customers"].Id, Source());
+            Assert.Equal(original, update.Sql);
+            Assert.Equal(predicate, update.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.GetBytes());
+            update.Replace(replacement);
+            using var output = new MemoryStream();
+            document.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var changed = copy.Queries[update.Name];
+            Assert.Equal(id, copy.Catalog[changed.Name].NativeId);
+            Assert.Contains("[Other].[ItemId] = [MatchId]", changed.Sql);
+            Assert.Equal(AccessDataType.Currency, changed.Parameters[1].DataType);
+            Assert.All(changed.NativeRecords, r => Assert.Null(r.Extra));
+        }
+
+        [Theory]
+        [InlineData("LocalQueries.mdb.gz")]
+        [InlineData("LocalQueries.accdb.gz")]
         public void ReplaceAccessSavedUpdateFilterAcrossParameterTypes(string fixture) {
             using var input = DesktopDatabase(fixture);
             using var document = AccessDocument.Load(input);

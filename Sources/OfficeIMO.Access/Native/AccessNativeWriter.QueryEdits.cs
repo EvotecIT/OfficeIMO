@@ -229,6 +229,23 @@ namespace OfficeIMO.Access {
             ReplaceQueryRows(database, id, definition, 0);
         }
 
+        internal static bool RequiresUpdateRebuild(AccessQueryDefinition previous, AccessQuery definition) {
+            if (definition is not AccessAction { Target: not null } update ||
+                !previous.NativeRecords.Any(r => r.Attribute == 8 && r.Extra != null) ||
+                previous.NativeRecords.Any(r => r.Attribute == 5 && r.Name1 == update.Match.Table.Name))
+                return false;
+
+            // DAO drops the desktop predicate argument when replacing this Long/Text(255)
+            // definition with Long/Currency or Long/DateTime on another table.
+            var parameters = update.Parameters.ToArray();
+            if (previous.Parameters.Count != 2 || previous.Parameters[0].DataType != AccessDataType.Int32 ||
+                previous.Parameters[1].DataType != AccessDataType.ShortText ||
+                parameters[0].DataType != AccessDataType.Int32 ||
+                parameters[1].DataType is not (AccessDataType.Currency or AccessDataType.DateTime))
+                throw new NotSupportedException("This UPDATE cannot transfer its Access predicate metadata to another table.");
+            return true;
+        }
+
         internal void ReplaceQueryRows(AccessNativeDatabase database, int id, AccessQuery? definition, int expectedCount, AccessQueryDefinition? previous = null) {
             var table = database.Definition(4, "MSysQueries", default);
             if (!table.Columns.Select(c => c.Name).SequenceEqual(new[] {
@@ -240,10 +257,7 @@ namespace OfficeIMO.Access {
             int? predicateExtra = null;
             bool changeFilter = false, changeAssignment = false;
             if (desktopUpdate && definition is AccessAction update) {
-                // Keep the Access-specific predicate argument with its original table.
-                if (previous!.NativeRecords.Single(r => r.Attribute == 5).Name1 != update.Match.Table.Name)
-                    throw new NotSupportedException("Keep the Access-saved UPDATE on its original table.");
-                var predicate = previous.NativeRecords.Single(r => r.Attribute == 8);
+                var predicate = previous!.NativeRecords.Single(r => r.Attribute == 8);
                 predicateExtra = predicate.Extra;
                 changeFilter = predicate.Expression != update.Condition;
                 changeAssignment = previous.NativeRecords.Single(r => r.Attribute == 6).Name2 != update.Target!.Name ||
