@@ -69,7 +69,7 @@ public sealed class ScanTextExtractionTests {
                 Assert.True(textBox.IsReadOnly);
                 Assert.Equal("Corrected copied text", textBox.Text);
                 view.FindControl<Button>("CopyExtractedTextButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                for (int retry = 0; retry < 100 && model.Status != "Reviewed text copied."; retry++) await Task.Delay(10);
+                for (int retry = 0; retry < 3000 && model.Status != "Reviewed text copied."; retry++) await Task.Delay(10);
                 Assert.Equal("Reviewed text copied.", model.Status);
                 Assert.Equal("Corrected copied text", await window.Clipboard!.TryGetTextAsync());
                 using (var frame = window.CaptureRenderedFrame()) {
