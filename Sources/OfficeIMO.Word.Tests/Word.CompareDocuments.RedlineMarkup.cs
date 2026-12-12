@@ -984,6 +984,8 @@ namespace OfficeIMO.Tests {
                         var list = document.AddList(WordListStyle.Bulleted);
                         list.AddItem("First");
                         list.AddItem("Second");
+                        document.AddParagraph("Ordinary").Edit(p => p.ParagraphProperties =
+                            new ParagraphProperties(new NumberingProperties(new NumberingId { Val = 0 })));
                     }
                     document.AddParagraph("Conclusion");
                     document.Save();
@@ -1006,6 +1008,8 @@ namespace OfficeIMO.Tests {
                 var main = redline.MainDocumentPart!;
                 SpacingBetweenLines Spacing(string text) => Assert.IsType<SpacingBetweenLines>(
                     main.Document.Body!.Elements<Paragraph>().Single(p => p.InnerText == text).ParagraphProperties?.SpacingBetweenLines);
+                Assert.Null(main.Document.Body!.Elements<Paragraph>().Single(p => p.InnerText == "Ordinary")
+                    .ParagraphProperties?.SpacingBetweenLines);
                 Assert.Equal(("0", "240", LineSpacingRuleValues.Auto), (Spacing("First").After!.Value, Spacing("First").Line!.Value, Spacing("First").LineRule!.Value));
                 Assert.Equal(("80", "300"), (Spacing("Second").After!.Value, Spacing("Second").Line!.Value));
                 Assert.Equal("160", main.StyleDefinitionsPart!.Styles!.GetFirstChild<DocDefaults>()!

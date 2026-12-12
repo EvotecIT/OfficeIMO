@@ -16,6 +16,7 @@ namespace OfficeIMO.Tests {
         [InlineData("replace_with_list")]
         [InlineData("end_with_control")]
         [InlineData("combine_heading")]
+        [InlineData("heading_section")]
         [InlineData("replace_text_before_table")]
         [InlineData("replace_text_with_controls")]
         [InlineData("picture_kept_beside_replaced_text")]
@@ -60,10 +61,13 @@ namespace OfficeIMO.Tests {
                         target.AddParagraph().Edit(p => p.Append(new Run(new Text("From ")),
                             CreateRunContentControl("Date", "date", "June"), new Run(new Text(" onwards"))));
                         break;
+                    case "heading_section":
                     case "combine_heading":
                         source.AddParagraph("Kept");
                         source.AddParagraph("Archive/Previous/Projects/2025/Launch/notes.txt");
-                        source.AddParagraph("Archive/Previous/Projects/2025/Plans/budget.csv");
+                        var plans = source.AddParagraph("Archive/Previous/Projects/2025/Plans/budget.csv");
+                        if (scenario == "heading_section") plans.Edit(p =>
+                            (p.ParagraphProperties ??= new ParagraphProperties()).Append(new SectionProperties()));
                         source.AddParagraph("New alternatives should be reviewed, including partner proposals.");
                         source.AddParagraph("Report available from department 0 next week.");
                         source.AddParagraph("Report available from department 1 next week.");
@@ -166,8 +170,38 @@ namespace OfficeIMO.Tests {
                 accepted.Save();
             }
 
+            if (scenario == "heading_section") {
+                using var restored = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(rejectedPath, false);
+                var plans = restored.MainDocumentPart!.Document.Body!.Elements<Paragraph>()
+                    .Single(p => p.InnerText == "Archive/Previous/Projects/2025/Plans/budget.csv");
+                Assert.NotNull(plans.ParagraphProperties?.SectionProperties);
+            }
             Assert.Equal(BodyBlocks(sourcePath), BodyBlocks(rejectedPath));
             Assert.Equal(BodyBlocks(targetPath), BodyBlocks(acceptedPath));
+        }
+
+        [Theory]
+        [InlineData("DUE ", true)]
+        [InlineData("Due   ", false)]
+        public void CompareRedlineIgnoresExcludedTextDifferencesBesideControls(string prefix, bool ignoreCase) {
+            string path = Path.Combine(_directoryWithFiles, $"compare_control_options_{ignoreCase}");
+            string source = path + "_source.docx", target = path + "_target.docx", output = path + "_output.docx";
+            foreach (string input in new[] { source, target }) {
+                using var document = WordDocument.Create(input);
+                document.AddParagraph().Edit(p => p.Append(new Run(new Text(input == source ? "Due " : prefix)),
+                    CreateRunContentControl("Date", "date", input == source ? "May" : "June")));
+                document.Save();
+            }
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                IgnoreCase = ignoreCase,
+                IgnoreWhitespace = !ignoreCase
+            });
+
+            using var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(output, false);
+            var paragraph = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Single();
+            Assert.Equal(prefix, paragraph.Elements<Run>().Single().InnerText);
+            Assert.Contains(paragraph.Descendants<DeletedText>(), text => text.Text == "May");
+            Assert.Contains(paragraph.Descendants<InsertedRun>(), run => run.InnerText == "June");
         }
 
         [Theory]

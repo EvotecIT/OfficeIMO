@@ -663,7 +663,9 @@ namespace OfficeIMO.Word {
                     while (start > 0 && targetParagraphs[start - 1].PartKey == partKey && !places.IsMatched(targetParagraphs[start - 1])) start--;
                     if (start < first && start > 0 && insertions.TryGetValue(start, out WordComparisonFinding? heading) &&
                         !HasPicture(targetParagraphs[start].Paragraph) &&
-                        FindHeadingSource(heading, deletions) is int index && !HasPicture(sourceParagraphs[index].Paragraph)) {
+                        !targetParagraphs[start].Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists &&
+                        FindHeadingSource(heading, deletions) is int index && !HasPicture(sourceParagraphs[index].Paragraph) &&
+                        !sourceParagraphs[index].Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists) {
                         pairedInsertions.Add(start, sourceParagraphs[index]);
                         pairedDeletions.Add(index);
                         places.Match(sourceParagraphs[index], targetParagraphs[start]);

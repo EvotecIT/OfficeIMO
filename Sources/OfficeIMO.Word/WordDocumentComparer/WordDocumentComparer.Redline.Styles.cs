@@ -100,11 +100,12 @@ namespace OfficeIMO.Word {
                 if (!properties.Child(W, "numPr").Exists || properties.Child(W, "spacing").Exists ||
                     !properties.Child(W, "rPr").Child(W, "ins").Exists) continue;
 
+                OfficeXmlNode level = GetEffectiveFormattingContext(main).NumberingLevel(paragraph);
+                if (level.IsNone || level.Child(W, "pPr").Child(W, "spacing").Exists) continue;
                 var inherited = new List<OfficeXmlNode>();
                 MergeStyleProperties(inherited, GetComparisonStyles(main), "paragraph", GetParagraphStyleId(paragraph),
                     "pPr", node => node.Is(W, "spacing"), new HashSet<string>(StringComparer.Ordinal));
-                if (inherited.Count != 0 || GetEffectiveFormattingContext(main).NumberingLevel(paragraph)
-                    .Child(W, "pPr").Child(W, "spacing").Exists) continue;
+                if (inherited.Count != 0) continue;
 
                 OfficeXmlNode spacing = properties.CreateElement(W, "spacing");
                 if (source.Attribute(W, "before") != null) spacing.SetAttribute(W, "before", "0");

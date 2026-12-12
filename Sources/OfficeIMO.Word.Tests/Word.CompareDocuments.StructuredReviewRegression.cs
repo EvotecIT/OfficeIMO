@@ -49,6 +49,34 @@ namespace OfficeIMO.Tests {
                 finding.TargetText == "Summary");
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareStructureKeepsPositionWhenLaterTableTextOnlySharesIsolatedLetters(bool rows) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_table_weak_match_{rows}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "Annual operating costs" }));
+            CreateDocumentWithTables(target, rows
+                ? CreateComparisonTable(new[] { "VAT" }, new[] { "Admin" })
+                : CreateComparisonTable(new[] { "VAT", "Admin" }));
+
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target, output);
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.TableCell &&
+                finding.ChangeKind == WordComparisonChangeKind.Modified &&
+                finding.SourceText == "Annual operating costs" && finding.TargetText == "VAT");
+            Assert.Contains(result.Findings, finding =>
+                finding.Scope == (rows ? WordComparisonScope.TableRow : WordComparisonScope.TableCell) &&
+                finding.ChangeKind == WordComparisonChangeKind.Inserted && finding.TargetText == "Admin");
+
+            static string[] CellText(string path) {
+                using var package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Descendants<TableCell>()
+                    .Select(cell => cell.InnerText).Where(text => text.Length != 0).ToArray();
+            }
+            Assert.Equal(CellText(source), CellText(ResolveRedline(output, prefix, false)));
+            Assert.Equal(CellText(target), CellText(ResolveRedline(output, prefix, true)));
+        }
+
         [Fact]
         public void CompareStructureAlignsInsertedCellsBeforeModifiedCells() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_inserted_cell_before_modified.docx");

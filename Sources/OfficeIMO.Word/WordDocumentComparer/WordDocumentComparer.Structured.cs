@@ -399,6 +399,11 @@ namespace OfficeIMO.Word {
             }
         }
 
+        // A few shared characters in a later row or cell are weak evidence of an insertion.
+        // Keep a plausible row pairing unless the alternative shares at least a quarter of
+        // its text. A row with no match can still move to a compatible grid.
+        private const double MinimumTableAlignmentSimilarity = 0.25;
+
         private static int FindBetterTargetRowAlignmentIndex(
             OfficeXmlNode sourceRow,
             string sourceComparisonText,
@@ -423,7 +428,8 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            return bestSimilarity > currentSimilarity ? bestIndex : targetStart;
+            return bestSimilarity > currentSimilarity && (currentSimilarity == 0 || bestSimilarity >= MinimumTableAlignmentSimilarity)
+                ? bestIndex : targetStart;
         }
 
         private static int FindBetterSourceRowAlignmentIndex(
@@ -450,7 +456,8 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            return bestSimilarity > currentSimilarity ? bestIndex : sourceStart;
+            return bestSimilarity > currentSimilarity && (currentSimilarity == 0 || bestSimilarity >= MinimumTableAlignmentSimilarity)
+                ? bestIndex : sourceStart;
         }
 
         private static void AddInsertedTableRowFinding(IReadOnlyList<OfficeXmlNode> targetRows, int tableIndex, int tableDocumentOrder, int rowIndex, WordComparisonResult result) {
@@ -542,7 +549,7 @@ namespace OfficeIMO.Word {
                 if (targetEnd - targetIndex > sourceEnd - sourceIndex &&
                     targetIndex + 1 < targetEnd &&
                     GetCellSimilarity(sourceCellComparisonTexts[sourceIndex], targetCellComparisonTexts[targetIndex + 1], comparisonWorkBudget) >
-                    GetCellSimilarity(sourceCellComparisonTexts[sourceIndex], targetCellComparisonTexts[targetIndex], comparisonWorkBudget)) {
+                    Math.Max(MinimumTableAlignmentSimilarity, GetCellSimilarity(sourceCellComparisonTexts[sourceIndex], targetCellComparisonTexts[targetIndex], comparisonWorkBudget))) {
                     AddInsertedTableCellFinding(targetCells, tableIndex, tableDocumentOrder, targetRowIndex, targetIndex, result);
                     targetIndex++;
                     continue;

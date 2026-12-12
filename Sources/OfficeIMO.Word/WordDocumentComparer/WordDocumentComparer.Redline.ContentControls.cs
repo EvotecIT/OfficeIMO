@@ -87,8 +87,10 @@ namespace OfficeIMO.Word {
                 }
                 if (!oldRuns.Concat(newRuns).All(run => run.Is(W, "r") &&
                     run.Children().ToList().All(child => child.Is(W, "rPr") || child.Is(W, "t")))) return;
-                if (string.Concat(oldRuns.Select(run => GetRunText(run))) == string.Concat(newRuns.Select(run => GetRunText(run)))) return;
-                InsertRemoved(oldRuns, newRuns[0]);
+                if (AreComparisonTextEqual(string.Concat(oldRuns.Select(run => GetRunText(run))),
+                    string.Concat(newRuns.Select(run => GetRunText(run))), options)) return;
+                // Keep removed runs against their control on either side.
+                InsertRemoved(oldRuns, before);
                 WrapUntrackedRuns(target, "ins", options, options.RevisionDate ?? DateTime.Now, newRuns.Contains);
             }
             TrackSide(children.Take(split), edited.Take(editedSplit), control);
