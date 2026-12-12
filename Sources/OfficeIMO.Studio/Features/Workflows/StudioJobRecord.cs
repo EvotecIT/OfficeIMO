@@ -146,6 +146,12 @@ public sealed partial class StudioJobRecord : ObservableObject {
         IsActive = false;
     }
 
+    internal void PrinterAccepted(string summary, bool hasNotes) {
+        if (!IsActive) return;
+        ApplyCompletion(OfficeWorkflowStatus.Completed, null, summary, null, hasNotes);
+        Status = _localizer.GetOrDefault("PrintPreview.Submitted", "Accepted by printer");
+    }
+
     internal void Unconfirmed(string summary) {
         if (!IsActive) return;
         Summary = summary;
