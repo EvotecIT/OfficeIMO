@@ -83,7 +83,8 @@ internal sealed class ReportRecordExecution {
         _readPassNumbers = readPassNumbers?.ToArray() ?? Array.Empty<ReportReadPassNumber>();
     }
 
-    internal ReportEvaluatedRecords Evaluate(DataTable input, ReportScope scope, CancellationToken token) {
+    internal ReportEvaluatedRecords Evaluate(DataTable input, ReportScope scope, CancellationToken token,
+        bool includeGroupMetadata = false) {
         var result = input.Clone();
         try {
             List<int>? sourcePositions = null;
@@ -146,6 +147,12 @@ internal sealed class ReportRecordExecution {
 
             ReportGroupResult EvaluateGroup(OrderedGroup display, ReportRecordGroup definition, int level,
                 ReportRecordSummary[] summaries) {
+                if (includeGroupMetadata) {
+                    // JSON and XML repeat the child field and summary names for every parent.
+                    // Each group also walks the complete set of summary definitions to retain source order.
+                    scope.SpendWork((long)display.Key.Length + (definition.Child?.Field.Length ?? 0) + _summaryDefinitions.Length);
+                    foreach (var summary in summaries) scope.SpendWork(summary.Field.Length);
+                }
                 var rows = new List<DataRow>();
                 List<ReportGroupResult>? children = null;
                 if (definition.Child is { } child) {

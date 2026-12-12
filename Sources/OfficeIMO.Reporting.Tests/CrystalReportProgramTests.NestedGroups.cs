@@ -58,6 +58,23 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Theory]
+    [InlineData(ReportOutputs.DataJson)]
+    [InlineData(ReportOutputs.DataXml)]
+    public void NestedTextGroupsBoundRepeatedMetadataOnlyForStructuredOutput(ReportOutputs output) {
+        string team = "Accounts." + new string('A', 1024);
+        var definition = NestedGroups(team: team);
+        using var rows = definition.CreateDataTable("Records");
+        for (int i = 0; i < 10; i++) rows.Rows.Add($"Area {i}", "Team", "Agent", 1d);
+        var options = new ReportRunOptions { MaxWork = 5000 };
+        options.SetData("Records", rows);
+        var error = Assert.Throws<ReportException>(() => definition.Compile(output).Prepare(options).Run());
+        Assert.Equal("REPORT_WORK_LIMIT", error.Code);
+        var workbook = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        using var selected = workbook.CopyData("Records");
+        Assert.Equal(10, selected.Rows.Count);
+    }
+
+    [Theory]
     [InlineData(1, 3, 2)]
     [InlineData(3, 4, 2)]
     [InlineData(3, 3, 1)]
@@ -119,8 +136,9 @@ public sealed partial class CrystalReportProgramTests {
         return CrystalReportImport.LoadReport(native, [], useSavedData: false, 360).Definition;
     }
 
-    private static ReportDefinition NestedGroups(int orderOrdinal = 3, int summaryLevel = 3, int labelOrdinal = 2) {
-        string[] fields = [GroupField, "Accounts.Team", "Accounts.Agent"];
+    private static ReportDefinition NestedGroups(int orderOrdinal = 3, int summaryLevel = 3, int labelOrdinal = 2,
+        string team = "Accounts.Team") {
+        string[] fields = [GroupField, team, "Accounts.Agent"];
         var orders = fields.SelectMany((field, i) => Formula($"Group #{i + 1} Order", 5,
             "if IsNull ({" + field + "})\r\nthen 2\r\nelse 2", [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8],
             Reference(field, 0, i), [0, 0, 1, .. new byte[16]])).ToArray();
@@ -131,7 +149,7 @@ public sealed partial class CrystalReportProgramTests {
             groupLabel: ($"Group #{i + 1} Name", i == 2 ? labelOrdinal : i), orderName: $"@Group #{i + 1} Order")
             .Concat(Record(0x00e6))).ToArray();
         return ReadGroupCaption(inHeader: true, producerMajor: 14, groupOrder: orders, groupName: labels, groupRecords: groups,
-            extraProgram: [.. Field("Team", CrystalSavedFieldType.String), .. Field("Agent", CrystalSavedFieldType.String),
+            extraProgram: [.. Field(team.Substring("Accounts.".Length), CrystalSavedFieldType.String), .. Field("Agent", CrystalSavedFieldType.String),
                 .. Field("Amount", CrystalSavedFieldType.Number),
                 .. new[] { summaryLevel, 2, 1, 0 }.SelectMany(level => NativeRecordSummary(0, "Accounts.Amount", 3, 6, 8, level))]);
     }

@@ -93,6 +93,11 @@ internal class CrystalDatabaseField {
                 case 0x007f when schema == 0x0700:
                     ReadSummaryBinding(record);
                     break;
+                case 0x0080 when schema == 0x0700:
+                    ReadSummaryBinding(record);
+                    // A change-triggered running total also qualifies the field that triggers evaluation.
+                    if (record.ReadUInt16() == 1) ReadBinding(record);
+                    break;
                 case 0x00a3 when schema == 0x0700:
                     hasSubreport = true;
                     break;

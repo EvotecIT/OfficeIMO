@@ -38,6 +38,30 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void RunningTotalsCanSupplyTheOnlyQualifiedNamesForTheirInputs() {
+        var declarations = DeclarativeDefinition(extraFields: [
+            .. Field("Reading", CrystalSavedFieldType.Number), .. Field("Amount", CrystalSavedFieldType.Currency),
+            .. Field("OrderId", CrystalSavedFieldType.Int32)]);
+        byte[] source = [.. Record(0x0064, Word(14), new byte[3]), .. declarations,
+            .. Record(0x0080, Record(0x007e, Record(0x0071, Name("Peak"), [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+                [4, 0, 0, 0], Reference("Meter.Reading", 0, 2), Reference(string.Empty, 0, 0xffff), new byte[4]), Word(0), Word(0)),
+            .. Record(0x0080, Record(0x007e, Record(0x0071, Name("Balance"), [7, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+                new byte[4], Reference("Invoice.Amount", 0, 3), Reference(string.Empty, 0, 0xffff), new byte[4]),
+                Word(1), Reference("Invoice.OrderId", 0, 4), Word(0))];
+        using var native = BlankSectionReport(source);
+        using var table = CrystalReportImport.Load(native).CreateDataTable("Records");
+        Assert.Equal(typeof(double), table.Columns["Meter.Reading"]!.DataType);
+        Assert.Equal(typeof(decimal), table.Columns["Invoice.Amount"]!.DataType);
+        Assert.Equal(typeof(int), table.Columns["Invoice.OrderId"]!.DataType);
+
+        var conflict = Calculated("Other order", "{Other.OrderId}", CrystalSavedFieldType.Number, false, true,
+            [Reference("Other.OrderId", 0, 4)]);
+        var error = Assert.Throws<ReportException>(() => Compile([.. source, .. conflict], promptLength: 16));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains("consistent qualified reference", error.Message);
+    }
+
+    [Fact]
     public void ParameterizedGroupVisibilityDoesNotFilterTabularRowsOrSilentlyPrint() {
         byte[] formulas = [
             .. Calculated("Label", "{Items.Label}", CrystalSavedFieldType.String, false, true, [Reference("Items.Label", 0, 1)]),
