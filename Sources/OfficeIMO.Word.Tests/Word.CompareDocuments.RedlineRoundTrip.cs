@@ -397,11 +397,16 @@ namespace OfficeIMO.Tests {
                 alternate.Remove();
             }
 
+            static string ReadText(string path) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.InnerText;
+            }
+
             string output = prefix + "_output.docx";
             WordDocumentComparer.Compare(source, target, output);
             foreach (bool accept in new[] { true, false }) {
                 string resolved = ResolveRedline(output, prefix, accept);
-                Assert.Equal(ReadRedlineBodyText(accept ? target : source), ReadRedlineBodyText(resolved));
+                Assert.Equal(ReadText(accept ? target : source), ReadText(resolved));
             }
         }
 
@@ -572,11 +577,6 @@ namespace OfficeIMO.Tests {
             if (replacePicture) Assert.Single(accepted.MainDocumentPart.Document.Body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
         }
 
-        private static string ReadRedlineBodyText(string path) {
-            using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
-            return string.Concat(package.MainDocumentPart!.Document.Body!.Descendants<Text>().Select(text => text.Text));
-        }
-
         [Fact]
         public void CompareRedlineRestoresWrappedParagraphBesideTextBox() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_wrapped_paragraph_beside_box");
@@ -595,8 +595,13 @@ namespace OfficeIMO.Tests {
 
             WordDocumentComparer.Compare(source, target, output);
 
-            Assert.Equal(ReadRedlineBodyText(source), ReadRedlineBodyText(ResolveRedline(output, prefix, false)));
-            Assert.Equal(ReadRedlineBodyText(target), ReadRedlineBodyText(ResolveRedline(output, prefix, true)));
+            static string ReadParagraphText(string path) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
+                return string.Concat(package.MainDocumentPart!.Document.Body!.Descendants<Text>().Select(text => text.Text));
+            }
+
+            Assert.Equal(ReadParagraphText(source), ReadParagraphText(ResolveRedline(output, prefix, false)));
+            Assert.Equal(ReadParagraphText(target), ReadParagraphText(ResolveRedline(output, prefix, true)));
         }
 
         [Fact]
