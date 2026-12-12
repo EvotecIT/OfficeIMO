@@ -197,6 +197,19 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void GoogleDocsSaveOptions_ValidateRejectsWhatTheExporterWouldReject() {
+            var options = new GoogleDocsSaveOptions {
+                Location = new GoogleDriveFileLocation { ExistingFileId = "document" },
+                Tabs = new GoogleDocsTabOptions { Strategy = GoogleDocsTabStrategy.SelectedTab }
+            };
+            Assert.Throws<ArgumentException>(() => options.Validate());
+            options.Tabs.TabId = "tab-a";
+            options.Validate();
+            options.Comments = (GoogleDocsCommentMode)99;
+            Assert.Throws<ArgumentOutOfRangeException>(() => options.Validate());
+        }
+
+        [Fact]
         public async Task Test_GoogleDocsExporter_ChainsWriteControlAndSelectedTab() {
             string filePath = Path.Combine(_directoryWithFiles, "GoogleDocsWriteControl.docx");
             try {

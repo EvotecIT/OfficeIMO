@@ -60,10 +60,10 @@ public partial class ExcelDocument {
 
 
     private static bool ChecksStreamingTemporaryBudget(ExcelSaveOptions options) =>
-        RequiresStreamingSavePass(options) || options.MaxTemporaryPackageBytes != ExcelSaveOptions.DefaultMaxTemporaryPackageBytes;
+        RequiresStreamingSavePass(options) || options.HasTemporaryPackageLimit;
 
     private static bool RequiresStreamingSavePass(ExcelSaveOptions options) =>
-        options.Format != ExcelFileFormat.Xlsx || options.ResolvePassword(null) != null || options.ValidatePackage
+        options.Format != ExcelFileFormat.Xlsx || options.ResolvePassword(null) != null || options.ValidatePackage || options.StrictOpenXml
         || options.SafePreflight || options.SafeRepairDefinedNames || !options.FastPackageWriter
         || options.EvaluateFormulasBeforeSave || options.ClearCachedFormulaResultsBeforeSave
         || options.MarkFormulasDirtyBeforeSave || options.ForceFullCalculationOnOpen;

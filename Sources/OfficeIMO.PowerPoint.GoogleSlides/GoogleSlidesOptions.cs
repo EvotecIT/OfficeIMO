@@ -76,6 +76,13 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             RejectLocalOutputSettings("Google Slides export");
             if (Location == null || Replace == null || FidelityPolicy == null)
                 throw new ArgumentException("Google Slides export option groups cannot be null.");
+            RequireDefined(ComplexSlides, nameof(ComplexSlides));
+            RequireDefined(Replace.ConflictMode, nameof(Replace));
+            RequireDefined(FidelityPolicy.PreflightMode, nameof(FidelityPolicy));
+        }
+
+        private static void RequireDefined<T>(T value, string name) where T : struct, Enum {
+            if (!Enum.IsDefined(typeof(T), value)) throw new ArgumentOutOfRangeException(name, value, "The value is not a defined " + typeof(T).Name + ".");
         }
     }
 

@@ -395,7 +395,7 @@ namespace OfficeIMO.Excel {
         /// <param name="destination">Writable stream that receives the Excel package content.</param>
         /// <param name="options">Optional save behaviors (safe defined-name repair, post-save Open XML validation).</param>
         public void Save(Stream destination, ExcelSaveOptions? options) {
-            options?.Validate();
+            options = CopyForSave(options);
             if (SavesStrict(options)) {
                 SaveStrictToStream(destination, options ?? new ExcelSaveOptions());
                 return;
@@ -411,18 +411,24 @@ namespace OfficeIMO.Excel {
         internal void Save(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options = null) {
             SaveToStreamCore(destination, format, options);
             if (destination.CanSeek) {
-                // The direct package writers stream into a seekable destination; materialized packages were checked before writing.
                 EnsureWithinOutputLimit(destination.Length, options);
                 destination.Seek(0, SeekOrigin.Begin);
             }
         }
 
-        // A seekable destination is measured once the save completes. A forward-only one cannot be, so its writes are counted,
+        // The direct package writers bound their writes to a seekable destination, and a prepared package is checked before writing. A forward-only one cannot be, so its writes are counted,
         // whichever package writer produces them.
+        /// <summary>The checked copy one save works on, so a caller can reuse or change its options while the save runs.</summary>
+        private static ExcelSaveOptions? CopyForSave(ExcelSaveOptions? options) {
+            ExcelSaveOptions? copy = options?.Clone();
+            copy?.Validate();
+            return copy;
+        }
+
         private static Stream LimitForwardOnlyOutput(Stream destination, ExcelSaveOptions? options) =>
-            destination.CanSeek || options == null
+            destination.CanSeek
                 ? destination
-                : new OfficeLimitedWriteStream(destination, options.MaxOutputBytes, leaveOpen: true);
+                : new OfficeLimitedWriteStream(destination, (options ?? DefaultSaveOptions).MaxOutputBytes, leaveOpen: true);
 
         private void SaveToStreamCore(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options) {
             ArgumentNullException.ThrowIfNull(destination);
@@ -578,7 +584,7 @@ namespace OfficeIMO.Excel {
         /// <param name="options">Optional save behaviors (safe defined-name repair, post-save Open XML validation).</param>
         /// <param name="cancellationToken">Cancels the asynchronous save work.</param>
         public Task SaveAsync(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
-            options?.Validate();
+            options = CopyForSave(options);
             if (SavesStrict(options)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 using var staging = new MemoryStream();

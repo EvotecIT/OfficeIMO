@@ -60,7 +60,7 @@ namespace OfficeIMO.Excel {
 
             ct.ThrowIfCancellationRequested();
             using Stream? boundedOrStagedPackage = CreateBoundedPackageWriteStream(
-                destination, options, forceStaging: options?.ValidatePackage == true);
+                destination, options, boundOutput: updateDocumentState, forceStaging: options?.ValidatePackage == true);
             Stream writeTarget = boundedOrStagedPackage ?? destination;
             PrepareDestinationStreamForWrite(writeTarget);
             FastWorkbookPackageWriter.Write(writeTarget, model, ct);
@@ -178,6 +178,7 @@ namespace OfficeIMO.Excel {
             using Stream? boundedOrStagedPackage = CreateBoundedPackageWriteStream(
                 destination,
                 options,
+                boundOutput: updateDocumentState,
                 forceStaging: !destination.CanSeek || destinationBacksOpenPackage || options?.ValidatePackage == true);
             Stream writeTarget = boundedOrStagedPackage ?? destination;
 
@@ -191,6 +192,7 @@ namespace OfficeIMO.Excel {
             if (destinationBacksOpenPackage) {
                 FileStream stagedPackage = (FileStream)boundedOrStagedPackage!;
                 stagedPackage!.Position = 0;
+                ThrowIfPackageMaterializationExceedsLimit(stagedPackage.Length, options);
                 byte[] packageBytes = ReadPackageBytes(stagedPackage, options);
                 ReleaseWrittenDirectDataSetFastSaveModel();
                 ReloadFromBytes(packageBytes, simplePackageContentKnown: true, reusablePackageStream: destination);

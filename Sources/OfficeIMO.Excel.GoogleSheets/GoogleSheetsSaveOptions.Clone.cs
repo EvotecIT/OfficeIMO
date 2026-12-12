@@ -74,6 +74,17 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 throw new ArgumentOutOfRangeException(nameof(Execution), "MaxValueRangesPerRequest must be positive.");
             if (Execution.MaxStructuralRequestsPerBatch < 1)
                 throw new ArgumentOutOfRangeException(nameof(Execution), "MaxStructuralRequestsPerBatch must be positive.");
+            RequireDefined(Formulas.UnsupportedFormulaMode, nameof(Formulas));
+            RequireDefined(UnsupportedFeatures.Charts, nameof(UnsupportedFeatures));
+            RequireDefined(UnsupportedFeatures.PivotTables, nameof(UnsupportedFeatures));
+            RequireDefined(UnsupportedFeatures.PrintLayout, nameof(UnsupportedFeatures));
+            RequireDefined(Spreadsheet.RecalculationInterval, nameof(Spreadsheet));
+            RequireDefined(Replace.ConflictMode, nameof(Replace));
+            RequireDefined(FidelityPolicy.PreflightMode, nameof(FidelityPolicy));
+        }
+
+        private static void RequireDefined<T>(T value, string name) where T : struct, Enum {
+            if (!Enum.IsDefined(typeof(T), value)) throw new ArgumentOutOfRangeException(name, value, "The value is not a defined " + typeof(T).Name + ".");
         }
     }
 }

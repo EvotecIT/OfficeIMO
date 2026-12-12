@@ -53,6 +53,65 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void SeekableStreamSave_NeverHoldsMoreThanMaxOutputBytes(bool inMemory) {
+            var table = new System.Data.DataTable("Data");
+            table.Columns.Add("Value", typeof(string));
+            for (int row = 0; row < 2000; row++) table.Rows.Add(Guid.NewGuid().ToString("N"));
+            var dataSet = new System.Data.DataSet();
+            dataSet.Tables.Add(table);
+            using var document = ExcelDocument.Create();
+            document.InsertDataSet(dataSet);
+
+            string path = Path.Combine(_directoryWithFiles, "BoundedStream-" + Guid.NewGuid().ToString("N") + ".xlsx");
+            using (Stream destination = inMemory ? new MemoryStream() : File.Create(path)) {
+                Assert.ThrowsAny<IOException>(() => document.Save(destination, new ExcelSaveOptions { MaxOutputBytes = 1024 }));
+                Assert.Equal(0, destination.Length);
+            }
+            Assert.NotEmpty(document.ToBytes());
+        }
+
+        [Fact]
+        public void MaxOutputBytes_MeasuresTheFinishedWorkbook() {
+            using var source = ExcelDocument.Create();
+            ExcelSheet sheet = source.AddSheet("Data");
+            sheet.Cell(1, 1).Value(new string('A', 30_000));
+            sheet.Cell(2, 1).Value(1d);
+            using var stored = new MemoryStream();
+            using (var input = new System.IO.Compression.ZipArchive(new MemoryStream(source.ToBytes())))
+            using (var output = new System.IO.Compression.ZipArchive(stored, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true)) {
+                foreach (var entry in input.Entries) {
+                    using Stream from = entry.Open(), to = output.CreateEntry(entry.FullName, System.IO.Compression.CompressionLevel.NoCompression).Open();
+                    from.CopyTo(to);
+                }
+            }
+
+            using var document = ExcelDocument.Load(new MemoryStream(stored.ToArray()));
+            document["Data"].Cell(2, 1).Value(2d);
+            byte[] saved = document.ToBytes(new ExcelSaveOptions { FastPackageWriter = false, MaxOutputBytes = 16_384 });
+            Assert.InRange(saved.Length, 1, 16_384);
+        }
+
+        [Fact]
+        public void RowWriter_AppliesOrRejectsEverySaveOption() {
+            static void Write(ExcelFileFormat format, Stream output, ExcelSaveOptions save) {
+                using var writer = ExcelDocument.CreateWriter(format, output, new ExcelWriterOptions { CreateTable = false, SaveOptions = save }, leaveOpen: true);
+                writer.WriteTable("Data", Enumerable.Range(0, 3), new[] { "Id" }, (row, index) => row.Write(index));
+            }
+
+            using var strict = new MemoryStream();
+            Write(ExcelFileFormat.Xlsx, strict, new ExcelSaveOptions { StrictOpenXml = true });
+            using (var archive = new System.IO.Compression.ZipArchive(strict, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true))
+            using (var reader = new StreamReader(archive.GetEntry("xl/workbook.xml")!.Open())) {
+                Assert.Contains("http://purl.oclc.org/ooxml/spreadsheetml/main", reader.ReadToEnd());
+            }
+
+            Assert.Throws<NotSupportedException>(() => Write(ExcelFileFormat.Xlsb, new MemoryStream(), new ExcelSaveOptions { StrictOpenXml = true }));
+            Assert.Throws<NotSupportedException>(() => Write(ExcelFileFormat.Xlsb, new MemoryStream(), new ExcelSaveOptions { XlsbUseSharedStrings = true }));
+        }
+
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public void RowWriter_StopsAtMaxOutputBytes(bool nestedSaveLimit) {

@@ -52,7 +52,23 @@ namespace OfficeIMO.Word.GoogleDocs {
             if (Location == null || FidelityPolicy == null || UnsupportedFeatures == null || Tabs == null ||
                 Replace == null || RasterFallbackImageOptions == null)
                 throw new ArgumentException("Google Docs export option groups cannot be null.");
+            RequireDefined(InlineImageMode, nameof(InlineImageMode));
+            RequireDefined(Comments, nameof(Comments));
+            RequireDefined(Tabs.Strategy, nameof(Tabs));
+            RequireDefined(Replace.ConflictMode, nameof(Replace));
+            RequireDefined(FidelityPolicy.PreflightMode, nameof(FidelityPolicy));
+            foreach (UnsupportedFeatureMode mode in new[] {
+                UnsupportedFeatures.FloatingContent, UnsupportedFeatures.Charts, UnsupportedFeatures.SmartArt, UnsupportedFeatures.ContentControls,
+                UnsupportedFeatures.EmbeddedObjects, UnsupportedFeatures.Watermarks, UnsupportedFeatures.Comments, UnsupportedFeatures.Equations
+            }) RequireDefined(mode, nameof(UnsupportedFeatures));
+            // Tabs select content of the existing document only.
+            if (Tabs.Strategy == GoogleDocsTabStrategy.SelectedTab && string.IsNullOrWhiteSpace(Tabs.TabId) && !string.IsNullOrWhiteSpace(Location.ExistingFileId))
+                throw new ArgumentException("Tabs.TabId is required when SelectedTab is used.", nameof(Tabs));
             RasterFallbackImageOptions.Validate();
+        }
+
+        private static void RequireDefined<T>(T value, string name) where T : struct, Enum {
+            if (!Enum.IsDefined(typeof(T), value)) throw new ArgumentOutOfRangeException(name, value, "The value is not a defined " + typeof(T).Name + ".");
         }
     }
 }

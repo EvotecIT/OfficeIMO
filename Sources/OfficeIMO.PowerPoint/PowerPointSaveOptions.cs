@@ -2,7 +2,8 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>Controls PowerPoint save and conversion behavior.</summary>
     /// <remarks>
     /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>: a save that cannot carry known
-    /// content throws, and <see cref="OfficeLossPolicy.Report"/> writes it anyway. <see cref="OfficeOutputOptions.FileConflict"/>
+    /// content throws, and <see cref="OfficeLossPolicy.Report"/> writes it anyway. A save returns no loss list;
+    /// call <see cref="PowerPointDocument.AnalyzeLegacyPptWrite"/> to list what a binary PPT save would lose. <see cref="OfficeOutputOptions.FileConflict"/>
     /// applies to saves with a path and <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the written presentation.
     /// PowerPoint saves report no progress and format no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/>
     /// and <see cref="OfficeOutputOptions.Culture"/> must stay null.

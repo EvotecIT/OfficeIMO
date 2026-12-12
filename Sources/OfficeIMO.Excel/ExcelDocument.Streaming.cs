@@ -44,6 +44,8 @@ public partial class ExcelDocument {
         snapshot.MaxOutputBytes = Math.Min(snapshot.MaxOutputBytes, snapshot.SaveOptions.MaxOutputBytes);
         if (snapshot.SharedStrings && format != ExcelFileFormat.Xls)
             throw new ArgumentException("The streaming writer requires SharedStrings=false.", nameof(options));
+        if (snapshot.SaveOptions.XlsbUseSharedStrings is bool shared && (shared || format != ExcelFileFormat.Xlsb))
+            throw new NotSupportedException("Row writers store XLSB text inline, and XlsbUseSharedStrings applies to XLSB output only.");
         snapshot.Title = string.IsNullOrWhiteSpace(snapshot.Title) ? null : snapshot.Title;
         var (firstRow, firstColumn) = ExcelA1.ParseCellRef(snapshot.Address);
         if (firstRow < 1 || firstRow > ExcelA1.MaxRows || firstColumn < 1 || firstColumn > ExcelA1.MaxColumns)

@@ -18,5 +18,6 @@
     "excel/google-sheets-save-options-base",
     "powerpoint/powerpoint-save-options-base",
     "powerpoint/google-slides-save-options-base"
-  ]
+  ],
+  "pr": 4439
 }

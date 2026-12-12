@@ -65,7 +65,14 @@ namespace OfficeIMO.Excel {
         /// requires a seekable package destination. The default is 256 MiB. Set to <c>null</c>
         /// only for explicitly trusted, intentionally larger workbooks.
         /// </summary>
-        public long? MaxTemporaryPackageBytes { get; set; } = DefaultMaxTemporaryPackageBytes;
+        public long? MaxTemporaryPackageBytes {
+            get => _maxTemporaryPackageBytes;
+            set { _maxTemporaryPackageBytes = value; HasTemporaryPackageLimit = true; }
+        }
+        private long? _maxTemporaryPackageBytes = DefaultMaxTemporaryPackageBytes;
+
+        /// <summary>Whether the caller set the temporary limit, also when it set the default value.</summary>
+        internal bool HasTemporaryPackageLimit { get; private set; }
 
         /// <summary>
         /// When true, attempts to repair common defined-name issues (duplicates, out-of-range LocalSheetId, #REF!) before save.

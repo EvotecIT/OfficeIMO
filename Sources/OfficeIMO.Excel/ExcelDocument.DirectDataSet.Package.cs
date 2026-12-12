@@ -164,7 +164,7 @@ namespace OfficeIMO.Excel {
                 ct.ThrowIfCancellationRequested();
             }
 
-            using Stream? boundedOrStagedPackage = CreateBoundedPackageWriteStream(destination, options);
+            using Stream? boundedOrStagedPackage = CreateBoundedPackageWriteStream(destination, options, boundOutput: updateDocumentState);
             Stream writeTarget = boundedOrStagedPackage ?? destination;
             PrepareDestinationStreamForWrite(writeTarget);
             bool disableSharedStrings = packageModel.Sheets.Count == 1
