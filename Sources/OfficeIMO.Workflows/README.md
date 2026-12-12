@@ -64,7 +64,7 @@ Choose a CSV or XLSX destination for a scalar table. CSV escapes formula-like te
 For a table with attachments, call `AccessDataWorkflow.ExportAttachments(source, "Customers", "Files", "customer-files")`.
 The directory must be new. The result maps generated names to the stored file metadata.
 
-### Save an Access report as PDF or fixed HTML
+### Export an Access report
 
 `AccessReportWorkflow.CreatePdf` and `ToFixedHtml` take [paginated Access report pages](../OfficeIMO.Access/README.md) in the order you supply them. Each page keeps its paper dimensions and margins. For PDF, supply a regular TrueType font that you have permission to embed. HTML uses inline SVG and the viewer’s local Arial font. Printing at the intended size requires a browser that supports named CSS pages. The fixed layout uses 8-point text.
 
@@ -87,13 +87,28 @@ var font = PdfEmbeddedFontFamily.FromFiles("Arial", "arial.ttf");
 using var pdf = AccessReportWorkflow.CreatePdf(pages, font, maxPages: 100);
 pdf.Save("StockSummary.pdf");
 
-// For HTML, paginate the same rows again if the source is single-use.
+// The example uses an array, so it can paginate the rows again for HTML.
 var htmlPages = plan.Paginate("Stock", rows, CultureInfo.InvariantCulture,
     new DateTime(2025, 1, 23), paper);
 File.WriteAllText("StockSummary.html", AccessReportWorkflow.ToFixedHtml(htmlPages, maxPages: 100));
 ```
 
 The example expects a report bound to `Stock` with `Item` and `Units` fields. Supply filtered and ordered rows for the report. Access events, macros and saved queries stay inert. Composition consumes the page sequence once and rejects empty input or a page count above `maxPages` before returning a document. Pass a cancellation token to `Paginate` and your chosen export method to cancel either step.
+
+For page images, supply a list of paginated pages and register the report font. A scale of 1 produces 96 dpi. The example uses 144 dpi and limits the input to 100 pages before writing any files.
+
+```csharp
+var imagePages = plan.Paginate("Stock", rows, CultureInfo.InvariantCulture,
+    new DateTime(2025, 1, 23), paper).Take(101).ToArray();
+if (imagePages.Length > 100) throw new InvalidOperationException("Report exceeds 100 pages.");
+
+var images = new AccessReportImageOptions { Scale = 1.5, MaxOutputs = 100 };
+images.Fonts.Add("Arial", File.ReadAllBytes("arial.ttf"));
+var report = AccessReportWorkflow.SaveAsImages(imagePages, "StockSummary", images);
+Console.WriteLine(report.ItemsWritten);
+```
+
+`AccessReportImageOptions` defaults to PNG and rejects lossy substitutions. `PageSelector` uses one-based positions in the supplied list and preserves repeats. `ToImages` returns encoded images or delivers each to a consumer. `SaveAsImages` writes individual files and returns a conversion report. Both offer asynchronous overloads. A failure or cancellation can leave previously delivered images or saved files in place.
 
 ## Print a document
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.Access;
+using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.TestAssets;
 
@@ -58,6 +59,76 @@ public sealed class AccessReportWorkflowTests {
                 Assert.Contains(svg.Descendants(), element => element.Attribute("clip-path")?.Value == $"url(#{clip})");
             }
         }
+    }
+
+    [Theory]
+    [InlineData(AccessFileFormat.Mdb, 1, 400, 120)]
+    [InlineData(AccessFileFormat.Accdb, 1.5, 600, 180)]
+    public void ImagesPreservePaperSizeSelectionAndRepeatedPages(AccessFileFormat format, double scale, int width, int height) {
+        var pages = Pages(format).ToArray();
+        var options = new AccessReportImageOptions {
+            FontFamily = "Test", Scale = scale, PageSelector = OfficePageSelector.Parse("2,1,2")
+        };
+        options.Fonts.Add("Test", ManagedTextShapingTestAssets.CreateFont(Enumerable.Range(32, 95).ToArray()));
+        var images = AccessReportWorkflow.ToImages(pages, options);
+        Assert.Equal(new[] { "Page 2", "Page 1", "Page 2" }, images.Select(i => i.Name));
+        Assert.Equal(images[0].Bytes, images[2].Bytes);
+        Assert.All(images, image => {
+            Assert.Equal(OfficeImageExportFormat.Png, image.Format);
+            Assert.InRange(Math.Abs(image.DpiX - 96 * scale), 0, 0.02);
+            Assert.InRange(Math.Abs(image.DpiY - 96 * scale), 0, 0.02);
+            Assert.Equal(width, image.Width);
+            Assert.Equal(height, image.Height);
+            Assert.Empty(image.Diagnostics);
+            Assert.Equal(3, image.SequenceCount);
+        });
+    }
+
+    [Fact]
+    public async Task RepeatedPagesSaveAsDistinctFilesInSelectorOrder() {
+        var pages = Pages(AccessFileFormat.Accdb).ToArray();
+        var options = new AccessReportImageOptions {
+            PageSelector = OfficePageSelector.Parse("2,1,2"), MaxDegreeOfParallelism = 2,
+            Format = OfficeImageExportFormat.Svg
+        };
+        options.Fonts.Add("Arial", ManagedTextShapingTestAssets.CreateFont(Enumerable.Range(32, 95).ToArray()));
+        var folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        try {
+            var report = await AccessReportWorkflow.SaveAsImagesAsync(pages, folder, options);
+            Assert.Equal(3, report.ItemsWritten);
+            var contents = Directory.GetFiles(folder, "*.svg").Select(File.ReadAllText).ToArray();
+            Assert.Equal(3, contents.Length);
+            Assert.Equal(2, contents.Count(svg => svg.Contains("Second")));
+            Assert.Single(contents, svg => svg.Contains("First"));
+            var order = new List<string>();
+            await AccessReportWorkflow.ToImagesAsync(pages, (result, token) => {
+                order.Add(result.Name!);
+                return Task.CompletedTask;
+            }, options);
+            Assert.Equal(new[] { "Page 2", "Page 1", "Page 2" }, order);
+        } finally {
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ImageConsumerSeesOnlyAcceptedPagesAndCanCancel() {
+        var pages = Pages(AccessFileFormat.Mdb).ToArray();
+        var options = new AccessReportImageOptions { MaxTotalRasterPixels = 400 * 120 };
+        Assert.Throws<ArgumentException>(() => AccessReportWorkflow.ToImages(pages, options));
+        options.Fonts.Add("Arial", ManagedTextShapingTestAssets.CreateFont(Enumerable.Range(32, 95).ToArray()));
+        var accepted = new List<OfficeImageExportResult>();
+        var error = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+            AccessReportWorkflow.ToImages(pages, accepted.Add, options));
+        Assert.Equal(nameof(options.MaxTotalRasterPixels), error.LimitName);
+        Assert.Equal("Page 1", Assert.Single(accepted).Name);
+        accepted.Clear();
+        using var cancellation = new CancellationTokenSource();
+        Assert.ThrowsAny<OperationCanceledException>(() => AccessReportWorkflow.ToImages(pages, image => {
+            accepted.Add(image);
+            cancellation.Cancel();
+        }, options, cancellation.Token));
+        Assert.Single(accepted);
     }
 
     [Fact]

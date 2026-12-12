@@ -20,6 +20,8 @@ if (Directory.Exists(output)) throw new IOException("Use a fresh output director
 using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(references, "reports.json")));
 var culture = CultureInfo.GetCultureInfo(manifest.RootElement.GetProperty("culture").GetString()!);
 var font = PdfEmbeddedFontFamily.FromFiles("Arial", args[2]);
+var imageOptions = new AccessReportImageOptions();
+imageOptions.Fonts.Add("Arial", File.ReadAllBytes(args[2]));
 var results = new List<object>();
 Directory.CreateDirectory(output);
 foreach (var entry in manifest.RootElement.GetProperty("reports").EnumerateArray()) {
@@ -55,7 +57,22 @@ foreach (var entry in manifest.RootElement.GetProperty("reports").EnumerateArray
     using var pdf = AccessReportWorkflow.CreatePdf(pages, font, maxPages: limit);
     string target = Path.Combine(output, name + ".pdf");
     pdf.Save(target);
-    results.Add(new { database = name, settingsSha256 = Hash(resaved), pdfSha256 = Hash(target), htmlSha256 = Hash(html) });
+    var images = new List<object>();
+    foreach (int dpi in new[] { 96, 144, 192 }) {
+        string directory = Directory.CreateDirectory(Path.Combine(output, $"png-{dpi}")).FullName;
+        imageOptions.Scale = dpi / 96d;
+        imageOptions.MaxOutputs = limit;
+        int number = 0;
+        AccessReportWorkflow.ToImages(pages, image => {
+            if (image.Diagnostics.Count != 0 || Math.Abs(image.DpiX - dpi) > 0.02 || Math.Abs(image.DpiY - dpi) > 0.02)
+                throw new InvalidDataException($"Unexpected image resolution or diagnostics for {name} at {dpi} dpi.");
+            string file = Path.Combine(directory, $"{name}-page-{++number}.png");
+            File.WriteAllBytes(file, image.Bytes);
+            images.Add(new { dpi, page = number, sha256 = Hash(file) });
+        }, imageOptions);
+        if (number != limit) throw new InvalidDataException($"Unexpected number of images for {name}.");
+    }
+    results.Add(new { database = name, settingsSha256 = Hash(resaved), pdfSha256 = Hash(target), htmlSha256 = Hash(html), images });
 }
 if (results.Count == 0) throw new InvalidDataException("Missing Inventory references.");
 File.WriteAllText(Path.Combine(output, "render.json"), JsonSerializer.Serialize(new {

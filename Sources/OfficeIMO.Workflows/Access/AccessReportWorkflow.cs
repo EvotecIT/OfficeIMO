@@ -7,7 +7,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Workflows;
 
 /// <summary>Composes explicitly evaluated Access report pages with document output engines.</summary>
-public static class AccessReportWorkflow {
+public static partial class AccessReportWorkflow {
     /// <summary>Creates a PDF with one fixed canvas per supplied Access page, in enumeration order.</summary>
     /// <remarks>Supply the regular TrueType face for the report. The caller owns the returned document.
     /// No database, printer, query or event handler is opened during composition.</remarks>
