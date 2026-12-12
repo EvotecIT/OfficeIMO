@@ -86,7 +86,7 @@ public sealed class CabArchiveWriterTests {
         string path = Path.Combine(fixture.Destination, "created.cab");
         TestArchives.Write(ArchiveFormat.Cab, path, ArchiveWriteEntry.FromDirectory(source).Where(entry => !entry.IsDirectory));
         byte[] original = File.ReadAllBytes(path);
-        Assert.Throws<IOException>(() => TestArchives.Write(ArchiveFormat.Cab, path, ArchiveWriteEntry.FromDirectory(source)));
+        Assert.Throws<NotSupportedException>(() => TestArchives.Write(ArchiveFormat.Cab, path, ArchiveWriteEntry.FromDirectory(source)));
         Assert.Equal(original, File.ReadAllBytes(path));
 
         string extracted = Path.Combine(fixture.Destination, "extracted");

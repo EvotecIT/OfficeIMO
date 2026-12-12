@@ -7,6 +7,8 @@ namespace OfficeIMO.Archives;
 /// <summary>Settings for a single cabinet. CAB stores DOS timestamps with two-second precision.
 /// Unix execute permissions cannot be carried by this writer.</summary>
 internal sealed class CabArchiveWriterOptions : ArchiveWriterOptions {
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() => CopySharedTo(new CabArchiveWriterOptions());
 }
 
 /// <summary>Creates a deterministic, standalone Microsoft cabinet with one folder.</summary>

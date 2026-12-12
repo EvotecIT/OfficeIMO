@@ -76,7 +76,7 @@ public sealed class ArchiveLifecycleTests {
             ArchiveWriteEntry.File("keep.txt", ZipArchiveWriterTests.Text),
             ArchiveWriteEntry.File("rename.txt", ZipArchiveWriterTests.Text),
             ArchiveWriteEntry.File("replace.txt", new byte[] { 2 })
-        }, new ZipArchiveWriterOptions { UseDataDescriptors = true });
+        }, new ZipArchiveWriterOptions { DataDescriptors = true });
         string path = fixture.Package(original);
         ArchiveEditor.Update(path, edits => {
             Assert.Equal(new[] { "remove.txt", "keep.txt", "rename.txt", "replace.txt" }, edits.Names);
@@ -109,7 +109,7 @@ public sealed class ArchiveLifecycleTests {
             ArchiveWriteEntry.File("first.bin", data),
             ArchiveWriteEntry.File("second.bin", data),
             ArchiveWriteEntry.File("empty.bin", Array.Empty<byte>())
-        }, new ZipArchiveWriterOptions { Password = password, UseDataDescriptors = descriptors });
+        }, new ZipArchiveWriterOptions { Password = password, DataDescriptors = descriptors });
 
         Assert.False(EncryptedSalt(archive, 0).SequenceEqual(EncryptedSalt(archive, 1)));
         Assert.Throws<ArchivePasswordException>(() => ArchiveFormatReader.ReadZip(archive));
@@ -178,7 +178,7 @@ public sealed class ArchiveLifecycleTests {
     [Fact]
     public void ZipUpdateRetainsACompatibleWideDescriptorAtThePhysicalMemberBoundary() {
         byte[] original = ZipArchiveWriterTests.Write(new[] { ArchiveWriteEntry.File("empty", Array.Empty<byte>()) },
-            new ZipArchiveWriterOptions { UseDataDescriptors = true });
+            new ZipArchiveWriterOptions { DataDescriptors = true });
         int central = (int)BitConverter.ToUInt32(original, original.Length - 6);
         byte[] wide = original.Take(central).Concat(new byte[8]).Concat(original.Skip(central)).ToArray();
         BitConverter.GetBytes((uint)(central + 8)).CopyTo(wide, wide.Length - 6);
@@ -256,7 +256,7 @@ public sealed class ArchiveLifecycleTests {
     public void AFailedDirectMemberWriteCannotPublishAnIncompleteCentralDirectory(string? password) {
         using var destination = new FailingWriteOnce();
         using (var writer = new ZipArchiveWriter(destination, new ZipArchiveWriterOptions {
-                   Compression = ArchiveCompression.Stored, UseDataDescriptors = true, Password = password
+                   Compression = ArchiveCompression.Stored, DataDescriptors = true, Password = password
                }, leaveOpen: true)) {
             using Stream member = writer.CreateEntry("file");
             destination.FailNextWrite = true;

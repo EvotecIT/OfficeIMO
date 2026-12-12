@@ -166,7 +166,7 @@ public static partial class ArchiveRecovery {
     private static ArchiveRecoveryReport Write(ArchiveFormat sourceFormat, ArchiveFormat outputFormat, Stream destination,
         ArchiveWriterOptions? writerOptions, ArchiveLimits limits, ArchiveBlockBudget work, Func<Sink, (string? Error, long? Offset)> scan,
         CancellationToken token) {
-        var settings = writerOptions ?? new ArchiveWriterOptions();
+        ArchiveWriterOptions settings = ArchiveWriterOptions.Snapshot(writerOptions);
         (string? Error, long? Offset) decoding;
         Sink sink;
         using (ArchiveWriter writer = ArchiveWriter.Create(destination, outputFormat, settings, leaveOpen: true)) {

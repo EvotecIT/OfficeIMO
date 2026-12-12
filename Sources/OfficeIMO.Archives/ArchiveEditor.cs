@@ -30,6 +30,10 @@ public static class ArchiveEditor {
         cancellationToken.ThrowIfCancellationRequested();
         string target = Path.GetFullPath(archivePath);
         ArchivePaths.RejectLinks(target);
+        ArchiveWriterOptions settings = ArchiveWriterOptions.Snapshot(options);
+        if (settings.VolumeSize != null) throw new ArgumentException("An edited archive is written as one file, so VolumeSize must stay null.", nameof(options));
+        if (settings.FileConflict != OfficeFileConflictPolicy.Replace)
+            throw new ArgumentException("An edit replaces the archive it was given, so FileConflict must stay Replace.", nameof(options));
         readerOptions ??= new ArchiveReaderOptions();
         ArchiveLimits limits = ArchiveReader.CreateLimits(readerOptions);
         string temporaryPath = string.Empty;
@@ -52,8 +56,8 @@ public static class ArchiveEditor {
                 }
                 source.Position = 0;
                 bool written = zip
-                    ? UpdateZip(source, target, configure, options, limits, out temporaryPath, cancellationToken)
-                    : Rewrite(source, target, Path.GetFileName(target), configure, options, readerOptions, out temporaryPath, cancellationToken);
+                    ? UpdateZip(source, target, configure, settings, limits, out temporaryPath, cancellationToken)
+                    : Rewrite(source, target, Path.GetFileName(target), configure, settings, readerOptions, out temporaryPath, cancellationToken);
                 if (!written) return;
             }
 
@@ -70,7 +74,7 @@ public static class ArchiveEditor {
         }
     }
 
-    private static bool UpdateZip(Stream source, string target, Action<ArchiveEdits> configure, ArchiveWriterOptions? options,
+    private static bool UpdateZip(Stream source, string target, Action<ArchiveEdits> configure, ArchiveWriterOptions options,
         ArchiveLimits limits, out string temporaryPath, CancellationToken cancellationToken) {
         temporaryPath = string.Empty;
         var records = ZipArchiveContent.ReadDirectory(source, limits, cancellationToken, out var directory, limits.Metadata);
@@ -91,8 +95,8 @@ public static class ArchiveEditor {
         ArchiveLimits.Check(edits.ResultCount, limits.Entries, nameof(ArchiveReaderOptions.MaxEntryCount));
 
         using var destination = OfficeFileCommit.CreateTemporaryFile(target, FileOptions.SequentialScan, out temporaryPath);
-        using var writer = new ZipArchiveWriter(destination,
-            ArchiveWriter.Specific<ZipArchiveWriterOptions>(options ?? new ArchiveWriterOptions(), ArchiveFormat.Zip), leaveOpen: true);
+        using var output = new ArchiveOutputStream(destination, leaveOpen: true, options.MaxOutputBytes);
+        using var writer = new ZipArchiveWriter(output, ArchiveWriter.Specific<ZipArchiveWriterOptions>(options, ArchiveFormat.Zip), leaveOpen: true);
         writer.SetArchiveComment(ZipArchiveWriter.ReadAt(source, directory.CommentOffset, directory.CommentLength, cancellationToken));
         long[] localOffsets = records.Select(record => record.LocalHeaderOffset).OrderBy(offset => offset).ToArray();
         for (int ordinal = 0; ordinal < records.Count; ordinal++) {
@@ -121,7 +125,7 @@ public static class ArchiveEditor {
     }
 
     private static bool Rewrite(Stream source, string target, string sourceName, Action<ArchiveEdits> configure,
-        ArchiveWriterOptions? options, ArchiveReaderOptions readerOptions, out string temporaryPath, CancellationToken cancellationToken) {
+        ArchiveWriterOptions options, ArchiveReaderOptions readerOptions, out string temporaryPath, CancellationToken cancellationToken) {
         temporaryPath = string.Empty;
         using ArchiveReader reader = ArchiveReader.Open(source, readerOptions, cancellationToken, sourceName);
         ArchiveFormat format = reader.Format;

@@ -12,6 +12,11 @@ internal sealed class TarArchiveWriterOptions : ArchiveWriterOptions {
     /// <see cref="ArchiveCompression.Lz4"/>, <see cref="ArchiveCompression.BZip2"/>, <see cref="ArchiveCompression.Xz"/>,
     /// <see cref="ArchiveCompression.Lzip"/> or <see cref="ArchiveCompression.Brotli"/>.</summary>
     public ArchiveCompression Compression { get; set; } = ArchiveCompression.Stored;
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() => CopySharedTo(new TarArchiveWriterOptions {
+        Compression = Compression
+    });
 }
 
 /// <summary>Writes POSIX TAR archives: ustar headers, with pax extended headers for long or non-ASCII names, sizes of

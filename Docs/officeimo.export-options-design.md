@@ -396,8 +396,10 @@ Each options type must be able to grow later without breaking callers.
    positional records, no required constructor parameters, no public fields, no
    `init`-only members. Adding a member is then never breaking.
 9. **Sealed, with no public `virtual` members.** The only unsealed options types
-   are the bases that exist to be derived from: `OfficeOutputOptions` and
-   `OfficeImageExportOptions`. Their extension points are `protected` and
+   are the bases that exist to be derived from: `OfficeOutputOptions`,
+   `OfficeImageExportOptions` and `ArchiveWriterOptions`, which
+   `ArchiveWriter.Create` accepts for every archive format while ZIP, 7z, cpio
+   and ISO 9660 add their own settings. Their extension points are `protected` and
    documented.
 10. **Enums instead of bools wherever a third state is plausible**, as the
     vocabulary table lists. Enum members have explicit values. Member 0 is the

@@ -310,7 +310,7 @@
         "ArchiveWriteEntry.File",
         "ArchiveWriterOptions.ArchiveWriterOptions"
       ],
-      "replacement": "`ZipArchiveWriter` and `TarArchiveWriter` are no longer public. Create every archive with `ArchiveWriter.Create(path or stream, format, options)`, add entries with `Add`, then call `Finish`. A path writer now refuses an existing destination; delete it first if it should be replaced.",
+      "replacement": "`ZipArchiveWriter` and `TarArchiveWriter` are no longer public. Create every archive with `ArchiveWriter.Create(path or stream, format, options)`, add entries with `Add`, then call `Finish`. A path writer replaces an existing file unless the options set `FileConflict = OfficeFileConflictPolicy.Fail`.",
       "renames": [
         {
           "old": "ZipArchiveWriter.Create(path, entries, options)",
@@ -374,6 +374,28 @@
         "before": "using var writer = new ZipArchiveWriter(stream, options, leaveOpen: true);\nwriter.AddFile(\"readme.txt\", content);",
         "after": "using ArchiveWriter writer = ArchiveWriter.Create(stream, ArchiveFormat.Zip, options, leaveOpen: true);\nwriter.Add(ArchiveWriteEntry.File(\"readme.txt\", content));\nwriter.Finish();"
       }
+    },
+    {
+      "id": "archive-writer-options-base",
+      "title": "Archive writer options use the shared output options",
+      "action": "change",
+      "old": [
+        "ZipArchiveWriterOptions.UseDataDescriptors"
+      ],
+      "new": [
+        "ArchiveWriterOptions",
+        "ZipArchiveWriterOptions.DataDescriptors",
+        "OfficeProgress.CompletedBytes",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes"
+      ],
+      "replacement": "`ArchiveWriterOptions` and the ZIP, 7z, cpio and ISO 9660 options derive from `OfficeOutputOptions`, so `FileConflict` decides what happens to an existing file and `MaxOutputBytes` can stop an archive that grows too large; it has no limit by default. Settings are checked when the writer is created, not when they are set. Volumes never replace existing files.",
+      "renames": [
+        {
+          "old": "ZipArchiveWriterOptions.UseDataDescriptors",
+          "new": "ZipArchiveWriterOptions.DataDescriptors"
+        }
+      ]
     },
     {
       "id": "archive-extraction-permissions-and-links",

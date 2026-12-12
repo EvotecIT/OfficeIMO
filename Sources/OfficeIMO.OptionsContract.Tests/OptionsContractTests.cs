@@ -19,7 +19,8 @@ public sealed class OptionsContractTests {
 
     // Rule 9: the only options types meant to be derived from.
     private static readonly HashSet<string> DerivableBases = new(StringComparer.Ordinal) {
-        "OfficeIMO.Drawing.OfficeImageExportOptions"
+        "OfficeIMO.Drawing.OfficeImageExportOptions",
+        "OfficeIMO.Archives.ArchiveWriterOptions"
     };
 
     // Decision 19: settings for one rendering step inside an export, not output options of their own.

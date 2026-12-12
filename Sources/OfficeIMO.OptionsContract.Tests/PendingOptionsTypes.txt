@@ -3,11 +3,6 @@
 # OptionsTypesFollowTheContract fails when a listed type already follows the rules or no longer exists.
 OfficeIMO.Access.AccessSaveOptions
 OfficeIMO.Adf.AdfConversionOptions
-OfficeIMO.Archives.ArchiveWriterOptions
-OfficeIMO.Archives.CpioArchiveWriterOptions
-OfficeIMO.Archives.Iso9660ArchiveWriterOptions
-OfficeIMO.Archives.SevenZipArchiveWriterOptions
-OfficeIMO.Archives.ZipArchiveWriterOptions
 OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions
 OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions
 OfficeIMO.ChartForgeX.OfficeVisualConversionOptions
