@@ -336,6 +336,8 @@ The plan snapshots the layout and does not open a database or execute saved quer
 
 ### Draw report pages
 
+For a loaded report with saved margins, use `report.ReadPageSettings(width: 11908, height: 16840)` to apply them to an oriented sheet. Reports without a supported margin record require explicit margins.
+
 Use the plan and records above. Specify paper dimensions and margins in twips (1,440 per inch). This example uses A4 with quarter-inch margins and returns one SVG string per page. Complete enumeration before saving the output so that a later invalid row cannot leave a partial report.
 
 ```csharp

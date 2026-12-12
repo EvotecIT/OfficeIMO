@@ -26,6 +26,11 @@ if (args.Length == 4 && args[0] == "--compare-report-images") {
     return;
 }
 
+if (args.Length == 2 && args[0] == "--verify-report-margins") {
+    OfficeIMO.Access.Verification.ReportReferenceProbe.VerifySavedMargins(args[1]);
+    return;
+}
+
 if (args.Length == 2 && args[0] == "--report-reference") {
     OfficeIMO.Access.Verification.ReportReferenceProbe.Create(args[1]);
     return;

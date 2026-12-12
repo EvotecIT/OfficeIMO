@@ -164,7 +164,7 @@
     {
       "operation": "report.render",
       "supported": true,
-      "boundary": "Paginate simple fixed-height Jet 4 and ACE 12 reports on explicit paper geometry with optional whole-group or first-detail page breaks and create OfficeDrawing pages for SVG and PNG output. Requires supplied rows. No printer settings, interactive controls or direct PDF export."
+      "boundary": "Paginate simple fixed-height Jet 4 and ACE 12 reports on explicit paper geometry with optional whole-group or first-detail page breaks and create OfficeDrawing pages for SVG and PNG output. Requires supplied rows. ReadPageSettings uses saved PrtMip margins with caller-supplied paper dimensions. No printer selection, interactive controls or direct PDF export."
     }
   ]
 }

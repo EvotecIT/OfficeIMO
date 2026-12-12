@@ -5,9 +5,29 @@ using System.Text.Json;
 
 namespace OfficeIMO.Access.Verification {
     internal static class ReportReferenceProbe {
+        private static readonly int[] Counts = { 6, 7, 8, 9, 10, 11, 12, 13, 72, 73, 74, 75 };
+
+        internal static void VerifySavedMargins(string directory) {
+            foreach (string extension in new[] { "mdb", "accdb" }) {
+                foreach (int count in Counts) {
+                    string name = $"{count}.{extension}";
+                    using var document = AccessDocument.Load(Path.Combine(directory, $"resaved-{name}"));
+                    using var reference = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, $"inventory-{name}.json")));
+                    var paper = reference.RootElement.GetProperty("paper");
+                    var actual = document.Reports.Single().ReadPageSettings(
+                        paper.GetProperty("Width").GetInt32(), paper.GetProperty("Height").GetInt32());
+                    if (actual.LeftMargin != paper.GetProperty("LeftMargin").GetInt32() ||
+                        actual.TopMargin != paper.GetProperty("TopMargin").GetInt32() ||
+                        actual.RightMargin != paper.GetProperty("RightMargin").GetInt32() ||
+                        actual.BottomMargin != paper.GetProperty("BottomMargin").GetInt32())
+                        throw new InvalidDataException($"Saved Access margins differ from the reference sheet for {name}.");
+                }
+            }
+        }
+
         internal static void Create(string directory, ReportImageProbe? images = null) {
             foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
-                foreach (int count in new[] { 6, 7, 8, 9, 10, 11, 12, 13, 72, 73, 74, 75 }) {
+                foreach (int count in Counts) {
                     string extension = format == AccessFileFormat.Mdb ? "mdb" : "accdb";
                     string path = Path.Combine(directory, $"inventory-{count}.{extension}");
                     var rows = Enumerable.Range(1, count).Select(i => new AccessRowValues {

@@ -17,6 +17,34 @@ namespace OfficeIMO.Access {
             return new AccessReportPlan(this);
         }
 
+        /// <summary>Apply the report's saved margins to a caller-supplied, oriented paper size in twips.</summary>
+        /// <remarks>Reads only the margin record. This does not select a printer or qualify the report for layout.</remarks>
+        /// <exception cref="NotSupportedException">The report has no qualified margin record or has unapplied designer changes.</exception>
+        public AccessReportPageSettings ReadPageSettings(int width, int height) {
+            EnsureAttached();
+            if (!Document.Reports.Contains(this)) throw new InvalidOperationException("Select a report.");
+            if (Document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) ||
+                Definition == null || Streams.Any(s => s.Path == StoragePath + "BlobDelta" && s.Payload.Length != 0))
+                throw new NotSupportedException("Reading margins requires a decoded Jet 4 or ACE 12 report without designer deltas.");
+
+            var records = Definition.Properties.Where(p => p.NativeCode == 189 || p.NativeId == 234).Take(2).ToArray();
+            if (records.Length != 1 || records[0].NativeId != 234 || records[0].NativeCode != 189 ||
+                records[0].NativeType != 11 || records[0].NativeDefaultWidth != 0 || records[0].Payload.Length != 56)
+                throw new NotSupportedException("Expected one 56-byte PrtMip report property.");
+
+            // PrtMip stores left, top, right and bottom as consecutive signed little-endian twip values.
+            byte[] data = records[0].Payload.GetBytes();
+            int left = AccessNativeBinary.I32(data, 0);
+            int top = AccessNativeBinary.I32(data, 4);
+            int right = AccessNativeBinary.I32(data, 8);
+            int bottom = AccessNativeBinary.I32(data, 12);
+            if (left < 0 || top < 0 || right < 0 || bottom < 0)
+                throw new InvalidDataException("A saved report margin is negative.");
+            if ((long)left + right >= width) throw new ArgumentOutOfRangeException(nameof(width));
+            if ((long)top + bottom >= height) throw new ArgumentOutOfRangeException(nameof(height));
+            return new AccessReportPageSettings(width, height, left, top, right, bottom);
+        }
+
         /// <inheritdoc/>
         public override bool HasDefinition => Definition != null;
 
