@@ -80,25 +80,35 @@ internal static partial class ProjectNativeCodec {
         return document.NativeInfo!.Profile.Version <= 9 && !record.Integer(0x0b400019).HasValue && !record.Integer(0x0b400080).HasValue;
     }
 
+    private static readonly uint[] TaskBaselineStarts = { 0x1e2, 0x1ed, 0x1f8, 0x203, 0x20e, 0x220, 0x22b, 0x236, 0x241, 0x24c };
+
+    internal static (uint Work, uint Cost, uint Start, uint Finish, uint Duration, uint Format, uint FixedCost)
+        TaskBaselineFields(int number, ProjectNativeProfile profile) {
+        bool modern = profile == ProjectNativeProfile.Mpp14;
+        if (number == 0) return (0x0b400001, 0x0b400006, 0x0b40002b, 0x0b40002c, 0x0b40001b, 0x0b4000b3,
+            modern ? 0x0b4001e0u : 0u);
+        uint first = 0x0b400000 | TaskBaselineStarts[number - 1];
+        return (first + 3, first + 2, first, first + 1, first + 5, first + 6, modern ? first + 7 : 0u);
+    }
+
     private static void ReadTaskBaseline(ProjectDocument document, ProjectNativeRecord record, ProjectTask task) {
-        var start = record.Date(0x0b40002b); var finish = record.Date(0x0b40002c); var work = Work(record, 0x0b400001);
-        var cost = record.Number(0x0b400006) / 100m;
-        var duration = Duration(record, 0x0b40001b, 0x0b4000b3, document);
-        if (start != null || finish != null || work != null || cost != null || duration != null) {
-            var baseline = task.Baselines.Add(); baseline.Number = 0; baseline.Start = start; baseline.Finish = finish;
-            baseline.Work = work; baseline.Cost = cost; baseline.Duration = duration;
-        }
-        var firstFields = new uint[] { 0x1e2, 0x1ed, 0x1f8, 0x203, 0x20e, 0x220, 0x22b, 0x236, 0x241, 0x24c };
-        for (int index = 0; index < firstFields.Length; index++) {
-            uint first = firstFields[index];
-            uint id = 0x0b400000 | first;
-            var extraStart = record.Date(id); var extraFinish = record.Date(id + 1);
-            var extraWork = Work(record, id + 3); var extraCost = record.Number(id + 2) / 100m;
-            var extraDuration = Duration(record, id + 5, id + 6, document);
-            if (extraStart == null && extraFinish == null && extraWork == null && extraCost == null && extraDuration == null) continue;
-            var item = task.Baselines.Add(); item.Number = index + 1;
-            item.Start = extraStart; item.Finish = extraFinish; item.Work = extraWork; item.Cost = extraCost;
-            item.Duration = extraDuration;
+        for (int number = 0; number <= TaskBaselineStarts.Length; number++) {
+            var ids = TaskBaselineFields(number, document.NativeInfo!.Profile);
+            var start = record.Date(ids.Start);
+            var finish = record.Date(ids.Finish);
+            var work = Work(record, ids.Work);
+            var cost = record.Number(ids.Cost) / 100m;
+            var duration = Duration(record, ids.Duration, ids.Format, document);
+            var fixedCost = ids.FixedCost == 0 ? null : record.Number(ids.FixedCost) / 100m;
+            if (start == null && finish == null && work == null && cost == null && duration == null && fixedCost.GetValueOrDefault() == 0) continue;
+            var item = task.Baselines.Add();
+            item.Number = number;
+            item.Start = start;
+            item.Finish = finish;
+            item.Work = work;
+            item.Cost = cost;
+            item.Duration = duration;
+            item.FixedCost = fixedCost;
         }
     }
 

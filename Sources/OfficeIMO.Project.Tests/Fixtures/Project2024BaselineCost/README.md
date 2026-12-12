@@ -1,0 +1,7 @@
+# Baseline fixed costs
+
+Microsoft Project desktop 16.0.20625.20206 saved this synthetic OfficeIMO schedule. It is distributed under the repository license.
+
+Start on 5 October 2026 at 08:00 with the standard calendar and status date 7 October at 17:00. Assign Engineer at 125 per hour and half units to each of three automatic two-day tasks with fixed costs 0, 123 and 456. Calculate and save the default baseline. Before saving each numbered baseline from 1 to 10, change the second fixed cost to 123 plus the slot number and calculate. Set that cost to 789 and calculate again before saving.
+
+Each task has 1,000 in labor cost. For task UID 2 the Project XML export includes 1,123 through 1,133 in baseline total costs and 1,789 in current cost. It omits the separate fixed component inside each baseline. Compare the native values with the controlled inputs.

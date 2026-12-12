@@ -82,6 +82,32 @@ public sealed class ProjectNativeTests {
         Assert.Equal(0, destination.Length);
     }
     [Fact]
+    public void BaselineFixedCostsRemainIndependentFromCurrentCostAcrossAllSlots() {
+        using var document = ProjectDocument.Load(Fixture("Plan.mpp", "Project2024BaselineCost"));
+        var task = document.Tasks.GetByUid(2);
+        Assert.Equal(789m, task.FixedCost);
+        Assert.Equal(11, task.Baselines.Count);
+        foreach (var baseline in task.Baselines) {
+            Assert.Equal(123m + baseline.Number, baseline.FixedCost);
+            Assert.Equal(1123m + baseline.Number, baseline.Cost);
+            baseline.FixedCost += 0.25m;
+            baseline.Cost += 0.25m;
+        }
+        using var output = new MemoryStream();
+        document.Save(output, new ProjectSaveOptions { AllowLoss = true });
+        output.Position = 0;
+        using var saved = ProjectDocument.Load(output);
+        var updated = saved.Tasks.GetByUid(2);
+        Assert.Equal(789m, updated.FixedCost);
+        Assert.Equal(11, updated.Baselines.Count);
+        foreach (var baseline in updated.Baselines) {
+            Assert.Equal(123.25m + baseline.Number, baseline.FixedCost);
+            Assert.Equal(1123.25m + baseline.Number, baseline.Cost);
+        }
+        Assert.All(saved.Tasks.GetByUid(3).Baselines, b => Assert.Equal(456m, b.FixedCost));
+    }
+
+    [Fact]
     public void AllBaselineSlotsAndScalarCustomFieldsReadFromProducerRecords() {
         using var native = ProjectDocument.Load(Fixture("rich-fields.mpp", "Project2024Semantics"));
         using var xml = ProjectDocument.Load(Fixture("rich-fields.xml", "Project2024Semantics"));

@@ -7,6 +7,7 @@ public sealed class ProjectNativeAuthoringTests {
     [Fact]
     public void NewNativeDocumentNeedsNoSourceAndRetainsItsMappedModel() {
         using var document = Create();
+        document.Tasks.GetByUid(2).Baselines.Single().FixedCost = 25.75m;
         Assert.Null(document.NativeInfo);
         using var output = new MemoryStream(); document.Save(output, Native());
         using var reload = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -14,6 +15,7 @@ public sealed class ProjectNativeAuthoringTests {
         var task = reload.Tasks.GetByUid(2);
         Assert.Equal("Design café / Łódź / 日本語", task.Name); Assert.Equal(1, task.Parent!.Uid);
         Assert.Equal(ProjectDuration.WorkingDays(1), task.Duration); Assert.Equal(800m, task.Baselines.Single().Cost);
+        Assert.Equal(25.75m, task.Baselines.Single().FixedCost);
         Assert.Equal("Independent authoring", task.CustomFields.Single().Value);
         Assert.Equal("Work area", reload.CustomFields.Single().Alias);
         Assert.Equal(480m, reload.Assignments.Single().Work!.Value.Minutes);
