@@ -130,7 +130,7 @@ public static partial class ComicReader {
                 MaxInputBytes = maximumInputBytes, MaxEntryCount = 2_000, MaxEntryBytes = 16L * 1024 * 1024
             }, token);
             return archive.Kind == expected && archive.Entries.Any(entry =>
-                !entry.IsDirectory && OfficeImageReader.IsKnownImageExtension(entry.RawName) &&
+                !entry.IsDirectory && IsPageCandidate(entry.RawName) &&
                 (entry.CanRead || expected == ArchiveFormatKind.Zip && entry.Diagnostic?.Code == ZipArchiveContent.PasswordRequired));
         } catch (Exception error) when (error is InvalidDataException or NotSupportedException or IOException) {
             return false;
@@ -148,10 +148,10 @@ public static partial class ComicReader {
             if (format == ArchiveFormatKind.Rar5) {
                 // Recognize a comic by its primary file table. Import diagnoses unsupported selected entries.
                 return ArchiveFormatReader.ListRar5(source, options, token).Any(entry => entry.Kind == ArchiveEntryKind.File &&
-                    OfficeImageReader.IsKnownImageExtension(entry.RelativePath));
+                    IsPageCandidate(entry.RelativePath));
             }
             return ArchiveFormatReader.ListSevenZip(source, options, token).Any(entry => entry.Kind == ArchiveEntryKind.File &&
-                entry.Compression != ArchiveCompression.Unknown && OfficeImageReader.IsKnownImageExtension(entry.RelativePath));
+                entry.Compression != ArchiveCompression.Unknown && IsPageCandidate(entry.RelativePath));
         } catch (ArchivePasswordException) {
             // An explicit comic extension selected this container. Let import report the protected table's password failure.
             return true;
