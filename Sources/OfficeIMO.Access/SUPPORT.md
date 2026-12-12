@@ -117,17 +117,23 @@ An unbound form accepts static labels and buttons. A bound two-state check box d
 
 `GroupBy` accepts an optional `keepTogether` policy. The default `None` lets a page end after a group header. `WithFirstDetail` reserves space for the heading and one detail. `WholeGroup` includes the optional group footer and buffers only until the group ends or exceeds the height or resource limits of one page. Groups too large for a page use ordinary section breaks. These policies apply to the single supported group level.
 
-`AccessReportPage.CreateDrawing` makes a static `OfficeDrawing` in points. Labels, bound and calculated text, and two-state check boxes use stored control bounds. Text is clipped and uses Arial 8 by default or a supplied `OfficeFontInfo`. Direct numeric values and totals align right. Detail calculations align left. The drawing limits formatted text to one million UTF-16 code units. A black 0.75-point text box border approximates the Access hairline at 96 dpi. The border width is fixed in points at other scales. Printer settings, automatic height growth, images, interactive layouts and direct report PDF export are outside this profile.
+`AccessReportPage.CreateDrawing` makes a static `OfficeDrawing` in points. Labels, bound and calculated text, and two-state check boxes use stored control bounds. Text is clipped and uses Arial 8 by default or a supplied `OfficeFontInfo`. Direct numeric values and totals align right. Detail calculations align left. The drawing limits formatted text to one million UTF-16 code units. Text boxes use a black one-device-pixel hairline with a 0.75-point fallback for consumers without hairline support. Printer settings, automatic height growth, images, interactive layouts and direct report PDF export are outside this profile.
 
 ### Report image comparison
 
-The Access verification consumer compares 96 dpi PNG pages from `CreateDrawing().ToImage(...)` against the [native PDF rasters](#native-report-pdf-references). Use a complete reference directory, a new output directory, the same regional settings and the regular Arial TrueType file. This command runs without Access.
+The Access verification consumer compares 96, 144 and 192 dpi PNG pages from `CreateDrawing().ToImage(...)` against the [native PDF rasters](#native-report-pdf-references). Use a complete reference directory, a new output directory, the same regional settings and the regular Arial TrueType file. This command runs without Access.
 
 ```sh
 dotnet run --project Sources/OfficeIMO.Access.Verification -c Release -- --compare-report-images <reference-directory> <output-directory> <arial.ttf>
 ```
 
-The check requires matching reference image hashes, page counts, dimensions, section placements, control rectangles and displayed values. The Inventory corpus covers 24 databases and 42 pages with 2,734 text controls and 2,434 frames. Each text region excludes a two-pixel border zone. Ink is the sum of grayscale darkness. Pixels darker than 215 define the text bounds. Each edge can differ by at most two pixels and total ink by at most 10% per control. Each frame edge uses the median darkness across a three-pixel strip, expressed in black pixels. The reference must measure 0.9 to 1.1 and the preview 0.9 to 1.6 to allow antialiasing and closely spaced borders. Output must be opaque grayscale with a white background outside the control areas and one pixel of edge allowance.
+The original reference directory supplies 96 dpi images. For 144 or 192 dpi, run the following command with Poppler on PATH and pass the new directory as the reference to the comparison. The script checks each saved PDF hash and renders its pages without opening any database.
+
+```powershell
+./Sources/OfficeIMO.Access.Verification/New-ReportRasterReference.ps1 -ReferenceDirectory <original-directory> -OutputDirectory <new-directory> -Dpi 192
+```
+
+The check requires matching reference image hashes, page counts, section placements, control rectangles and displayed values. Dimensions must match except for a blank final row at 144 dpi when Poppler rounds the native 842.01-point page up to 1,685 pixels. The 842-point drawing occupies 1,684 pixels. The Inventory corpus covers 24 databases and 42 pages with 2,734 text controls and 2,434 frames. Each text region excludes a two-pixel border zone. Ink is the sum of grayscale darkness. Pixels darker than 215 define the text bounds. Each text edge can differ by at most 1.5 points (2, 3 or 4 pixels at the respective resolutions) and total ink by at most 10% per control. With regular Arial and Polish regional settings the maximum observed offsets were 2, 2 and 3 pixels respectively. Each frame edge uses the median darkness across a three-pixel strip, expressed in black pixels. The reference must measure 0.9 to 1.1 and the preview 0.9 to 1.6 to allow antialiasing and closely spaced borders. Output must be opaque grayscale with a white background outside the control areas and one pixel of edge allowance.
 
 The output includes each PNG and an `images.json` manifest with assembly, font and image hashes and per-page measurements. This comparison covers the fixed Inventory designs, Arial 8 and the reference host culture. Alternate fonts, other resolutions, check box appearance and shared Reporting output need separate qualification.
 

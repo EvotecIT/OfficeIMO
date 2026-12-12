@@ -9,11 +9,15 @@ namespace OfficeIMO.Access.Verification {
     internal sealed class ReportImageProbe {
         private readonly string _reference;
         private readonly Dictionary<string, JsonElement> _reports;
-        private readonly OfficeImageExportOptions _options = new() { Scale = 96d / 72, LossPolicy = OfficeLossPolicy.Fail };
+        private readonly int _dpi;
+        private readonly OfficeImageExportOptions _options = new() { LossPolicy = OfficeLossPolicy.Fail };
         private readonly List<object> _pages = new();
 
         private ReportImageProbe(string reference, JsonElement manifest, byte[] font) {
             _reference = reference;
+            _dpi = manifest.TryGetProperty("dpi", out var dpi) ? dpi.GetInt32() : 96;
+            if (_dpi is not (96 or 144 or 192)) throw new InvalidDataException("Unsupported report resolution.");
+            _options.Scale = _dpi / 72d;
             _reports = manifest.GetProperty("reports").EnumerateArray().ToDictionary(r => r.GetProperty("database").GetString()!);
             _options.Fonts.Add("Arial", font);
         }
@@ -32,7 +36,7 @@ namespace OfficeIMO.Access.Verification {
             File.WriteAllText(Path.Combine(output, "images.json"), JsonSerializer.Serialize(new {
                 referenceWriter = root.GetProperty("writerSha256"),
                 writer = Hash(File.ReadAllBytes(typeof(AccessDocument).Assembly.Location)),
-                font = Hash(font), dpi = 96, pages = probe._pages
+                font = Hash(font), dpi = probe._dpi, pages = probe._pages
             }, new JsonSerializerOptions { WriteIndented = true }));
         }
 
@@ -62,7 +66,13 @@ namespace OfficeIMO.Access.Verification {
             File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(path)!, file), candidate);
             var before = OfficeRasterImageDecoder.Decode(original);
             var after = OfficeRasterImageDecoder.Decode(candidate);
-            if (before.Width != after.Width || before.Height != after.Height)
+            // Access exports a height of 842.01 points for the 842-point A4 sheet.
+            // Poppler rounds this up to one additional blank row at 144 dpi.
+            double height = record.GetProperty("heightPoints").GetDouble();
+            if (before.Width != after.Width || before.Height != Math.Ceiling(height * _options.Scale) ||
+                Math.Abs(height - drawing.Height) >= 0.05 || after.Height != Math.Ceiling(drawing.Height * _options.Scale) ||
+                (before.Height != after.Height && !(_dpi == 144 && before.Height == after.Height + 1 &&
+                    Enumerable.Range(0, before.Width).All(x => before.GetPixel(x, after.Height).Equals(OfficeColor.White)))))
                 throw new InvalidDataException($"Page dimensions differ for {file}.");
 
             var occupied = new bool[checked(after.Width * after.Height)];
@@ -81,7 +91,7 @@ namespace OfficeIMO.Access.Verification {
                     int delta = Math.Max(Math.Max(Math.Abs(a.Left - b.Left), Math.Abs(a.Right - b.Right)),
                         Math.Max(Math.Abs(a.Top - b.Top), Math.Abs(a.Bottom - b.Bottom)));
                     double change = Math.Abs(1 - (double)b.Ink / a.Ink);
-                    if (delta > 2 || change > 0.10)
+                    if (delta / _options.Scale > 1.5 || change > 0.10)
                         throw new InvalidDataException($"Text differs at {file} {control.Name} ({x},{y}), {delta}px and {change:P2} ink.");
                     controls++;
                     maxOffset = Math.Max(maxOffset, delta);
@@ -122,7 +132,7 @@ namespace OfficeIMO.Access.Verification {
             }
         }
 
-        private static int Pixel(int twips) => (int)Math.Round(twips / 15d);
+        private int Pixel(int twips) => (int)Math.Round(twips * (double)_dpi / 1440);
 
         private static (int Left, int Top, int Right, int Bottom, long Ink) TextBounds(
             OfficeRasterImage raster, int x, int y, int right, int bottom) {

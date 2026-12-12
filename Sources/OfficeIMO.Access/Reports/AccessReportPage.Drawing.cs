@@ -28,7 +28,9 @@ namespace OfficeIMO.Access {
                     if (control.NativeKind == 109) {
                         var frame = OfficeShape.Rectangle(width, height);
                         frame.FillColor = OfficeColor.White;
-                        // Approximate the native black hairline at the 96 dpi preview scale.
+                        // Keep one device pixel at every raster scale. Vector consumers
+                        // without hairline support use the 96 dpi fallback width.
+                        frame.StrokeHairline = true;
                         frame.StrokeColor = OfficeColor.FromRgb(0, 0, 0);
                         frame.StrokeWidth = 72d / 96;
                         drawing.AddShape(frame, x, y);
