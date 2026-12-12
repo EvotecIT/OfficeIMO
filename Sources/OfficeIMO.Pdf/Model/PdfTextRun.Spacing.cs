@@ -29,6 +29,7 @@ public sealed partial class PdfTextRun {
         ContributesLineBoxDescent = source.ContributesLineBoxDescent;
         IsLineBoxStrut = source.IsLineBoxStrut;
         BaselineShift = source.BaselineShift;
+        ScriptLineBoxSize = source.ScriptLineBoxSize;
         PreservesPaintedGlyphs = source.PreservesPaintedGlyphs;
         RelativeTabStop = source.RelativeTabStop;
         FormField = source.FormField;

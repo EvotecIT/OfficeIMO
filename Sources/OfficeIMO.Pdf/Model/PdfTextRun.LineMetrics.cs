@@ -13,6 +13,10 @@ public sealed partial class PdfTextRun {
     /// <remarks>Imported superscript and subscript text carries its own size and offset; the line box ignores the offset.</remarks>
     internal double BaselineShift { get; set; }
 
+    /// <summary>Stated size of imported superscript or subscript text set at its reduced size, or 0.</summary>
+    /// <remarks>Word-processor line boxes measure script text at its stated size, so a line set only in it keeps its baseline.</remarks>
+    internal double ScriptLineBoxSize { get; set; }
+
     /// <summary>Copies this run as baseline text at an explicit size, raised or lowered by <paramref name="baselineShift"/>.</summary>
     internal PdfTextRun WithScriptGeometry(double fontSize, double baselineShift) {
         PdfTextRun copy = CopyRunFormattingTo(new PdfTextRun(Text, Bold, Underline, Color, Italic, Strike,
@@ -20,6 +24,7 @@ public sealed partial class PdfTextRun {
             LinkDestinationName, TabLeader, TabAlignment, BackgroundColor, FontFamily, UnderlineStyle, StrikeStyle, DecorationColor));
         // A raised or lowered run keeps its own offset on top of the script offset.
         copy.BaselineShift = BaselineShift + baselineShift;
+        copy.ScriptLineBoxSize = FontSize?.ToPoints() ?? 0D;
         return copy;
     }
 }
