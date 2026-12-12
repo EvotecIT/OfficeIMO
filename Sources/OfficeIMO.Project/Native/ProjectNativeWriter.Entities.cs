@@ -51,6 +51,13 @@ internal sealed partial class ProjectNativeWriter {
             }
             int level = task.Uid == 0 ? 0 : task.Parent == null ? 1 : levels[task.Parent] + 1; levels[task] = level;
             WriteTaskFields(editor, task.Uid, path);
+            // Without a name field, independent readers treat UID zero as an empty row
+            // and discard its dates. Do not patch untouched imported summaries.
+            if (task.Uid == 0 && task.Name == null && (added || Changed(path + "/Name")) &&
+                (_profile == ProjectNativeProfile.Mpp9 || _profile == ProjectNativeProfile.Mpp14)) {
+                editor.Set(0, 0x0b40000e, Text(string.Empty));
+                Loss("PROJECT_NATIVE_SUMMARY_NAME_DEFAULT", "An unnamed project summary needs an empty name field to retain its dates. Set Name to an empty string explicitly.", path + "/Name");
+            }
             if (_new && _profile.HasExtendedRecords && task.TotalSlackMinutes.HasValue &&
                 task.TotalSlackMinutes == ProjectNativeSchedulingProfile.DerivedTotalSlack(task, _token))
                 Handle(path + "/TotalSlackMinutes");

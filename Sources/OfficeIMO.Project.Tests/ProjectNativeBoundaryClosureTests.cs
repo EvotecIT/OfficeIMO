@@ -5,6 +5,25 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeBoundaryClosureTests {
     [Theory]
+    [InlineData(ProjectFileFormat.Mpp9)]
+    [InlineData(ProjectFileFormat.Mpp14)]
+    public void UnnamedProjectSummaryUsesAnExplicitEmptyNameToRetainStoredDates(ProjectFileFormat format) {
+        using var source = ExplicitSummary();
+        var summary = source.Tasks.GetByUid(0);
+        summary.Name = null;
+        summary.Start = source.Settings.StartDate;
+        summary.Finish = summary.Start!.Value.AddHours(9);
+        var options = Native(format);
+        Assert.Contains(source.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_SUMMARY_NAME_DEFAULT");
+        using var saved = source.Clone(options);
+        var row = saved.Tasks.GetByUid(0);
+        Assert.Equal(string.Empty, row.Name);
+        Assert.Equal(summary.Start, row.Start);
+        Assert.Equal(summary.Finish, row.Finish);
+        summary.Name = string.Empty;
+        Assert.DoesNotContain(source.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_SUMMARY_NAME_DEFAULT");
+    }
+    [Theory]
     [InlineData(ProjectFileFormat.Mpp8)]
     [InlineData(ProjectFileFormat.Mpp9)]
     [InlineData(ProjectFileFormat.Mpt8)]
