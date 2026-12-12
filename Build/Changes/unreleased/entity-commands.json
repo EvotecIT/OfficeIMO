@@ -1,0 +1,6 @@
+{
+  "pr": 4454,
+  "kind": "added",
+  "packages": ["PSWriteOffice", "OfficeIMO.Core"],
+  "description": "List identifier schemes, validate fields, find identifiers in documents or text, and mask text in PowerShell. Validation and search omit values unless you request them. Document searches report unreadable files and continue with the remaining inputs. Recognition also handles spaced Polish passport numbers in labelled text."
+}

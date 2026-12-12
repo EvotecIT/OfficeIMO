@@ -55,3 +55,22 @@ Pass the original segments and findings to `EntityMasker.Mask(segments, result.M
 Masking defaults to personal and financial data. Overlapping and adjacent selections in the same logical text are written as one replacement. A partial mask over several selections uses fixed characters. A pseudonym over such a region combines the selected canonical values. The map returned by the string overload of `Pseudonymize` records the first written spelling of that region.
 
 For pseudonyms, set `PseudonymKey` to a caller-owned secret key. The same canonical value and key produce the same token. Use `Pseudonymize` when you need the token map. Treat the map, normalized values and decoded attributes as sensitive. Match descriptions and finder diagnostics contain no source values.
+
+## PowerShell
+
+Use the scheme ID for a known field. For free text, select kinds or individual
+schemes. A document match starts at a zero-based UTF-16 offset in the text
+returned by `Read-OfficeDocument -As Text`.
+
+```powershell
+Get-OfficeEntityScheme -Country PL
+Test-OfficeEntity -Scheme PL.NIP -Value '5260001246'
+Find-OfficeEntity -Path ./contract.docx -Kind NationalId,TaxId
+'Contact person@example.org' | Protect-OfficeText -Entity Email
+```
+
+Validation and search omit values unless you pass `-IncludeValue`. Search and
+masking default to a minimum confidence of 0.5. Masking covers every selected
+sensitivity, including public identifiers. It returns a string and leaves
+the source file unchanged. Review the result before sharing it because
+unrecognized text remains visible.

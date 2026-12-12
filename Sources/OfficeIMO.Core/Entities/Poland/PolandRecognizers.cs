@@ -21,8 +21,7 @@ internal static class PolandRecognizers {
 
         // The identity document is recognized only in a field that identifies the document type.
         if (token.CharacterCount is not (2 or 3 or 9)) return;
-        EntityScheme scheme = token.CharacterCount == 3 ||
-            token.CharacterCount == 9 && EntityCharacters.IsLetter(EntityCharacters.Upper(text[token.Start + 2]))
+        EntityScheme scheme = token.CharacterCount >= 3 && EntityCharacters.IsLetter(EntityCharacters.Upper(text[token.Start + 2]))
             ? PolandSchemes.IdentityCard : PolandSchemes.Passport;
         if (!context.IsEnabled(scheme) || !context.HasContext(scheme, token.Start)) return;
         foreach ((int end, int count) in IdentifierReadings.Endpoints(text, token, 9)) {

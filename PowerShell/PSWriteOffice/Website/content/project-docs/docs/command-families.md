@@ -28,7 +28,7 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | EPUB | 8 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
 | Reader, extraction, and OCR | 7 | [Reader, extraction, and OCR](/docs/pswriteoffice/reader/) |
 | Confluence Cloud | 7 | [Confluence Cloud publishing](/docs/pswriteoffice/confluence/) |
-| Before sharing | 4 | [Clean files before sharing](/docs/pswriteoffice/before-sharing/) |
+| Before sharing | 8 | [Clean files before sharing](/docs/pswriteoffice/before-sharing/) |
 | HTML | 6 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | AsciiDoc and LaTeX | 6 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Printing | 5 | [PDF operations](/docs/pdf/operations/) |
