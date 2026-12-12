@@ -1,5 +1,15 @@
 namespace OfficeIMO.Access.Verification {
     internal static class ApplicationProbe {
+        internal static void AddUnionDesigners(AccessDocument document) {
+            var fields = document.Tables["Batches"].Columns;
+            AccessDesign Layout(string query) => new AccessDesign("Items").Bind(document.Queries[query])
+                .TextBox("ItemName", fields["Item"], 120, 60, 3000, 360);
+            document.Forms.Add("CombinedForm", Layout("CombinedItems"));
+            var report = document.Reports.Add("UniqueReport", Layout("UniqueItems"));
+            report.EditLayout(d => d.OrderBy(fields["BatchId"])
+                .TextBox("BatchNumber", fields["BatchId"], 3500, 60, 1800, 360));
+        }
+
         internal static void AddEvents(AccessDesigner form, AccessDesigner summary, bool expanded) {
             foreach (var host in new[] { form, summary }) {
                 foreach (var kind in new[] { AccessEventKind.Resize, AccessEventKind.Error })
@@ -101,6 +111,13 @@ namespace OfficeIMO.Access.Verification {
             model.Relationships.Add("GroupBatches", id, group);
             model.Queries.Add("StockByBatch", new AccessSelect(batch, item).WhereEqual(batch, "MatchId"));
             model.Queries.Add("ItemList", new AccessSelect(item, batch, received, inStock));
+            var archive = model.Tables.Add("Archive");
+            var description = archive.Columns.Add("Description", AccessDataType.ShortText, 120);
+            var number = archive.Columns.Add("ArchiveId", AccessDataType.Int32);
+            var current = new AccessSelect(item, batch);
+            var past = new AccessSelect(description, number);
+            model.Queries.Add("CombinedItems", new AccessUnion(current, past, all: true));
+            model.Queries.Add("UniqueItems", new AccessUnion(current, past));
             return model.BuildApplication();
         }
     }

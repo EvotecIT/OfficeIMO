@@ -28,7 +28,7 @@ namespace OfficeIMO.Access {
                     result = table.Columns.Cast<AccessNamedObject>().ToArray();
                 if (matches.Length == 1 && matches[0] is AccessQueryDefinition query) {
                     try {
-                        result = AccessNativeWriter.RequireCanonicalSelect(_document, query).Columns;
+                        result = AccessNativeWriter.RequireRecordProjection(_document, query);
                     } catch (Exception ex) when (ex is NotSupportedException or ArgumentException or InvalidOperationException) {
                         // Opaque query definitions do not establish local field identities.
                     }

@@ -10,7 +10,7 @@ namespace OfficeIMO.Access {
             return DrawForm(layout, 1, _ => null, font, cancellationToken);
         }
 
-        /// <summary>Draws one supplied table or SELECT record in points, without fetching records or invoking events.</summary>
+        /// <summary>Draws one supplied table, SELECT or UNION record in points, without fetching records or invoking events.</summary>
         public OfficeDrawing CreateFormPreview(string recordSource, IReadOnlyDictionary<string, object?> row,
             CultureInfo culture, DateTime asOf, OfficeFontInfo? font = null, CancellationToken cancellationToken = default) {
             if (row == null) throw new ArgumentNullException(nameof(row));

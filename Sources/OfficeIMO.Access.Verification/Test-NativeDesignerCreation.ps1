@@ -30,6 +30,14 @@ function Test-ApplicationData([string] $File) {
                     throw 'The saved parameter query changed.'
                 }
             } finally { $query.Close() }
+            foreach ($name in 'CombinedItems','UniqueItems') {
+                $query = $database.QueryDefs.Item($name)
+                try {
+                    $operator = if ($name -eq 'CombinedItems') { 'UNION ALL' } else { 'UNION' }
+                    $expected = "SELECT [Batches].[Item], [Batches].[BatchId] FROM [Batches] $operator SELECT [Archive].[Description], [Archive].[ArchiveId] FROM [Archive];"
+                    if (($query.SQL -replace '\s+', ' ').Trim() -cne $expected) { throw "Unexpected UNION definition $($query.SQL)" }
+                } finally { $query.Close() }
+            }
             $rows = $database.OpenRecordset('Batches',1)
             try {
                 if ($rows.RecordCount -ne 1 -or $rows.Fields.Item('BatchId').Value -ne 11 -or
@@ -65,6 +73,27 @@ foreach ($extension in 'mdb','accdb') {
                 $app.SaveAsText(4,'StopReview',$macro)
                 if ((Get-Content -LiteralPath $macro -Raw) -notmatch 'Action ="StopMacro"') { throw 'Macro definition changed.' }
                 if ($NewApplication) {
+                    foreach ($kind in 2,3) {
+                        $name = if ($kind -eq 2) { 'CombinedForm' } else { 'UniqueReport' }
+                        $source = if ($kind -eq 2) { 'CombinedItems' } else { 'UniqueItems' }
+                        $app.SaveAsText($kind, $name, (Join-Path $root "$extension-$phase-$name.txt"))
+                        $hostObject = $null
+                        if ($kind -eq 2) { $app.DoCmd.OpenForm($name,1) } else { $app.DoCmd.OpenReport($name,1) }
+                        try {
+                            if ($kind -eq 2) { $hostObject = $app.Forms.Item($name) } else { $hostObject = $app.Reports.Item($name) }
+                            if ($hostObject.RecordSource -cne $source -or $hostObject.Controls.Item('ItemName').ControlSource -cne 'Item') {
+                                throw "Unexpected UNION binding on $name in $phase."
+                            }
+                            if ($kind -eq 3 -and ($hostObject.GroupLevel(0).ControlSource -cne 'BatchId' -or
+                                $hostObject.Controls.Item('BatchNumber').ControlSource -cne 'BatchId')) {
+                                throw "Unexpected UNION report ordering in $phase."
+                            }
+                            if ($phase -ne 'reopened') { $app.DoCmd.Save($kind,$name) }
+                        } finally {
+                            $app.DoCmd.Close($kind,$name,2)
+                            if ($null -ne $hostObject) { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($hostObject) }
+                        }
+                    }
                     $plain = Join-Path $root "$extension-$phase-PlainReport.txt"
                     $app.SaveAsText(3, 'PlainReport', $plain)
                     $definition = Get-Content -LiteralPath $plain -Raw

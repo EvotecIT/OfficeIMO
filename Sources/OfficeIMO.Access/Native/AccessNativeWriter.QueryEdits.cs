@@ -1,5 +1,11 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
+        // UNION output names come from the first projection. RequireCanonicalUnion
+        // validates both sources and their positional types before exposing any fields.
+        internal static AccessColumn[] RequireRecordProjection(AccessDocument document, AccessQueryDefinition query) =>
+            query.NativeFlags == 0x80 ? RequireCanonicalUnion(document, query).Left.Columns
+                : RequireCanonicalSelect(document, query).Columns;
+
         // Decode only the grammar we can reproduce record for record. Normalized SQL alone
         // cannot prove that replacing the underlying rows would preserve unknown attributes.
         internal static AccessSelect RequireCanonicalSelect(AccessDocument document, AccessQueryDefinition query) {

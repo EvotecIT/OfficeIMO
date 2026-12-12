@@ -12,9 +12,9 @@ namespace OfficeIMO.Access {
         public AccessDesignerNode? PageFooter => _sections.TryGetValue(AccessSection.PageFooter, out var footer) ? footer : null;
         /// <summary>Case-insensitive input schema for bindings, expressions, grouping and sorting.</summary>
         public IReadOnlyDictionary<string, AccessDataType> RequiredFields { get; }
-        /// <summary>Whether the caller must supply saved SELECT results.</summary>
+        /// <summary>Whether the caller must supply saved SELECT or UNION results.</summary>
         public bool IsQuery { get; }
-        /// <summary>Local table or saved SELECT whose records the caller must supply.</summary>
+        /// <summary>Local table, saved SELECT or UNION whose records the caller must supply.</summary>
         public string RecordSource { get; }
         /// <summary>Ascending group field, or null for an ungrouped report.</summary>
         public string? GroupField { get; }

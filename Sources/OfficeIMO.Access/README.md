@@ -202,7 +202,7 @@ Use `RemoveGrouping()`, `RemoveReportSections()` or `RemovePageSections()` to re
 
 ## Preview a form
 
-Use `OfficeIMO.Drawing` from the existing Core dependency. The drawing shows one Detail section in points, along with any form header and footer. Supply a record for the bound table or saved SELECT, a culture and a fixed local clock. The preview never fetches a record or invokes a button.
+Use `OfficeIMO.Drawing` from the existing Core dependency. The drawing shows one Detail section in points, along with any form header and footer. Supply a record for the bound table, SELECT or UNION, a culture and a fixed local clock. The preview never fetches a record or invokes a button.
 
 ```csharp
 var fields = database.Tables["Batches"].Columns;
@@ -245,7 +245,7 @@ var inventory = list.CreateContinuousFormPreview("Batches", supplied,
     System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), currentRecordIndex: 1);
 ```
 
-## Bind a report to a saved SELECT
+## Bind a report to a saved query
 
 Add the projection to the model before calling `BuildApplication()`. Bind the layout to the saved query in the returned database. Use the table columns selected by the query to define controls.
 
@@ -267,7 +267,26 @@ foreach (var section in listing.Evaluate("RegionalItems", results,
     Console.WriteLine(section.Values["Product"]);
 ```
 
-When `listing.IsQuery` is true, supply the results for `listing.RecordSource`. The caller handles parameters and filtering. The same binding works for a form with one supplied result row. See [saved SELECT bindings](SUPPORT.md#saved-select-bindings).
+When `listing.IsQuery` is true, supply the results for `listing.RecordSource`. The caller handles parameters and filtering. The same binding works for a form with one supplied result row. See [saved query bindings](SUPPORT.md#saved-query-bindings).
+
+For a two-branch UNION, use the first projection’s column names for controls and supplied rows. The following report displays both current and archived items as `Item`. Each branch must project matching field types in the same order.
+
+```csharp
+using var model = AccessDocument.Create();
+var current = model.Tables.Add("Stock").Columns.Add("Item", AccessDataType.ShortText, 80);
+var archived = model.Tables.Add("Archive").Columns.Add("Description", AccessDataType.ShortText, 80);
+model.Queries.Add("Inventory", new AccessUnion(new AccessSelect(current), new AccessSelect(archived), all: true));
+using var database = model.BuildApplication();
+var layout = new AccessDesign("Items").Bind(database.Queries["Inventory"])
+    .TextBox("Product", database.Tables["Stock"].Columns["Item"], 0, 0, 2400, 360);
+var inventory = database.Reports.Add("Combined", layout).PrepareReport();
+var rows = new[] { new AccessRowValues { ["Item"] = "Pear" }, new AccessRowValues { ["Item"] = "Apple" } };
+foreach (var section in inventory.Evaluate("Inventory", rows,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23)))
+    Console.WriteLine(section.Values["Product"]);
+```
+
+Supply the final query result. The evaluator preserves supplied duplicates for either UNION form and does not execute the query.
 
 ## Evaluate report sections
 

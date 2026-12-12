@@ -116,15 +116,15 @@ namespace OfficeIMO.Access {
             return UseTable(table);
         }
 
-        /// <summary>Binds to a saved single-table SELECT. Use its projected table columns for controls and supply results explicitly.</summary>
+        /// <summary>Binds to a saved SELECT or two-branch UNION. Use the first projection’s columns for controls and supply results explicitly.</summary>
         public AccessDesign Bind(AccessQueryDefinition query) {
             if (query == null) throw new ArgumentNullException(nameof(query));
             query.EnsureAttached();
             if (Query != null && Query != query) throw new ArgumentException("Bind to one saved query.", nameof(query));
-            var projection = AccessNativeWriter.RequireCanonicalSelect(query.Document, query);
-            UseTable(projection.Source);
+            var projection = AccessNativeWriter.RequireRecordProjection(query.Document, query);
+            UseTable(projection[0].Table);
             Query = query;
-            _projection = projection.Columns;
+            _projection = projection;
             return this;
         }
 
@@ -159,8 +159,8 @@ namespace OfficeIMO.Access {
             var table = document.Tables.SingleOrDefault(t => t.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             var query = document.Queries.SingleOrDefault(q => q.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (table != null && !table.IsLinked && query == null) return table.Columns;
-            if (table == null && query != null) return AccessNativeWriter.RequireCanonicalSelect(document, query).Columns;
-            throw new NotSupportedException("Use one local table or saved single-table SELECT as the record source.");
+            if (table == null && query != null) return AccessNativeWriter.RequireRecordProjection(document, query);
+            throw new NotSupportedException("Use a local table, single-table SELECT or two-branch UNION as the record source.");
         }
 
         internal static void ValidateCalculationFields(AccessExpression expression, IReadOnlyList<AccessColumn> fields, string name) {
@@ -393,14 +393,14 @@ namespace OfficeIMO.Access {
                 ValidateName(Query.Name);
                 if (Query.Document != document || !document.Queries.Contains(Query))
                     throw new ArgumentException("Bind to a saved query in this database.");
-                var projection = AccessNativeWriter.RequireCanonicalSelect(document, Query);
-                if (!projection.Columns.SequenceEqual(ProjectedFields))
+                var projection = AccessNativeWriter.RequireRecordProjection(document, Query);
+                if (!projection.SequenceEqual(ProjectedFields))
                     throw new InvalidOperationException("The saved query projection changed. Rebuild the design.");
             }
             if (Controls.Any(c => Reserved(c.Name)) || ProjectedFields.Any(c => Reserved(c.Name)))
                 throw new ArgumentException("Control and field names must differ from section names.");
             if (Source == null) {
-                if (Controls.Any(c => c.Expression != null)) throw new InvalidOperationException("Bind a local table or saved SELECT for calculated controls.");
+                if (Controls.Any(c => c.Expression != null)) throw new InvalidOperationException("Bind a local table, SELECT or UNION for calculated controls.");
                 return;
             }
             Source.EnsureAttached();

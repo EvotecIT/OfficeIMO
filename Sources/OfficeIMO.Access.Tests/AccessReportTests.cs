@@ -199,6 +199,57 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Theory]
+        [InlineData(AccessFileFormat.Mdb, false)]
+        [InlineData(AccessFileFormat.Mdb, true)]
+        [InlineData(AccessFileFormat.Accdb, false)]
+        [InlineData(AccessFileFormat.Accdb, true)]
+        public void UnionDesignsUseFirstProjectionNamesAndSuppliedRows(AccessFileFormat format, bool all) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var current = schema.Tables.Add("Stock");
+            var item = current.Columns.Add("Item", AccessDataType.ShortText, 80);
+            var units = current.Columns.Add("Units", AccessDataType.Int32);
+            current.Columns.Add("Hidden", AccessDataType.Int32);
+            var archive = schema.Tables.Add("Archive");
+            var description = archive.Columns.Add("Description", AccessDataType.ShortText, 80);
+            var amount = archive.Columns.Add("Amount", AccessDataType.Int32);
+            schema.Queries.Add("Inventory", new AccessUnion(new AccessSelect(item, units), new AccessSelect(description, amount), all));
+            using var app = schema.BuildApplication();
+            var fields = app.Tables["Stock"].Columns;
+            AccessDesign Layout() => new AccessDesign("Items").Bind(app.Queries["Inventory"])
+                .TextBox("Product", fields["Item"], 0, 0, 1200, 360);
+            Assert.Throws<ArgumentException>(() => app.Forms.Add("Invalid", Layout()
+                .TextBox("Other", app.Tables["Archive"].Columns["Description"], 0, 420, 1200, 360)));
+            Assert.Throws<ArgumentException>(() => app.Reports.Add("Invalid", Layout().OrderBy(fields["Hidden"])));
+            var report = app.Reports.Add("Listing", Layout().OrderBy(fields["Units"]));
+            report.EditLayout(d => d.CalculatedTextBox("Pairs", AccessExpression.Parse("=[Units]*2"), 0, 480, 900, 360));
+            var form = app.Forms.Add("Entry", Layout());
+            form.BindTextBox("Product", fields["Units"]);
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var loaded = AccessDocument.Load(stream);
+            var listing = loaded.Reports["Listing"];
+            var query = loaded.Queries["Inventory"];
+            Assert.Contains(loaded.Dependencies, d => d.SourceObjectId == listing.Id && d.Kind == "record-source" && d.TargetObjectId == query.Id);
+            Assert.Equal(new Guid?[] { loaded.Tables["Stock"].Id, loaded.Tables["Archive"].Id },
+                loaded.Dependencies.Where(d => d.SourceObjectId == query.Id && d.Kind == "query-table").Select(d => d.TargetObjectId));
+            Assert.Contains(loaded.Dependencies, d => d.SourceObjectId == listing.Id && d.Kind == "expression-field"
+                && d.TargetObjectId == loaded.Tables["Stock"].Columns["Units"].Id);
+            var plan = listing.PrepareReport();
+            Assert.True(plan.IsQuery);
+            Assert.Equal("Inventory", plan.RecordSource);
+            var row = new AccessRowValues { ["Item"] = "Pear", ["Units"] = 4 };
+            var result = plan.Evaluate("Inventory", new[] { row, row }, Culture, Clock).ToArray();
+            Assert.Equal(2, result.Length);
+            Assert.Equal("Pear", result[0].Values["Product"]);
+            Assert.Equal(8, result[1].Values["Pairs"]);
+            var wrong = new AccessRowValues { ["Description"] = "Pear", ["Amount"] = 4 };
+            Assert.Throws<KeyNotFoundException>(() => plan.Evaluate("Inventory", new[] { wrong }, Culture, Clock).ToArray());
+            Assert.Throws<ArgumentException>(() => plan.Evaluate("Stock", new[] { row }, Culture, Clock).ToArray());
+            Assert.NotEmpty(loaded.Forms["Entry"].CreateFormPreview("Inventory", row, Culture, Clock).Elements);
+        }
+
+        [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
         public void SavedSelectBindsOnlyProjectedFieldsAndConsumesSuppliedResults(AccessFileFormat format) {
