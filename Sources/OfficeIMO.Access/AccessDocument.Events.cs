@@ -13,7 +13,7 @@ namespace OfficeIMO.Access {
                 AccessEventKind.Open => (ushort)77, AccessEventKind.Click => (ushort)126,
                 AccessEventKind.AfterUpdate => (ushort)86, _ => throw new ArgumentOutOfRangeException(nameof(eventKind))
             };
-            AccessNativeDatabase native = _vbaMutation?.ReadProjection ?? NativeDatabase
+            AccessNativeDatabase native = _mutation?.ReadProjection ?? NativeDatabase
                 ?? throw new NotSupportedException("Event authoring requires an existing native application.");
             if (string.Equals(expression, "[Event Procedure]", StringComparison.OrdinalIgnoreCase)) {
                 byte[] properties = native.GetVbaHostProperties(host);
@@ -29,7 +29,7 @@ namespace OfficeIMO.Access {
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = native.BuildApplicationStreamReplacement(new Dictionary<string, byte[]> { [host.StoragePath + "Blob"] = changed }, maximumBytes, cancellation);
-            ApplyNativeApplicationPlan(plan, _vbaMutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, cancellation, "event.set");
+            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, cancellation, "event.set");
         }
     }
 }

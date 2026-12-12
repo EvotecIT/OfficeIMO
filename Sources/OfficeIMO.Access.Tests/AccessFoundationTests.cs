@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 namespace OfficeIMO.Access.Tests {
+    [Collection("Shared Access application fixtures")]
     public sealed class AccessFoundationTests {
         private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
         private static AccessTable AddTable(AccessDocument document) {
@@ -106,7 +107,8 @@ namespace OfficeIMO.Access.Tests {
             string path = Path.Combine(root, "out.mdb");
             AccessSaveOptions options = new AccessSaveOptions { AllowLoss = true, FileConflict = OfficeFileConflictPolicy.Replace };
             AccessOperationNotSupportedException failure = Assert.Throws<AccessOperationNotSupportedException>(() => document.Save(path, options));
-            Assert.Contains(failure.Report.Diagnostics, d => d.Code == "access.conversion.unsupported"); Assert.False(Directory.Exists(root));
+            Assert.Contains(failure.Report.Diagnostics, d => d.Code == "access.conversion.blocked.query" && d.ObjectId == document.Queries["Names"].Id);
+            Assert.False(Directory.Exists(root));
             using MemoryStream stream = new MemoryStream(); stream.WriteByte(42); stream.Position = 0;
             Assert.Throws<AccessOperationNotSupportedException>(() => document.Save(stream, options));
             Assert.Equal(new byte[] { 42 }, stream.ToArray()); Assert.Equal(0, stream.Position);

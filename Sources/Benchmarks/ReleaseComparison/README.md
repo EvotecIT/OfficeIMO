@@ -78,8 +78,8 @@ Release build even when a Debug build exists.
 ```powershell
 dotnet build PowerShell/PSWriteOffice/Sources/PSWriteOffice -c Release -f net10.0
 $env:PSWRITEOFFICE_DEVELOPMENT_CONFIGURATION = 'Release'
-pwsh -NoProfile -File PSWriteOffice.Workflows.ps1 -Module <PSWriteOffice.psd1> -Fixtures <out>/fixtures -Validate
-pwsh -NoProfile -File PSWriteOffice.Workflows.ps1 -Module <PSWriteOffice.psd1> -Fixtures <out>/fixtures -Lane WordReport -OutputJson <file>
+pwsh -NoProfile -File Sources/Benchmarks/ReleaseComparison/PSWriteOffice.Workflows.ps1 -Module <PSWriteOffice.psd1> -Fixtures <out>/fixtures -Validate
+pwsh -NoProfile -File Sources/Benchmarks/ReleaseComparison/PSWriteOffice.Workflows.ps1 -Module <PSWriteOffice.psd1> -Fixtures <out>/fixtures -Lane WordReport -OutputJson <file>
 ```
 
 Against 3.6.2, Word Compare is not like-for-like: the 3.6.2 comparer marks

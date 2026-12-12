@@ -366,6 +366,9 @@ public sealed partial class CsvDocument : IDisposable
     public string ToString(CsvSaveOptions? options)
     {
         options = ResolveSaveOptions(options);
+#if NET8_0_OR_GREATER
+        if (CsvWriter.TryWriteInMemoryToString(this, options) is { } text) return text;
+#endif
 
         using var writer = new StringWriter();
         CsvWriter.Write(writer, this, options);
@@ -374,6 +377,9 @@ public sealed partial class CsvDocument : IDisposable
 
     /// <inheritdoc />
     public override string ToString() => ToString(null);
+
+    /// <summary>The rows held in memory, or null while a stream-mode source still supplies them.</summary>
+    internal List<CsvRow>? InMemoryRows => _mode == CsvLoadMode.InMemory || _streamingSource is null ? _rows : null;
 
     /// <summary>
     /// Returns rows as an enumerable sequence. In streaming mode this is lazy.
