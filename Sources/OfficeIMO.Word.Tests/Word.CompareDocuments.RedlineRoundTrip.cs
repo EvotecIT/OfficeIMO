@@ -14,6 +14,7 @@ namespace OfficeIMO.Tests {
         [InlineData("replace_body_ending_in_blank")]
         [InlineData("replace_with_sections")]
         [InlineData("replace_with_pages")]
+        [InlineData("remove_opening_picture")]
         [InlineData("replace_with_list")]
         [InlineData("end_with_control")]
         [InlineData("combine_heading")]
@@ -42,6 +43,18 @@ namespace OfficeIMO.Tests {
                         list.AddItem("Third replacement");
                         target.AddParagraph().Edit(p => p.RemoveAllChildren());
                         target.AddParagraph().Edit(p => p.RemoveAllChildren());
+                        break;
+                    case "remove_opening_picture":
+                        source.AddParagraph().AddImage(logo, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                        source.AddParagraph();
+                        source.AddParagraph("Old introduction");
+                        source.AddParagraph("Old conclusion");
+                        source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text("Archived");
+                        source.AddParagraph();
+                        source.AddParagraph("Break details");
+                        target.AddParagraph("New overview");
+                        target.AddParagraph().Edit(p => p.Append(new Run(new Break { Type = BreakValues.Page })));
+                        target.AddParagraph("Conclusion");
                         break;
                     case "replace_with_pages":
                         source.AddParagraph("Some text");
