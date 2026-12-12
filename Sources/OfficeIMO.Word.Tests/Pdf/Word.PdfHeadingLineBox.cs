@@ -30,7 +30,8 @@ public partial class Word {
                 body.InsertAt(Paragraph("Normal", "Following"), 1);
             });
             using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-                IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+                IncludePageNumbers = false,
+                PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
             }).ToBytes());
             var words = pdf.GetPage(1).GetWords().ToList();
             return words.Single(word => word.Text == "Caption").Letters[0].StartBaseLine.Y -
