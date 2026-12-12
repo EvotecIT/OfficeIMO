@@ -10,6 +10,123 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
+        public void CompareStructureRestoresSpacingFromThePairedTableWhenCellsHaveIdenticalText() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_duplicate_table_spacing");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, Terms("180"), Terms("720"));
+            CreateDocumentWithTables(target, Terms("180"), CreateComparisonTable(new[] { "Terms", "See contract" }));
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var cells = rejected.MainDocumentPart!.Document.Body!.Elements<Table>().Select(table => table.Descendants<TableCell>().Last());
+            Assert.Equal(new[] { "180", "720" }, cells.Select(cell =>
+                cell.GetFirstChild<Paragraph>()!.ParagraphProperties?.SpacingBetweenLines?.After?.Value));
+
+            static Table Terms(string spacing) {
+                Table table = CreateComparisonTable(new[] { "Terms", "Initial fee" });
+                TableCell details = table.Descendants<TableCell>().Last();
+                details.GetFirstChild<Paragraph>()!.PrependChild(new ParagraphProperties(new SpacingBetweenLines { After = spacing }));
+                details.Append(new Paragraph(new Run(new Text("Payment schedule"))), new Paragraph(new Run(new Text("Due date"))));
+                return table;
+            }
+        }
+
+        [Fact]
+        public void CompareStructureTracksOnlyTheChangedValueOfANamedCellSetting() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_cell_setting");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "Delivery", "Region=North" }));
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "Delivery", "Region=South" }));
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var redline = WordprocessingDocument.Open(output, false);
+            var cell = redline.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last();
+            Assert.Equal("Region=", cell.GetFirstChild<Paragraph>()!.GetFirstChild<Run>()?.InnerText);
+            Assert.Equal("North", cell.Descendants<DeletedText>().Single().Text);
+            Assert.Equal("South", cell.Descendants<InsertedRun>().Single().InnerText);
+            using var accepted = WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            Assert.Equal("Region=South", accepted.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last().InnerText);
+            Assert.Equal("Region=North", rejected.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last().InnerText);
+        }
+
+        [Fact]
+        public void CompareStructureKeepsTheClosestMergedSectionWhenAnEarlierSectionIsRemoved() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_removed_merged_section");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx";
+            Table original = CreateComparisonTable(new[] { "Inventory" }, new[] { "Stock", "Unit", "Warehouse" },
+                new[] { "Budget old" }, new[] { "Travel old", "Rate old", "Total old" });
+            Table edited = CreateComparisonTable(new[] { "Budget revised" }, new[] { "Travel revised", "Rate revised", "Total revised" });
+            foreach (var row in original.Elements<TableRow>().Concat(edited.Elements<TableRow>())) {
+                if (row.Elements<TableCell>().Skip(1).Any()) continue;
+                row.GetFirstChild<TableCell>()!.PrependChild(new TableCellProperties(new GridSpan { Val = 3 }));
+            }
+            CreateDocumentWithTables(source, original);
+            CreateDocumentWithTables(target, edited);
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target);
+            Assert.Contains(result.Findings, f => f.Scope == WordComparisonScope.TableCell &&
+                f.SourceText == "Budget old" && f.TargetText == "Budget revised");
+            Assert.Contains(result.Findings, f => f.Scope == WordComparisonScope.TableCell &&
+                f.SourceText == "Travel old" && f.TargetText == "Travel revised");
+        }
+
+        [Fact]
+        public void CompareStructurePairsEditedRowsSharingARepeatedKey() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_repeated_row_key");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "K", "Alpha item" }, new[] { "K", "Beta original" }));
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "K", "Beta original edited" }, new[] { "K", "Gamma" }));
+
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target);
+
+            Assert.Contains(result.Findings, f => f.Scope == WordComparisonScope.TableCell &&
+                f.SourceText == "Beta original" && f.TargetText == "Beta original edited");
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CompareStructureRestoresParagraphsWhenACellIsCondensedAfterARowDeletion(bool withPicture) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_condensed_cell_" + withPicture);
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            Table original = CreateComparisonTable(new[] { "Obsolete", "Introduction" }, new[] { "Standard commercial terms and conditions", "Initial fee" });
+            TableCell details = original.Descendants<TableCell>().Last();
+            details.GetFirstChild<Paragraph>()!.PrependChild(new ParagraphProperties(new SpacingBetweenLines { After = "180" }));
+            details.Append(new Paragraph(new Run(new Text("Payment schedule"))), new Paragraph(new Run(new Text("Due date"))));
+            CreateDocumentWithTables(source, original);
+            Table replacement = CreateComparisonTable(new[] { "Standard commercial terms and conditions", "See contract" });
+            Paragraph summary = replacement.Descendants<Paragraph>().Last();
+            summary.PrependChild(new BookmarkStart { Name = "Terms", Id = "37" });
+            summary.Append(new BookmarkEnd { Id = "37" });
+            CreateDocumentWithTables(target, replacement);
+            if (withPicture) {
+                using var package = WordprocessingDocument.Open(target, true);
+                var main = package.MainDocumentPart!;
+                var image = main.AddImagePart(ImagePartType.Png);
+                using var stream = File.OpenRead(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                image.FeedData(stream);
+                main.Document.Body!.Descendants<TableCell>().Last().GetFirstChild<Paragraph>()!
+                    .Append(new Run(CreateInlineDrawing(main.GetIdOfPart(image), 914400L, 457200L, 1U, "Terms")));
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var accepted = WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            var revised = accepted.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last();
+            Assert.Equal(new[] { "See contract" }, revised.Elements<Paragraph>().Select(p => p.InnerText));
+            if (withPicture) Assert.NotEmpty(revised.GetFirstChild<Paragraph>()!.Descendants<DW.Inline>());
+            var content = revised.Descendants().Where(e => e is BookmarkStart or Text or BookmarkEnd);
+            Assert.Collection(content, e => Assert.IsType<BookmarkStart>(e),
+                e => Assert.Equal("See contract", e.InnerText), e => Assert.IsType<BookmarkEnd>(e));
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var restored = rejected.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last();
+            Assert.Equal(new[] { "Initial fee", "Payment schedule", "Due date" }, restored.Elements<Paragraph>().Select(p => p.InnerText));
+            Assert.Equal("180", restored.GetFirstChild<Paragraph>()!.ParagraphProperties?.SpacingBetweenLines?.After?.Value);
+        }
+
+        [Fact]
         public void CompareStructureAlignsInsertedTablesBeforeModifiedTables() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_inserted_table_before_modified.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
@@ -47,6 +164,87 @@ namespace OfficeIMO.Tests {
                 finding.ChangeKind == WordComparisonChangeKind.Modified &&
                 finding.SourceText == "Terms" &&
                 finding.TargetText == "Summary");
+        }
+
+        [Fact]
+        public void CompareStructureKeepsTheFirstTableAndItsLineBreakWhenALaterTableOnlySharesLetters() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_table_break");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "Annual operating costs" }));
+            Table first = CreateComparisonTable(new[] { "VAT" });
+            first.Descendants<Run>().Single().Append(new Break(), new Text("UK"));
+            CreateDocumentWithTables(target, first, CreateComparisonTable(new[] { "Admin" }));
+
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target, output);
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Table &&
+                finding.ChangeKind == WordComparisonChangeKind.Inserted && finding.TargetText == "Admin");
+            using var accepted = WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            var run = accepted.MainDocumentPart!.Document.Body!.Descendants<Table>().First().Descendants<Run>().Single();
+            Assert.Collection(run.ChildElements.Where(e => e is Text or Break),
+                e => Assert.Equal("VAT", e.InnerText), e => Assert.IsType<Break>(e), e => Assert.Equal("UK", e.InnerText));
+        }
+
+        [Fact]
+        public void CompareStructureKeepsRowsAlignedByAnUnchangedCell() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_parallel_rows");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(
+                new[] { "Retired item", "North" }, new[] { "Product B", "South" }));
+            CreateDocumentWithTables(target, CreateComparisonTable(
+                new[] { "Product B revised", "North" }, new[] { "Product C", "South" }));
+
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target);
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.TableCell &&
+                finding.SourceText == "Retired item" && finding.TargetText == "Product B revised");
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.TableCell &&
+                finding.SourceText == "Product B" && finding.TargetText == "Product C");
+        }
+
+        [Fact]
+        public void CompareStructurePairsMergedHeadingsBeforeTheirDetailRows() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_merged_headings");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx";
+            Table original = CreateComparisonTable(new[] { "Preface", "Notes" }, new[] { "Expenses" },
+                new[] { "Travel", "Rate", "Total" }, new[] { "", "", "" });
+            Table edited = CreateComparisonTable(new[] { "Budget", "Year" }, new[] { "1", "2", "3" });
+            original.Elements<TableRow>().ElementAt(1).GetFirstChild<TableCell>()!.PrependChild(new TableCellProperties(new GridSpan { Val = 3 }));
+            edited.Descendants<TableCell>().First().PrependChild(new TableCellProperties(new GridSpan { Val = 2 }));
+            CreateDocumentWithTables(source, original);
+            CreateDocumentWithTables(target, edited);
+
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target);
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.TableCell &&
+                finding.SourceText == "Expenses" && finding.TargetText == "Budget");
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.TableCell &&
+                finding.SourceText == "Travel" && finding.TargetText == "1");
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareStructureKeepsPositionWhenLaterTableTextOnlySharesIsolatedLetters(bool rows) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_table_weak_match_{rows}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "Annual operating costs" }));
+            CreateDocumentWithTables(target, rows
+                ? CreateComparisonTable(new[] { "VAT" }, new[] { "Admin" })
+                : CreateComparisonTable(new[] { "VAT", "Admin" }));
+
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target, output);
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.TableCell &&
+                finding.ChangeKind == WordComparisonChangeKind.Modified &&
+                finding.SourceText == "Annual operating costs" && finding.TargetText == "VAT");
+            Assert.Contains(result.Findings, finding =>
+                finding.Scope == (rows ? WordComparisonScope.TableRow : WordComparisonScope.TableCell) &&
+                finding.ChangeKind == WordComparisonChangeKind.Inserted && finding.TargetText == "Admin");
+
+            static string[] CellText(string path) {
+                using var package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Descendants<TableCell>()
+                    .Select(cell => cell.InnerText).Where(text => text.Length != 0).ToArray();
+            }
+            Assert.Equal(CellText(source), CellText(ResolveRedline(output, prefix, false)));
+            Assert.Equal(CellText(target), CellText(ResolveRedline(output, prefix, true)));
         }
 
         [Fact]
