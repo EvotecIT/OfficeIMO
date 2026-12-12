@@ -19,12 +19,12 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
     private readonly StudioStorageAccess _storage;
     private readonly IOfficePublicationGuard? _guard;
     private readonly IStudioLocalizer _text;
-    private Snapshot? _source;
+    private StudioProjectSnapshot? _source;
     private string? _location;
     private CancellationTokenSource? _operation;
     private bool _disposed;
 
-    private sealed record Snapshot(byte[] Bytes, string FileName, ProjectInspection Info, ScheduleTaskRow[] Tasks, string Notices);
+    private ScheduleTaskRow[] _allRows = [];
 
     internal ProjectWorkbenchViewModel(Func<IStudioFileDialogs> dialogs, StudioStorageAccess storage,
         IOfficePublicationGuard? guard, IStudioLocalizer localizer) {
@@ -51,8 +51,7 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
 
     public bool CanEdit => !_disposed && !IsBusy;
     public bool NoMatches => Loaded && Rows.Count == 0;
-    private bool CanSave => CanEdit && Selected != null && !string.IsNullOrWhiteSpace(NewName) &&
-        NewName.Trim() != Selected.Name && !NewName.Any(char.IsControl) && NewName.Length <= 255;
+    private bool CanSave => CanEdit && Selected != null && StudioProjectSnapshot.ValidName(NewName) && NewName.Trim() != Selected.Name;
 
     partial void OnSelectedChanged(ScheduleTaskRow? value) {
         NewName = value?.Name ?? "";
@@ -62,8 +61,8 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
     partial void OnFilterChanged(string value) => RefreshRows();
     private void RefreshRows() {
         string filter = Filter.Trim();
-        Rows = _source == null ? [] : filter.Length == 0 ? _source.Tasks :
-            _source.Tasks.Where(t => t.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
+        Rows = _source == null ? [] : filter.Length == 0 ? _allRows :
+            _allRows.Where(t => t.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
                 t.Uid.ToString(_text.Culture) == filter).ToArray();
         Selected = Rows.FirstOrDefault();
         OnPropertyChanged(nameof(NoMatches));
@@ -76,33 +75,15 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
         if (path == null) return;
         var input = await _storage.ReadSnapshotAsync(path, token, ProjectLoadOptions.UntrustedDefaults.MaxInputBytes);
         var name = _storage.Describe(path).Name;
-        var loaded = await Task.Run(() => Inspect(input.Bytes, name, token), token);
+        var loaded = await Task.Run(() => StudioProjectSnapshot.Inspect(input.Bytes, name, token), token);
         token.ThrowIfCancellationRequested();
         Install(path, loaded);
     });
 
-    private Snapshot Inspect(byte[] bytes, string name, CancellationToken token) {
-        var limits = ProjectLoadOptions.UntrustedDefaults;
-        limits.SourceName = name;
-        using var buffer = new MemoryStream(bytes, false);
-        using var plan = ProjectDocument.Load(buffer, limits, token);
-        var info = plan.Inspect(token);
-        var rows = new List<ScheduleTaskRow>(info.TaskCount);
-        foreach (var task in plan.AllTasks) {
-            token.ThrowIfCancellationRequested();
-            if (task.Uid <= 0 || task.IsNull == true) continue;
-            rows.Add(new(task.Uid, task.Name ?? "", task.Start,
-                task.Finish, task.IsSummary, _text.Culture));
-        }
-        return new(bytes, name, info, rows.ToArray(), Findings(info.ReadDiagnostics.Concat(plan.Validate(token).Diagnostics)));
-    }
-
-    private static string Findings(IEnumerable<OfficeDiagnostic> diagnostics) => string.Join(Environment.NewLine,
-        diagnostics.Take(100).Select(d => $"{d.Code}  {d.Location}  {d.Message}"));
-
-    private void Install(string location, Snapshot source) {
+    private void Install(string location, StudioProjectSnapshot source) {
         Selected = null;
         _source = source;
+        _allRows = source.Tasks.Select(t => new ScheduleTaskRow(t.Uid, t.Name, t.StoredStart, t.StoredFinish, t.Summary, _text.Culture)).ToArray();
         _location = location;
         FileName = source.FileName;
         var info = source.Info;
@@ -118,15 +99,9 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
         var source = _source!;
         int uid = Selected!.Uid;
         string name = NewName.Trim();
-        var copy = await Task.Run(() => Rename(source, uid, name, token), token);
+        var copy = await Task.Run(() => source.Rename(uid, name, _text.Get("Project.Failed"), token), token);
         token.ThrowIfCancellationRequested();
-        string extension = source.Info.DefaultSaveFormat switch {
-            ProjectFileFormat.Xml => ".xml",
-            ProjectFileFormat.Mpx4 => ".mpx",
-            ProjectFileFormat.Mpt8 or ProjectFileFormat.Mpt9 or ProjectFileFormat.Mpt12 or ProjectFileFormat.Mpt14 => ".mpt",
-            ProjectFileFormat.Mpp8 or ProjectFileFormat.Mpp9 or ProjectFileFormat.Mpp12 or ProjectFileFormat.Mpp14 => ".mpp",
-            _ => throw new InvalidDataException(_text.Get("Project.Invalid"))
-        };
+        string extension = source.Extension;
         var destination = await _dialogs().PickSaveFileAsync(_text.Get("Project.Save"),
             Path.GetFileNameWithoutExtension(source.FileName) + "-" + _text.Get("Project.Copy") + extension,
             new StudioFileType(_text.Get("Commands.Project.Title"), [extension.TrimStart('.')]), token);
@@ -150,26 +125,6 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
         Selected = Rows.Single(t => t.Uid == uid);
         Status = _text.Format("Project.Saved", file);
     });
-
-    private Snapshot Rename(Snapshot source, int uid, string name, CancellationToken token) {
-        var limits = ProjectLoadOptions.UntrustedDefaults;
-        limits.SourceName = source.FileName;
-        limits.AccessMode = DocumentAccessMode.ReadWrite;
-        using var input = new MemoryStream(source.Bytes, false);
-        using var plan = ProjectDocument.Load(input, limits, token);
-        plan.Tasks.GetByUid(uid).Name = name;
-        var options = new ProjectSaveOptions { Format = source.Info.DefaultSaveFormat, MaxOutputBytes = limits.MaxInputBytes };
-        var report = plan.AssessSave(options, token);
-        if (report.HasErrors || report.HasLoss) throw new InvalidDataException(Findings(report.Diagnostics));
-        using var output = new MemoryStream();
-        plan.Save(output, options, token);
-        var result = Inspect(output.ToArray(), source.FileName, token);
-        if (result.Info.DefaultSaveFormat != options.Format || result.Info.ResourceCount != source.Info.ResourceCount ||
-            result.Info.AssignmentCount != source.Info.AssignmentCount || result.Info.DependencyCount != source.Info.DependencyCount ||
-            !source.Tasks.Select(t => t.Uid == uid ? t with { Name = name } : t).SequenceEqual(result.Tasks))
-            throw new InvalidDataException(_text.Get("Project.Failed"));
-        return result;
-    }
 
     private async Task RunAsync(Func<CancellationToken, Task> action) {
         if (!CanEdit) return;
@@ -196,5 +151,6 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
         _disposed = true;
         Cancel();
         _source = null;
+        _allRows = [];
     }
 }
