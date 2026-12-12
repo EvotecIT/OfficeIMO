@@ -108,9 +108,18 @@ namespace OfficeIMO.Access.Verification {
                 foreach (string kind in new[] { "native", "application" }) {
                     using var database = AccessDocument.Load(Path.Combine(directory, $"{kind}.{extension}"));
                     if (database.Queries.Count != 2 || database.Tables.Count != 2 ||
-                        !database.Queries["ByTitle"].Sql.EndsWith("ORDER BY [Item label] DESC;", StringComparison.Ordinal) ||
-                        !database.Queries["AddedByDao"].Sql.EndsWith("ORDER BY [Item label];", StringComparison.Ordinal))
+                        !database.Queries["ByTitle"].Sql.EndsWith("ORDER BY [Item label] DESC, [Code];", StringComparison.Ordinal) ||
+                        !database.Queries["AddedByDao"].Sql.EndsWith("ORDER BY [Item label], [Code] DESC;", StringComparison.Ordinal))
                         throw new InvalidDataException($"Missing or changed definitions in {kind}.{extension} after DAO save.");
+                    if (kind == "native") {
+                        var items = database.Tables["Items"].Columns;
+                        var archive = database.Tables["Archive"].Columns;
+                        var select = new AccessSelect(items["Item label"], items["Code"]);
+                        var union = new AccessUnion(select, new AccessSelect(archive["Title"], archive["RefId"]));
+                        database.Queries["AddedByDao"].Replace(union.OrderBy(items["Code"], true).ThenBy(items["Item label"]));
+                        database.Queries.Add("Listing", select.OrderBy(items["Code"]).ThenBy(items["Item label"], true));
+                        database.Save(Path.Combine(directory, $"edited.{extension}"));
+                    }
                 }
             }
         }
@@ -122,16 +131,20 @@ namespace OfficeIMO.Access.Verification {
                     : AccessDocument.Create(new AccessCreateOptions { Format = extension == "mdb" ? AccessFileFormat.Mdb : AccessFileFormat.Accdb });
                 if (!replace) {
                     document.Tables.Add("Items").Columns.Add("Item label", AccessDataType.ShortText, 40);
+                    document.Tables["Items"].Columns.Add("Code", AccessDataType.Int32);
                     document.Tables.Add("Archive").Columns.Add("Title", AccessDataType.ShortText, 40);
+                    document.Tables["Archive"].Columns.Add("RefId", AccessDataType.Int32);
                 }
                 var item = document.Tables["Items"].Columns["Item label"];
                 var title = document.Tables["Archive"].Columns["Title"];
-                var union = new AccessUnion(new AccessSelect(item), new AccessSelect(title), all: !replace);
+                var code = document.Tables["Items"].Columns["Code"];
+                var union = new AccessUnion(new AccessSelect(item, code),
+                    new AccessSelect(title, document.Tables["Archive"].Columns["RefId"]), all: !replace);
                 if (replace) {
-                    document.Queries["NativeOrder"].Replace(union.OrderBy(item, descending: true));
+                    document.Queries["NativeOrder"].Replace(union.OrderBy(code).ThenBy(item, descending: true));
                     document.Queries["ByTitle"].Replace(union.OrderBy(item));
                 } else {
-                    document.Queries.Add("ByTitle", union.OrderBy(item, descending: true));
+                    document.Queries.Add("ByTitle", union.OrderBy(item, descending: true).ThenBy(code));
                     using var application = document.BuildApplication();
                     application.Save(Path.Combine(directory, "application." + extension));
                 }

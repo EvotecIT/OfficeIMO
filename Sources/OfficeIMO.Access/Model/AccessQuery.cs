@@ -16,32 +16,28 @@ namespace OfficeIMO.Access {
         internal readonly AccessSelect Left;
         internal readonly AccessSelect Right;
         internal readonly bool All;
-        internal readonly AccessColumn? Sort;
-        internal readonly bool Descending;
+        internal readonly AccessQueryOrder Order = AccessQueryOrder.Empty;
 
         /// <summary>Combines distinct rows by default. Set all to retain duplicates.</summary>
         public AccessUnion(AccessSelect left, AccessSelect right, bool all = false) {
             Left = left ?? throw new ArgumentNullException(nameof(left));
             Right = right ?? throw new ArgumentNullException(nameof(right));
             All = all;
-            if (left.Sort != null || right.Sort != null || left.Filters.Length != 0 || right.Filters.Length != 0)
+            if (left.Order.Keys.Count != 0 || right.Order.Keys.Count != 0 || left.Filters.Length != 0 || right.Filters.Length != 0)
                 throw new ArgumentException("Union branches require unordered projections without parameters.");
             CheckColumns();
         }
 
-        private AccessUnion(AccessUnion source, AccessColumn field, bool descending)
-            : this(source.Left, source.Right, source.All) {
-            Sort = field;
-            Descending = descending;
-        }
+        private AccessUnion(AccessUnion source, AccessQueryOrder order) : this(source.Left, source.Right, source.All) =>
+            Order = order;
 
-        /// <summary>Orders the combined rows by one output field from the first projection.</summary>
-        public AccessUnion OrderBy(AccessColumn field, bool descending = false) {
-            Left.CheckSort(field);
-            if (!Left.Columns.Contains(field))
-                throw new ArgumentException("Choose a projected field from the first UNION branch.", nameof(field));
-            return new AccessUnion(this, field, descending);
-        }
+        /// <summary>Replaces the combined ordering with one output field from the first projection.</summary>
+        public AccessUnion OrderBy(AccessColumn field, bool descending = false) =>
+            new AccessUnion(this, Order.Add(Left, field, descending, projected: true, append: false));
+
+        /// <summary>Breaks ties using another output field from the first projection.</summary>
+        public AccessUnion ThenBy(AccessColumn field, bool descending = false) =>
+            new AccessUnion(this, Order.Add(Left, field, descending, projected: true, append: true));
 
         private void CheckColumns() {
             if (!Left.Columns.Select(c => c.DataType).SequenceEqual(Right.Columns.Select(c => c.DataType)) ||
@@ -52,15 +48,14 @@ namespace OfficeIMO.Access {
         internal override void Validate(AccessDocument document) {
             Left.Validate(document);
             Right.Validate(document);
-            if (Sort != null) Left.CheckSort(Sort);
+            foreach (var key in Order.Keys) Left.CheckSort(key.Field);
             CheckColumns();
         }
 
         internal override int Flags => 0x80;
         internal override bool References(AccessTable table) => Left.References(table) || Right.References(table);
         internal override bool References(AccessColumn field) => Left.References(field) || Right.References(field);
-        internal string? SortExpression => Sort == null ? null : $"[{Sort.Name}]";
         internal override string Sql => Left.Sql.TrimEnd(';') + (All ? "\nUNION ALL\n" : "\nUNION\n") + Right.Sql.TrimEnd(';') +
-            (Sort == null ? "" : "\nORDER BY " + SortExpression + (Descending ? " DESC" : "")) + ";";
+            Order.Sql + ";";
     }
 }

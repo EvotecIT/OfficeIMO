@@ -5,6 +5,12 @@ namespace OfficeIMO.Access {
             object?[] Row(byte attribute, int ordinal = 1, string? name = null, string? expression = null, short? flag = null, string? alias = null) =>
                 new object?[] { id, attribute, new byte[] { 0, 0, (byte)(ordinal >> 8), (byte)ordinal }, name, alias, expression, flag, null };
 
+            IEnumerable<object?[]> Ordering(AccessQueryOrder order) {
+                int position = 0;
+                foreach (var key in order.Keys)
+                    yield return Row(11, ++position, name: key.Descending ? "d" : null, expression: key.Expression);
+            }
+
             yield return Row(0, flag: 0);
             if (model is AccessPassThrough passThrough) {
                 yield return Row(1, name: "ODBC;", expression: passThrough.Sql, flag: 8);
@@ -27,7 +33,7 @@ namespace OfficeIMO.Access {
                 yield return Row(3, flag: (short)(union.All ? 1 : 3));
                 yield return Row(5, 1, alias: "X7YZ_____1", expression: union.Left.Sql.TrimEnd(';') + " ");
                 yield return Row(5, 2, alias: "X7YZ_____2", expression: union.Right.Sql.TrimEnd(';'));
-                if (union.Sort != null) yield return Row(11, name: union.Descending ? "d" : null, expression: union.SortExpression);
+                foreach (var row in Ordering(union.Order)) yield return row;
                 yield return Row(255);
                 yield break;
             }
@@ -49,7 +55,7 @@ namespace OfficeIMO.Access {
             for (int i = 0; i < select.Columns.Length; i++)
                 yield return Row(6, i + 1, expression: select.Field(select.Columns[i]), flag: 0);
             if (select.Filters.Length != 0) yield return Row(8, expression: select.Predicate);
-            if (select.Sort != null) yield return Row(11, name: select.Descending ? "d" : null, expression: select.Field(select.Sort));
+            foreach (var row in Ordering(select.Order)) yield return row;
             yield return Row(255);
         }
     }

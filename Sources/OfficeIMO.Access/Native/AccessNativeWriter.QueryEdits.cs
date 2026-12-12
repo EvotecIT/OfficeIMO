@@ -11,7 +11,7 @@ namespace OfficeIMO.Access {
         internal static AccessSelect RequireCanonicalSelect(AccessDocument document, AccessQueryDefinition query) {
             NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' is not a canonical local SELECT.");
             var records = query.NativeRecords;
-            if (query.NativeFlags != 0 || !query.HasSql || records.Count > 515) throw Unsupported();
+            if (query.NativeFlags != 0 || !query.HasSql || records.Count > 769) throw Unsupported();
             var source = records.FirstOrDefault(r => r.Attribute == 5)?.Name1;
             var table = document.Tables.FirstOrDefault(t => t.Name == source);
             if (table == null || table.IsLinked || table.IsSystem) throw Unsupported();
@@ -30,8 +30,11 @@ namespace OfficeIMO.Access {
                 select = select.WhereEqual(Field(predicate.Substring(offset, end - offset)), parameter.Name);
                 offset = end + suffix.Length + " AND ".Length;
             }
-            var sort = records.FirstOrDefault(r => r.Attribute == 11);
-            if (sort != null) select = select.OrderBy(Field(sort.Expression), sort.Name1 == "d");
+            foreach (var sort in records.Where(r => r.Attribute == 11)) {
+                var field = Field(sort.Expression);
+                if (select.Order.Keys.Any(k => k.Field == field)) throw Unsupported();
+                select = select.Order.Keys.Count == 0 ? select.OrderBy(field, sort.Name1 == "d") : select.ThenBy(field, sort.Name1 == "d");
+            }
             VerifyRecords(query, select);
             return select;
         }
@@ -89,6 +92,10 @@ namespace OfficeIMO.Access {
             int index = 0;
             foreach (var record in records.OrderBy(r => r.Attribute)) {
                 var row = expected[index++];
+                // DAO retains the author's single space or line break before FROM.
+                // Match only the exact generated alternative, never arbitrary SQL whitespace.
+                if (model is AccessUnion && record.Attribute == 5 && row[5] is string projection &&
+                    record.Expression == projection.Replace("]\nFROM [", "] FROM [")) row[5] = record.Expression;
                 if (record.Attribute != (byte)row[1]! || record.GetOrderBytes() is not byte[] order ||
                     !order.SequenceEqual((byte[])row[2]!) || record.Name1 != (string?)row[3] ||
                     record.Name2 != (string?)row[4] || record.Expression != (string?)row[5] ||

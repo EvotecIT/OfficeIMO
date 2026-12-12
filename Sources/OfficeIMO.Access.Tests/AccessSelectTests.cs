@@ -39,6 +39,56 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void MultipleSortKeysPreserveDirectionIdentityAndHiddenSelectFields(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var fields = model.Tables.Add("Items").Columns;
+            var id = fields.Add("ItemId", AccessDataType.Int32);
+            var label = fields.Add("Label", AccessDataType.ShortText, 40);
+            var rank = fields.Add("Priority", AccessDataType.Int32);
+            var select = new AccessSelect(label, id);
+            var union = new AccessUnion(select, select, all: true);
+            Assert.Throws<InvalidOperationException>(() => select.ThenBy(id));
+            Assert.Throws<InvalidOperationException>(() => union.ThenBy(id));
+            Assert.Throws<ArgumentException>(() => select.OrderBy(id).ThenBy(id, true));
+            Assert.Throws<ArgumentException>(() => union.OrderBy(label).ThenBy(label));
+            Assert.Throws<ArgumentException>(() => union.OrderBy(label).ThenBy(rank));
+            var ordered = select.OrderBy(label).ThenBy(rank, true).WhereEqual(id, "MatchId").ThenBy(id);
+            var combined = union.OrderBy(id, true).ThenBy(label);
+            var listing = model.Queries.Add("Listing", ordered);
+            var all = model.Queries.Add("Combined", combined);
+            var reset = model.Queries.Add("ResetSort", combined.OrderBy(label));
+            Assert.Throws<NotSupportedException>(() => fields.Remove("Priority"));
+            label.Rename("Item title");
+            rank.Rename("Rank number");
+            Assert.EndsWith("ORDER BY [Items].[Item title], [Items].[Rank number] DESC, [Items].[ItemId];", listing.Sql);
+            Assert.EndsWith("ORDER BY [ItemId] DESC, [Item title];", all.Sql);
+            Assert.EndsWith("ORDER BY [Item title];", reset.Sql);
+            using var stream = new MemoryStream();
+            model.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            Assert.Equal(listing.Sql, copy.Queries["Listing"].Sql);
+            Assert.Equal(all.Sql, copy.Queries["Combined"].Sql);
+            var saved = copy.Tables["Items"].Columns;
+            var replacement = new AccessSelect(saved["ItemId"], saved["Item title"]);
+            using (copy.BeginUpdate()) {
+                copy.Queries["Listing"].Replace(replacement);
+                Assert.DoesNotContain("ORDER BY", copy.Queries["Listing"].Sql);
+            }
+            Assert.Equal(listing.Sql, copy.Queries["Listing"].Sql);
+            copy.Queries["Combined"].Replace(new AccessUnion(replacement, replacement)
+                .OrderBy(saved["Item title"]).ThenBy(saved["ItemId"], true));
+            using var output = new MemoryStream();
+            copy.Save(output);
+            output.Position = 0;
+            using var result = AccessDocument.Load(output);
+            Assert.EndsWith("ORDER BY [Item title], [ItemId] DESC;", result.Queries["Combined"].Sql);
+            Assert.Equal(listing.Sql, result.Queries["Listing"].Sql);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void UnionSortFollowsOneProjectedOutputAcrossRenameAndReplacement(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var left = model.Tables.Add("Items").Columns;
