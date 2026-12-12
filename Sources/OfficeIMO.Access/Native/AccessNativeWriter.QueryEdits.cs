@@ -137,15 +137,30 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Unqualified MSysQueries layout.");
             bool desktopDelete = previous?.NativeFlags == 0x20 && previous.NativeRecords.Any(r => r.Attribute == 3);
             bool desktopUpdate = previous?.NativeFlags == 0x30 && previous.NativeRecords.Any(r => r.Attribute == 8 && r.Extra != null);
-            if (desktopUpdate && definition is AccessAction update &&
-                previous!.NativeRecords.Single(r => r.Attribute == 8).Expression != update.Condition)
-                throw new NotSupportedException("Keep the Access-saved UPDATE predicate unchanged.");
+            int? predicateExtra = null;
+            bool changeFilter = false, changeAssignment = false;
+            if (desktopUpdate && definition is AccessAction update) {
+                // Keep the Access-specific predicate argument with its original table.
+                if (previous!.NativeRecords.Single(r => r.Attribute == 5).Name1 != update.Match.Table.Name)
+                    throw new NotSupportedException("Keep the Access-saved UPDATE on its original table.");
+                var predicate = previous.NativeRecords.Single(r => r.Attribute == 8);
+                predicateExtra = predicate.Extra;
+                changeFilter = predicate.Expression != update.Condition;
+                changeAssignment = previous.NativeRecords.Single(r => r.Attribute == 6).Name2 != update.Target!.Name ||
+                    previous.Parameters[1].Name != update.Value!.Name;
+            }
 
-            // Edit only the assignment and its parameter on an Access-saved UPDATE.
-            // Retain the native predicate and the DELETE options in their original rows.
-            bool Replace(byte attribute, byte[] order) => desktopUpdate
-                ? attribute == 6 || (attribute == 2 && order[3] == 2)
-                : !desktopDelete || attribute != 3;
+            // The first parameter belongs to WHERE and the second to SET. Keep
+            // untouched pairs in place, including the producer's original bytes.
+            bool Replace(byte attribute, byte[] order) {
+                if (!desktopUpdate) return !desktopDelete || attribute != 3;
+                return attribute switch {
+                    2 => order[3] == 1 ? changeFilter : changeAssignment,
+                    6 => changeAssignment,
+                    8 => changeFilter,
+                    _ => false
+                };
+            }
             var removals = new HashSet<uint>();
             int count = 0;
             using (var rows = new AccessNativeRowCursor(table, default, rowLimit: database.MaxCatalogObjects)) {
@@ -161,7 +176,8 @@ namespace OfficeIMO.Access {
                 QueryRows(id, definition).Where(row => Replace((byte)row[1]!, (byte[])row[2]!)).ToArray();
             if (desktopUpdate) {
                 foreach (var row in additions) {
-                    if ((byte)row[1]! == 6) row[7] = 0;
+                    if ((byte)row[1]! == 8) row[7] = predicateExtra;
+                    else if ((byte)row[1]! == 6) row[7] = 0;
                     else if ((short?)row[6] == 10) row[7] = 255;
                 }
             }

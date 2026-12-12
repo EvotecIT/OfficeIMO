@@ -141,17 +141,24 @@ namespace OfficeIMO.Access.Verification {
             var fields = document.Tables["Customers"].Columns;
             var id = fields["CustomerId"];
             var name = fields["Last Name"];
-            if (update.NativeRecords.Any(r => r.Attribute == 8 && r.Extra != null)) {
-                ExpectUnsupported(() => update.Replace(AccessAction.UpdateWhereEqual(id, "Different", name, "NewName")));
-                if (document.ChangeJournal.Count != 0) throw new InvalidDataException("Unsupported query edit changed the catalog.");
-            }
-            var retained = update.NativeRecords.Where(r => r.Attribute != 6 && !(r.Attribute == 2 && r.Name1 == "NewName"))
+            var predicate = update.NativeRecords.Single(r => r.Attribute == 8);
+            var retained = update.NativeRecords.Where(r => r.Attribute is not (2 or 6 or 8))
                 .Concat(delete.NativeRecords.Where(r => r.Attribute == 3)).ToArray();
             update.Replace(AccessAction.UpdateWhereEqual(id, "MatchId", name, "RevisedName"));
+            if (predicate.Extra != null && !predicate.NativeBytes.GetBytes().SequenceEqual(
+                update.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.GetBytes()))
+                throw new InvalidDataException("An assignment-only edit changed the native UPDATE filter.");
             update.Replace(AccessAction.UpdateWhereEqual(id, "MatchId", fields["Price"], "NewPrice"));
+            var assignment = update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.GetBytes();
+            update.Replace(AccessAction.UpdateWhereEqual(name, "MatchName", fields["Price"], "NewPrice"));
+            if (predicate.Extra != null && !assignment.SequenceEqual(update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.GetBytes()))
+                throw new InvalidDataException("A filter-only edit changed the native UPDATE assignment.");
             delete.Replace(AccessAction.DeleteWhereEqual(id, "RemoveId"));
             document.Save(outputPath);
             using var copy = AccessDocument.Load(outputPath);
+            var revised = copy.Queries["ChangeById"].NativeRecords.Single(r => r.Attribute == 8);
+            if (revised.Extra != predicate.Extra || revised.Expression != "[Customers].[Last Name] = [MatchName]")
+                throw new InvalidDataException("Unexpected UPDATE predicate or native argument after replacement.");
             foreach (var record in retained) {
                 var query = copy.Queries[record.Attribute == 3 ? "RemoveById" : "ChangeById"];
                 if (!query.NativeRecords.Any(r => r.NativeBytes.GetBytes().SequenceEqual(record.NativeBytes.GetBytes())))

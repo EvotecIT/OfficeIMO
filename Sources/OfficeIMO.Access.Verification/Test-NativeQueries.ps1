@@ -28,7 +28,7 @@ function Test-QueryDefinitions($Database, [switch]$LocalEdits, [switch]$Revised)
     if ($LocalEdits) {
         $definitions.Remove('RemoteQuery')
         if ($Revised) {
-            $definitions.ChangeById[1] = $definitions.ChangeById[1].Replace('[Last Name] = [NewName]', 'Price = [NewPrice]')
+            $definitions.ChangeById[1] = 'UPDATE Customers SET Price = [NewPrice] WHERE [Customers].[Last Name] = [MatchName];'
             $definitions.RemoveById[1] = $definitions.RemoveById[1].Replace('[MatchId]', '[RemoveId]')
         }
         if ($Database.QueryDefs.Count -ne 5) { throw 'Unexpected local catalog size.' }
@@ -42,7 +42,7 @@ function Test-QueryDefinitions($Database, [switch]$LocalEdits, [switch]$Revised)
             }
             if ($LocalEdits) {
                 $expected = switch ($key) {
-                    'ChangeById' { if ($Revised) { 'MatchId=4,NewPrice=5' } else { 'MatchId=4,NewName=10' } }
+                    'ChangeById' { if ($Revised) { 'MatchName=10,NewPrice=5' } else { 'MatchId=4,NewName=10' } }
                     'RemoveById' { if ($Revised) { 'RemoveId=4' } else { 'MatchId=4' } }
                     'ByName' { '' }
                 }

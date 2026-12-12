@@ -122,7 +122,12 @@ namespace OfficeIMO.Access {
             if (definition is AccessAction) {
                 foreach (var record in query.NativeRecords.Where(r => r.Attribute == 3 || (r.Attribute == 8 && r.Extra != null))) {
                     var retained = result.NativeRecords.Single(r => r.Attribute == record.Attribute);
-                    if (!record.NativeBytes.GetBytes().SequenceEqual(retained.NativeBytes.GetBytes()))
+                    // VerifyRecords already compared each modeled column with the requested
+                    // definition. Only an edited predicate can have new expression bytes.
+                    if (record.Attribute == 8 && retained.Expression != record.Expression) {
+                        if (retained.Extra != record.Extra)
+                            throw new InvalidDataException("The saved UPDATE lost its native predicate argument.");
+                    } else if (!record.NativeBytes.GetBytes().SequenceEqual(retained.NativeBytes.GetBytes()))
                         throw new InvalidDataException("The saved action query lost native metadata.");
                 }
             }

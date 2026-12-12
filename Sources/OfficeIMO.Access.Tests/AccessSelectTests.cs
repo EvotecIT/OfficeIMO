@@ -310,6 +310,37 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData("LocalQueries.mdb.gz")]
         [InlineData("LocalQueries.accdb.gz")]
+        public void ReplaceAccessSavedUpdateFilterAcrossParameterTypes(string fixture) {
+            using var input = DesktopDatabase(fixture);
+            using var document = AccessDocument.Load(input);
+            var fields = document.Tables["Customers"].Columns;
+            var update = document.Queries["ChangeById"];
+            var extra = update.NativeRecords.Single(r => r.Attribute == 8).Extra;
+            var assignment = update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.GetBytes();
+            update.Replace(AccessAction.UpdateWhereEqual(fields["CustomerId"], "AnotherKey", fields["Last Name"], "NewName"));
+            Assert.Equal(assignment, update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.GetBytes());
+            Assert.Contains("[Customers].[CustomerId] = [AnotherKey]", update.Sql);
+            update.Replace(AccessAction.UpdateWhereEqual(fields["Last Name"], "MatchName", fields["Price"], "NewPrice"));
+            using var output = new MemoryStream();
+            document.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var changed = copy.Queries["ChangeById"];
+            Assert.Contains("[Customers].[Last Name] = [MatchName]", changed.Sql);
+            Assert.Equal(new[] { "MatchName", "NewPrice" }, changed.Parameters.Select(p => p.Name));
+            Assert.Equal(AccessDataType.ShortText, changed.Parameters[0].DataType);
+            Assert.Equal(AccessDataType.Currency, changed.Parameters[1].DataType);
+            Assert.Equal(extra, changed.NativeRecords.Single(r => r.Attribute == 8).Extra);
+            changed.Replace(AccessAction.UpdateWhereEqual(copy.Tables["Customers"].Columns["CustomerId"],
+                "IdAgain", copy.Tables["Customers"].Columns["Last Name"], "NewName"));
+            Assert.Contains("[Customers].[CustomerId] = [IdAgain]", changed.Sql);
+            Assert.Equal(AccessDataType.Int32, changed.Parameters[0].DataType);
+            Assert.Null(changed.NativeRecords.Single(r => r.Attribute == 2 && r.Name1 == "IdAgain").Extra);
+        }
+
+        [Theory]
+        [InlineData("LocalQueries.mdb.gz")]
+        [InlineData("LocalQueries.accdb.gz")]
         public void AccessSavedActionEditsPreservePredicateOptionsAndSiblingQueries(string fixture) {
             using var input = DesktopDatabase(fixture);
             using var document = AccessDocument.Load(input);
@@ -322,8 +353,13 @@ namespace OfficeIMO.Access.Tests {
             Assert.True(predicate.Extra > 0);
             Assert.Equal((short)1, options.Flag);
             Assert.True(document.Capabilities.Single(c => c.Operation == "native.query.edit").IsSupported);
-            Assert.Throws<NotSupportedException>(() => update.Replace(
-                AccessAction.UpdateWhereEqual(id, "AnotherKey", fields["Price"], "NewPrice")));
+            using (document.BeginUpdate()) {
+                update.Replace(AccessAction.UpdateWhereEqual(fields["Last Name"], "MatchName", fields["Price"], "NewPrice"));
+                Assert.Contains("[MatchName] Text(255)", update.Sql);
+                Assert.Contains("[Customers].[Last Name] = [MatchName]", update.Sql);
+                Assert.Equal(predicate.Extra, update.NativeRecords.Single(r => r.Attribute == 8).Extra);
+            }
+            Assert.Equal(predicate.NativeBytes.GetBytes(), update.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.GetBytes());
             Assert.Empty(document.ChangeJournal);
             using (document.BeginUpdate()) {
                 update.Replace(AccessAction.UpdateWhereEqual(id, "MatchId", fields["Last Name"], "UpdatedName"));
