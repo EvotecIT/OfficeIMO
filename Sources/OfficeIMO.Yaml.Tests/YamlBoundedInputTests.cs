@@ -28,6 +28,18 @@ public class YamlBoundedInputTests {
     }
 
     [Fact]
+    public void LargeScalarFollowedByDenseItemsPreservesEditsAcrossTheStream() {
+        string prefix = "note: |-\n  " + new string('x', 65536) + "\n---\n";
+        string items = string.Concat(Enumerable.Repeat("- {id: 1}\n", 5000));
+        using var document = YamlDocument.Parse(prefix + items + "- {id: 2}\n");
+        var mappings = document.Documents[1].Root.Descendants<YamlMapping>().ToArray();
+        Assert.Equal(5001, mappings.Length);
+        Assert.Equal("1", mappings[0][0].Value.AsString());
+        mappings[5000]["id"] = 3;
+        Assert.Equal(prefix + items + "- {id: 3}\n", document.ToString());
+    }
+
+    [Fact]
     public void TypedWalkFindsSequenceItemsAfterEarlyExit() {
         using var doc = YamlDocument.Parse("[1, [a, b], {x: 2}, [c, {y: 3}]]");
         var root = doc.Documents[0].Root;

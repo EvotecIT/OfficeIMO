@@ -71,19 +71,34 @@ internal sealed class YamlNodeTable {
     private YamlStringCache? _keys;
     private bool _released;
 
+    // A long block scalar or comment can occupy most of the file. Wait for a
+    // sample of actual nodes before reserving space for the rest of the text.
+    private const int SampleSize = 256;
+
     public YamlNodeTable(string source) {
         _source = source;
-        Records = ArrayPool<YamlNodeRecord>.Shared.Rent(Math.Max(16, source.Length / 12));
+        Records = ArrayPool<YamlNodeRecord>.Shared.Rent(Math.Min(SampleSize, Math.Max(16, source.Length / 12)));
         Properties = ArrayPool<YamlRecordProperties>.Shared.Rent(8);
     }
 
     public int Add() {
-        if (Count == Records.Length) Records = Grow(Records, Count, clear: false);
+        if (Count == Records.Length) Records = Grow(Records, Count, NextCapacity(), clear: false);
         return Count++;
     }
 
+    private int NextCapacity() {
+        int doubled = checked(Count * 2);
+        if (Count < SampleSize) return doubled;
+
+        // A dense prefix can be followed by a large scalar. Predict at most
+        // twice the initial density and recheck after at most 16x growth.
+        long consumed = Math.Max(6L * Count, Records[Count - 1].Start);
+        long estimate = _source.Length * (long)Count / consumed;
+        return Math.Max(doubled, (int)Math.Min(estimate, 16L * Count));
+    }
+
     public int AddProperties() {
-        if (PropertyCount == Properties.Length) Properties = Grow(Properties, PropertyCount, clear: true);
+        if (PropertyCount == Properties.Length) Properties = Grow(Properties, PropertyCount, PropertyCount * 2, clear: true);
         Properties[PropertyCount] = default;
         return PropertyCount++;
     }
@@ -104,8 +119,8 @@ internal sealed class YamlNodeTable {
         }
     }
 
-    private static T[] Grow<T>(T[] array, int count, bool clear) {
-        T[] larger = ArrayPool<T>.Shared.Rent(count * 2);
+    private static T[] Grow<T>(T[] array, int count, int capacity, bool clear) {
+        T[] larger = ArrayPool<T>.Shared.Rent(capacity);
         Array.Copy(array, larger, count);
         if (clear) Array.Clear(array, 0, count);
         ArrayPool<T>.Shared.Return(array);
