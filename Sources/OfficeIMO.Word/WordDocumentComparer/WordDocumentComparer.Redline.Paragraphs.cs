@@ -237,31 +237,32 @@ namespace OfficeIMO.Word {
             TrackPairedMarkFormatting(sourceParagraphs, targetParagraphs, result, options, gaps, pairedInsertions);
             // A formatting finding can pair the shared paragraph with text inside a
             // drawing. Record the properties of the actual paragraph it replaces.
-            if (sharedOriginal.Exists && options.TrackFormattingFindings && deletedCopies.TryGetValue(sharedOriginal, out var shared)) {
-                if (SameParagraphProperties(sharedOriginal, shared, options)) {
+            if (sharedOriginal.Exists && deletedCopies.TryGetValue(sharedOriginal, out var shared)) {
+                if (options.TrackFormattingFindings && SameParagraphProperties(sharedOriginal, shared, options)) {
                     shared.Child(W, "pPr").RemoveChildren(W, "pPrChange");
-                } else {
+                } else if (options.TrackFormattingFindings) {
                     ApplyParagraphFormattingFinding(sharedOriginal, shared, options);
                     CarryDeletedParagraphNumbering(targetDocument, shared.Child(W, "pPr").Child(W, "pPrChange").Child(W, "pPr"));
                 }
-                if (options.CompareEffectiveFormatting) {
-                    var editedMark = MarkProperties(shared);
+                bool trackMark = options.TrackFormattingFindings && options.CompareEffectiveFormatting;
+                var editedMark = MarkProperties(shared);
+                if (trackMark) {
                     if (SameProperties(MarkProperties(sharedOriginal), editedMark)) {
                         shared.Child(W, "pPr").Child(W, "rPr").RemoveChildren(W, "rPrChange");
                     } else {
                         ApplyParagraphMarkFormattingChange(sharedOriginal, shared, options);
                     }
+                }
 
-                    // Accepting the deleted marks joins the paragraphs at the last
-                    // drawing's mark. It must carry the edited formatting on acceptance.
-                    var finalOriginal = sharedOriginal.Parent.Children(W, "p").ToList().Last();
-                    if (finalOriginal != sharedOriginal && deletedCopies.TryGetValue(finalOriginal, out var final) &&
-                        !SameProperties(MarkProperties(finalOriginal), editedMark)) {
-                        var properties = final.Child(W, "pPr");
-                        properties.RemoveChildren(W, "rPr");
-                        if (editedMark.Exists) properties.InsertOrdered(editedMark, WPPrView.Order);
-                        ApplyParagraphMarkFormattingChange(finalOriginal, final, options);
-                    }
+                // Accepting the deleted marks joins the paragraphs at the last
+                // drawing's mark. It must carry the edited formatting on acceptance.
+                var finalOriginal = sharedOriginal.Parent.Children(W, "p").ToList().Last();
+                if (finalOriginal != sharedOriginal && deletedCopies.TryGetValue(finalOriginal, out var final) &&
+                    !SameProperties(MarkProperties(finalOriginal), editedMark)) {
+                    var properties = final.Child(W, "pPr");
+                    properties.RemoveChildren(W, "rPr");
+                    if (editedMark.Exists) properties.InsertOrdered(editedMark, WPPrView.Order);
+                    if (trackMark) ApplyParagraphMarkFormattingChange(finalOriginal, final, options);
                 }
             }
             return rewrittenParagraphs;

@@ -608,8 +608,10 @@ namespace OfficeIMO.Tests {
         [InlineData(false, false)]
         [InlineData(true, false)]
         [InlineData(true, true)]
-        public void CompareRedlineRestoresSeparateDrawingParagraphs(bool heading, bool matchingCaption) {
-            string prefix = Path.Combine(_directoryWithFiles, $"compare_drawing_paragraphs_{heading}_{matchingCaption}");
+        [InlineData(true, false, false, true)]
+        [InlineData(true, false, true, false)]
+        public void CompareRedlineRestoresSeparateDrawingParagraphs(bool heading, bool matchingCaption, bool effective = true, bool track = true) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_drawing_paragraphs_{heading}_{matchingCaption}_{effective}_{track}");
             string lastText = matchingCaption ? "Signature" : "Details";
             var alignment = matchingCaption ? JustificationValues.Center : JustificationValues.Right;
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
@@ -630,13 +632,16 @@ namespace OfficeIMO.Tests {
                 edited.Save();
             }
 
-            WordDocumentComparer.Compare(source, target, output);
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                CompareEffectiveFormatting = effective,
+                TrackFormattingFindings = track
+            });
 
             using var input = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(source, false);
             using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
             var expected = input.MainDocumentPart!.Document.Body!.Elements<Paragraph>();
             var restored = rejected.MainDocumentPart!.Document.Body!.Elements<Paragraph>();
-            if (heading) {
+            if (heading && effective && track) {
                 Assert.Equal(JustificationValues.Center, restored.First().ParagraphProperties!.Justification!.Val!.Value);
                 Assert.Equal("32", restored.First().ParagraphProperties!.ParagraphMarkRunProperties?.GetFirstChild<FontSize>()?.Val?.Value);
             }
