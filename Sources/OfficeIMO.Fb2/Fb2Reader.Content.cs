@@ -104,9 +104,10 @@ public static partial class Fb2Reader {
             if (source.Attribute(XNamespace.Xml + "lang") is { } lang) target.Add(new XAttribute(lang));
             if (tag == "a") {
                 if ((string?)source.Attribute(Link + "href") is { } href) {
-                    if (GetLocalFragment(href) is { } fragment && _targets.TryGetValue(fragment, out var entry))
+                    if (GetLocalFragment(href) is { } fragment && _targets.TryGetValue(fragment, out var entry)) {
                         target.SetAttributeValue("href", (entry.Body == body ? "" : BodyName(entry.Body)) + "#" + entry.Id);
-                    else if (EpubImportedPublication.IsWebLink(href))
+                        if ((string?)source.Attribute("type") == "note") target.SetAttributeValue("role", "doc-noteref");
+                    } else if (EpubImportedPublication.IsWebLink(href))
                         target.SetAttributeValue("href", href);
                     else Report("FB2_LINK_OMITTED", "A link target could not be resolved safely.", href);
                 }
@@ -118,11 +119,11 @@ public static partial class Fb2Reader {
                 if (GetLocalFragment(href) is { } imageId && _images.TryGetValue(imageId, out EpubManifestItem? image)) {
                     target.SetAttributeValue("src", image.Href);
                     target.SetAttributeValue("alt", alt);
-                    ReportDroppedAttributes(source, target);
+                    ProjectAttributes(source, target);
                     return target;
                 }
                 Report("FB2_IMAGE_UNAVAILABLE", "An image reference does not resolve to a supported embedded raster image.", href);
-                ReportDroppedAttributes(source, target);
+                ProjectAttributes(source, target);
                 return new XElement("span", target.Attributes(), new XText(alt));
             }
             if (tag is "td" or "th") {
@@ -130,8 +131,8 @@ public static partial class Fb2Reader {
                     if (int.TryParse((string?)source.Attribute(span), out int count) && count is > 0 and <= 100)
                         target.SetAttributeValue(span, Ordinal(count));
             }
-            if (name == "style") Report("FB2_STYLE_OMITTED", "FictionBook named styles are omitted. Semantic formatting is retained.");
-            ReportDroppedAttributes(source, target);
+
+            XElement content = ProjectAttributes(source, target);
             if (name == "title") {
                 bool previousParagraph = false;
                 foreach (XNode child in source.Nodes()) {
@@ -141,25 +142,27 @@ public static partial class Fb2Reader {
                     previousParagraph |= paragraph;
                 }
             } else if (tag != "br") {
-                target.Add(source.Nodes().Select(child => Render(child, body, level + (name == "section" ? 1 : 0))));
+                content.Add(source.Nodes().Select(child => Render(child, body, level + (name == "section" ? 1 : 0))));
             }
             return target;
         }
 
-        private void ReportDroppedAttributes(XElement source, XElement target) {
+        private XElement ProjectAttributes(XElement source, XElement target) {
+            XElement content = source.Name == Fb + "style" || source.Attribute("style") != null ? ApplyFormatting(source, target) : target;
             foreach (XAttribute attribute in source.Attributes()) {
                 token.ThrowIfCancellationRequested();
                 if (attribute.IsNamespaceDeclaration || target.Attribute(attribute.Name) != null ||
                     (attribute.Name == Link + "href" && target.Name.LocalName is "a" or "img") ||
+                    (attribute.Name == "type" && target.Attribute("role")?.Value == "doc-noteref") ||
                     (attribute.Name == "alt" && target.Name.LocalName == "img") ||
                     (attribute.Name == "name" && source.Name == Fb + "body")) continue;
 
                 string location = source.Name.LocalName + "/@" + attribute.Name.LocalName;
                 if (attribute.Name == "style" || (source.Name == Fb + "style" && attribute.Name == "name"))
-                    Report("FB2_STYLE_OMITTED", "FictionBook named styles are omitted. Semantic formatting is retained.", location);
-                else
-                    Report("FB2_ATTRIBUTE_OMITTED", "A FictionBook attribute is outside the EPUB projection.", location);
+                    continue;
+                Report("FB2_ATTRIBUTE_OMITTED", "A FictionBook attribute is outside the EPUB projection.", location);
             }
+            return content;
         }
     }
 }

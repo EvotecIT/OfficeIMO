@@ -122,6 +122,19 @@ Describe 'Archive authoring and editing' {
         { Compress-OfficeArchive -Path $extra -DestinationPath $archive -ErrorAction Stop } | Should -Throw
     }
 
+    It 'creates an LZX cabinet and expands its nested files' {
+        $archive = Join-Path $TestDrive 'lz.cab'
+        Compress-OfficeArchive -Path $source -DestinationPath $archive -CabCompression Lzx -ErrorAction Stop
+        [BitConverter]::ToUInt16([IO.File]::ReadAllBytes($archive), 42) | Should -Be 0x0f03
+        $output = Join-Path $TestDrive 'expanded-cab'
+        Expand-OfficeArchive -LiteralPath $archive -Destination $output -ErrorAction Stop
+        [IO.File]::ReadAllText((Join-Path $output 'source/docs/readme.md')) | Should -Be '# Readme'
+
+        $zip = Join-Path $TestDrive 'invalid.zip'
+        { Compress-OfficeArchive -Path $extra -DestinationPath $zip -CabCompression Lzx -ErrorAction Stop } | Should -Throw
+        Test-Path -LiteralPath $zip | Should -BeFalse
+    }
+
     It 'sets, renames and removes members in place' {
         $archive = Join-Path $TestDrive 'edit.tar'
         Compress-OfficeArchive -Path $source -DestinationPath $archive -ErrorAction Stop | Out-Null
@@ -197,6 +210,18 @@ Describe 'Compressed data' {
         $four = ConvertTo-OfficeCompressedData -InputObject $text -Method $Method -PartSize 64KB -ThrottleLimit 4 -ErrorAction Stop
         [Convert]::ToBase64String($four) | Should -Be ([Convert]::ToBase64String($one))
         ConvertFrom-OfficeCompressedData -InputObject $four -AsString -ErrorAction Stop | Should -Be $text
+    }
+
+    It 'ends Zstandard with a seek table that lists every part with -SeekTable' {
+        $text = (1..40000 | ForEach-Object { "line $_ of the seek table check" }) -join "`n"
+        $bytes = ConvertTo-OfficeCompressedData -InputObject $text -Method Zstandard -PartSize 64KB -ThrottleLimit 4 -SeekTable -ErrorAction Stop
+        # The footer holds the frame count, the checksum flag and the seekable magic number.
+        $parts = [Math]::Ceiling([Text.Encoding]::UTF8.GetByteCount($text) / 64KB)
+        [BitConverter]::ToUInt32($bytes, $bytes.Length - 9) | Should -Be $parts
+        $bytes[$bytes.Length - 5] | Should -Be 0x80
+        # 0x8F92EAB1, which PowerShell would read as a negative Int32 literal.
+        [BitConverter]::ToUInt32($bytes, $bytes.Length - 4) | Should -Be ([uint32]2408770225)
+        ConvertFrom-OfficeCompressedData -InputObject $bytes -AsString -ErrorAction Stop | Should -Be $text
     }
 
     It 'compresses and decompresses files' {

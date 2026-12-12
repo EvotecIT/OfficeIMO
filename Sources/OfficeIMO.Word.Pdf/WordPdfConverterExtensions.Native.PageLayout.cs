@@ -30,7 +30,8 @@ namespace OfficeIMO.Word.Pdf {
                 if (options.Orientation == null && options.FallbackOrientation == null &&
                     section.Node().WChild("pgSz").WAttr("orient") == null) return size;
             } else {
-                size = PdfCore.PdfPageSizes.A4;
+                // Without a stored page size Word uses its built-in section default, US Letter.
+                size = PdfCore.PdfPageSizes.Letter;
             }
 
             OfficePageOrientation orientation;

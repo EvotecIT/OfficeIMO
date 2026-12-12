@@ -269,6 +269,8 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
 
     internal static T Specific<T>(ArchiveWriterOptions options, ArchiveFormat format, Action<T>? adjust = null)
         where T : ArchiveWriterOptions, new() {
+        if (options.CabCompression.HasValue && format.Container != ArchiveContainer.Cab)
+            throw new ArgumentException("CabCompression applies only to CAB archives.", nameof(options));
         T specific;
         if (options is T own) {
             specific = own;

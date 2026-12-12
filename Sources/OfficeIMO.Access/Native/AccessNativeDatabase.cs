@@ -42,7 +42,7 @@ namespace OfficeIMO.Access {
                 throw new InvalidOperationException("A native read projection must retain its database format.");
             _document = document;
             foreach (AccessNativeTable table in _definitions.Values) {
-                AccessTable? model = document.SystemTables.FirstOrDefault(x => x.NativeTable?.DefinitionPage == table.DefinitionPage);
+                AccessTable? model = document.SystemTables.Concat(document.Tables).FirstOrDefault(x => x.NativeDefinitionPage == table.DefinitionPage);
                 if (model != null) { table.Model = model; foreach (AccessNativeColumn column in table.Columns) column.Model = model.Columns.FirstOrDefault(x => x.Name == column.Name); }
             }
         }
@@ -54,14 +54,16 @@ namespace OfficeIMO.Access {
             if (expectedType.HasValue && data[0] != expectedType.Value) throw new InvalidDataException("Native Access page type does not match its reference.");
             return data;
         }
+        internal bool HasProtectionMarker { get; private set; }
+
         internal bool CanDecode(out string reason) {
             byte[] header = new OfficeByteView(_bytes).Slice(0, Layout.PageSize).ToArray();
             OfficeRc4Transform mask = new OfficeRc4Transform(new byte[] { 0xc7, 0xda, 0x39, 0x6b });
             for (int i = 24; i < (Layout.IsJet3 ? 150 : 152); i++) header[i] ^= mask.NextByte();
             _document.CodePage = U16(header, 60); _document.SortOrder = U16(header, Layout.IsJet3 ? 58 : 110);
-            if (U32(header, 62) != 0) { reason = "Native Access page encryption is not qualified; no encrypted pages are decoded."; return false; }
+            if (U32(header, 62) != 0) { HasProtectionMarker = true; reason = "Native Access page encryption is not qualified; no encrypted pages are decoded."; return false; }
             if (Layout.IsJet3) {
-                if (header.Skip(66).Take(20).Any(value => value != 0)) { reason = "Native Access password protection is not qualified; only inert header evidence is available."; return false; }
+                if (header.Skip(66).Take(20).Any(value => value != 0)) { HasProtectionMarker = true; reason = "Native Access password protection is not qualified; only inert header evidence is available."; return false; }
                 if (!QualifiedJet3CodePage(_document.CodePage!.Value)) { reason = "Jet3 catalog decoding is not qualified for this code page; the snapshot remains preserve-only."; return false; }
                 reason = string.Empty; return true;
             }
@@ -70,7 +72,7 @@ namespace OfficeIMO.Access {
             int passwordMask = (int)date;
             for (int i = 0; i < 40; i++) {
                 if ((byte)(header[66 + i] ^ (byte)(passwordMask >> ((i % 4) * 8))) != 0) {
-                    reason = "Native Access password protection is not qualified; only inert header evidence is available."; return false;
+                    HasProtectionMarker = true; reason = "Native Access password protection is not qualified; only inert header evidence is available."; return false;
                 }
             }
             reason = string.Empty; return true;
@@ -78,7 +80,11 @@ namespace OfficeIMO.Access {
         internal OfficeByteView Row(int pageNumber, int rowNumber, bool followOverflow, CancellationToken cancellation) {
             return Row(pageNumber, rowNumber, followOverflow, cancellation, out _);
         }
-        internal OfficeByteView Row(int pageNumber, int rowNumber, bool followOverflow, CancellationToken cancellation, out uint physicalPointer) {
+        internal OfficeByteView Row(int pageNumber, int rowNumber, bool followOverflow, CancellationToken cancellation, out uint physicalPointer) =>
+            Row(pageNumber, rowNumber, followOverflow, cancellation, out physicalPointer, out _);
+
+        internal OfficeByteView Row(int pageNumber, int rowNumber, bool followOverflow, CancellationToken cancellation,
+            out uint physicalPointer, out int chainLength) {
             HashSet<long> visited = new HashSet<long>();
             for (int depth = 0; ; depth++) {
                 cancellation.ThrowIfCancellationRequested();
@@ -89,7 +95,7 @@ namespace OfficeIMO.Access {
                 int end = rowNumber == 0 ? Layout.PageSize : U16(page, directory + (rowNumber - 1) * 2) & 0x1fff;
                 if (start < directory + count * 2 || end < start || end > Layout.PageSize) throw new InvalidDataException("Native Access row directory is malformed.");
                 OfficeByteView row = Slice(page, start, end - start);
-                if (!followOverflow || (slot & 0x4000) == 0) { physicalPointer = checked(((uint)pageNumber << 8) | (uint)rowNumber); return row; }
+                if (!followOverflow || (slot & 0x4000) == 0) { chainLength = depth + 1; physicalPointer = checked(((uint)pageNumber << 8) | (uint)rowNumber); return row; }
                 uint pointer = U32(row, 0); rowNumber = (int)(pointer & 255); pageNumber = checked((int)(pointer >> 8));
             }
         }

@@ -15,6 +15,17 @@ public sealed class SevenZipBranchFilterTests {
     [InlineData("arm64-lzma2.7z", "arm64.bin", ArchiveCompression.Lzma2)]
     [InlineData("arm64-native-start-fffffffc.7z", "arm64.bin", ArchiveCompression.Stored)]
     [InlineData("arm64-native-start-00001020.7z", "arm64.bin", ArchiveCompression.Stored)]
+    [InlineData("native-ppc.7z", "ppc.bin", ArchiveCompression.Stored)]
+    [InlineData("p7zip-ppc.7z", "ppc.bin", ArchiveCompression.Lzma2)]
+    [InlineData("native-armt.7z", "armt.bin", ArchiveCompression.Stored)]
+    [InlineData("p7zip-armt.7z", "armt.bin", ArchiveCompression.Lzma2)]
+    [InlineData("native-ia64.7z", "ia64.bin", ArchiveCompression.Stored)]
+    [InlineData("p7zip-ia64.7z", "ia64.bin", ArchiveCompression.Lzma2)]
+    [InlineData("native-sparc.7z", "sparc.bin", ArchiveCompression.Stored)]
+    [InlineData("p7zip-sparc.7z", "sparc.bin", ArchiveCompression.Lzma2)]
+    [InlineData("native-riscv.7z", "riscv.bin", ArchiveCompression.Stored)]
+    [InlineData("native-riscv-wrap.7z", "riscv.bin", ArchiveCompression.Stored)]
+    [InlineData("native-ppc-only.7z", "ppc.bin", ArchiveCompression.Stored)]
     public void ReadsAndVerifiesNativeFilteredFolders(string archive, string source, ArchiveCompression compression) {
         byte[] expected = Fixture(source);
         byte[] wire = Fixture(archive);
@@ -30,6 +41,27 @@ public sealed class SevenZipBranchFilterTests {
         using var copy = new MemoryStream();
         inspection.CopyTo(member.Ordinal, copy);
         Assert.Equal(expected, copy.ToArray());
+    }
+
+    [Fact]
+    public void RestoresEncryptedThumbInstructionsWithoutACompressionCoder() {
+        using var source = new MemoryStream(Fixture("native-armt-aes.7z"), writable: false);
+        using var reader = ArchiveReader.Open(source, new ArchiveReaderOptions { Password = "filtered" });
+        using var output = new MemoryStream();
+        reader.CopyTo(0, output);
+        Assert.Equal(Fixture("armt.bin"), output.ToArray());
+    }
+
+    [Fact]
+    public void RejectsAnOddRiscVStartBeforeReadingPayloads() {
+        byte[] wire = Fixture("native-riscv-wrap.7z");
+        SevenZipArchiveTests.RewriteNextHeader(wire, (bytes, start) => {
+            int property = Array.IndexOf(bytes, (byte)0xfe, start);
+            Assert.True(property >= start);
+            bytes[property] = 0xff;
+        });
+        using var source = new MemoryStream(wire, writable: false);
+        Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ListSevenZip(source));
     }
 
     [Theory]
@@ -71,6 +103,53 @@ public sealed class SevenZipBranchFilterTests {
     public void DeclinesUnqualifiedCoderLayouts(string archive) {
         using var stream = new MemoryStream(Fixture(archive), writable: false);
         Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ListSevenZip(stream));
+    }
+
+    [Theory]
+    [InlineData(ArchiveBranchFilter.X86, "x86-overlap", "x86-overlap-copy")]
+    [InlineData(ArchiveBranchFilter.Arm, "arm", "arm-copy")]
+    [InlineData(ArchiveBranchFilter.Arm64, "arm64", "native-arm64")]
+    [InlineData(ArchiveBranchFilter.PowerPC, "ppc", "native-ppc")]
+    [InlineData(ArchiveBranchFilter.IA64, "ia64", "native-ia64")]
+    [InlineData(ArchiveBranchFilter.ArmThumb, "armt", "native-armt")]
+    [InlineData(ArchiveBranchFilter.Sparc, "sparc", "native-sparc")]
+    [InlineData(ArchiveBranchFilter.RiscV, "riscv", "native-riscv")]
+    public void SolidCopyMatchesProducerBytesAcrossAMemberSplit(ArchiveBranchFilter filter, string input, string reference) {
+        byte[] source = Fixture(input + ".bin");
+        byte[] expected = Fixture(reference + ".7z").Skip(32).Take(source.Length).ToArray();
+        byte[] first = source.Take(5).ToArray(), second = source.Skip(5).ToArray();
+        using var output = new MemoryStream();
+        var options = new SevenZipArchiveWriterOptions { BranchFilter = filter, Solid = true };
+        using (var writer = ArchiveWriter.Create(output, ArchiveFormat.SevenZip, options, leaveOpen: true)) {
+            writer.Add(ArchiveWriteEntry.File("first", first));
+            writer.Add(ArchiveWriteEntry.File("second", second));
+        }
+
+        Assert.Equal(expected, output.ToArray().Skip(32).Take(source.Length).ToArray());
+        using var reader = ArchiveReader.Open(output);
+        using var selected = new MemoryStream();
+        reader.CopyTo(1, selected);
+        Assert.Equal(second, selected.ToArray());
+    }
+
+    [Theory]
+    [InlineData(ArchiveCompression.Lzma, null)]
+    [InlineData(ArchiveCompression.Lzma2, "filtered")]
+    public void IndependentFoldersRestartTheFilterBeforeCompression(ArchiveCompression compression, string? password) {
+        byte[] instructions = Fixture("riscv.bin");
+        byte[] source = Enumerable.Range(0, 1700).SelectMany(_ => instructions).ToArray();
+        using var output = new MemoryStream();
+        var options = new SevenZipArchiveWriterOptions {
+            BranchFilter = ArchiveBranchFilter.RiscV, Compression = compression, Password = password, CompressHeader = true
+        };
+        using (var writer = ArchiveWriter.Create(output, ArchiveFormat.SevenZip, options, leaveOpen: true)) {
+            writer.Add(ArchiveWriteEntry.File("one", source));
+            writer.Add(ArchiveWriteEntry.File("two", source));
+        }
+        using var reader = ArchiveReader.Open(output, new ArchiveReaderOptions { Password = password });
+        using var selected = new MemoryStream();
+        reader.CopyTo(1, selected);
+        Assert.Equal(source, selected.ToArray());
     }
 
     private static byte[] Fixture(string name) =>

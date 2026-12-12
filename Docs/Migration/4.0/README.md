@@ -24,10 +24,10 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | [OfficeIMO.Markdown](markdown.md) | `OfficeIMO.Markdown`, `OfficeIMO.MarkdownRenderer` | 9 |
 | [RTF, AsciiDoc and LaTeX](rtf-asciidoc-latex.md) | `OfficeIMO.Rtf`, `OfficeIMO.AsciiDoc`, `OfficeIMO.Latex` | 7 |
 | [OfficeIMO.Archives](archives.md) | `OfficeIMO.Archives` | 13 |
-| [OfficeIMO.Reader](reader.md) | `OfficeIMO.Reader` | 8 |
+| [OfficeIMO.Reader](reader.md) | `OfficeIMO.Reader` | 9 |
 | [CSV and data conversion](csv.md) | `OfficeIMO.Csv`, `OfficeIMO.Excel` | 10 |
 | [YAML and TOML](yaml-toml.md) | `OfficeIMO.Yaml`, `OfficeIMO.Toml` | 6 |
 | [OfficeIMO.Email](email.md) | `OfficeIMO.Email` | 7 |
-| [Other formats](other-formats.md) | `OfficeIMO.Project`, `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool`, `OfficeIMO.DjVu`, `OfficeIMO.Bibliography` | 24 |
+| [Other formats](other-formats.md) | `OfficeIMO.Project`, `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool`, `OfficeIMO.DjVu`, `OfficeIMO.Bibliography` | 25 |
 | [ChartForgeX in Office visual adapters](chartforgex.md) | `OfficeIMO.ChartForgeX`, `OfficeIMO.ChartForgeX.Markdown` | 1 |
 | [PSWriteOffice](pswriteoffice.md) | `PSWriteOffice` | 10 |

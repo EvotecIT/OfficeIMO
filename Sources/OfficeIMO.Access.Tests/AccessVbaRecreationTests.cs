@@ -1,6 +1,7 @@
 using OfficeIMO.Access;
 
 namespace OfficeIMO.Access.Tests {
+    [Collection("Shared Access application fixtures")]
     public sealed class AccessVbaRecreationTests {
         private static AccessDocument Load(string file) => AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
         private static byte[] Save(AccessDocument document) { using MemoryStream output = new MemoryStream(); document.Save(output); return output.ToArray(); }
