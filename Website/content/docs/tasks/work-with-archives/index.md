@@ -16,6 +16,7 @@ cmdlets:
   - "ConvertTo-OfficeCompressedData"
   - "ConvertFrom-OfficeCompressedData"
   - "Repair-OfficeArchive"
+  - "New-OfficeZstandardDictionary"
 search_terms:
   - "zip"
   - "unzip"
@@ -39,6 +40,7 @@ search_terms:
   - "ConvertTo-OfficeCompressedData"
   - "ConvertFrom-OfficeCompressedData"
   - "Repair-OfficeArchive"
+  - "New-OfficeZstandardDictionary"
   - "ArchiveReader.Open"
   - "ArchiveReader.OpenRead"
   - "ArchiveReader.Extract"
@@ -117,6 +119,7 @@ Source: [Build/DocumentationExamples/Tasks/Program.cs](https://github.com/Evotec
 | Cmdlet | What it does |
 | --- | --- |
 | [`Compress-OfficeArchive`](/api/powershell/compress-officearchive/) | Creates an archive from files and folders. |
+| [`New-OfficeZstandardDictionary`](/api/powershell/new-officezstandarddictionary/) | Trains a Zstandard dictionary from sample files, for compressing many small, similar inputs. |
 | [`ConvertFrom-OfficeCompressedData`](/api/powershell/convertfrom-officecompresseddata/) | Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or LZMA-alone stream. |
 | [`Get-OfficeArchive`](/api/powershell/get-officearchive/) | Summarizes an archive or runs the available integrity checks on its members. |
 | [`Get-OfficeArchiveEntry`](/api/powershell/get-officearchiveentry/) | Lists the members of an archive. |
