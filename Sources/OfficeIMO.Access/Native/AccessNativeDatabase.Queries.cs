@@ -83,15 +83,15 @@ namespace OfficeIMO.Access {
                     }
                     // DAO can persist a parameter name with its delimiters already present.
                     // Keep the stored name intact in Parameters and NativeRecords.
-                    var name = parameter.Name1;
-                    bool delimited = name.Length > 2 && name[0] == '[' && name[name.Length - 1] == ']' &&
-                        name.IndexOf('[', 1) < 0 && name.IndexOf(']') == name.Length - 1;
-                    declarations.Add((delimited ? name : Identifier(name)) + " " + type);
+                    declarations.Add(ParameterIdentifier(parameter.Name1) + " " + type);
                 }
                 sql.Append("PARAMETERS ").Append(string.Join(", ", declarations)).Append(";\n");
             }
             return sql;
         }
+
+        private static string ParameterIdentifier(string name) =>
+            AccessQueryParameter.IsDelimited(name) ? name : Identifier(name);
 
         private static string Identifier(string name) => "[" + name.Replace("]", "]]") + "]";
         internal static string? ParameterType(int type) => type switch { 1 => "Bit", 2 => "Byte", 3 => "Short", 4 => "Long", 5 => "Currency", 6 => "IEEESingle", 7 => "IEEEDouble", 8 => "DateTime", 9 => "Binary", 10 => "Text", 11 => "LongBinary", 15 => "Guid", _ => null };

@@ -41,7 +41,7 @@ namespace OfficeIMO.Access {
                 sql.Append("DELETE FROM ").Append(table);
             } else if (kind == 0x30 && type.Flag == 4 && parameters.Length == 2 && options.Length == 0 &&
                 columns.Length == 1 && columns[0].Flag == 0 && columns[0].Name1 == null && columns[0].Name2 != null &&
-                columns[0].Expression == Identifier(parameters[1].Name1!)) {
+                columns[0].Expression == ParameterIdentifier(parameters[1].Name1!)) {
                 sql.Append("UPDATE ").Append(table).Append(" SET ").Append(Identifier(columns[0].Name2!))
                     .Append(" = ").Append(columns[0].Expression);
             } else return null;

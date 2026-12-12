@@ -678,6 +678,39 @@ namespace OfficeIMO.Access.Tests {
             Assert.Null(added.Alias);
         }
 
+        [Theory]
+        [InlineData("DelimitedActions.mdb.gz", true)]
+        [InlineData("DelimitedActions.accdb.gz", false)]
+        public void DaoActionParametersKeepEachDeclarationStyleAcrossEdits(string fixture, bool bracketedValue) {
+            using var input = DesktopDatabase(fixture);
+            using var database = AccessDocument.Load(input);
+            var update = database.Queries["ChangeById"];
+            var delete = database.Queries["RemoveById"];
+            var fields = database.Tables["Customers"].Columns;
+            Assert.Equal(new[] { "[MatchId]", bracketedValue ? "[NewName]" : "NewName" }, update.Parameters.Select(p => p.Name));
+            Assert.Contains("SET [Last Name] = [NewName]", update.Sql);
+            var assignment = update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.GetBytes();
+            using (database.BeginUpdate()) {
+                update.Replace(AccessAction.UpdateWhereEqual(fields["CustomerId"], "LookupId", fields["Last Name"], "NewName"));
+                Assert.Equal("[LookupId]", update.Parameters[0].Name);
+                Assert.Equal(assignment, update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.GetBytes());
+            }
+            Assert.Equal("[MatchId]", update.Parameters[0].Name);
+            update.Replace(AccessAction.UpdateWhereEqual(fields["Last Name"], "InputName", fields["Price"], "InputPrice"));
+            delete.Replace(AccessAction.DeleteWhereEqual(fields["CustomerId"], "InputId"));
+            using var output = new MemoryStream();
+            database.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var saved = copy.Queries["ChangeById"];
+            Assert.Equal(new[] { "[InputName]", bracketedValue ? "[InputPrice]" : "InputPrice" }, saved.Parameters.Select(p => p.Name));
+            Assert.Equal("PARAMETERS [InputName] Text(255), [InputPrice] Currency;\n" +
+                "UPDATE [Customers] SET [Price] = [InputPrice]\nWHERE [Customers].[Last Name] = [InputName];", saved.Sql);
+            var removed = copy.Queries["RemoveById"];
+            Assert.Equal("[InputId]", Assert.Single(removed.Parameters).Name);
+            Assert.Equal("PARAMETERS [InputId] Long;\nDELETE FROM [Customers]\nWHERE [Customers].[CustomerId] = [InputId];", removed.Sql);
+        }
+
         public static IEnumerable<object[]> DesktopUpdateTypes() {
             var types = new[] { AccessDataType.Int32, AccessDataType.ShortText, AccessDataType.Currency, AccessDataType.DateTime };
             foreach (var fixture in new[] { "LocalQueries.mdb.gz", "LocalQueries.accdb.gz" })

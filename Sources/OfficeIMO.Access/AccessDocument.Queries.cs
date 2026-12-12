@@ -80,7 +80,7 @@ namespace OfficeIMO.Access {
             var tables = QuerySources(definition);
             int id = Catalog.Single(e => e.NativeType == 5 && e.Name == query.Name).NativeId;
             bool rebuild = AccessNativeWriter.RequiresUpdateRebuild(query, definition);
-            EditSavedQuery(query, null, (writer, source) => writer.ReplaceQueryRows(source, id, definition, query.NativeRecords.Count, rebuild ? null : query),
+            EditSavedQuery(query, null, (writer, source) => writer.ReplaceQueryRows(source, id, definition, query.NativeRecords.Count, query, rebuild),
                 (candidate, writer) => ApplyReplacement(query, tables, definition, candidate, writer, rebuild));
         }
 
@@ -138,6 +138,9 @@ namespace OfficeIMO.Access {
             if (result.NativeFlags != definition.Flags || !result.HasSql || candidate.Queries.Count != Queries.Count)
                 throw new InvalidDataException("The saved query failed native verification.");
             AccessNativeWriter.VerifyRecords(result, definition);
+            if (definition is AccessAction && !query.Parameters.Select(p => AccessQueryParameter.IsDelimited(p.Name))
+                .SequenceEqual(result.Parameters.Select(p => AccessQueryParameter.IsDelimited(p.Name))))
+                throw new InvalidDataException("The saved action query changed its parameter delimiters.");
             if (rebuild) {
                 if (result.NativeRecords.Any(r => r.Extra != null))
                     throw new InvalidDataException("The saved UPDATE retained metadata from the previous table.");

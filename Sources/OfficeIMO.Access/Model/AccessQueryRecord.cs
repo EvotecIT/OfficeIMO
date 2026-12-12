@@ -27,6 +27,12 @@ namespace OfficeIMO.Access {
     /// <summary>Inert declared query parameter. Unknown type codes remain available without coercion.</summary>
     public sealed class AccessQueryParameter {
         internal AccessQueryParameter(string name, int nativeType, AccessDataType type) { Name = name; NativeType = nativeType; DataType = type; }
+        internal static bool IsDelimited(string name) =>
+            name.Length > 2 && name[0] == '[' && name[name.Length - 1] == ']' &&
+            name.IndexOf('[', 1) < 0 && name.IndexOf(']') == name.Length - 1;
+
+        internal string IdentifierName => IsDelimited(Name) ? Name.Substring(1, Name.Length - 2) : Name;
+
         internal static AccessQueryParameter ForField(AccessColumn field, string parameterName) {
             field.EnsureAttached();
             AccessNamedObject.ValidateName(parameterName);

@@ -139,18 +139,31 @@ namespace OfficeIMO.Access {
                 var count = table.Columns.FirstOrDefault(c => columns[0].Expression == $"Count([{c.Name}])") ?? throw Unsupported();
                 model = new AccessCrosstab(Field(columns[1].Expression), Field(columns[2].Expression), count);
             } else if (query.NativeFlags is 0x20 or 0x30 && query.Parameters.Count == (query.NativeFlags == 0x20 ? 1 : 2)) {
-                string key = query.Parameters[0].Name;
+                string key = query.Parameters[0].IdentifierName;
                 var where = records.FirstOrDefault(r => r.Attribute == 8)?.Expression;
                 var match = table.Columns.FirstOrDefault(c => where == $"[{table.Name}].[{c.Name}] = [{key}]") ?? throw Unsupported();
                 if (query.NativeFlags == 0x20) model = AccessAction.DeleteWhereEqual(match, key);
                 else {
                     if (columns.Length != 1) throw Unsupported();
                     var target = table.Columns.FirstOrDefault(c => c.Name == columns[0].Name2) ?? throw Unsupported();
-                    model = AccessAction.UpdateWhereEqual(match, key, target, query.Parameters[1].Name);
+                    model = AccessAction.UpdateWhereEqual(match, key, target, query.Parameters[1].IdentifierName);
                 }
             } else throw Unsupported();
             model.Validate(document);
             VerifyRecords(query, model);
+        }
+
+        // Preserve the declaration style independently for each parameter. References
+        // in predicates and assignments already carry one pair of delimiters.
+        private static void ApplyActionParameterNames(AccessQueryDefinition source, IEnumerable<object?[]> rows) {
+            foreach (var row in rows) {
+                if ((byte)row[1]! != 2) continue;
+                int index = ((byte[])row[2]!)[3] - 1;
+                if (index >= source.Parameters.Count)
+                    throw new NotSupportedException("Missing action query parameter.");
+                if (AccessQueryParameter.IsDelimited(source.Parameters[index].Name))
+                    row[3] = "[" + row[3] + "]";
+            }
         }
 
         internal static void VerifyRecords(AccessQueryDefinition query, AccessQuery model, AccessColumn? desktopMatch = null) {
@@ -159,6 +172,7 @@ namespace OfficeIMO.Access {
             bool desktopDelete = model is AccessAction { Target: null } && records.Any(r => r.Attribute == 3);
             bool desktopUpdate = model is AccessAction { Target: not null } && records.Any(r => r.Attribute == 8 && r.Extra != null);
             var expected = QueryRows(0, model, desktopDelete).OrderBy(r => (byte)r[1]!).ToArray();
+            if (model is AccessAction) ApplyActionParameterNames(query, expected);
             if (desktopMatch != null) {
                 var select = (AccessSelect)model;
                 bool bracketed = query.Parameters.Single().Name.StartsWith("[", StringComparison.Ordinal);
@@ -246,14 +260,14 @@ namespace OfficeIMO.Access {
             return update.Key.DataType != AccessDataType.ShortText && update.Value!.DataType != AccessDataType.ShortText;
         }
 
-        internal void ReplaceQueryRows(AccessNativeDatabase database, int id, AccessQuery? definition, int expectedCount, AccessQueryDefinition? previous = null) {
+        internal void ReplaceQueryRows(AccessNativeDatabase database, int id, AccessQuery? definition, int expectedCount, AccessQueryDefinition? previous = null, bool rebuild = false) {
             var table = database.Definition(4, "MSysQueries", default);
             if (!table.Columns.Select(c => c.Name).SequenceEqual(new[] {
                 "ObjectId", "Attribute", "Order", "Name1", "Name2", "Expression", "Flag", "LvExtra" }) ||
                 !table.Columns.Select(c => (int)c.Type).SequenceEqual(new[] { 4, 2, 9, 10, 10, 12, 3, 4 }))
                 throw new NotSupportedException("Unqualified MSysQueries layout.");
             bool desktopDelete = previous?.NativeFlags == 0x20 && previous.NativeRecords.Any(r => r.Attribute == 3);
-            bool desktopUpdate = previous?.NativeFlags == 0x30 && previous.NativeRecords.Any(r => r.Attribute == 8 && r.Extra != null);
+            bool desktopUpdate = !rebuild && previous?.NativeFlags == 0x30 && previous.NativeRecords.Any(r => r.Attribute == 8 && r.Extra != null);
             int? predicateExtra = null;
             bool changeTable = false, changeFilter = false, changeAssignment = false, changeValueParameter = false;
             int? valueWidth = null;
@@ -263,7 +277,7 @@ namespace OfficeIMO.Access {
                 predicateExtra = predicate.Extra;
                 changeFilter = predicate.Expression != update.Condition;
                 changeAssignment = previous.NativeRecords.Single(r => r.Attribute == 6).Name2 != update.Target!.Name ||
-                    previous.Parameters[1].Name != update.Value!.Name;
+                    previous.Parameters[1].IdentifierName != update.Value!.Name;
                 var value = update.Value!;
                 valueWidth = value.DataType == AccessDataType.ShortText ? 255 :
                     update.Key.DataType == AccessDataType.ShortText ? 0 : (int?)null;
@@ -297,6 +311,7 @@ namespace OfficeIMO.Access {
             if (count != expectedCount) throw new InvalidDataException("Saved query rows changed.");
             var additions = definition == null ? Array.Empty<object?[]>() :
                 QueryRows(id, definition).Where(row => Replace((byte)row[1]!, (byte[])row[2]!)).ToArray();
+            if (definition is AccessAction && previous != null) ApplyActionParameterNames(previous, additions);
             if (desktopUpdate) {
                 foreach (var row in additions) {
                     if ((byte)row[1]! == 8) row[7] = predicateExtra;

@@ -28,6 +28,23 @@ Compress the resulting `local.mdb` and `local.accdb` individually with gzip.
 Use the files whose hashes match `localEdits` in the generated `queries.json`.
 Native timestamps and predicate arguments can differ between runs.
 
+## Delimited action parameters
+
+The two `DelimitedActions` fixtures start from the corresponding decompressed
+`LocalQueries` database. DAO 16 saves the following definitions through
+`QueryDef.SQL` without executing them. For the ACCDB file, omit the brackets
+around `NewName` in the declaration only. Compress each closed database with gzip.
+
+```sql
+PARAMETERS [MatchId] Long, [NewName] Text(255);
+UPDATE [Customers] SET [Last Name] = [NewName] WHERE [Customers].[CustomerId] = [MatchId];
+```
+
+```sql
+PARAMETERS [MatchId] Long;
+DELETE FROM [Customers] WHERE [Customers].[CustomerId] = [MatchId];
+```
+
 ## Imported navigation groups
 
 `CustomGroups.mdb.gz` and `CustomGroups.accdb.gz` contain synthetic query
