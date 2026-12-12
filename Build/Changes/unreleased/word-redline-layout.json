@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word"],
-  "description": "Word comparisons preserve paragraph order around replacement tables and section breaks, and track deleted equations and edits beside inline content controls."
+  "description": "Word comparisons preserve paragraph order around replacement tables and section breaks, and track deleted equations and edits beside inline content controls.",
+  "pr": 4455
 }
