@@ -12,9 +12,8 @@ namespace OfficeIMO.Access {
             if (name != null && table.Columns.Any(c => c != field && StringComparer.OrdinalIgnoreCase.Equals(c.Name, name)))
                 throw new ArgumentException("A field with this name already exists.", nameof(name));
             if (table.Indexes.Any(i => i.Columns.Contains(field)) ||
-                Queries.Any(q => q.Select == null || (q.Select.Source == table &&
-                    ((name != null && q.Select.HasParameter(name)) ||
-                     ((name == null || type != null) && q.Select.References(field))))) ||
+                Queries.Any(q => q.Model == null || (name != null && q.Model.Shadows(table, name)) ||
+                    ((name == null || type != null) && q.Model.References(field))) ||
                 Relationships.Any(r => r.Fields.Any(f => f.Parent == field || f.Child == field)))
                 throw new NotSupportedException("Remove the dependent index, relationship or query before changing this field.");
             if (type != null && !CanChangeType(field.DataType, type.DataType))

@@ -36,6 +36,30 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains(reopened.Dependencies, d => d.TargetObjectId == reopened.Tables["Customers"].Id);
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void UnionKeepsBothSourcesAndDuplicatePolicy(bool all) {
+            using var document = AccessDocument.Create();
+            var left = document.Tables.Add("First").Columns.Add("Key", AccessDataType.Int32);
+            var right = document.Tables.Add("Second").Columns.Add("Key", AccessDataType.Int32);
+            var text = right.Table.Columns.Add("Label", AccessDataType.ShortText);
+            Assert.Throws<ArgumentException>(() => new AccessUnion(new AccessSelect(left), new AccessSelect(text)));
+            var query = document.Queries.Add("Both", new AccessUnion(new AccessSelect(left), new AccessSelect(right), all));
+            right.Table.Rename("Other");
+            Assert.Throws<NotSupportedException>(() => document.Tables.Remove("Other"));
+            Assert.Throws<NotSupportedException>(() => right.Table.Columns.Remove("Key"));
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            stream.Position = 0;
+            using var reopened = AccessDocument.Load(stream);
+            var sql = reopened.Queries["Both"].Sql;
+            Assert.Equal(query.Sql, sql);
+            Assert.Contains(all ? "\nUNION ALL\n" : "\nUNION\n", sql);
+            Assert.EndsWith("FROM [Other];", sql);
+            Assert.Throws<NotSupportedException>(() => reopened.Tables["Other"].Columns.Add("Extra", AccessDataType.Int32));
+        }
+
         [Fact]
         public void InvalidBindingsLeaveNoQuery() {
             using var document = AccessDocument.Create();

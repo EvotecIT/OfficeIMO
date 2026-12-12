@@ -39,7 +39,7 @@
     {
       "operation": "native.create",
       "supported": true,
-      "boundary": "Seed-free unprotected Jet4/ACE12 output from new table models; qualified scalar/Unicode/long values, sequential AutoNumber seeds, primary/unique/composite indexes enforced single-field relationships and typed single-table SELECT definitions. General legacy ASCII collation subset; unsupported types, keys, queries and lossy values fail before output."
+      "boundary": "Seed-free unprotected Jet4/ACE12 output from new table models; qualified scalar/Unicode/long values, sequential AutoNumber seeds, primary/unique/composite indexes enforced single-field relationships and typed single-table SELECT and two-part UNION definitions. General legacy ASCII collation subset; unsupported types, keys, queries and lossy values fail before output."
     },
     {
       "operation": "native.preserve",

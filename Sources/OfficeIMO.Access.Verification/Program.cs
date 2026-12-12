@@ -134,7 +134,9 @@ if (args.Length == 3 && args[0] == "--edit-rows") {
 if (args.Length == 2 && args[0] == "--check-queries") {
     using var document = AccessDocument.Load(args[1]);
     var query = document.Queries["MatchCustomer"];
-    if (!query.Sql.EndsWith("ORDER BY [Customers].[Last Name] DESC;", StringComparison.Ordinal) ||
+    if (!document.Queries["Combined"].Sql.Contains("\nUNION ALL\n", StringComparison.Ordinal) ||
+        !document.Queries["UniqueIds"].Sql.Contains("\nUNION\n", StringComparison.Ordinal) ||
+        !query.Sql.EndsWith("ORDER BY [Customers].[Last Name] DESC;", StringComparison.Ordinal) ||
         !query.Sql.Contains("[FilterName] Text(255)", StringComparison.Ordinal) ||
         !query.Parameters.Select(p => p.NativeType).SequenceEqual(new[] { 4, 10, 8, 5 }) ||
         !document.Queries["AllCustomers"].Sql.EndsWith("ORDER BY [Customers].[CustomerId];", StringComparison.Ordinal))
@@ -153,6 +155,9 @@ if (args.Length == 2 && args[0] == "--create-queries") {
         document.Queries.Add("MatchCustomer", select.WhereEqual(id, "FilterId").WhereEqual(name, "FilterName")
             .WhereEqual(date, "FilterDate").WhereEqual(price, "FilterPrice").OrderBy(name, descending: true));
         document.Queries.Add("AllCustomers", select.OrderBy(id));
+        var other = document.Tables.Add("Other").Columns.Add("ItemId", AccessDataType.Int32);
+        document.Queries.Add("Combined", new AccessUnion(new AccessSelect(id), new AccessSelect(other), all: true));
+        document.Queries.Add("UniqueIds", new AccessUnion(new AccessSelect(id), new AccessSelect(other)));
         name.Rename("Last Name");
         table.Rename("Customers");
         document.Save(Path.Combine(args[1], format == AccessFileFormat.Mdb ? "queries.mdb" : "queries.accdb"));

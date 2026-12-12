@@ -1,6 +1,6 @@
 namespace OfficeIMO.Access {
     /// <summary>An immutable, single-table projection. Saving writes a query definition and never executes it.</summary>
-    public sealed class AccessSelect {
+    public sealed class AccessSelect : AccessQuery {
         internal readonly AccessColumn[] Columns;
         internal readonly (AccessColumn Column, AccessQueryParameter Parameter)[] Filters;
         internal readonly AccessColumn? Sort;
@@ -60,7 +60,7 @@ namespace OfficeIMO.Access {
             if (field.Table != Source) throw new ArgumentException("The field belongs to another table.", nameof(field));
         }
 
-        internal void Validate(AccessDocument document) {
+        internal override void Validate(AccessDocument document) {
             Source.EnsureAttached();
             if (Source.Document != document || !document.Tables.Contains(Source))
                 throw new ArgumentException("Select from a table in this document.");
@@ -75,7 +75,10 @@ namespace OfficeIMO.Access {
             }
         }
 
-        internal bool References(AccessColumn field) =>
+        internal override bool References(AccessTable table) => Source == table;
+        internal override bool Shadows(AccessTable table, string name) => Source == table && HasParameter(name);
+        internal override IEnumerable<AccessQueryParameter> Parameters => Filters.Select(f => f.Parameter);
+        internal override bool References(AccessColumn field) =>
             Columns.Contains(field) || Sort == field || Filters.Any(f => f.Column == field);
 
         internal bool HasParameter(string name) =>
@@ -83,7 +86,7 @@ namespace OfficeIMO.Access {
 
         internal string Field(AccessColumn column) => $"[{Source.Name}].[{column.Name}]";
         internal string Predicate => string.Join(" AND ", Filters.Select(f => $"{Field(f.Column)} = [{f.Parameter.Name}]"));
-        internal string Sql {
+        internal override string Sql {
             get {
                 string declarations = string.Join(", ", Filters.Select(f =>
                     $"[{f.Parameter.Name}] {AccessNativeDatabase.ParameterType(f.Parameter.NativeType)}"));

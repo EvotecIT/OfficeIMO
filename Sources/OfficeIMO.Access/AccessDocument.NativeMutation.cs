@@ -31,7 +31,8 @@ namespace OfficeIMO.Access {
             if (table.Columns.Any(c => StringComparer.OrdinalIgnoreCase.Equals(c.Name, field.Name)))
                 throw new ArgumentException("A column with this name already exists.", nameof(field));
             ValidateEditableTable(table, updateOnly: true);
-            if (Dependencies.Any(reference => reference.TargetObjectId == table.Id && reference.Kind == "query-table"))
+            if (Queries.Any(q => q.NativeRecords.Any(r => r.Attribute == 5 && r.Expression != null)) ||
+                Dependencies.Any(reference => reference.TargetObjectId == table.Id && reference.Kind == "query-table"))
                 throw new NotSupportedException("A dependent saved query may change shape when this column is added.");
             EditTableDefinition(table, field.Id, "column.add",
                 (writer, native) => writer.AddColumn(native, field),

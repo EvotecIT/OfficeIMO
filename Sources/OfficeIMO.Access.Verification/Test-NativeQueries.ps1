@@ -16,6 +16,14 @@ dotnet $probe --create-queries $root
 if ($LASTEXITCODE) { throw 'Synthetic query creation failed.' }
 
 function Test-QueryDefinitions($Database) {
+    foreach ($key in 'Combined','UniqueIds') {
+        $union = $Database.QueryDefs.Item($key)
+        try {
+            $operator = if ($key -eq 'Combined') { 'UNION ALL' } else { 'UNION' }
+            $expected = "SELECT [Customers].[CustomerId] FROM [Customers] $operator SELECT [Other].[ItemId] FROM [Other];"
+            if (($union.SQL -replace '\s+', ' ').Trim() -cne $expected) { throw "Unexpected union SQL $($union.SQL)" }
+        } finally { $union.Close() }
+    }
     $query = $Database.QueryDefs.Item('MatchCustomer')
     try {
         $parameters = foreach ($parameter in $query.Parameters) { "$($parameter.Name)=$($parameter.Type)" }
@@ -42,8 +50,10 @@ try {
             $app.SaveAsText(1, 'MatchCustomer', "$path.txt")
             $db = $app.CurrentDb()
             try {
-                $query = $db.QueryDefs.Item('MatchCustomer')
-                try { $query.SQL = $query.SQL } finally { $query.Close() }
+                foreach ($key in 'MatchCustomer','Combined','UniqueIds') {
+                    $query = $db.QueryDefs.Item($key)
+                    try { $query.SQL = $query.SQL } finally { $query.Close() }
+                }
             } finally { $db.Close() }
         } finally { $app.CloseCurrentDatabase() }
         $db = $dao.OpenDatabase($path, $false, $true)

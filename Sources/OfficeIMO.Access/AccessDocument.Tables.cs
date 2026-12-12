@@ -35,7 +35,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Names beginning with MSys are reserved for native system tables.");
             if (name != null && Tables.Concat(SystemTables).Any(t => t != table && StringComparer.OrdinalIgnoreCase.Equals(t.Name, name)))
                 throw new ArgumentException("A table with this name already exists.", nameof(name));
-            if (Queries.Any(q => q.Select == null || (name == null && q.Select.Source == table) ||
+            if (Queries.Any(q => q.Model == null || (name == null && q.Model.References(table)) ||
                     StringComparer.OrdinalIgnoreCase.Equals(q.Name, name)) || Relationships.Any(r => r.Parent.Table == table || r.Child.Table == table))
                 throw new NotSupportedException("Saved queries or a relationship can depend on this table.");
             string oldName = table.Name;

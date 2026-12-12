@@ -47,10 +47,12 @@ namespace OfficeIMO.Access {
                 ValidateName(query.Name);
                 if (document.Tables.Any(t => StringComparer.OrdinalIgnoreCase.Equals(t.Name, query.Name)))
                     throw new NotSupportedException("A table and query cannot share a name.");
-                var select = query.Select!;
-                select.Validate(document);
-                catalogRows.Add(CatalogRow(firstQuery + i, 0x0f000001, query.Name, 5));
-                queryRows.AddRange(SelectRows(firstQuery + i, select));
+                var model = query.Model!;
+                model.Validate(document);
+                var row = CatalogRow(firstQuery + i, 0x0f000001, query.Name, 5);
+                row[7] = model.Flags;
+                catalogRows.Add(row);
+                queryRows.AddRange(QueryRows(firstQuery + i, model));
             }
             AddSystem(new Table(2,"MSysObjects",catalogColumns,catalogRows.ToArray()),new[] { new Index("ParentIdName",new[]{1,2},129),new Index("Id",new[]{0},129,1) });
             AddSystem(new Table(3, "MSysACEs", new[] { new Column("ObjectId",4,4), new Column("SID",9,510,true) { IsSystemSid = true }, new Column("ACM",4,4), new Column("FInheritable",1,1) }, PermissionRows(users.Select(user => user.DefinitionPage).Concat(Enumerable.Range(firstQuery, document.Queries.Count)), Enumerable.Range(int.MinValue, relationships.Length))), new[] {new Index("ObjectId",new[]{0},136)});
