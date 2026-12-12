@@ -15,9 +15,11 @@ Describe 'Report readiness' {
         Set-Content -LiteralPath $bindings -Encoding Ascii -Value '{"datasets":{"Sales":[{"Region":"North","Amount":42}]}}'
         Export-OfficeReport $source $bindings $target -WhatIf
         Test-Path -LiteralPath $target | Should -BeFalse
+        { Export-OfficeReport $source $bindings (Join-Path $TestDrive 'new.csv') -WhatIf -ErrorAction Stop } | Should -Throw
         $result = Export-OfficeReport $source $bindings $target -ErrorAction Stop
         $result.PageCount | Should -Be 1
         $result.LengthBytes | Should -Be (Get-Item -LiteralPath $target).Length
+        { Export-OfficeReport $source $bindings $target -WhatIf -ErrorAction Stop } | Should -Throw
         $hash = (Get-FileHash -LiteralPath $target).Hash
         { Export-OfficeReport $source $bindings $target -ErrorAction Stop } | Should -Throw
         (Get-FileHash -LiteralPath $target).Hash | Should -Be $hash

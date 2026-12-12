@@ -34,6 +34,12 @@ public sealed class ExportOfficeReportCommand : AsyncPSCmdlet {
         var data = OfficePath.ResolveInputs(this, new[] { DataPath }, true);
         if (definition.Count != 1 || data.Count != 1) return;
         string destination = OfficePath.ResolveOutput(SessionState, OutputPath, directory: false);
+        string extension = System.IO.Path.GetExtension(destination);
+        if (!string.Equals(extension, ".pdf", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase))
+            throw new NotSupportedException("Choose a PDF or XLSX destination.");
+        if (System.IO.File.Exists(destination) || System.IO.Directory.Exists(destination))
+            throw new System.IO.IOException("The report destination already exists.");
         if (!ShouldProcess(destination, "Export report")) return;
         var token = CancelToken;
         var result = await Task.Run(() => OfficeReportExport.Export(definition[0], data[0], destination, token), token)
