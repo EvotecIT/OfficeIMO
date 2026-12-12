@@ -299,6 +299,7 @@
   <Project Path="Sources/OfficeIMO.Reader.All/OfficeIMO.Reader.All.csproj" />
   <Project Path="Sources/OfficeIMO.Reader.AsciiDoc/OfficeIMO.Reader.AsciiDoc.csproj" />
   <Project Path="Sources/OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj" />
+  <Project Path="Sources/OfficeIMO.Reader.Access/OfficeIMO.Reader.Access.csproj" />
   <Project Path="Sources/OfficeIMO.Reader.Chm/OfficeIMO.Reader.Chm.csproj" />
   <Project Path="Sources/OfficeIMO.Reader.Core/OfficeIMO.Reader.Core.csproj" />
   <Project Path="Sources/OfficeIMO.Reader.Csv/OfficeIMO.Reader.Csv.csproj" />

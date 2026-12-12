@@ -7506,4 +7506,22 @@ Opcja 2</value>
   <data name="Project.LocalCopy" xml:space="preserve">
     <value>Wybierz nowy plik lokalny. W tej lokalizacji istniejący plik może zostać nadpisany.</value>
   </data>
+  <data name="Conversion.Route.mdb-accdb.Label" xml:space="preserve">
+    <value>MDB → ACCDB</value>
+  </data>
+  <data name="Conversion.Route.mdb-accdb.Description" xml:space="preserve">
+    <value>Konwertuj tabele programu Access z formatu Jet 4 na ACE 12.</value>
+  </data>
+  <data name="Conversion.Route.mdb-accdb.KnownLimitations" xml:space="preserve">
+    <value>Najpierw zamknij bazę danych. Można konwertować tylko obsługiwane tabele. Obiekty aplikacji, zabezpieczenia i ryzyko utraty danych uniemożliwiają konwersję. Wybierz nowy plik.</value>
+  </data>
+  <data name="Conversion.Route.accdb-mdb.Label" xml:space="preserve">
+    <value>ACCDB → MDB</value>
+  </data>
+  <data name="Conversion.Route.accdb-mdb.Description" xml:space="preserve">
+    <value>Konwertuj tabele programu Access z formatu ACE 12 na Jet 4.</value>
+  </data>
+  <data name="Conversion.Route.accdb-mdb.KnownLimitations" xml:space="preserve">
+    <value>Najpierw zamknij bazę danych. Można konwertować tylko obsługiwane tabele. Obiekty aplikacji, zabezpieczenia i ryzyko utraty danych uniemożliwiają konwersję. Wybierz nowy plik.</value>
+  </data>
 </root>

@@ -9,19 +9,15 @@ namespace OfficeIMO.Access {
         };
 
         /// <summary>Changes unindexed fields of direct user rows while retaining every native index page.</summary>
-        internal static AccessNativeWriter BuildUserScalarUpdates(AccessNativeDatabase database, AccessNativeTable table,
-            Dictionary<int, Dictionary<AccessNativeColumn, object?>> changes, long maximumBytes, CancellationToken cancellation) {
+        internal void UpdateScalarFields(AccessNativeDatabase database, AccessNativeTable table,
+            Dictionary<int, Dictionary<AccessNativeColumn, object?>> changes) {
             if (!SupportsUserScalarUpdateProfile(database.Document.Inspection) || !database.CanDecode(out _))
                 throw new NotSupportedException("Native scalar updates require a qualified unprotected ACE source.");
 
             AccessNativeIndex primary = ScalarUpdatePrimaryIndex(database, table);
             int keyOrdinal = table.Columns.IndexOf(primary.Columns[0]);
             int fixedWidth = ValidateDenseRowCoordinates(table);
-            AccessNativeWriter writer = CopySnapshot(database, maximumBytes, cancellation);
-            using (database.PreserveMutationMetadataAllowance()) {
-                writer.ApplyUserScalarUpdates(database, table, primary, keyOrdinal, fixedWidth, changes);
-            }
-            return writer;
+            ApplyUserScalarUpdates(database, table, primary, keyOrdinal, fixedWidth, changes);
         }
 
         private static AccessNativeIndex ScalarUpdatePrimaryIndex(AccessNativeDatabase database, AccessNativeTable table) {

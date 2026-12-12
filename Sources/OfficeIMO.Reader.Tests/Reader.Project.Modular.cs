@@ -24,7 +24,11 @@ public sealed class ReaderProjectTests {
         Assert.Equal("Engineer", resource[1]);
         Assert.Contains(tables.Where(t => t.Kind == "project-assignments").SelectMany(t => t.Rows), row => row[2] == resource[0]);
         using var stream = File.OpenRead(path);
-        var restored = OfficeDocumentReadResultJson.Deserialize(reader.ReadDocument(stream, "delivery.mpp", options).ToJson());
+        var json = reader.ReadDocument(stream, "delivery.mpp", options).ToJson();
+        var restored = OfficeDocumentReadResultJson.Deserialize(json);
+        var previous = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
+        previous["schemaVersion"] = 19;
+        Assert.Throws<System.Text.Json.JsonException>(() => OfficeDocumentReadResultJson.Deserialize(previous.ToJsonString()));
         Assert.True(stream.CanRead);
         Assert.Contains(restored.Metadata, m => m.Name == "Format" && m.Value == "Mpp14");
         Assert.Contains(restored.Metadata, m => m.Name == "ProducerVersion" && m.Value == "16,0,20326,20144");

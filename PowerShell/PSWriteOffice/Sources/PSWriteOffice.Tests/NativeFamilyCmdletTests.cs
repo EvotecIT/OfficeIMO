@@ -8,6 +8,54 @@ namespace PSWriteOffice.Tests;
 [Collection(PowerShellRunspaceCollection.Name)]
 public sealed class NativeFamilyCmdletTests {
     [Theory]
+    [InlineData(".mdb", ".accdb")]
+    [InlineData(".accdb", ".mdb")]
+    public void AccessEditsRequireExplicitOpenAndSaveAndPreserveSourceOnConversion(string extension, string other) {
+        InDirectory(directory => {
+            using var runspace = CreateRunspace();
+            var input = Path.Combine(directory, "source" + extension);
+            var output = Path.Combine(directory, "copy" + other);
+            runspace.SessionStateProxy.SetVariable("inputFile", input);
+            runspace.SessionStateProxy.SetVariable("outputFile", output);
+            using var shell = PowerShell.Create();
+            shell.Runspace = runspace;
+            shell.AddScript("""
+                $ErrorActionPreference = 'Stop'
+                $db = New-OfficeAccess -Path $inputFile
+                try {
+                    $table = $db | Add-OfficeAccessTable -Name Cities -PassThru
+                    $table | Add-OfficeAccessColumn -Name Id -Type Int32
+                    $table | Add-OfficeAccessColumn -Name Name -MaxLength 60
+                    $null = $table.Indexes.AddPrimaryKey('PK', [string[]]@('Id'))
+                    @{Id = 1; Name = 'Original'} | Add-OfficeAccessRow -Table $table
+                    $db | Save-OfficeAccess
+                } finally { $db | Close-OfficeAccess }
+                $db = Open-OfficeAccess -LiteralPath $inputFile -ReadWrite
+                try {
+                    $table = $db | Get-OfficeAccessTable -Name Cities
+                    $table | Set-OfficeAccessRow -Key 1 -Values @{Name = 'Changed'}
+                    $table | Remove-OfficeAccessRow -Key 1 -WhatIf
+                    Add-OfficeAccessRow -Table $table -Key 2 -InputObject @{Name = 'Delete me'}
+                    $table | Remove-OfficeAccessRow -Key 2
+                    ($db | Save-OfficeAccess -Path $outputFile -Assess).Status.ToString()
+                    $db | Save-OfficeAccess -Path $outputFile -WhatIf
+                    [System.IO.File]::Exists($outputFile)
+                    ($db | Save-OfficeAccess -Path $outputFile -AsReport).HasLoss
+                } finally { $db | Close-OfficeAccess }
+                foreach ($path in @($inputFile, $outputFile)) {
+                    $db = Open-OfficeAccess -LiteralPath $path
+                    try { ($db | Get-OfficeAccessRow -Table Cities).Name }
+                    finally { $db | Close-OfficeAccess }
+                }
+                """);
+            var result = shell.Invoke();
+            AssertNoErrors(shell);
+            Assert.Equal(new object[] { "Supported", false, false, "Original", "Changed" },
+                result.Select(item => item.BaseObject).ToArray());
+        });
+    }
+
+    [Theory]
     [InlineData("Accdb", ".accdb")]
     [InlineData("Mdb", ".mdb")]
     public void AccessObjectsCreateNativeDatabaseAndStreamTypedRows(string format, string extension) {

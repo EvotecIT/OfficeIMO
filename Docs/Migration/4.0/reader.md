@@ -6,7 +6,7 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Reader`. [All 4.0 changes](README.md
 
 ## Project schedules in Reader
 
-Reader emits schema version 19 and reads versions 5 through 19. Update transport consumers before accepting `ReaderInputKind.Project` (35). Register `AddProjectHandler()` from `OfficeIMO.Reader.Project` for MPP, MPT and MPX, or use `OfficeIMO.Reader.All`.
+Reader emits schema version 20 and reads versions 5 through 20. Update transport consumers before accepting `ReaderInputKind.Project` (36). Register `AddProjectHandler()` from `OfficeIMO.Reader.Project` for MPP, MPT and MPX, or use `OfficeIMO.Reader.All`.
 
 ## Archive handler
 
@@ -20,12 +20,14 @@ See **Package references** for the move from `OfficeIMO.Reader.Zip` to `OfficeIM
 
 `OfficeIMO.Reader.Csv.CsvReadOptions` is `ReaderCsvOptions` and `OfficeIMO.Reader.Json.JsonReadOptions` is `ReaderJsonOptions`, so the adapters no longer share a name with the format libraries. Members are unchanged.
 
+## Reader transport for Access
+
+Reader now writes JSON schema version 20. Update validators with `OfficeDocumentReadResultSchema.GetJsonSchema()` and handle `ReaderInputKind.Access` (`35`) for MDB and ACCDB. The transport reader accepts versions 5 through 20. Register `AddAccessHandler()` for an inventory and pass `ReaderAccessOptions.TableNames` to include selected local table data.
+
 ## Reader transport for Mobipocket and Kindle
 
 Reader uses `ReaderInputKind.Mobi` (`33`) for MOBI, PalmDOC and KF8 imports,
-which require Reader JSON schema version 18. Use
-`OfficeDocumentReadResultSchema.GetJsonSchema()` to validate current output.
-OfficeIMO reads versions 5 through 19.
+which require Reader JSON schema version 18.
 
 ## Reader transport for FictionBook
 

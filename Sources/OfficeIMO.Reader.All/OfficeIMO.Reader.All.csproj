@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OfficeIMO.Archives\OfficeIMO.Archives.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Reader.Access\OfficeIMO.Reader.Access.csproj" />
     <ProjectReference Include="..\OfficeIMO.Reader.Chm\OfficeIMO.Reader.Chm.csproj" />
     <ProjectReference Include="..\OfficeIMO.Reader.Core\OfficeIMO.Reader.Core.csproj" />
     <ProjectReference Include="..\OfficeIMO.Reader.AsciiDoc\OfficeIMO.Reader.AsciiDoc.csproj" />

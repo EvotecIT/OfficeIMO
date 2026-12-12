@@ -11,8 +11,8 @@ public sealed class ReaderFormatIdentifierTests {
             + "Yaml Rtf OpenDocument AsciiDoc Latex Email OneNote Calendar VCard Opml DocBook IWork Xps Chm DjVu Dbf Publisher").Split(' ');
         for (int value = 0; value < published.Length; value++)
             Assert.Equal(value, (int)(ReaderInputKind)Enum.Parse(typeof(ReaderInputKind), published[value]));
-        ReaderInputKind[] formats = { ReaderInputKind.Chm, ReaderInputKind.DjVu, ReaderInputKind.Dbf, ReaderInputKind.Publisher, ReaderInputKind.Toml, ReaderInputKind.Fb2, ReaderInputKind.Mobi, ReaderInputKind.Comic, ReaderInputKind.Project };
-        Assert.Equal(new[] { 27, 28, 29, 30, 31, 32, 33, 34, 35 }, formats.Select(kind => (int)kind));
+        ReaderInputKind[] formats = { ReaderInputKind.Chm, ReaderInputKind.DjVu, ReaderInputKind.Dbf, ReaderInputKind.Publisher, ReaderInputKind.Toml, ReaderInputKind.Fb2, ReaderInputKind.Mobi, ReaderInputKind.Comic, ReaderInputKind.Access, ReaderInputKind.Project };
+        Assert.Equal(new[] { 27, 28, 29, 30, 31, 32, 33, 34, 35, 36 }, formats.Select(kind => (int)kind));
         var builder = new OfficeDocumentReaderBuilder();
         foreach (ReaderInputKind kind in formats) builder.AddHandler(new ReaderHandlerRegistration {
             Id = "wire-test-" + kind, Kind = kind, Extensions = new[] { "." + kind.ToString().ToLowerInvariant() },

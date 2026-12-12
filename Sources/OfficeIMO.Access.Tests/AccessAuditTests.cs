@@ -2,6 +2,7 @@ using System.Text;
 using OfficeIMO.Access;
 
 namespace OfficeIMO.Access.Tests {
+    [Collection("Shared Access application fixtures")]
     public sealed class AccessAuditTests {
         [Fact]
         public void InspectionUsesStableObjectNamesAndLeavesDynamicReferencesUnresolved() {

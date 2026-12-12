@@ -8,6 +8,7 @@ namespace OfficeIMO.Reader.Tests;
 
 public sealed class ReaderAllPresetTests {
     private static readonly string[] ExpectedModularHandlerIds = {
+        "officeimo.reader.access",
         "officeimo.reader.archives",
         "officeimo.reader.asciidoc",
         "officeimo.reader.calendar",

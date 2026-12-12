@@ -604,6 +604,10 @@ internal static partial class DocumentReaderEngine {
         if (prefix.Length == 0) {
             return DetectionCandidate.Unknown("content:empty");
         }
+        if (prefix.Length >= 21 && prefix[0] == 0 && prefix[1] == 1 && prefix[2] == 0 && prefix[3] == 0 && prefix[19] == 0 &&
+            Encoding.ASCII.GetString(prefix, 4, 15) is "Standard Jet DB" or "Standard ACE DB") {
+            return DetectionCandidate.High(ReaderInputKind.Access, "application/msaccess", "signature:access");
+        }
         if (HasPalmEbookHeader(prefix)) {
             return DetectionCandidate.High(ReaderInputKind.Mobi, "application/x-mobipocket-ebook", "signature:palm-ebook");
         }
@@ -1033,6 +1037,7 @@ internal static partial class DocumentReaderEngine {
             ReaderInputKind.Json => "application/json",
             ReaderInputKind.Xml => "application/xml",
             ReaderInputKind.Html => "text/html",
+            ReaderInputKind.Access => "application/msaccess",
             ReaderInputKind.Chm => "application/vnd.ms-htmlhelp",
             ReaderInputKind.Zip => "application/zip",
             ReaderInputKind.Epub => "application/epub+zip",

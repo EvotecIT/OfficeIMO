@@ -65,7 +65,7 @@ namespace OfficeIMO.Access {
             }
             _definitions.Add(pageNumber, table); return table;
         }
-        private OfficeByteView DefinitionBytes(int pageNumber, CancellationToken cancellation) {
+        internal OfficeByteView DefinitionBytes(int pageNumber, CancellationToken cancellation) {
             OfficeByteView first = Page(pageNumber, 2); int length = I32(first, 8);
             if (length < Layout.TableHeaderSize || length > MaxMetadataBytes) throw new InvalidDataException("Native Access table definition exceeds its metadata limit or is truncated.");
             AccountMetadata(length);

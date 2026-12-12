@@ -2,12 +2,14 @@
   "solution": {
     "path": "../../OfficeIMO.slnx",
     "projects": [
+      "Sources\\OfficeIMO.Access\\OfficeIMO.Access.csproj",
       "Sources\\OfficeIMO.Archives\\OfficeIMO.Archives.csproj",
       "Sources\\OfficeIMO.AsciiDoc.Markdown\\OfficeIMO.AsciiDoc.Markdown.csproj",
       "Sources\\OfficeIMO.AsciiDoc\\OfficeIMO.AsciiDoc.csproj",
       "Sources\\OfficeIMO.Chm\\OfficeIMO.Chm.csproj",
       "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
       "Sources\\OfficeIMO.Csv\\OfficeIMO.Csv.csproj",
+      "Sources\\OfficeIMO.Reader.Access\\OfficeIMO.Reader.Access.csproj",
       "Sources\\OfficeIMO.Toml\\OfficeIMO.Toml.csproj",
       "Sources\\OfficeIMO.DjVu\\OfficeIMO.DjVu.csproj",
       "Sources\\OfficeIMO.DocBook\\OfficeIMO.DocBook.csproj",
