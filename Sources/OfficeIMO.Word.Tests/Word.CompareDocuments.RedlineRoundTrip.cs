@@ -780,6 +780,34 @@ namespace OfficeIMO.Tests {
         }
 
         // Each body paragraph as its text and picture count, and each table as "table".
+        [Fact]
+        public void CompareRedlineKeepsDeletedTablesTogetherAcrossBlankSeparators() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_replaced_table_group");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Morning";
+                original.AddParagraph();
+                original.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Evening";
+                original.AddParagraph();
+                edited.AddParagraph();
+                edited.AddHyperLink("Revised schedule", new System.Uri("https://example.org/schedule"));
+                edited.AddParagraph();
+                original.Save();
+                edited.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (var result = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(output, false)) {
+                var blocks = result.MainDocumentPart!.Document.Body!.ChildElements
+                    .Where(block => block is Paragraph or Table && block.InnerText.Length > 0);
+                Assert.Equal(new[] { "Revised schedule", "Morning", "Evening" }, blocks.Select(block => block.InnerText));
+            }
+            Assert.Equal(BodyBlocks(target), BodyBlocks(ResolveRedline(output, prefix, true)));
+            Assert.Equal(BodyBlocks(source), BodyBlocks(ResolveRedline(output, prefix, false)));
+        }
+
         private static string[] BodyBlocks(string path) {
             using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
             return package.MainDocumentPart!.Document.Body!.ChildElements

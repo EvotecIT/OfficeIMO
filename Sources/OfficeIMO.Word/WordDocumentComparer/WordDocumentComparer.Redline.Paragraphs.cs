@@ -1598,10 +1598,19 @@ namespace OfficeIMO.Word {
                             tables.Add(new TableAnchor(ParagraphsBefore(sourceTable, sourcePartList), ParagraphsBefore(targetTable, targetPart), targetTable));
                         }
                     }
+                    // The first paragraph can be a separator after a removed table. It doesn't share
+                    // the start of the story with a blank line before the replacement text.
+                    OfficeXmlNode first = sourcePart.First().Paragraph;
+                    bool startsAfterRemovedTables = first.Parent.Is(W, "body") && targetPart.Count > 0 &&
+                        targetPart[0].Paragraph.Parent.Is(W, "body") &&
+                        !targetPart[0].Paragraph.Parent.Child(W, "tbl").Exists &&
+                        !targetPart[0].Paragraph.Parent.Child(W, "sdt").Exists &&
+                        first.Parent.Children(W, "tbl").ToList().Count > 1 &&
+                        first.Parent.Children().ToList().FirstOrDefault(node => node.Is(W, "tbl") || node.Is(W, "p")).Is(W, "tbl");
                     _parts.Add(sourcePart.Key, new PartPlaces(
                         sourcePart.Select(entry => GetParagraphText(entry.Paragraph)).ToArray(),
                         targetPart.Select(entry => GetParagraphText(entry.Paragraph)).ToArray(),
-                        tables,
+                        tables, startsAfterRemovedTables,
                         // A section break on the source's last paragraph goes in with its deleted copy, so that paragraph
                         // isn't paired with the target's last one.
                         pairsStoryEnds: !sourcePart.Last().Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists));
@@ -1691,9 +1700,11 @@ namespace OfficeIMO.Word {
                 private readonly string[] _sourceTexts;
                 private readonly string[] _targetTexts;
                 private readonly List<TableAnchor> _tables;
+                private readonly bool _startsAfterRemovedTables;
                 private readonly bool _pairsStoryEnds;
 
-                internal PartPlaces(string[] sourceTexts, string[] targetTexts, List<TableAnchor> tables, bool pairsStoryEnds) {
+                internal PartPlaces(string[] sourceTexts, string[] targetTexts, List<TableAnchor> tables, bool startsAfterRemovedTables, bool pairsStoryEnds) {
+                    _startsAfterRemovedTables = startsAfterRemovedTables;
                     _tables = tables;
                     _pairsStoryEnds = pairsStoryEnds;
                     _sourceTexts = sourceTexts;
@@ -1790,7 +1801,8 @@ namespace OfficeIMO.Word {
                     int sourceTable = NeighbourTable(sourceIndex, sourceText, step, anchor => anchor.Source);
                     int targetTable = NeighbourTable(targetIndex, targetText, step, anchor => anchor.Target);
                     if (sourceTable >= 0 || targetTable >= 0) return sourceTable == targetTable;
-                    return sourceText < 0 ? targetText < 0 : targetText >= 0 && _matchedTarget[sourceText] == targetText;
+                    if (sourceText < 0) return targetText < 0 && (step > 0 || !_startsAfterRemovedTables);
+                    return targetText >= 0 && _matchedTarget[sourceText] == targetText;
                 }
 
                 /// <summary>The paired table between the paragraph and its neighbour with text on one side (nearest one), or -1.</summary>
