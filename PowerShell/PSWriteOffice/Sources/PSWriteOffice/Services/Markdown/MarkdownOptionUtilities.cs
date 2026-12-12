@@ -142,7 +142,7 @@ internal static class MarkdownOptionUtilities
 
         if (!string.IsNullOrWhiteSpace(source.LineEnding))
         {
-            options.OutputLineEnding = ResolveLineEnding(source.LineEnding!);
+            options.NewLine = ResolveLineEnding(source.LineEnding!);
         }
 
         if (!string.IsNullOrWhiteSpace(source.UnorderedListMarker))

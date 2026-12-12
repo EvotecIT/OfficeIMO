@@ -184,6 +184,38 @@
         "PdfCreateOptions.Metadata"
       ],
       "replacement": "- `ShowPageNumbers` → `PdfOptions.PageSetup.Footer`; `ApplyDefaultTheme` is removed (set `PdfOptions.Theme`).\n- `UseFrontMatterTheme` → `ThemeFromFrontMatter`, `UseFrontMatterMetadata` → `MetadataFromFrontMatter`, and the first-heading title switch → `TitleFromFirstHeading`.\n- Font, resource, fallback and metadata settings → `PdfOptions`.\n- AsciiDoc, LaTeX, Jupyter and OneNote PDF options use these through `MarkdownOptions`. A notebook still shows `MarkdownOptions.PdfOptions.Metadata.Title` and `Author` above the first cell; `JupyterPdfExportOptions.Title` and `Author` are removed."
+    },
+    {
+      "id": "markdown-save-options-base",
+      "title": "`MarkdownSaveOptions`",
+      "action": "change",
+      "old": [
+        "MarkdownSaveOptions.AllowLoss",
+        "MarkdownSaveOptions.OutputLineEnding"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes",
+        "MarkdownSaveOptions.NewLine",
+        "MarkdownSaveOptions.Clone"
+      ],
+      "replacement": "`MarkdownSaveOptions` derives from `OfficeOutputOptions`. `LossPolicy` defaults to `Fail`, so a save that would drop content still throws; `LossPolicy = OfficeLossPolicy.Report` replaces `AllowLoss = true`. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. `UnorderedListMarker` is checked when the save starts instead of in its setter.",
+      "renames": [
+        {
+          "old": "AllowLoss = true",
+          "new": "LossPolicy = OfficeLossPolicy.Report"
+        },
+        {
+          "old": "OutputLineEnding",
+          "new": "NewLine"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "document.Save(path, new MarkdownSaveOptions { AllowLoss = true, OutputLineEnding = \"\\r\\n\" });",
+        "after": "document.Save(path, new MarkdownSaveOptions { LossPolicy = OfficeLossPolicy.Report, NewLine = \"\\r\\n\" });"
+      }
     }
   ]
 }

@@ -1,42 +1,9 @@
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private static ExcelWriterOptions CreateRowWriteOptions(ExcelWriterOptions? options) {
-            if (options == null) {
-                return new ExcelWriterOptions { UseSharedStrings = false };
-            }
-
-            return new ExcelWriterOptions {
-                SheetName = options.SheetName,
-                Address = options.Address,
-                Title = options.Title,
-                BoldHeaders = options.BoldHeaders,
-                FreezeHeader = options.FreezeHeader,
-                FreezeFirstColumn = options.FreezeFirstColumn,
-                NoClobber = options.NoClobber,
-                ColumnFormat = options.ColumnFormat,
-                IgnoreMissingColumnFormat = options.IgnoreMissingColumnFormat,
-                DocumentProperties = options.DocumentProperties,
-                SaveOptions = options.SaveOptions?.Clone(),
-                ShowFirstColumn = options.ShowFirstColumn,
-                ShowLastColumn = options.ShowLastColumn,
-                ShowRowStripes = options.ShowRowStripes,
-                ShowColumnStripes = options.ShowColumnStripes,
-                IncludeHeaders = options.IncludeHeaders,
-                CreateTable = options.CreateTable,
-                TableName = options.TableName,
-                TableStyle = options.TableStyle,
-                IncludeAutoFilter = options.IncludeAutoFilter,
-                AutoFit = options.AutoFit,
-                UseCellValueNumberFormats = options.UseCellValueNumberFormats,
-                IncludeCellReferences = options.IncludeCellReferences,
-                UseSharedStrings = options.UseSharedStrings,
-                RequireStreaming = options.RequireStreaming,
-                DateSystem = options.DateSystem,
-                DateTimeOffsetWriteMode = options.DateTimeOffsetWriteMode,
-                Styles = options.Styles,
-                DefaultRowStyle = options.DefaultRowStyle,
-                ColumnStyles = options.ColumnStyles
-            };
+            if (options == null) return new ExcelWriterOptions();
+            options.Validate();
+            return options.Clone();
         }
 
         private static void ValidateTabularHeaders(IReadOnlyList<string> headers) {

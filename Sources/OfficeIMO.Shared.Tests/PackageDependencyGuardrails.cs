@@ -544,6 +544,7 @@ public sealed class PackageDependencyGuardrailTests {
                 "Sources/OfficeIMO.SharedSource/IO/OfficeStableFileRead.cs",
                 "Sources/OfficeIMO.SharedSource/IO/PooledUtf8TextWriter.Bytes.cs",
                 "Sources/OfficeIMO.SharedSource/IO/PooledUtf8TextWriter.cs",
+                "Sources/OfficeIMO.SharedSource/IO/StructuredInputWindow.cs",
                 "Sources/OfficeIMO.SharedSource/Numerics/OfficeDecimalConversion.cs",
                 "Sources/OfficeIMO.SharedSource/Numerics/OfficeRounding.cs",
                 "Sources/OfficeIMO.SharedSource/Numerics/OfficeRoundTripNumberText.cs",

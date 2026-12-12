@@ -73,3 +73,19 @@ Removed; RTF to Markdown never parsed Markdown text, so it had no effect.
 ## RTF to PDF options
 
 The include switches → `Content`, an `RtfPdfContent` flags value (`Default` leaves out hidden text); `IncludeImages` is kept as a flag. `ReadOptions` is removed.
+
+## AsciiDoc and LaTeX writer options
+
+`AsciiDocWriterOptions` and `LatexWriterOptions` derive from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and the `encoding` parameter of `Save`, `SaveAsync` and `ToBytes` moves to the options' `Encoding` (UTF-8 without a BOM when null). Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.
+
+| Before | After |
+| --- | --- |
+| `LineEnding` | `NewLine` |
+
+```csharp
+// Before
+document.Save(path, new AsciiDocWriterOptions { LineEnding = "\r\n" }, Encoding.Unicode);
+
+// After
+document.Save(path, new AsciiDocWriterOptions { NewLine = "\r\n", Encoding = Encoding.Unicode });
+```

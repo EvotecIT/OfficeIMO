@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(3, document.Calculate());
                 Assert.Equal(valueCount, document.SdkWorkbookPart().RdRichValueParts.Single().RichValueData!.ChildElements.Count);
                 if (includeImage) Assert.Equal(TinyPng, Assert.Single(sheet.GetInCellImages()).Bytes);
-                document.Save(new ExcelSaveOptions { Validate = true });
+                document.Save(new ExcelSaveOptions { ValidatePackage = true });
             }
             using (var document = ExcelDocument.Load(path)) {
                 Assert.Equal("#CALC!", document["Data"].Cell(1, 7).GetValue().Value);

@@ -52,9 +52,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // A body's continuous background paints through margins and row gaps.
         // Discarding spacing must not mistake the backdrop for content or discard borders,
         // positioned paint, navigation metadata, or other authored boxes.
-        if (ReferenceEquals(spacingBlock.OwnerElement, _document.Body)
-            && visual is HtmlRenderShape shape && !shape.IsAtomicReplacedPlaceholder
-            && shape.Source == spacingBlock.Source && shape.LinkUri == null
+        if (visual is HtmlRenderShape shape && !shape.IsAtomicReplacedPlaceholder
+            && (ReferenceEquals(spacingBlock.OwnerElement, _document.Body) && shape.Source == spacingBlock.Source
+                || spacingBlock.OwnerElement is { } owner && IsAbsoluteDocumentRoot(owner)
+                    && shape.CanExtendFragmentBackground && _document.Body is { } body && !_registeredAbsoluteElements.Contains(body)
+                    && shape.Source == HtmlRenderStyleResolver.DescribeSource(body))
+            && shape.LinkUri == null
             && shape.InnerShape.Kind == OfficeIMO.Drawing.OfficeShapeKind.Rectangle
             && shape.InnerShape.StrokeWidth <= 0D
             && shape.Width >= spacingBlock.Width - 0.0001D

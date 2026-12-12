@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
                 slide.AddClassicAnimation(chart, PowerPointClassicAnimationEffect.Fade,
                     new PowerPointClassicAnimationOptions { BuildType = buildType });
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
 
@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<NotSupportedException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
 
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
 

@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             foreach (bool sharedStrings in new[] { false, true }) {
                 using var output = new MemoryStream();
                 using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xls, output,
-                    new ExcelWriterOptions { UseSharedStrings = sharedStrings }, OfficeTheme.Modern.WithName("Legacy XLS proof"), leaveOpen: true)) {
+                    new ExcelWriterOptions { SharedStrings = sharedStrings }, OfficeTheme.Modern.WithName("Legacy XLS proof"), leaveOpen: true)) {
                     writer.WriteTable("Data", new[] { 1, 2 }, new[] { "Text", "Number", "Date" }, static (row, index) => {
                         row.Write("Value " + index.ToString(System.Globalization.CultureInfo.InvariantCulture));
                         row.Write(index * 3);
@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
                     using LegacyXlsLoadResult imported = ExcelDocument.LoadLegacyXlsWithReport(path);
                     if (imported.HasDocument) {
                         File.WriteAllBytes(output + ".xlsx", imported.Document.ToBytes(new ExcelSaveOptions {
-                            AllowLoss = true
+                            LossPolicy = OfficeLossPolicy.Report
                         }));
                     } else {
                         File.WriteAllText(output + ".failure.txt", imported.ProjectionException?.GetType().FullName ?? "Projection unavailable");
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
                     File.Copy(path, stem + extension);
                     if (extension == ".xls" && test is ("LegacyXls_NativeSave_WritesCalculationSettings" or "LegacyXls_NativeSave_WritesWorkbookOptions")) {
                         using ExcelDocument document = ExcelDocument.Load(path);
-                        File.WriteAllBytes(stem + ".projected.xlsx", document.ToBytes(new ExcelSaveOptions { AllowLoss = true }));
+                        File.WriteAllBytes(stem + ".projected.xlsx", document.ToBytes(new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
                     }
                     OutputCounts[key] = index + 1;
                 }

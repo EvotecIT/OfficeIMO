@@ -727,14 +727,15 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void HtmlFloat_TooTallForRemainingPageLetsTextUseTheSpaceBeforeIt(bool nested) {
+    [InlineData(false, "")]
+    [InlineData(true, "")]
+    [InlineData(false, "html{position:absolute;left:0;top:0;width:100px}")]
+    public void HtmlFloat_TooTallForRemainingPageLetsTextUseTheSpaceBeforeIt(bool nested, string rootRule) {
         string paragraph = "<p style='margin:0;font:10px/10px Arial'>"
             + "<strong>Title <span id='deferred-float' style='float:right;width:30px;height:30px;background:red'></span>:</strong>"
             + " A caption identifies the overall topic of a table and is useful in most situations."
             + " A summary provides orientation or navigation hints in complex tables.</p>";
-        string html = "<body style='margin:0;font:10px/10px Arial'><div style='height:40px'>Prelude</div>"
+        string html = "<style>" + rootRule + "</style><body style='margin:0;font:10px/10px Arial'><div style='height:40px'>Prelude</div>"
             + (nested
                 ? "<main><ul style='margin:0;padding:0;list-style:none'><li>" + paragraph + "</li></ul></main>"
                 : paragraph)

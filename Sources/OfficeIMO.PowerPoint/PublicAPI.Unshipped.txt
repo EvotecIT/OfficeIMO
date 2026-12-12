@@ -413,3 +413,13 @@ static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxRasterPixels(t
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxTotalEmbeddedImageBytes(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, long value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxTotalRasterPixels(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, long value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.Progress(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointSaveOptions.AllowLoss.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointSaveOptions.AllowLoss.get -> bool
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointSaveOptionsFluent.AllowLoss(this OfficeIMO.PowerPoint.PowerPointSaveOptions! powerPointSaveOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointSaveOptions!
+static OfficeIMO.PowerPoint.PowerPointSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.PowerPoint.PowerPointSaveOptions! powerPointSaveOptions, long value) -> OfficeIMO.PowerPoint.PowerPointSaveOptions!
+OfficeIMO.PowerPoint.PowerPointSaveOptions.Clone() -> OfficeIMO.PowerPoint.PowerPointSaveOptions!
+static OfficeIMO.PowerPoint.PowerPointSaveOptionsFluent.Culture(this OfficeIMO.PowerPoint.PowerPointSaveOptions! powerPointSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.PowerPoint.PowerPointSaveOptions!
+static OfficeIMO.PowerPoint.PowerPointSaveOptionsFluent.Progress(this OfficeIMO.PowerPoint.PowerPointSaveOptions! powerPointSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.PowerPoint.PowerPointSaveOptions!
+static OfficeIMO.PowerPoint.PowerPointSaveOptionsFluent.FileConflict(this OfficeIMO.PowerPoint.PowerPointSaveOptions! powerPointSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.PowerPoint.PowerPointSaveOptions!
+static OfficeIMO.PowerPoint.PowerPointSaveOptionsFluent.LossPolicy(this OfficeIMO.PowerPoint.PowerPointSaveOptions! powerPointSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.PowerPoint.PowerPointSaveOptions!
+static OfficeIMO.PowerPoint.PowerPointSaveOptionsFluent.Culture(this OfficeIMO.PowerPoint.PowerPointSaveOptions! powerPointSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.PowerPoint.PowerPointSaveOptions!

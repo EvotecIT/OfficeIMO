@@ -8,9 +8,7 @@ namespace PSWriteOffice.Services.Toml;
 /// <summary>Shared reading, writing and error mapping of the TOML lifecycle, node and conversion commands.</summary>
 internal static class OfficeTomlDocuments {
     internal static TomlLoadOptions LoadOptions(bool untrusted, int? depth) {
-        TomlLoadOptions options = untrusted ? TomlLoadOptions.UntrustedDefaults : new TomlLoadOptions();
-        if (depth is int max) options.MaxDepth = max;
-        return options;
+        return BuildLoadOptions(depth is int max ? new TomlLoadOptions { MaxDepth = max } : null, untrusted);
     }
 
     /// <summary>

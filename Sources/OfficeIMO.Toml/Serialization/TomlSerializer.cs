@@ -126,7 +126,7 @@ public static class TomlSerializer {
     [RequiresDynamicCode(TomlReflectionResolver.DynamicCodeMessage)]
     public static object Deserialize(TextReader reader, Type returnType, TomlSerializerOptions? options = null) {
         TomlTypeInfo info = Info(returnType, options);
-        return ReadTextBoxed(ReadAll(reader), info);
+        return ReadTextBoxed(ReadAll(reader, info.Options.EffectiveLoadOptions), info);
     }
 
     /// <summary>Reads a node of a loaded <see cref="TomlDocument"/> as <paramref name="returnType"/>.</summary>
@@ -188,7 +188,7 @@ public static class TomlSerializer {
     /// <summary>Reads a TOML document from a text reader with generated metadata. The reader stays open.</summary>
     public static T Deserialize<T>(TextReader reader, TomlTypeInfo<T> typeInfo) {
         if (typeInfo is null) throw new ArgumentNullException(nameof(typeInfo));
-        return ReadText(ReadAll(reader), typeInfo);
+        return ReadText(ReadAll(reader, typeInfo.Options.EffectiveLoadOptions), typeInfo);
     }
 
     /// <summary>Reads a node of a loaded <see cref="TomlDocument"/> with generated metadata.</summary>
@@ -226,7 +226,7 @@ public static class TomlSerializer {
     /// <summary>Reads a TOML document from a text reader as <paramref name="returnType"/> with the context's metadata. The reader stays open.</summary>
     public static object Deserialize(TextReader reader, Type returnType, TomlSerializerContext context) {
         TomlTypeInfo info = GetTypeInfo(returnType, context, null);
-        return ReadTextBoxed(ReadAll(reader), info);
+        return ReadTextBoxed(ReadAll(reader, info.Options.EffectiveLoadOptions), info);
     }
 
     /// <summary>Reads a node of a loaded <see cref="TomlDocument"/> as <paramref name="returnType"/> with the context's metadata.</summary>
@@ -351,9 +351,23 @@ public static class TomlSerializer {
         return TomlDocument.ReadText(utf8Toml, typeInfo.Options.EffectiveLoadOptions ?? TomlLoadOptions.Default, out _);
     }
 
-    private static string ReadAll(TextReader reader) {
+    private static string ReadAll(TextReader reader, TomlLoadOptions? options) {
         if (reader is null) throw new ArgumentNullException(nameof(reader));
-        return reader.ReadToEnd();
+        if (options?.MaxInputBytes is not long max) return reader.ReadToEnd();
+
+        // Text input is limited in UTF-16 code units, just like TomlDocument.Parse.
+        var text = new StringBuilder();
+        char[] buffer = ArrayPool<char>.Shared.Rent(4096);
+        try {
+            while (true) {
+                int read = reader.Read(buffer, 0, StructuredInputWindow.ReadSize(buffer.Length, text.Length, max));
+                if (read == 0) return text.ToString();
+                if (read > max - text.Length) throw new TomlLimitExceededException(nameof(TomlLoadOptions.MaxInputBytes), max, default);
+                text.Append(buffer, 0, read);
+            }
+        } finally {
+            ArrayPool<char>.Shared.Return(buffer, clearArray: true);
+        }
     }
 
     private static TomlNode RequireNode(TomlNode node) => node ?? throw new ArgumentNullException(nameof(node));

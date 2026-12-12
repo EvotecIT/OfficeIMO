@@ -39,7 +39,7 @@ public sealed class NewOfficeMarkdownCommand : OfficeNewLifecycleCmdlet<Markdown
     /// <inheritdoc />
     protected override void ProcessRecord() {
         MarkdownSaveOptions options = MarkdownOptionUtilities.BuildWriteOptions(this) ?? new MarkdownSaveOptions();
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.AllowLoss = AllowLoss.IsPresent;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         RunDocument(Path, isNew: true, Force.IsPresent,
             path => path == null ? MarkdownDocument.Create() : MarkdownDocument.Create(path),
             (document, path, _) => { document.Save(path, options); return null; });

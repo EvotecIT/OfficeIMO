@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
         [MemberData(nameof(BufferedCellShapes))]
         public void CellValueBuffer_ShapesSaveDirectlyWithTheContentOfTheDomRoute(string shape, Action<ExcelSheet> write) {
             using MemoryStream direct = SaveCells(write, options: null, ExcelSavePackageWriter.DirectDataSetPackage);
-            using MemoryStream dom = SaveCells(write, new ExcelSaveOptions { DisableFastPackageWriter = true }, expectedWriter: null);
+            using MemoryStream dom = SaveCells(write, new ExcelSaveOptions { FastPackageWriter = false }, expectedWriter: null);
 
             using ExcelDocument reopened = ExcelDocument.Load(direct);
             using ExcelDocument expected = ExcelDocument.Load(dom);
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void CellValueBuffer_SeveralSheetsKeepTheContentOfTheDomRoute() {
             using MemoryStream direct = SaveWorkbook(SeveralBufferedSheets, options: null);
-            using MemoryStream dom = SaveWorkbook(SeveralBufferedSheets, new ExcelSaveOptions { DisableFastPackageWriter = true });
+            using MemoryStream dom = SaveWorkbook(SeveralBufferedSheets, new ExcelSaveOptions { FastPackageWriter = false });
 
             using ExcelDocument reopened = ExcelDocument.Load(direct);
             using ExcelDocument expected = ExcelDocument.Load(dom);

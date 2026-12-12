@@ -18,7 +18,7 @@ public sealed class ExcelPackageManifestTests {
         var project = OfficeVbaProject.Create(); project.AddModule("Notes", "' Inert manifest regression fixture\r\n");
         document.VbaProject(project);
         using var output = new MemoryStream();
-        document.Save(output, new ExcelSaveOptions { DisableFastPackageWriter = true, LossPolicy = OfficeConversionLossPolicy.Allow });
+        document.Save(output, new ExcelSaveOptions { FastPackageWriter = false, LossPolicy = OfficeLossPolicy.Report });
         Assert.False(OfficeIMO.Excel.Utilities.ExcelPackageUtilities.NormalizeContentTypes(output, leaveOpen: true));
         using (var archive = new ZipArchive(output, ZipArchiveMode.Read, leaveOpen: true)) {
             XNamespace relationships = "http://schemas.openxmlformats.org/package/2006/relationships";
@@ -41,7 +41,7 @@ public sealed class ExcelPackageManifestTests {
     public void Template_copy_updates_the_relocated_main_part_without_losing_the_project() {
         using var document = ExcelDocument.Create(); document.AddSheet("Data").Cell(1, 1).Value("Template value");
         var project = OfficeVbaProject.Create(); project.AddModule("Notes", "' Inert template fixture\r\n"); document.VbaProject(project);
-        using var source = new MemoryStream(); document.Save(source, new ExcelSaveOptions { DisableFastPackageWriter = true });
+        using var source = new MemoryStream(); document.Save(source, new ExcelSaveOptions { FastPackageWriter = false });
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-Manifest-" + Guid.NewGuid().ToString("N") + ".xltm");
         try {
             ExcelDocument.CopyPackage(source, path);
@@ -55,7 +55,7 @@ public sealed class ExcelPackageManifestTests {
     [Fact]
     public void Unrelated_vendor_root_relationships_do_not_interfere_with_Office_parts() {
         using var document = ExcelDocument.Create(); document.AddSheet("Data").Cell(1, 1).Value("Vendor metadata");
-        using var output = new MemoryStream(); document.Save(output, new ExcelSaveOptions { DisableFastPackageWriter = true });
+        using var output = new MemoryStream(); document.Save(output, new ExcelSaveOptions { FastPackageWriter = false });
         using (var package = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
             var entry = package.GetEntry("_rels/.rels")!;
             XDocument relationships;

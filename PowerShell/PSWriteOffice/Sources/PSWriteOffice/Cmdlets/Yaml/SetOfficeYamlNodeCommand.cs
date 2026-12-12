@@ -28,7 +28,7 @@ public sealed class SetOfficeYamlNodeCommand : OfficeDocumentCmdlet<YamlDocument
     /// <summary>Scalar style for a string value, such as DoubleQuoted or Literal; omission picks a safe style.</summary>
     [Parameter]
     public YamlStyle? Style { get; set; }
-    /// <summary>Return the node that is now at the path.</summary>
+    /// <summary>Return the updated node. Value uses ordered dictionaries when PowerShell properties cannot preserve every key.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -44,6 +44,16 @@ public sealed class SetOfficeYamlNodeCommand : OfficeDocumentCmdlet<YamlDocument
             WriteError(OfficeYamlDocuments.Error(error, Select));
             return;
         }
-        if (PassThru) WriteObject(OfficeYamlDocuments.DescribeNode(node, Select, asHashtable: false));
+        if (!PassThru) return;
+        try {
+            PSObject result;
+            try {
+                result = OfficeYamlDocuments.DescribeNode(node, Select, asHashtable: false);
+            } catch (YamlKeyConversionException) {
+                result = OfficeYamlDocuments.DescribeNode(node, Select, asHashtable: true);
+            }
+            WriteObject(result);
+        } catch (PipelineStoppedException) { throw; }
+        catch (Exception error) { WriteError(OfficeYamlDocuments.Error(error, Select)); }
     }
 }

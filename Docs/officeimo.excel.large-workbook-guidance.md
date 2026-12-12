@@ -6,7 +6,7 @@ This guide describes the current safe path for large workbook generation, readin
 
 | Workload | Preferred API | Notes |
 | --- | --- | --- |
-| DataSet or DataTable export | `InsertDataSet(...)`, `InsertDataTable(...)`, then `Save(...)` | Fast package writers are selected automatically when the workbook shape is eligible. Use `ExcelSaveOptions.DisableFastPackageWriter` only for troubleshooting or comparative validation. |
+| DataSet or DataTable export | `InsertDataSet(...)`, `InsertDataTable(...)`, then `Save(...)` | Fast package writers are selected automatically when the workbook shape is eligible. Set `ExcelSaveOptions.FastPackageWriter = false` only for troubleshooting or comparative validation. |
 | Object reports | `InsertObjects(...)`, table helpers, and one document-boundary save | Keep layout, AutoFit, tables, and formulas in one document session so shared strings, styles, and package finalization are batched. |
 | Wide reports with AutoFit | `Execution.SaveWorksheetAfterAutoFit = false`, then `Save(...)` | Defers worksheet-part writes until the document boundary. This is the recommended report-export mode for large generated sheets. |
 | Reports formatted cell by cell | Row heights, column widths, page setup and view options set per row or column; per-cell styling inside `sheet.Batch(...)` | Layout and report metadata setters write the worksheet part at the document save, so per-row `SetRowHeight` stays proportional to the rows. `Batch` resolves repeated cell formats once and saves the stylesheet once; range style setters such as `SetWrapText` batch themselves. Pass `save: false` for repeated outline calls. |

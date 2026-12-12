@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(WordTableStyle.OfficeIMOModern, table.Style);
             Assert.Equal(includeHeader, table.ConditionalFormattingFirstRow);
             using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions {
-                Format = format, AllowLoss = true
+                Format = format, LossPolicy = OfficeLossPolicy.Report
             })));
             WordTable native = Assert.Single(restored.Tables);
             Assert.Equal(includeHeader ? 3 : 2, native.Rows.Count);

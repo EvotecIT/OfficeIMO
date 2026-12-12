@@ -22,7 +22,7 @@ public sealed class MarkdownLifecycleWorkflowTests {
             Assert.False(File.Exists(path), "Creating a live document must not publish a file.");
             using var document = Assert.IsType<MarkdownDocument>(Assert.Single(result).BaseObject);
             document.H1("Live report").Paragraph("Saved explicitly");
-            var options = new MarkdownSaveOptions { OutputLineEnding = "\n" };
+            var options = new MarkdownSaveOptions { NewLine = "\n" };
             shell.Commands.Clear();
             shell.AddCommand("Save-OfficeMarkdown").AddParameter("Document", document)
                 .AddParameter("WriteOptions", options).AddParameter("LineEnding", "CRLF").AddParameter("PassThru");
@@ -30,7 +30,7 @@ public sealed class MarkdownLifecycleWorkflowTests {
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
             Assert.Equal(path, file.FullName);
             Assert.Contains("\r\n", File.ReadAllText(path), StringComparison.Ordinal);
-            Assert.Equal("\n", options.OutputLineEnding);
+            Assert.Equal("\n", options.NewLine);
             using var reopened = MarkdownDocument.Load(path);
             Assert.Contains("Live report", reopened.ToMarkdown(), StringComparison.Ordinal);
             byte[] saved = File.ReadAllBytes(path);
@@ -110,7 +110,7 @@ public sealed class MarkdownLifecycleWorkflowTests {
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
             Assert.DoesNotContain("title:", File.ReadAllText(path), StringComparison.Ordinal);
             Assert.Contains("# Body", File.ReadAllText(path), StringComparison.Ordinal);
-            Assert.False(options.AllowLoss);
+            Assert.Equal(OfficeIMO.OfficeLossPolicy.Fail, options.LossPolicy);
         } finally { Directory.Delete(folder, true); }
     }
 

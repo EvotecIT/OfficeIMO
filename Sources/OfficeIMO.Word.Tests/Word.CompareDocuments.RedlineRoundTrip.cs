@@ -288,6 +288,65 @@ namespace OfficeIMO.Tests {
             Assert.Contains(paragraph.Descendants<InsertedRun>(), run => run.InnerText == "June");
         }
 
+        [Theory]
+        [InlineData(true, "X + y")]
+        [InlineData(false, "x  + y")]
+        public void CompareRedlineHonorsIgnoredDisplayEquationText(bool ignoreCase, string replacement) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_ignored_display_{ignoreCase}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string input in new[] { source, target }) {
+                using var document = WordDocument.Create(input);
+                document.AddParagraph().Edit(p => p.Append(new DocumentFormat.OpenXml.Math.Paragraph(
+                    new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(
+                        new DocumentFormat.OpenXml.Math.Text(input == source ? "x + y" : replacement))))));
+                document.Save();
+            }
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                IgnoreCase = ignoreCase,
+                IgnoreWhitespace = !ignoreCase
+            });
+
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var equation = Assert.Single(rejected.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Math.OfficeMath>());
+            Assert.Equal(replacement, equation.InnerText);
+        }
+
+        [Theory]
+        [InlineData("x+y", false)]
+        [InlineData("x+y", true)]
+        [InlineData("", false)]
+        public void CompareRedlineRestoresReplacedFinalDisplayEquation(string original, bool insert) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_final_display_{original.Length}_{insert}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            string[] equations = insert ? new[] { "x×y", "x−y" } : new[] { "x−y" };
+            Write(source, original);
+            Write(target, equations);
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            Assert.Equal(new[] { "Result" }.Concat(equations), Read(ResolveRedline(output, prefix, true)));
+            Assert.Equal(new[] { "Result", original }, Read(ResolveRedline(output, prefix, false)));
+
+            static void Write(string path, params string[] equations) {
+                using var document = WordDocument.Create(path);
+                document.AddParagraph("Result");
+                foreach (string value in equations) {
+                    var paragraph = document.AddParagraph();
+                    if (value.Length == 0) continue;
+                    paragraph.Edit(p => p.Append(new DocumentFormat.OpenXml.Math.Paragraph(
+                        new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(
+                            new DocumentFormat.OpenXml.Math.Text(value))))));
+                }
+                document.Save();
+            }
+
+            static string[] Read(string path) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Elements<Paragraph>()
+                    .Select(p => p.InnerText).ToArray();
+            }
+        }
+
         [Fact]
         public void CompareRedlineRestoresEquationSectionsWithoutAnExtraFinalParagraph() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_equation_sections");
@@ -552,6 +611,113 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void CompareRedlineRestoresNumberingBeforeRemovedDrawings() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_numbered_drawings");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddList(WordListStyle.Numbered).AddItem("Old form");
+                original.AddParagraph().AddTextBox("Address", WordImageTextWrapping.Square);
+                original.AddParagraph().AddTextBox("Signature", WordImageTextWrapping.Square);
+                edited.AddParagraph("New report");
+                edited.AddParagraph("Details");
+                original.Save();
+                edited.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var main = rejected.MainDocumentPart!;
+            Paragraph heading = main.Document.Body!.Elements<Paragraph>().First();
+            Assert.Equal("Old form", heading.InnerText);
+            int id = heading.ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value;
+            var numbering = main.NumberingDefinitionsPart?.Numbering;
+            Assert.NotNull(numbering);
+            var list = Assert.Single(numbering.Elements<NumberingInstance>(), item => item.NumberID!.Value == id);
+            Assert.Contains(numbering.Elements<AbstractNum>(), item => item.AbstractNumberId!.Value == list.AbstractNumId!.Val!.Value);
+        }
+
+        [Fact]
+        public void CompareRedlineKeepsTheFinalSectionBreakAfterRemovingDrawings() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_drawings_before_section");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph().AddTextBox("Address", WordImageTextWrapping.Square);
+                original.AddParagraph().AddTextBox("Signature", WordImageTextWrapping.Square);
+                edited.AddParagraph("Report").Edit(p => p.ParagraphProperties = new ParagraphProperties(new SectionProperties()));
+                original.Save();
+                edited.Save();
+            }
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var accepted = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            var report = Assert.Single(accepted.MainDocumentPart!.Document.Body!.Elements<Paragraph>());
+            Assert.Equal("Report", report.InnerText);
+            Assert.NotNull(report.ParagraphProperties?.SectionProperties);
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var paragraphs = rejected.MainDocumentPart!.Document.Body!.Elements<Paragraph>();
+            Assert.Equal(new[] { "Address", "Signature" }, paragraphs.Select(p => p.Descendants<TextBoxContent>().First().InnerText));
+            Assert.All(paragraphs, p => Assert.Null(p.ParagraphProperties?.SectionProperties));
+        }
+
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        [InlineData(true, false, false, true)]
+        [InlineData(true, false, true, false)]
+        public void CompareRedlineRestoresSeparateDrawingParagraphs(bool heading, bool matchingCaption, bool effective = true, bool track = true) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_drawing_paragraphs_{heading}_{matchingCaption}_{effective}_{track}");
+            string lastText = matchingCaption ? "Signature" : "Details";
+            var alignment = matchingCaption ? JustificationValues.Center : JustificationValues.Right;
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                if (heading) original.AddParagraph("Old form").Edit(p => p.ParagraphProperties =
+                    new ParagraphProperties(new Justification { Val = JustificationValues.Center },
+                        new ParagraphMarkRunProperties(new FontSize { Val = "32" })));
+                var first = original.AddParagraph();
+                first.AddTextBox("Address", WordImageTextWrapping.Square);
+                if (!heading) first.Edit(p => p.Append(new Run(new Break { Type = BreakValues.Page })));
+                original.AddParagraph().AddTextBox("Signature", WordImageTextWrapping.Square);
+                edited.AddParagraph("New report");
+                edited.AddParagraph(lastText).Edit(p => p.ParagraphProperties =
+                    new ParagraphProperties(new Justification { Val = alignment },
+                        new ParagraphMarkRunProperties(new FontSize { Val = "22" })));
+                original.Save();
+                edited.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                CompareEffectiveFormatting = effective,
+                TrackFormattingFindings = track
+            });
+
+            using var input = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(source, false);
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var expected = input.MainDocumentPart!.Document.Body!.Elements<Paragraph>();
+            var restored = rejected.MainDocumentPart!.Document.Body!.Elements<Paragraph>();
+            if (heading && effective && track) {
+                Assert.Equal(JustificationValues.Center, restored.First().ParagraphProperties!.Justification!.Val!.Value);
+                Assert.Equal("32", restored.First().ParagraphProperties!.ParagraphMarkRunProperties?.GetFirstChild<FontSize>()?.Val?.Value);
+            }
+            Assert.Equal(expected.Select(p => p.InnerText), restored.Select(p => p.InnerText));
+            Assert.Equal(expected.SelectMany(p => p.Descendants<Break>()).Select(br => br.Type?.Value),
+                restored.SelectMany(p => p.Descendants<Break>()).Select(br => br.Type?.Value));
+            Assert.Equal(expected.Select(p => string.Join("|", p.Descendants<TextBoxContent>().Select(box => box.InnerText))),
+                restored.Select(p => string.Join("|", p.Descendants<TextBoxContent>().Select(box => box.InnerText))));
+            using var accepted = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            Assert.Equal(new[] { "New report", lastText }, accepted.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Select(p => p.InnerText));
+            Assert.Empty(accepted.MainDocumentPart.Document.Body.Descendants<TextBoxContent>());
+            Assert.Equal(alignment, accepted.MainDocumentPart.Document.Body.Elements<Paragraph>().Last()
+                .ParagraphProperties!.Justification!.Val!.Value);
+            Assert.Equal("22", accepted.MainDocumentPart.Document.Body.Elements<Paragraph>().Last()
+                .ParagraphProperties!.ParagraphMarkRunProperties?.GetFirstChild<FontSize>()?.Val?.Value);
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
@@ -591,6 +757,34 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { "New heading", "Details" }, accepted.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Select(p => p.InnerText));
             Assert.Empty(accepted.MainDocumentPart.Document.Body.Descendants<TextBoxContent>());
             if (replacePicture) Assert.Single(accepted.MainDocumentPart.Document.Body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+        }
+
+        [Fact]
+        public void CompareRedlineKeepsADeletedCaptionInsideItsTextBox() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_removed_caption");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph("Report").AddTextBox("Appendix", WordImageTextWrapping.Square);
+                original.AddParagraph();
+                original.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Owner";
+                original.AddParagraph();
+                edited.AddParagraph("Replacement");
+                original.Save();
+                edited.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var input = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(source, false);
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var expected = input.MainDocumentPart!.Document.Body!;
+            var actual = rejected.MainDocumentPart!.Document.Body!;
+            Assert.Equal(expected.Descendants<TextBoxContent>().Select(box => box.InnerText),
+                actual.Descendants<TextBoxContent>().Select(box => box.InnerText));
+            Assert.Equal(expected.InnerText, actual.InnerText);
+            using var accepted = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            Assert.Equal("Replacement", accepted.MainDocumentPart!.Document.Body!.InnerText);
         }
 
         [Fact]
@@ -777,6 +971,32 @@ namespace OfficeIMO.Tests {
                 using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, accept), false);
                 Assert.Equal(insert == accept ? "ABC" : "AC", package.MainDocumentPart!.Document.Body!.InnerText);
             }
+        }
+
+        [Fact]
+        public void CompareRedlineKeepsTheFinalBlankAfterADeletedTable() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_table_ending");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Old schedule";
+                original.AddParagraph();
+                edited.AddParagraph();
+                edited.AddParagraph("New schedule");
+                edited.AddParagraph();
+                original.Save();
+                edited.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (var result = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(output, false)) {
+                var blocks = result.MainDocumentPart!.Document.Body!.ChildElements
+                    .Where(block => block is Paragraph or Table && block.InnerText.Length > 0);
+                Assert.Equal(new[] { "New schedule", "Old schedule" }, blocks.Select(block => block.InnerText));
+            }
+            Assert.Equal(BodyBlocks(target), BodyBlocks(ResolveRedline(output, prefix, true)));
+            Assert.Equal(BodyBlocks(source), BodyBlocks(ResolveRedline(output, prefix, false)));
         }
 
         // Each body paragraph as its text and picture count, and each table as "table".

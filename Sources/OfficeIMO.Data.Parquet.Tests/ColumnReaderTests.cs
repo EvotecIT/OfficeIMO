@@ -28,7 +28,7 @@ public sealed class ColumnReaderTests {
     public void ReadsEachSelectedColumnOfEachSelectedGroupAsTheRowReaderDoes(bool useDictionary) {
         using var file = new MemoryStream();
         ParquetDocument.Write(file, Enumerable.Range(0, 1000), Schema, Row,
-            new ParquetWriteOptions { RowsPerGroup = 300, UseDictionary = useDictionary });
+            new ParquetWriteOptions { RowsPerGroup = 300, DictionaryEncoding = useDictionary });
         // Columns and groups are selected out of file order.
         var options = new ParquetReadOptions { Columns = new[] { "note", "id", "price", "flag", "count", "blob", "day", "label", "score", "ratio" },
             RowGroups = new[] { 3, 0, 2 }, LeaveOpen = true };
@@ -68,7 +68,7 @@ public sealed class ColumnReaderTests {
     [Fact]
     public void RequiredColumnsHaveNoValidity() {
         using var file = new MemoryStream();
-        ParquetDocument.Write(file, Enumerable.Range(0, 50), Schema, Row, new ParquetWriteOptions { UseDictionary = false });
+        ParquetDocument.Write(file, Enumerable.Range(0, 50), Schema, Row, new ParquetWriteOptions { DictionaryEncoding = false });
         file.Position = 0;
         using var columns = ParquetDocument.OpenColumns(file);
         var ids = columns.ReadColumn<long>(0, "id");

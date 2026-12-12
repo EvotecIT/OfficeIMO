@@ -101,7 +101,7 @@ public class ExcelCharacterReadBenchmarks {
         string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try {
             using (var writer = ExcelDocument.CreateWriter(Format, temporary,
-                new ExcelWriterOptions { CreateTable = false, UseSharedStrings = false })) {
+                new ExcelWriterOptions { CreateTable = false, SharedStrings = false })) {
                 writer.WriteTable("Data", Enumerable.Range(0, _values.Length), new[] { "Text", "Id" },
                     (row, index) => { row.Write(_values[index]); row.Write(index); });
             }

@@ -277,12 +277,12 @@ namespace OfficeIMO.Excel {
             bool includeProjectedChartSheets = false,
             bool preserveLinkedVbaProject = false,
             bool preserveNativeRecords = false) {
-            if (EarlyBiffImportReport?.HasLoss == true && options?.LossPolicy != OfficeConversionLossPolicy.Allow) {
-                throw new NotSupportedException("Saving the early BIFF projection would omit source features. Review the load report and set ExcelSaveOptions.AllowLoss to true to accept that loss.");
+            if (EarlyBiffImportReport?.HasLoss == true && options?.ConversionLossPolicy != OfficeConversionLossPolicy.Allow) {
+                throw new NotSupportedException("Saving the early BIFF projection would omit source features. Review the load report and set ExcelSaveOptions.LossPolicy to Report to accept that loss.");
             }
             if (SourceFormat != ExcelFileFormat.Xls
                 || !HasLossyLegacyXlsImportState(includeProjectedChartSheets, preserveLinkedVbaProject)
-                || options?.LossPolicy == OfficeConversionLossPolicy.Allow
+                || options?.ConversionLossPolicy == OfficeConversionLossPolicy.Allow
                 || preserveNativeRecords && CanPreserveNativeLegacyXls(options)) {
                 return;
             }
@@ -301,7 +301,12 @@ namespace OfficeIMO.Excel {
                 .Distinct(StringComparer.Ordinal)
                 .Take(8));
             string details = string.IsNullOrWhiteSpace(codes) ? string.Empty : $" Findings: {codes}.";
-            throw new NotSupportedException($"Saving is blocked because this workbook was loaded from {source} with unsupported, preserve-only, or non-projected legacy content.{details} Review LegacyXlsUnsupportedFeatures, LegacyXlsPreservedFeatures, LegacyXlsUnsupportedSheets, and LegacyXlsCompoundFeatures, or set ExcelSaveOptions.AllowLoss to true when that loss is intentional.");
+            throw new NotSupportedException($"Saving is blocked because this workbook was loaded from {source} with unsupported, preserve-only, or non-projected legacy content.{details} Review LegacyXlsUnsupportedFeatures, LegacyXlsPreservedFeatures, LegacyXlsUnsupportedSheets, and LegacyXlsCompoundFeatures, or set ExcelSaveOptions.LossPolicy to Report when that loss is intentional.");
+        }
+
+        private static void EnsureNativeLegacyXlsCommitAllowed(string path, byte[] xlsBytes, ExcelSaveOptions? options) {
+            EnsureWithinOutputLimit(xlsBytes.LongLength, options);
+            SaveConflictPolicy(options, path);
         }
 
         private bool TrySaveNativeLegacyXlsToFile(string path, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
@@ -317,12 +322,14 @@ namespace OfficeIMO.Excel {
             byte[]? workingPackageBytes = reopenWorkingPackage
                 ? CaptureOpenXmlPackageBytesForNativeLegacyXlsReopen()
                 : null;
+            // Rejections known before the commit leave the open package, its edits and its persistence untouched.
+            EnsureNativeLegacyXlsCommitAllowed(path, xlsBytes, options);
             if (reopenWorkingPackage) {
                 CloseOpenPackageForNativeLegacyXlsSave();
             }
 
             try {
-                CommitPreparedPackageToFile(path, xlsBytes);
+                CommitPreparedPackageToFile(path, xlsBytes, options);
             } catch {
                 RestorePackageAfterFailedNativeLegacyXlsFileCommit(workingPackageBytes);
                 throw;
@@ -357,12 +364,14 @@ namespace OfficeIMO.Excel {
             byte[]? workingPackageBytes = reopenWorkingPackage
                 ? CaptureOpenXmlPackageBytesForNativeLegacyXlsReopen()
                 : null;
+            // Rejections known before the commit leave the open package, its edits and its persistence untouched.
+            EnsureNativeLegacyXlsCommitAllowed(path, xlsBytes, options);
             if (reopenWorkingPackage) {
                 CloseOpenPackageForNativeLegacyXlsSave();
             }
 
             try {
-                await CommitPreparedPackageToFileAsync(path, xlsBytes, cancellationToken).ConfigureAwait(false);
+                await CommitPreparedPackageToFileAsync(path, xlsBytes, options, cancellationToken).ConfigureAwait(false);
             } catch {
                 RestorePackageAfterFailedNativeLegacyXlsFileCommit(workingPackageBytes);
                 throw;
@@ -397,12 +406,14 @@ namespace OfficeIMO.Excel {
             cancellationToken.ThrowIfCancellationRequested();
             // Imported workbooks must validate their candidate for adoption; cancellation and
             // timing callbacks also retain their original completion-before-publication boundary.
-            Stream? directDestination = SourceFormat != ExcelFileFormat.Xls
-                && !cancellationToken.CanBeCanceled && Execution.OnTiming == null ? destination : null;
+            // The direct writer truncates first, so it only writes where no existing content can be lost to the output limit.
+            Stream? directDestination = SourceFormat != ExcelFileFormat.Xls && !(destination.CanSeek && destination.Length > 0)
+                && !cancellationToken.CanBeCanceled && Execution.OnTiming == null ? LimitNativeOutput(destination, options) : null;
             byte[] xlsBytes = BuildNativeLegacyXls(options, cancellationToken, out bool directWrite, out bool preservedWrite, directDestination);
             var adoptedWorkbook = PrepareNativeLegacyXlsAdoption(xlsBytes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (!directWrite || directDestination == null) {
+                EnsureWithinOutputLimit(xlsBytes.LongLength, options);
                 PrepareDestinationStreamForWrite(destination);
                 destination.Write(xlsBytes, 0, xlsBytes.Length);
             }
@@ -429,6 +440,7 @@ namespace OfficeIMO.Excel {
             byte[] xlsBytes = BuildNativeLegacyXls(options, cancellationToken, out bool directWrite, out bool preservedWrite);
             var adoptedWorkbook = PrepareNativeLegacyXlsAdoption(xlsBytes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
+            EnsureWithinOutputLimit(xlsBytes.LongLength, options);
             PrepareDestinationStreamForWrite(destination);
             await destination.WriteAsync(xlsBytes, 0, xlsBytes.Length, cancellationToken).ConfigureAwait(false);
             try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }
@@ -470,7 +482,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (options?.DisableFastPackageWriter == true
+            if (options?.FastPackageWriter == false
                 || options?.SafePreflight == true
                 || options?.SafeRepairDefinedNames == true
                 || HasCalculationSaveWork(options)) {
@@ -572,7 +584,8 @@ namespace OfficeIMO.Excel {
         }
 
         private void DisablePackageCopyBackAfterNativeLegacyXlsSave(Stream destination) {
-            if (!ReferenceEquals(destination, _sourceStream)) {
+            Stream target = destination is OfficeLimitedWriteStream limited ? limited.Inner : destination;
+            if (!ReferenceEquals(target, _sourceStream)) {
                 return;
             }
 

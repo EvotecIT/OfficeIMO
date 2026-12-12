@@ -25,3 +25,18 @@ OfficeIMO.Markdown.QuoteBlock.Lines.get -> System.Collections.Generic.IList<stri
 *REMOVED*static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocOrdered(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
 *REMOVED*static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocTitle(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
 *REMOVED*static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocTitleLevel(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, int value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+*REMOVED*OfficeIMO.Markdown.MarkdownSaveOptions.AllowLoss.get -> bool
+*REMOVED*OfficeIMO.Markdown.MarkdownSaveOptions.AllowLoss.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownSaveOptions.OutputLineEnding.get -> string?
+*REMOVED*OfficeIMO.Markdown.MarkdownSaveOptions.OutputLineEnding.set -> void
+*REMOVED*static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.AllowLoss(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.OutputLineEnding(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, string? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+OfficeIMO.Markdown.MarkdownSaveOptions.NewLine.get -> string?
+OfficeIMO.Markdown.MarkdownSaveOptions.NewLine.set -> void
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.Culture(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.Culture(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.FileConflict(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.LossPolicy(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, long value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.NewLine(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, string? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.Progress(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!

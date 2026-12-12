@@ -21,7 +21,7 @@ public sealed class DictionaryWriterInteropTests {
         byte[] Write(bool dictionary) {
             using var stream = new MemoryStream();
             ParquetDocument.Write(stream, Enumerable.Range(0, rows), schema, i => new[] { values[i] },
-                new ParquetWriteOptions { UseDictionary = dictionary, Compression = ParquetCompression.Uncompressed });
+                new ParquetWriteOptions { DictionaryEncoding = dictionary, Compression = ParquetCompression.Uncompressed });
             return stream.ToArray();
         }
         byte[] encoded = Write(dictionary: true);
@@ -50,7 +50,7 @@ public sealed class DictionaryWriterInteropTests {
         byte[] Write(bool dictionary) {
             using var stream = new MemoryStream();
             ParquetDocument.Write(stream, Enumerable.Range(0, rows), schema, i => new object?[] { values[i] },
-                new ParquetWriteOptions { UseDictionary = dictionary, MaxPageBytes = 16 * 1024, Compression = ParquetCompression.Uncompressed });
+                new ParquetWriteOptions { DictionaryEncoding = dictionary, MaxPageBytes = 16 * 1024, Compression = ParquetCompression.Uncompressed });
             return stream.ToArray();
         }
         byte[] encoded = Write(dictionary: true);

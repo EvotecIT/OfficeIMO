@@ -21,6 +21,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\OfficeIMO.Toml.Tests\Conformance\TomlTestAssets.cs" Link="Conformance\TomlTestAssets.cs" />
+    <Compile Include="..\OfficeIMO.Toml.Tests\Conformance\TomlJson.cs" Link="Conformance\TomlJson.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\RepositoryTestPaths.cs" Link="Shared\RepositoryTestPaths.cs" />
   </ItemGroup>
 

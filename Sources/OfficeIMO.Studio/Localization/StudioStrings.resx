@@ -1931,7 +1931,7 @@
   <data name="PrintPreview.ChooseOutput" xml:space="preserve"><value>Choose output file</value></data>
   <data name="PrintPreview.Print" xml:space="preserve"><value>Print reviewed sheets</value></data>
   <data name="PrintPreview.Cancel" xml:space="preserve"><value>Cancel printing</value></data>
-  <data name="PrintPreview.DeliveryHint" xml:space="preserve"><value>The printer receives the reviewed page pixels. Printer hardware margins may clip paper edges. Job acceptance does not confirm physical delivery.</value></data>
+  <data name="PrintPreview.DeliveryHint" xml:space="preserve"><value>The preview shows the page layout. Printer margins may clip the edges. Check the printer for completion.</value></data>
   <data name="PrintPreview.Duplex.Default" xml:space="preserve"><value>Printer default</value></data>
   <data name="PrintPreview.Duplex.Single" xml:space="preserve"><value>Single-sided</value></data>
   <data name="PrintPreview.Duplex.Long" xml:space="preserve"><value>Double-sided, long edge</value></data>
@@ -1939,7 +1939,7 @@
   <data name="PrintPreview.NoPrinters" xml:space="preserve"><value>No printer queues are installed.</value></data>
   <data name="PrintPreview.JobTitle" xml:space="preserve"><value>Print reviewed sheets</value></data>
   <data name="PrintPreview.Sending" xml:space="preserve"><value>Sending the reviewed sheets to the printer…</value></data>
-  <data name="PrintPreview.Accepted" xml:space="preserve"><value>Printer accepted job {0}: {1} sheet(s), {2} copy/copies. Check the printer for completion.</value></data>
+  <data name="PrintPreview.Accepted" xml:space="preserve"><value>Printer accepted job {0}. Sides per copy — {1}. Copies — {2}. Check the printer for completion.</value></data>
   <data name="PrintPreview.DeliveryCancelled" xml:space="preserve"><value>Printing cancelled before submission.</value></data>
   <data name="PrintPreview.FormDrafts" xml:space="preserve"><value>Apply pending form values before preparing print sheets.</value></data>
   <data name="Comparison.FormDrafts" xml:space="preserve"><value>Apply pending form values before comparing page appearance.</value></data>
@@ -3666,4 +3666,17 @@ Option 2</value>
   <data name="PrintPreview.Partial" xml:space="preserve"><value>Preview shows the first {0} of {1} sides. All {1} will print.</value></data>
   <data name="PrintPreview.Ignored" xml:space="preserve"><value>The printer ignored or changed these settings: {0}.</value></data>
   <data name="PrintPreview.Submitted" xml:space="preserve"><value>Accepted by printer</value></data>
+  <data name="PrintPreview.Front" xml:space="preserve"><value>Front</value></data>
+  <data name="PrintPreview.Back" xml:space="preserve"><value>Back</value></data>
+  <data name="PrintPreview.SideNumber" xml:space="preserve"><value>Side {0}</value></data>
+  <data name="PrintPreview.CheckPrinter" xml:space="preserve"><value>Check printer</value></data>
+  <data name="PrintPreview.PrintableArea" xml:space="preserve"><value>Printable area</value></data>
+  <data name="PrintPreview.PhysicalSheets" xml:space="preserve"><value>Physical sheets</value></data>
+  <data name="PrintPreview.Side" xml:space="preserve"><value>Side</value></data>
+  <data name="PrintPreview.Destination" xml:space="preserve"><value>Destination</value></data>
+  <data name="PrintPreview.Requested" xml:space="preserve"><value>Requested</value></data>
+  <data name="PrintPreview.Expected" xml:space="preserve"><value>Expected</value></data>
+  <data name="PrintPreview.Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="PrintPreview.Clipped" xml:space="preserve"><value>Content may be clipped</value></data>
+  <data name="PrintPreview.Counts" xml:space="preserve"><value>Pages: {0:N0} · Sides: {1:N0}</value></data>
 </root>

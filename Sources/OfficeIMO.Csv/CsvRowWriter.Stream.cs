@@ -14,7 +14,7 @@ public sealed partial class CsvRowWriter
         bool leaveOpen = false,
         int bufferSize = 256 * 1024)
     {
-        options ??= new CsvSaveOptions();
+        options = CsvSaveOptions.Snapshot(options);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(bufferSize);
         return new CsvRowWriter(CsvFile.CreateTextWriter(destination, options, leaveOpen, bufferSize), options);
     }

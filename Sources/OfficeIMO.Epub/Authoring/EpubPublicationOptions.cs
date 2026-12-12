@@ -24,8 +24,25 @@ public sealed class EpubPublicationLoadOptions {
 }
 
 /// <summary>Bounds serialized output and controls explicit signature invalidation.</summary>
+/// <remarks>
+/// The omissions an EPUB write reports are the caller's own edits (removed entries, a replaced cover image, an invalidated
+/// signature removed under <see cref="RemoveInvalidatedSignatures"/>) and the report comes back with the output, so
+/// <see cref="OfficeOutputOptions.LossPolicy"/> keeps the <see cref="OfficeLossPolicy.Report"/> default;
+/// <see cref="OfficeLossPolicy.Fail"/> throws when the report records any omission.
+/// <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves. <see cref="OfficeOutputOptions.MaxOutputBytes"/> bounds the
+/// compressed package and defaults to 128 MiB here. EPUB packages are not culture-formatted and saves report no progress, so
+/// <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class EpubSaveOptions {
+public sealed class EpubSaveOptions : OfficeOutputOptions {
+    /// <summary>Default compressed output limit for EPUB packages.</summary>
+    public const long DefaultEpubMaxOutputBytes = 128L * 1024 * 1024;
+
+    /// <summary>Creates options with the EPUB output bounds.</summary>
+    public EpubSaveOptions() {
+        MaxOutputBytes = DefaultEpubMaxOutputBytes;
+    }
+
     /// <summary>Reader-specific output or offline review. Standard preserves the existing write behavior.</summary>
     public EpubReaderProfile ReaderProfile { get; set; }
     /// <summary>Convert supported raster pixels to grayscale when writing an e-ink preset.</summary>
@@ -50,8 +67,6 @@ public sealed class EpubSaveOptions {
 
     /// <summary>Deflates ordinary entries when true. The leading mimetype entry is always stored.</summary>
     public bool CompressEntries { get; set; } = true;
-    /// <summary>Maximum compressed output bytes, checked while producing the ZIP.</summary>
-    public long MaxOutputBytes { get; set; } = 128L * 1024 * 1024;
     /// <summary>Maximum total expanded output bytes.</summary>
     public long MaxExpandedBytes { get; set; } = 256L * 1024 * 1024;
     /// <summary>Maximum number of output entries.</summary>
@@ -62,6 +77,32 @@ public sealed class EpubSaveOptions {
     public bool ObfuscateFonts { get; set; }
     /// <summary>Optional UTC modification time. Otherwise a stable time is captured when edits begin.</summary>
     public DateTimeOffset? ModifiedAt { get; set; }
+
+    /// <summary>Creates an independent copy.</summary>
+    public EpubSaveOptions Clone() => (EpubSaveOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = (EpubSaveOptions)MemberwiseClone();
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        ValidateReaderSettings(ReaderProfile, GrayscaleImages);
+        if (MaxExpandedBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxExpandedBytes), MaxExpandedBytes, "MaxExpandedBytes must be positive.");
+        if (MaxEntries < 1) throw new ArgumentOutOfRangeException(nameof(MaxEntries), MaxEntries, "MaxEntries must be positive.");
+        RejectCulture("EPUB");
+        if (Progress != null) throw new ArgumentException("EPUB saves report no progress, so Progress must stay null.", nameof(Progress));
+    }
+
+    /// <summary>The validated copy one write works on.</summary>
+    internal static EpubSaveOptions Snapshot(EpubSaveOptions? options) {
+        EpubSaveOptions copy = options?.Clone() ?? new EpubSaveOptions();
+        copy.Validate();
+        return copy;
+    }
 }
 
 /// <summary>Preservation and omission evidence for one writer operation; this is not a conformance certificate.</summary>

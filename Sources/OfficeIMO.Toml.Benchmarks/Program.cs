@@ -5,6 +5,9 @@ using OfficeIMO.Toml.Benchmarks.LargeCorpus;
 if (args.Length > 0) {
     string[] rest = args.Skip(1).ToArray();
     switch (args[0].ToLowerInvariant()) {
+        case "--conformance":
+            Environment.ExitCode = TomlConformanceComparison.Run();
+            return;
         case "--validate-workloads":
             Environment.ExitCode = TomlWorkloadCheck.Run();
             return;

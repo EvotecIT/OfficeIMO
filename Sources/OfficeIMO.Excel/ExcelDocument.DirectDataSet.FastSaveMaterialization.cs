@@ -34,7 +34,7 @@ namespace OfficeIMO.Excel {
         // Moves buffered worksheets to the extended writer, which keeps the workbook stylesheet
         // and every part the direct package cannot express while those sheets skip the DOM.
         private void PrepareCellValueBuffersForExtendedSave(ExcelSaveOptions? options) {
-            if (options?.DisableFastPackageWriter == true
+            if (options?.FastPackageWriter == false
                 || options?.SafePreflight == true
                 || options?.SafeRepairDefinedNames == true
                 || _materializedDirectDataSetFastSaveModel != null) {
