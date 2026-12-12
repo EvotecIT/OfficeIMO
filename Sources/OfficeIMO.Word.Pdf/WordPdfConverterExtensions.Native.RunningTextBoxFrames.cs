@@ -298,7 +298,7 @@ public static partial class WordPdfConverterExtensions {
             content.ModelDescendants("tbl").Any() ||
             properties.Child(WordXml.A, "custGeom").Exists ||
             properties.Child(WordXml.A, "prstGeom") is { Exists: true } geometry &&
-                geometry.Attr("prst") is not ("rect" or "roundRect") ||
+                (geometry.Attr("prst") is not ("rect" or "roundRect") || !HasNativePlainCornerAdjustment(geometry)) ||
             properties.Child(WordXml.A, "xfrm") is { Exists: true } transform &&
                 (transform.Int32Attr("rot") is > 0 or < 0 || WordXml.ParseBoolean(transform.Attr("flipH")) == true ||
                  WordXml.ParseBoolean(transform.Attr("flipV")) == true))
@@ -467,11 +467,23 @@ public static partial class WordPdfConverterExtensions {
         if (geometry.Attr("prst") != "roundRect") return 0D;
         double adjust = 16667D;
         foreach (OfficeXmlNode guide in geometry.Child(WordXml.A, "avLst").Elements()) {
-            if (guide.Attr("name") == "adj" && guide.Attr("fmla") is { } formula && formula.StartsWith("val ", StringComparison.Ordinal) &&
-                double.TryParse(formula.Substring(4), NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
-                adjust = Math.Max(0D, Math.Min(50000D, value));
+            if (TryReadNativeCornerAdjustment(guide, out double value)) adjust = Math.Max(0D, Math.Min(50000D, value));
         }
-        return Math.Min(width, height) * adjust / 100000D;
+        double shorter = Math.Min(width, height);
+        return Math.Min(shorter / 2D, shorter * adjust / 100000D);
+    }
+
+    /// <summary>
+    /// Whether every guide of a preset is a plain <c>val</c> value. Other guide formulas need the shape's own
+    /// guide arithmetic, so those boxes keep the bounded fallback instead of drawing a guessed radius.
+    /// </summary>
+    private static bool HasNativePlainCornerAdjustment(OfficeXmlNode geometry) =>
+        geometry.Child(WordXml.A, "avLst").Elements().All(guide => TryReadNativeCornerAdjustment(guide, out _));
+
+    private static bool TryReadNativeCornerAdjustment(OfficeXmlNode guide, out double value) {
+        value = 0D;
+        return guide.Attr("fmla") is { } formula && formula.StartsWith("val ", StringComparison.Ordinal) &&
+            double.TryParse(formula.Substring(4), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
     }
 
     /// <summary>The text of the first <c>wp14:</c> child with this name, or null when there is none.</summary>

@@ -164,23 +164,54 @@ public partial class Word {
         Assert.Equal(plainLeft + inset, roundedLeft, 1);
         Assert.Equal(plainTop + inset, roundedTop, 1);
     }
-    // A text box that wraps the body keeps its own text out of its wrap area: near the page bottom the box's
-    // text sits where the same box without wrapping puts it.
-    [Fact]
-    public void SaveAsPdf_SquareWrappedTextBoxDoesNotWrapItsOwnText() {
-        static double MeasureFirstLineTop(string wrap) {
+    // Full corners on a box whose height is not a whole number of points float at the box position. A corner
+    // guide given as a formula keeps the bounded fallback rather than a guessed radius; both convert.
+    [Theory]
+    [InlineData("val 50000", true)]
+    [InlineData("*/ 50000 1 2", false)]
+    public void SaveAsPdf_RoundedBodyTextBoxWithAnyCornerGuideConverts(string formula, bool floats) {
+        using WordDocument document = WordDocument.Create();
+        WordTextBox box = document.AddParagraph("BODYTEXT").AddText(string.Empty).AddTextBox("BOXTEXT", WordImageTextWrapping.InFrontOfText);
+        box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
+        box.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
+        box.HorizontalPositionOffset = OfficeLength.Points(300D);
+        box.VerticalPositionOffset = OfficeLength.Points(400D);
+        box.RelativeWidthPercentage = 0;
+        box.RelativeHeightPercentage = 0;
+        box.Width = OfficeLength.Points(200D);
+        box.Height = OfficeLength.Emus(800000L);
+        OfficeXmlNode geometry = box.ShapePropertiesNode().Child(WordXml.A, "prstGeom");
+        geometry.SetAttribute("prst", "roundRect");
+        OfficeXmlNode guides = geometry.Child(WordXml.A, "avLst");
+        if (guides.IsNone) guides = geometry.Append(geometry.CreateElement(WordXml.A, "avLst"));
+        OfficeXmlNode guide = guides.Append(guides.CreateElement(WordXml.A, "gd"));
+        guide.SetAttribute("name", "adj");
+        guide.SetAttribute("fmla", formula);
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf().ToBytes());
+        var page = pdf.GetPage(1);
+        var text = Assert.Single(page.GetWords(), word => word.Text == "BOXTEXT").BoundingBox;
+        Assert.Equal(floats, page.Height - text.Top is >= 400D and <= 430D);
+    }
+
+    // A text box that wraps the body keeps its own text out of its wrap area: its text sits where the same box
+    // without wrapping puts it, near the page bottom and, aligned to the box bottom, right at its paragraph.
+    [Theory]
+    [InlineData("t", 6858000)]
+    [InlineData("b", 0)]
+    public void SaveAsPdf_SquareWrappedTextBoxDoesNotWrapItsOwnText(string textAnchor, long offset) {
+        double MeasureFirstLineTop(string wrap) {
             const string Indent = "<w:pPr><w:ind w:left=\"720\"/></w:pPr>";
             const string Paragraphs = "<w:p>" + Indent + "<w:r><w:t>FIRST</w:t></w:r></w:p><w:p>" + Indent + "<w:r><w:t>SECOND</w:t></w:r></w:p>";
             string anchor = "<w:r><w:drawing><wp:anchor xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" " +
                 "distT=\"0\" distB=\"0\" distL=\"114300\" distR=\"114300\" simplePos=\"0\" relativeHeight=\"2\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">" +
                 "<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:align>left</wp:align></wp:positionH>" +
-                "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>6858000</wp:posOffset></wp:positionV>" +
+                $"<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>{offset}</wp:posOffset></wp:positionV>" +
                 $"<wp:extent cx=\"4000000\" cy=\"1270000\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><wp:{wrap}/><wp:docPr id=\"5\" name=\"Box\"/><wp:cNvGraphicFramePr/>" +
                 "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">" +
                 "<wps:wsp xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:cNvSpPr txBox=\"1\"/>" +
                 "<wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"4000000\" cy=\"1270000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>" +
                 "<a:ln w=\"12700\"><a:solidFill><a:srgbClr val=\"000000\"/></a:solidFill><a:miter lim=\"800000\"/></a:ln></wps:spPr>" +
-                $"<wps:txbx><w:txbxContent>{Paragraphs}</w:txbxContent></wps:txbx><wps:bodyPr wrap=\"square\" anchor=\"t\"><a:noAutofit/></wps:bodyPr>" +
+                $"<wps:txbx><w:txbxContent>{Paragraphs}</w:txbxContent></wps:txbx><wps:bodyPr wrap=\"square\" anchor=\"{textAnchor}\"><a:noAutofit/></wps:bodyPr>" +
                 "</wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>";
             using var package = new MemoryStream();
             using (WordDocument document = WordDocument.Create(package)) {

@@ -2,9 +2,10 @@
   "$schema": "../changes.schema.json",
   "kind": "fixed",
   "packages": [
+    "OfficeIMO.Word",
     "OfficeIMO.Word.Pdf",
     "OfficeIMO.Pdf"
   ],
-  "description": "Word to PDF conversion places paragraph frames against the section margins, draws rounded text boxes in place with their text inside the corners, and reads fractional page sizes instead of falling back to Letter.",
+  "description": "Word to PDF conversion places paragraph frames against the section margins and draws rounded text boxes in place with their text inside the corners. Sections that store no page size use US Letter, as Word does, and page sizes stored as fractional twips are read to the nearest twip.",
   "pr": 4435
 }

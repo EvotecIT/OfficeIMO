@@ -203,6 +203,18 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_FrameTallerThanTheTextAreaStaysOnThePage() {
+        // Without a vertical anchor the frame is placed against the margins, but like Word it may
+        // reach past the bottom margin when it is taller than the text area.
+        using WordDocument document = CreateFrameDocument();
+        AddFrameParagraph(document.AddParagraph("TALL"), "around", null, "page", x: 1440, y: 0, width: 5000, exactHeight: 14000);
+        document.AddParagraph("Body text");
+        using PdfPigDocument pdf = RenderFramePdf(document);
+        var tall = FindFrameWord(pdf, "TALL");
+        Assert.InRange(pdf.GetPage(1).Height - tall.BoundingBox.Top, FrameMargin, FrameMargin + 16D);
+    }
+
+    [Fact]
     public void SaveAsPdf_FrameSettingsThatStateTheirDefaultsShareOneFrame() {
         // No spacing and the margin and page anchors are the defaults, so Word keeps these paragraphs in one frame.
         using WordDocument document = CreateFrameDocument();
@@ -241,7 +253,8 @@ public partial class Word {
     }
 
     private static void AddFrameParagraph(WordParagraph paragraph, string wrap, string? verticalAnchor, string horizontalAnchor,
-        string? xAlign = null, int? x = null, int? y = null, int? width = null, int? horizontalSpace = null, string? yAlign = null) {
+        string? xAlign = null, int? x = null, int? y = null, int? width = null, int? horizontalSpace = null, string? yAlign = null,
+        uint? exactHeight = null) {
         var frame = new W.FrameProperties {
             Wrap = wrap switch {
                 "notBeside" => W.TextWrappingValues.NotBeside,
@@ -257,6 +270,10 @@ public partial class Word {
         if (x.HasValue) frame.X = x.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (y.HasValue) frame.Y = y.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (width.HasValue) frame.Width = width.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (exactHeight.HasValue) {
+            frame.Height = exactHeight.Value;
+            frame.HeightType = W.HeightRuleValues.Exact;
+        }
         if (horizontalSpace.HasValue) frame.HorizontalSpace = horizontalSpace.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
         paragraph.Edit(p => {
             W.ParagraphProperties properties = p.ParagraphProperties ??= new W.ParagraphProperties();

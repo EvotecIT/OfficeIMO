@@ -109,12 +109,16 @@ internal static partial class PdfWriter {
             // A positioned table in a header or footer cannot move to another page; like Word,
             // it may run past the page edge, where the page clips it.
             bool unboundedRunningFloat = isRunningContent && style.Position != null;
+            // A margin-anchored table taller than the text area runs past the bottom margin, as a Word frame does,
+            // so the page bounds it instead.
+            bool pageBounded = style.Position?.VerticalAnchor == PdfTableAnchor.Page ||
+                style.Position?.VerticalAnchor == PdfTableAnchor.Margin && remainingRowHeights[0] > GetFullPageContentHeight() + .001D;
             double TableBaseBottom() => unboundedRunningFloat ? -currentOpts.PageHeight.ToPoints()
-                : style.Position?.VerticalAnchor == PdfTableAnchor.Page ? 0
+                : pageBounded ? 0
                 : style.Position?.VerticalAnchor == PdfTableAnchor.Margin ? FootnoteBodyBottom - GetRunningFooterRoom() : FootnoteBodyBottom;
             double TableBottom() => TableBaseBottom() + summaryReserve;
             double ResolveTableMaxContentHeight() => unboundedRunningFloat ? 2D * currentOpts.PageHeight.ToPoints()
-                : style.Position?.VerticalAnchor == PdfTableAnchor.Page ? currentOpts.PageHeight.ToPoints() : GetFullPageContentHeight();
+                : pageBounded ? currentOpts.PageHeight.ToPoints() : GetFullPageContentHeight();
             double maxContentHeight = ResolveTableMaxContentHeight();
             bool tableFrameHasBodyContent = y < GetCurrentFramePageStartY() - .001D;
             if (style.Position is { VerticalAnchor: not PdfTableAnchor.Flow, VerticalAlignment: PdfTableVerticalAlignment.Top } capacityPosition && capacityPosition.VerticalOffset.ToPoints() > 0D) {

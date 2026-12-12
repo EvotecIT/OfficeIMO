@@ -20,7 +20,18 @@ internal static partial class PdfWriter {
             // The frame never paints running content, so the page header and footer offsets do not apply to it.
             frame.HeaderOffsetY = OfficeLength.Zero;
             frame.FooterOffsetY = OfficeLength.Zero;
-            double? contentHeight = MeasureBlockSequence(item.Blocks, item.X, item.Width, frame.DefaultFontSize.ToPoints());
+            // The frame is its own story: body pictures on this page must not wrap its text, and its own
+            // pictures must not wrap the body. Measuring and painting both use it.
+            string frameStory = "Frame:" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(item).ToString(CultureInfo.InvariantCulture);
+            int framePage = PicturePage;
+            double? contentHeight;
+            (string savedStory, int? savedPage, double? savedOrigin) = (pictureStory, picturePhysicalPage, pictureStoryOrigin);
+            try {
+                SetPictureStory(frameStory, framePage, y);
+                contentHeight = MeasureBlockSequence(item.Blocks, item.X, item.Width, frame.DefaultFontSize.ToPoints());
+            } finally {
+                (pictureStory, picturePhysicalPage, pictureStoryOrigin) = (savedStory, savedPage, savedOrigin);
+            }
             double measured = contentHeight ?? pageHeight;
             double virtualHeight = Math.Ceiling(Math.Max(item.Height, measured)) + 1D;
             double clipHeight = item.ClipHeight;
@@ -49,10 +60,7 @@ internal static partial class PdfWriter {
             story.y = virtualHeight;
             story.currentVisiblePageNumber = currentVisiblePageNumber;
             story.currentPageGroupId = currentPageGroupId;
-            // The frame is its own story: body pictures on this page must not wrap its text, and its own
-            // pictures must not wrap the body.
-            story.SetPictureStory("Frame:" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(item).ToString(CultureInfo.InvariantCulture),
-                PicturePage, virtualHeight);
+            story.SetPictureStory(frameStory, framePage, virtualHeight);
             LayoutResult.Page page = currentPage!;
             int firstImage = page.Images.Count;
             int firstAnnotation = page.Annotations.Count, firstTextAnnotation = page.TextAnnotations.Count;
