@@ -9424,7 +9424,7 @@
             },
             {
               "name": "Id",
-              "type": "uint"
+              "type": "UInt32"
             },
             {
               "name": "DestinationPath",
