@@ -58,6 +58,37 @@ namespace OfficeIMO.OpenXml.Internal {
             flat.ReplaceWith(layer);
         }
 
+        // New 3-D column, bar and area groups have no series axis, but one from Office can. The matching new group gets an
+        // axis to pair with it, so the update keeps the original axis, its title and what it crosses.
+        private static void CarrySharedSeriesAxes(OfficeXmlNode source, OfficeXmlNode replacement) {
+            OfficeOpenXmlChartAxisGroups.Groups sourceGroups = OfficeOpenXmlChartAxisGroups.Create(source);
+            OfficeOpenXmlChartAxisGroups.Groups replacementGroups = OfficeOpenXmlChartAxisGroups.Create(replacement);
+            foreach (OfficeXmlNode generated in SharedChartLayers(replacement)) {
+                if (!generated.LocalName.EndsWith("3DChart", StringComparison.Ordinal)) continue;
+                OfficeXmlNode match = SharedChartLayers(source).FirstOrDefault(layer =>
+                    AreCompatibleSharedChartLayers(layer, generated, sourceGroups, replacementGroups));
+                OfficeXmlNode sourceAxis = match.IsNone ? default : ReferencedAxis(match, sourceGroups, "serAx");
+                if (sourceAxis.IsNone) continue;
+                bool crossesCategories = IsSharedCategoryAxis(sourceGroups.Resolve(sourceAxis.Child(NsC, "crossAx").UIntVal()));
+                OfficeXmlNode crossing = crossesCategories
+                    ? ReferencedAxis(generated, replacementGroups, "catAx") : ReferencedAxis(generated, replacementGroups, "valAx");
+                uint crossingId = crossing.Child(NsC, "axId").UIntVal()!.Value;
+                OfficeXmlNode axis = ReferencedAxis(generated, replacementGroups, "serAx");
+                if (axis.IsNone) {
+                    uint axisId = GetNextAxisId();
+                    OfficeXmlNode reference = generated.CreateElement(NsC, "axId");
+                    reference.SetAttribute("val", Text(axisId));
+                    generated.Children(NsC, "axId").Last().InsertAfterSelf(reference);
+                    replacement.Append(CreateSharedSeriesAxis(replacement, axisId, crossingId));
+                } else {
+                    axis.Child(NsC, "crossAx").SetAttribute("val", Text(crossingId));
+                }
+            }
+        }
+
+        private static OfficeXmlNode ReferencedAxis(OfficeXmlNode layer, OfficeOpenXmlChartAxisGroups.Groups groups, string name) =>
+            layer.Children(NsC, "axId").ToList().Select(id => groups.Resolve(id.UIntVal())).FirstOrDefault(axis => axis.Is(NsC, name));
+
         // Office needs a 3-D view to draw the 3-D groups; an existing one keeps its rotation.
         private static void EnsureSharedView3D(OfficeXmlNode chart, OfficeChartType kind) {
             if (!Is3DKind(kind) || !chart.Child(NsC, "view3D").IsNone) return;

@@ -19,6 +19,8 @@ namespace OfficeIMO.Excel {
             ArgumentNullException.ThrowIfNull(data);
             if (IsCalculatedChartType(chartKind)) {
                 OfficeSeries source = SingleCalculatedSeries(chartKind, data.Series, series => series.RenderKind);
+                if (source.PointExplosions != null)
+                    throw new NotSupportedException("Point explosions require a pie or doughnut chart.");
                 return AddCalculatedChart(chartKind, data.Categories, source.Values,
                     source.Color.HasValue ? _excelDocument.ResolveColor(source.Color.Value)?.ToArgbHex() : null, options, source.ShowInLegend);
             }

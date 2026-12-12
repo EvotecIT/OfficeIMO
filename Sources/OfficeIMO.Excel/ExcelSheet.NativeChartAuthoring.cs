@@ -12,6 +12,8 @@ public partial class ExcelSheet {
         ArgumentNullException.ThrowIfNull(data);
         if (IsCalculatedChartType(type)) {
             ExcelChartSeries source = SingleCalculatedSeries(type, data.Series, series => series.ChartType);
+            if (source.PointExplosions != null)
+                throw new NotSupportedException("Point explosions require a pie or doughnut chart.");
             return AddCalculatedChart(type, data.Categories, source.Values, source.SeriesColorArgb, options);
         }
         var native = options as ExcelChartOptions;

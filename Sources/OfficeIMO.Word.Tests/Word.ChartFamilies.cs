@@ -142,6 +142,62 @@ public sealed class WordChartFamilyTests {
     }
 
     [Theory]
+    [InlineData(OfficeChartType.Column3DClustered, true)]
+    [InlineData(OfficeChartType.Bar3DStacked, false)]
+    [InlineData(OfficeChartType.Area3D, true)]
+    [InlineData(OfficeChartType.Line3D, true)]
+    public void ThreeDimensionalChart_KeepsAnExistingSeriesAxisWhenItsDataChanges(OfficeChartType kind, bool crossesCategories) {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(kind, Data(new[] { "Low", "High" }, 0));
+        using var stream = new MemoryStream();
+        document.Save(stream);
+        using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+            C.PlotArea plot = package.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.PlotArea>().Single();
+            plot.GetFirstChild<C.SeriesAxis>()?.Remove();
+            OpenXmlElement group = plot.ChildElements.Single(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal));
+            if (group.Elements<C.AxisId>().Count() == 3) group.Elements<C.AxisId>().Last().Remove();
+            group.Elements<C.AxisId>().Last().InsertAfterSelf(new C.AxisId { Val = 77U });
+            uint crossing = crossesCategories ? plot.GetFirstChild<C.CategoryAxis>()!.AxisId!.Val!.Value : plot.GetFirstChild<C.ValueAxis>()!.AxisId!.Val!.Value;
+            plot.GetFirstChild<C.ValueAxis>()!.InsertAfterSelf(new C.SeriesAxis(
+                new C.AxisId { Val = 77U }, new C.Scaling(new C.Orientation { Val = C.OrientationValues.MinMax }), new C.Delete { Val = false },
+                new C.AxisPosition { Val = C.AxisPositionValues.Bottom },
+                new C.Title(new C.ChartText(new C.RichText(new DocumentFormat.OpenXml.Drawing.BodyProperties(),
+                    new DocumentFormat.OpenXml.Drawing.Paragraph(new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("Regions")))))),
+                new C.CrossingAxis { Val = crossing }));
+        }
+        stream.Position = 0;
+
+        using WordDocument loaded = WordDocument.Load(stream);
+        loaded.Charts.Single().Data(kind, Data(new[] { "Low", "High" }, 10));
+        using WordDocument reopened = Reload(loaded);
+        reopened.Charts.Single().Data(kind, Data(new[] { "Low", "High" }, 20));
+
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        C.PlotArea updated = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.PlotArea>().Single();
+        C.SeriesAxis axis = Assert.Single(updated.Elements<C.SeriesAxis>());
+        Assert.Equal("Regions", axis.GetFirstChild<C.Title>()!.InnerText);
+        uint categoryId = updated.GetFirstChild<C.CategoryAxis>()!.AxisId!.Val!.Value;
+        uint valueId = updated.GetFirstChild<C.ValueAxis>()!.AxisId!.Val!.Value;
+        Assert.Equal(crossesCategories ? categoryId : valueId, axis.GetFirstChild<C.CrossingAxis>()!.Val!.Value);
+        OpenXmlElement updatedGroup = updated.ChildElements.Single(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal));
+        Assert.Equal(new[] { categoryId, valueId, axis.AxisId!.Val!.Value }, updatedGroup.Elements<C.AxisId>().Select(id => id.Val!.Value));
+        Assert.Equal(Values(0, 20), CachedValues(updatedGroup.ChildElements.First(element => element.LocalName == "ser")));
+        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(saved));
+    }
+
+    [Fact]
+    public void ChartExChart_RejectsRoundedCornersBeforeChangingTheDocument() {
+        using WordDocument document = WordDocument.Create();
+        int paragraphs = document.Paragraphs.Count;
+        var options = new WordChartOptions { RoundedCorners = true };
+        Assert.Throws<NotSupportedException>(() => document.AddChart(OfficeChartType.Funnel, Data(new[] { "Sales" }, 0), options));
+        Assert.Equal(paragraphs, document.Paragraphs.Count);
+        WordParagraph paragraph = document.AddParagraph("Anchor");
+        Assert.Throws<NotSupportedException>(() => paragraph.AddChart(OfficeChartType.Funnel, Data(new[] { "Sales" }, 0), options));
+        Assert.Empty(document.Charts);
+    }
+
+    [Theory]
     [InlineData(OfficeChartType.Funnel, "funnel", "cx2")]
     [InlineData(OfficeChartType.Waterfall, "waterfall", "cx1")]
     [InlineData(OfficeChartType.BoxWhisker, "boxWhisker", "cx1")]

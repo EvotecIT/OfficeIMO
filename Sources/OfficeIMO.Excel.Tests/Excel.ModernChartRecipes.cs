@@ -223,13 +223,17 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_CalculatedCharts_RejectASeriesOfAnotherType() {
+        public void Test_CalculatedCharts_RejectSeriesSettingsTheyCannotDraw() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
             Assert.Throws<NotSupportedException>(() => sheet.AddChart(OfficeChartType.Funnel,
                 new ExcelChartData(new[] { "A" }, new[] { new ExcelChartSeries("S", new[] { 1d }, OfficeChartType.Line) })));
             Assert.Throws<NotSupportedException>(() => sheet.AddChart(OfficeChartType.Funnel,
                 new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("S", new[] { 1d }, null, null, null, showMarkers: true, renderKind: OfficeChartType.Line) })));
+            foreach (OfficeChartType type in new[] { OfficeChartType.Funnel, OfficeChartType.Pareto, OfficeChartType.Histogram, OfficeChartType.Waterfall }) {
+                Assert.Throws<NotSupportedException>(() => sheet.AddChart(type,
+                    new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("S", new[] { 1d }).WithPointExplosions(new[] { 10 }) })));
+            }
             Assert.Empty(sheet.Charts);
         }
 

@@ -7,6 +7,7 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode source, OfficeXmlNode replacement,
             ISet<uint> preservedSeriesIndexes) {
             var axisBindings = new Dictionary<uint, uint>();
+            CarrySharedSeriesAxes(source, replacement);
             PreserveSharedChartLayers(
                 source, replacement, preservedSeriesIndexes, axisBindings);
             PreserveSharedAxes(source, replacement, axisBindings);
@@ -199,7 +200,7 @@ namespace OfficeIMO.OpenXml.Internal {
             List<OfficeXmlNode> preservedIds = preserved.Children(NsC, "axId").ToList();
             List<OfficeXmlNode> generatedIds = generated.Children(NsC, "axId").ToList();
             if (preservedIds.Count != generatedIds.Count) {
-                // Office writes a third, unused reference on 3-D groups without a series axis.
+                // Office writes a third, unused reference on 3-D groups without a series axis. A real one was carried over before.
                 if (preservedIds.Count == 0) return;
                 foreach (OfficeXmlNode id in generatedIds) preserved.InsertBefore(id.Clone(), preservedIds[0]);
                 foreach (OfficeXmlNode id in preservedIds) id.Remove();
