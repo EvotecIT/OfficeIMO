@@ -9,7 +9,7 @@
     {
       "operation": "model.edit",
       "supported": true,
-      "boundary": "Typed tables, columns, primary-key definitions, relationships, inert query text and rows; rollback and read leases."
+      "boundary": "Typed tables, columns, primary-key definitions, relationships, typed query replacement, renaming and removal, inert query text and rows. Supports rollback and read leases."
     },
     {
       "operation": "model.rows.read",

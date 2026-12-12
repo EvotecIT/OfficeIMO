@@ -66,6 +66,8 @@ database.Queries.Add("ById", projection.WhereEqual(id, "MatchId").OrderBy(name))
 database.Save("Customers.accdb");
 ```
 
+While the database is still a new model, use `database.Queries["ById"].Replace(projection.OrderBy(id))` to change the query and its parameters. Call `Rename("CustomerList")` on the same query or `database.Queries.Remove("ById")` to discard the original. A `BeginUpdate()` scope rolls back all three operations if disposed without committing. Loaded query definitions remain read-only.
+
 Use `new AccessUnion(first, second, all: true)` to combine two unordered projections and retain duplicate rows. Both projections must have matching scalar types and no parameters. Omit `all` for distinct rows.
 
 Use these definitions with the same table to save actions and a count crosstab. Saving an action leaves the records untouched.

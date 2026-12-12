@@ -260,7 +260,11 @@ if (args.Length == 2 && args[0] == "--create-queries") {
         var date = table.Columns.Add("CreatedOn", AccessDataType.DateTime);
         var price = table.Columns.Add("Price", AccessDataType.Currency);
         var select = new AccessSelect(name, id);
-        document.Queries.Add("MatchCustomer", select.WhereEqual(id, "FilterId").WhereEqual(name, "FilterName")
+        var match = document.Queries.Add("InitialLookup", new AccessSelect(id));
+        document.Queries.Add("Obsolete", select);
+        document.Queries.Remove("Obsolete");
+        match.Rename("MatchCustomer");
+        match.Replace(select.WhereEqual(id, "FilterId").WhereEqual(name, "FilterName")
             .WhereEqual(date, "FilterDate").WhereEqual(price, "FilterPrice").OrderBy(name, descending: true));
         document.Queries.Add("AllCustomers", select.OrderBy(id));
         var other = document.Tables.Add("Other").Columns.Add("ItemId", AccessDataType.Int32);

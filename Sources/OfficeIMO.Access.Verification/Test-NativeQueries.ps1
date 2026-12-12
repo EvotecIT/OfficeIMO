@@ -16,6 +16,9 @@ dotnet $probe --create-queries $root
 if ($LASTEXITCODE) { throw 'Synthetic query creation failed.' }
 
 function Test-QueryDefinitions($Database) {
+    foreach ($item in $Database.QueryDefs) {
+        if ($item.Name -in 'InitialLookup','Obsolete') { throw "Stale query $($item.Name)." }
+    }
     $definitions = @{
         RemoveById = @(32, 'DELETE * FROM Customers WHERE [Customers].[CustomerId] = [MatchId];')
         ChangeById = @(48, 'UPDATE Customers SET [Last Name] = [NewName] WHERE [Customers].[CustomerId] = [MatchId];')

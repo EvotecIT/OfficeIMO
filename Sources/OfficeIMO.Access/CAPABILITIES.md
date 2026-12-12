@@ -6,7 +6,7 @@ Native read, in-memory modeling and persistence have separate qualification boun
 | Operation | Supported | Qualified boundary |
 | --- | --- | --- |
 | `model.create` | Yes | New Jet4/ACE12-targeted in-memory model with separately assessed native creation. |
-| `model.edit` | Yes | Typed tables, columns, primary-key definitions, relationships, inert query text and rows; rollback and read leases. |
+| `model.edit` | Yes | Typed tables, columns, primary-key definitions, relationships, typed query replacement, renaming and removal, inert query text and rows. Supports rollback and read leases. |
 | `model.rows.read` | Yes | Forward-only DbDataReader over modeled or qualified native tables; modeled input retains omitted/null distinctions. |
 | `native.header.inspect` | Yes | Inert bounded header/profile, page-alignment, byte/page limits and snapshot SHA-256. Independent Jet3/Jet4/ACE12/ACE14/ACE16/ACE17 fixtures. Protection and feature values are not decoded. |
 | `native.catalog.read` | Yes | Unprotected Jet3/Jet4 and ACE12/14/16/17 catalogs, selected table/column schemas, index definitions, relationships and inert links. Jet4/ACE properties are qualified; Jet3 property maps retain opaque bytes. System/unknown catalog entries remain separate. |

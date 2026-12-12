@@ -91,6 +91,71 @@ namespace OfficeIMO.Access.Tests {
             Assert.False(rows.Read());
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void QueryEditsPreserveIdentityAndRestoreBindingsOnRollback(AccessFileFormat format) {
+            using var document = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var items = document.Tables.Add("Items");
+            var id = items.Columns.Add("Id", AccessDataType.Int32);
+            var label = items.Columns.Add("Label", AccessDataType.ShortText);
+            var query = document.Queries.Add("Listing", new AccessSelect(label));
+            var removed = document.Queries.Add("Temporary", new AccessSelect(id));
+            var identity = query.Id;
+            var sql = query.Sql;
+            Assert.Throws<ArgumentException>(() => query.Rename("ITEMS"));
+            Assert.Throws<ArgumentException>(() => query.Rename("temporary"));
+            using (document.BeginUpdate()) {
+                query.Replace(AccessAction.DeleteWhereEqual(id, "KeyId"));
+                query.Rename("RemoveById");
+                Assert.Same(query, document.Queries["RemoveById"]);
+                Assert.Equal("KeyId", Assert.Single(query.Parameters).Name);
+                document.Queries.Remove("RemoveById");
+                Assert.Throws<InvalidOperationException>(() => query.Replace(new AccessSelect(label)));
+            }
+            Assert.Same(query, document.Queries[0]);
+            Assert.Equal("Listing", query.Name);
+            Assert.Equal(sql, query.Sql);
+            Assert.Empty(query.Parameters);
+            Assert.Equal(0, query.NativeFlags);
+            Assert.Throws<NotSupportedException>(() => items.Columns.Remove("Label"));
+            using (var update = document.BeginUpdate()) {
+                document.Queries.Remove(removed.Name);
+                query.Rename("FindItem");
+                query.Replace(new AccessSelect(id).WhereEqual(id, "KeyId"));
+                items.Columns.Remove("Label");
+                update.Commit();
+            }
+            Assert.Equal(identity, query.Id);
+            Assert.Throws<InvalidOperationException>(() => removed.Rename("Stale"));
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            using var reopened = AccessDocument.Load(stream);
+            var saved = Assert.Single(reopened.Queries);
+            Assert.Equal("FindItem", saved.Name);
+            Assert.Equal(query.Sql, saved.Sql);
+            Assert.Equal("KeyId", Assert.Single(saved.Parameters).Name);
+            Assert.Throws<NotSupportedException>(() => saved.Rename("NewName"));
+            Assert.Throws<NotSupportedException>(() => reopened.Queries.Remove(saved.Name));
+            Assert.Throws<NotSupportedException>(() => saved.Replace(new AccessSelect(reopened.Tables["Items"].Columns["Id"])));
+        }
+
+        [Fact]
+        public void UnparsedSqlBlocksChangesToPotentialDependencies() {
+            using var document = AccessDocument.Create();
+            var id = document.Tables.Add("Items").Columns.Add("Id", AccessDataType.Int32);
+            var listing = document.Queries.Add("Listing", new AccessSelect(id));
+            Assert.Throws<ArgumentException>(() => document.Queries.Add("items", "SELECT * FROM Listing"));
+            var reference = document.Queries.Add("Reference", "SELECT * FROM Listing");
+            Assert.Throws<NotSupportedException>(() => listing.Rename("Other"));
+            Assert.Throws<NotSupportedException>(() => listing.Replace(new AccessSelect(id).OrderBy(id)));
+            Assert.Throws<NotSupportedException>(() => document.Queries.Remove("Listing"));
+            Assert.Equal("SELECT * FROM Listing", reference.Sql);
+            reference.Replace(new AccessSelect(id));
+            document.Queries.Remove("Listing");
+            Assert.Same(reference, Assert.Single(document.Queries));
+        }
+
         [Fact]
         public void InvalidBindingsLeaveNoQuery() {
             using var document = AccessDocument.Create();
