@@ -55,7 +55,7 @@ internal sealed partial class RdlWriter {
         if (dataset.Execution?.Group?.Child is not null) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location, "Nested Crystal group bands require nested tablix members.");
         }
-        if (section.TextAlignmentDiagnostic is { } alignment) _diagnostics.Add(alignment);
+        _diagnostics.AddRange(section.PresentationDiagnostics);
         if (section.HasDetailColumns) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_DETAIL_COLUMNS", OfficeDiagnosticSeverity.Warning,
                 "Editable RDL keeps the detail records in a single column and omits the original column and gutter settings.",

@@ -88,6 +88,22 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         return new CrystalPrinterSettings(orientation, paperSize, form, compatible, usesDeviceFonts);
     }
 
+    // The compact A4 setup can carry a non-default value in the four-byte field
+    // after the 0165 marker. Its effect is unknown. A matching paper rectangle and
+    // driver settings are still required, and the caller must accept the loss.
+    internal bool HasUnassessedCompactOption(CrystalRecordReader setup, bool versionTwelve, bool versionFourteen) {
+        if (FormName.Length != 0 || !HasCompatibleDeviceOptions || UsesDeviceFonts ||
+            !(Orientation == 1 && PaperSize == A4 || Orientation == 2 && PaperSize is A4 or A4Small)) return false;
+        int length = setup.Remaining;
+        if (!(versionFourteen && length == 103 || versionTwelve && length == 101 && Orientation == 1)) return false;
+        const int option = 83;
+        if (setup.PeekByte(option) is 0 or 100) return false;
+        for (int i = 0; i < length; i++) {
+            if (i != option && setup.PeekByte(i) != CompactPageSetupTail[i]) return false;
+        }
+        return true;
+    }
+
     internal bool MatchesPageSetupTail(CrystalRecordReader setup, bool allowAlternateDefaultForm = false) {
         if (FormName == DefaultFormName) {
             bool alternateForm = allowAlternateDefaultForm && Orientation == 1 && PaperSize == A4

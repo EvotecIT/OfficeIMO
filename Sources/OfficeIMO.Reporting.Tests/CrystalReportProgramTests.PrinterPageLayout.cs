@@ -3,6 +3,7 @@ using OfficeIMO.Core.Internal;
 using OfficeIMO.Json;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Rdl;
 
 namespace OfficeIMO.Reporting.Tests;
 
@@ -109,6 +110,51 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("First row", text.Value);
         Assert.Equal(new ReportRectangle(12, 18, 110, 12.5), text.Rectangle);
         Assert.Equal("First row", Assert.Single(Assert.Single(result.Tables).Rows.Cast<DataRow>())["Items.Label"]);
+    }
+
+    [Theory]
+    [InlineData(12, 1, 9, 0, 90)]
+    [InlineData(14, 1, 9, 2, 14)]
+    [InlineData(14, 2, 9, 2, 88)]
+    [InlineData(14, 2, 10, 2, 48)]
+    public void NonDefaultCompactPrinterFieldRequiresLossAcceptanceForPresentationOnly(
+        int version, int orientation, int paper, int padding, byte option) {
+        var tail = CompactPortraitPageSetup(padding);
+        tail[83] = option;
+        var (width, height) = orientation == 1 ? (11904, 16834) : (16834, 11904);
+        ReportDefinition Read() {
+            byte[] data = [.. Record(0x0064, Word(version), Word(0), [0, 0, 0]),
+                .. PrinterPageDefinition(orientation, paper, "", width, height, 100, 2, [], 2,
+                    setupExtension: tail, standardSetup: true)];
+            var limits = new OfficeLegacyImportLimits();
+            var fields = CrystalDatabaseField.ReadPushedFields(data, limits, default);
+            var program = CrystalReportProgram.Read(data, fields, 0, limits, default);
+            return CrystalLayoutReader.Read(data, fields, program, null!, 240, limits, default);
+        }
+        var report = Read();
+        const string code = "CRYSTAL_PRINT_PRINTER_OPTION";
+        Assert.Equal(code, Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf)).Code);
+        Assert.Empty(report.Compile(ReportOutputs.TabularXlsx).Diagnostics);
+        using var rows = PrinterRows();
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        var plan = report.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx, OfficeConversionLossPolicy.Allow);
+        var result = plan.Prepare(options).Run();
+        var loss = Assert.Single(result.LossesFor(ReportOutputs.Pdf));
+        Assert.Equal(code, loss.Code);
+        Assert.Equal(OfficeConversionLossKind.Unassessed, loss.LossKind);
+        Assert.Empty(result.LossesFor(ReportOutputs.TabularXlsx));
+        var page = Assert.Single(result.Pages);
+        Assert.Equal((width / 20d, height / 20d), (page.Width, page.Height));
+        Assert.Equal("First row", Assert.Single(page.Items.OfType<PlacedReportText>()).Value);
+        using var rdl = new MemoryStream();
+        var blocked = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Block));
+        Assert.Contains(blocked.Report.Diagnostics, item => item.Code == code);
+        Assert.Empty(rdl.ToArray());
+        var allowed = RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(allowed.Diagnostics, item => item.Code == code);
+        tail[82] = 1;
+        Assert.Contains("Printer page setup options", Assert.Throws<ReportException>(() => Read()).Message);
     }
 
     [Theory]

@@ -286,6 +286,7 @@ internal sealed partial class CrystalLayoutReader {
             (pageSetupCount == 1 && paperRectangleCount == 1 && printer is null
                 && paperWidth == 12240 && paperHeight == 15840 && _crossTabs.Count == 1),
             "Letter page-rectangle setup");
+        bool unassessedPrinterOption = false;
         if (printer is { } recordedPrinter) {
             Require(pageSetupCount == 1, "Multiple or missing printer page setups");
             // These exact group profiles share the alternate portrait A4 record. The stored rectangle still owns the page size.
@@ -293,7 +294,10 @@ internal sealed partial class CrystalLayoutReader {
                 (_dataset.Execution?.Group is { IsCalendarMonth: true } ||
                     Bands(0x008d).SelectMany(band => band.Items).Any(item =>
                         item is ReportGroupedChartItem { ChartType: OfficeChartType.Pie or OfficeChartType.Doughnut }));
-            Require(recordedPrinter.MatchesPageSetupTail(pageSetup!, allowAlternateDefaultForm), "Printer page setup options");
+            unassessedPrinterOption = standardPageSetup && !_subreport && _crossTabs.Count == 0
+                && paperRectangleCount == 1 && recordedPrinter.HasUnassessedCompactOption(pageSetup!, _isVersionTwelve, _isVersionFourteen);
+            Require(unassessedPrinterOption || recordedPrinter.MatchesPageSetupTail(pageSetup!, allowAlternateDefaultForm),
+                "Printer page setup options");
         }
         Require(margins.Length == 4 && width > Points((long)margins[0] + margins[1])
             && height > Points((long)margins[2] + margins[3]), "Missing or invalid paper size");
@@ -397,9 +401,7 @@ internal sealed partial class CrystalLayoutReader {
             SpanningBoxes: _spanningBoxes.Count == 0 ? null : _spanningBoxes.ToArray()) {
             PageVerticalLines = _pageVerticalLines.Count == 0 ? null : _pageVerticalLines.ToArray(),
             RightMarginOverlap = rightMarginOverlap,
-            TextAlignmentDiagnostic = _usesAlternateAlignment ? new OfficeDiagnostic("CRYSTAL_PRINT_GROUP_ALIGNMENT",
-                OfficeDiagnosticSeverity.Warning, "A centered group calculation keeps its bounds and uses default vertical placement.",
-                "Group footer", lossKind: OfficeConversionLossKind.Approximation) : null,
+            PresentationDiagnostics = DescribePresentation(unassessedPrinterOption),
             PaginationDiagnostic = _usesNumericClipping ? new OfficeDiagnostic("CRYSTAL_PRINT_NUMERIC_CLIPPING",
                 OfficeDiagnosticSeverity.Warning, "Fixed numeric fields use the output renderer's text metrics and clipping behavior.",
                 "Report", lossKind: OfficeConversionLossKind.Approximation) : null
@@ -409,6 +411,22 @@ internal sealed partial class CrystalLayoutReader {
             PositionedSubreports = _positionedSubreports?.Compile(section, _dataset, _token),
             PageFontDiagnostic = DescribePageFontSubstitution()
         };
+    }
+
+    private IReadOnlyList<OfficeDiagnostic> DescribePresentation(bool unassessedPrinterOption) {
+        if (!_usesAlternateAlignment && !unassessedPrinterOption) return Array.Empty<OfficeDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
+        if (unassessedPrinterOption) {
+            diagnostics.Add(new OfficeDiagnostic("CRYSTAL_PRINT_PRINTER_OPTION", OfficeDiagnosticSeverity.Warning,
+                "The layout uses the stored A4 rectangle and margins. The effect of one non-default printer setup field is unknown.",
+                "Page setup", lossKind: OfficeConversionLossKind.Unassessed));
+        }
+        if (_usesAlternateAlignment) {
+            diagnostics.Add(new OfficeDiagnostic("CRYSTAL_PRINT_GROUP_ALIGNMENT", OfficeDiagnosticSeverity.Warning,
+                "A centered group calculation keeps its bounds and uses default vertical placement.",
+                "Group footer", lossKind: OfficeConversionLossKind.Approximation));
+        }
+        return diagnostics;
     }
 
     private OfficeDiagnostic? DescribePageFontSubstitution() {
