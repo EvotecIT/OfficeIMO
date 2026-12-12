@@ -381,6 +381,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? continuationTarget = null,
         int continuationLogicalCharacters = 0,
         PagedFloatBoundary? pageBoundary = null) {
+        if (IsAbsoluteDocumentRoot(root)) {
+            // The child layout applies margins, border and padding itself.
+            // Only the positioned layer's displacement is outside that flow.
+            double inset = _absoluteRootPaddingOrigin - rootStyle.MarginTop - rootStyle.BorderTopWidth;
+            return LayoutAbsoluteDocumentRoot(root, rootStyle, contentWidth, continuationTarget,
+                continuationLogicalCharacters, pageBoundary: pageBoundary?.Shift(inset));
+        }
         HtmlRenderBoxStyle resolved = ResolveNormalFlowHorizontalAutoMargins(root, rootStyle, contentWidth);
         return LayoutRootBox(root, contentWidth, resolved, continuationTarget, continuationLogicalCharacters, pageBoundary);
     }

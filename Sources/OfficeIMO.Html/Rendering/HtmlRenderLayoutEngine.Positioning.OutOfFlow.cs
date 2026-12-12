@@ -57,7 +57,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             artifactBoundaries,
             flattenedSemanticBoundaries);
         if (IsRootLayoutContainer(containingBlock)
-            && !authoredFixed
+            && !authoredFixed && !_registeredAbsoluteElements.Contains(containingBlock)
             && (!_layoutStyles.TryGetValue(containingBlock, out HtmlRenderBoxStyle? rootStyle)
                 || rootStyle.Position == "static" && !EstablishesTransformedContainingBlock(rootStyle))) {
             _rootPositionedElements.Add(request);
@@ -384,7 +384,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             .ThenBy(request => request.SourceOrder);
 
     private PositionedLayer LayoutPositionedElement(PositionedElementRequest request, double containingWidth, double containingHeight,
-        IElement? continuationTarget = null, int continuationCharacters = 0) {
+        IElement? continuationTarget = null, int continuationCharacters = 0, PagedFloatBoundary? pageBoundary = null) {
         using var pageBoundaries = new DescendantPageBoundaryScope(this,
             retainsPageBoundaries: ReferenceEquals(request.Element, _document.DocumentElement));
         HtmlRenderBoxStyle parentStyle = request.ParentStyle;
@@ -417,7 +417,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         style.Position = "static";
         style.ZIndex = "auto";
         HtmlRenderFlowBlock block = LayoutElementWithoutEditableRegionMarker(
-            request.Element, Math.Max(1D, outerWidth), style, parentStyle, request.Depth, continuationTarget, continuationCharacters);
+            request.Element, Math.Max(1D, outerWidth), style, parentStyle, request.Depth, continuationTarget, continuationCharacters, pageBoundary);
         if (!request.IsViewportFixed && CapturePrintLayoutBoxes) {
             // Locally positioned boxes retain their scrollable print geometry even when
             // an ancestor clips their paint. Paint effects may wrap the border

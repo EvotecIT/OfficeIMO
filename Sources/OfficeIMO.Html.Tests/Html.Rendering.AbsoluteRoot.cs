@@ -190,4 +190,16 @@ public sealed class HtmlAbsoluteRootTests {
             Assert.Contains(name + "Foot", text);
         }
     }
+
+    [Fact]
+    public void PositionedBodyKeepsItsOwnContainingBlockForAbsoluteDescendants() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<html style='position:absolute;left:20px;top:10px;width:100px;height:100px'>" +
+            "<body style='position:absolute;left:40px;top:30px;margin:0;width:50px;height:50px'>" +
+            "<div style='position:absolute;left:0;top:0;width:10px;height:10px;background:blue'></div></body></html>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 200, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(255, raster.GetPixel(5, 5).R);
+        Assert.Equal(0, raster.GetPixel(65, 45).R);
+    }
 }

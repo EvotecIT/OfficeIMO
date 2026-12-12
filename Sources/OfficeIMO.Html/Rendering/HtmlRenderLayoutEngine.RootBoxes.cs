@@ -34,13 +34,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool IsAbsoluteDocumentRoot(IElement owner) =>
         ReferenceEquals(owner, _document.DocumentElement) && _registeredAbsoluteElements.Contains(owner);
 
+    private IElement PaginationRoot(IElement owner) =>
+        IsAbsoluteDocumentRoot(owner) ? owner : _document.Body ?? _document.DocumentElement ?? owner;
+
     private double _absoluteRootConsumedHeight;
     private double _absoluteRootPaddingOrigin;
     private double _nestedSurfaceRight;
     private double _nestedSurfaceBottom;
 
     private HtmlRenderFlowBlock LayoutAbsoluteDocumentRoot(IElement html, HtmlRenderBoxStyle style, double width,
-        IElement? continuationTarget = null, int continuationCharacters = 0, double consumedHeight = 0D) {
+        IElement? continuationTarget = null, int continuationCharacters = 0, double consumedHeight = 0D,
+        PagedFloatBoundary? pageBoundary = null) {
         _registeredAbsoluteElements.Add(html);
         var request = new PositionedElementRequest(html, html, html, RootBoxStyle(html, style), style,
             0, 0, 0, null, Array.Empty<PositionedArtifactBoundary>(), Array.Empty<FlattenedSemanticBoundary>());
@@ -50,7 +54,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _absoluteRootConsumedHeight = continuationTarget == null ? 0D : consumedHeight - _absoluteRootPaddingOrigin;
         PositionedLayer layer;
         try {
-            layer = LayoutPositionedElement(request, width, _activePageGeometry.ContentHeight, continuationTarget, continuationCharacters);
+            layer = LayoutPositionedElement(request, width, _activePageGeometry.ContentHeight, continuationTarget, continuationCharacters, pageBoundary);
         } finally {
             _absoluteRootConsumedHeight = 0D;
         }

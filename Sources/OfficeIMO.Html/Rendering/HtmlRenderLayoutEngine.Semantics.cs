@@ -200,12 +200,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double containingWidth,
         HtmlRenderBoxStyle style,
         HtmlRenderBoxStyle parentStyle,
-        int depth, IElement? continuationTarget = null, int continuationCharacters = 0) {
+        int depth, IElement? continuationTarget = null, int continuationCharacters = 0, PagedFloatBoundary? pageBoundary = null) {
         string? sourceKey = HtmlEditableLayoutProjector.GetRegionSourceKey(element);
-        if (sourceKey == null) return LayoutElement(element, containingWidth, style, parentStyle, depth, continuationTarget, continuationCharacters);
+        if (sourceKey == null) return LayoutElement(element, containingWidth, style, parentStyle, depth, continuationTarget, continuationCharacters, pageBoundary);
         _suppressedEditableLayoutRegionMarkers.Add(element);
         try {
-            return LayoutElement(element, containingWidth, style, parentStyle, depth, continuationTarget, continuationCharacters);
+            return LayoutElement(element, containingWidth, style, parentStyle, depth, continuationTarget, continuationCharacters, pageBoundary);
         } finally {
             _suppressedEditableLayoutRegionMarkers.Remove(element);
         }
