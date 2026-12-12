@@ -5,14 +5,14 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDeclarativeFormula {
     internal static CrystalDeclarativeFormula CompilePrint(CrystalPrintCondition condition, Func<string, ReferenceKind, Operand> resolve,
-        string? groupField = null) {
+        string? groupField = null, Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null) {
         CrystalSavedFieldType? currentField = condition.Property switch {
             CrystalPrintProperty.ObjectVisibility => CrystalSavedFieldType.Number,
             CrystalPrintProperty.DisplayString when condition.DisplaysCurrentNumber => CrystalSavedFieldType.Number,
             CrystalPrintProperty.DisplayString when condition.DisplayFieldType == CrystalSavedFieldType.String => CrystalSavedFieldType.String,
             _ => null
         };
-        var parser = new Parser(condition.Name, condition.Source, resolve, condition.Property, currentField);
+        var parser = new Parser(condition.Name, condition.Source, resolve, condition.Property, currentField, resolveSummary: resolveSummary);
         var result = parser.ReadPrintResult(condition, groupField);
         return new CrystalDeclarativeFormula(condition.Source, result, parser.UsesCurrentField);
     }

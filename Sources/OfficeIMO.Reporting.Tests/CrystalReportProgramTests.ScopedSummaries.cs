@@ -105,6 +105,66 @@ public sealed partial class CrystalReportProgramTests {
             Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Select(text => text.ScalarValue));
     }
 
+    [Theory]
+    [InlineData(2, "Ready", true)]
+    [InlineData(3, "Ready", false)]
+    [InlineData(2, "Waiting", false)]
+    [InlineData(1, "All", true)]
+    public void FooterVisibilityCombinesTheGroupCountWithItsLastSelectedText(int minimum, string status, bool visible) {
+        var definition = FooterCountDefinition(GroupField);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add("East", "Waiting");
+        rows.Rows.Add("East", DBNull.Value);
+        rows.Rows.Add("East", "Ready");
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        options.Parameters.Set("Minimum", (double)minimum);
+        options.Parameters.Set("Status", status);
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var labels = result.Pages.SelectMany(page => page.Items.OfType<PlacedReportText>()).Select(text => text.Value);
+        Assert.Equal(visible ? new[] { "Totals for East:\t" } : Array.Empty<string>(), labels);
+        Assert.Equal(3, Assert.Single(result.Tables).Rows.Count);
+    }
+
+    [Fact]
+    public void FooterCountCannotBindToADifferentGroup() {
+        var definition = FooterCountDefinition("Accounts.Status");
+        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
+    }
+
+    [Fact]
+    public void GroupOnlyPageFooterSeesTheLastRecordEvenWhenTheGroupFooterIsSuppressed() {
+        var definition = FooterCountDefinition(GroupField, footerRecord: true);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add("West", "Waiting");
+        rows.Rows.Add("East", "Ready");
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        options.Parameters.Set("Minimum", 1d);
+        options.Parameters.Set("Status", "Ready");
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        Assert.Equal(new[] { "Totals for East:\t", "Waiting" },
+            Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Select(text => text.Value));
+    }
+
+    private static ReportDefinition FooterCountDefinition(string key, bool footerRecord = false) {
+        const string field = "Accounts.Status";
+        byte[] predicate = [
+            .. LanguageParameter("Minimum", 0, compactScalar: true),
+            .. TextParameter("Status", 1, false, []),
+            .. Record(0x0077, Record(0x0076,
+                Record(0x0071, Name("Section_Visibility"), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
+                Word(4), Reference("?Minimum", 5, 0), Reference("Count of " + field, 2, 0),
+                Reference("?Status", 5, 1), Reference(field, 0, 1),
+                FormulaSource("{?Minimum} > Count ({Accounts.Status}, {" + key +
+                    "}) or (({?Status} <> {Accounts.Status}) and {?Status} <> 'All')"),
+                [6, 22, 0, 1, 0, 1, .. new byte[5], 1, .. new byte[8]]), new byte[4])
+        ];
+        return ReadGroupCaption(inHeader: false, producerMajor: 14, footerPredicate: predicate, footerRecord: footerRecord,
+            extraProgram: [.. Field("Status", CrystalSavedFieldType.String), .. NativeRecordSummary(6, field, 1, 4, 4, 1)]);
+    }
+
     private static ReportDefinition ReadScopedSummaryReport(bool wrongGroup = false, bool repeatedOrdinal = false,
         bool eagerDivision = false, bool mixed = false, CrystalSavedFieldType identifierType = CrystalSavedFieldType.Int32) {
         const string countName = "Count of " + SummaryIdentifier;

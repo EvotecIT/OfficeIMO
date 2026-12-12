@@ -314,7 +314,11 @@ internal sealed partial class CrystalLayoutReader {
         }
         var details = Bands(0x0095);
         Require(_authoredBandCounts.TryGetValue(0x0095, out int authoredDetails) && authoredDetails > 0, "Missing or empty detail area");
-        Require(details.Count != 0 || !_requiresPageFooterRecord, "Record-scoped page footer with suppressed details");
+        // Each group footer advances the page's last record even when its text is suppressed.
+        bool footerOnlyGroups = _hasGroupBands && Bands(0x0097).Count == 0 && Bands(0x0099).Count == 1
+            && !_keepGroupTogether && !_repeatGroupHeaders && _betweenGroups == ReportPageBreak.None;
+        Require(details.Count != 0 || !_requiresPageFooterRecord || footerOnlyGroups,
+            "Record-scoped page footer with suppressed details");
         bool detailPageText = details.Any(band => band.Items.OfType<ReportTextItem>().Any(item => item.DeferToDetailPage));
         Require(!detailPageText || (detailColumns is null && details.All(band => !band.SuppressesIfBlank)),
             "Detail page counters with multiple columns or blank suppression");

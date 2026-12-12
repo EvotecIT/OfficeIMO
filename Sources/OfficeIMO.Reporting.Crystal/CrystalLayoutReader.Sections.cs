@@ -284,6 +284,7 @@ internal sealed partial class CrystalLayoutReader {
             ReadUnsetReferences(wrapper, 14);
         } else {
             visibility = ReadPrintProperty(wrapper, CrystalPrintProperty.SectionVisibility);
+            Require(visibility?.UsesFooterCount != true || (band == 0x0099 && !areaLevel), "Group count outside a group footer section");
             Require(visibility?.UsesGroupName != true || band is 0x0097 or 0x0099, "Group name outside a group section");
             ReadUnsetReferences(wrapper, 8);
             background = ReadPrintProperty(wrapper, CrystalPrintProperty.SectionBackgroundColor);

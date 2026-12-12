@@ -69,7 +69,7 @@ internal sealed partial class CrystalReportProgram {
                         || ((property == CrystalPrintProperty.SectionVisibility || (isVersionFourteen && references.Length == 1
                             && references[0].Pool == 1)) && IsAttributes(1, 15)))),
                     "Conditional object visibility attributes");
-                condition = condition with { AllowsPageNumber = allowsPageNumber, UsesGroupName = groupName };
+                condition = condition with { AllowsPageNumber = allowsPageNumber, UsesGroupName = groupName, UsesFooterCount = scopedVisibility };
                 break;
             case CrystalPrintProperty.DisplayString:
                 bool stringField = IsAttributes(1, 9);
@@ -151,6 +151,22 @@ internal sealed partial class CrystalReportProgram {
             Require(_group is not null, "Conditional font group scope");
             groupField = _group!.Field;
         }
+        CrystalDeclarativeFormula.Operand ResolveFooterCount(ReportSummaryOperation operation, string field, string? group) {
+            Require(operation == ReportSummaryOperation.Count && group is not null
+                && _group is { Child: null, NumericKey: null, NamedCurrency: null, IsCalendarMonth: false }
+                && StringComparer.OrdinalIgnoreCase.Equals(group, _group.Field), "Group footer count scope");
+            string symbol = "Count of " + field;
+            if (!references.TryGetValue(symbol, out var reference) || reference.Pool != 2
+                || !summaries.TryGetValue(reference.Index, out var summary)
+                || summary is not { InGroup: true, Operation: ReportSummaryOperation.Count, Calculation: null, AsPercentageOfReport: false }
+                || reference.Name != "Count of " + summary.Field) {
+                throw Unsupported("Group footer count binding");
+            }
+            used.Add(symbol);
+            return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false,
+                (scope, _) => scope.GroupSummary(reference.Index) is int count ? (double)count
+                    : throw Unsupported("Missing group footer count"), IsInteger: true);
+        }
         var formula = CrystalDeclarativeFormula.CompilePrint(condition, (symbol, kind) => {
             if (kind == CrystalDeclarativeFormula.ReferenceKind.GroupName) {
                 Require(condition.UsesGroupName && _group is { Child: null, NamedCurrency: null, NumericKey: null }
@@ -202,9 +218,16 @@ internal sealed partial class CrystalReportProgram {
             Require(declared && kind == CrystalDeclarativeFormula.ReferenceKind.Field && reference.Pool is 0 or 1 or 5,
                 "Undeclared or unqualified print condition dependency");
             used.Add(symbol);
+            if (condition.UsesFooterCount && reference.Pool == 0) {
+                var field = Resolve(reference);
+                Require(field.Type == CrystalSavedFieldType.String, "Group footer text predicate");
+                // A footer reads the final selected record, while Count spans the whole group.
+                return new CrystalDeclarativeFormula.Operand(field.Type, false,
+                    (scope, _) => ReportScope.Field(scope.Rows.Count == 0 ? null : scope.Rows[scope.Rows.Count - 1], field.Name));
+            }
             return DeclarativeOperand(reference, slot => _computedFields.TryGetValue(slot, out var field)
                 ? field : throw Unsupported("Unresolved print condition calculated field"));
-        }, groupField);
+        }, groupField, condition.UsesFooterCount ? ResolveFooterCount : null);
         Require(used.Count == references.Count, "Unused print condition dependency");
         return condition with { Formula = formula };
     }
