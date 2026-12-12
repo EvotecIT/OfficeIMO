@@ -46,7 +46,14 @@ if (args.Length == 2) {
     var read = new CrystalReportOptions { FormatKey = encoded == null ? null : Convert.FromBase64String(encoded) };
     var entry = ReportEstate.Inspect(args[1], CrystalReportImport.CreateEstateFormat(read));
     if (entry.DeclaredSavedRows != 3) throw new InvalidDataException(entry.Finding?.Code ?? "Expected three orders.");
+    var parameters = CrystalReportImport.ReadParameters(args[1], read);
+    var formulas = CrystalReportImport.ReadFormulas(args[1], read);
     var orders = CrystalReportImport.Load(args[1], read, useSavedData: true);
+    if (parameters.Count != orders.Parameters.Count || formulas.Count == 0) throw new InvalidDataException("Unexpected order declarations.");
+    var snapshot = CrystalReportImport.ExtractSavedRecords(args[1], read);
+    using var storedRows = snapshot.CopyData("SavedRecords");
+    if (storedRows.Rows.Count != 3) throw new InvalidDataException("Expected three stored orders.");
+    snapshot.SaveAsTabularXlsx(Path.Combine(output, "StoredOrders.xlsx"));
     var orderResult = orders.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(new ReportRunOptions()).Run();
     if (orderResult.PageCount != 1) throw new InvalidDataException("Expected one order page.");
     orderResult.SaveAsPdf(Path.Combine(output, "Orders.pdf"));

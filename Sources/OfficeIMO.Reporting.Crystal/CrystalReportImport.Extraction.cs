@@ -35,6 +35,26 @@ public static partial class CrystalReportImport {
             ReadDefinitionPayload(source, options?.FormatKey, limits, cancellationToken), limits, cancellationToken));
     }
 
+    /// <summary>Reads typed root parameter declarations without executing formulas or loading saved values.</summary>
+    public static IReadOnlyList<ReportParameter> ReadParameters(string path, CrystalReportOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var source = File.OpenRead(path);
+        return ReadParameters(source, options, cancellationToken);
+    }
+
+    /// <summary>Reads typed root parameter declarations and leaves the source open.</summary>
+    /// <remarks>Throws for an unsupported declaration instead of returning a partial list. Does not check prompt values or bindings.</remarks>
+    public static IReadOnlyList<ReportParameter> ReadParameters(Stream source, CrystalReportOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(source);
+        cancellationToken.ThrowIfCancellationRequested();
+        var limits = options?.Limits?.Clone() ?? new OfficeLegacyImportLimits();
+        return ReadNative(() => CrystalParameterReader.ReadRootDeclarations(
+            ReadDefinitionPayload(source, options?.FormatKey, limits, cancellationToken), limits, cancellationToken));
+    }
+
     /// <summary>Extracts the unfiltered root snapshot as SavedRecords for data exports only.</summary>
     /// <remarks>May expose rows hidden by report filters. No selection, formula, subreport or layout is applied.</remarks>
     public static ReportResult ExtractSavedRecords(string path, CrystalReportOptions options, CancellationToken cancellationToken = default) {

@@ -5,6 +5,37 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Fact]
+    public void ParameterInventoryReadsTypedInputsEvenWhenSelectionCannotRun() {
+        using var source = OptionalParameterReport("Unknown({?Transport})");
+        Assert.Throws<ReportException>(() => CrystalReportImport.Load(source));
+        source.Position = 0;
+        var parameters = CrystalReportImport.ReadParameters(source);
+        Assert.True(source.CanRead);
+        Assert.Equal(new[] { "LanguageCode", "Transport", "Market", "Booked" }, parameters.Select(parameter => parameter.Name));
+        Assert.False(parameters[0].IsOptional);
+        Assert.Equal(typeof(double), parameters[0].ValueType);
+        Assert.All(parameters.Skip(1).Take(2), choice => {
+            Assert.True(choice.IsOptional);
+            Assert.True(choice.AllowsMultipleValues);
+            Assert.Equal(typeof(string), choice.ValueType);
+        });
+        Assert.True(parameters[3].IsOptional && parameters[3].IsDateOnly && parameters[3].AllowsRange);
+        Assert.Equal(typeof(DateTime), parameters[3].ValueType);
+    }
+
+    [Fact]
+    public void ParameterInventoryRejectsConflictsAndChargesEachDeclarationAndChoice() {
+        using var duplicate = BlankSectionReport(DeclarativeDefinition(additionalParameter: LanguageParameter("languagecode", 1)));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() => CrystalReportImport.ReadParameters(duplicate)).Code);
+        using var source = BlankSectionReport(DeclarativeDefinition());
+        var options = new CrystalReportOptions { Limits = new OfficeLegacyImportLimits { MaxItems = 3 } };
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => CrystalReportImport.ReadParameters(source, options));
+        source.Position = 0;
+        options.Limits.MaxItems = 4;
+        Assert.Equal("LanguageCode", Assert.Single(CrystalReportImport.ReadParameters(source, options)).Name);
+    }
+
+    [Fact]
     public void CrystalOptionalMembershipFiltersPreserveTypedValuesAndPreparedSelections() {
         using var source = OptionalParameterReport();
         var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 200);

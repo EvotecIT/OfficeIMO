@@ -4,6 +4,37 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Reads caller-bound report parameters from qualified native declarations.</summary>
 internal static class CrystalParameterReader {
+    internal static IReadOnlyList<ReportParameter> ReadRootDeclarations(byte[] data, OfficeLegacyImportLimits limits, CancellationToken token) {
+        int characters = limits.MaxTextCharacters;
+        int items = limits.MaxItems;
+        var fields = CrystalDatabaseField.ReadDeclarations(data, limits, token, ref characters);
+        var records = new CrystalRecordReader(data);
+        var parameters = new List<ReportParameter>();
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool modern = false;
+        while (records.Remaining > 0) {
+            token.ThrowIfCancellationRequested();
+            bool first = records.Position == 0;
+            var record = records.ReadRecord(out ushort tag, out ushort? schema);
+            if ((tag, schema) == (CrystalChartRecords.OpeningTag, 0x0700)) {
+                CrystalChartRecords.Skip(records, token);
+                continue;
+            }
+            if (first && (tag, schema) == (0x0064, 0x0700)) {
+                modern = record.Consume([0, 14, 0, 0, 0]);
+            }
+            if (tag != 0x007a) continue;
+            Require(schema == 0x0701, "Parameter record schema");
+            if (items <= 0) throw new OfficeInspectionResourceLimitException("crystal-report-parameters", nameof(limits.MaxItems), limits.MaxItems);
+            items--;
+            var declaration = ReadDeclaration(record, fields, limits, ref characters, ref items,
+                out _, allowLinkedProfile: false, childBand: null, isChild: false, allowModernOptional: modern, lookupByDeclaration: true);
+            Require(names.Add(declaration.Parameter.Name), "Duplicate report parameter");
+            parameters.Add(declaration.Parameter);
+        }
+        return parameters.AsReadOnly();
+    }
+
     internal static (ReportParameter Parameter, CrystalParameterBinding Binding) Read(CrystalRecordReader record,
         IReadOnlyList<CrystalDatabaseField> fields, OfficeLegacyImportLimits limits, ref int remainingCharacters, ref int remainingItems,
         IReadOnlyDictionary<int, CrystalSubreportLink>? parameterLinks, ReportBandKind? childBand, bool isChild, bool isVersionFourteen) {

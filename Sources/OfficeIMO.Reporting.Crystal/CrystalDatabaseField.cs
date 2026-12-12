@@ -28,9 +28,14 @@ internal class CrystalDatabaseField {
 
     internal static IReadOnlyList<CrystalDatabaseField> ReadDeclarations(byte[] definition, OfficeLegacyImportLimits limits,
         CancellationToken token) {
+        int remainingCharacters = limits.MaxTextCharacters;
+        return ReadDeclarations(definition, limits, token, ref remainingCharacters);
+    }
+
+    internal static IReadOnlyList<CrystalDatabaseField> ReadDeclarations(byte[] definition, OfficeLegacyImportLimits limits,
+        CancellationToken token, ref int remainingCharacters) {
         var fields = new List<CrystalDatabaseField>();
         var records = new CrystalRecordReader(definition);
-        int remainingCharacters = limits.MaxTextCharacters;
         while (records.Remaining != 0) {
             token.ThrowIfCancellationRequested();
             var record = records.ReadRecord(out ushort tag, out ushort? schema);

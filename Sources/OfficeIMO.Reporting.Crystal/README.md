@@ -20,7 +20,9 @@ Set `ReportRunOptions.SubreportResolver` before calling `Prepare` for a report t
 
 For a page header linked only to report parameters, preparation makes one request per placement. The same snapshot repeats on every page. Both `PageNumber` and `DetailRowIndex` are null. A detail placement receives a separate request for each visible invocation with the zero-based parent row index.
 
-## Inspect formulas and recover stored data
+## Inspect parameters, formulas and stored data
+
+`ReadParameters` returns the declared root inputs in order, including their CLR value types and support for optional, multiple or range values. It can inspect a report with unsupported formulas. It does not read saved parameter values or validate the selection logic. An unsupported declaration fails the inventory.
 
 `ReadFormulas` returns root slots with source and declared dependencies, including unsupported expressions. Treat the text as untrusted and potentially sensitive. A declaration can reference unused fields.
 
@@ -30,6 +32,7 @@ For a page header linked only to report parameters, preparation makes one reques
 using OfficeIMO.Reporting.Excel;
 
 var options = new CrystalReportOptions { FormatKey = callerKey };
+var parameters = CrystalReportImport.ReadParameters("orders.rpt", options);
 var slots = CrystalReportImport.ReadFormulas("orders.rpt", options);
 var snapshot = CrystalReportImport.ExtractSavedRecords("orders.rpt", options);
 using var rows = snapshot.CopyData("SavedRecords");
