@@ -210,8 +210,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             ? ResolveFixedTableIntrinsicOuterWidth(element, childStyle, width, depth + 1)
                             : null;
                     double borderOffset = 0D;
+                    double? clearanceBottom = null;
                     if (childStyle.ClearSide != "none" && floatContext.HasFloats) {
                         double bottom = floatContext.Clearance(childStyle.ClearSide, firstLocalFloat, out double localBottom);
+                        if (bottom > flowHeight) clearanceBottom = bottom;
                         var margins = adjoiningMargins;
                         margins.Add(new HtmlCollapsedMargin(childStyle.MarginTop));
                         double borderTop = flowHeight - adjoiningMargins.Allocated + margins.Collapsed;
@@ -312,6 +314,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         adjoiningMargins.Add(childBlock.CollapsibleMarginTopGroup);
                         if (!childBlock.CollapsesThrough) {
                             marginAdjustment = adjoiningMargins.Allocated - adjoiningMargins.Collapsed;
+                        }
+                    }
+                    // The first descendant may have collapsed a negative margin
+                    // into the cleared block after the initial placement.
+                    if (clearanceBottom.HasValue && childBlock.HasCollapsibleMargins) {
+                        double borderTop = flowHeight - marginAdjustment + childBlock.CollapsibleMarginTop;
+                        if (borderTop < clearanceBottom.Value) {
+                            marginAdjustment -= clearanceBottom.Value - borderTop;
+                            adjoiningMargins.Clear();
                         }
                     }
                     childBlock = childBlock.AdjustLeadingFlowSpace(marginAdjustment);

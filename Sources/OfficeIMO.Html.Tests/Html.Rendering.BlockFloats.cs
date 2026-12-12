@@ -17,6 +17,17 @@ public sealed class HtmlBlockFloatTests {
     }
 
     [Fact]
+    public void ClearanceUsesTopMarginCollapsedWithFirstChild() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<div style='padding-top:1px'><div style='float:left;width:40px;height:30px'></div>" +
+            "<div style='clear:left;margin-top:100px;background:blue'><div style='margin-top:-90px;height:20px'></div></div></div>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 120, ViewportHeight = 100, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(255, raster.GetPixel(70, 25).R);
+        Assert.Equal(0, raster.GetPixel(70, 35).R);
+    }
+
+    [Fact]
     public void IndependentBlockBelowFloatUsesFullWidthAtItsBorderPosition() {
         var text = Text("<div style='padding-top:1px'><div style='float:left;width:40px;height:60px'>Float</div>" +
             "<div style='display:flow-root;clear:left;width:100px;margin-top:100px'>Below</div></div>");
