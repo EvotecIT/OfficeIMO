@@ -172,7 +172,7 @@ public sealed class PublisherStoryHyphenationTests {
         Assert.Throws<OfficeConversionException>(() => Save(document));
     }
 
-    private static byte[] Save(PublisherDocument document) => document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+    private static byte[] Save(PublisherDocument document) => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     private static OfficeCompoundFile Compound(byte[] bytes) {
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, new OfficeCompoundReadOptions(), default, out var compound, out var error), error);
         return compound!;
