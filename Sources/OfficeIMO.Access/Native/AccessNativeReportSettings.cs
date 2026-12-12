@@ -125,12 +125,27 @@ namespace OfficeIMO.Access {
                 // DEVMODE uses tenths of a millimeter. Round each custom edge once.
                 return (Twips(width), Twips(length), direction == 2);
             }
-            return paper switch {
-                1 => (12240, 15840, direction == 2), // US Letter
-                5 => (12240, 20160, direction == 2), // US Legal
-                9 => (11908, 16840, direction == 2), // A4 measured in Access PDF output
+            // Windows DMPAPER codes. Use nominal sheet edges unless a desktop
+            // export has established the Access-specific geometry for that code.
+            var sheet = paper switch {
+                1 or 2 => (12240, 15840), // Letter, Letter Small
+                3 or 17 => (15840, 24480), // Tabloid, 11 x 17
+                4 => (24480, 15840), // Ledger
+                5 => (12240, 20160), // Legal
+                6 => (7920, 12240), // Statement
+                7 => (10440, 15120), // Executive
+                8 => (Twips(2970), Twips(4200)), // A3
+                9 => (11908, 16840), // A4 measured in Access PDF output
+                10 => (Twips(2100), Twips(2970)), // A4 Small
+                11 => (Twips(1480), Twips(2100)), // A5
+                14 => (12240, 18720), // Folio
+                15 => (Twips(2150), Twips(2750)), // Quarto
+                16 => (14400, 20160), // 10 x 14
+                66 => (Twips(4200), Twips(5940)), // A2
+                70 => (Twips(1050), Twips(1480)), // A6
                 _ => throw new NotSupportedException("Supply oriented paper dimensions for this saved paper size.")
             };
+            return (sheet.Item1, sheet.Item2, direction == 2);
         }
 
         private static int Twips(int tenths) => (tenths * 1440 + 127) / 254;

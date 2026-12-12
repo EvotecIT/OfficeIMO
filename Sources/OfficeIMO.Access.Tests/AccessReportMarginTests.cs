@@ -28,10 +28,25 @@ namespace OfficeIMO.Access.Tests {
         [InlineData(1, 2, 15840, 12240)]
         [InlineData(5, 1, 12240, 20160)]
         [InlineData(9, 2, 16840, 11908)]
+        [InlineData(2, 1, 12240, 15840)]
+        [InlineData(3, 1, 15840, 24480)]
+        [InlineData(4, 1, 24480, 15840)]
+        [InlineData(4, 2, 15840, 24480)]
+        [InlineData(6, 1, 7920, 12240)]
+        [InlineData(7, 2, 15120, 10440)]
+        [InlineData(8, 1, 16838, 23811)]
+        [InlineData(10, 1, 11906, 16838)]
+        [InlineData(11, 2, 11906, 8391)]
+        [InlineData(14, 1, 12240, 18720)]
+        [InlineData(15, 1, 12189, 15591)]
+        [InlineData(16, 1, 14400, 20160)]
+        [InlineData(17, 2, 24480, 15840)]
+        [InlineData(66, 1, 23811, 33676)]
+        [InlineData(70, 2, 8391, 5953)]
         public void StandardPaperUsesTheDeclaredOrientationAndIgnoresInactiveDimensions(int code, int orientation, int width, int height) {
             using var document = Load("Application/objects-ace12.accdb");
             var report = document.Reports[0];
-            SetModes(report, Mode(true, 3, orientation, code, 1, 1));
+            SetModes(report, Mode(false, 3, orientation, code, 2, 2), Mode(true, 3, orientation, code, 1, 1));
             var settings = report.ReadPageSettings();
             Assert.Equal((width, height), (settings.Width, settings.Height));
         }

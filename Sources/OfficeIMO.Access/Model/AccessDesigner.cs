@@ -77,7 +77,7 @@ namespace OfficeIMO.Access {
             AccessNativeReportSettings.Read(ReportForPrintSettings(), (width, height));
 
         /// <summary>Reads the oriented paper size, margins and Detail column settings in twips without consulting a printer.</summary>
-        /// <remarks>Supports A4, US Letter, US Legal and explicit paired metric dimensions. Driver scaling is not applied.</remarks>
+        /// <remarks>Supports standard A2 through A6, common US paper sizes and paired metric dimensions. Driver scaling is not applied.</remarks>
         /// <exception cref="NotSupportedException">The report lacks a qualified margin, paper size or orientation record.</exception>
         /// <exception cref="InvalidDataException">The saved print records are inconsistent or leave no printable area.</exception>
         public AccessReportPageSettings ReadPageSettings() =>

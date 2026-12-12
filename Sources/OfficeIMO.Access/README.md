@@ -352,7 +352,7 @@ The plan snapshots the layout and does not open a database or execute saved quer
 
 ### Draw report pages
 
-For a loaded Jet 4 or ACE 12 report, `report.ReadPageSettings()` reads the oriented sheet size and margins in twips from the file. It supports A4, US Letter, US Legal and explicit pairs of metric dimensions. No printer is needed. If only margins are available or you want a different sheet, use `report.ReadPageSettings(width: 11908, height: 16840)`. Reports without saved margins require explicit settings. Reading the sheet size is independent of whether the report supports pagination.
+For a loaded Jet 4 or ACE 12 report, `report.ReadPageSettings()` reads the oriented sheet size and margins in twips from the file. It supports A2 through A6, common US sheets including Letter, Legal and Tabloid, and explicit pairs of metric dimensions. No printer is needed. If only margins are available or you want a different sheet, use `report.ReadPageSettings(width: 11908, height: 16840)`. Reports without saved margins require explicit settings. Reading the sheet size is independent of whether the report supports pagination.
 
 Use the plan and records above. Specify paper dimensions and margins in twips (1,440 per inch). This example uses A4 with quarter-inch margins and returns one SVG string per page. Complete enumeration before saving the output so that a later invalid row cannot leave a partial report.
 
