@@ -42,7 +42,7 @@ function Test-QueryDefinition($Database, $Name, $Expected, $Type = 128, $FieldCo
 }
 
 function Get-ScalarOrdering($Direction) {
-    $arithmetic = if ($Direction) { '*3' } else { '+1' }
+    $arithmetic = if ($Direction) { '\3-1' } else { '*2 Mod 10+1' }
     $keys = 'Recorded','Price','Sold','Token','LevelId','Weight','Rate','Distance','Quantity'
     $columns = ($keys | ForEach-Object { "[Items].[$_]" }) -join ', '
     $projection = "SELECT $columns FROM [Items]"

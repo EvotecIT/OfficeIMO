@@ -16,7 +16,7 @@ namespace OfficeIMO.Access {
         public AccessSelect As(AccessColumn field, string alias) => Project(field, alias, "");
 
         /// <summary>Replace an explicit Int32 output with a named calculation on that field.</summary>
-        /// <remarks>Use a bracketed field followed by +, - or * and a nonnegative Int32 constant, for example =[Code]+1.</remarks>
+        /// <remarks>Use a bracketed field followed by integer operations on constants, for example =[Code]*2+1 or =[Code] Mod 10.</remarks>
         public AccessSelect As(AccessColumn field, string alias, AccessExpression expression) {
             CheckField(field);
             if (expression == null) throw new ArgumentNullException(nameof(expression));
@@ -26,14 +26,36 @@ namespace OfficeIMO.Access {
             return Project(field, alias, expression.Source.Substring(prefix.Length));
         }
 
+        // A projection retains a single source column and its Int32 type. Validate the
+        // same bounded grammar for authored expressions and untrusted catalog records.
+        private static bool IsIntegerCalculation(string suffix) {
+            int position = 0, operations = 0;
+            while (position < suffix.Length) {
+                if (++operations > 127) return false;
+                bool divisor = suffix[position] == '\\';
+                if (divisor || suffix[position] is '+' or '-' or '*') position++;
+                else if (string.CompareOrdinal(suffix, position, " Mod ", 0, 5) == 0) {
+                    divisor = true;
+                    position += 5;
+                } else return false;
+
+                int start = position;
+                while (position < suffix.Length && suffix[position] is >= '0' and <= '9') position++;
+                int length = position - start;
+                if (length is < 1 or > 10 || (length > 1 && suffix[start] == '0') ||
+                    !int.TryParse(suffix.Substring(start, length), System.Globalization.NumberStyles.None,
+                        System.Globalization.CultureInfo.InvariantCulture, out int literal)) return false;
+                // Do not admit zero or computed divisors such as [Code]\2*0.
+                if (divisor && (literal == 0 || (position < suffix.Length && suffix[position] is not ('+' or '-'))))
+                    return false;
+            }
+            return true;
+        }
+
         internal AccessSelect Project(AccessColumn field, string alias, string suffix) {
             CheckField(field);
-            if (suffix.Length != 0 && (field.DataType != AccessDataType.Int32 || suffix.Length is < 2 or > 11 ||
-                suffix[0] is not ('+' or '-' or '*') || (suffix.Length > 2 && suffix[1] == '0') ||
-                suffix.Skip(1).Any(c => c < '0' || c > '9') ||
-                !int.TryParse(suffix.Substring(1), System.Globalization.NumberStyles.None,
-                    System.Globalization.CultureInfo.InvariantCulture, out _)))
-                throw new NotSupportedException("Use an Int32 field and a single addition, subtraction or multiplication by an integer literal.");
+            if (suffix.Length != 0 && (field.DataType != AccessDataType.Int32 || !IsIntegerCalculation(suffix)))
+                throw new NotSupportedException("Use an Int32 field with integer operations on nonnegative literals and positive literal divisors.");
             AccessNativeWriter.ValidateName(AccessNamedObject.ValidateName(alias));
             if (_columns == null || !_columns.Contains(field))
                 throw new ArgumentException("Alias an explicitly projected field.", nameof(field));

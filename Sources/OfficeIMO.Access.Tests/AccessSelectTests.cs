@@ -195,8 +195,9 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentException>(() => plain.As(code, "Number", AccessExpression.Parse("=[Other]+1")));
             Assert.Throws<NotSupportedException>(() => plain.As(label, "Number", AccessExpression.Parse("=[Label]+1")));
             Assert.Throws<NotSupportedException>(() => plain.As(code, "Number", AccessExpression.Parse("=[Code]+[Other]")));
-            var chained = AccessExpression.Parse("=[Code]*2+1");
-            Assert.Throws<NotSupportedException>(() => plain.As(code, "Number", chained));
+            foreach (string invalid in new[] { @"=[Code]\0", "=[Code] Mod 0", @"=[Code]\2*0",
+                "=[Code] Mod 2*0", "=[Code]/2", "=[Code]*2+01", "=[Code]*2+[Other]" })
+                Assert.Throws<NotSupportedException>(() => plain.As(code, "Number", AccessExpression.Parse(invalid)));
             Assert.Throws<ArgumentException>(() => named.As(other, "Hidden"));
             Assert.Throws<ArgumentException>(() => named.As(label, "ITEM NUMBER"));
             Assert.Throws<ArgumentException>(() => named.As(label, "Other"));
@@ -204,14 +205,15 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => named.As(code, "Unsafe]"));
             Assert.Throws<ArgumentException>(() => plain.WhereEqual(code, "pId").As(label, "pid"));
             Assert.Throws<ArgumentException>(() => plain.As(label, "pid").WhereEqual(code, "pId"));
-            var union = new AccessUnion(named, plain, all: true).OrderBy(code, true).ThenByOrdinal(1);
+            var chained = plain.As(code, "Bucket", AccessExpression.Parse("=[Code]*2 Mod 10+1"));
+            var union = new AccessUnion(named, chained, all: true).OrderBy(code, true).ThenByOrdinal(1);
             model.Queries.Add("Combined", union);
             Assert.Throws<NotSupportedException>(() => other.Rename("Item number"));
             model.Queries.Add("Listing", named.WhereEqual(code, "pId").OrderBy(label));
             code.Rename("RefId");
             var sql = model.Queries["Combined"].Sql;
             Assert.Contains("[Items].[RefId]-2 AS [Item number]", sql);
-            Assert.Contains("UNION ALL\nSELECT [Items].[Label], [Items].[RefId]", sql);
+            Assert.Contains("UNION ALL\nSELECT [Items].[Label], [Items].[RefId]*2 Mod 10+1 AS [Bucket]", sql);
             Assert.EndsWith("ORDER BY [Item number] DESC, 1;", sql);
             using var input = new MemoryStream();
             model.Save(input);
@@ -221,7 +223,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(sql, combined.Sql);
             Assert.Equal(model.Queries["Listing"].Sql, listing.Sql);
             var field = copy.Tables["Items"].Columns["RefId"];
-            var first = new AccessSelect(field).As(field, "Number");
+            var first = new AccessSelect(field).As(field, "Number", AccessExpression.Parse(@"=[RefId]\3-1"));
             using (copy.BeginUpdate()) {
                 combined.Replace(new AccessUnion(first, new AccessSelect(field)).OrderBy(field));
                 Assert.EndsWith("ORDER BY [Number];", combined.Sql);
@@ -232,7 +234,7 @@ namespace OfficeIMO.Access.Tests {
             using var output = new MemoryStream();
             copy.Save(output);
             using var saved = AccessDocument.Load(output);
-            Assert.Equal("SELECT [Items].[RefId] AS [Number]\nFROM [Items];", saved.Queries["Listing"].Sql);
+            Assert.Equal("SELECT [Items].[RefId]\\3-1 AS [Number]\nFROM [Items];", saved.Queries["Listing"].Sql);
             Assert.EndsWith("ORDER BY [Number];", saved.Queries["Combined"].Sql);
         }
 
