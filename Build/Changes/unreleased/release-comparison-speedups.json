@@ -6,7 +6,8 @@
     "OfficeIMO.Excel",
     "OfficeIMO.Reader.Core",
     "OfficeIMO.Reader.Excel",
-    "OfficeIMO.Csv"
+    "OfficeIMO.Csv",
+    "OfficeIMO.Pdf"
   ],
-  "description": "`AddTable` from objects or typed records no longer rebuilds the row list for every cell. Reading spreadsheets allocates about a quarter less because chunk hashes stream their input and the inspection keeps only annotated and table cells, and CSV text is written into one presized buffer."
+  "description": "`AddTable` from objects or typed records no longer rebuilds the row list for every cell. Reading spreadsheets allocates about a quarter less because chunk hashes stream their input and the inspection keeps only annotated and table cells. `CsvDocument.ToString` writes rows held in memory straight into the result string, so it is faster and peaks lower. Merging PDFs no longer parses the merged output before returning it; the document and the report read it back on first use."
 }

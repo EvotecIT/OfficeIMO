@@ -607,8 +607,7 @@ public sealed partial class PdfDocument {
         IReadOnlyList<PdfLoadOptions> readOptions,
         IReadOnlyList<Func<PdfReadDocument>?> readDocumentFactories,
         CancellationToken cancellationToken) {
-        PdfMergeResult mergeResult = PdfMerger.MergeOwned(bytes, readOptions, readDocumentFactories, cancellationToken);
-        return LoadOwned(mergeResult.OwnedBytes, mergeResult.ReadOptions, mergeResult.ReadDocument);
+        return PdfMerger.MergeOwned(bytes, readOptions, readDocumentFactories, cancellationToken).ToDocument();
     }
 
 

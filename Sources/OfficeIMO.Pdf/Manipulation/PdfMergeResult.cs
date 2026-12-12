@@ -58,17 +58,26 @@ public sealed class PdfMergeDecision {
 
 /// <summary>Policy and readback evidence returned by a first-party PDF merge.</summary>
 public sealed class PdfMergeReport {
+    private readonly int _outputPageCount;
+    private readonly PdfDocumentSecurityInfo? _outputSecurity;
+    private readonly Lazy<PdfReadDocument>? _readback;
+
     internal PdfMergeReport(IReadOnlyList<PdfMergeSourceInventory> sources, IReadOnlyList<PdfMergeDecision> decisions, int outputPageCount, PdfDocumentSecurityInfo outputSecurity) {
-        Sources = sources; Decisions = decisions; OutputPageCount = outputPageCount; OutputSecurity = outputSecurity;
+        Sources = sources; Decisions = decisions; _outputPageCount = outputPageCount; _outputSecurity = outputSecurity;
+    }
+
+    /// <summary>Reads the merged artifact back on first use of the output evidence.</summary>
+    internal PdfMergeReport(IReadOnlyList<PdfMergeSourceInventory> sources, IReadOnlyList<PdfMergeDecision> decisions, Lazy<PdfReadDocument> readback) {
+        Sources = sources; Decisions = decisions; _readback = readback;
     }
     /// <summary>Per-source structure inventory captured before mutation.</summary>
     public IReadOnlyList<PdfMergeSourceInventory> Sources { get; }
     /// <summary>Policy decisions actually applied.</summary>
     public IReadOnlyList<PdfMergeDecision> Decisions { get; }
     /// <summary>Page count read back from the saved artifact.</summary>
-    public int OutputPageCount { get; }
+    public int OutputPageCount => _readback?.Value.Pages.Count ?? _outputPageCount;
     /// <summary>Complete security state read back from the merged output.</summary>
-    public PdfDocumentSecurityInfo OutputSecurity { get; }
+    public PdfDocumentSecurityInfo OutputSecurity => _outputSecurity ?? _readback!.Value.Security;
     /// <summary>True when the merged output remains encrypted.</summary>
     public bool OutputHasEncryption => OutputSecurity.HasEncryption;
     /// <summary>True when signature evidence is present in the merged output.</summary>
@@ -78,13 +87,33 @@ public sealed class PdfMergeReport {
 /// <summary>Merged PDF bytes plus the policy decisions and readback evidence.</summary>
 public sealed class PdfMergeResult : IOfficeResult<PdfDocument> {
     private readonly byte[] _pdf;
-    private readonly PdfReadDocument _readDocument;
+    private readonly PdfReadDocument? _readDocument;
+    private readonly PdfDocumentSource? _deferredSource;
+    private readonly int _pageCount;
     private readonly PdfLoadOptions _readOptions;
     internal PdfMergeResult(byte[] pdf, PdfMergeReport report, PdfReadDocument readDocument, PdfLoadOptions readOptions) {
         _pdf = pdf;
         _readDocument = readDocument;
         _readOptions = readOptions;
         Report = report;
+    }
+
+    /// <summary>
+    /// Adopts canonical clear-text output from the merge writer, which is parsed once, on first use, by the returned
+    /// documents and the report alike.
+    /// </summary>
+    internal PdfMergeResult(byte[] pdf, PdfDocumentSource deferredSource, int pageCount, Func<Lazy<PdfReadDocument>, PdfMergeReport> report, PdfLoadOptions readOptions) {
+        _pdf = pdf;
+        _deferredSource = deferredSource;
+        _pageCount = pageCount;
+        _readOptions = readOptions;
+        Report = report(new Lazy<PdfReadDocument>(() => {
+            PdfReadDocument readback = deferredSource.Read();
+            if (readback.Pages.Count != pageCount) {
+                throw new InvalidOperationException("PDF merge post-save validation failed: output page count did not match the imported page count.");
+            }
+            return readback;
+        }, LazyThreadSafetyMode.PublicationOnly));
     }
     /// <summary>Merge policy report.</summary>
     public PdfMergeReport Report { get; }
@@ -100,13 +129,15 @@ public sealed class PdfMergeResult : IOfficeResult<PdfDocument> {
     /// <summary>Returns a defensive copy of the merged artifact.</summary>
     public byte[] ToBytes() => (byte[])_pdf.Clone();
     /// <summary>Opens the merged artifact through the OfficeIMO.Pdf document surface.</summary>
-    public PdfDocument ToDocument() => PdfDocument.LoadOwned(_pdf, _readOptions, _readDocument);
+    public PdfDocument ToDocument() => _deferredSource is not null
+        ? PdfDocument.LoadOwnedRewritten(_deferredSource, _pdf, _pageCount)
+        : PdfDocument.LoadOwned(_pdf, _readOptions, _readDocument!);
 
     /// <summary>Returns the merge-owned artifact for an in-assembly document handoff.</summary>
     internal byte[] OwnedBytes => _pdf;
 
-    /// <summary>Returns the canonical parse already used for merge readback validation.</summary>
-    internal PdfReadDocument ReadDocument => _readDocument;
+    /// <summary>Returns the canonical parse of the merged artifact, reading it now when the merge deferred it.</summary>
+    internal PdfReadDocument ReadDocument => _readDocument ?? _deferredSource!.Read();
 
     /// <summary>Returns the read contract used for merge readback validation.</summary>
     internal PdfLoadOptions ReadOptions => _readOptions;
