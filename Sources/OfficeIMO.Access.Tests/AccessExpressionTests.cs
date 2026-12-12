@@ -31,6 +31,12 @@ namespace OfficeIMO.Access.Tests {
         [InlineData(@"=IIf(Null, 1, 2)", 2)]
         [InlineData(@"=IIf(IsNull(Null), 1, 2)", 1)]
         [InlineData(@"=1 + 2 * 3", 7)]
+        [InlineData("=1 + 2 * 3 <= 7", true)]
+        [InlineData("=7 >= 8", false)]
+        [InlineData("=-5 <> -5", false)]
+        [InlineData("=Null <> 1", null)]
+        [InlineData("=IIf(3 >= 3, 5, 6)", 5)]
+        [InlineData("=IIf(3 <= Null, 5, 6)", 6)]
         [InlineData(@"=(5-2) * -3", -9)]
         [InlineData(@"=10-3-2", 5)]
         [InlineData(@"=Year(Date()) + Month(Now()) + Day(Date())", 2055)]
@@ -70,6 +76,8 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => AccessExpression.Parse("=DLookup(1,2)"));
             Assert.Throws<FormatException>(() => AccessExpression.Parse("=[Forms]![Customers]![Id]"));
             Assert.Throws<FormatException>(() => AccessExpression.Parse("=1; SELECT 2"));
+            foreach (var invalid in new[] { "=1 < > 2", "=1==2", "=1 !=", "=1>=", "=1=>2", "=1<==2" })
+                Assert.Throws<FormatException>(() => AccessExpression.Parse(invalid));
             Assert.Throws<NotSupportedException>(() => AccessExpression.Parse("=\"1\" + 1").Evaluate(context));
             Assert.Throws<OverflowException>(() => AccessExpression.Parse("=2147483647+1").Evaluate(context));
             Assert.Equal(Clock, AccessExpression.Parse("=Now()").Evaluate(context));
@@ -96,6 +104,8 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(103d, AccessExpression.Parse("=[Units]+Sum([Units])").Evaluate(context));
             Assert.Equal("1.50", AccessExpression.Parse("=Format(Avg([Units]), \"0.00\")").Evaluate(context));
             Assert.True((bool)AccessExpression.Parse("=Sum([Units])>Count([Units])").Evaluate(context)!);
+            Assert.True((bool)AccessExpression.Parse("=Avg([Units])<=2").Evaluate(context)!);
+            Assert.False((bool)AccessExpression.Parse("=Sum([Units])<>3").Evaluate(context)!);
             Assert.Throws<InvalidOperationException>(() => total.Evaluate(Context));
         }
 

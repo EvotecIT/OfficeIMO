@@ -45,12 +45,14 @@ namespace OfficeIMO.Access {
         }
 
         /// <summary>Store a single-level comparison of a local integer field with a constant.</summary>
-        public static AccessDataMacroCondition IfEqual(string fieldName, int value, params AccessDataMacroStatement[] statements) {
+        public static AccessDataMacroCondition If(string fieldName, AccessComparison comparison, int value,
+            params AccessDataMacroStatement[] statements) {
             AccessDesign.ValidateName(fieldName);
+            AccessComparisonSyntax.Symbol(comparison);
             if (statements == null) throw new ArgumentNullException(nameof(statements));
             if (statements.Length is < 1 or > 31 || statements.Any(s => s is null or AccessDataMacroCondition))
                 throw new ArgumentException("Supply one to 31 non-nested statements.", nameof(statements));
-            return new AccessDataMacroCondition(fieldName, value, statements);
+            return new AccessDataMacroCondition(fieldName, comparison, value, statements);
         }
     }
 
@@ -81,14 +83,17 @@ namespace OfficeIMO.Access {
 
     /// <summary>A conditional block comparing a field to a literal integer.</summary>
     public sealed class AccessDataMacroCondition : AccessDataMacroStatement {
-        internal AccessDataMacroCondition(string fieldName, int value, AccessDataMacroStatement[] statements) {
+        internal AccessDataMacroCondition(string fieldName, AccessComparison comparison, int value, AccessDataMacroStatement[] statements) {
             FieldName = fieldName;
+            Comparison = comparison;
             Value = value;
             Statements = Array.AsReadOnly(statements.ToArray());
         }
         /// <summary>Local field name.</summary>
         public string FieldName { get; }
-        /// <summary>Integer used for the equality comparison.</summary>
+        /// <summary>Comparison applied to the field and the integer constant.</summary>
+        public AccessComparison Comparison { get; }
+        /// <summary>Integer on the right of the comparison.</summary>
         public int Value { get; }
         /// <summary>Ordered statements inside the If block.</summary>
         public IReadOnlyList<AccessDataMacroStatement> Statements { get; }

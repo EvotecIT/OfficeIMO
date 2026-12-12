@@ -34,6 +34,23 @@ namespace OfficeIMO.Access {
         public object? Evaluate(AccessExpressionContext context) =>
             _root(context ?? throw new ArgumentNullException(nameof(context)));
 
+        private static bool? Compare(AccessComparison comparison, object? left, object? right) {
+            if (left == null || right == null) return null;
+            if (left is not (int or double) || right is not (int or double))
+                throw new NotSupportedException("Comparison requires numeric operands.");
+            double x = left is double a ? a : (int)left;
+            double y = right is double b ? b : (int)right;
+            return comparison switch {
+                AccessComparison.Equal => x == y,
+                AccessComparison.NotEqual => x != y,
+                AccessComparison.LessThan => x < y,
+                AccessComparison.LessThanOrEqual => x <= y,
+                AccessComparison.GreaterThan => x > y,
+                AccessComparison.GreaterThanOrEqual => x >= y,
+                _ => throw new ArgumentOutOfRangeException(nameof(comparison))
+            };
+        }
+
         private static object? Binary(char op, object? left, object? right, CultureInfo culture) {
             if (op == '&') {
                 if (left == null && right == null) return null;
@@ -51,21 +68,15 @@ namespace OfficeIMO.Access {
                     '+' => Finite(x + y),
                     '-' => Finite(x - y),
                     '*' => Finite(x * y),
-                    '=' => x == y,
-                    '<' => x < y,
-                    '>' => x > y,
                     _ => throw new NotSupportedException()
                 };
             }
             if (left is not int a || right is not int b)
-                throw new NotSupportedException("Arithmetic and comparison require numeric operands.");
+                throw new NotSupportedException("Arithmetic requires numeric operands.");
             return op switch {
                 '+' => checked(a + b),
                 '-' => checked(a - b),
                 '*' => checked(a * b),
-                '=' => a == b,
-                '<' => a < b,
-                '>' => a > b,
                 _ => throw new NotSupportedException()
             };
         }

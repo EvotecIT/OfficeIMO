@@ -70,6 +70,7 @@ if (args.Length == 2 && args[0] == "--expression-values") {
         @"=Null + 5", @"=Len(Null)", @"=1 + 2 * 3", @"=Year(Date())",
         @"=Format(Date(),""yyyy-mm-dd"")", @"=Format([Units],""0.00"")",
         @"=IIf([Units]>[Minimum],Trim([Title]),""none"")",
+        "=1 + 2 * 3 <= 7", "=7 >= 8", "=-5 <> -5", "=Null <> 1", "=IIf(3 >= 3, 5, 6)", "=IIf(3 <= Null, 5, 6)",
         @"=Format(-12345,""#,##0.00"")",
         @"=Format(0,""#,##0"")",
         @"=Format(125,""00000"")",
@@ -400,9 +401,11 @@ if (args.Length == 2 && args[0] == "--verify-data-macros") {
     var macro = events["AfterInsert"];
     if (events.Count != 5 || events["BeforeChange"].Body is not { Count: 2 } change ||
         change[0] is not AccessDataMacroAssignment { VariableName: "NewSize", Value: 42 } ||
-        change[1] is not AccessDataMacroCondition { FieldName: "Id", Value: 7 } rule ||
+        change[1] is not AccessDataMacroCondition { FieldName: "Id", Comparison: AccessComparison.Equal, Value: 7 } rule ||
         rule.Statements.Single() is not AccessDataMacroError { Number: 5101, Description: "Group & item must match." } ||
-        events["BeforeDelete"].Body?.Single() is not AccessDataMacroError { Number: 5102, Description: null } ||
+        events["BeforeDelete"].Body is not { Count: 6 } delete ||
+        !delete.Cast<AccessDataMacroCondition>().Select(c => c.Comparison).SequenceEqual(Enum.GetValues<AccessComparison>()) ||
+        delete.Cast<AccessDataMacroCondition>().Any(c => c.Statements.Single() is not AccessDataMacroError { Number: 5102, Description: null }) ||
         events["AfterUpdate"].Body?.Single() is not AccessDataMacroComment { Text: "Keep update" } ||
         events["AfterDelete"].Body?.Single() is not AccessDataMacroComment { Text: "Keep delete" })
         throw new InvalidDataException("The Access-imported table events changed.");
@@ -416,7 +419,7 @@ if (args.Length == 3 && args[0] == "--edit-table-events") {
     using var document = AccessDocument.Load(args[1]);
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
         AccessDataMacroStatement.SetLocalVariable("NewSize", 57),
-        AccessDataMacroStatement.IfEqual("Id", 8, AccessDataMacroStatement.RaiseError(5103, "Group & item must match.")));
+        AccessDataMacroStatement.If("Id", AccessComparison.GreaterThanOrEqual, 8, AccessDataMacroStatement.RaiseError(5103, "Group & item must match.")));
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
         AccessDataMacroStatement.SetLocalVariable("BatchSize", 24));
     document.Save(args[2]);
@@ -426,10 +429,12 @@ if (args.Length == 3 && args[0] == "--edit-table-events") {
 if (args.Length == 3 && args[0] == "--data-macros") {
     using var document = AccessDocument.Load(args[1]);
     document.Tables["Contacts"].SetDataMacro(AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.Comment("Edited synthetic definition"));
-    document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeDelete, AccessDataMacroStatement.RaiseError(5102));
+    document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeDelete,
+        Enum.GetValues<AccessComparison>().Select(op => AccessDataMacroStatement.If("Id", op, -2,
+            AccessDataMacroStatement.RaiseError(5102))).ToArray());
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
         AccessDataMacroStatement.SetLocalVariable("NewSize", 42),
-        AccessDataMacroStatement.IfEqual("Id", 7, AccessDataMacroStatement.RaiseError(5101, "Group & item must match.")));
+        AccessDataMacroStatement.If("Id", AccessComparison.Equal, 7, AccessDataMacroStatement.RaiseError(5101, "Group & item must match.")));
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterUpdate, AccessDataMacroStatement.Comment("Keep update"));
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterDelete, AccessDataMacroStatement.Comment("Keep delete"));
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.Comment("Synthetic group"),

@@ -291,7 +291,7 @@ Parse once and supply the values for each evaluation. The expression can come fr
 
 ```csharp
 var expression = AccessExpression.Parse(
-    "=IIf([Units] > [Minimum], Trim([Item]) & \" (\" & [Units] & \")\", \"Low stock\")");
+    "=IIf([Units] >= [Minimum], Trim([Item]) & \" (\" & [Units] & \")\", \"Low stock\")");
 var context = new AccessExpressionContext(
     System.Globalization.CultureInfo.GetCultureInfo("en-US"),
     new DateTime(2024, 12, 23),
@@ -354,8 +354,8 @@ In an ACE 14 application, set a BeforeChange, BeforeDelete, AfterInsert, AfterUp
 ```csharp
 using var database = AccessDocument.Load("inventory.accdb");
 database.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
-    AccessDataMacroStatement.IfEqual("Id", 7,
-        AccessDataMacroStatement.RaiseError(5101, "Group 7 is reserved.")));
+    AccessDataMacroStatement.If("Id", AccessComparison.LessThanOrEqual, 0,
+        AccessDataMacroStatement.RaiseError(5101, "Group IDs must be positive.")));
 database.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
     AccessDataMacroStatement.Comment("Initialize the batch size"),
     AccessDataMacroStatement.SetLocalVariable("BatchSize", 12));
@@ -364,7 +364,7 @@ database.Save("groups.accdb");
 
 Read `database.DataMacros` to inspect definitions. `EventKind` identifies the table event and `NativePropertyName` preserves its storage key. An unrecognized key has no typed event. A missing `Body` means the statements or XML could not be qualified for editing.
 
-Use `IfEqual` with a local Int32 or AutoNumber field. `RaiseError` stores an integer error number and an optional literal description. When Access runs this example, a matching record cancels the change. To inspect the definition, match each statement in `Body` against `AccessDataMacroCondition`, `AccessDataMacroError`, `AccessDataMacroAssignment` or `AccessDataMacroComment`. A condition exposes its ordered child statements through `Statements`.
+Use `If` with a local Int32 or AutoNumber field and an `AccessComparison` operator. The comparison uses the field on the left and the constant on the right. `RaiseError` stores an integer error number and an optional literal description. When Access runs this example, a matching record cancels the change. To inspect the definition, match each statement in `Body` against `AccessDataMacroCondition`, `AccessDataMacroError`, `AccessDataMacroAssignment` or `AccessDataMacroComment`. A condition exposes its ordered child statements through `Statements`.
 
 ## Edit an existing form or report
 

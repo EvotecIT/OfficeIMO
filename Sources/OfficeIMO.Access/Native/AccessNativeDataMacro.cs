@@ -36,7 +36,8 @@ namespace OfficeIMO.Access {
             AccessDataMacroError error => new XElement(Schema + "Action", new XAttribute("Name", "RaiseError"),
                 Argument("Number", error.Number), error.Description == null ? null : Argument("Description", error.Description)),
             AccessDataMacroCondition condition => new XElement(Schema + "ConditionalBlock", new XElement(Schema + "If",
-                new XElement(Schema + "Condition", "[" + condition.FieldName + "]=" + condition.Value.ToString(CultureInfo.InvariantCulture)),
+                new XElement(Schema + "Condition", "[" + condition.FieldName + "]" + AccessComparisonSyntax.Symbol(condition.Comparison) +
+                    condition.Value.ToString(CultureInfo.InvariantCulture)),
                 Body(condition.Statements))),
             _ => throw new ArgumentException("Unsupported data macro statement.", nameof(statement))
         };
@@ -79,11 +80,13 @@ namespace OfficeIMO.Access {
                     var branch = node.Element(Schema + "If");
                     string? test = branch?.Element(Schema + "Condition")?.Value;
                     if (test == null || !test.StartsWith("[", StringComparison.Ordinal)) return null;
-                    int end = test.IndexOf("]=", StringComparison.Ordinal);
-                    if (end < 2 || !Integer(test.Substring(end + 2), out int value)) return null;
+                    int end = test.IndexOf(']');
+                    int position = end + 1;
+                    if (end < 2 || !AccessComparisonSyntax.TryRead(test, ref position, out var comparison) ||
+                        !Integer(test.Substring(position), out int value)) return null;
                     var children = ReadBody(branch!.Element(Schema + "Statements"), false, ref remaining);
                     if (children == null) return null;
-                    statements.Add(AccessDataMacroStatement.IfEqual(test.Substring(1, end - 1), value, children));
+                    statements.Add(AccessDataMacroStatement.If(test.Substring(1, end - 1), comparison, value, children));
                 } else if (node.Name == Schema + "Action") {
                     var args = node.Elements(Schema + "Argument").Take(3).ToArray();
                     string? action = (string?)node.Attribute("Name");

@@ -852,21 +852,43 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(24, Assert.IsType<AccessDataMacroAssignment>(Assert.Single(saved[1].Body!)).Value);
         }
 
+        [Theory]
+        [InlineData(AccessComparison.NotEqual, "&lt;&gt;")]
+        [InlineData(AccessComparison.LessThan, "&lt;")]
+        [InlineData(AccessComparison.LessThanOrEqual, "&lt;=")]
+        [InlineData(AccessComparison.GreaterThan, "&gt;")]
+        [InlineData(AccessComparison.GreaterThanOrEqual, "&gt;=")]
+        public void TableValidationRetainsTheOperatorAndSignedBoundary(AccessComparison comparison, string symbol) {
+            using var source = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
+            source.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeDelete,
+                AccessDataMacroStatement.If("Id", comparison, int.MinValue, AccessDataMacroStatement.RaiseError(5102)));
+            using var buffer = new MemoryStream();
+            source.Save(buffer);
+            buffer.Position = 0;
+            using var reopened = AccessDocument.Load(buffer);
+            var definition = reopened.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeDelete);
+            Assert.Contains("<Condition>[Id]" + symbol + "-2147483648</Condition>", definition.Xml);
+            var condition = Assert.IsType<AccessDataMacroCondition>(Assert.Single(definition.Body!));
+            Assert.Equal(comparison, condition.Comparison);
+            Assert.Equal(int.MinValue, condition.Value);
+        }
+
         [Fact]
         public void ConditionalErrorsRoundTripAsInertStatementsWithBoundedBodies() {
             using var source = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
             var table = source.Tables["Groups"];
             var error = AccessDataMacroStatement.RaiseError(5101, "A & B < C");
             var actions = new AccessDataMacroStatement[] { AccessDataMacroStatement.Comment("Check"), error };
-            var rule = AccessDataMacroStatement.IfEqual("Id", -7, actions);
+            Assert.Throws<ArgumentOutOfRangeException>(() => AccessDataMacroStatement.If("Id", (AccessComparison)99, 7, error));
+            var rule = AccessDataMacroStatement.If("Id", AccessComparison.Equal, -7, actions);
             actions[1] = AccessDataMacroStatement.RaiseError(999);
             Assert.Throws<ArgumentException>(() => AccessDataMacroStatement.RaiseError(1, " =Now()"));
-            Assert.Throws<ArgumentException>(() => AccessDataMacroStatement.IfEqual("Id", 0, rule));
+            Assert.Throws<ArgumentException>(() => AccessDataMacroStatement.If("Id", AccessComparison.Equal, 0, rule));
             Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.AfterInsert, rule));
             Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
-                AccessDataMacroStatement.IfEqual("Label", 1, error)));
+                AccessDataMacroStatement.If("Label", AccessComparison.Equal, 1, error)));
             Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
-                AccessDataMacroStatement.IfEqual("Missing", 1, error)));
+                AccessDataMacroStatement.If("Missing", AccessComparison.Equal, 1, error)));
             Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
                 Enumerable.Repeat<AccessDataMacroStatement>(rule, 11).ToArray()));
             table.SetDataMacro(AccessDataMacroEvent.BeforeChange, rule);
@@ -877,6 +899,7 @@ namespace OfficeIMO.Access.Tests {
             var definition = reopened.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange);
             var condition = Assert.IsType<AccessDataMacroCondition>(Assert.Single(definition.Body!));
             Assert.Equal("Id", condition.FieldName);
+            Assert.Equal(AccessComparison.Equal, condition.Comparison);
             Assert.Equal(-7, condition.Value);
             Assert.Equal("Check", Assert.IsType<AccessDataMacroComment>(condition.Statements[0]).Text);
             var actual = Assert.IsType<AccessDataMacroError>(condition.Statements[1]);

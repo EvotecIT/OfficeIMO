@@ -31,10 +31,16 @@ namespace OfficeIMO.Access {
                     int precedence = op switch { '=' or '<' or '>' => 1, '&' => 2, '+' or '-' => 3, '*' => 4, _ => 0 };
                     if (precedence < minimum) return result;
                     if (_inAggregate && op is not ('+' or '-' or '*')) throw Invalid();
-                    _position++;
                     var left = result;
-                    var right = Expression(precedence + 1, depth + 1);
-                    result = context => Binary(op, left(context), right(context), context.Culture);
+                    if (precedence == 1) {
+                        if (!AccessComparisonSyntax.TryRead(_source, ref _position, out var comparison)) throw Invalid();
+                        var right = Expression(precedence + 1, depth + 1);
+                        result = context => Compare(comparison, left(context), right(context));
+                    } else {
+                        _position++;
+                        var right = Expression(precedence + 1, depth + 1);
+                        result = context => Binary(op, left(context), right(context), context.Culture);
+                    }
                 }
             }
 

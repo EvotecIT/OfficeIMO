@@ -23,6 +23,7 @@ $constants = @(
     'Null + 5', 'Len(Null)', '1 + 2 * 3', 'Year(#12/23/2024#)',
     'Format(#12/23/2024#,"yyyy-mm-dd")', 'Format(125,"0.00")',
     'IIf(125>120,Trim("  Stock  "),"none")',
+    '1 + 2 * 3 <= 7', '7 >= 8', '-5 <> -5', 'Null <> 1', 'IIf(3 >= 3, 5, 6)', 'IIf(3 <= Null, 5, 6)',
     'Format(-12345,"#,##0.00")',
     'Format(0,"#,##0")',
     'Format(125,"00000")',
@@ -53,6 +54,13 @@ try {
     }
     $observed = ConvertTo-Json -InputObject $native -Compress
     $expected = Get-Content -LiteralPath $values -Raw | ConvertFrom-Json
+    # Access Eval exposes comparison results as -1 and 0. Require managed Booleans
+    # at these positions and compare their exact numeric representations.
+    foreach ($comparison in '1 + 2 * 3 <= 7', '7 >= 8', '-5 <> -5') {
+        $index = [Array]::IndexOf($constants, $comparison)
+        if ($index -lt 0 -or $expected[$index] -isnot [bool]) { throw "Expected a Boolean for $comparison." }
+        $expected[$index] = if ($expected[$index]) { -1 } else { 0 }
+    }
     if ($observed -cne (ConvertTo-Json -InputObject $expected -Compress)) {
         throw "Access values differ from managed results. Access returned $observed"
     }
