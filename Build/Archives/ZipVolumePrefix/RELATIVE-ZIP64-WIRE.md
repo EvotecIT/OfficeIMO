@@ -27,7 +27,7 @@ CPython 3.12.3 reads all four ordinary relative profiles with the exact member n
 | Distinct valid relative and absolute terminal EOCDs | Both interpretations validate independently. Reject the ambiguity. Python, Info-ZIP and libarchive recovered only the nested absolute member. |
 | ZIP64-shaped decoy at the unshifted locator address | Read the unique fixed ending. This is a structural control with no native compatibility claim for this decoy. |
 
-Relative ZIP64 spanning or byte-sliced layouts, V2, extension sectors, descriptors in this combined profile, encrypted records, unknown sizes, empty ZIP64 prefixes, actual quantities over 4 GiB, and arbitrary non-ZIP gaps remain unqualified.
+Relative ZIP64 spanning or byte-sliced layouts, V2, extension sectors, descriptors in this combined profile, encrypted records, unknown sizes, empty ZIP64 prefixes, and arbitrary non-ZIP gaps remain unqualified.
 
 ## Retained fixtures
 
@@ -47,3 +47,5 @@ payload with exit 1. The expected member SHA-256 values are
 `ee73f73dd71a16b36cbf2dcbaf473caa8689cbe236f34cb39e133cb09f0fd44a` for
 `second.txt`. The positive, masking and control archive hashes are recorded
 in the corpus manifest.
+
+The [generated large-offset cases](ZIP64-SPLIT-SUPPLEMENT.md#generated-layouts) verify a 4,294,967,297-byte Stored member by CRC-32 and a later Deflate member by SHA-256. Deflate members of 4 GiB or more remain unqualified in this profile.

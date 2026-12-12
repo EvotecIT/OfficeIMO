@@ -47,7 +47,7 @@ public class PdfOptimizerTests {
         var options = new PdfOptimizationOptions {
             UseObjectStreams = true,
             XrefFormat = PdfOptimizationXrefFormat.XrefStream,
-            MaximumOutputBytes = 1024L
+            MaxOutputBytes = 1024L
         };
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
@@ -110,7 +110,7 @@ public class PdfOptimizerTests {
         byte[] source = BuildPdfWithUncompressedTextStream("BT\n/F1 12 Tf\n72 720 Td\n(Tiny) Tj\nET\n");
 
         PdfOptimizationActionResult result = PdfOptimizer.Optimize(source, new PdfOptimizationOptions {
-            MaximumOutputBytes = source.LongLength
+            MaxOutputBytes = source.LongLength
         });
 
         Assert.True(result.ReturnedOriginal);
@@ -126,7 +126,7 @@ public class PdfOptimizerTests {
 
         Assert.Throws<InvalidOperationException>(() =>
             PdfOptimizer.Optimize(source, new PdfOptimizationOptions {
-                MaximumOutputBytes = source.LongLength - 1L
+                MaxOutputBytes = source.LongLength - 1L
             }));
     }
 
@@ -138,7 +138,7 @@ public class PdfOptimizerTests {
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
             PdfOptimizer.Optimize(source, new PdfOptimizationOptions {
                 KeepOriginalWhenNotSmaller = false,
-                MaximumOutputBytes = 128L
+                MaxOutputBytes = 128L
             }));
 
         Assert.Contains("while it was being serialized", exception.Message, StringComparison.Ordinal);

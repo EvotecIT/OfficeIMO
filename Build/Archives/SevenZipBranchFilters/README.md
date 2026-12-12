@@ -87,3 +87,36 @@ tr -d '\r' < sha256.txt > expected.sha256 &&
 - `matrix-observations.json` contains counts, selected raw oracle pairs, matrix digests, the automatic producer comparisons and existing fixture method checks.
 - `overlap-observations.json` and `overlap-commands.txt` capture the separate x86 state-machine qualification.
 - `sha256.txt` covers the 98 retained fixtures. The large generated matrix inputs are reproduced by the scripts and summarized by hash. All retained 7z samples are single-file or tiny solid folder witnesses. There were 290 logged commands across the three scripts, with additional programmatic XZ encode/decode partition checks.
+
+## PowerPC, IA-64, Thumb, SPARC and RISC-V
+
+The [small fixtures](../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentSevenZipBranchFilters/) use original synthetic instruction fields, including controls and partial tails. From that directory, substitute each method and lowercase stem below in these commands. The native producer was 7-Zip 26.06 on macOS ARM64. The second was p7zip 16.02 on the same host, which predates RISC-V. Copy exposes the intermediate directly at byte 32. File attributes can vary across hosts.
+
+```sh
+7zz a -m0=$method -m1=Copy -mhc=off -mtm=off native-$stem.7z $stem.bin
+7z a -m0=$method -m1=LZMA2 -mhc=off -mtm=off p7zip-$stem.7z $stem.bin
+```
+
+The [method registry](https://raw.githubusercontent.com/ip7z/7zip/main/DOC/Methods.txt) and [XZ filter flags](https://tukaani.org/xz/xz-file-format.txt) identify the methods. The following rules describe observed Copy payloads from black-box probes. Each instruction address is the wrapped 32-bit start plus its byte offset. Subtract the same adjustment to read. A short tail passes unchanged.
+
+* PPC (03 03 02 05) visits aligned big-endian words. A relative branch with link (opcode 18, low bits 01) adds the address to bits 2–25, preserving the opcode and flags.
+* SPARC (03 03 08 05) visits aligned big-endian CALL words whose displacement fits signed 23 bits. Add the word address and sign-extend 23 bits into the 30-bit displacement.
+* ARMT (03 03 07 01) scans little-endian halfwords. Prefixes 11110 and 11111 form a pair. Concatenate their low 11 bits, add (address + 4) / 2 modulo 2²² and consume both halfwords.
+* IA64 (03 03 04 01) uses 16-byte little-endian bundles. After five template bits come three 41-bit slots. Template pairs 16/17, 24/25 and 28/29 select slot 2, 18/19 select 1 and 2, and 22/23 select all. With slot bits 37–40 equal to 5 and 9–11 zero, add the bundle index to bits 13–32 with bit 36 as the high bit, modulo 2²¹.
+* RISCV (0b) accepts a little-endian four-byte even start. Scan halfwords with eight bytes of lookahead. For [JAL](https://docs.riscv.org/reference/isa/unpriv/rv32.html) to x1 or x5, store the absolute halfword target modulo 2²⁰ in descending byte order above the low 12 instruction bits and advance four bytes.
+* For AUIPC with destination other than x0 or x2, check that the next word has low bits 11 and a matching base register. On mismatch advance six bytes. On match replace the destination with x2 and move the low 20 bits of the second word into the first word's high 20. Store the sum of PC, upper immediate and signed low 12-bit displacement big-endian. Recover the upper immediate by rounding the relative target up at 0x800. An input already shaped like this marker must also survive. Exchange it with the ordinary pair layout using the second word as a little-endian split field without rounding or PC arithmetic. Consume eight bytes for either exchange, four for an unmatched x0 or x2 AUIPC.
+
+Omit `-m1=Copy` for `native-ppc-only.7z` and `native-armt-aes.7z`. Add `-pfiltered` for the latter. The direct branch coder consumes one size record. In the encrypted form AES adds its own output size, and the ciphertext varies with the IV.
+
+For the wrapping RISC-V fixture use `-m0=RISCV:4294967294` and name the archive `native-riscv-wrap.7z`. The ARM64 Copy reference uses the existing `arm64.bin` with `-m0=ARM64`. XZ Utils 5.8.4 produced each two-block reset witness from two copies of the corresponding input. The first representable address before wrap depends on the instruction alignment.
+
+```sh
+for spec in ppc:powerpc:4 ia64:ia64:16 armt:armthumb:2 sparc:sparc:4 riscv:riscv:2
+do
+    stem=${spec%%:*}
+    rest=${spec#*:}
+    bytes=$(wc -c < "$stem.bin")
+    cat "$stem.bin" "$stem.bin" | xz -c --block-size="$((bytes))" \
+        --"${rest%:*}"=start="$((4294967296 - ${rest#*:}))" --lzma2 > "$stem-reset.xz"
+done
+```

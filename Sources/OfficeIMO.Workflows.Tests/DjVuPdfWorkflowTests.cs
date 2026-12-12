@@ -58,7 +58,7 @@ public sealed class DjVuPdfWorkflowTests {
             Assert.Contains(result.ConversionEvidence!.Diagnostics, d => d.Code == "djvu.render.short-iw44-edge");
             Assert.Equal(sentinel, File.ReadAllBytes(output));
             request.ConversionOptions.FailOnLoss = false;
-            ((OfficeIMO.Workflows.OfficeWorkflowRouteOptions)(request.ConversionOptions).RouteOptions!).DjVu!.MaxPdfBytes = 128;
+            ((OfficeIMO.Workflows.OfficeWorkflowRouteOptions)(request.ConversionOptions).RouteOptions!).DjVu!.MaxOutputBytes = 128;
             result = await new OfficeWorkflowRunner().RunAsync(request);
             Assert.False(result.Succeeded);
             Assert.Equal(sentinel, File.ReadAllBytes(output));

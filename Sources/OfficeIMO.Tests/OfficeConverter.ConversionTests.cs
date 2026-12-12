@@ -66,20 +66,20 @@ public sealed class OfficeConverterConversionTests {
     public void PdfModelConversionCompletesRenderingBeforeReturningItsReport(bool encrypt) {
         using var source = MarkdownDocument.Parse("Completed PDF conversion\n\n![Blocked image](https://example.invalid/image.png)");
         const string password = "synthetic-model-conversion-password";
-        var options = new MarkdownPdfExportOptions {
-            PdfOptions = encrypt ? new PdfCreateOptions().Encryption(password) : null,
-            ResourcePolicy = new PdfResourcePolicy { AllowRemoteResourceResolution = false } };
+        var options = new MarkdownPdfExportOptions();
+        if (encrypt) options.PdfOptions = new PdfCreateOptions().Encryption(password);
+        options.PdfOptions.ResourcePolicy = new PdfResourcePolicy { AllowRemoteResourceResolution = false };
         using PdfDocument result = source.ToPdf(options, out OfficeConversionReport report);
         Assert.True(report.HasLoss);
         Assert.True(report.ItemsWritten > 0);
         // Conversion reports a completed rendering while retaining the target authoring model.
         result.Compose(builder => builder.Content(content => content.Paragraph("Post-conversion authoring")));
-        byte[] bytes = result.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = result.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.NotEmpty(bytes);
         using var reopened = PdfDocument.Load(new MemoryStream(bytes), new PdfLoadOptions { Password = encrypt ? password : null });
         Assert.Contains("Completed PDF conversion", reopened.ExtractText());
         Assert.Contains("Post-conversion authoring", reopened.ExtractText());
-        options.FailOnLoss = true;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         Assert.Throws<OfficeConversionException>(() => source.ToPdf(options));
     }
 

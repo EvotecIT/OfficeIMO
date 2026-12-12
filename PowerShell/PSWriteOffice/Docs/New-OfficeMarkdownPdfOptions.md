@@ -206,7 +206,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoDefaultTheme
-Skip the native default Markdown PDF theme.
+Clear the visual theme carried by BaseOptions, such as the Word-like theme an export profile selects, so pages stay neutral. Ignored when Theme is supplied.
 
 ```yaml
 Type: SwitchParameter

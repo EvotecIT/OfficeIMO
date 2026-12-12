@@ -20,13 +20,13 @@ public partial class Word {
         table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(120D);
         table.Rows[0].Cells[2].MarginTop = global::OfficeIMO.OfficeLength.Points(6D);
         WordPdfExportOptions options = BorderFramePdfOptions();
-        options.PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions {
+        options.PdfOptions = (new OfficeIMO.Pdf.PdfCreateOptions {
             DefaultTableStyle = new OfficeIMO.Pdf.PdfTableStyle { CornerRadius = global::OfficeIMO.OfficeLength.Points(8D) }
-        };
+        }).KeepingResourcesOf(options.PdfOptions);
 
         using WordDocument imported = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string xml = WordPartXml.Document(imported).OuterXml;
-        using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
         var page = Assert.Single(pdf.GetPages());
         var cells = page.Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle())
@@ -70,7 +70,7 @@ public partial class Word {
 
         using WordDocument imported = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string xml = WordPartXml.Document(imported).OuterXml;
-        using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
         var page = Assert.Single(pdf.GetPages());
         var cells = page.Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle())

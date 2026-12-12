@@ -8,6 +8,7 @@ namespace OfficeIMO.Visio {
     public sealed class VisioUserCell {
         private string? _value;
         private string? _prompt;
+        private string? _unit;
         private string? _formula;
         private string? _promptFormula;
         /// <summary>
@@ -38,14 +39,14 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Optional unit for the Value cell.
         /// </summary>
-        public string? Unit { get; set; }
+        public string? Unit { get => _unit; set { _unit = value; ValueAssigned = true; } }
 
         /// <summary>
         /// Optional ShapeSheet formula for the Value cell. Changing it clears the preserved producer error.
         /// </summary>
         public string? Formula {
             get => _formula;
-            set { if (_formula != value) ClearFormulaError(PreservedValueAttributes); _formula = value; }
+            set { if (_formula != value) ClearFormulaError(PreservedValueAttributes); _formula = value; ValueAssigned = true; }
         }
 
         /// <summary>
@@ -70,7 +71,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         public string? PromptFormula {
             get => _promptFormula;
-            set { if (_promptFormula != value) ClearFormulaError(PreservedPromptAttributes); _promptFormula = value; }
+            set { if (_promptFormula != value) ClearFormulaError(PreservedPromptAttributes); _promptFormula = value; PromptAssigned = true; }
         }
 
         internal int? RowIndex { get; set; }

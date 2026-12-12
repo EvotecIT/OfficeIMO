@@ -192,7 +192,7 @@ public sealed class PdfImportedLineFrameFitTests {
         document.Panel(panel => AddImportedText(panel, "paragraph", "A"), StrictPanel(0D));
 
         // Dropping the flow header in favour of its text fallback is a reported loss.
-        using var pdf = PdfPigDocument.Open(document.ToBytes(options: new PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToBytes(options: new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         Assert.Contains("HEADER TEXT", page.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("FLOWHEADER", page.Text, StringComparison.Ordinal);

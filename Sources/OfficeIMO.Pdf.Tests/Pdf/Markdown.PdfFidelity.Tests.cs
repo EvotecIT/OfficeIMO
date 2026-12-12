@@ -14,7 +14,7 @@ public sealed class MarkdownPdfFidelityTests {
     [InlineData("日本語のテキスト。 中文文本。")]
     [InlineData("العربية עברית")]
     public void DefaultExportUsesMultilingualFallbacksAndPreservesCoveredLogicalText(string text) {
-        Assert.True((new MarkdownPdfExportOptions().TextFallbacks & PdfTextFallbackFeatures.MultilingualFonts) != 0);
+        Assert.True((new MarkdownPdfExportOptions().PdfOptions.TextFallbacks & PdfTextFallbackFeatures.MultilingualFonts) != 0);
         // Installed candidates establish available scalar coverage. Complete shaping
         // is verified separately with a pinned font rather than inferred from coverage.
         var fallback = new PdfCreateOptions().TextFallbacks().EmbeddedFontFallbacks;
@@ -30,10 +30,10 @@ public sealed class MarkdownPdfFidelityTests {
         const string text = "مرحبا بالعالم";
         byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "NotoSansArabic-Regular.ttf"));
         var options = new MarkdownPdfExportOptions {
-            PdfOptions = new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, font, "Noto Arabic"),
-            TextFallbacks = PdfTextFallbackFeatures.None,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, font, "Noto Arabic")
         };
+        options.PdfOptions.TextFallbacks = PdfTextFallbackFeatures.None;
+        options.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
 
         PdfDocumentConversionResult conversion = MarkdownDocument.Parse(text).ConvertToPdfWithEvidence(options);
         byte[] bytes = conversion.ToBytes();
@@ -47,7 +47,7 @@ public sealed class MarkdownPdfFidelityTests {
     [Fact]
     public void RtfDefaultExportUsesSharedMultilingualFallbacks() {
         var options = new RtfPdfExportOptions();
-        Assert.True((options.Clone().TextFallbacks & PdfTextFallbackFeatures.MultilingualFonts) != 0);
+        Assert.True((options.Clone().PdfOptions.TextFallbacks & PdfTextFallbackFeatures.MultilingualFonts) != 0);
         const string text = "日本語のテキスト。 中文文本。";
         var fallback = new PdfCreateOptions().TextFallbacks().EmbeddedFontFallbacks;
         if (fallback == null || !fallback.PlanText(text).IsFullyCovered) return;
@@ -59,7 +59,7 @@ public sealed class MarkdownPdfFidelityTests {
     [Fact]
     public void CodeBlocksKeepLeadingSpacesTabsAndRepeatedWhitespaceWithoutChangingProse() {
         var document = MarkdownDocument.Parse("```text\nROOT\n    SPACE  GAP\n\tTAB\n\t\tDEEP\n```\n\nProse   normal.");
-        using var pdf = PdfPig.Open((document.ToPdf(new MarkdownPdfExportOptions { TextFallbacks = PdfTextFallbackFeatures.None })).ToBytes());
+        using var pdf = PdfPig.Open((document.ToPdf(new MarkdownPdfExportOptions { PdfOptions = { TextFallbacks = PdfTextFallbackFeatures.None } })).ToBytes());
         var letters = pdf.GetPage(1).Letters;
         var root = letters.First(l => l.Value == "R");
         var space = letters.First(l => l.Value == "S");
@@ -79,7 +79,7 @@ public sealed class MarkdownPdfFidelityTests {
     [InlineData("Body `WiMi` end.")]
     [InlineData("| H |\n| --- |\n| `WiMi` |")]
     public void InlineCodeUsesTheCodeBlockMonospaceFamily(string source) {
-        using var pdf = PdfPig.Open((MarkdownDocument.Parse(source).ToPdf(new MarkdownPdfExportOptions { TextFallbacks = PdfTextFallbackFeatures.None })).ToBytes());
+        using var pdf = PdfPig.Open((MarkdownDocument.Parse(source).ToPdf(new MarkdownPdfExportOptions { PdfOptions = { TextFallbacks = PdfTextFallbackFeatures.None } })).ToBytes());
         var code = pdf.GetPage(1).Letters.Where(l => "WiMi".Contains(l.Value) && l.Value.Length == 1).ToArray();
         Assert.Equal(4, code.Length);
         Assert.All(code, letter => Assert.Contains("Courier", letter.FontName));

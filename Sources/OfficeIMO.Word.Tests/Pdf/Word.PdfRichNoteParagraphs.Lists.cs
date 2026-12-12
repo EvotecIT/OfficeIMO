@@ -64,7 +64,7 @@ public partial class Word {
         CommitRichNote(source, true, note);
         Assert.Empty(source.ValidateDocument());
         string original = note.OuterXml;
-        using var pdf = PdfPigDocument.Open(source.ToPdf(FootnoteDiagnosticOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(source.ToPdf(FootnoteDiagnosticOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPages().SelectMany(page => page.Letters).ToArray();
         var heading = FindRichNoteToken(letters, "HEADINGNOTE");
         var following = FindRichNoteToken(letters, "FOLLOWINGNOTE");

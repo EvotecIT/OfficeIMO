@@ -253,7 +253,7 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
                 content.Drawing(drawing, style: new PdfDrawingStyle {
                     AlternativeText = "Japanese text figure"
                 })), options)
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Contains("/Figure << /Alt", System.Text.Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
         Assert.Single(report.Diagnostics, diagnostic =>

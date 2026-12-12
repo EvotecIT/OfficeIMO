@@ -7,8 +7,9 @@ public static partial class OfficeWorkflow {
     private sealed partial class PairRoute {
         // Word's structural HTML bookmarks use a tag-prefixed name. Explicit named
         // anchors keep the already-resolved EPUB hyperlink targets addressable.
-        private static HtmlConversionDocument PrepareEpubWordAnchors(string html, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
-            HtmlConversionDocument document = HtmlConversionDocument.Parse(html, null, token);
+        private static HtmlConversionDocument PrepareEpubWordAnchors(string html, List<OfficeDiagnostic> diagnostics,
+            HtmlConversionDocumentOptions parseOptions, CancellationToken token) {
+            HtmlConversionDocument document = HtmlConversionDocument.Parse(html, parseOptions, token);
             var dom = document.CreateSourceDocumentForConversion(token);
             const string noteSelector = "[role~='doc-footnote'][id], [role~='doc-endnote'][id]";
             var destinations = dom.QuerySelectorAll("a[href^='#']").ToLookup(
@@ -43,7 +44,7 @@ public static partial class OfficeWorkflow {
                 else (element.Closest("a") ?? element).Before(anchor);
                 changed = true;
             }
-            return changed ? HtmlConversionDocument.Parse(dom.DocumentElement!.OuterHtml, null, token) : document;
+            return changed ? HtmlConversionDocument.Parse(dom.DocumentElement!.OuterHtml, parseOptions, token) : document;
         }
     }
 }

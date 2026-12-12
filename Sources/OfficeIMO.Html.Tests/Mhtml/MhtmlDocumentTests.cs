@@ -692,7 +692,7 @@ public sealed class MhtmlDocumentTests {
 
         MhtmlDocument document = MhtmlDocument.Load(stream);
         PdfCore.PdfDocument result = document.ToPdf(null, out OfficeConversionReport resultReport);
-        string text = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
+        string text = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
 
         Assert.Contains("Zażółć MHTML", text, StringComparison.Ordinal);
         Assert.DoesNotContain("executed", text, StringComparison.OrdinalIgnoreCase);
@@ -706,7 +706,7 @@ public sealed class MhtmlDocumentTests {
             contentLocation: "https://example.test/page.html");
         int calls = 0;
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
         };
         MhtmlRemoteResourcePolicy remotePolicy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maximumRedirects: 1);
         remotePolicy.ResourceFetcher = (request, cancellationToken) => {

@@ -201,7 +201,7 @@ public class MarkdownSaveAsPdfVisualTests {
             .FrontMatter(new { theme = "report", pdfTheme = "technicalDocument" })
             .H1("Themed document");
         var options = new MarkdownPdfExportOptions {
-            UseFrontMatterTheme = true
+            ThemeFromFrontMatter = true
         };
         MethodInfo method = typeof(MarkdownPdfConverterExtensions).GetMethod("ResolveVisualTheme", BindingFlags.NonPublic | BindingFlags.Static)!;
 
@@ -216,7 +216,7 @@ public class MarkdownSaveAsPdfVisualTests {
         MarkdownDocument document = MarkdownDocument.Create();
         document.Add(new ParagraphBlock(new InlineSequence().Image("Remote badge", imageUrl, "Remote badge caption")));
         var options = CreateVisualOptions();
-        options.ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost();
+        options.PdfOptions.ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost();
         options.RemoteImageResolver = _ => CreateGifBytes();
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);

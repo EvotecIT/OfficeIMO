@@ -10,7 +10,11 @@ public static class AsciiDocPdfConverterExtensions {
 
     internal static PdfDocumentConversionResult ConvertToPdfWithEvidence(this AsciiDocDocument document, AsciiDocPdfExportOptions? options,
         CancellationToken cancellationToken) =>
-        AsciiDocPdfConversionEngine.Convert(document, options, cancellationToken);
+        AsciiDocPdfConversionEngine.Convert(document, AsciiDocPdfExportOptions.CreateEffective(options), cancellationToken);
+
+    private static PdfDocumentConversionResult ConvertToPdfWithEvidenceSnapshot(this AsciiDocDocument document, AsciiDocPdfExportOptions effective,
+        CancellationToken cancellationToken) =>
+        AsciiDocPdfConversionEngine.Convert(document, effective, cancellationToken);
 
     /// <summary>Converts the AsciiDoc document to a PDF model.</summary>
     public static PdfDocument ToPdf(this AsciiDocDocument document, AsciiDocPdfExportOptions? options = null,
@@ -21,9 +25,10 @@ public static class AsciiDocPdfConverterExtensions {
     public static PdfDocument ToPdf(this AsciiDocDocument document, AsciiDocPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
+        AsciiDocPdfExportOptions effective = AsciiDocPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(options, cancellationToken);
-        return PdfConversionEvidence.CompleteModel(converted, Source, options?.FailOnLoss == true,
+        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidenceSnapshot(effective, cancellationToken);
+        return PdfConversionEvidence.CompleteModel(converted, Source, effective.LossPolicy == OfficeLossPolicy.Fail,
             timer, cancellationToken, out report);
     }
 
@@ -32,11 +37,11 @@ public static class AsciiDocPdfConverterExtensions {
     public static async Task<OfficeConversionResult<PdfDocument>> ToPdfAsync(this AsciiDocDocument document,
         AsciiDocPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        options = (options ?? new AsciiDocPdfExportOptions()).Clone();
+        AsciiDocPdfExportOptions effective = AsciiDocPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
-            () => document.ConvertToPdfWithEvidence(options, cancellationToken), cancellationToken).ConfigureAwait(false);
-        PdfDocument value = PdfConversionEvidence.CompleteModel(converted, Source, options.FailOnLoss,
+            () => document.ConvertToPdfWithEvidenceSnapshot(effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        PdfDocument value = PdfConversionEvidence.CompleteModel(converted, Source, effective.LossPolicy == OfficeLossPolicy.Fail,
             timer, cancellationToken, out OfficeConversionReport report);
         return new OfficeConversionResult<PdfDocument>(value, report);
     }
@@ -46,12 +51,11 @@ public static class AsciiDocPdfConverterExtensions {
         AsciiDocPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfConversionEvidence.ValidateDestination(path);
+        AsciiDocPdfExportOptions effective = AsciiDocPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(options, cancellationToken);
+        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidenceSnapshot(effective, cancellationToken);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? PdfConversionEvidence.SaveLossless(converted, Source, path, timer, cancellationToken)
-            : PdfConversionEvidence.RunOutput(converted, Source, () => converted.Save(path, cancellationToken));
+        PdfSaveResult saved = PdfConversionEvidence.SaveToPath(converted, Source, path, effective, timer, cancellationToken);
         return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -60,12 +64,11 @@ public static class AsciiDocPdfConverterExtensions {
         AsciiDocPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfConversionEvidence.ValidateDestination(stream);
+        AsciiDocPdfExportOptions effective = AsciiDocPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(options, cancellationToken);
+        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidenceSnapshot(effective, cancellationToken);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? PdfConversionEvidence.SaveLossless(converted, Source, stream, timer, cancellationToken)
-            : PdfConversionEvidence.RunOutput(converted, Source, () => converted.Save(stream, cancellationToken));
+        PdfSaveResult saved = PdfConversionEvidence.SaveToStream(converted, Source, stream, effective, timer, cancellationToken);
         return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -75,14 +78,12 @@ public static class AsciiDocPdfConverterExtensions {
         AsciiDocPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfConversionEvidence.ValidateDestination(path);
-        options = (options ?? new AsciiDocPdfExportOptions()).Clone();
+        AsciiDocPdfExportOptions effective = AsciiDocPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
-            () => document.ConvertToPdfWithEvidence(options, cancellationToken), cancellationToken).ConfigureAwait(false);
+            () => document.ConvertToPdfWithEvidenceSnapshot(effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options.FailOnLoss
-            ? await PdfConversionEvidence.SaveLosslessAsync(converted, Source, path, timer, cancellationToken).ConfigureAwait(false)
-            : await PdfConversionEvidence.RunOutputAsync(converted, Source, () => converted.SaveAsync(path, cancellationToken)).ConfigureAwait(false);
+        PdfSaveResult saved = await PdfConversionEvidence.SaveToPathAsync(converted, Source, path, effective, timer, cancellationToken).ConfigureAwait(false);
         return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -92,14 +93,12 @@ public static class AsciiDocPdfConverterExtensions {
         AsciiDocPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfConversionEvidence.ValidateDestination(stream);
-        options = (options ?? new AsciiDocPdfExportOptions()).Clone();
+        AsciiDocPdfExportOptions effective = AsciiDocPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
-            () => document.ConvertToPdfWithEvidence(options, cancellationToken), cancellationToken).ConfigureAwait(false);
+            () => document.ConvertToPdfWithEvidenceSnapshot(effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options.FailOnLoss
-            ? await PdfConversionEvidence.SaveLosslessAsync(converted, Source, stream, timer, cancellationToken).ConfigureAwait(false)
-            : await PdfConversionEvidence.RunOutputAsync(converted, Source, () => converted.SaveAsync(stream, cancellationToken)).ConfigureAwait(false);
+        PdfSaveResult saved = await PdfConversionEvidence.SaveToStreamAsync(converted, Source, stream, effective, timer, cancellationToken).ConfigureAwait(false);
         return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
     }
 }

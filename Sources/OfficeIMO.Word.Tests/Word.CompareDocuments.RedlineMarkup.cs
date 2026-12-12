@@ -1905,6 +1905,188 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
+        // The removed paragraph has its own style, which rejecting the pair gives back,
+        [InlineData("styled")]
+        // its own paragraph mark formatting,
+        [InlineData("boldMark")]
+        // or stands before a table both documents keep, where rejecting puts it back.
+        [InlineData("beforeTable")]
+        public void CompareStructureRedlineGivesBackTheRemovedParagraphOfAPairedPlace(string form) {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_paired_place_" + form + "_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Shared opening");
+                WordParagraph red = document.AddParagraph("red");
+                if (form == "styled") red.Style = WordParagraphStyles.Heading1;
+                if (form == "beforeTable") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Kept cell";
+                document.AddParagraph("blue green gold");
+                document.AddParagraph("Shared closing");
+                document.Save();
+            }
+
+            if (form == "boldMark") {
+                using var package = WordprocessingDocument.Open(sourcePath, true);
+                Paragraph red = package.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == "red");
+                (red.ParagraphProperties ??= new ParagraphProperties()).ParagraphMarkRunProperties = new ParagraphMarkRunProperties(new Bold());
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_paired_place_" + form + "_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Shared opening");
+                if (form == "beforeTable") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Kept cell";
+                document.AddParagraph("yellow");
+                document.AddParagraph("red blue green gold updated");
+                document.AddParagraph("Shared closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_paired_place_" + form + "_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            AssertValidRedline(outputPath);
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                List<OpenXmlElement> blocks = WordPartXml.Body(rejected).ChildElements.Where(element => element is Paragraph or Table).ToList();
+                Assert.Equal(form == "beforeTable"
+                        ? new[] { "Shared opening", "red", "Kept cell", "blue green gold", "Shared closing" }
+                        : new[] { "Shared opening", "red", "blue green gold", "Shared closing" },
+                    blocks.Select(block => block.InnerText).ToArray());
+                if (form == "styled") {
+                    Paragraph red = blocks.OfType<Paragraph>().Single(paragraph => paragraph.InnerText == "red");
+                    Assert.Equal("Heading1", red.ParagraphProperties?.ParagraphStyleId?.Val?.Value);
+                }
+                if (form == "boldMark") {
+                    Paragraph red = blocks.OfType<Paragraph>().Single(paragraph => paragraph.InnerText == "red");
+                    Assert.NotNull(red.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Bold>());
+                }
+            }
+        }
+
+        [Theory]
+        // A changed place pairs its paragraphs only when they're plain text in one story: a removed paragraph that ends a
+        // section, is a list item (directly or through its style) or holds a picture, or one in a place a kept table crosses, stays a removed paragraph of
+        // its own.
+        [InlineData("sectionEnd", "red")]
+        [InlineData("numbered", "red")]
+        [InlineData("styleNumbered", "red")]
+        [InlineData("picture", "cat")]
+        [InlineData("acrossTable", "cat")]
+        [InlineData("acrossWrappedTable", "cat")]
+        public void CompareStructureRedlineKeepsApartTheRemovedParagraphsOfAPlaceThatIsNotPlainText(string form, string removed) {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_plain_place_" + form + "_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Shared opening");
+                {
+                    if (form == "numbered") document.AddList(WordListStyle.Bulleted).AddItem(removed);
+                    else if (form == "picture") document.AddParagraph(removed).AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                    else document.AddParagraph(removed);
+                    if (form is "acrossTable" or "acrossWrappedTable") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Kept cell";
+                    document.AddParagraph("blue green gold");
+                    document.AddParagraph("Shared closing");
+                    if (form == "styleNumbered") document.AddList(WordListStyle.Bulleted).AddItem("Shared item");
+                }
+                document.Save();
+            }
+            if (form == "styleNumbered") {
+                // The removed paragraph takes its list from its style.
+                using var package = WordprocessingDocument.Open(sourcePath, true);
+                Body body = package.MainDocumentPart!.Document!.Body!;
+                NumberingId numbering = (NumberingId)body.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == "Shared item").ParagraphProperties!.NumberingProperties!.NumberingId!.CloneNode(true);
+                package.MainDocumentPart.StyleDefinitionsPart!.Styles!.Append(new Style(new StyleName { Val = "Numbered item" },
+                    new StyleParagraphProperties(new NumberingProperties(new NumberingLevelReference { Val = 0 }, numbering))) { Type = StyleValues.Paragraph, StyleId = "NumberedItem" });
+                Paragraph red = body.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == removed);
+                (red.ParagraphProperties ??= new ParagraphProperties()).ParagraphStyleId = new ParagraphStyleId { Val = "NumberedItem" };
+            }
+            if (form == "acrossWrappedTable") WrapTableInContentControl(sourcePath);
+            if (form == "sectionEnd") {
+                using var package = WordprocessingDocument.Open(sourcePath, true);
+                Paragraph red = package.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == removed);
+                (red.ParagraphProperties ??= new ParagraphProperties()).Append(new SectionProperties(new PageSize { Width = 15840U, Height = 12240U, Orient = PageOrientationValues.Landscape }));
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_plain_place_" + form + "_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Shared opening");
+                {
+                    if (form is "acrossTable" or "acrossWrappedTable") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Kept cell";
+                    document.AddParagraph(form is "picture" or "acrossTable" or "acrossWrappedTable" ? "cats" : "yellow");
+                    document.AddParagraph(form is "picture" or "acrossTable" or "acrossWrappedTable" ? "blue green gold updated" : "red blue green gold updated");
+                    document.AddParagraph("Shared closing");
+                    if (form == "styleNumbered") document.AddList(WordListStyle.Bulleted).AddItem("Shared item");
+                }
+                document.Save();
+            }
+
+            if (form == "acrossWrappedTable") WrapTableInContentControl(targetPath);
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_plain_place_" + form + "_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            AssertValidRedline(outputPath);
+
+            using var redline = WordprocessingDocument.Open(outputPath, false);
+            Assert.Contains(redline.MainDocumentPart!.Document!.Body!.Descendants<Paragraph>(), paragraph =>
+                string.Concat(paragraph.Descendants<DeletedText>().Select(text => text.Text)) == removed && !paragraph.Descendants<InsertedRun>().Any());
+        }
+
+        private static void WrapTableInContentControl(string path) {
+            using var package = WordprocessingDocument.Open(path, true);
+            Table table = package.MainDocumentPart!.Document!.Body!.Elements<Table>().Single();
+            var control = new SdtBlock(new SdtProperties(new SdtId { Val = 7 }), new SdtContentBlock());
+            table.InsertBeforeSelf(control);
+            table.Remove();
+            control.SdtContentBlock!.Append(table);
+        }
+
+        [Fact]
+        public void CompareStructureRedlinePairsTheParagraphsOfAChangedPlaceThatKeepsItsParagraphCount() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_paired_place_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Shared opening");
+                document.AddParagraph("This document demonstrates strikethrough formatting");
+                document.AddParagraph("This text has strikethrough");
+                document.AddParagraph("Shared closing");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_paired_place_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Shared opening");
+                document.AddParagraph("This document demonstrates subscript formatting");
+                document.AddParagraph("Chemical notation uses subscript numbers");
+                document.AddParagraph("Shared closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_paired_place_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The two changed paragraphs share many words taken together, so each stays one edited paragraph, its words
+            // marked, even the second, whose own words are all new.
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                List<Paragraph> body = WordPartXml.Body(redline).Elements<Paragraph>().ToList();
+                Assert.Equal(4, body.Count);
+                Assert.All(body.Skip(1).Take(2), paragraph => {
+                    Assert.NotEmpty(paragraph.Descendants<InsertedRun>());
+                    Assert.NotEmpty(paragraph.Descendants<DeletedRun>());
+                    Assert.Null(paragraph.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Inserted>());
+                    Assert.Null(paragraph.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Deleted>());
+                });
+                var errors = redline.ValidateDocument();
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+            }
+
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(new[] { "Shared opening", "This document demonstrates subscript formatting", "Chemical notation uses subscript numbers", "Shared closing" },
+                    WordPartXml.Body(accepted).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(new[] { "Shared opening", "This document demonstrates strikethrough formatting", "This text has strikethrough", "Shared closing" },
+                    WordPartXml.Body(rejected).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+        }
+
+        [Theory]
         [InlineData("tracked")]
         [InlineData("untracked")]
         [InlineData("notCompared")]

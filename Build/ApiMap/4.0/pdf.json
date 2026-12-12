@@ -631,6 +631,72 @@
         "before": "var page = pdf.Render.DisplayPage(2, new PdfPageDisplayOptions { PageScale = 2 });",
         "after": "PdfImageExportOptions options = PdfImageExportOptions.ForDisplay();\noptions.PageSelector = OfficePageSelector.Parse(\"2\");\noptions.Scale = 2;\nPdfPageRenderResult page = pdf.Render.Pages(options)[0];"
       }
+    },
+    {
+      "id": "pdf-save-options",
+      "title": "`PdfSaveOptions` and `PdfAConversionOptions`",
+      "action": "change",
+      "old": [
+        "PdfSaveOptions.AllowLoss"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.MaxOutputBytes"
+      ],
+      "replacement": "- `PdfSaveOptions` derives from `OfficeOutputOptions` and defaults to `LossPolicy = Fail`, as `AllowLoss = false` did: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`.\n- `ToBytes` and `Save` check `MaxOutputBytes`; `Culture` and `Progress` are rejected.\n- `PdfAConversionOptions` derives from `OfficeOutputOptions`; `LossPolicy = Fail` throws when the PDF/A conversion reports loss, and the result is checked against `MaxOutputBytes`.\n- `PdfLogicalTableTextExportOptions` is internal; no public method took it.",
+      "example": {
+        "language": "csharp",
+        "before": "pdf.Save(path, new PdfSaveOptions { AllowLoss = true });",
+        "after": "pdf.Save(path, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });"
+      }
+    },
+    {
+      "id": "pdf-create-options-conversion-settings",
+      "title": "Conversion settings on `PdfCreateOptions`",
+      "action": "move",
+      "new": [
+        "PdfCreateOptions.FontFamily",
+        "PdfCreateOptions.ResourcePolicy",
+        "PdfCreateOptions.TextFallbacks",
+        "PdfCreateOptions.Metadata",
+        "PdfDocumentMetadata"
+      ],
+      "replacement": "Font, resource and metadata settings that each converter repeated now live once on `PdfCreateOptions`: `FontFamily`, `ResourcePolicy` (never null, `PdfResourcePolicy.CreateDefault()` by default), `TextFallbacks` and `Metadata` (`PdfDocumentMetadata` with `Title`, `Author`, `Subject` and `Keywords`). Converters read them from their `PdfOptions`."
+    },
+    {
+      "id": "pdf-limit-renames",
+      "title": "PDF limit names",
+      "action": "rename",
+      "old": [
+        "PdfOcrMergeOptions.MinimumConfidence",
+        "PdfAssetExtractionOptions.MaximumPages",
+        "PdfAssetExtractionOptions.MaximumOutputBytes"
+      ],
+      "new": [
+        "PdfOcrMergeOptions.MinConfidence",
+        "PdfAssetExtractionOptions.MaxPages",
+        "PdfAssetExtractionOptions.MaxOutputBytes"
+      ],
+      "replacement": "Limits on OfficeIMO.Pdf and OfficeIMO.Pdf.Ocr options use `Min...` and `Max...`: for example `PdfOcrMergeOptions.MinimumConfidence` → `MinConfidence`, `PdfAssetExtractionOptions.MaximumPages` → `MaxPages` and `MaximumOutputBytes` → `MaxOutputBytes`, Bates `MinimumDigits` → `MinDigits`, text draft `MinimumFontSize` → `MinFontSize`, and the logical table continuation `MaximumSegmentsPerTable` → `MaxSegmentsPerTable` and `MinimumConfidence` → `MinConfidence`."
+    },
+    {
+      "id": "pdf-to-office-options",
+      "title": "PDF to Word, Excel and PowerPoint options",
+      "action": "change",
+      "old": [
+        "PdfWordExportOptions.Dpi",
+        "PdfPowerPointExportOptions.Dpi"
+      ],
+      "new": [
+        "PdfWordExportOptions.PageImages",
+        "PdfPowerPointExportOptions.PageImages"
+      ],
+      "replacement": "- `Dpi` → `PageImages`, a `PdfImageExportOptions` whose `Scale` is DPI / 96 (default 1.5, 144 DPI).\n- `TableContinuation` is a `PdfLogicalTableContinuationOptions`; image import and placement, reading order, typed columns and header rows are enums.\n- Row and column limits are `int?`; `MaxPages` limits both the editable and the visual lanes.\n- `ReadOptions` stays nullable: null uses the opened document's own settings, including its password.",
+      "example": {
+        "language": "csharp",
+        "before": "pdf.ToWord(new PdfWordExportOptions { Mode = WordPdfImportMode.VisualPages, Dpi = 200 });",
+        "after": "pdf.ToWord(new PdfWordExportOptions { Mode = WordPdfImportMode.VisualPages, PageImages = { Scale = 200 / 96D } });"
+      }
     }
   ]
 }

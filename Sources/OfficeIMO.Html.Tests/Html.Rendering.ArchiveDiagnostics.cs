@@ -16,7 +16,7 @@ public sealed partial class HtmlRenderingTests {
             + "<p class='icon'>Voyager Overview</p>";
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
-            ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         HtmlRenderResult retained = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, encoder, options))

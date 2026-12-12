@@ -33,7 +33,7 @@ internal static partial class HtmlPdfRenderedConverter {
 
             PdfCore.PdfStandardFont slot = MapStandardFont(candidate);
             PdfCore.PdfEmbeddedFontFamily? configured = slot == PdfCore.PdfStandardFont.Helvetica
-                ? target.FontFamily ?? target.LibrarySelectedDefaultFontFamily : null;
+                ? target.ConfiguredFontFamily ?? target.LibrarySelectedDefaultFontFamily : null;
             if (configured != null) {
                 configuredFamilies.Add(candidate);
                 TryRetainDefaultFaces(candidate, FamilyFaces(configured), fonts, resources,

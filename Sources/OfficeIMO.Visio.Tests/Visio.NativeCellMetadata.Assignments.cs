@@ -8,6 +8,60 @@ public sealed class VisioNativeCellAssignmentTests {
     private static readonly XNamespace Legacy = "http://schemas.microsoft.com/visio/2003/core";
 
     [Theory]
+    [InlineData("formula")]
+    [InlineData("unit")]
+    [InlineData("dictionary")]
+    public void MetadataWritesReplaceOnlyTheAssignedNulls(string edit) {
+        var document = Load();
+        var shape = document.Pages[0].Shapes[0];
+        var user = shape.FindUserCell("Nullable")!;
+        var data = shape.FindShapeData("Nullable")!;
+        var section = shape.GetShapeSheetSections().Single(s => s.Name == "Paragraph");
+        var bullet = section.Rows[0].FindCell("BulletStr")!;
+        if (edit == "formula") {
+            user.Formula = user.Formula;
+            data.ValueFormula = data.ValueFormula;
+            bullet.Formula = bullet.Formula;
+        } else if (edit == "unit") {
+            user.Unit = user.Unit;
+            data.ValueUnit = data.ValueUnit;
+            bullet.Unit = bullet.Unit;
+        } else {
+            shape.Data["Nullable"] = shape.Data["Nullable"];
+            var edge = document.Pages[0].Connectors[0];
+            edge.Data["Nullable"] = edge.Data["Nullable"];
+        }
+        shape.ShapeSheetSection(section);
+        AssertRoundTrips(document, xml => {
+            var source = Shape(xml, "Source");
+            string? expected = edit == "dictionary" ? "null" : null;
+            AssertCell(Data(source, "Value"), null, "producer data error");
+            AssertCell(Data(source, "Label"), "null", "producer data error");
+            AssertCell(Data(Shape(xml, "Edge"), "Value"), edit == "dictionary" ? null : "null", "producer data error");
+            AssertCell(User(source, "Value"), expected, "#VALUE!");
+            AssertCell(User(source, "Prompt"), "null", "producer prompt error");
+            AssertCell(source.Element(Legacy + "Para")!.Element(Legacy + "BulletStr")!, expected, "producer paragraph error");
+        });
+    }
+
+    [Fact]
+    public void ReusingAnEditedRowIndexDoesNotResurrectItsNullCondition() {
+        var document = Load();
+        var shape = document.Pages[0].Shapes[0];
+        var section = shape.GetShapeSheetSections().Single(s => s.Name == "Paragraph");
+        section.Rows[0].Index = 7;
+        shape.ShapeSheetSection(section);
+        section = shape.GetShapeSheetSections().Single(s => s.Name == "Paragraph");
+        section.Rows[0].Index = 0;
+        shape.ShapeSheetSection(section);
+        AssertRoundTrips(document, xml => {
+            var source = Shape(xml, "Source");
+            Assert.Null(source.Element(Legacy + "Para")!.Element(Legacy + "BulletStr")!.Attribute("V"));
+            AssertCell(User(source, "Value"), "null", "#VALUE!");
+        });
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void ExplicitUserWritesReplaceNullConditionsWhileKeepingMatchingErrors(bool useMethod) {

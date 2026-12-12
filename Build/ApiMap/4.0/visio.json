@@ -184,6 +184,16 @@
         "VisioDocument.ToImage"
       ],
       "replacement": "- `VisioPngSaveOptions` and `VisioSvgSaveOptions` → `VisioImageExportOptions`: `PixelsPerInch` → `Scale = ppi / 96`, `IncludeXmlDeclaration` → `IncludeSvgXmlDeclaration`, and a null background is transparent.\n- `ToSvg` and `ToSvgAsync` → `ToImage` with `Format = Svg`; `PageIndex` and `PageCount` → `PageSelector`, by number or page name.\n- `RenderText`, `RenderConnectorLabels` and `RenderStencilArtwork` → `Content`; `FontFilePath`, `FontFaceName` and `FontCollectionIndex` → `Fonts`.\n- Reader and projection `SvgOptions` with `PngOptions` → `PreviewImageOptions`."
+    },
+    {
+      "id": "visio-pdf-options",
+      "title": "Visio PDF options",
+      "action": "change",
+      "new": [
+        "VisioPdfExportOptions.Mode",
+        "OfficeOutputOptions.LossPolicy"
+      ],
+      "replacement": "`VisioPdfExportOptions.Mode` defaults to `DiagramPages`; the nested drawing and projection options are never null. Set `LossPolicy` on the outer options: setting `FailOnLoss` on the nested options throws."
     }
   ]
 }

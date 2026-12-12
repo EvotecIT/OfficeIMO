@@ -197,7 +197,7 @@ public sealed partial class IWorkSourceDocument {
         IEnumerable<IWorkObjectIdentity?>? omittedUnits = null,
         IEnumerable<IWorkTable>? tables = null,
         IReadOnlyList<IWorkSourceReferenceIssue>? sourceReferenceIssues = null,
-        IReadOnlyList<IWorkSourceDeclarationIssue>? sourceDeclarationIssues = null) {
+        IReadOnlyList<IWorkSourceDeclarationIssue>? sourceDeclarationIssues = null, bool omitCellComments = false) {
         if (projectionKind is not (IWorkProjectionKind.EditableReconstruction
                 or IWorkProjectionKind.VisualFallback)) {
             throw new ArgumentOutOfRangeException(nameof(projectionKind),
@@ -207,7 +207,7 @@ public sealed partial class IWorkSourceDocument {
         IReadOnlyList<IWorkArchiveRecord> preserved = _options.PreserveSourceRecords
             ? allPreserved
             : Array.Empty<IWorkArchiveRecord>();
-        var cells = new IWorkCellInventory(this, tables);
+        var cells = new IWorkCellInventory(this, tables, omitCellComments);
         return new IWorkConversionReport(
             Kind,
             projectionKind,
@@ -219,7 +219,7 @@ public sealed partial class IWorkSourceDocument {
             allPreserved.Length,
             reconstructedItemCount,
             IWorkSourceUnitInventory.Create(this, projectionKind, reconstructedUnits, omittedUnits),
-            cells.FormulaCells, sourceReferenceIssues, sourceDeclarationIssues, cells.SourceCellIssues);
+            cells.FormulaCells, sourceReferenceIssues, sourceDeclarationIssues, cells.SourceCellIssues, cells.CellFidelityIssues);
     }
 
     private static IWorkSourceDocument OpenPath(string path, IWorkDocumentKind? expectedKind,

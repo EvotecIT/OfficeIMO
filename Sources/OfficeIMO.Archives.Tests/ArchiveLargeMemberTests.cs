@@ -53,7 +53,7 @@ public sealed class ArchiveLargeMemberTests {
         return hash.Finish();
     }
 
-    private sealed class LargeArchiveFactAttribute : FactAttribute {
+    internal sealed class LargeArchiveFactAttribute : FactAttribute {
         public LargeArchiveFactAttribute() {
             if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OFFICEIMO_RUN_LARGE_ARCHIVE_TESTS")))
                 Skip = "Set OFFICEIMO_RUN_LARGE_ARCHIVE_TESTS to write and read members above 4 GiB.";

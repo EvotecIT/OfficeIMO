@@ -152,3 +152,25 @@ var images = document.ToImages(OfficeImageExportFormat.Png, new WordImageExportO
 // After
 var images = document.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png, PageSelector = OfficePageSelector.Parse("2-3"), Scale = 1.5 });
 ```
+
+## PDF export options share one base
+
+Every PDF export options type (Word, Excel, PowerPoint, HTML, Markdown, RTF, AsciiDoc, LaTeX, Jupyter, OneNote, email, CHM, MHTML, OpenDocument, DjVu, Publisher, Visio, XPS and the PDF to Office converters) derives from `OfficeOutputOptions`:
+
+- `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`.
+- Path saves follow `FileConflict` (`Replace` by default; `Fail` refuses an existing file).
+- `MaxOutputBytes` (1 GiB by default) is the one output size limit; setting `PdfOptions.MaxGeneratedOutputBytes` on a converter's options throws.
+- Nested options (`PdfOptions`, `MarkdownOptions`, `PageImages` and similar) are never null; assigning null throws. The outer object's loss, file conflict, culture, progress and size settings replace the nested ones for the call.
+- Every type has `Clone()` and `Validate()`; an export validates a copy, so setters only store values.
+
+```csharp
+// Before
+document.SaveAsPdf(path, new WordPdfExportOptions { FailOnLoss = true });
+
+// After
+document.SaveAsPdf(path, new WordPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail, FileConflict = OfficeFileConflictPolicy.Fail });
+```
+
+## PDF conversions use neutral page styling
+
+Converting a document to PDF no longer applies `OfficeTheme.Default` page styling unless `PdfOptions.Theme` is set. Documents composed with `PdfDocument.Create` still use the default theme. Set `PdfOptions.Theme = OfficeTheme.Default` to get the previous look.

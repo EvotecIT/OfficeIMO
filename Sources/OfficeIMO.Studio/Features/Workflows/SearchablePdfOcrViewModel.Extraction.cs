@@ -34,7 +34,7 @@ public sealed partial class SearchablePdfOcrViewModel {
                 .Aggregate((TesseractOcrLanguage)0, (current, choice) => current | choice.Value);
             var settings = Scan.ApplyTo(new PdfOcrMergeOptions {
                 ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(Scan.PageNumber) },
-                Dpi = RenderDpi, MinimumConfidence = MinimumConfidencePercent / 100D
+                Dpi = RenderDpi, MinConfidence = MinimumConfidencePercent / 100D
             });
             var options = new SearchablePdfOcrOptions(languages, ProvisionMissingLanguageData,
                 OfficeFileConflictPolicy.Fail, settings);

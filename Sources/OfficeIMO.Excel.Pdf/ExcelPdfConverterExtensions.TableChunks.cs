@@ -118,10 +118,10 @@ namespace OfficeIMO.Excel.Pdf {
         private static IReadOnlyList<TableChunk> CreateTableChunks(WorksheetPdfExportPlan plan, ExcelPdfExportOptions options, int exportedColumns, long maximumProjectedCells, bool honorRowBreaks = true, bool honorColumnBreaks = true) {
             IReadOnlyList<TableAxisChunk> rowChunks = CreateTableAxisChunks(
                 plan.ExportedRows,
-                options.UseWorksheetPageBreaks && honorRowBreaks ? GetManualRowBreakOffsets(plan) : new List<int>());
+                options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && honorRowBreaks ? GetManualRowBreakOffsets(plan) : new List<int>());
             IReadOnlyList<TableAxisChunk> columnChunks = CreateTableAxisChunks(
                 exportedColumns,
-                options.UseWorksheetPageBreaks && honorColumnBreaks ? GetManualColumnBreakOffsets(plan) : new List<int>());
+                options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && honorColumnBreaks ? GetManualColumnBreakOffsets(plan) : new List<int>());
             {
                 long projectedRows = 0;
                 IReadOnlyList<int> titleRows = plan.ExportData.RepeatingRowIndexes;

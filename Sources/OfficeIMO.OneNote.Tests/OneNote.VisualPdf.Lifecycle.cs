@@ -69,7 +69,7 @@ public sealed class OneNoteVisualPdfLifecycleTests {
         notebook.Sections.Add(section);
         var options = new OneNoteVisualPdfExportOptions();
         using PdfDocument converted = notebookSource ? notebook.ToVisualPdf(options) : section.ToVisualPdf(options);
-        byte[] bytes = converted.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = converted.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var stream = new MemoryStream(bytes);
         PdfDocument document = PdfDocument.Load(stream);

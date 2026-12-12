@@ -56,7 +56,7 @@ public sealed class PowerPointPdfBuiltInTableStylesTests {
 
     private static void AssertExportedTableText(PowerPointDocument deck) {
         using PdfCore.PdfDocument exported = deck.ToPdf();
-        using var reopened = UglyToad.PdfPig.PdfDocument.Open(exported.ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
+        using var reopened = UglyToad.PdfPig.PdfDocument.Open(exported.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(1, reopened.NumberOfPages);
         Assert.Contains(TableText, reopened.GetPage(1).Text);
     }

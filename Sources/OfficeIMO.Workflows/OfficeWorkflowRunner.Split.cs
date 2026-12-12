@@ -74,7 +74,7 @@ public sealed partial class OfficeWorkflowRunner {
                 PdfDocument part = document.Pages.Split(PdfPageRange.From(first, first + expected - 1), remainingOutputBytes);
                 using (var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 using (var bounded = new OfficeWorkflowBoundedWriteStream(file, remainingOutputBytes, leaveOpen: true)) {
-                    await part.SaveAsync(bounded, new PdfSaveOptions { AllowLoss = true }, cancellationToken).ConfigureAwait(false);
+                    await part.SaveAsync(bounded, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }, cancellationToken).ConfigureAwait(false);
                 }
                 long size = new FileInfo(path).Length;
                 totalBytes = checked(totalBytes + size);

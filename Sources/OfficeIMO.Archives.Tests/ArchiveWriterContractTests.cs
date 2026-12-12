@@ -63,6 +63,9 @@ public sealed class ArchiveWriterContractTests {
     public void CreateRejectsSingleStreamsMismatchedOptionsAndForeignEntryCompression() {
         Assert.Throws<ArgumentException>(() => ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.GZip));
         Assert.Throws<ArgumentException>(() => ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.Tar, new ZipArchiveWriterOptions()));
+        Assert.Throws<ArgumentException>(() => ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.Zip,
+            new ArchiveWriterOptions { CabCompression = ArchiveCompression.Lzx }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ArchiveWriterOptions { CabCompression = ArchiveCompression.Deflate });
         using ArchiveWriter tar = ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.Tar);
         Assert.Throws<NotSupportedException>(() =>
             tar.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1 }, compression: ArchiveCompression.Deflate)));

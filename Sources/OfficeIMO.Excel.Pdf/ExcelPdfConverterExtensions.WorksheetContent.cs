@@ -22,7 +22,7 @@ namespace OfficeIMO.Excel.Pdf {
                 return false;
             }
 
-            return options.UseWorksheetPageSetup && pageSetup != null;
+            return options.Uses(ExcelPdfWorksheetFeatures.PageSetup) && pageSetup != null;
         }
 
         private static PdfCore.PdfPageMargins ToPdfMargins(ExcelSheetPageMargins margins) {
@@ -38,12 +38,12 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static bool ShouldSkipWorkbookSheet(ExcelSheet? workbookSheet, ExcelPdfExportOptions options, bool hasExplicitSheetSelection) {
             return !hasExplicitSheetSelection
-                   && options.RespectWorkbookSheetVisibility
+                   && options.Uses(ExcelPdfWorksheetFeatures.SheetVisibility)
                    && workbookSheet?.Hidden == true;
         }
 
         private static IReadOnlyList<WorksheetImageExportData> ReadWorksheetImages(ExcelSheet? workbookSheet, ExcelPdfExportOptions options, string sheetName) {
-            if (!options.UseWorksheetImages || workbookSheet == null) {
+            if (!options.Uses(ExcelPdfWorksheetFeatures.Images) || workbookSheet == null) {
                 return Array.Empty<WorksheetImageExportData>();
             }
 
@@ -155,7 +155,7 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static IReadOnlyList<WorksheetChartExportData> ReadWorksheetCharts(ExcelSheet? workbookSheet, ExcelPdfExportOptions options, string sheetName) {
-            if (!options.UseWorksheetCharts || workbookSheet == null) {
+            if (!options.Uses(ExcelPdfWorksheetFeatures.Charts) || workbookSheet == null) {
                 return Array.Empty<WorksheetChartExportData>();
             }
 

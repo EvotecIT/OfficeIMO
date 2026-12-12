@@ -27,9 +27,9 @@ Describe 'PDF reverse conversion workflows' {
         $powerPointPath = Join-Path $TestDrive 'source.pptx'
 
         $wordReport = Convert-OfficeDocument -Path $pdfPath -To Word -OutputPath $wordPath -Options (New-OfficePdfWordOptions -NoParagraphs:$false -NoHeadings:$false)
-        $excelReport = Convert-OfficeDocument -Path $pdfPath -To Excel -OutputPath $excelPath -Options (New-OfficePdfExcelOptions -Culture en-US -NoNumericConversion:$false -ContinuationGeometryTolerance '4pt')
+        $excelReport = Convert-OfficeDocument -Path $pdfPath -To Excel -OutputPath $excelPath -Options (New-OfficePdfExcelOptions -Culture en-US -TypedColumns All -ContinuationGeometryTolerance '4pt')
         $powerPointOptions = New-OfficePdfPowerPointOptions -Page 1 -Dpi 96.5
-        $powerPointOptions.Dpi | Should -Be 96.5
+        $powerPointOptions.PageImages.Scale | Should -Be (96.5 / 96)
         $powerPointReport = Convert-OfficeDocument -Path $pdfPath -To PowerPoint -OutputPath $powerPointPath -Options $powerPointOptions
 
         $wordReport.GetType().FullName | Should -Be 'OfficeIMO.OfficeConversionReport'

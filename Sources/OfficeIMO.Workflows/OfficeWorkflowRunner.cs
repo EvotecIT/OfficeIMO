@@ -344,7 +344,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfHealthSnapshot before = CreateHealthSnapshot(input, request.PdfLoadOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         PdfOptimizationOptions options = PdfOptimizationOptions.Create(ToOptimizationProfile(request.OutputProfile));
-        options.MaximumOutputBytes = request.Limits.MaximumOutputBytes;
+        options.MaxOutputBytes = request.Limits.MaximumOutputBytes;
         PdfOptimizationActionResult optimization = PdfDocument.Load(input, request.PdfLoadOptions)
             .Optimization.Apply(options, cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -388,7 +388,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfRepairArtifactResult repair = PdfRepairArtifact.Create(
             input,
             new PdfRepairArtifactOptions {
-                MaximumOutputBytes = request.Limits.MaximumOutputBytes
+                MaxOutputBytes = request.Limits.MaximumOutputBytes
             },
             request.PdfLoadOptions, cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -444,7 +444,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 PdfRepairArtifactResult feasibility = PdfRepairArtifact.Create(
                     input,
                     new PdfRepairArtifactOptions {
-                        MaximumOutputBytes = request.Limits.MaximumOutputBytes
+                        MaxOutputBytes = request.Limits.MaximumOutputBytes
                     },
                     request.PdfLoadOptions, cancellationToken: cancellationToken);
                 plannedOutputBytes = feasibility.OutputSizeBytes;

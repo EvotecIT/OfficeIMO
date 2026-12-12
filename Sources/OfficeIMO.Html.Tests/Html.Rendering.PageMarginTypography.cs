@@ -101,7 +101,7 @@ public sealed partial class HtmlRenderingTests {
             + "@bottom-right{content:'R';font:10px/8px Pinned}}"
             + "body,p{margin:0;font:16px/20px Pinned}</style><p>BodyOnly</p>";
         var options = new HtmlPdfExportOptions(PageMarginTypographyOptions()) {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(document, options);

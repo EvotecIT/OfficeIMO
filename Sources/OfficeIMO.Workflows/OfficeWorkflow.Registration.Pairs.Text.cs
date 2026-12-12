@@ -19,8 +19,8 @@ public static partial class OfficeWorkflow {
                         "AsciiDoc", LossKind((int)diagnostic.Severity))));
                 if (Id == "asciidoc-pdf") {
                     AsciiDocPdfExportOptions conversion = settings.AsciiDocPdf ?? new();
-                    conversion.FailOnLoss |= options.FailOnLoss;
-                    return await RetainSourceAsync(source, () => read.Document.SaveAsPdfAsync(output, conversion, token), conversion.FailOnLoss).ConfigureAwait(false);
+                    if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
+                    return await RetainSourceAsync(source, () => read.Document.SaveAsPdfAsync(output, conversion, token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
                 }
                 AsciiDocMarkdownExportOptions projection = settings.AsciiDocMarkdown ?? new();
                 projection.FailOnLoss |= options.FailOnLoss;
@@ -33,8 +33,8 @@ public static partial class OfficeWorkflow {
                         "LaTeX", LossKind((int)diagnostic.Severity))));
                 if (Id == "latex-pdf") {
                     LatexPdfExportOptions conversion = settings.LatexPdf ?? new();
-                    conversion.FailOnLoss |= options.FailOnLoss;
-                    return await RetainSourceAsync(source, () => read.Document.SaveAsPdfAsync(output, conversion, token), conversion.FailOnLoss).ConfigureAwait(false);
+                    if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
+                    return await RetainSourceAsync(source, () => read.Document.SaveAsPdfAsync(output, conversion, token), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
                 }
                 LatexMarkdownExportOptions projection = settings.LatexMarkdown ?? new();
                 projection.FailOnLoss |= options.FailOnLoss;

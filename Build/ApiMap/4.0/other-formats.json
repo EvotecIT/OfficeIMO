@@ -337,7 +337,7 @@
       "new": [
         "ToPdf"
       ],
-      "replacement": "`PdfInvoiceDocument.ToPdfBytes(...)` and `ToPresentationPdfBytes(...)` are replaced by `ToPdf(options, embedInvoiceXml, cancellationToken)`, which returns a `PdfDocument`, and `SaveAsPdf(path or stream, options, embedInvoiceXml, cancellationToken)`, which writes the file and returns an `OfficeConversionReport`. `ToPdfBytes(options)` → `ToPdf(options).ToBytes()` or `SaveAsPdf(stream, options)`. `ToPresentationPdfBytes(options)` → `ToPdf(options, embedInvoiceXml: false).ToBytes()`. `SaveAsPdf` enforces the layout's `MaxOutputBytes` limit."
+      "replacement": "`PdfInvoiceDocument.ToPdfBytes(...)` and `ToPresentationPdfBytes(...)` are replaced by `ToPdf(options, embedInvoiceXml, cancellationToken)`, which returns a `PdfDocument`, and `SaveAsPdf(path or stream, options, embedInvoiceXml, cancellationToken)`, which writes the file and returns an `OfficeConversionReport`. `ToPdfBytes(options)` → `ToPdf(options).ToBytes()` or `SaveAsPdf(stream, options)`. `ToPresentationPdfBytes(options)` → `ToPdf(options, embedInvoiceXml: false).ToBytes()`. Composition stops at 100 pages and 32 MiB unless `PdfCreateOptions.MaxGeneratedPages` or `MaxGeneratedOutputBytes` is set."
     },
     {
       "id": "google-drive-models-are-read-only",
@@ -400,6 +400,42 @@
         "OfficeOutputOptions.LossPolicy"
       ],
       "replacement": "- Project: `ProjectReportWorkflow.ToSvg` and `ToPng` → `view.ToImages(new ProjectImageExportOptions { Format = ... })`; `UseQuality(Print)` gives 300 DPI. `RasterOverflowBehavior` defaults to `ReduceScale`.\n- Publisher: `ToSvg`, `PublisherSvgOptions` and `PublisherConversionReport` → `ToImages(new PublisherImageExportOptions { Format = Svg, SvgSizeUnit, SvgResourceIdPrefix })`. SVG roots are pixel-sized by default.\n- DjVu: `ToImage(imageOptions, renderOptions)` → `ToImage(DjVuImageExportOptions)`; `Background` → `BackgroundColor`; `MaxPixels` → `MaxRasterPixels`; `MaxBytes` → `MaxWorkingBytes`; `ApplyRotation = false` → `Rotation = None`.\n- Bibliography: `CslRenderOptions.RequireNoDataLoss` → `LossPolicy`.\n- The OfficeIMO.Tool `--dpi` and MCP `dpi` inputs keep their names and convert to `Scale = dpi / 96`."
+    },
+    {
+      "id": "opendocument-pdf-options",
+      "title": "OpenDocument PDF options",
+      "action": "rename",
+      "old": [
+        "OdtPdfExportOptions.PdfOptions",
+        "OdsPdfExportOptions.PdfOptions",
+        "OdpPdfExportOptions.PdfOptions",
+        "PdfOdtExportOptions.PdfOptions",
+        "OdgPdfExportOptions.MaximumPages"
+      ],
+      "new": [
+        "OdtPdfExportOptions.WordPdfOptions",
+        "OdsPdfExportOptions.ExcelPdfOptions",
+        "OdpPdfExportOptions.PowerPointPdfOptions",
+        "PdfOdtExportOptions.PdfWordOptions"
+      ],
+      "replacement": "- `OdtPdfExportOptions.PdfOptions` → `WordPdfOptions`, `OdsPdfExportOptions.PdfOptions` → `ExcelPdfOptions`, `OdpPdfExportOptions.PdfOptions` → `PowerPointPdfOptions`; in reverse, `PdfOdtExportOptions.PdfOptions` → `PdfWordOptions`, `PdfOdsExportOptions.PdfOptions` → `PdfExcelOptions`, `PdfOdpExportOptions.PdfOptions` → `PdfPowerPointOptions`.\n- `LossPolicy = Fail` also makes the OpenDocument stage strict, so source loss throws `OdfConversionLossException`.\n- ODG: the ODF `LossPolicy` property is removed, and `MaximumPages` → `PdfOptions.MaxGeneratedPages` (1,000 pages when not set); `DateTimeFields` is never null."
+    },
+    {
+      "id": "djvu-publisher-xps-invoice-pdf-options",
+      "title": "DjVu, Publisher, XPS and invoice PDF options",
+      "action": "change",
+      "old": [
+        "DjVuPdfExportOptions.MaxPdfBytes",
+        "XpsPdfExportOptions.PreserveLogicalStructure",
+        "XpsPdfExportOptions.MaximumSvgCharacters",
+        "PdfEpubOptions.OcrLanguage"
+      ],
+      "new": [
+        "OfficeOutputOptions.MaxOutputBytes",
+        "XpsPdfExportOptions.MaxSvgCharacters",
+        "PdfEpubOptions.OcrOptions"
+      ],
+      "replacement": "- DjVu: `MaxPages` and `MaxPdfBytes` are removed; the 512-page limit is gone and the output limit is the shared 1 GiB `MaxOutputBytes`.\n- XPS: `PreserveLogicalStructure` → `PdfOptions.TaggedStructureMode`. The default `PdfOptions` maps the structure (`CatalogMarkers`); a `PdfCreateOptions` you assign starts at `None`, so set the mode on it to keep the structure; `MaximumSvgCharacters` and `MaximumPathCommands` → `MaxSvgCharacters` and `MaxPathCommands`.\n- Invoices: `InvoicePdfLayoutOptions.MaxGeneratedPages` and `MaxOutputBytes` are removed; set `PdfCreateOptions.MaxGeneratedPages` and `MaxGeneratedOutputBytes`, which default to 100 pages and 32 MiB for invoices. Rendering no longer forces multilingual font fallbacks.\n- `PdfEpubOptions`: `OcrLanguage` and `OcrDpi` → `OcrOptions` (`PdfOcrMergeOptions`); `MaximumPages` → `MaxPages`."
     }
   ]
 }

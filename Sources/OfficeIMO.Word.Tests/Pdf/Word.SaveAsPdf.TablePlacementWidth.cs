@@ -245,7 +245,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(260)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
-                FontFamily = "Helvetica"
+                PdfOptions = { FontFamily = "Helvetica" }
             });
         }
 

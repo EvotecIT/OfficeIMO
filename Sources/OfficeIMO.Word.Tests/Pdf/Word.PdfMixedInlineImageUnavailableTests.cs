@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
             var warning = Assert.Single(result.Report.Warnings, warning => warning.Code == "native-body-image-unavailable");
             if (story == "body") Assert.Equal("body paragraph image", warning.Source);
             // Running headers are artifacts; include that paint when testing retained header content.
-            var read = PdfReadDocument.Open(result.Value.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }), new PdfLoadOptions { IncludeArtifactText = true });
+            var read = PdfReadDocument.Open(result.Value.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }), new PdfLoadOptions { IncludeArtifactText = true });
             Assert.Contains("BeforeAfter", read.ExtractText());
             Assert.Empty(read.ExtractImages());
         }

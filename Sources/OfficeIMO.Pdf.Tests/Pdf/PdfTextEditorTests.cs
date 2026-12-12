@@ -165,7 +165,7 @@ public partial class PdfTextEditorTests {
         PdfTextEditResult fitted = PdfDocument.Load(source).Text.Replace(
             region,
             "wider",
-            new PdfTextEditOptions { RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit, MinimumFontSize = 3D });
+            new PdfTextEditOptions { RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit, MinFontSize = 3D });
         PdfTextMatch replacement = Assert.Single(fitted.Document.Text.Find("wider", new PdfTextSearchOptions { MatchCase = true }));
 
         Assert.True(replacement.FontSize < match.FontSize);
@@ -182,7 +182,7 @@ public partial class PdfTextEditorTests {
         Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Text.Replace(
             region,
             "a substantially wider replacement",
-            new PdfTextEditOptions { RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit, MinimumFontSize = 8D }));
+            new PdfTextEditOptions { RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit, MinFontSize = 8D }));
     }
 
     [Fact]

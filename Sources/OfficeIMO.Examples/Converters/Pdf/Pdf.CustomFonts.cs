@@ -1,5 +1,6 @@
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
+using OfficeIMO.Pdf;
 using System.Runtime.InteropServices;
 
 namespace OfficeIMO.Examples.Word {
@@ -19,7 +20,7 @@ namespace OfficeIMO.Examples.Word {
                 document.Save();
 
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                    FontFamily = fontFamily
+                    PdfOptions = new PdfCreateOptions { FontFamily = fontFamily }
                 });
             }
         }

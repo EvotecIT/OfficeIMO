@@ -25,7 +25,7 @@ public sealed class ExcelConditionalIconFidelityTests {
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions {
             WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable, IncludeSheetHeadings = false, HeaderRowCount = 0,
             PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(360)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0))
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         var yellow = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Pages[0].GetIdentityVisualPrimitives()
             .Where(item => item.FillColor is OfficeColor color && color.R == 255 && color.G == 192 && color.B == 0)
             .OrderBy(item => item.Y).ToArray();
@@ -77,7 +77,7 @@ public sealed class ExcelConditionalIconFidelityTests {
         byte[] pdfBytes = document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, HeaderRowCount = 0,
             PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(240)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0))
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var pdf = PdfPigDocument.Open(pdfBytes);
         double worksheetScale = percent / 100D;
         AssertPdfSymbolArtwork(pdfBytes, worksheetScale);
@@ -169,7 +169,7 @@ public sealed class ExcelConditionalIconFidelityTests {
             Assert.DoesNotContain(">0<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(">1<", svg, StringComparison.Ordinal);
         }
-        byte[] pdf = loaded.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0 }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = loaded.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0 }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         Assert.True(OfficePngReader.TryDecode(PdfCore.PdfPageImageRenderer.RenderPageAsPng(pdf, scale: 2D), out var image));
         if (allNoIcons) {
             Assert.Equal(0, FindColorBounds(image!, 2).Count);

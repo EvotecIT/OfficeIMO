@@ -19,8 +19,10 @@ internal sealed partial class PdfWorkspace {
     internal OfficeIMO.Reader.Pdf.ReaderPdfOptions CreateReaderOptions(int? page = null) {
         ThrowIfDisposed();
         return new() {
-            Password = _readOptions.Password,
-            ReadOptions = page.HasValue ? new PdfLoadOptions { PageSelection = PdfPageSelection.From(page.Value) } : null
+            LoadOptions = new PdfLoadOptions {
+                Password = _readOptions.Password,
+                PageSelection = page.HasValue ? PdfPageSelection.From(page.Value) : null
+            }
         };
     }
 

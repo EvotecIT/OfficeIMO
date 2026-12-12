@@ -21,7 +21,7 @@ internal static class PdfPlainTextConverter {
         cancellationToken.ThrowIfCancellationRequested();
         Encoding encoding = ResolveEncoding(bytes, settings.EncodingName, out int offset);
         int characters = encoding.GetCharCount(bytes, offset, bytes.Length - offset);
-        if (characters > settings.MaximumCharacters) throw new InvalidDataException("Plain text exceeds the decoded character limit.");
+        if (characters > settings.MaxCharacters) throw new InvalidDataException("Plain text exceeds the decoded character limit.");
         return ToPdfDocumentResult(encoding.GetString(bytes, offset, bytes.Length - offset), settings, cancellationToken);
     }
 
@@ -30,9 +30,9 @@ internal static class PdfPlainTextConverter {
         PdfTextImportOptions? options = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(text, nameof(text));
         PdfTextImportOptions settings = (options ?? new PdfTextImportOptions()).Clone();
-        if (text.Length > settings.MaximumCharacters) throw new InvalidDataException("Plain text exceeds the decoded character limit.");
+        if (text.Length > settings.MaxCharacters) throw new InvalidDataException("Plain text exceeds the decoded character limit.");
         cancellationToken.ThrowIfCancellationRequested();
-        var normalized = new StringBuilder(Math.Min(text.Length, settings.MaximumCharacters));
+        var normalized = new StringBuilder(Math.Min(text.Length, settings.MaxCharacters));
         int column = 0;
         int pageCount = 1;
         for (int index = 0; index < text.Length; index++) {
@@ -42,10 +42,10 @@ internal static class PdfPlainTextConverter {
                 if (index + 1 < text.Length && text[index + 1] == '\n') index++;
                 value = '\n';
             }
-            if (value == '\f' && ++pageCount > settings.MaximumPages)
+            if (value == '\f' && ++pageCount > settings.MaxPages)
                 throw new InvalidDataException("Plain text exceeds the explicit page limit.");
             int count = value == '\t' ? settings.TabSize - column % settings.TabSize : 1;
-            if (normalized.Length > settings.MaximumCharacters - count)
+            if (normalized.Length > settings.MaxCharacters - count)
                 throw new InvalidDataException("Plain text exceeds the expanded character limit.");
             if (value == '\t') normalized.Append(' ', count);
             else normalized.Append(value);
@@ -54,10 +54,10 @@ internal static class PdfPlainTextConverter {
         }
         PdfCreateOptions pdfOptions = settings.PdfOptions;
         pdfOptions.PreserveTextWhitespace = true;
-        pdfOptions.MaxGeneratedPages = Math.Min(pdfOptions.MaxGeneratedPages ?? settings.MaximumPages, settings.MaximumPages);
+        pdfOptions.MaxGeneratedPages = Math.Min(pdfOptions.MaxGeneratedPages ?? settings.MaxPages, settings.MaxPages);
         PdfDocument document = PdfDocument.CreateForImportedLayout(pdfOptions);
         string[] pages = normalized.ToString().Split('\f');
-        if (pages.Length > settings.MaximumPages) throw new InvalidDataException("Plain text exceeds the explicit page limit.");
+        if (pages.Length > settings.MaxPages) throw new InvalidDataException("Plain text exceeds the explicit page limit.");
         var style = new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LineHeight = 1.2 };
         for (int index = 0; index < pages.Length; index++) {
             cancellationToken.ThrowIfCancellationRequested();

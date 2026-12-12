@@ -71,7 +71,7 @@ internal sealed record PdfExtendedFormatConversionScenario(
     }
 
     private static byte[] Serialize(OfficeIMO.Pdf.PdfDocument pdf) {
-        using (pdf) return pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        using (pdf) return pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     private static byte[] CreateAsciiDoc() {

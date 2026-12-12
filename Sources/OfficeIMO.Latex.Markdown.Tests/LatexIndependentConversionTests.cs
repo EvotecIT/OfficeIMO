@@ -10,7 +10,7 @@ public sealed class LatexIndependentConversionTests {
         LatexDocument document = LatexDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "latex2e", file)).Document;
         var result = document.ToMarkdown(null, out OfficeIMO.OfficeConversionReport conversionReport1);
         var resultReport = (LatexToMarkdownReport)conversionReport1;
-        string pdf = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
+        string pdf = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
         if (file == "small2e.tex") {
             Assert.Equal(new[] { "Simple Text", "A Warning or Two" }, result.Blocks.OfType<HeadingBlock>().Select(static heading => heading.Text));
             Assert.Single(result.Descendants().OfType<BoldSequenceInline>());

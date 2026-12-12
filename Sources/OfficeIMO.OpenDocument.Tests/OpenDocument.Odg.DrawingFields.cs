@@ -6,6 +6,36 @@ namespace OfficeIMO.OpenDocument.Tests;
 
 public sealed class OpenDocumentOdgDrawingFieldTests {
     [Fact]
+    public void DocumentFieldsFollowTheDestinationWhileFixedFieldsKeepTheirCache() {
+        var document = OdgDocument.Create();
+        document.Properties.Title = "Schedule";
+        document.Properties.Subject = "Orders";
+        document.Properties.Creator = "Editor";
+        document.Properties.Description = "Draft";
+        var page = document.AddPage();
+        var paragraph = page.MasterShapes.AddTextBox(Bounds(), "Title=").Paragraphs[0];
+        XNamespace text = OdfNamespaces.Text;
+        paragraph.Element.Add(new XElement(text + "title", "stale"), "/",
+            new XElement(text + "subject"), "/", new XElement(text + "initial-creator"), "/",
+            new XElement(text + "description"), "/",
+            new XElement(text + "title", new XAttribute(text + "fixed", true), "Original"));
+        document.MarkPartDirty("styles.xml");
+        foreach (var read in RoundTrips(document)) {
+            var before = Parts(read);
+            Assert.Equal("Title=Schedule/Orders/Editor/Draft/Original", Text(read.Pages[0]));
+            var target = OdgDocument.Create();
+            target.Properties.Title = "Plan";
+            target.Properties.Subject = "Shipment";
+            target.Properties.Creator = "Publisher";
+            target.Properties.Description = "Final";
+            target.ImportPage(read, 0, "Imported");
+            Assert.Equal("Title=Plan/Shipment/Publisher/Final/Original", Text(target.Pages[0]));
+            Assert.Equal("stale", read.Pages[0].MasterShapes[0].Paragraphs[0].Fields[0].DisplayText);
+            Assert.Equal(before, Parts(read));
+        }
+    }
+
+    [Fact]
     public void NativeMasterPlaceholdersResolvePerPageAndDateTimeCachesSurviveBothContainers() {
         var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-master-fields.odg"));
         Assert.Equal(2, document.Pages.Count);

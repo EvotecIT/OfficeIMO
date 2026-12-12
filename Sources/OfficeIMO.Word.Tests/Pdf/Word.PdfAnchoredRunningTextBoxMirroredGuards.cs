@@ -37,7 +37,7 @@ public partial class Word {
         var result = document.ConvertToPdfWithEvidence(options);
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
         using var pdf = PdfPigDocument.Open(result.Value.ToBytes());
-        using var controlPdf = PdfPigDocument.Open(control.ToPdf(controlOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var controlPdf = PdfPigDocument.Open(control.ToPdf(controlOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(3, pdf.NumberOfPages);
         Assert.Equal(controlPdf.NumberOfPages, pdf.NumberOfPages);
         foreach (string token in new[] { "PREFIX", "SUFFIX" })

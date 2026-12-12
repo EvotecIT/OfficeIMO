@@ -10,7 +10,7 @@ internal sealed class SevenZipFolderSink : LzmaOutputSink, IDisposable {
     private readonly bool _leaveOutputOpen;
     private readonly CancellationToken _token;
     private readonly DeltaFilter? _filter;
-    private readonly BranchFilterDecoder? _branchFilter;
+    private readonly BranchFilter? _branchFilter;
     private readonly byte[]? _filtered;
     private int _extentIndex;
     private Stream? _output;
@@ -30,7 +30,7 @@ internal sealed class SevenZipFolderSink : LzmaOutputSink, IDisposable {
             _filtered = new byte[(int)Math.Min(65536, folder.Size)];
         }
         if (folder.BranchFilter is { } branch)
-            _branchFilter = new BranchFilterDecoder(branch.Kind, branch.StartOffset, ConsumeFolderBytes);
+            _branchFilter = new BranchFilter(branch.Kind, branch.StartOffset, ConsumeFolderBytes);
     }
 
     internal override long MaximumTotal => _folder.Size;

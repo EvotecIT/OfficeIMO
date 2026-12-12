@@ -193,8 +193,8 @@ internal static partial class PdfReaderAdapter {
 
     private static IReadOnlyList<PdfLogicalPage> GetReaderPages(PdfDocumentReadResult document, ReaderPdfOptions options) {
         return document.ProjectPages(
-            options.ReadOptions?.PageSelection,
-            nameof(ReaderPdfOptions.ReadOptions)).Pages;
+            options.LoadOptions.PageSelection,
+            nameof(ReaderPdfOptions.LoadOptions)).Pages;
     }
 
     private static string BuildMarkdown(IReadOnlyList<PdfLogicalPage> pages, PdfLogicalMarkdownOptions markdownOptions) {
@@ -849,11 +849,11 @@ internal static partial class PdfReaderAdapter {
     }
 
     private static PdfLoadOptions? CreatePdfLoadOptions(ReaderOptions options, ReaderPdfOptions pdfOptions) {
-        PdfLoadOptions source = pdfOptions.LoadOptions ?? PdfLoadOptions.Default;
+        PdfLoadOptions source = pdfOptions.LoadOptions;
         long inputLimit = options.MaxInputBytes.HasValue
             ? Math.Min(options.MaxInputBytes.Value, source.Limits.MaxInputBytes)
             : source.Limits.MaxInputBytes;
-        return source.Snapshot(inputLimit, options.OpenPassword ?? pdfOptions.Password);
+        return source.Snapshot(inputLimit, options.OpenPassword);
     }
 
     private static PdfDocument OpenReaderPdf(Stream stream, ReaderOptions options, ReaderPdfOptions pdfOptions, CancellationToken cancellationToken) {

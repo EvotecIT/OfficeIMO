@@ -10,17 +10,32 @@ public sealed partial class PdfDocument {
     /// </summary>
     public PdfAConversionResult ConvertToPdfA(PdfAConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        return PdfAConverter.Convert(GetBytesForOperation(cancellationToken), ReadOptions, options ?? new PdfAConversionOptions(), cancellationToken);
+        PdfAConversionOptions effective = options ?? new PdfAConversionOptions();
+        PdfAConversionResult result = PdfAConverter.Convert(GetBytesForOperation(cancellationToken), ReadOptions, effective, cancellationToken);
+        if (result.Succeeded) {
+            if (effective.LossPolicy == OfficeLossPolicy.Fail) result.Report.ThrowIfLoss();
+            long length = result.Length;
+            if (length > effective.MaxOutputBytes) {
+                throw new IOException("The PDF/A output is " + length.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " bytes, more than MaxOutputBytes (" + effective.MaxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
+            }
+        }
+        return result;
     }
 
     /// <summary>
     /// Converts this PDF to PDF/A and writes it to <paramref name="path"/>. Throws <see cref="PdfAConversionException"/>
     /// listing every violation, without creating the file, when the source cannot be converted without changing its content.
+    /// <see cref="OfficeOutputOptions.FileConflict"/> Replace or Fail decides what happens to an existing file; Rename is rejected.
     /// </summary>
     public PdfAConversionReport SaveAsPdfA(string path, PdfAConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         Guard.NotNullOrWhiteSpace(path, nameof(path));
+        // FileConflict Fail refuses an existing file before converting; Rename has no report field for the new name.
+        OfficeFileConflictPolicy conflict = options?.FileConflict ?? OfficeFileConflictPolicy.Replace;
+        _ = OfficeIMO.Core.Internal.OfficeFileCommit.ForSave(conflict, nameof(options));
+        PdfConversionEvidence.ValidateDestination(path, conflict);
         PdfAConversionResult result = ConvertToPdfA(options, cancellationToken);
-        result.Save(path, cancellationToken);
+        result.Save(path, conflict, cancellationToken);
         return result.Report;
     }
 

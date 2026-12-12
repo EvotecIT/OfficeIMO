@@ -273,6 +273,7 @@ namespace OfficeIMO.Word {
 
         private static void RemoveTableRow(OfficeXmlNode row) {
             OfficeXmlNode table = row.Parent;
+            while (table.Is(W, "customXml") || table.Is(W, "sdtContent") || table.Is(W, "sdt")) table = table.Parent;
             row.RemoveKeepingLeadingMarkup();
             if (table.Is(W, "tbl") && table.Child(W, "tr").IsNone && !table.Descendants(W, "tr").Any()) RemoveTable(table);
         }

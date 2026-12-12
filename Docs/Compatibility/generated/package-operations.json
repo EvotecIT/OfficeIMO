@@ -22711,6 +22711,20 @@
       "limitation":"Exports one rendition as static, reflowable content. CSS, embedded fonts, vector images, scripting and narration are omitted. DOCX keeps supported metadata and projects rich notes as native note text."
     },
     {
+      "id":"conversion:ebook-fb2-docx",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"FictionBook 2",
+      "targetFormatId":"DOCX",
+      "capabilityId":"ebook-fb2-docx",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "evidence":"Calibre FB2 and Info-ZIP fixtures exercise metadata, cover, images and links, with separate note and entity controls.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".fb2",".fb2.zip"],
+      "limitation":"Single FictionBook 2 XML document or a ZIP with one FB2 member. Uses static semantic markup and embedded raster images. Unsupported styling is reported. See OfficeIMO.Fb2/SUPPORT.md."
+    },
+    {
       "id":"conversion:ebook-fb2-epub",
       "packageId":"OfficeIMO.Workflows",
       "formatId":"FictionBook 2",

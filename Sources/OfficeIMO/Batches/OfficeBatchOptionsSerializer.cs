@@ -6,6 +6,7 @@ using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
 using OfficeIMO.Excel.Pdf;
 using OfficeIMO.Html.Pdf;
+using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.Word;
 using OfficeIMO.Pdf.PowerPoint;
 
@@ -21,6 +22,7 @@ internal static class OfficeBatchOptionsSerializer {
         Converters = {
             new OfficeBatchPageSizeConverter(),
             new OfficeBatchPageMarginsConverter(),
+            new OfficeBatchPortablePdfOptionsConverter(),
             new JsonStringEnumConverter<OfficeDocumentFormat>(allowIntegerValues: false),
             new JsonStringEnumConverter<OfficeConversionProfile>(allowIntegerValues: false),
             new JsonStringEnumConverter<OfficeFileConflictPolicy>(allowIntegerValues: false),
@@ -143,4 +145,6 @@ internal sealed record OfficeBatchDefinition(string Schema, OfficeBatchOptions B
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, GenerationMode = JsonSourceGenerationMode.Metadata,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
 [JsonSerializable(typeof(OfficeBatchDefinition))]
+[JsonSerializable(typeof(PdfDocumentMetadata))]
+[JsonSerializable(typeof(PdfResourcePolicy))]
 internal sealed partial class OfficeBatchDefinitionJsonContext : JsonSerializerContext;

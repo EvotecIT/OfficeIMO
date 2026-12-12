@@ -294,7 +294,7 @@ public sealed class PdfReverseAttachmentLossTests {
         var options = new PdfHtmlExportOptions {
             Profile = profile,
             IncludeMetadata = includeMetadata,
-            EmitDocumentShell = emitDocumentShell
+            DocumentOutput = { EmitDocumentShell = emitDocumentShell }
         };
 
         PdfHtmlConversionResult result = document.ToHtmlResult(options);
