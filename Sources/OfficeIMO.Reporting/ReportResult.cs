@@ -42,6 +42,12 @@ public sealed class ReportResult {
     internal IEnumerable<DataTable> Tables => _tables.Values;
     internal IReadOnlyDictionary<string, ReportEvaluatedRecords> EvaluatedRecords { get; }
 
+    /// <summary>Gets the names available to <see cref="CopyData"/> and dataset exporters.</summary>
+    public IReadOnlyList<string> DatasetNames => _tables.Keys.ToArray();
+
+    /// <summary>Returns a caller-owned copy of the selected output rows and column schema.</summary>
+    public DataTable CopyData(string datasetName) => GetDataset(datasetName).Copy();
+
     internal DataTable GetDataset(string name) {
         ArgumentNullException.ThrowIfNull(name);
         if (!_tables.TryGetValue(name, out var table)) {

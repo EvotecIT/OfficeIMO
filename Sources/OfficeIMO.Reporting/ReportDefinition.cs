@@ -51,26 +51,20 @@ public sealed class ReportDefinition {
         ArgumentException.ThrowIfNullOrWhiteSpace(datasetName);
         var dataset = _datasets.SingleOrDefault(item => item.Name == datasetName)
             ?? throw new ReportException("REPORT_DATASET_MISSING", datasetName, "The definition does not declare this dataset.");
-        var table = new DataTable(datasetName) { Locale = CultureInfo.InvariantCulture };
-        var names = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var field in dataset.Fields) {
-            if (names.Add(field.Value)) {
-                // Keep the input type set explicit for trimmed consumers. DataColumn needs member
-                // annotations that cannot travel through a dictionary of Type values.
-                var type = dataset.FieldTypes?.TryGetValue(field.Key, out var declared) == true ? declared : typeof(object);
-                table.Columns.Add(field.Value, type == typeof(short) ? typeof(short)
-                    : type == typeof(int) ? typeof(int)
-                    : type == typeof(double) ? typeof(double)
-                    : type == typeof(decimal) ? typeof(decimal)
-                    : type == typeof(DateTime) ? typeof(DateTime)
-                    : type == typeof(string) ? typeof(string)
-                    : type == typeof(bool) ? typeof(bool)
-                    : type == typeof(object) ? typeof(object)
-                    : throw new ReportException("REPORT_FIELD_TYPE", field.Key, "Unsupported input field type."));
-            }
-        }
-        return table;
+        var columns = dataset.Fields.Select(field => new KeyValuePair<string, Type>(field.Value,
+            dataset.FieldTypes?.TryGetValue(field.Key, out var type) == true ? type : typeof(object)));
+        return ReportInputTable.Create(datasetName, columns);
     }
+
+    /// <summary>Projects public properties or dictionary entries onto the declared input columns.</summary>
+    /// <remarks>An explicit map must cover every input column. Without one, the definition selects
+    /// matching property or key names. Project trusted values before binding an untrusted definition.
+    /// The caller owns the table. Row and cell limits apply while enumerating the source.</remarks>
+    public DataTable CreateDataTable<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(
+        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties)] T>(
+        string datasetName, IEnumerable<T> rows, IReadOnlyDictionary<string, string>? columnMap = null,
+        int maxRows = 100_000, int maxCells = 2_000_000, CancellationToken cancellationToken = default) =>
+        ReportInputTable.Populate(CreateDataTable(datasetName), rows, columnMap, maxRows, maxCells, cancellationToken);
 
     // Only the root binding uses saved rows here. Positioned child snapshots belong to their invocation plan.
     internal ReportDefinition WithSavedRows(DataTable rows) =>

@@ -29,8 +29,14 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
     internal int RightMarginOverlapTwips => FormName == DefaultFormName ? 8 : 0;
 
     internal static CrystalPrinterSettings? Read(CrystalRecordReader opening, CrystalRecordReader records,
-        Action<bool, string> require, Func<CrystalRecordReader, string> readName) {
+        Action<bool, string> require, Func<CrystalRecordReader, string> readName, bool namedPrinter = false) {
         int count = opening.ReadUInt16();
+        // Older Windows reports store the driver, device and port before the same settings record.
+        // These are inert descriptors. Never open a printer or resolve a network device.
+        if (namedPrinter) {
+            require(count == 1 && readName(opening) == "winspool" && readName(opening).Length > 0
+                && readName(opening).Length > 0, "Named printer descriptor");
+        }
         require(count <= 1 && opening.Remaining == 0, "Printer settings count");
         if (count == 0) {
             require(records.ReadRecord(0x0006, Schema).Remaining == 0, "Empty printer settings boundary");
@@ -71,7 +77,7 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         if (defaultDuplex || form == DefaultFormName) {
             compatible &= defaultDuplex && form == DefaultFormName && fields == DefaultFormFields && source == 15;
         }
-        require(settings.Remaining == 0 && records.ReadRecord(0x0006, Schema).Remaining == 0, "Printer settings boundary");
+        require(settings.Remaining == 0 && records.ReadRecord(namedPrinter ? (ushort)0x0004 : (ushort)0x0006, Schema).Remaining == 0, "Printer settings boundary");
         return new CrystalPrinterSettings(orientation, paperSize, form, compatible, usesDeviceFonts);
     }
 

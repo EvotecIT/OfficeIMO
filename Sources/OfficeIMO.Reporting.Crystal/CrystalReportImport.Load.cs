@@ -23,15 +23,11 @@ public static partial class CrystalReportImport {
         cancellationToken.ThrowIfCancellationRequested();
         options ??= new CrystalReportOptions();
         options.Validate();
-        try {
+        return ReadNative(() => {
             var (definition, rows) = LoadReport(source, options.FormatKey, useSavedData, options.DefaultMarginTwips,
                 options.Limits, cancellationToken, options.UsePortablePrinterFonts, options.DefaultPaperTwips);
             return rows is null ? definition : definition.WithSavedRows(rows);
-        } catch (NotSupportedException error) {
-            throw new ReportException("CRYSTAL_PROFILE_UNSUPPORTED", "Report", "Unsupported Crystal report profile.", error);
-        } catch (Exception error) when (error is InvalidDataException or EndOfStreamException) {
-            throw new ReportException("CRYSTAL_INPUT_INVALID", "Report", "Invalid Crystal report content.", error);
-        }
+        });
     }
 
     // Hash the decoded root and framed supporting streams in ordinal order. Keep prompts, subreports,

@@ -26,11 +26,12 @@ public sealed partial class CrystalReportProgramTests {
 
     [Theory]
     [InlineData(1, 9, "", 11904, 16836, 4)]
+    [InlineData(1, 9, "", 11904, 16836, 4, true)]
     [InlineData(2, 1, "Letter", 15840, 12240, 0)]
     public void CrystalPrinterLayoutKeepsTheVerifiedPaperRectangleAndMargins(
-        int orientation, int paperSize, string formName, int width, int height, int extensionLength) {
+        int orientation, int paperSize, string formName, int width, int height, int extensionLength, bool named = false) {
         var definition = ReadPrinterPageLayout(orientation, paperSize, formName, width, height,
-            paperExtension: new byte[extensionLength]);
+            paperExtension: new byte[extensionLength], named: named);
         using var rows = PrinterRows();
         var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
         var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
@@ -261,9 +262,9 @@ public sealed partial class CrystalReportProgramTests {
 
     private static ReportDefinition ReadPrinterPageLayout(
         int orientation, int paperSize, string formName, int width, int height, int scale = 100, int color = 2,
-        byte[]? paperExtension = null, int fontOption = 2, bool portableFonts = false, byte[]? setupExtension = null) {
+        byte[]? paperExtension = null, int fontOption = 2, bool portableFonts = false, byte[]? setupExtension = null, bool named = false) {
         byte[] source = PrinterPageDefinition(orientation, paperSize, formName, width, height, scale, color,
-            paperExtension ?? [], fontOption, setupExtension: setupExtension);
+            paperExtension ?? [], fontOption, setupExtension: setupExtension, named: named);
         var limits = new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 0, limits, default);
@@ -273,7 +274,7 @@ public sealed partial class CrystalReportProgramTests {
     private static byte[] PrinterPageDefinition(int orientation, int paperSize, string formName, int width, int height,
         int scale, int color, byte[] paperExtension, int fontOption, bool shortPaperRecord = false,
         bool duplicateSetup = false, byte[]? setupExtension = null, bool growLabel = false, int labelWidth = 2200,
-        byte[]? growthExtension = null, int labelHeight = 250) {
+        byte[]? growthExtension = null, int labelHeight = 250, bool named = false) {
         var fieldRef = Reference("Items.Label", 0, 0);
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] SectionFormat() => Record(0x00ff,
@@ -288,11 +289,11 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x00eb), .. Record(0x00a0)
         ];
         byte[] printer = [
-            .. Record(0x0005, Word(1)),
+            .. (named ? Record(0x0003, Word(1), Name("winspool"), Name("Test Printer"), Name("LPT1:")) : Record(0x0005, Word(1))),
             .. Record(0x0007, Dword(formName.Length == 0 ? 0xff13 : 0x1ff13), Word(orientation), Word(paperSize),
                 Word(scale), Word(1), Word(15), Word(600), Word(color), Word(1), Word(600), Word(fontOption), Word(1),
                 formName.Length == 0 ? [] : Name(formName)),
-            .. Record(0x0006)
+            .. Record(named ? (ushort)0x0004 : (ushort)0x0006)
         ];
         byte[] setup = Record(0x0066, [0, 4, 0], Dword(int.MinValue), Dword(int.MinValue), Dword(360), Dword(int.MinValue),
             setupExtension ?? []);

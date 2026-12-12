@@ -115,10 +115,11 @@ internal sealed partial class CrystalLayoutReader {
                 throw Unsupported($"Unsupported definition schema for record {tag:x4}.");
             }
             switch (tag) {
+                case 0x0003:
                 case 0x0005:
                     Require(!printerDirectory && !hasPaperRectangle, "Printer settings order");
                     printerDirectory = true;
-                    printer = CrystalPrinterSettings.Read(value, reader, Require, ReadString);
+                    printer = CrystalPrinterSettings.Read(value, reader, Require, ReadString, namedPrinter: tag == 0x0003);
                     _substitutesDeviceFonts = printer?.UsesDeviceFonts == true;
                     Require(!_substitutesDeviceFonts || usePortablePrinterFonts, "Printer device font substitution");
                     break;

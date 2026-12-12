@@ -34,6 +34,9 @@ public sealed class ReportSubreportRequest {
     /// <summary>Gets the typed child parameter values bound from the parent's declared links.</summary>
     public IReadOnlyDictionary<string, object> Parameters { get; }
 
+    /// <summary>Creates a caller-owned table for this specific invocation with the child input schema.</summary>
+    public System.Data.DataTable CreateDataTable() => ReportInputTable.Create(ChildId, Columns);
+
     /// <summary>Gets the column names and types the returned table must contain.</summary>
     public IReadOnlyDictionary<string, Type> Columns { get; }
 }

@@ -9,3 +9,43 @@ OfficeIMO.Reporting.Crystal.CrystalReportOptions.UsePortablePrinterFonts.get -> 
 OfficeIMO.Reporting.Crystal.CrystalReportOptions.UsePortablePrinterFonts.set -> void
 static OfficeIMO.Reporting.Crystal.CrystalReportImport.Load(System.IO.Stream! source, OfficeIMO.Reporting.Crystal.CrystalReportOptions? options = null, bool useSavedData = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportDefinition!
 static OfficeIMO.Reporting.Crystal.CrystalReportImport.Load(string! path, OfficeIMO.Reporting.Crystal.CrystalReportOptions? options = null, bool useSavedData = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportDefinition!
+OfficeIMO.Reporting.Crystal.CrystalFormula
+OfficeIMO.Reporting.Crystal.CrystalFormula.<Clone>$() -> OfficeIMO.Reporting.Crystal.CrystalFormula!
+OfficeIMO.Reporting.Crystal.CrystalFormula.CrystalFormula(int Ordinal, string! Name, int Kind, string! Expression, System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalFormulaReference!>! Dependencies) -> void
+OfficeIMO.Reporting.Crystal.CrystalFormula.Deconstruct(out int Ordinal, out string! Name, out int Kind, out string! Expression, out System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalFormulaReference!>! Dependencies) -> void
+OfficeIMO.Reporting.Crystal.CrystalFormula.Dependencies.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalFormulaReference!>!
+OfficeIMO.Reporting.Crystal.CrystalFormula.Dependencies.init -> void
+OfficeIMO.Reporting.Crystal.CrystalFormula.Equals(OfficeIMO.Reporting.Crystal.CrystalFormula? other) -> bool
+OfficeIMO.Reporting.Crystal.CrystalFormula.Expression.get -> string!
+OfficeIMO.Reporting.Crystal.CrystalFormula.Expression.init -> void
+OfficeIMO.Reporting.Crystal.CrystalFormula.Kind.get -> int
+OfficeIMO.Reporting.Crystal.CrystalFormula.Kind.init -> void
+OfficeIMO.Reporting.Crystal.CrystalFormula.Name.get -> string!
+OfficeIMO.Reporting.Crystal.CrystalFormula.Name.init -> void
+OfficeIMO.Reporting.Crystal.CrystalFormula.Ordinal.get -> int
+OfficeIMO.Reporting.Crystal.CrystalFormula.Ordinal.init -> void
+OfficeIMO.Reporting.Crystal.CrystalFormulaReference
+OfficeIMO.Reporting.Crystal.CrystalFormulaReference.<Clone>$() -> OfficeIMO.Reporting.Crystal.CrystalFormulaReference!
+OfficeIMO.Reporting.Crystal.CrystalFormulaReference.CrystalFormulaReference(string! Name, int Pool, int Index) -> void
+OfficeIMO.Reporting.Crystal.CrystalFormulaReference.Deconstruct(out string! Name, out int Pool, out int Index) -> void
+OfficeIMO.Reporting.Crystal.CrystalFormulaReference.Equals(OfficeIMO.Reporting.Crystal.CrystalFormulaReference? other) -> bool
+OfficeIMO.Reporting.Crystal.CrystalFormulaReference.Index.get -> int
+OfficeIMO.Reporting.Crystal.CrystalFormulaReference.Index.init -> void
+OfficeIMO.Reporting.Crystal.CrystalFormulaReference.Name.get -> string!
+OfficeIMO.Reporting.Crystal.CrystalFormulaReference.Name.init -> void
+OfficeIMO.Reporting.Crystal.CrystalFormulaReference.Pool.get -> int
+OfficeIMO.Reporting.Crystal.CrystalFormulaReference.Pool.init -> void
+override OfficeIMO.Reporting.Crystal.CrystalFormula.Equals(object? obj) -> bool
+override OfficeIMO.Reporting.Crystal.CrystalFormula.GetHashCode() -> int
+override OfficeIMO.Reporting.Crystal.CrystalFormula.ToString() -> string!
+override OfficeIMO.Reporting.Crystal.CrystalFormulaReference.Equals(object? obj) -> bool
+override OfficeIMO.Reporting.Crystal.CrystalFormulaReference.GetHashCode() -> int
+override OfficeIMO.Reporting.Crystal.CrystalFormulaReference.ToString() -> string!
+static OfficeIMO.Reporting.Crystal.CrystalFormula.operator !=(OfficeIMO.Reporting.Crystal.CrystalFormula? left, OfficeIMO.Reporting.Crystal.CrystalFormula? right) -> bool
+static OfficeIMO.Reporting.Crystal.CrystalFormula.operator ==(OfficeIMO.Reporting.Crystal.CrystalFormula? left, OfficeIMO.Reporting.Crystal.CrystalFormula? right) -> bool
+static OfficeIMO.Reporting.Crystal.CrystalFormulaReference.operator !=(OfficeIMO.Reporting.Crystal.CrystalFormulaReference? left, OfficeIMO.Reporting.Crystal.CrystalFormulaReference? right) -> bool
+static OfficeIMO.Reporting.Crystal.CrystalFormulaReference.operator ==(OfficeIMO.Reporting.Crystal.CrystalFormulaReference? left, OfficeIMO.Reporting.Crystal.CrystalFormulaReference? right) -> bool
+static OfficeIMO.Reporting.Crystal.CrystalReportImport.ExtractSavedRecords(string! path, OfficeIMO.Reporting.Crystal.CrystalReportOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportResult!
+static OfficeIMO.Reporting.Crystal.CrystalReportImport.ExtractSavedRecords(System.IO.Stream! source, OfficeIMO.Reporting.Crystal.CrystalReportOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportResult!
+static OfficeIMO.Reporting.Crystal.CrystalReportImport.ReadFormulas(string! path, OfficeIMO.Reporting.Crystal.CrystalReportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalFormula!>!
+static OfficeIMO.Reporting.Crystal.CrystalReportImport.ReadFormulas(System.IO.Stream! source, OfficeIMO.Reporting.Crystal.CrystalReportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.Crystal.CrystalFormula!>!

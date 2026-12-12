@@ -12,4 +12,20 @@ var definition = CrystalReportImport.Load("orders.rpt", new CrystalReportOptions
 var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(new ReportRunOptions()).Run();
 ```
 
+## Inspect formulas and recover stored data
+
+`ReadFormulas` returns root slots with source and declared dependencies, including unsupported expressions. Treat the text as untrusted and potentially sensitive. A declaration can reference unused fields.
+
+`ExtractSavedRecords` reads the **unfiltered root snapshot**. It can expose data omitted by report selection or suppression. Use it only when access to all stored rows is appropriate. It does not evaluate formulas or include child rows. The result supports data exports only.
+
+```csharp
+using OfficeIMO.Reporting.Excel;
+
+var options = new CrystalReportOptions { FormatKey = callerKey };
+var slots = CrystalReportImport.ReadFormulas("orders.rpt", options);
+var snapshot = CrystalReportImport.ExtractSavedRecords("orders.rpt", options);
+using var rows = snapshot.CopyData("SavedRecords");
+snapshot.SaveAsTabularXlsx("stored-rows.xlsx");
+```
+
 See the [reporting support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/SUPPORT.md) for input profiles, output limits and producer evidence.

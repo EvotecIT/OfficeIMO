@@ -101,9 +101,10 @@ internal sealed partial class CrystalReportProgram {
                 case 0x0029 when schema == 0x0701:
                     ReadSort(record);
                     break;
+                case 0x0003:
                 case 0x0005:
                     Require(!printerSettings, "Duplicate printer settings");
-                    CrystalPrinterSettings.Read(record, records, Require, value => ReadString(value));
+                    CrystalPrinterSettings.Read(record, records, Require, value => ReadString(value), namedPrinter: tag == 0x0003);
                     printerSettings = true;
                     break;
                 case 0x00e5:
@@ -314,7 +315,8 @@ internal sealed partial class CrystalReportProgram {
             && record.ReadNarrow() == 0 && record.Remaining == 0, "Extended group options");
     }
 
-    private void ReadFormula(CrystalRecordReader wrapper, int ordinal, bool isLegacyTen, bool isVersionEleven, bool isVersionFourteen) {
+    private (CrystalRecordReader Formula, CrystalRecordReader Metadata, string Name,
+        (string Name, int Pool, int Index)[] Dependencies, string Source, int Kind) ReadFormulaHeader(CrystalRecordReader wrapper) {
         var formula = wrapper.ReadRecord(0x0076, Schema);
         var metadata = formula.ReadRecord(0x0071, Schema);
         string name = ReadString(metadata);
@@ -323,8 +325,13 @@ internal sealed partial class CrystalReportProgram {
         var dependencies = new (string Name, int Pool, int Index)[references];
         for (int i = 0; i < references; i++) dependencies[i] = ReadReference(formula);
         string originalSource = ReadString(formula, allowWhitespace: true);
+        return (formula, metadata, name, dependencies, originalSource, formula.ReadNarrow());
+    }
+
+    private void ReadFormula(CrystalRecordReader wrapper, int ordinal, bool isLegacyTen, bool isVersionEleven, bool isVersionFourteen) {
+        var (formula, metadata, name, dependencies, originalSource, kind) = ReadFormulaHeader(wrapper);
+        int references = dependencies.Length;
         string source = originalSource;
-        int kind = formula.ReadNarrow();
         if (kind == 6) {
             ReadPrintCondition(ordinal, name, source, dependencies, metadata, formula, wrapper, isVersionEleven, isVersionFourteen);
             return;
@@ -517,9 +524,12 @@ internal sealed partial class CrystalReportProgram {
         CrystalRecordReader formula, CrystalRecordReader wrapper, bool isVersionFourteen) {
         Require(name.Length != 0 && _computedNames.Add(name) && wrapper.Matches([0, 0, 0, 0]), "Calculated field binding");
         if (references.Length == 0 && originalSource.Length == 0) {
-            Require(metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
+            // The empty expression retains its last type tag but has no executable value.
+            var placeholder = (CrystalSavedFieldType)metadata.PeekByte(0);
+            Require(placeholder is CrystalSavedFieldType.String or CrystalSavedFieldType.DateTime
+                && metadata.Matches([(byte)placeholder, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
                 && formula.Matches(new byte[19]), "Empty calculated field attributes");
-            _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.String, null));
+            _computedFields.Add(ordinal, new CrystalComputedField(name, placeholder, null));
             return;
         }
         if (formula.Remaining == 19 && formula.PeekByte(15) == 1) {

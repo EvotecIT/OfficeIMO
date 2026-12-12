@@ -24,6 +24,13 @@ internal sealed partial class CrystalDeclarativeFormula {
             do {
                 factors.Add((ReadPrimary(depth), divide));
             } while (ReadOperator(out divide));
+            if (factors.Any(item => item.Value.Type == CrystalSavedFieldType.Currency)) {
+                Require(factors.Count(item => item.Value.Type == CrystalSavedFieldType.Currency) == 1
+                    && factors.All(item => !item.Divide && (item.Value.Type == CrystalSavedFieldType.Currency ||
+                        item.Value is { Type: CrystalSavedFieldType.Number, IsInteger: true })),
+                    "Currency products require one Currency amount and whole-number multipliers.");
+                return CurrencyArithmetic(factors, product: true);
+            }
             Require(factors.All(item => item.Value.Type == CrystalSavedFieldType.Number),
                 "Multiplication and division require Number operands.");
             string name = _name;

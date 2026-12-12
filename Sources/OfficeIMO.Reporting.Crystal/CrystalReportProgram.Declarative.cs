@@ -61,7 +61,9 @@ internal sealed partial class CrystalReportProgram {
             var following = tokens.Read();
             alias = following.Kind == TokenKind.End;
             declarativeValue = following is { Kind: TokenKind.Symbol, Text: "+" or "-" or "&" or "=" or "<>" or "<" or "<=" or ">" or ">=" }
-                || (isVersionFourteen && following is { Kind: TokenKind.Symbol, Text: "*" or "/" })
+                || following is { Kind: TokenKind.Symbol, Text: "/" }
+                || ((isVersionFourteen || metadata.PeekByte(0) == (byte)CrystalSavedFieldType.Currency)
+                    && following is { Kind: TokenKind.Symbol, Text: "*" })
                 || IsWord(following, "And") || IsWord(following, "Or");
         }
         bool adjacentNullProbe = IsWord(first, "PreviousIsNull") || IsWord(first, "NextIsNull");
@@ -76,7 +78,7 @@ internal sealed partial class CrystalReportProgram {
             var type = ReadDeclarativeType(metadata);
             bool dateParameterAlias = alias && type == CrystalSavedFieldType.Date && references.Length == 1 && references[0].Pool == 5;
             bool usesRunningSum = references.Any(reference => reference.Pool == 9);
-            Require(!usesRunningSum || (!alias && type == CrystalSavedFieldType.Number), "Running sum formula result type");
+            Require(!usesRunningSum || (type == CrystalSavedFieldType.Number && (!alias || references.Length == 1)), "Running sum formula result type");
             bool usesPrintPhase = false;
             bool usesCurrentDate = false;
             bool capturesPrintNumber = false;
@@ -165,7 +167,7 @@ internal sealed partial class CrystalReportProgram {
         if (capturesPrintNumber && (alias || field != 1 || !usesPrintPhase || dependency != 1 || usesRunningSum)) return false;
         int fieldEvaluation = formula.ReadNarrow();
         return fieldEvaluation is 0 or 1 && (!usesRunningSum || (field == 1 && printPhase == 0 && fieldEvaluation == 1))
-            && (!alias || (dependency == 0 && fieldEvaluation == 0)) && formula.Matches([0, 0]);
+            && (!alias || dependency == 0) && formula.Matches([0, 0]);
     }
 
     private void ReadRecurringNumber(int ordinal, string name, string source,
@@ -224,7 +226,7 @@ internal sealed partial class CrystalReportProgram {
             CrystalSavedFieldType.String => IsTextFormulaWidth(width, bytes, stringLength),
             CrystalSavedFieldType.Date => width == 4 && bytes == 4,
             CrystalSavedFieldType.Boolean => width == 2 && bytes == 2,
-            CrystalSavedFieldType.Number or CrystalSavedFieldType.DateTime => width == 8 && bytes == 8,
+            CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency or CrystalSavedFieldType.DateTime => width == 8 && bytes == 8,
             _ => false
         }), "Declarative formula value width");
         return type;

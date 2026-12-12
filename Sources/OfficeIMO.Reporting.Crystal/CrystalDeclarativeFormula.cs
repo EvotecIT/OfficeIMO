@@ -107,6 +107,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         internal Operand Compile(CrystalSavedFieldType type, bool declaresCurrentDate) {
             var value = _basicSyntax ? ReadBasicFormula(type) : type == CrystalSavedFieldType.Boolean ? ReadBoolean() : ReadValue(0);
+            if (type == CrystalSavedFieldType.Number && value.Type == CrystalSavedFieldType.Currency && !_basicSyntax &&
+                _printProperty is null && TokenAt(0).Text.Equals("If", StringComparison.OrdinalIgnoreCase)) value = CurrencyNumber(value);
             Require(value.Type == type && _current.Kind == TokenKind.End, "The formula result or trailing syntax is unsupported.");
             Require(declaresCurrentDate == _usesCurrentDate, "The CurrentDate operand differs from the native formula attributes.");
             Require(value.Depth <= MaximumEvaluationDepth, "The formula exceeds the evaluation depth limit.");
@@ -130,6 +132,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             do {
                 terms.Add((ReadMultiplicative(depth), subtract));
             } while (TakeAdditiveOperator(text, out subtract));
+            if (first.Type == CrystalSavedFieldType.Currency) {
+                Require(terms.All(item => item.Value.Type == CrystalSavedFieldType.Currency), "Currency sums require Currency operands.");
+                return CurrencyArithmetic(terms, product: false);
+            }
             Require(first.Type == CrystalSavedFieldType.Number || text, "Addition and subtraction require Number operands or text concatenation.");
             Require(terms.All(term => term.Value.Type == first.Type && (!text || !term.Subtract)),
                 "Addition requires matching scalar operands and subtraction requires Number operands.");
@@ -303,6 +309,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         private Operand DefaultConditionalResult(CrystalSavedFieldType type) => type switch {
             CrystalSavedFieldType.Number => IntegerConstant(0),
+            CrystalSavedFieldType.Currency => Constant(type, 0m),
             CrystalSavedFieldType.String => Constant(type, string.Empty),
             _ => throw _tokens.Unsupported(_current.Offset, "This conditional result type requires an explicit default value.")
         };
@@ -501,6 +508,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             string operation = Read(TokenKind.Symbol);
             var comparison = ComparisonOperator(left.Type, operation);
             var right = ReadValue(depth);
+            if (left.Type == CrystalSavedFieldType.Currency || right.Type == CrystalSavedFieldType.Currency) {
+                left = CurrencyOperand(left);
+                right = CurrencyOperand(right);
+            }
             Require(left.Type == right.Type || (_printProperty == CrystalPrintProperty.FontColor && operation == "<" &&
                 left.Type == CrystalSavedFieldType.DateTime && right.Type == CrystalSavedFieldType.Date),
                 "The comparison operands have different types.");
@@ -512,8 +523,21 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 left.PrintUsage | right.PrintUsage, definition);
         }
 
+        private Operand CurrencyOperand(Operand operand) {
+            if (operand.Type == CrystalSavedFieldType.Currency) {
+                string name = _name;
+                return operand with {
+                    Definition = null,
+                    Value = (scope, token) => operand.Value(scope, token) is { } amount ? RequireCurrency(amount, name) : null
+                };
+            }
+            Require(operand.Type == CrystalSavedFieldType.Number && operand.IsInteger,
+                "Currency comparisons require a Currency amount or whole number.");
+            return CurrencyArithmetic([(operand, false)], product: true);
+        }
+
         private ReportComparisonOperator ComparisonOperator(CrystalSavedFieldType type, string operation) {
-            Require(type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number or CrystalSavedFieldType.Boolean || IsDateType(type),
+            Require(type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number or CrystalSavedFieldType.Boolean or CrystalSavedFieldType.Currency || IsDateType(type),
                 "A comparison requires a text, numeric, Boolean or date operand.");
             Require(operation is "=" or "<>" || (type is not (CrystalSavedFieldType.String or CrystalSavedFieldType.Boolean)
                 && operation is ("<" or "<=" or ">" or ">=")),

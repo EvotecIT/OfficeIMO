@@ -334,7 +334,7 @@ public static partial class CrystalReportImport {
         int inspectedRecords = 0;
         byte[] definition = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
         var (catalog, decodedBytes, _) = ReadSavedCatalog(compound, definition, ref inspectedRecords, formatKey, settings, cancellationToken);
-        return (definition, catalog ?? throw new InvalidDataException("The Crystal report must have one root DataSourceManager stream."),
+        return (definition, catalog ?? throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records."),
             decodedBytes);
     }
 
