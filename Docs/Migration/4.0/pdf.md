@@ -329,4 +329,4 @@ pdf.ToWord(new PdfWordExportOptions { Mode = WordPdfImportMode.VisualPages, Page
 
 ## PDF to Word, Excel and PowerPoint read settings
 
-`ReadOptions` starts with a default `PdfLoadOptions` and assigning null throws, as on `PdfHtmlExportOptions`. An opened document is still parsed with the settings it was opened with, but its semantic read (page selection, profile, pipeline) now comes from `ReadOptions`. To keep a page selection chosen when the document was loaded, set it on `ReadOptions` or pass `ReadOptions = document.ReadOptions`. `OfficeConverter` still carries `PdfLoad.PageSelection` into these routes when `ReadOptions` selects no pages.
+`ReadOptions` starts with a default `PdfLoadOptions` and assigning null throws, as on `PdfHtmlExportOptions`. An opened document is still parsed with the settings it was opened with, but its semantic read (page selection, profile, pipeline) now comes from `ReadOptions`. To keep a page selection chosen when the document was loaded, pass the same `PdfLoadOptions` you loaded it with as `ReadOptions`. `OfficeConverter` still carries `PdfLoad.PageSelection` into these routes when `ReadOptions` selects no pages.

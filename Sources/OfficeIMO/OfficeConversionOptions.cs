@@ -159,12 +159,15 @@ public sealed partial class OfficeConversionOptions {
     internal string? ResourceDirectory { get; set; }
     internal string? ResourceSourcePath { get; set; }
 
-    /// <summary>Creates an independent copy of the format settings and conversion policies. Values are checked when a conversion starts, not here.</summary>
+    /// <summary>
+    /// Creates an independent copy of the format settings and conversion policies. Values are checked when a conversion starts, not here.
+    /// <see cref="RouteOptions"/> is an adapter-owned object and is shared; the conversion takes its snapshot when it starts.
+    /// </summary>
     public OfficeConversionOptions Clone() {
         var copy = (OfficeConversionOptions)MemberwiseClone();
         copy.Word = Word?.Clone(); copy.Excel = Excel?.Clone(); copy.PowerPoint = PowerPoint?.Clone();
         copy.HtmlLoad = HtmlLoad?.Clone();
-        copy.Reader = Reader == null ? null : DocumentReaderEngine.NormalizeOptions(Reader);
+        copy.Reader = Reader?.Copy();
         copy.ReaderEmail = ReaderEmail == null ? null : EmailArtifactReaderAdapter.Clone(ReaderEmail);
         copy.ReaderEpub = OfficeIMO.Reader.Epub.OfficeDocumentReaderBuilderEpubExtensions.Clone(ReaderEpub);
         copy.ReaderVisio = ReaderVisioOptionsCloner.CloneNullable(ReaderVisio);
@@ -187,7 +190,6 @@ public sealed partial class OfficeConversionOptions {
         copy.WordHtml = WordHtml?.CloneForConversion(); copy.HtmlWord = HtmlWord?.Clone();
         copy.PowerPointHtml = PowerPointHtml?.Clone();
         copy.MarkdownHtml = MarkdownHtml?.CloneForRender(); copy.HtmlMarkdown = HtmlMarkdown?.Clone();
-        copy.RouteOptions = RouteOptions?.Snapshot();
         return copy;
     }
 
@@ -204,6 +206,8 @@ public sealed partial class OfficeConversionOptions {
             throw new ArgumentException("SourceFormat and SourceExtension must name the same source family.");
         OfficeConversionOptions copy = Clone();
         copy.SourceExtension = sourceExtension;
+        copy.Reader = Reader == null ? null : DocumentReaderEngine.NormalizeOptions(Reader);
+        copy.RouteOptions = RouteOptions?.Snapshot();
         return copy;
     }
 }

@@ -5,12 +5,17 @@
     "OfficeIMO",
     "OfficeIMO.ChartForgeX",
     "OfficeIMO.DjVu",
+    "OfficeIMO.Email.Image",
+    "OfficeIMO.Epub.Image",
     "OfficeIMO.Html",
-    "OfficeIMO.Pdf.Word",
+    "OfficeIMO.Html.Pdf",
     "OfficeIMO.Pdf.Excel",
-    "OfficeIMO.Pdf.PowerPoint"
+    "OfficeIMO.Pdf.PowerPoint",
+    "OfficeIMO.Pdf.Word",
+    "OfficeIMO.Reader.Core"
   ],
-  "description": "`Clone()` on `OfficeConversionOptions` and `DjVuRenderOptions` copies without validating, and `OfficeVisualConversionOptions.Clone()` keeps the font fallback families and font providers. PDF to Word, Excel and PowerPoint options always have `ReadOptions`, and HTML rendering's `AllowSystemFontFallback` is `SystemFontFallback`.",
+  "description": "`Clone()` on `OfficeConversionOptions` and `DjVuRenderOptions` copies without validating, and `OfficeVisualConversionOptions.Clone()` keeps the font fallback families and font providers. PDF to Word, Excel and PowerPoint options always have `ReadOptions`, and HTML rendering's `AllowSystemFontFallback` is `SystemFontFallback`, also on the HTML to PDF, email image and EPUB image options.",
+  "pr": 4438,
   "breaking": [
     "html/html-system-font-fallback",
     "pdf/pdf-to-office-read-options",

@@ -74,7 +74,7 @@
       "old": [
         "OfficeConversionOptions.Clone"
       ],
-      "replacement": "`Clone()` copies the settings without checking them, so it no longer throws for a contradictory `SourceFormat` and `SourceExtension` or a non-positive limit. `OfficeConverter` checks them when the conversion starts and throws the same `ArgumentException`."
+      "replacement": "`Clone()` copies the settings without checking them, including the nested reader settings, so it no longer throws for a contradictory `SourceFormat` and `SourceExtension`, a non-positive limit or an invalid reader limit. `OfficeConverter` checks them when the conversion starts and throws the same exceptions. `RouteOptions` is adapter-owned, so the copy shares it and the conversion takes the route's own snapshot when it starts."
     }
   ]
 }
