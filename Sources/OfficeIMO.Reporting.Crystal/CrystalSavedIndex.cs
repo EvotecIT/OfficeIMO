@@ -7,7 +7,8 @@ using OfficeIMO.Internal;
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Decodes the packed inline records into the typed table used for report data binding.</summary>
-internal static class CrystalSavedIndex {
+internal static partial class CrystalSavedIndex {
+    internal const string SubreportMemoMessage = "Variable-length saved memos with subreports require fresh application rows.";
     private const int RowsPerBatch = 1000;
     private const ushort DatabaseBatchKind = 2;
     private const ushort FormulaBatchKind = 5;
@@ -15,6 +16,9 @@ internal static class CrystalSavedIndex {
 
     internal static int ReserveDecodedBytes(CrystalSavedIndexCatalog catalog, int bytesAlreadyDecoded,
         int maxResourceBytes, CancellationToken token) {
+        if (catalog.Memo is not null) {
+            throw new NotSupportedException(SubreportMemoMessage);
+        }
         int remaining = maxResourceBytes - bytesAlreadyDecoded;
         int initial = remaining;
         var batches = catalog.FormulaCache is { } formula ? catalog.Batches.Concat(formula.Batches) : catalog.Batches;
@@ -28,11 +32,11 @@ internal static class CrystalSavedIndex {
     }
 
     internal static DataTable Read(Stream stream, CrystalSavedIndexCatalog catalog, byte[] formatKey,
-        OfficeLegacyImportLimits limits, int bytesAlreadyDecoded, CancellationToken cancellationToken, Stream? formulaStream = null) {
+        OfficeLegacyImportLimits limits, int bytesAlreadyDecoded, CancellationToken cancellationToken, Stream? formulaStream = null, Stream? memoStream = null) {
         // The catalog requires at least one batch; keep the reader safe for any other catalog source.
         if (catalog.Batches.Count == 0) throw new InvalidDataException("The Crystal saved index has no record batches.");
         var lastBatch = catalog.Batches[catalog.Batches.Count - 1];
-        if (stream.Length != (long)lastBatch.Offset + lastBatch.Length) {
+        if (stream.Length != (long)lastBatch.Offset + lastBatch.Length + (catalog.Memo?.Lookup.Length ?? 0)) {
             throw new InvalidDataException("The Crystal saved index has a different length from its batch directory.");
         }
 
@@ -48,6 +52,9 @@ internal static class CrystalSavedIndex {
             int lastPresenceByte = catalog.PresenceBytes - 1;
             int usedBitsInLastByte = catalog.Fields.Count - lastPresenceByte * 8;
             int? mirroredCurrencyField = null;
+            bool picture = catalog.Fields.Any(field => field.IsApplicationPicture);
+            object[]? memos = null;
+            int memoIndex = 0;
             for (int batchOrdinal = 0; batchOrdinal < catalog.Batches.Count; batchOrdinal++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 var batch = catalog.Batches[batchOrdinal];
@@ -62,6 +69,14 @@ internal static class CrystalSavedIndex {
                 }
                 int expectedExtraPresence = mirroredCurrencyField.HasValue ? 1 : 0;
                 var layout = GetLayout(catalog, batch, mirroredCurrencyField.HasValue);
+                if (catalog.Memo is { } memo && batchOrdinal == 0) {
+                    // One lookup covers all row batches. Resume at the next row batch
+                    // after decoding the lookup once, and retain the global entry index.
+                    if (catalog.Batches.Count > 1) stream.Position = memo.Lookup.Offset;
+                    memos = ReadMemos(stream, memoStream, memo, catalog.Fields, formatKey, ref remainingBytes, limits.MaxResourceBytes,
+                        ref remainingCharacters, limits.MaxTextCharacters, limits.MaxImagePixels, cancellationToken);
+                    if (catalog.Batches.Count > 1) stream.Position = catalog.Batches[1].Offset;
+                }
                 for (int row = 0; row < batch.Rows; row++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     int start = headerLength + row * batch.Width;
@@ -80,11 +95,22 @@ internal static class CrystalSavedIndex {
                             throw new NotSupportedException("The Crystal saved Currency mirror does not match its projected field.");
                         }
                     }
+                    if (picture && ReadInt32(logical, start + batch.Width - sizeof(int)) != table.Rows.Count) {
+                        throw new InvalidDataException("A saved picture record has an inconsistent row ordinal.");
+                    }
                     var values = new object[layout.Length];
                     for (int column = 0; column < layout.Length; column++) {
                         var slot = layout[column];
                         int offset = start + slot.Offset;
                         bool present = (logical[start + column / 8] & (1 << (column % 8))) != 0;
+                        if (slot.Type is CrystalSavedFieldType.Memo or CrystalSavedFieldType.Picture) {
+                            object value = memos![memoIndex++];
+                            if (present == (value is DBNull) || ReadInt32(logical, offset) != 0) {
+                                throw new InvalidDataException("The saved memo and row presence or locator disagree.");
+                            }
+                            values[column] = value;
+                            continue;
+                        }
                         values[column] = present
                             ? ReadValue(logical, offset, slot, ref remainingCharacters, limits.MaxTextCharacters)
                             : ReadAbsentValue(logical, offset, slot);
@@ -114,11 +140,11 @@ internal static class CrystalSavedIndex {
     }
 
     private static byte[] ReadBatch(Stream stream, CrystalSavedIndexCatalog.Batch batch, int recordWidth, int ordinal,
-        byte[] formatKey, ushort kind, ref int remainingBytes, int maximumBytes, CancellationToken token) {
+        byte[] formatKey, ushort kind, ref int remainingBytes, int maximumBytes, CancellationToken token, int capacity = RowsPerBatch) {
         long length = DecodedBatchLength(batch);
         if (length > remainingBytes) throw ResourceLimit(maximumBytes);
         var iv = new byte[16];
-        WriteInt32(iv, 0, RowsPerBatch);
+        WriteInt32(iv, 0, capacity);
         WriteInt32(iv, 4, batch.Rows);
         WriteInt32(iv, 8, recordWidth);
         WriteInt32(iv, 12, ordinal);
@@ -133,7 +159,7 @@ internal static class CrystalSavedIndex {
         }
         remainingBytes -= logical.Length;
         if (OfficeLegacyImportBuffer.ReadUInt16(logical, 0) != kind || ReadInt32(logical, 2) != batch.Rows
-            || ReadInt32(logical, 6) != recordWidth || ReadInt32(logical, 10) != RowsPerBatch) {
+            || ReadInt32(logical, 6) != recordWidth || ReadInt32(logical, 10) != capacity) {
             throw new InvalidDataException($"The Crystal {label} batch header disagrees with its directory.");
         }
         return logical;
@@ -158,9 +184,13 @@ internal static class CrystalSavedIndex {
             int end;
             if (field.Type == CrystalSavedFieldType.String) {
                 int uncompressedBoundary = batch.Columns[triple];
-                if (hasCurrencyMirror && (field.FixedStringWidth == 0 || uncompressedBoundary != start + field.FixedStringWidth
-                    || batch.Columns[triple + 1] != catalog.RecordWidth - compactedBytes - uncompressedBoundary)) {
+                bool matches = field.FixedStringWidth > 0 && uncompressedBoundary == start + field.FixedStringWidth
+                    && batch.Columns[triple + 1] == catalog.RecordWidth - compactedBytes - uncompressedBoundary;
+                if (hasCurrencyMirror && !matches) {
                     throw new NotSupportedException("The Crystal saved Currency mirror string directory disagrees with its declared field boundaries.");
+                }
+                if (field.FixedStringWidth > 0 && !matches) {
+                    throw new InvalidDataException("A saved string boundary disagrees with its fixed declaration.");
                 }
                 end = batch.Columns[triple + 2];
                 triple += 3;
@@ -172,7 +202,7 @@ internal static class CrystalSavedIndex {
             } else {
                 end = start + (field.Type switch {
                     CrystalSavedFieldType.Int16 => 2,
-                    CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Date => 4,
+                    CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Date or CrystalSavedFieldType.Memo or CrystalSavedFieldType.Picture => 4,
                     _ => 8
                 });
             }
@@ -185,10 +215,21 @@ internal static class CrystalSavedIndex {
         if (catalog.RecordWidth - compactedBytes != batch.Width) {
             throw new InvalidDataException("The compacted Crystal field widths disagree with the saved batch stride.");
         }
+        if (catalog.Fields.Any(field => field.IsApplicationPicture) && priorEnd + sizeof(int) != batch.Width) {
+            throw new InvalidDataException("The saved picture record has an invalid packed tail.");
+        }
         if (hasCurrencyMirror && priorEnd + CrystalSavedIndexCatalog.CurrencyMirrorTailWidth != batch.Width) {
             throw new NotSupportedException("The Crystal saved Currency mirror has an unqualified packed offset.");
         }
         return layout;
+    }
+
+    private static string ReadText(byte[] bytes, int offset, int length) {
+        try {
+            return StrictUtf16.GetString(bytes, offset, length);
+        } catch (DecoderFallbackException error) {
+            throw new InvalidDataException("A Crystal saved string contains invalid UTF-16.", error);
+        }
     }
 
     private static object ReadAbsentValue(byte[] bytes, int offset, (CrystalSavedFieldType Type, int Offset, int Width) slot) {
@@ -229,11 +270,14 @@ internal static class CrystalSavedIndex {
                 // The date-only field stores the truncated Julian day at midnight.
                 const int firstManagedDay = 1721425;
                 long days = (long)julianDay - firstManagedDay;
-                if (days < 0 || days > DateTime.MaxValue.Ticks / TimeSpan.TicksPerDay
-                    || (slot.Type == CrystalSavedFieldType.DateTime && ReadInt32(bytes, offset + 4) != 0)) {
+                int seconds = slot.Type == CrystalSavedFieldType.DateTime ? ReadInt32(bytes, offset + 4) : 0;
+                if (days < 0 || days > DateTime.MaxValue.Ticks / TimeSpan.TicksPerDay) {
                     throw new NotSupportedException("The Crystal saved date is outside the qualified date-only value profile.");
                 }
-                return new DateTime(days * TimeSpan.TicksPerDay);
+                if (seconds is < 0 or >= 86400) {
+                    throw new NotSupportedException("The Crystal saved time is outside the supported range of seconds since midnight.");
+                }
+                return new DateTime(days * TimeSpan.TicksPerDay + seconds * TimeSpan.TicksPerSecond, DateTimeKind.Unspecified);
             case CrystalSavedFieldType.String:
                 int length = 0;
                 while (length < slot.Width && (bytes[offset + length] != 0 || bytes[offset + length + 1] != 0)) length += 2;
@@ -242,7 +286,7 @@ internal static class CrystalSavedIndex {
                     throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(OfficeLegacyImportLimits.MaxTextCharacters), characterLimit);
                 }
                 remainingCharacters -= characters;
-                return StrictUtf16.GetString(bytes, offset, length);
+                return ReadText(bytes, offset, length);
             default:
                 throw new NotSupportedException($"Crystal saved field type {(int)slot.Type} is unsupported.");
         }

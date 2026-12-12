@@ -11,10 +11,15 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     : ReportExpression(source) {
     internal const int MaximumEvaluationDepth = 64;
 
+    internal static double Finite(double value, string location) =>
+        double.IsNaN(value) || double.IsInfinity(value)
+            ? throw new ReportException("CRYSTAL_FORMULA_RANGE", location, "The formula requires a finite number.")
+            : value;
+
     [Flags]
     internal enum PrintFields { None = 0, PageNumber = 1, PageCount = 2, AdjacentRecord = 4, NumberCapture = 8, GroupSummary = 16, ReportSummary = 32 }
     private const PrintFields PaginationFields = PrintFields.PageNumber | PrintFields.PageCount;
-    internal enum ReferenceKind { Field, Counter, ReportSummary }
+    internal enum ReferenceKind { Field, Counter, ReportSummary, GroupName }
 
     internal sealed record Operand(CrystalSavedFieldType Type, bool RequiresDetailRows,
         Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PrintFields PrintUsage = PrintFields.None,
@@ -37,8 +42,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     internal static CrystalDeclarativeFormula Compile(string name, string source, CrystalSavedFieldType type,
         Func<string, ReferenceKind, Operand> resolve, bool declaresCurrentDate = false,
         Action<PrintNumberCapture>? bindNumberCapture = null, bool basicSyntax = false,
-        Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null) =>
-        new(source, new Parser(name, source, resolve, bindNumberCapture: bindNumberCapture, basicSyntax: basicSyntax, resolveSummary: resolveSummary)
+        Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null, bool allowVersionFourteenFunctions = false) =>
+        new(source, new Parser(name, source, resolve, bindNumberCapture: bindNumberCapture, basicSyntax: basicSyntax,
+            resolveSummary: resolveSummary, allowVersionFourteenFunctions: allowVersionFourteenFunctions)
             .Compile(type, declaresCurrentDate));
 
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
@@ -82,13 +88,16 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         private readonly Action<PrintNumberCapture>? _bindNumberCapture;
         private readonly Func<ReportSummaryOperation, string, string?, Operand>? _resolveSummary;
         private readonly bool _basicSyntax;
+        private readonly bool _allowVersionFourteenFunctions;
         private readonly List<Token> _lookahead = new();
         private int _tokenIndex;
+        private bool _expectsNumber;
         private Token _current;
 
         internal Parser(string name, string source, Func<string, ReferenceKind, Operand> resolve, CrystalPrintProperty? printProperty = null,
             CrystalSavedFieldType? currentFieldType = null, Action<PrintNumberCapture>? bindNumberCapture = null, bool basicSyntax = false,
-            Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null) {
+            Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null, bool allowVersionFourteenFunctions = false) {
+            _allowVersionFourteenFunctions = allowVersionFourteenFunctions;
             _name = name;
             _tokens = new CrystalFormulaTokens(source, name, basicSyntax);
             _resolve = resolve;
@@ -101,7 +110,19 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         }
 
         internal Operand Compile(CrystalSavedFieldType type, bool declaresCurrentDate) {
-            var value = _basicSyntax ? ReadBasicFormula(type) : type == CrystalSavedFieldType.Boolean ? ReadBoolean() : ReadValue(0);
+            _expectsNumber = type == CrystalSavedFieldType.Number && !_basicSyntax && _printProperty is null;
+            Operand value;
+            if (_basicSyntax) {
+                value = ReadBasicFormula(type);
+            } else if (_allowVersionFourteenFunctions && type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number
+                && Take(TokenKind.Word, "Local")) {
+                value = type == CrystalSavedFieldType.String ? ReadLocalText() : ReadLocalNumbers();
+            } else {
+                value = type == CrystalSavedFieldType.Boolean ? ReadBoolean() : ReadValue(0);
+            }
+            if (_expectsNumber && value.Type == CrystalSavedFieldType.Currency) value = CurrencyNumber(value);
+            if (!_basicSyntax && _printProperty is null && TokenAt(0).Text.Equals("ToText", StringComparison.OrdinalIgnoreCase))
+                Take(TokenKind.Symbol, ";");
             Require(value.Type == type && _current.Kind == TokenKind.End, "The formula result or trailing syntax is unsupported.");
             Require(declaresCurrentDate == _usesCurrentDate, "The CurrentDate operand differs from the native formula attributes.");
             Require(value.Depth <= MaximumEvaluationDepth, "The formula exceeds the evaluation depth limit.");
@@ -125,6 +146,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             do {
                 terms.Add((ReadMultiplicative(depth), subtract));
             } while (TakeAdditiveOperator(text, out subtract));
+            if (first.Type == CrystalSavedFieldType.Currency) {
+                Require(terms.All(item => item.Value.Type == CrystalSavedFieldType.Currency), "Currency sums require Currency operands.");
+                return CurrencyArithmetic(terms, product: false);
+            }
             Require(first.Type == CrystalSavedFieldType.Number || text, "Addition and subtraction require Number operands or text concatenation.");
             Require(terms.All(term => term.Value.Type == first.Type && (!text || !term.Subtract)),
                 "Addition requires matching scalar operands and subtraction requires Number operands.");
@@ -175,6 +200,12 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         }
 
         private Operand ReadPrimary(int depth) {
+            if (_current.Kind == TokenKind.Word && _numberLocals is not null && _numberLocals.TryGetValue(_current.Text, out var slot)) {
+                Advance();
+                return new Operand(CrystalSavedFieldType.Number, false, (scope, _) => scope.FormulaNumbers![slot]);
+            }
+            if (_allowVersionFourteenFunctions && _current.Kind == TokenKind.Word
+                && CrystalFormulaTokens.IsTextFunction(_current.Text)) return ReadTextFunction(depth);
             if (Take(TokenKind.Word, "True")) return Constant(CrystalSavedFieldType.Boolean, true);
             if (Take(TokenKind.Word, "False")) return Constant(CrystalSavedFieldType.Boolean, false);
             if (Take(TokenKind.Word, "IsNull")) return ReadNullCheck();
@@ -182,6 +213,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (Take(TokenKind.Word, "Next")) return ReadAdjacentRecord(1, checkNull: false);
             if (Take(TokenKind.Word, "PreviousIsNull")) return ReadAdjacentRecord(-1, checkNull: true);
             if (Take(TokenKind.Word, "NextIsNull")) return ReadAdjacentRecord(1, checkNull: true);
+            if (!_basicSyntax && Take(TokenKind.Word, "Select")) return ReadCrystalSelect(depth);
             if (Take(TokenKind.Word, "Switch")) return ReadSwitch(depth);
             if (Take(TokenKind.Word, "IIf")) return ReadImmediateConditional(depth);
             if (!_basicSyntax && Take(TokenKind.Word, "If")) return ReadIf(depth);
@@ -189,7 +221,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (Take(TokenKind.Word, "CDbl") || Take(TokenKind.Word, "ToNumber")) return ReadNumberArgument(depth);
             if (Take(TokenKind.Word, "Abs")) return ReadNumberFunction(depth, ReportNumberFunction.Absolute);
             if (Take(TokenKind.Word, "Truncate")) return ReadNumberFunction(depth, ReportNumberFunction.Truncate);
-            if (Take(TokenKind.Word, "Date")) return ReadDateLiteral();
+            if (Take(TokenKind.Word, "Date")) return ReadDate(depth, includeTime: false);
+            if (Take(TokenKind.Word, "DateTime")) return ReadDate(depth, includeTime: true);
             if (Take(TokenKind.Word, "CurrentDate")) return ReadCurrentDate();
             if (_currentFieldType is { } currentType && Take(TokenKind.Word, "CurrentFieldValue")) {
                 UsesCurrentField = true;
@@ -202,6 +235,12 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (_resolveSummary is not null) {
                 if (Take(TokenKind.Word, "Sum")) return ReadScopedSummary(ReportSummaryOperation.Sum, _resolveSummary);
                 if (Take(TokenKind.Word, "Count")) return ReadScopedSummary(ReportSummaryOperation.Count, _resolveSummary);
+            }
+            if (_printProperty == CrystalPrintProperty.SectionVisibility && Take(TokenKind.Word, "GroupName")) {
+                Expect(TokenKind.Symbol, "(");
+                string key = Read(TokenKind.Field);
+                Expect(TokenKind.Symbol, ")");
+                return ResolveReference(key, ReferenceKind.GroupName);
             }
             if (_printProperty == CrystalPrintProperty.SectionVisibility && _current.Kind == TokenKind.Word
                 && _current.Text.Equals("PageNumber", StringComparison.OrdinalIgnoreCase)) return ReadPageCounter();
@@ -243,6 +282,12 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         }
 
         private Operand Conditional(Condition test, Operand positive, Operand negative, bool evaluateBoth = false) {
+            if (_expectsNumber && positive.Type != negative.Type) {
+                if (positive.Type == CrystalSavedFieldType.Currency && negative.Type == CrystalSavedFieldType.Number)
+                    positive = CurrencyNumber(positive);
+                else if (negative.Type == CrystalSavedFieldType.Currency && positive.Type == CrystalSavedFieldType.Number)
+                    negative = CurrencyNumber(negative);
+            }
             Require(positive.Type == negative.Type, "The conditional branches have different types.");
             ReportExpressionDefinition? definition = test.Definition is { } predicate &&
                 positive.Definition is { } whenTrue && negative.Definition is { } whenFalse
@@ -274,7 +319,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         private Operand ReadNullCheck() {
             Expect(TokenKind.Symbol, "(");
             var input = _resolve(Read(TokenKind.Field), ReferenceKind.Field);
-            Require(input.IsDatabaseField, "The null check requires a bound database field.");
+            bool dateAlias = _printProperty == CrystalPrintProperty.ObjectVisibility && input.Type == CrystalSavedFieldType.DateTime
+                && input.Definition is ReportExpressionDefinition.FormulaField && input.RequiresDetailRows && input.PrintUsage == PrintFields.None;
+            Require(input.IsDatabaseField || dateAlias, "The null check requires a bound database field.");
             Expect(TokenKind.Symbol, ")");
             return new Operand(CrystalSavedFieldType.Boolean, true, (scope, token) => input.Value(scope, token) is null, 1 + input.Depth,
                 Definition: input.Definition is { } field ? new ReportExpressionDefinition.IsNull(field) : null);
@@ -298,6 +345,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         private Operand DefaultConditionalResult(CrystalSavedFieldType type) => type switch {
             CrystalSavedFieldType.Number => IntegerConstant(0),
+            CrystalSavedFieldType.Currency => Constant(type, 0m),
             CrystalSavedFieldType.String => Constant(type, string.Empty),
             _ => throw _tokens.Unsupported(_current.Offset, "This conditional result type requires an explicit default value.")
         };
@@ -308,50 +356,76 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             var input = IsWord("PageNumber") || IsWord("TotalPageCount")
                 ? ReadPageCounter() : ReadAdditive(ReadMultiplicative(depth + 1), depth + 1);
             if (Take(TokenKind.Symbol, ")")) {
+                if (input.Type == CrystalSavedFieldType.Date) {
+                    string location = _name;
+                    return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
+                        (scope, token) => input.Value(scope, token) is DateTime day ? ReportScope.FormatDate(day, "d", scope.Culture, location) : null,
+                        1 + input.Depth, input.PrintUsage);
+                }
                 // A missing unlisted field can be checked in a dormant formula. Its consumer still requires the real binding.
                 Require((input.Type == CrystalSavedFieldType.Number || input.IsUnboundDatabaseField) && (input.PrintUsage & PaginationFields) == 0,
-                    "Single-argument ToText requires a Number operand outside the page counter profile.");
+                    "Single-argument ToText requires a Number or Date operand outside the page counter profile.");
                 return NumberAsText(input, 2);
             }
 
-            if (IsDateType(input.Type)) return ReadMonthText(input);
+            if (IsDateType(input.Type)) return ReadFormattedDate(input);
             Expect(TokenKind.Symbol, ",");
             if (_current.Kind == TokenKind.Integer) {
                 int places = ReadInteger();
                 Require(input.Type == CrystalSavedFieldType.Number && (input.PrintUsage & PaginationFields) == 0 && places <= 15,
                     "ToText with decimal places requires a Number operand and between zero and fifteen decimal places.");
+                string? separator = null;
+                if (Take(TokenKind.Symbol, ",")) {
+                    separator = Read(TokenKind.String);
+                    Require(separator.Length <= 1 && (separator.Length == 0 || !char.IsControl(separator[0]) && !char.IsSurrogate(separator[0])),
+                        "The thousands separator must be empty or a single character.");
+                }
                 Expect(TokenKind.Symbol, ")");
-                return NumberAsText(input, places);
+                return NumberAsText(input, places, separator);
             }
-            Require(input.Type == CrystalSavedFieldType.Number && input.IsInteger, "The qualified ToText format requires a whole integer operand.");
+            Require(input.Type == CrystalSavedFieldType.Number, "The qualified ToText format requires a Number operand.");
             Expect(TokenKind.String, "#");
             Expect(TokenKind.Symbol, ")");
-            return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
-                (scope, token) => (input.Value(scope, token) as double?)?.ToString("0", scope.Culture), 1 + input.Depth, input.PrintUsage,
-                Definition: input.Definition is { } integer ? new ReportExpressionDefinition.IntegerNumberText(integer) : null);
+            string name = _name;
+            return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows, IntegerText, 1 + input.Depth, input.PrintUsage,
+                Definition: input.IsInteger && input.Definition is { } integer ? new ReportExpressionDefinition.IntegerNumberText(integer) : null);
+
+            string? IntegerText(ReportScope scope, CancellationToken token) {
+                if (input.Value(scope, token) is not double value) return null;
+                if (Finite(value, name) != Math.Truncate(value))
+                    throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The '#' format requires a whole integer operand.");
+                return new System.Numerics.BigInteger(value).ToString("0", scope.Culture);
+            }
 
             bool IsWord(string word) => _current.Kind == TokenKind.Word && _current.Text.Equals(word, StringComparison.OrdinalIgnoreCase);
         }
 
-        private Operand NumberAsText(Operand input, int decimalPlaces) {
+        private Operand NumberAsText(Operand input, int decimalPlaces, string? separator = null) {
             string name = _name;
             return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
-                (scope, token) => input.Value(scope, token) is double value ? FormatNumber(value, scope.Culture, name, decimalPlaces) : null,
-                1 + input.Depth, input.PrintUsage, Definition: input.Definition is { } operand
+                (scope, token) => input.Value(scope, token) is double value ? FormatNumber(value, scope.Culture, name, decimalPlaces, separator) : null,
+                1 + input.Depth, input.PrintUsage, Definition: separator is null && input.Definition is { } operand
                     ? new ReportExpressionDefinition.DefaultNumberText(operand, decimalPlaces) : null);
         }
 
-        private static string FormatNumber(double value, CultureInfo culture, string name, int decimalPlaces) {
-            if (double.IsNaN(value) || double.IsInfinity(value)) {
-                throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "ToText requires a finite Number value.");
+        // Framework formats a Double with only 15 significant digits. Preserve whole numbers
+        // exactly and use Core's portable decimal representation for the fractional case.
+        private static string FormatNumber(double value, CultureInfo culture, string name, int decimalPlaces, string? separator) {
+            Finite(value, name);
+            var format = culture.NumberFormat;
+            if (separator is not null) {
+                format = (NumberFormatInfo)format.Clone();
+                format.NumberGroupSeparator = separator;
             }
             string displayFormat = "N" + decimalPlaces.ToString(CultureInfo.InvariantCulture);
-            double rounded = Math.Round(value, decimalPlaces, MidpointRounding.AwayFromZero);
-            if (rounded != 0 || value >= 0) return rounded.ToString(displayFormat, culture);
+            if (value == Math.Truncate(value)) return new System.Numerics.BigInteger(value).ToString(displayFormat, format);
+            string text = OfficeRoundTripNumberText.Format(value, CultureInfo.InvariantCulture);
+            decimal amount = decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+            decimal rounded = Math.Round(amount, decimalPlaces, MidpointRounding.AwayFromZero);
+            if (rounded != 0 || value >= 0) return rounded.ToString(displayFormat, format);
 
             // .NET Framework omits the sign when a nonzero negative rounds to zero.
-            string zero = 0d.ToString(displayFormat, culture);
-            var format = culture.NumberFormat;
+            string zero = 0d.ToString(displayFormat, format);
             return format.NumberNegativePattern switch {
                 0 => "(" + zero + ")",
                 2 => format.NegativeSign + " " + zero,
@@ -493,6 +567,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             string operation = Read(TokenKind.Symbol);
             var comparison = ComparisonOperator(left.Type, operation);
             var right = ReadValue(depth);
+            if (left.Type == CrystalSavedFieldType.Currency || right.Type == CrystalSavedFieldType.Currency) {
+                left = CurrencyOperand(left);
+                right = CurrencyOperand(right);
+            }
             Require(left.Type == right.Type || (_printProperty == CrystalPrintProperty.FontColor && operation == "<" &&
                 left.Type == CrystalSavedFieldType.DateTime && right.Type == CrystalSavedFieldType.Date),
                 "The comparison operands have different types.");
@@ -504,8 +582,22 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 left.PrintUsage | right.PrintUsage, definition);
         }
 
+        private Operand CurrencyOperand(Operand operand) {
+            if (operand.Type == CrystalSavedFieldType.Currency) {
+                string name = _name;
+                return operand with {
+                    Definition = null,
+                    Value = (scope, token) => operand.Value(scope, token) is { } amount ? RequireCurrency(amount, name) : null
+                };
+            }
+            Require(operand.Type == CrystalSavedFieldType.Number && operand.IsInteger,
+                "Currency comparisons require a Currency amount or whole number.");
+            return CurrencyArithmetic([(operand, false)], product: true);
+        }
+
         private ReportComparisonOperator ComparisonOperator(CrystalSavedFieldType type, string operation) {
-            Require(type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number or CrystalSavedFieldType.Boolean || IsDateType(type),
+            Require(type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number or CrystalSavedFieldType.Boolean
+                or CrystalSavedFieldType.Currency || IsDateType(type),
                 "A comparison requires a text, numeric, Boolean or date operand.");
             Require(operation is "=" or "<>" || (type is not (CrystalSavedFieldType.String or CrystalSavedFieldType.Boolean)
                 && operation is ("<" or "<=" or ">" or ">=")),
@@ -579,8 +671,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         private Operand ReadReference() => ResolveReference(Read(TokenKind.Field));
 
-        private Operand ResolveReference(string symbol) {
-            var reference = _resolve(symbol, ReferenceKind.Field);
+        private Operand ResolveReference(string symbol, ReferenceKind kind = ReferenceKind.Field) {
+            var reference = _resolve(symbol, kind);
             if (reference.Type is not (CrystalSavedFieldType.String or CrystalSavedFieldType.Number)) return reference;
             string name = _name;
             return reference with { Value = (scope, token) => CheckedScalar(reference.Value(scope, token), name) };
@@ -588,9 +680,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         private static object? CheckedScalar(object? value, string name) {
             if (value is string text && text.Length > CrystalFormulaTokens.MaximumStringCharacters) throw StringTooLong(name);
-            if (value is double number && (double.IsNaN(number) || double.IsInfinity(number))) {
-                throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The formula requires a finite number.");
-            }
+            if (value is double number) Finite(number, name);
             return value;
         }
 

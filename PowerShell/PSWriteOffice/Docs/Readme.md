@@ -604,6 +604,9 @@ Exports objects as a designed presentation with editable tables and optional cha
 ### [Export-OfficeProjectReport](Export-OfficeProjectReport.md)
 Exports a captured Project report through the shared PDF, HTML, Word, Excel or PowerPoint adapters.
 
+### [Export-OfficeReport](Export-OfficeReport.md)
+Renders a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file.
+
 ### [Export-OfficeToml](Export-OfficeToml.md)
 Writes PowerShell objects to a TOML file; the file form of ConvertTo-OfficeToml.
 
@@ -804,6 +807,9 @@ Returns project tasks as pipeline objects.
 
 ### [Get-OfficeProjectView](Get-OfficeProjectView.md)
 Captures a portable report from a current calculated schedule.
+
+### [Get-OfficeReportInfo](Get-OfficeReportInfo.md)
+Checks report definitions and returns compilation codes without running queries or reading saved rows.
 
 ### [Get-OfficeTomlNode](Get-OfficeTomlNode.md)
 Gets nodes of a live TOML document by path, as Path, Value, Node, Line and Column objects.

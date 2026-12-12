@@ -21,13 +21,17 @@ internal static partial class ReportDefinitionSerializer {
 
         JsonData Member(ReportRowGroup member) => Object(("name", NullableText(member.Name)),
             ("key", member.Key is null ? JsonData.CreateNull() : Expression(member.Key)),
+            ("keepTogether", JsonData.CreateBoolean(member.KeepTogether)),
+            ("sort", member.Sort is { } sort
+                ? Object(("value", Expression(sort.Value)), ("descending", JsonData.CreateBoolean(sort.Descending)))
+                : JsonData.CreateNull()),
             ("children", Array(member.Children, Member)));
 
         JsonData Item(ReportItem item) => item switch {
             ReportTextItem text when !text.HasExtendedFormatting => Object(
                 ("kind", Text("text")), ("rectangle", WriteRectangle(text.Rectangle)), ("name", NullableText(text.Name)),
                 ("fontSize", Number(text.FontSize)), ("alignment", Text(text.Alignment.ToString())),
-                ("runs", Array(text.Runs, Expression))),
+                ("canGrow", JsonData.CreateBoolean(text.Grows)), ("runs", Array(text.Runs, Expression))),
             ReportTableItem table => Object(("kind", Text("table")), ("rectangle", WriteRectangle(table.Rectangle)),
                 ("name", Text(table.Name)), ("dataset", NullableText(table.Dataset)), ("columns", Array(table.Columns, Number)),
                 ("members", Array(table.Members, Member)), ("rows", Array(table.Rows, row =>
@@ -58,7 +62,7 @@ internal static partial class ReportDefinitionSerializer {
     }
 
     internal static ReportDefinition Read(string document, Func<string, bool> supportsProfile,
-        Func<string, string, ReportExpressionScope, bool, ReportExpression> readExpression) {
+        Func<string, string, ReportExpressionScope, bool, ReportExpression> readExpression, bool useRdlTextMetrics) {
         var value = ReportSerializationJson.Read(document, DefinitionSchema);
         string profile = String(value, "profile");
         if (!supportsProfile(profile)) throw Invalid(profile, "The producer profile is outside the candidate exchange profile.");
@@ -74,7 +78,7 @@ internal static partial class ReportDefinitionSerializer {
         var datasets = ReadDatasets(Property(value, "datasets"));
         var reader = new LayoutReader(datasets, readExpression);
         return new ReportDefinition(profile, datasets.Values.ToArray(),
-            Property(value, "sections").Items.Select(reader.ReadSection).ToArray(), culture) {
+            Property(value, "sections").Items.Select(section => reader.ReadSection(section, useRdlTextMetrics)).ToArray(), culture) {
             SourceMetadata = ReadMetadata(value)
         };
     }

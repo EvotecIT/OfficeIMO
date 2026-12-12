@@ -4,6 +4,7 @@ using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
+using OfficeIMO.Reporting.Html;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Pdf;
 using OfficeIMO.Reporting.Rdl;
@@ -12,6 +13,103 @@ using PdfDocument = OfficeIMO.Pdf.PdfDocument;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed class ReportCrossTabTests {
+    [Theory]
+    [InlineData(36, 0, false)]
+    [InlineData(48, 5, false)]
+    [InlineData(66, 0, true)]
+    public void SignedMatrixKeysStayDistinctOnFixedPages(int width, int padding, bool fits) {
+        var label = new ReportCrossTabCellStyle(7, ReportTextAlignment.Left, false, default);
+        var layout = new ReportCrossTabLayout(width, 34, 15, 15, label, label, label, "Total", RepeatRowLabels: false, CellPadding: padding);
+        var matrix = new ReportCrossTabItem(new ReportRectangle(0, 0, width + 68, 45), "Sales",
+            new ReportCrossTab("Records", "Code", "Product", "Amount", Floating: true), layout);
+        var fields = new Dictionary<string, string> { ["Code"] = "Code", ["Product"] = "Product", ["Amount"] = "Amount" };
+        var section = new ReportSection(165, 100, 5, 5, 5, 5, 45, [matrix], UseStandardFontMetrics: true);
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [new ReportDataset("Records", fields)],
+            [section], CultureInfo.InvariantCulture);
+        using var rows = new DataTable();
+        rows.Columns.Add("Code", typeof(int));
+        rows.Columns.Add("Product", typeof(string));
+        rows.Columns.Add("Amount", typeof(double));
+        rows.Rows.Add(int.MinValue, "A", 4d);
+        rows.Rows.Add(int.MinValue + 1, "A", 9d);
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        if (!fits) {
+            foreach (var output in new[] { ReportOutputs.Pdf, ReportOutputs.FixedHtml }) {
+                var prepared = definition.Compile(output).Prepare(options);
+                Assert.Equal("REPORT_CROSS_TAB_KEY_WIDTH", Assert.Throws<ReportException>(() => prepared.Run()).Code);
+            }
+            var flow = definition.Compile(ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx).Prepare(options).Run();
+            var logical = Assert.Single(flow.FlowSections).Body.Select(band => Assert.IsType<ReportFlowTableRow>(band.FlowRow)).ToArray();
+            Assert.Equal(int.MinValue, ScalarValues(logical[1]).First());
+            Assert.Equal(int.MinValue + 1, ScalarValues(logical[2]).First());
+            return;
+        }
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FixedHtml).Prepare(options).Run();
+        using var pdf = new MemoryStream();
+        result.SaveAsPdf(pdf);
+        using var reopened = PdfDocument.Load(pdf.ToArray());
+        using var html = new MemoryStream();
+        result.SaveAsFixedHtml(html);
+        foreach (var key in new[] { "-2147483648", "-2147483647" }) {
+            Assert.Contains(key, reopened.ExtractText());
+            Assert.Contains(key, System.Text.Encoding.UTF8.GetString(html.ToArray()));
+        }
+    }
+
+    [Fact]
+    public void IntegerHeaderMatrixKeepsNullKeysLeadingSumsAndUnsuppressedDetailSpace() {
+        var label = new ReportCrossTabCellStyle(7, ReportTextAlignment.Left, false, default);
+        var value = new ReportCrossTabCellStyle(7, ReportTextAlignment.Right, false, default, "0.00");
+        var layout = new ReportCrossTabLayout(36, 34, 10, 10, label, label, value, "Total", RepeatRowLabels: false) {
+            RowTotalsFirst = true, ColumnTotalsFirst = true
+        };
+        var matrix = new ReportCrossTabItem(new ReportRectangle(0, 0, 104, 30), "Sales",
+            new ReportCrossTab("Records", "Code", "Product", "Amount", Floating: true), layout);
+        var header = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 5), []);
+        var (items, height) = CrystalLayoutReader.PlaceHeaderMatrix(matrix, 35, [header], 15, 5);
+        var fields = new Dictionary<string, string> { ["Code"] = "Code", ["Product"] = "Product", ["Amount"] = "Amount" };
+        var section = new ReportSection(150, 110, 5, 5, 5, 5, height, items, new ReportPageBands([], [header], []));
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [new ReportDataset("Records", fields)],
+            [section], CultureInfo.InvariantCulture);
+        using var rows = new DataTable();
+        rows.Columns.Add("Code", typeof(int));
+        rows.Columns.Add("Product", typeof(string));
+        rows.Columns.Add("Amount", typeof(double));
+        rows.Rows.Add(42, "A", 4d);
+        rows.Rows.Add(DBNull.Value, "B", 8.5d);
+        rows.Rows.Add(42, "B", 2d);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx);
+        ReportResult Run() {
+            var options = new ReportRunOptions();
+            options.SetData("Records", rows);
+            return plan.Prepare(options).Run();
+        }
+
+        // 40pt grid + 5pt trailing gap + 5pt page header + 3 x 15pt detail + 5pt report footer.
+        var result = Run();
+        var page = Assert.Single(result.Pages);
+        Assert.Equal(new object?[] { null, "Total", "A", "B", "Total", 14.5d, 4d, 10.5d,
+            null, 8.5d, 0d, 8.5d, 42, 6d, 4d, 2d },
+            page.Items.OfType<PlacedReportText>().Select(cell => cell.ScalarValue));
+        Assert.Equal(4, Assert.Single(result.FlowSections).Body.Count(band => band.FlowRow is not null));
+        rows.Rows.Add(42, "B", 1d);
+        var continued = Run();
+        Assert.Equal(2, continued.PageCount);
+        Assert.Empty(continued.Pages[1].Items);
+        Assert.Equal(4, Assert.Single(continued.Tables).Rows.Count);
+
+        using var rdl = new MemoryStream();
+        var blocked = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        Assert.Contains(blocked.Report.Diagnostics, issue => issue.Code == "RDL_EXPORT_CRYSTAL_LAYOUT");
+        Assert.Empty(rdl.ToArray());
+        rows.Rows.Add(42, "C", 1d);
+        Assert.Equal("REPORT_CROSS_TAB_HORIZONTAL", Assert.Throws<ReportException>(() => Run()).Code);
+        rows.Rows.RemoveAt(4);
+        for (int i = 0; i < 6; i++) rows.Rows.Add(i, "A", 1d);
+        Assert.Equal("REPORT_CROSS_TAB_VERTICAL", Assert.Throws<ReportException>(() => Run()).Code);
+    }
+
     [Fact]
     public void AnnualCrossTabGroupsDatesAndKeepsTheLeadingTotalsAndTheirWidth() {
         var appearance = new ReportTextAppearance(false, 0, null, true, false);
@@ -51,8 +149,12 @@ public sealed class ReportCrossTabTests {
         Assert.Equal(new DateTime(2003, 12, 31, 23, 59, 59), table.Rows[2]["Date"]);
     }
 
-    [Fact]
-    public void MonthlyCrossTabKeepsTypedMonthHeadersAcrossPageTilesAndEditableRdl() {
+    [Theory]
+    [InlineData(2, 2, 2)] // Four blank details and the footer exactly fill the remaining ten points.
+    [InlineData(2, 3, 3)]
+    [InlineData(20, 10, 4)]
+    [InlineData(15, 10, 4)] // The six-point header leaves only 69 points for the four details and footer.
+    public void MonthlyCrossTabKeepsTypedMonthHeadersAcrossPageTilesAndEditableRdl(int detail, int footer, int expectedPages) {
         var appearance = new ReportTextAppearance(false, 0, null, true, false) { FontFamily = "Arial" };
         var label = new ReportCrossTabCellStyle(7, ReportTextAlignment.Left, false, appearance);
         var monthLabel = label with { NumberFormat = ReportCrossTab.CalendarMonthDateFormat };
@@ -62,7 +164,9 @@ public sealed class ReportCrossTabTests {
             ColumnTotalsFirst = true
         };
         var blank = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 6), []);
-        var following = new ReportCrossTabPageHeader([blank], 2);
+        var following = new ReportCrossTabPageHeader([blank], 2) {
+            TrailingSpace = new ReportCrossTabBlankBands(detail, footer)
+        };
         var matrix = new ReportCrossTabItem(new ReportRectangle(0, 0, 100, 45), "Sales",
             new ReportCrossTab("Records", "Region", "Date", "Amount", Floating: true,
                 columnGrouping: ReportCrossTabGrouping.CalendarMonth), layout, following);
@@ -87,7 +191,9 @@ public sealed class ReportCrossTabTests {
         var result = prepared.Run();
         var pages = result.Pages.Select(page => page.Items.OfType<PlacedReportText>()
             .Where(item => item.IsFieldHeading && item.ScalarValue is DateTime).ToArray()).ToArray();
-        Assert.Collection(pages,
+        Assert.Equal(expectedPages, pages.Length);
+        Assert.All(result.Pages.Skip(2), page => Assert.Empty(page.Items));
+        Assert.Collection(pages.Take(2),
             page => Assert.Equal("1/2024", Assert.Single(page).Value),
             page => Assert.Equal(new[] { "2/2024", "1/2025" }, page.Select(item => item.Value)));
         Assert.Equal(new[] { new DateTime(2024, 1, 1), new DateTime(2024, 2, 1), new DateTime(2025, 1, 1) },
@@ -114,6 +220,8 @@ public sealed class ReportCrossTabTests {
         using var rdl = new MemoryStream();
         var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION");
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_BLANK_BANDS"
+            && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_DATE_FORMAT"
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_SUMMARY_PRECISION"

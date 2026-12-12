@@ -185,9 +185,48 @@ public sealed partial class CrystalReportProgramTests {
             ?.Element(ns + "Style")?.Value == "Dotted");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CrystalExplicitLetterSetupRequiresAnUnambiguousRectangleAndKeepsTheHeaderRule(bool defaultForm) {
+        var (definition, fields) = ReadHorizontalRules(false, version: 14, letterWidth: 12240, headerOption: 1, defaultForm: defaultForm);
+        using var rows = new DataTable();
+        foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
+        rows.Rows.Add(1d, "Item");
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        options.Parameters.Set("LanguageCode", 11d);
+        var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
+        Assert.Equal((612d, 792d), (page.Width, page.Height));
+        Assert.Equal(new ReportRectangle(30, 39, 90, 0), page.Items.OfType<PlacedReportRule>().First().Rectangle);
+        Assert.Contains("Letter paper", Assert.Throws<ReportException>(() => ReadHorizontalRules(false,
+            version: 14, letterWidth: 11904, headerOption: 1, defaultForm: defaultForm)).Message);
+        Assert.Contains("drawing line", Assert.Throws<ReportException>(() => ReadHorizontalRules(false,
+            version: 14, letterWidth: 12240, headerOption: 2)).Message);
+    }
+
+    [Fact]
+    public void VersionElevenSolidDetailRuleStaysCenteredOnEachDetailBoundary() {
+        var (definition, fields) = ReadHorizontalRules(false, version: 11, detailRule: true);
+        using var rows = new DataTable();
+        foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
+        rows.Rows.Add(1d, "A");
+        rows.Rows.Add(2d, "B");
+        var options = new ReportRunOptions();
+        options.Parameters.Set("LanguageCode", 11d);
+        options.SetData("Records", rows);
+        var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        var rules = output.Pages.SelectMany(page => page.Items).OfType<PlacedReportRule>()
+            .Where(item => item.Rectangle.Width == 70d).ToArray();
+        Assert.Equal(2, rules.Length);
+        Assert.Equal(20d, rules[1].Rectangle.Top - rules[0].Rectangle.Top);
+        Assert.All(rules, item => Assert.Equal(1d, item.Thickness));
+    }
+
     private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadHorizontalRules(
         bool suppressFirstHeader, int headerEnd = 2, int headerTop = 180, int headerWidth = 1800, int headerHeight = 280,
-        byte headerStyle = 1, int footerTop = 80, bool bottomFooter = false, int version = 0, int headerColor = 0x123456) {
+        byte headerStyle = 1, int footerTop = 80, bool bottomFooter = false, int version = 0, int headerColor = 0x123456,
+        int? letterWidth = null, int headerOption = 0, bool detailRule = false, bool defaultForm = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool visible = true, bool printAtBottom = false) => Record(0x00ff,
@@ -202,18 +241,25 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x008a, Dword(0), Word(bands.Length)), .. Record(0x009c), .. Format(area),
             .. bands.SelectMany(item => item), .. Record(0x008b)
         ];
+        var paper = CompactPortraitPageSetup(2);
+        if (defaultForm) {
+            paper[13] = 0;
+            paper[23] = 4;
+        }
         byte[] layout = [
-            .. Record(0x0066, new byte[3], Dword(200), Dword(200), Dword(200), Dword(200)),
-            .. Record(0x018e, Dword(4000), Dword(2400), Unset(4), Word(1)),
+            .. letterWidth.HasValue ? Record(0x0066, [0, 4, 9], Dword(int.MinValue), Dword(int.MinValue),
+                Dword(int.MinValue), Dword(int.MinValue), paper)
+                : Record(0x0066, new byte[3], Dword(200), Dword(200), Dword(200), Dword(200)),
+            .. Record(0x018e, Dword(letterWidth ?? 4000), Dword(letterWidth.HasValue ? 15840 : 2400), Unset(4), Word(1)),
             .. Record(0x0084), .. Record(0x009b, [1], Word(0)),
             .. Area(1, Band(0x0091, 1, 200, visible: !suppressFirstHeader),
-                Band(0x0091, 1, headerHeight, NativeHorizontalRuleRecord(headerEnd, headerTop, headerWidth, headerColor, headerStyle))),
+                Band(0x0091, 1, headerHeight, NativeHorizontalRuleRecord(headerEnd, headerTop, headerWidth, headerColor, headerStyle, option: headerOption))),
             .. Area(1, Band(0x0093, 1, 200, NativeHorizontalRuleRecord(5, 60, 1900))), .. Record(0x0085),
             .. Record(0x0082), .. Record(0x009b, [2], Word(0)),
             .. Area(2, Band(0x008d, 2, 200)), .. Area(2, Band(0x008f, 2, 200, NativeHorizontalRuleRecord(4, footerTop, 1600), printAtBottom: bottomFooter)),
             .. Record(0x0083),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
-            .. Area(4, Band(0x0095, 4, 400)), .. Area(4), .. Record(0x0087)
+            .. Area(4, Band(0x0095, 4, 400, detailRule ? NativeHorizontalRuleRecord(3, 0, 1400) : null)), .. Area(4), .. Record(0x0087)
         ];
         byte[] source = [.. (version == 0 ? [] : Record(0x0064, Word(version), new byte[3])),
             .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number), .. layout];
@@ -223,12 +269,12 @@ public sealed partial class CrystalReportProgramTests {
         return (CrystalLayoutReader.Read(layout, fields, program, null!, 200, limits, default), fields);
     }
 
-    private static byte[] NativeHorizontalRuleRecord(int end, int top, int width, int bgr = 0, byte style = 1, bool legacy = false) => [
+    private static byte[] NativeHorizontalRuleRecord(int end, int top, int width, int bgr = 0, byte style = 1, bool legacy = false, int option = 0, int left = 400) => [
         .. Record(0x00aa, Record(0x00a9, Record(0x009e, Dword(width), Dword(0), new byte[8], Name("Rule"), Dword(-1),
             Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0],
             legacy ? [] : Enumerable.Repeat(byte.MaxValue, 8).ToArray()),
-            Word(end), Word(400 + width), Word(top), Word(0)), Word(1)),
-        .. Record(0x00be, Word(400), Word(top)),
+            Word(end), Word(left + width), Word(top), Word(option)), Word(1)),
+        .. Record(0x00be, Word(left), Word(top)),
         .. Record(0x00fd, Record(0x00fc, Word(1), [0, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
             Word(0), Name(string.Empty), legacy ? [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0] : []),
             UnsetTextReferences(legacy ? 11 : 14)),

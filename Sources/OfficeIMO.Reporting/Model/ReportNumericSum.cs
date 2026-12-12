@@ -4,6 +4,9 @@ namespace OfficeIMO.Reporting.Model;
 
 /// <summary>Accumulates exact and floating-point report summaries without converting between their numeric profiles.</summary>
 internal struct ReportNumericSum {
+    internal static bool IsCurrency(decimal amount) =>
+        amount is >= -922337203685477.5808m and <= 922337203685477.5807m && decimal.Round(amount, 4) == amount;
+
     private decimal _exact;
     private double _floating;
 
@@ -15,6 +18,36 @@ internal struct ReportNumericSum {
 
     internal static double? CalculatedNumber(IReadOnlyList<DataRow> rows, ReportExpression input, ReportScope scope,
         string name, CancellationToken token) => SumNumbers(rows, row => input.Evaluate(scope.WithRecord(row), token), scope, name, token);
+
+    internal static decimal CalculatedCurrency(IReadOnlyList<DataRow> rows, ReportExpression input, ReportScope scope,
+        string name, CancellationToken token) {
+        scope.SpendWork(rows.Count + 1L);
+        return SumCurrency(rows, row => input.Evaluate(scope.WithRecord(row), token), name, false, token);
+    }
+
+    internal static decimal FieldCurrency(IEnumerable<DataRow> rows, string field, CancellationToken token) =>
+        SumCurrency(rows, row => ReportScope.Field(row, field), field, true, token);
+
+    private static decimal SumCurrency(IEnumerable<DataRow> rows, Func<DataRow, object?> read, string name, bool skipNull,
+        CancellationToken token) {
+        decimal sum = 0m;
+        foreach (var row in rows) {
+            token.ThrowIfCancellationRequested();
+            object? value = read(row);
+            if (value is null && skipNull) continue;
+            if (value is not decimal amount) {
+                throw new ReportException("REPORT_SUM_TYPE", name, "The Currency summary requires a decimal amount.");
+            }
+            if (!IsCurrency(amount)) {
+                throw new ReportException("REPORT_SUM_RANGE", name, "The amount exceeds the four-place Currency range.");
+            }
+            sum += amount;
+            if (!IsCurrency(sum)) {
+                throw new ReportException("REPORT_SUM_RANGE", name, "The summary exceeds the four-place Currency range.");
+            }
+        }
+        return sum;
+    }
 
     internal static double? FieldNumber(IReadOnlyList<DataRow> rows, string field, ReportScope scope, CancellationToken token) =>
         SumNumbers(rows, row => ReportScope.Field(row, field), scope, field, token);

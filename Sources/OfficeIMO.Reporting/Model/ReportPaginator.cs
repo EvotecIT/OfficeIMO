@@ -99,7 +99,7 @@ internal static partial class ReportPaginator {
             bool isFirstPage = pages.Count == firstPageIndex;
             bool captureFlowFooter = flowSection is not null && (footerUsesRecord ? isLastPage : isFirstPage);
             DataRow? footerRecord = footerUsesRecord ? lastRecord : null;
-            if (deferredHeader is not null || footerNeedsPageCount) {
+            if (deferredHeader is not null || footerNeedsPageCount || pageBands?.HasDeferredDetailText == true) {
                 deferredBands.Add(new DeferredPageBands(section, pages.Count, pageNumber, horizontalPage, width, height, bodyBottom,
                     deferredHeader, headerRecord, footerNeedsPageCount, footerRecord, isFirstPage,
                     isFirstPage ? flowSection : null, captureFlowFooter ? flowSection : null));
@@ -114,6 +114,7 @@ internal static partial class ReportPaginator {
             int itemCount = items.Count;
             pageLines?.EndPage(items, section, headerBottom, footer.Height > 0 ? bodyBottom : null, scope, cancellationToken);
             pages.Add(new ReportPage(section.Width, section.Height, items.ToArray(), section.UseStandardFontMetrics) {
+                UseRdlTextMetrics = section.UseRdlTextMetrics,
                 LeadingAnchoredDrawings = items.Count - itemCount
             });
             boxes?.EndPage(headerBottom, bodyBottom);
@@ -166,7 +167,8 @@ internal static partial class ReportPaginator {
             double samePageGap = 0) {
             scope.SpendWork(1);
             bool breakBefore = band.PageBreak != ReportPageBreak.None && !TrySkipBreakOnBlankPage(band);
-            if (horizontalPage > 1 || breakBefore || used + samePageGap + band.Height > bodyBottom + 0.001) {
+            double required = Math.Max(band.Height, band.KeepHeight);
+            if (horizontalPage > 1 || breakBefore || used + samePageGap + required > bodyBottom + 0.001) {
                 double remaining = bodyBottom - used;
                 bool firstPageMayHaveLessSpace = firstLogicalPage && (measureHeaderPerPage || bodyCapacity > remaining + .001);
                 bool alreadyOnEmptyPage = band.Continuation is { } parts && horizontalPage == 1 && !breakBefore
@@ -314,6 +316,11 @@ internal static partial class ReportPaginator {
             double gapAfterRows = following?.Gap ?? 0;
             double spaceAfterRows = gapAfterRows + followingBand.Height;
             int rows = matrix.RowCount(values);
+            if (matrix.Layout.KeepOnFirstPage && (!firstLogicalPage ||
+                used + matrix.HeaderHeight + rows * matrix.RowHeight + spaceAfterRows > bodyBottom + .001)) {
+                throw new ReportException("REPORT_CROSS_TAB_VERTICAL", matrix.Name,
+                    "The complete report-header matrix does not fit on the first page.");
+            }
             int start = 0;
             do {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -360,6 +367,26 @@ internal static partial class ReportPaginator {
                 start += count;
                 if (start < rows) StartPage();
             } while (start < rows);
+            if (following?.TrailingSpace is { } space) {
+                // All horizontal tiles share one vertical cursor. Blank sections can
+                // use the space below the final row without forcing another tile.
+                int records = scope.Dataset(matrix.Definition.Dataset).Count;
+                for (int i = 0; i < records; i++) AdvanceBlankBand(space.DetailHeight);
+                AdvanceBlankBand(space.FooterHeight);
+
+                void AdvanceBlankBand(double bandHeight) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    scope.SpendWork(1);
+                    if (used + bandHeight > bodyBottom + .001) {
+                        StartPage();
+                        // These trailing sections are qualified only with blank page
+                        // headers. The gap belongs to the matrix, not later pages.
+                        used += followingBand.Height;
+                        EnsureBandFitsBody(bandHeight);
+                    }
+                    used += bandHeight;
+                }
+            }
             if (flowSection is not null) {
                 foreach (var band in matrix.Measure(scope, width, double.PositiveInfinity, cancellationToken)) {
                     flowSection.Add(band, scope, cancellationToken);

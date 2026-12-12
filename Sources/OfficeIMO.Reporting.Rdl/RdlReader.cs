@@ -163,7 +163,11 @@ internal sealed partial class RdlReader {
                 if (mappings.ContainsKey(fieldName)) {
                     throw Error(field, "RDL_DUPLICATE_NAME", $"The field '{fieldName}' is defined more than once.");
                 }
-                mappings.Add(fieldName, Required(field, "DataField").Value);
+                string column = Required(field, "DataField").Value;
+                if (string.IsNullOrWhiteSpace(column)) {
+                    throw Error(field, "RDL_DATA_FIELD", "The source column name cannot be empty.");
+                }
+                mappings.Add(fieldName, column);
             }
             datasets.Add(new ReportDataset(name, mappings));
         }
@@ -206,6 +210,7 @@ internal sealed partial class RdlReader {
             .Select(item => ReadItem(item, null, null, inheritedDataset, Array.Empty<string>(), nested: false)).ToArray()
             ?? Array.Empty<ReportItem>();
         return new ReportSection(width, height, left, top, right, bottom, bodyHeight, items) {
+            UseRdlTextMetrics = true,
             DeclaredBodyWidth = bodyWidth,
             ConsumeContainerWhitespace = consumeWhitespace
         };

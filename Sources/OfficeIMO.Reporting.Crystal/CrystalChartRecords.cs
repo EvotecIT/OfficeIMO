@@ -26,7 +26,9 @@ internal static class CrystalChartRecords {
                 gridSummaries--;
                 continue;
             }
-            gridSummaries = tag == 0x0126 && IsDetailGridDirectory(record, gridOptions) ? gridOptions + 1 : 0;
+            // The single-summary directory also appears in older charts with local aliases.
+            // A monthly grid must resolve both fields from independent report references.
+            gridSummaries = tag == 0x0126 ? DetailGridSummaryCount(record, gridOptions, allowMonthGrid: false) : 0;
             gridOptions = 0;
             if (tag == 0x011c && record.Remaining == 5 && record.Consume([0, 0, 0])) {
                 gridOptions = record.ReadUInt16();
@@ -36,13 +38,13 @@ internal static class CrystalChartRecords {
     }
 
     internal static (int? CrossTabKey, CrystalDetailValueGridRecords? DetailGrid) Read(CrystalRecordReader opening,
-        CrystalRecordReader records, bool allowDetailGrid = false) {
+        CrystalRecordReader records, bool allowDetailGrid = false, bool versionTwelve = false, bool allowMonthGrid = false) {
         ReadObject(opening);
         records.ReadRecord(0x00be, Schema);
         records.ReadRecord(0x00fd, Schema);
         records.ReadRecord(0x00ed, Schema);
         records.ReadRecord(0x0009, Schema);
-        var source = ReadSource(records, allowGroupOptionOne: true, allowDetailGrid);
+        var source = ReadSource(records, allowGroupOptionOne: true, allowDetailGrid, versionTwelve, allowMonthGrid);
         return (source.CrossTabKey, source.DetailGrid);
     }
 
@@ -54,7 +56,7 @@ internal static class CrystalChartRecords {
     }
 
     internal static (int? CrossTabKey, CrystalRecordReader? GroupSummary, int GroupOptions, CrystalRecordReader Presentation,
-        CrystalDetailValueGridRecords? DetailGrid) ReadSource(CrystalRecordReader records, bool allowGroupOptionOne, bool allowDetailGrid = false) {
+        CrystalDetailValueGridRecords? DetailGrid) ReadSource(CrystalRecordReader records, bool allowGroupOptionOne, bool allowDetailGrid = false, bool versionTwelve = false, bool allowMonthGrid = false) {
         ReadEmpty(records, 0x0128);
 
         var source = records.ReadRecord(0x011c, Schema);
@@ -67,16 +69,18 @@ internal static class CrystalChartRecords {
         switch (kind, options) {
             case (0, 1):
             case (0, 2) when allowDetailGrid:
-                detailGrid = ReadChartGrid(records, options, allowDetailGrid);
+                detailGrid = ReadChartGrid(records, options, allowDetailGrid, allowMonthGrid);
                 break;
-            // Both grouped source options use the same record boundaries. Layout validates the
+            // The grouped source options use the same record boundaries. Layout validates the
             // option against the particular chart presentation.
             case (1, 1) when allowGroupOptionOne:
+            case (1, 10) when versionTwelve:
             case (1, 2):
                 groupSummary = records.ReadRecord(0x011f, Schema);
                 Require(groupSummary.Remaining != 0, "Chart source record 011f");
                 ReadEmpty(records, 0x0120);
                 break;
+            case (9, 1) when versionTwelve:
             case (2, 1):
                 var binding = records.ReadRecord(0x0122, Schema);
                 int id = binding.ReadUInt16();
@@ -99,12 +103,13 @@ internal static class CrystalChartRecords {
         return (crossTabKey, groupSummary, groupSummary is null ? 0 : options, presentation, detailGrid);
     }
 
-    private static CrystalDetailValueGridRecords? ReadChartGrid(CrystalRecordReader records, int options, bool allowDetailGrid) {
+    private static CrystalDetailValueGridRecords? ReadChartGrid(CrystalRecordReader records, int options, bool allowDetailGrid, bool allowMonthGrid) {
         var directory = ReadNonempty(records, 0x0126);
-        bool detail = allowDetailGrid && IsDetailGridDirectory(directory, options);
+        int summaryCount = allowDetailGrid ? DetailGridSummaryCount(directory, options, allowMonthGrid) : 0;
+        bool detail = summaryCount != 0;
         Require(detail || options == 1, "Detail value grid directory");
         // These summaries and the group are local to the chart object.
-        var summaries = new CrystalRecordReader[detail ? options + 1 : 1];
+        var summaries = new CrystalRecordReader[detail ? summaryCount : 1];
         for (int i = 0; i < summaries.Length; i++) summaries[i] = ReadNonempty(records, 0x007f);
         var group = ReadNonempty(records, 0x00e5);
         ReadEmpty(records, 0x00e6);
@@ -117,11 +122,12 @@ internal static class CrystalChartRecords {
         return detail ? new CrystalDetailValueGridRecords(group, summaries) : null;
     }
 
-    private static bool IsDetailGridDirectory(CrystalRecordReader record, int options) {
-        if (options is not (1 or 2)) return false;
-        byte count = (byte)(options + 1);
+    private static int DetailGridSummaryCount(CrystalRecordReader record, int options, bool allowMonthGrid) {
+        if (options is not (1 or 2) || record.Remaining < 4) return 0;
+        byte count = record.PeekByte(3);
+        if (count != options + 1 && !(allowMonthGrid && options == 1 && count == 1)) return 0;
         return record.Matches([0, 0, 0, count, 0, 0, 0, 1, 0, 0, 0, 1, 0, count,
-            .. new byte[4 * count + 4], 0, 1, 0, 0, 255, 255]);
+            .. new byte[4 * count + 4], 0, 1, 0, 0, 255, 255]) ? count : 0;
     }
 
     private static void ReadEmpty(CrystalRecordReader records, ushort tag) =>

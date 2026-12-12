@@ -14,10 +14,16 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         "Local", "Global", "Shared", "NumberVar", "CurrencyVar", "StringVar", "BooleanVar", "DateVar", "TimeVar", "DateTimeVar",
         "If", "Then", "Else", "Select", "Case", "Default", "For", "To", "Step", "Do", "While", "Until", "Repeat", "Exit",
         "And", "Or", "Not", "Xor", "Mod", "True", "False",
-        "Length", "Sin", "IIf", "Switch", "Chr", "ToText", "CDbl", "ToNumber", "Abs", "Truncate", "DateDiff", "Date", "CurrentDate", "IsNull", "Previous", "Next",
+        "Length", "Sin", "IIf", "Switch", "Chr", "ToText", "CDbl", "ToNumber", "Abs", "Truncate", "DateDiff", "Date", "DateTime", "CurrentDate", "IsNull", "Previous", "Next",
         "PreviousIsNull", "NextIsNull", "PageNumber", "TotalPageCount", "RecordNumber", "Sum", "Count", "Color",
         "BeforeReadingRecords", "WhileReadingRecords", "WhilePrintingRecords", "EvaluateAfter"
     };
+    private static readonly HashSet<string> TextFunctions = new(StringComparer.OrdinalIgnoreCase) {
+        "UpperCase", "LowerCase", "Trim", "Space", "Left", "Right", "Mid", "Replace", "InStr", "Join",
+        "DayOfWeek", "WeekdayName", "ReplicateString"
+    };
+    internal static bool IsTextFunction(string name) => TextFunctions.Contains(name);
+
     private int _position;
     private int _count;
     private bool _statementStart = true;
@@ -60,7 +66,7 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
             _position++;
             return FromSource(TokenKind.Symbol, start);
         }
-        if (ch is '(' or ')' or '[' or ']' or ';' or ',' or '+' or '-' or '*' or '/' or '&' or '=' or '<' or '>' || (!basicSyntax && ch == '$')) {
+        if (ch is '(' or ')' or '[' or ']' or ';' or ',' or '+' or '-' or '*' or '/' or '&' or '=' or '<' or '>' || (!basicSyntax && ch is '$' or ':')) {
             return FromSource(TokenKind.Symbol, start);
         }
         throw Unsupported(start, "The formula contains an unsupported token.");
@@ -69,7 +75,9 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
     internal ReportException Unsupported(int offset, string message) =>
         new("CRYSTAL_DATA_UNSUPPORTED", $"{name} at character {offset + 1}", message);
 
-    internal static bool IsReservedVariableWord(string value) => ReservedVariableWords.Contains(value);
+    internal static bool IsReservedVariableWord(string value) =>
+        ReservedVariableWords.Contains(value) || IsTextFunction(value)
+        || value.Equals("Split", StringComparison.OrdinalIgnoreCase) || value.Equals("Array", StringComparison.OrdinalIgnoreCase);
 
     private Token ReadNumber(char first, int start) {
         while (AtDigit()) _position++;

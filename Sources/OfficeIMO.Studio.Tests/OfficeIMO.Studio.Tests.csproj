@@ -46,4 +46,7 @@
     <None Include="..\OfficeIMO.Publisher.Tests\Fixtures\Sample.pub" Link="Fixtures\Publisher\Sample.pub" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.Drawing.Tests\TestAssets\OpenSans-Bold.ttf" Link="Fixtures\Fonts\OpenSans-Bold.ttf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="../OfficeIMO.Reporting.Tests/Fixtures/RegionalSales.rdlc" Link="Fixtures/RegionalSales.rdlc" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

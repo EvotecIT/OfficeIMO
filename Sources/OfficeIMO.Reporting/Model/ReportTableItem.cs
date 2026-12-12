@@ -4,7 +4,11 @@ namespace OfficeIMO.Reporting.Model;
 
 internal sealed record ReportTableRow(double Height, IReadOnlyList<ReportItem> Cells);
 
+internal sealed record ReportDetailSort(ReportExpression Value, bool Descending);
+
 internal sealed record ReportRowGroup(string? Name, ReportExpression? Key, IReadOnlyList<ReportRowGroup> Children) {
+    internal ReportDetailSort? Sort { get; init; }
+    internal bool KeepTogether { get; init; }
     internal bool IsGroup => Name is not null;
 
     internal IEnumerable<IReadOnlyList<string>> LeafScopes(IReadOnlyList<string> containingScopes) {
@@ -71,7 +75,13 @@ internal sealed class ReportTableItem : ReportItem {
         }
 
         if (member.Key is null) {
-            foreach (DataRow detail in scope.Rows) {
+            var details = scope.Rows;
+            if (member.Sort is { } sort && details.Count > 0) {
+                var field = (ReportExpressionDefinition.Field)sort.Value.Definition!;
+                var key = new ReportRecordSort(field.Name, sort.Descending, StringComparer.Create(scope.Culture, ignoreCase: true));
+                details = ReportRecordOrdering.Apply(details, details[0].Table.Columns, [key], scope, cancellationToken);
+            }
+            foreach (DataRow detail in details) {
                 foreach (var row in MeasureChildren(member, scope.Child(member.Name, new[] { detail }), rowIndex, availableBandHeight,
                     cancellationToken)) {
                     yield return row;
@@ -98,11 +108,29 @@ internal sealed class ReportTableItem : ReportItem {
             yield break;
         }
 
+        // Preserve the individual flow rows and measure each expression once. Once a group
+        // outgrows a whole page, release its prefix and let ordinary row pagination resume.
+        List<ReportBand>? pending = member.KeepTogether ? new() : null;
+        double height = 0;
         foreach (var child in member.Children) {
             foreach (var row in MeasureMember(child, scope, rowIndex, availableBandHeight, cancellationToken)) {
+                if (pending != null) {
+                    scope.SpendWork(1);
+                    height += row.Height;
+                    if (height <= availableBandHeight + .001) {
+                        pending.Add(row);
+                        continue;
+                    }
+                    foreach (var previous in pending) yield return previous;
+                    pending = null;
+                }
                 yield return row;
             }
             rowIndex += LeafCount(child);
+        }
+        if (pending is { Count: > 0 }) {
+            yield return pending[0] with { KeepHeight = height };
+            for (int i = 1; i < pending.Count; i++) yield return pending[i];
         }
     }
 

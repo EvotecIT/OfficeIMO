@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOsPlatform('Windows'))">net10.0;net472</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <ReportingVersion Condition="'$(ReportingVersion)' == ''">4.0.0</ReportingVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="RegionalSales.rdlc" CopyToOutputDirectory="Always" />
+    <None Condition="!Exists('RegionalSales.rdlc')" Include="../../../Sources/OfficeIMO.Reporting.Tests/Fixtures/RegionalSales.rdlc"
+          Link="RegionalSales.rdlc" CopyToOutputDirectory="Always" />
+    <PackageReference Include="OfficeIMO.Reporting" Version="$(ReportingVersion)" />
+    <PackageReference Include="OfficeIMO.Reporting.Crystal" Version="$(ReportingVersion)" />
+    <PackageReference Include="OfficeIMO.Reporting.Csv" Version="$(ReportingVersion)" />
+    <PackageReference Include="OfficeIMO.Reporting.Excel" Version="$(ReportingVersion)" />
+    <PackageReference Include="OfficeIMO.Reporting.Html" Version="$(ReportingVersion)" />
+    <PackageReference Include="OfficeIMO.Reporting.Pdf" Version="$(ReportingVersion)" />
+    <PackageReference Include="OfficeIMO.Reporting.Rdl" Version="$(ReportingVersion)" />
+    <PackageReference Include="OfficeIMO.Reporting.Rtf" Version="$(ReportingVersion)" />
+    <PackageReference Include="OfficeIMO.Reporting.Word" Version="$(ReportingVersion)" />
+  </ItemGroup>
+</Project>

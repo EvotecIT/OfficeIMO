@@ -147,7 +147,7 @@ internal static partial class ReportLinkedDataSerializer {
             ("min", parameter.Minimum is double minimum ? Number(minimum) : JsonData.CreateNull()),
             ("max", parameter.Maximum is double maximum ? Number(maximum) : JsonData.CreateNull()),
             ("maxLength", parameter.MaxLength is int length ? Number(length) : JsonData.CreateNull()),
-            ("choices", Array(parameter.Choices, choice => Object(("value", choice.Value switch {
+            ("choices", Array(parameter.GetChoices(), choice => Object(("value", choice.Value switch {
                 double numeric => Number(numeric),
                 string text => Text(text),
                 _ => throw Invalid(parameter.Name, "The parameter choice type is unsupported.")

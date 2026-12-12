@@ -14,11 +14,12 @@ public sealed partial class CrystalReportProgramTests {
     [Theory]
     [InlineData(0, "03:04", "HH':'mm")]
     [InlineData(1, "3:04", "H':'mm")]
+    [InlineData(0, "03:04", "HH':'mm", true)]
     public void NativeDataRefreshFieldsUsePreparedRetrievalOffsetAndKeepExcelClockValues(
-        int hourStyle, string expectedTime, string rdlFormat) {
+        int hourStyle, string expectedTime, string rdlFormat, bool compact = false) {
         var limits = new OfficeLegacyImportLimits();
-        byte[] source = DeclarativeDefinition();
-        byte[] layout = Layout(hourStyle);
+        byte[] source = [.. compact ? Record(0x0064, Word(14), new byte[3]) : [], .. DeclarativeDefinition()];
+        byte[] layout = Layout(hourStyle, compact: compact);
         var fields = CrystalDatabaseField.ReadPushedFields([.. source, .. layout], limits, default);
         var compiled = CrystalReportProgram.Read(source, fields, 16, limits, default);
         var definition = CrystalLayoutReader.Read(layout, fields, compiled, null!, 200, limits, default);
@@ -98,12 +99,12 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(4, hiddenReport.Descendants(ns + "Hidden").Count(element => element.Value == "true"));
     }
 
-    private static byte[] Layout(int hourStyle, bool suppressed = false) => RecordScopedPageLayout(
+    private static byte[] Layout(int hourStyle, bool suppressed = false, bool compact = false) => RecordScopedPageLayout(
         pageHeaderBackground: RefreshFieldObject(dataTime: false, hourStyle, suppressed),
-        pageHeaderObject: RefreshFieldObject(dataTime: true, hourStyle, suppressed),
+        pageHeaderObject: RefreshFieldObject(dataTime: true, hourStyle, suppressed, compact),
         includeReportFooter: false);
 
-    private static byte[] RefreshFieldObject(bool dataTime, int hourStyle, bool suppressed) {
+    private static byte[] RefreshFieldObject(bool dataTime, int hourStyle, bool suppressed, bool compact = false) {
         int index = dataTime ? 5 : 4;
         return [
             .. Record(0x009f, Record(0x009e, Dword(2400), Dword(250), new byte[8], Name(string.Empty), Dword(-1),
@@ -122,8 +123,8 @@ public sealed partial class CrystalReportProgramTests {
                 [1, 1, 1, 1, 2, 1, 2, 1], Name(string.Empty), Name("-"), Name("-"), Name(string.Empty), Name(string.Empty), [0, 0]),
                 UnsetTextReferences(15))),
             .. (dataTime ? Record(0x00f7, Record(0x00f6, [1, 1, (byte)hourStyle, 0, 2],
-                Name(" am"), Name(" pm"), Name(":"), Name(string.Empty)), UnsetTextReferences(9)) : Record(0x00f7)),
-            .. Record(0x00f5, Record(0x00f4, [dataTime ? (byte)3 : (byte)0, 0, 0, 0, 3, 32, 32, 0]), UnsetTextReferences(2)),
+                Name(compact ? "" : " am"), Name(compact ? "" : " pm"), Name(":"), Name(compact ? ":" : "")), UnsetTextReferences(9)) : Record(0x00f7)),
+            .. Record(0x00f5, Record(0x00f4, [dataTime && !compact ? (byte)3 : (byte)0, 0, 0, 0, 3, 32, 32, 0]), UnsetTextReferences(2)),
             .. Record(0x00fb), .. Record(0x00eb), .. Record(0x00a0)
         ];
     }

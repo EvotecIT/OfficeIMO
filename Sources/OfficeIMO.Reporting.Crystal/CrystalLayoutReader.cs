@@ -9,8 +9,10 @@ internal sealed partial class CrystalLayoutReader {
     private const ushort Schema = 0x0700;
     private readonly IReadOnlyList<CrystalDatabaseField> _fields;
     private readonly ReportDataset _dataset;
+    private readonly bool _procedureGroups;
     private readonly IReadOnlyList<ReportParameter> _parameters;
     private readonly IReadOnlyDictionary<int, CrystalComputedField> _computedFields;
+    private readonly IReadOnlyDictionary<int, CrystalStaticExpression> _sqlDayDifferences;
     private readonly int? _printCounterOrdinal;
     private readonly IReadOnlyDictionary<int, CrystalPrintCondition> _printConditions;
     private readonly IReadOnlyDictionary<int, ReportRecordSummary> _sums;
@@ -23,6 +25,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly bool _subreport;
     private readonly bool _isVersionTen;
     private readonly bool _isVersionEleven;
+    private readonly bool _isVersionTwelve;
     private readonly bool _isVersionFourteen;
     private readonly ReportBandKind? _embeddedBand;
     private readonly CrystalPositionedSubreports? _positionedSubreports;
@@ -38,18 +41,24 @@ internal sealed partial class CrystalLayoutReader {
     private bool _usesCalibriDetails;
     private bool _usesLogicalSummaryFont;
     private bool _usesNumericClipping;
+    private bool _usesAlternateAlignment;
     private bool _requiresPrintDate;
     private bool _requiresDataRefresh;
     private bool _placedPrintCounter;
+    private bool _usesPrintCounterColor;
     private bool _printCounterInSuppressedObjects;
     private bool _requiresPageHeaderRecord;
+    private bool _requiresGroupHeaderRecord;
     private bool _requiresPageFooterRecord;
     private bool _requiresReportFooterRecord;
     private double _inBandDrawingRight;
     private bool _footerRequiresPageCount;
     private bool _reportHeaderRequiresPageCount;
     private bool _headerRequiresPageCount;
-    private bool _hasGroupBands;
+    private int _groupAreaCount;
+    private bool _hasGroupBands => _groupAreaCount > 0;
+    private bool HasNestedBands => _dataset.Execution?.Group?.Child is not null;
+    private ReportRecordGroup? _currentGroup;
     private bool _compactGroupBands;
     private bool _keepGroupTogether;
     private bool _repeatGroupHeaders;
@@ -60,20 +69,27 @@ internal sealed partial class CrystalLayoutReader {
         CrystalPositionedSubreports? positionedSubreports, ReportBandKind? embeddedBand) {
         _fields = fields;
         _dataset = compiled.Dataset;
+        _procedureGroups = compiled.HasProcedureGroups;
+        _sharedNumber = compiled.SharedNumber is not null;
         _parameters = compiled.Parameters;
         _computedFields = compiled.ComputedFields;
+        _sqlDayDifferences = compiled.SqlDayDifferences;
         _printCounterOrdinal = _computedFields.Where(pair => pair.Value.IsPrintCounter).Select(pair => (int?)pair.Key).SingleOrDefault();
         _printConditions = compiled.PrintConditions;
         _sums = compiled.Summaries.ToDictionary(summary => summary.Index);
         _crossTabs = compiled.CrossTabs;
         _chartGrids = compiled.ChartGrids;
         _runningSums = compiled.RunningSums;
+        Require(!compiled.IsVersionEleven || _dataset.Execution?.Group?.NumericKey is null, "XI integer group print sections");
+        Require(!HasNestedBands || (compiled.IsVersionFourteen && _crossTabs.Count == 0), "Nested group print sections");
+        Require(!compiled.HasTabularOnlyOptions, "Report options qualified only for tabular output");
         _resources = resources;
         _limits = limits;
         _token = token;
         _subreport = subreport;
         _isVersionTen = compiled.IsVersionTen;
         _isVersionEleven = compiled.IsVersionEleven;
+        _isVersionTwelve = compiled.IsVersionTwelve;
         _isVersionFourteen = compiled.IsVersionFourteen;
         _embeddedBand = embeddedBand;
         _positionedSubreports = positionedSubreports;
@@ -88,6 +104,9 @@ internal sealed partial class CrystalLayoutReader {
         new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken, subreport, positionedSubreports, embeddedBand)
             .ReadLayout(data, defaultMarginTwips, usePortablePrinterFonts, compiled.VariableCount, defaultPaperTwips);
 
+    private readonly bool _sharedNumber;
+    private bool _substitutesDeviceFonts;
+
     private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips, bool usePortablePrinterFonts, int variableCount,
         (int Width, int Height)? defaultPaperTwips) {
         var reader = new CrystalRecordReader(data);
@@ -100,10 +119,17 @@ internal sealed partial class CrystalLayoutReader {
         bool defaultPrinterPaper = false;
         int detailColumnDeclarations = 0;
         ReportDetailColumns? detailColumns = null;
+        double hierarchyIndent = 0;
         int paperWidth = 0;
         int paperHeight = 0;
         int paperRectangleCount = 0;
         bool hasPaperRectangle = false;
+        bool printerDirectory = false;
+        bool standalonePaperExtension = false;
+        bool standaloneA4Extension = false;
+        bool standardPageSetup = false;
+        bool explicitHalfInchMargins = false;
+        bool explicitLetterPaper = false;
         CrystalPrinterSettings? printer = null;
         while (reader.Remaining != 0) {
             _token.ThrowIfCancellationRequested();
@@ -112,10 +138,13 @@ internal sealed partial class CrystalLayoutReader {
                 throw Unsupported($"Unsupported definition schema for record {tag:x4}.");
             }
             switch (tag) {
+                case 0x0003:
                 case 0x0005:
-                    Require(printer is null && !hasPaperRectangle, "Printer settings order");
-                    printer = CrystalPrinterSettings.Read(value, reader, Require, ReadString);
-                    Require(!printer.Value.UsesDeviceFonts || usePortablePrinterFonts, "Printer device font substitution");
+                    Require(!printerDirectory && !hasPaperRectangle, "Printer settings order");
+                    printerDirectory = true;
+                    printer = CrystalPrinterSettings.Read(value, reader, Require, ReadString, namedPrinter: tag == 0x0003);
+                    _substitutesDeviceFonts = printer?.UsesDeviceFonts == true;
+                    Require(!_substitutesDeviceFonts || usePortablePrinterFonts, "Printer device font substitution");
                     break;
                 case 0x0066: // PageSetup
                     pageSetup = value;
@@ -123,16 +152,30 @@ internal sealed partial class CrystalLayoutReader {
                     int reportKind = value.ReadNarrow();
                     int pageSetupMode = value.ReadNarrow();
                     bool mailingLabel = reportKind == 2 && pageSetupMode == 0 && _isVersionEleven && !_subreport;
-                    Require((mailingLabel || (reportKind == 0 && pageSetupMode is 0 or 4 or 6))
-                        && value.ReadNarrow() == 0, "Special page setup");
+                    int paperOption = value.ReadNarrow();
+                    if (paperOption == 9) {
+                        Require(_isVersionFourteen && !_subreport && reportKind == 0 && pageSetupMode == 4, "Special page setup");
+                        explicitLetterPaper = true;
+                    } else {
+                        Require((mailingLabel || (reportKind == 0 && pageSetupMode is 0 or 4 or 6))
+                            && paperOption == 0, "Special page setup");
+                    }
+                    standardPageSetup = reportKind == 0 && pageSetupMode == 0 && paperOption == 0;
                     mailingLabelSetup |= mailingLabel;
                     margins = new int[4];
                     bool allMarginsDefault = true;
+                    explicitHalfInchMargins = true;
                     for (int i = 0; i < margins.Length; i++) {
                         int margin = value.ReadSignedInt32();
+                        explicitHalfInchMargins &= margin == 720;
                         allMarginsDefault &= margin == int.MinValue;
                         margins[i] = margin == int.MinValue ? defaultMarginTwips : margin;
                         Require(margins[i] >= 0 && (pageSetupMode != 6 || margin == int.MinValue), "Printer margins");
+                    }
+                    if (paperOption == 9) {
+                        Require(allMarginsDefault && value.Remaining > 13 && (value.PeekByte(13) == 0
+                            ? CrystalPrinterSettings.MatchesDefaultFormSetup(value, _dataset.Execution?.Group?.Child?.IsCalendarWeek == true)
+                            : CrystalPrinterSettings.MatchesCompactPaperSetup(value)), "Special paper options");
                     }
                     if (pageSetupMode == 6) {
                         bool compactMatrix = _isVersionEleven && !_subreport && value.Remaining == 93
@@ -153,11 +196,15 @@ internal sealed partial class CrystalLayoutReader {
                     paperHeight = value.ReadInt32();
                     hasPaperRectangle = true;
                     ReadUnsetReferences(value, 4);
-                    Require(value.ReadUInt16() == 1 && (value.Remaining == 0 ||
-                        ((printer is not null || _subreport) && value.Remaining is 2 or 4 && value.Matches(new byte[value.Remaining]))),
-                        "Paper options");
-                    Require(printer is null || printer.Value.MatchesPaperRectangle(paperWidth, paperHeight),
-                        "Device-specific printer layout");
+                    Require(value.ReadUInt16() == 1, "Paper options");
+                    if (value.Remaining != 0 && printer is null && !_subreport) {
+                        standaloneA4Extension = value.Remaining == 4;
+                        Require(_isVersionFourteen && !printerDirectory && value.Matches(standaloneA4Extension ? [0, 0, 0, 0] : [0, 0]),
+                            "Paper options");
+                        standalonePaperExtension = true;
+                    } else if (value.Remaining != 0) {
+                        Require(value.Remaining is 2 or 4 && value.Matches(new byte[value.Remaining]), "Paper options");
+                    }
                     break;
                 case 0x006c:
                     detailColumnDeclarations++;
@@ -174,16 +221,27 @@ internal sealed partial class CrystalLayoutReader {
                     break;
                 case 0x0088:
                     _compactGroupBands = _isVersionEleven && value.Remaining == 12;
-                    Require(!_hasGroupBands && (_compactGroupBands || value.Remaining == 24), "Multiple or unqualified group areas");
+                    _currentGroup = _hasGroupBands ? _currentGroup?.Child : _dataset.Execution?.Group;
+                    Require((!_hasGroupBands || _currentGroup is not null) && (_compactGroupBands || value.Remaining == 24), "Multiple or unqualified group areas");
                     int repeatGroupHeader = value.ReadUInt16();
                     int keepTogether = value.ReadUInt16();
+                    int indent = value.ReadSignedInt32();
+                    if (_currentGroup?.ParentIdField is not null) {
+                        Require(_isVersionFourteen && !_subreport && indent >= 0 && repeatGroupHeader == 0 && keepTogether == 0,
+                            "Hierarchy group pagination");
+                        hierarchyIndent = Points(indent);
+                    } else {
+                        Require(indent == 0, "Multiple or unqualified group areas");
+                    }
                     Require(repeatGroupHeader is 0 or 1 && keepTogether is 0 or 1
-                        && value.Consume([0, 0, 0, 0, 57, 81, 7, 0]) && (_compactGroupBands ? value.Remaining == 0
+                        && value.Consume([57, 81, 7, 0]) && (_compactGroupBands ? value.Remaining == 0
                             : value.Matches([0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 255, 255])), "Multiple or unqualified group areas");
                     _keepGroupTogether = keepTogether == 1;
                     _repeatGroupHeaders = repeatGroupHeader == 1;
+                    Require(!HasNestedBands || (!_keepGroupTogether && !_repeatGroupHeaders), "Nested group pagination");
                     ReadAreaPair(reader, 0x0089, 0x0097, 0x0099, areaKind: 3, grouped: true);
-                    _hasGroupBands = true;
+                    _groupAreaCount++;
+                    if (HasNestedBands) ValidateNestedGroupArea();
                     break;
                 case 0x0116 when variableCount > 0:
                     // The data compiler already validated the variable declarations.
@@ -214,6 +272,13 @@ internal sealed partial class CrystalLayoutReader {
             }
         }
 
+        // This profile stores its Letter rectangle separately. The setup byte alone
+        // does not establish a paper size and must not override a driver or caller.
+        Require(!explicitLetterPaper || (pageSetupCount == 1 && paperRectangleCount == 1 && !printerDirectory
+            && paperWidth == 12240 && paperHeight == 15840), "Explicit Letter paper rectangle");
+        Require(!standalonePaperExtension || (paperRectangleCount == 1 && pageSetupCount == 1),
+            "Multiple or missing paper rectangles or page setups");
+        Require(!HasNestedBands || (_currentGroup is { Child: null } && detailColumns is null), "Missing nested group bands");
         Require(mailingLabelSetup == detailColumns.HasValue, "Multi-column layout");
         if (mailingLabelSetup) {
             Require(detailColumnDeclarations == 1, "Multiple column declarations");
@@ -232,12 +297,25 @@ internal sealed partial class CrystalLayoutReader {
                 "Cross-tab default paper");
             (paperWidth, paperHeight) = defaultPaperTwips.GetValueOrDefault();
         }
+        // Some v14 default printers store A4 in physical order. Only rotate the
+        // measured sheet for the exact landscape setup whose authored rules agree.
+        bool physicalLandscape = false;
+        if (hasPaperRectangle && printer is { } device && !device.MatchesPaperRectangle(paperWidth, paperHeight)) {
+            Require(_isVersionFourteen && !_subreport && standardPageSetup && pageSetupCount == 1
+                && paperRectangleCount == 1 && explicitHalfInchMargins && HasNestedBands && _groupAreaCount == 7
+                && device.IsPhysicalLandscapeA4(paperWidth, paperHeight)
+                && HasLandscapeRules(Points((long)paperHeight - margins[0] - margins[1]))
+                && CrystalPrinterSettings.MatchesNestedLandscapeSetup(pageSetup!), "Device-specific printer layout");
+            physicalLandscape = true;
+            (paperWidth, paperHeight) = (paperHeight, paperWidth);
+        }
         double width = Points(paperWidth);
         double height = Points(paperHeight);
         Require(!letterPageRectangleSetup ||
             (pageSetupCount == 1 && paperRectangleCount == 1 && printer is null
                 && paperWidth == 12240 && paperHeight == 15840 && _crossTabs.Count == 1),
             "Letter page-rectangle setup");
+        bool unassessedPrinterOption = false;
         if (printer is { } recordedPrinter) {
             Require(pageSetupCount == 1, "Multiple or missing printer page setups");
             // These exact group profiles share the alternate portrait A4 record. The stored rectangle still owns the page size.
@@ -245,12 +323,24 @@ internal sealed partial class CrystalLayoutReader {
                 (_dataset.Execution?.Group is { IsCalendarMonth: true } ||
                     Bands(0x008d).SelectMany(band => band.Items).Any(item =>
                         item is ReportGroupedChartItem { ChartType: OfficeChartType.Pie or OfficeChartType.Doughnut }));
-            Require(recordedPrinter.MatchesPageSetupTail(pageSetup!, allowAlternateDefaultForm), "Printer page setup options");
+            unassessedPrinterOption = standardPageSetup && !_subreport && _crossTabs.Count == 0
+                && paperRectangleCount == 1 && recordedPrinter.HasUnassessedCompactOption(pageSetup!, _isVersionTwelve, _isVersionFourteen);
+            bool ungroupedForm = _isVersionFourteen && !_subreport && standardPageSetup && paperRectangleCount == 1
+                && _dataset.Execution?.Group is null && !_hasGroupBands && _crossTabs.Count == 0
+                && _chartGrids.Count == 0 && (_positionedSubreports is null || _sharedNumber) && detailColumns is null;
+            Require(physicalLandscape || unassessedPrinterOption || recordedPrinter.MatchesPageSetupTail(pageSetup!, allowAlternateDefaultForm, ungroupedForm),
+                "Printer page setup options");
         }
         Require(margins.Length == 4 && width > Points((long)margins[0] + margins[1])
             && height > Points((long)margins[2] + margins[3]), "Missing or invalid paper size");
         // The default printer may round the paper rectangle inward from the authored content edge.
-        double rightMarginOverlap = Points(Math.Min(margins[1], printer?.RightMarginOverlapTwips ?? 0));
+        bool standaloneA4 = _isVersionFourteen && !_subreport && !printerDirectory && standardPageSetup
+            && pageSetupCount == 1 && paperRectangleCount == 1 && CrystalPrinterSettings.MatchesPortraitA4(paperWidth, paperHeight);
+        Require(!standaloneA4Extension || (standaloneA4 && CrystalPrinterSettings.MatchesCompactPaperSetup(pageSetup!)), "Paper options");
+        bool roundedDefaultForm = standaloneA4 && !standalonePaperExtension
+            && CrystalPrinterSettings.MatchesDefaultFormSetup(pageSetup!);
+        int allowance = roundedDefaultForm ? CrystalPrinterSettings.RoundingToleranceTwips : printer?.RightMarginOverlapTwips ?? 0;
+        double rightMarginOverlap = Points(Math.Min(margins[1], allowance));
         double measurementWidth = width - Points((long)margins[0] + margins[1]) + rightMarginOverlap;
         ValidateInBandDrawings(measurementWidth);
         var reportHeaders = Bands(0x008d);
@@ -267,8 +357,16 @@ internal sealed partial class CrystalLayoutReader {
             return MakeCrossTabLayout(width, height, margins, rightMarginOverlap, letterPageRectangleSetup);
         }
         var details = Bands(0x0095);
+        if (_sharedNumber) ValidateSharedNumberLayout();
         Require(_authoredBandCounts.TryGetValue(0x0095, out int authoredDetails) && authoredDetails > 0, "Missing or empty detail area");
-        Require(details.Count != 0 || !_requiresPageFooterRecord, "Record-scoped page footer with suppressed details");
+        // Each group footer advances the page's last record even when its text is suppressed.
+        bool footerOnlyGroups = _hasGroupBands && Bands(0x0097).Count == 0 && Bands(0x0099).Count == 1
+            && !_keepGroupTogether && !_repeatGroupHeaders && _betweenGroups == ReportPageBreak.None;
+        Require(details.Count != 0 || !_requiresPageFooterRecord || footerOnlyGroups,
+            "Record-scoped page footer with suppressed details");
+        bool detailPageText = details.Any(band => band.Items.OfType<ReportTextItem>().Any(item => item.DeferToDetailPage));
+        Require(!detailPageText || (detailColumns is null && details.All(band => !band.SuppressesIfBlank)),
+            "Detail page counters with multiple columns or blank suppression");
         if (detailColumns is { } labelColumns) ValidateMailingLabelBands(details, labelColumns, measurementWidth);
         bool hasPageSpanningFrame = _spanningBoxes.Any(box => box is not ReportHeaderSpanningBox);
         if (hasPageSpanningFrame) {
@@ -289,28 +387,53 @@ internal sealed partial class CrystalLayoutReader {
             _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount,
             FirstPageHeaderRequiresPageCount: _reportHeaderRequiresPageCount || _headerRequiresPageCount,
             HeaderRequiresPageCount: _headerRequiresPageCount) {
+            HasDeferredDetailText = detailPageText,
             HeaderRecordDataset = _requiresPageHeaderRecord ? DatasetName : null,
             FooterRecordDataset = _requiresPageFooterRecord ? DatasetName : null,
             RequiresDataRefresh = _requiresDataRefresh
         };
-        Require(!(_footerRequiresPageCount || _reportHeaderRequiresPageCount || _headerRequiresPageCount)
+        Require(!(_footerRequiresPageCount || _reportHeaderRequiresPageCount || _headerRequiresPageCount || details.Any(band => band.UsesPageCount))
             || (_betweenGroups != ReportPageBreak.BeforeBandAndRestartNumbering &&
                 !Bands(0x0097).Any(band => band.RestartPageNumberAfter)),
             "Page totals with group numbering resets");
         Require(details.All(detail => detail.Rectangle.Height > 0) || (!_hasGroupBands && !hasPageSpanningFrame && _pageVerticalLines.Count == 0),
             "Zero-height detail section with grouped or anchored layout");
+        Require(!_usesPrintCounterColor || _placedPrintCounter, "Missing visible print-time counter field");
         Require(!_placedPrintCounter || (!_printCounterInSuppressedObjects && !_hasGroupBands && HasOneAuthoredBand(0x0095) &&
             !details[0].HasSectionSuppression && !details[0].SuppressesIfBlank), "Print-time counter detail execution");
         Require(_hasGroupBands == (_dataset.Execution?.HasGroups == true), "Unmatched group areas");
         Require(!_keepGroupTogether || !Bands(0x0097).Any(band => band.PageBreakBefore != ReportPageBreak.None),
             "Keep Group Together with a group section page break");
         var groupHeaders = Bands(0x0097);
+        double? separatorContentBottom = null;
+        if (_dataset.Execution?.Group?.ParentIdField is not null) {
+            Require(_groupAreaCount == 1 && groupHeaders.Count == 1 && details.Count == 0 && detailColumns is null
+                && Bands(0x0099).All(band => band.Items.Count == 0) && _betweenGroups == ReportPageBreak.None
+                && groupHeaders[0] is { HasSectionSuppression: false, PageBreakBefore: ReportPageBreak.None,
+                    RestartPageNumberAfter: false, SuppressesIfBlank: false, Background: null, BackgroundRgb: null }
+                && groupHeaders[0].Items.All(item => item is ReportTextItem or CrystalRecordPicture or ReportHorizontalRule),
+                "Hierarchy group bands");
+            var rules = groupHeaders[0].Items.OfType<ReportHorizontalRule>().ToArray();
+            if (rules.Length > 0) {
+                var rule = rules[0];
+                double bottom = groupHeaders[0].Items.Where(item => item is not ReportHorizontalRule)
+                    .Select(item => item.Rectangle.Top + item.Rectangle.Height
+                        + (item is ReportTextItem text ? text.Appearance.ShadowOffset : 0)).DefaultIfEmpty().Max();
+                Require(rules.Length == 1 && rule.Rectangle.Left == 0
+                    && Math.Abs(rule.Rectangle.Width - (width - Points((long)margins[0] + margins[1]))) <= Points(CrystalPrinterSettings.RoundingToleranceTwips)
+                    && rule.Rectangle.Top - rule.Thickness / 2 >= bottom, "Hierarchy separator bounds");
+                separatorContentBottom = bottom;
+            }
+        }
+        Require(!_requiresGroupHeaderRecord || !(_repeatGroupHeaders || HasNestedBands), "Repeating or nested first-record group header");
         Require(!_repeatGroupHeaders || (_embeddedBand is null && groupHeaders.All(band => band.CanReserveHeight
             && band.PageBreakBefore == ReportPageBreak.None && !band.RestartPageNumberAfter && !band.UsesPageCount
             && !band.Items.OfType<ReportTextItem>().Any(item => item.UsesPageScope))), "Repeating group header layout");
         ReportItem detailBody = _hasGroupBands
             ? new ReportPositionedGroupItem(DatasetName, groupHeaders, details, Bands(0x0099), _betweenGroups) {
-                KeepTogether = _keepGroupTogether, RepeatHeadersOnNewPage = _repeatGroupHeaders
+                HeaderUsesFirstRecord = _requiresGroupHeaderRecord,
+                HierarchyIndent = hierarchyIndent, HierarchySeparatorContentBottom = separatorContentBottom,
+                KeepTogether = _keepGroupTogether, RepeatHeadersOnNewPage = _repeatGroupHeaders, HasNestedBands = HasNestedBands
             }
             : details.Count == 1 && detailColumns is null ? details[0]
             : new ReportPositionedDetails(DatasetName, details) { Columns = detailColumns };
@@ -334,6 +457,7 @@ internal sealed partial class CrystalLayoutReader {
             SpanningBoxes: _spanningBoxes.Count == 0 ? null : _spanningBoxes.ToArray()) {
             PageVerticalLines = _pageVerticalLines.Count == 0 ? null : _pageVerticalLines.ToArray(),
             RightMarginOverlap = rightMarginOverlap,
+            PresentationDiagnostics = DescribePresentation(unassessedPrinterOption),
             PaginationDiagnostic = _usesNumericClipping ? new OfficeDiagnostic("CRYSTAL_PRINT_NUMERIC_CLIPPING",
                 OfficeDiagnosticSeverity.Warning, "Fixed numeric fields use the output renderer's text metrics and clipping behavior.",
                 "Report", lossKind: OfficeConversionLossKind.Approximation) : null
@@ -345,6 +469,22 @@ internal sealed partial class CrystalLayoutReader {
         };
     }
 
+    private IReadOnlyList<OfficeDiagnostic> DescribePresentation(bool unassessedPrinterOption) {
+        if (!_usesAlternateAlignment && !unassessedPrinterOption) return Array.Empty<OfficeDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
+        if (unassessedPrinterOption) {
+            diagnostics.Add(new OfficeDiagnostic("CRYSTAL_PRINT_PRINTER_OPTION", OfficeDiagnosticSeverity.Warning,
+                "The layout uses the stored A4 rectangle and margins. The effect of one non-default printer setup field is unknown.",
+                "Page setup", lossKind: OfficeConversionLossKind.Unassessed));
+        }
+        if (_usesAlternateAlignment) {
+            diagnostics.Add(new OfficeDiagnostic("CRYSTAL_PRINT_GROUP_ALIGNMENT", OfficeDiagnosticSeverity.Warning,
+                "A centered group calculation keeps its bounds and uses default vertical placement.",
+                "Group footer", lossKind: OfficeConversionLossKind.Approximation));
+        }
+        return diagnostics;
+    }
+
     private OfficeDiagnostic? DescribePageFontSubstitution() {
         (string? fontUse, string? location) = _usesLogicalSummaryFont
             ? ("the locale-dependent MS Shell Dlg summary font", "Summary fields") : (_usesImpactTitle, _usesCalibriDetails) switch {
@@ -353,15 +493,29 @@ internal sealed partial class CrystalLayoutReader {
             (false, true) => ("the authored Calibri detail text", "Details"),
             _ => (null, null)
         };
+        if (_substitutesDeviceFonts) {
+            fontUse = fontUse is null ? "printer device fonts" : fontUse + " and printer device fonts";
+            location = "Report";
+        }
         return fontUse is null ? null : new OfficeDiagnostic("CRYSTAL_PRINT_FONT_SUBSTITUTION", OfficeDiagnosticSeverity.Warning,
             "Standard page rendering uses a substitute for " + fontUse + ".", location,
             lossKind: OfficeConversionLossKind.Approximation);
+    }
+
+    private bool HasLandscapeRules(double right) {
+        bool ReachesMargin(ReportPositionedBandItem band) => band.Items.OfType<ReportHorizontalRule>()
+            .Any(rule => Math.Abs(rule.Rectangle.Left + rule.Rectangle.Width - right) <= Points(CrystalPrinterSettings.RoundingToleranceTwips));
+        return Bands(0x0091).Any(ReachesMargin) && Bands(0x0099).Count == _groupAreaCount && Bands(0x0099).All(ReachesMargin);
     }
 
     private IReadOnlyList<ReportPositionedBandItem> Bands(ushort tag) =>
         _bands.TryGetValue(tag, out var values) ? values : Array.Empty<ReportPositionedBandItem>();
 
     private bool HasSectionSuppression(int tag) => Bands((ushort)tag).Any(band => band.HasSectionSuppression || band.SuppressesIfBlank);
+
+    private bool IsIntegerFieldGroup => _isVersionFourteen && !_subreport
+        && _dataset.Execution?.Group is { NumericKey: CrystalStaticExpression, Child: null } group
+        && _dataset.FieldTypes is { } fields && fields.TryGetValue(group.Field, out var type) && type == typeof(int);
 
     private bool BindRecordScope(ushort bandType) {
         switch (bandType) {
@@ -371,6 +525,9 @@ internal sealed partial class CrystalLayoutReader {
                 return true;
             case 0x008f:
                 _requiresReportFooterRecord = true;
+                return true;
+            case 0x0097 when IsIntegerFieldGroup && !_repeatGroupHeaders:
+                _requiresGroupHeaderRecord = true;
                 return true;
             case 0x0093:
                 _requiresPageFooterRecord = true;

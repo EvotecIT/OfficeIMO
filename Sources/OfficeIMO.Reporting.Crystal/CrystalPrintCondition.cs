@@ -17,10 +17,15 @@ internal sealed record CrystalPrintCondition(string Name, CrystalPrintProperty P
     internal CrystalDeclarativeFormula? Formula { get; init; }
     internal bool IsEmpty { get; init; }
     internal bool SuppressesZero { get; init; }
+    internal bool AllowsReportTotal { get; init; }
     internal bool AllowsPageNumber { get; init; }
+    internal bool UsesFooterCount { get; init; }
+    internal bool UsesGroupName { get; init; }
     internal bool UsesGroupSummary { get; init; }
+    internal bool UsesPrintCounter { get; init; }
     internal bool UsesXiRecordNumber { get; init; }
     internal bool UsesCalculatedBackgroundPredicate { get; init; }
+    internal bool DisplaysCurrentNumber { get; init; }
     internal CrystalSavedFieldType? DisplayFieldType { get; init; }
     internal string? ToolTip { get; init; }
     internal string? BindingError { get; init; }

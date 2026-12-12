@@ -3666,4 +3666,14 @@ Option 2</value>
   <data name="PrintPreview.Partial" xml:space="preserve"><value>Preview shows the first {0} of {1} sides. All {1} will print.</value></data>
   <data name="PrintPreview.Ignored" xml:space="preserve"><value>The printer ignored or changed these settings: {0}.</value></data>
   <data name="PrintPreview.Submitted" xml:space="preserve"><value>Accepted by printer</value></data>
+  <data name="Commands.InspectReport.Title" xml:space="preserve"><value>Inspect report</value></data>
+  <data name="Commands.InspectReport.Description" xml:space="preserve"><value>Check a local RPT, RDL or RDLC definition without running the report.</value></data>
+  <data name="Report.Compiled" xml:space="preserve"><value>Definition compiled</value></data>
+  <data name="Report.Blocked" xml:space="preserve"><value>Check required</value></data>
+  <data name="Report.Protected" xml:space="preserve"><value>Studio cannot inspect an encrypted Crystal definition.</value></data>
+  <data name="Report.TabularXlsx" xml:space="preserve"><value>Tabular XLSX</value></data>
+  <data name="Report.LayoutXlsx" xml:space="preserve"><value>Page layout XLSX</value></data>
+  <data name="Report.FixedHtml" xml:space="preserve"><value>Fixed HTML</value></data>
+  <data name="Report.FlowHtml" xml:space="preserve"><value>Responsive HTML</value></data>
+  <data name="Report.Bindings" xml:space="preserve"><value>Datasets {0}  ·  Parameters {1}</value></data>
 </root>

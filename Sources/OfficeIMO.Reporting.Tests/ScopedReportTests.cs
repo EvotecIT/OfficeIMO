@@ -14,6 +14,41 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed class ScopedReportTests {
     [Fact]
+    public void NamedTablesBindProjectedPropertiesAndDictionaryRecordsWithoutPositionalCoercion() {
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(GetFixture()));
+        var report = RdlReport.Load(source);
+        var map = new Dictionary<string, string> { ["Amount"] = "Price" };
+        Assert.Equal("REPORT_BINDING_COLUMN", Assert.Throws<ReportException>(() =>
+            report.CreateDataTable("Sales", new[] { new { Price = 1m, Region = "Hidden" } }, map)).Code);
+        map.Add("Region", "Region");
+        using var sales = report.CreateDataTable("Sales", new[] { new { Price = 13.75m, Region = "East" } }, map);
+        using var records = report.CreateDataTable("Sales", new[] {
+            new Dictionary<string, object?> { ["Region"] = "West", ["Amount"] = 25m }
+        });
+        sales.ImportRow(records.Rows[0]);
+        using var data = new DataSet();
+        data.Tables.Add(sales);
+        var options = new ReportRunOptions();
+        options.SetData(data);
+        var prepared = report.Compile(ReportOutputs.TabularXlsx).Prepare(options);
+        sales.Clear();
+        using var output = prepared.Run().CopyData("Sales");
+        Assert.Equal(13.75m, output.Rows[0]["Amount"]);
+        Assert.Equal("West", output.Rows[1]["Region"]);
+        Assert.Equal("REPORT_BINDING_COLUMN", Assert.Throws<ReportException>(() =>
+            report.CreateDataTable("Sales", new[] { new { Total = 1 } })).Code);
+        Assert.Equal("REPORT_ROW_LIMIT", Assert.Throws<ReportException>(() =>
+            report.CreateDataTable("Sales", Enumerable.Repeat(new { Region = "A", Amount = 2m }, 2), maxRows: 1)).Code);
+    }
+
+    [Fact]
+    public void EmptyColumnMappingCannotCreateAnUnbindableTable() {
+        string xml = GetFixture().Replace("<DataField>Amount</DataField>", "<DataField/>");
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+        Assert.Equal("RDL_DATA_FIELD", Assert.Throws<ReportException>(() => RdlReport.Load(source)).Code);
+    }
+
+    [Fact]
     public void ExactSummaryAddsEveryAcceptedIntegerType() {
         var sum = new OfficeIMO.Reporting.Model.ReportNumericSum();
         sum.Add(9007199254740993L, "Amount");
@@ -48,6 +83,12 @@ public sealed class ScopedReportTests {
         Assert.Equal(1, result.PageCount);
         string text = Regex.Replace(document.ExtractText(), @"\s+", " ").Trim();
         Assert.Equal("Regional sales North 37.5 South 7.5 Grand total 45.0", text);
+        // ReportViewer paints this ten-point heading at 72 pt from the left and
+        // places its baseline 81.07 pt below the top of the Letter page.
+        var heading = Assert.Single(document.Pages[0].GetTextSpans(), span => span.Text.Contains("Regional"));
+        Assert.InRange(heading.X, 71.9, 72.1);
+        Assert.InRange(heading.Y, 710.8, 711.1);
+        Assert.Equal("Helvetica", heading.BaseFont);
     }
 
     [Theory]
@@ -71,6 +112,41 @@ public sealed class ScopedReportTests {
         using var pdf = PdfDocument.Load(rendered);
         string text = Regex.Replace(pdf.ExtractText(), @"\s+", " ").Trim();
         Assert.Equal("Regional sales Wide 1 Grand total 1", text);
+    }
+
+    [Fact]
+    public void TightRdlHeadingChecksKerningBeforeChoosingHelvetica() {
+        // At ten points the nominal Helvetica advance is 32.79 pt. The composed
+        // width is 33.19 pt, so a 33 pt heading needs the document font.
+        string fixture = GetFixture().Replace("Regional sales", "North 1").Replace(
+            "<Top>0in</Top><Left>0in</Left><Height>0.25in</Height><Width>3in</Width>",
+            "<Top>0in</Top><Left>0in</Left><Height>16pt</Height><Width>33pt</Width>");
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture));
+        var result = RdlReport.Load(source).Compile(ReportOutputs.Pdf).Prepare(CreateBindings()).Run();
+        using var output = new MemoryStream();
+        result.SaveAsPdf(output);
+        using var pdf = PdfDocument.Load(output.ToArray());
+        var heading = Assert.Single(pdf.Pages[0].GetTextSpans(), span => span.Text.Contains("North 1"));
+        Assert.NotEqual("Helvetica", heading.BaseFont);
+    }
+
+    [Theory]
+    [InlineData("Regional sales", true)]
+    [InlineData("Łódź sales", false)]
+    public void ExchangedRdlPreservesTextAndPagePreviewWithBothFontProfiles(string title, bool standard) {
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(GetFixture().Replace("Regional sales", title)));
+        var definition = RdlReport.ReadExchange(RdlReport.WriteExchange(RdlReport.Load(source)));
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Png).Prepare(CreateBindings()).Run();
+        using var output = new MemoryStream();
+        result.SaveAsPdf(output);
+        using var pdf = PdfDocument.Load(output.ToArray());
+        Assert.Contains(title, pdf.ExtractText());
+        var heading = Assert.Single(pdf.Pages[0].GetTextSpans(), span => span.Text.Contains("sales"));
+        Assert.Equal(standard, heading.BaseFont == "Helvetica");
+        var image = Assert.Single(result.ToPagePngs(dpi: 72d));
+        using var page = new MemoryStream();
+        result.SavePageAsPng(1, page, dpi: 72d);
+        Assert.Equal(image.Bytes, page.ToArray());
     }
 
     [Fact]
@@ -161,7 +237,7 @@ public sealed class ScopedReportTests {
             && diagnostic.LossKind == OfficeConversionLossKind.Omission);
 
         string unsupportedFixture = fixture.Replace("</TextRuns></Paragraph></Paragraphs>",
-            "</TextRuns></Paragraph></Paragraphs><CanGrow>true</CanGrow>");
+            "</TextRuns></Paragraph></Paragraphs><CanShrink>true</CanShrink>");
         using var unsupported = new MemoryStream(Encoding.UTF8.GetBytes(unsupportedFixture));
         var unavailable = Assert.Throws<OfficeConversionException>(() =>
             RdlReport.Save(RdlReport.Load(unsupported), stream, OfficeConversionLossPolicy.Allow));
@@ -331,9 +407,60 @@ public sealed class ScopedReportTests {
         Assert.Equal(path, Assert.Single(Directory.GetFileSystemEntries(directory.Path)));
     }
 
+    [Theory]
+    [InlineData("Avg", "18.75", "7.5", "15.0")]
+    [InlineData("Count", "2", "1", "3")]
+    [InlineData("CountDistinct", "2", "1", "3")]
+    [InlineData("CountRows", "2", "1", "3")]
+    [InlineData("First", "10", "7.5", "10")]
+    [InlineData("Last", "27.5", "7.5", "27.5")]
+    [InlineData("Max", "27.5", "7.5", "27.5")]
+    [InlineData("Min", "10", "7.5", "7.5")]
+    public void RegionAndDatasetAggregatesUseTheRequestedScope(string operation, string north, string south, string overall) {
+        string xml = GetFixture().Replace("Sum(Fields!Amount.Value, ",
+            operation == "CountRows" ? "CountRows(" : operation + "(Fields!Amount.Value, ");
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+        var definition = RdlReport.ReadExchange(RdlReport.WriteExchange(RdlReport.Load(source)));
+        var run = definition.Compile(ReportOutputs.Pdf).Prepare(CreateBindings()).Run();
+        var values = Assert.Single(run.Pages).Items.OfType<OfficeIMO.Reporting.Model.PlacedReportText>().Select(text => text.Value);
+        Assert.Equal(new[] { "Regional sales", "North", north, "South", south, "Grand total " + overall }, values);
+    }
+
+    [Fact]
+    public void KeepTogetherMovesBothRowsWhenOnlyTheGroupHeadingWouldFit() {
+        string xml = GetFixture().Replace("<Group Name=\"RegionGroup\">",
+            "<KeepTogether>true</KeepTogether><Group Name=\"RegionGroup\">");
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+        var definition = RdlReport.ReadExchange(RdlReport.WriteExchange(RdlReport.Load(source)));
+        using var rows = definition.CreateDataTable("Sales", Enumerable.Range(1, 40).Select(i =>
+            new { Region = "Group" + i, Amount = (decimal)i }));
+        var options = new ReportRunOptions();
+        options.SetData("Sales", rows);
+        var run = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Docx).Prepare(options).Run();
+        Assert.Equal(3, run.PageCount);
+        string[] Text(int page) => run.Pages[page].Items.OfType<OfficeIMO.Reporting.Model.PlacedReportText>().Select(item => item.Value).ToArray();
+        Assert.Equal("18", Text(0).Last());
+        Assert.Equal("Group19", Text(1).First());
+        Assert.Equal("37", Text(1).Last());
+        Assert.Equal("Group38", Text(2).First());
+        Assert.EndsWith("820", Text(2).Last(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GrowingHeadingMovesTheGroupAndPreservesTheFollowingGapAcrossExchange() {
+        string xml = GetFixture().Replace("<Textbox Name=\"Heading\">", "<Textbox Name=\"Heading\"><CanGrow>true</CanGrow>")
+            .Replace("Regional sales", "Regional sales\nAnnual figures\nBusiness units");
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+        var definition = RdlReport.ReadExchange(RdlReport.WriteExchange(RdlReport.Load(source)));
+        var run = definition.Compile(ReportOutputs.Pdf).Prepare(CreateBindings()).Run();
+        var text = Assert.Single(run.Pages).Items.OfType<OfficeIMO.Reporting.Model.PlacedReportText>().ToArray();
+        Assert.True(text[0].Rectangle.Height > 30);
+        Assert.Equal(7.2, text[1].Rectangle.Top - text[0].Rectangle.Top - text[0].Rectangle.Height, 2);
+    }
+
     [Fact]
     public void UnsupportedPrintBehaviorIsDiagnosedDuringCompile() {
-        string unsupported = GetFixture().Replace("<Textbox Name=\"Heading\">", "<Textbox Name=\"Heading\"><CanGrow>1</CanGrow>");
+        string unsupported = GetFixture().Replace("<Textbox Name=\"Heading\">", "<Textbox Name=\"Heading\"><CanShrink>1</CanShrink>");
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(unsupported));
         ReportDefinition report = RdlReport.Load(source);
 
@@ -357,7 +484,7 @@ public sealed class ScopedReportTests {
 
     [Fact]
     public void TabularExportDoesNotRequirePrintOnlyFeatures() {
-        string fixture = GetFixture().Replace("<Textbox Name=\"Heading\">", "<Textbox Name=\"Heading\"><CanGrow>1</CanGrow>");
+        string fixture = GetFixture().Replace("<Textbox Name=\"Heading\">", "<Textbox Name=\"Heading\"><CanShrink>1</CanShrink>");
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture));
         ReportDefinition template = RdlReport.Load(source);
         var result = template.Compile(ReportOutputs.TabularXlsx).Prepare(CreateBindings()).Run();

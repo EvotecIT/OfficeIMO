@@ -127,6 +127,45 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("alias", failure.Message);
     }
 
+    [Fact]
+    public void LinkedPageHeaderUsesOneTypedParameterSnapshotForAllPages() {
+        using var source = CreateLinkedParentReport("LanguageCode", pageHeader: true).Report;
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], false, 240);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        for (int i = 1; i <= 4; i++) rows.Rows.Add(i, $"Line {i}");
+        int calls = 0;
+        var options = new ReportRunOptions { MaxRows = 5 };
+        options.SetData("Records", rows);
+        options.Parameters.Set("LanguageCode", 9);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx);
+        Assert.Equal("REPORT_SUBREPORT_DATA_MISSING", Assert.Throws<ReportException>(() => plan.Prepare(options)).Code);
+        using var child = new DataTable();
+        child.Columns.Add("Code", typeof(short));
+        child.Columns.Add("Label", typeof(string));
+        child.Rows.Add((short)7, "Child");
+        options.SubreportResolver = (request, _) => {
+            Assert.Null(request.PageNumber);
+            Assert.Null(request.DetailRowIndex);
+            Assert.Equal("RegisterTitle", request.ObjectName);
+            Assert.Equal(9d, request.Parameters["LanguageCode"]);
+            calls++;
+            return child;
+        };
+        var prepared = plan.Prepare(options);
+        child.Clear();
+        options.Parameters.Set("LanguageCode", 11);
+        var result = prepared.Run();
+        Assert.Equal(1, calls);
+        Assert.Equal(4, Assert.Single(result.Tables).Rows.Count);
+        Assert.True(result.PageCount > 1);
+        Assert.All(result.Pages, page => Assert.Equal(new[] { "DE", "Child" },
+            page.Items.OfType<PlacedReportText>().Take(2).Select(item => item.Value)));
+        Assert.Equal(new[] { "Line 1", "Line 2", "Line 3", "Line 4" }, result.Pages.SelectMany(page =>
+            page.Items.OfType<PlacedReportText>().Skip(2)).Select(item => item.Value));
+    }
+
     [Theory]
     [InlineData(0, 0, "object geometry")]
     [InlineData(5400, 1, "object border and fill")]
@@ -296,11 +335,13 @@ public sealed partial class CrystalReportProgramTests {
 
     private static (MemoryStream Report, int DefinitionBytes) CreateLinkedParentReport(string childAlias, bool invalidChildName = false,
         int width = 5400, byte stroke = 0, bool includeChildPicture = false, byte[]? childPaperOptions = null,
-        bool includeChildPrintDate = false, byte[]? childLayout = null, byte[]? rootParameter = null) {
+        bool includeChildPrintDate = false, byte[]? childLayout = null, byte[]? rootParameter = null, bool pageHeader = false) {
         byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, additionalParameter: rootParameter,
-            extraFormulas: FooterVisibilityFormula("Code", 0, table: "Items")),
-            .. RecordScopedPageLayout(includePageHeader: false, nativeReportFooter: LinkedFooterSection("RegisterTotals", 1, 0, 7,
-                parentParameter: "LanguageCode", placement: (width, stroke)))];
+            extraFormulas: pageHeader ? [] : FooterVisibilityFormula("Code", 0, table: "Items")),
+            .. (pageHeader ? RecordScopedPageLayout(pageHeaderSectionName: "RegisterHeader", includeReportFooter: false,
+                pageHeaderObject: LinkedObject("RegisterTitle", 1, 0, Reference("?LanguageCode", 5, 0), detail: false, placement: (width, stroke)))
+                : RecordScopedPageLayout(includePageHeader: false, nativeReportFooter: LinkedFooterSection("RegisterTotals", 1, 0, 7,
+                    parentParameter: "LanguageCode", placement: (width, stroke))))];
         byte[] child = [.. Record(0x0064, Word(12), new byte[5], Name("Register")),
             .. DeclarativeDefinition(languageAlias: childAlias),
             .. (childLayout ?? RecordScopedPageLayout(headerName: "@Language", headerIndex: 1, includeReportHeader: true,
@@ -435,21 +476,23 @@ public sealed partial class CrystalReportProgramTests {
 
     private static byte[] LinkedObject(string name, int childId, int parameterId, byte[] source, bool detail,
         (int Width, byte Stroke)? placement = null, byte[]? extraLink = null, bool horizontalRules = false, bool independent = false,
-        int left = 600, bool legacyFramed = false) => [
+        int left = 600, bool legacyFramed = false, int? selectionField = null, bool onDemand = false) => [
         .. Record(0x00a3, Record(0x009e, Dword(placement?.Width ?? 0), Dword(placement.HasValue ? 240 : 0),
             new byte[8], Name(name), placement.HasValue ? [.. Dword(-1), .. Record(0x0151), .. Record(0x0165),
                 .. Name(string.Empty), .. new byte[11], 1, 0, .. (legacyFramed ? [] : Enumerable.Repeat(byte.MaxValue, 8))] : []), Dword(childId),
-            [0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 255, 255, 0, 0, 0, 1, 0, 0, 255, 255, 0, 0]),
+            [0, 1, 0, onDemand ? (byte)1 : (byte)0, 0, 0, 0, 1, 0, 0, 255, 255, 0, 0, 0, 1, 0, 0, 255, 255, 0, 0]),
         .. Record(0x00be, placement.HasValue ? [.. Word(left), .. Word(60)] : []),
         .. Record(0x00fd, Record(0x00fc, [0, 1, 1, 6, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
-            1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 6, .. new byte[detail ? 8 : 6]]), FooterUnsetReferences(legacyFramed ? 11 : 14)),
-        .. Record(0x00ed, Record(0x00ec, placement.HasValue ? [.. (legacyFramed ? [1, 1, 1, 1] :
+            1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 6, .. new byte[detail ? 8 : 6]],
+            selectionField.HasValue ? [.. Word(1), .. Dword(1), .. Name("Fit to box")] : []), FooterUnsetReferences(legacyFramed ? 11 : 14)),
+        .. Record(0x00ed, Record(0x00ec, placement.HasValue ? [.. (legacyFramed || selectionField.HasValue ? [1, 1, 1, 1] :
             new byte[] { placement.Value.Stroke, 0, (byte)(horizontalRules ? 1 : 0), (byte)(horizontalRules ? 1 : 0) }),
             .. new byte[6], .. Dword(horizontalRules ? 0xc0c0c0 : 0), .. Dword(-1),
             0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0] : []), FooterUnsetReferences(11)),
         .. Record(0x0101), .. Record(0x0008), .. Record(0x0102),
         .. Record(0x0104, Record(0x0103, Word(independent ? 0 : extraLink is null ? 1 : 2))),
-        .. (independent ? [] : Record(0x0106, Word(parameterId), source, Word(1))), .. extraLink ?? [],
+        .. (independent ? [] : Record(0x0106, Word(parameterId), source,
+            selectionField is int ordinal ? [0, 0, 0, .. Word(ordinal)] : Word(1))), .. extraLink ?? [],
         .. Record(0x0105), .. Record(0x00a4)
     ];
 

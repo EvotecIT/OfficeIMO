@@ -6,6 +6,35 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void DetailPageCountersUseThePlacedPageAndStayOutOfFlow() {
+        byte[] total = Calculated("Page", "ToText(PageNumber,'#') + '/' + ToText(TotalPageCount,'#')",
+            CrystalSavedFieldType.String, false, false, [Reference("Page Number", 3, 17), Reference("Total Page Count", 3, 15)],
+            printPhase: true);
+        using var source = BlankSectionReport([.. DeclarativeDefinition(extraFormulas: total),
+            .. RecordScopedPageLayout(headerIndex: 7, conditionalPageHeader: false, includeReportFooter: false,
+                pageHeight: 2000, displayedDetail: ("@Page", 7, false, null))]);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        for (short i = 1; i <= 5; i++) rows.Rows.Add(i, "Row");
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable> { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var placed = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        Assert.Equal(3, placed.PageCount);
+        for (int i = 0; i < placed.PageCount; i++) {
+            var texts = placed.Pages[i].Items.OfType<PlacedReportText>().ToArray();
+            Assert.Equal(i == 2 ? new[] { 10d, 30d } : new[] { 10d, 30d, 55d }, texts.Select(text => text.Rectangle.Top));
+            Assert.All(texts, text => Assert.Equal($"{i + 1}/3", text.Value));
+        }
+        var flowOnly = definition.Compile(ReportOutputs.FlowHtml).Prepare(options).Run();
+        foreach (var run in new[] { placed, flowOnly }) {
+            var body = Assert.Single(run.FlowSections).Body;
+            Assert.DoesNotContain(body.SelectMany(band => band.Items).OfType<PlacedReportText>(), text => text.IsFlowVisible);
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -116,7 +145,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] misplaced = RecordScopedPageLayout(footerName: "@Page", footerIndex: 9);
         var placement = Assert.Throws<ReportException>(() => CrystalLayoutReader.Read(misplaced, fields, compiled, null!, 200, limits, default));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", placement.Code);
-        Assert.Contains("Page formula outside report header or page furniture", placement.Message);
+        Assert.Contains("Page formula outside supported print scope", placement.Message);
 
         using var rdl = new MemoryStream();
         var loss = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));

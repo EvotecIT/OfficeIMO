@@ -10,6 +10,30 @@ public sealed partial class CrystalReportProgramTests {
     private const string GroupField = "Accounts.Region";
 
     [Theory]
+    [InlineData(14, 512, true)]
+    [InlineData(14, 514, false)]
+    [InlineData(11, 512, false)]
+    public void CappedGroupNameWidthPreservesWholeGroupKeys(int version, int width, bool accepted) {
+        byte[] label = Record(0x0079, Record(0x0071, [0, 0, 0, 1, 0, 11], Word(255), Dword(1), [0, 0, 0], Word(width)),
+            Word(0), [0, 0, 0, 0, 1, 0]);
+        var input = Definition(Record(0x0064, Word(version), new byte[3]), groupName: label);
+        if (!accepted) {
+            Assert.Contains("Group name metadata", Assert.Throws<ReportException>(() => Compile(input)).Message);
+            return;
+        }
+        var program = Compile(input);
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        string prefix = new string('a', 254);
+        rows.Rows.Add(prefix + "b");
+        rows.Rows.Add(prefix + "a");
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        var evaluated = program.Dataset.Execution!.Evaluate(rows, scope, default);
+        using var selected = evaluated.Table;
+        Assert.Equal(new[] { prefix + "a", prefix + "b" }, evaluated.Groups.Select(group => group.Key));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void PrinterSettingsPreserveGroupingAndInterleavedTextFormulaOrdinals(bool formName) {
@@ -119,10 +143,11 @@ public sealed partial class CrystalReportProgramTests {
 
     private static byte[] Definition(byte[] printer, int orderOrdinal = 1, string text = "'Account''s \"name\"'",
         byte[]? selectionAttributes = null, byte[]? recordSelection = null, int topGroupCount = 0, byte[]? groupLayout = null,
-        byte[]? groupSelection = null, byte[]? groupOrder = null, byte[]? groupName = null) => [
+        byte[]? groupSelection = null, byte[]? groupOrder = null, byte[]? groupName = null, byte[]? reportOptions = null,
+        CrystalSavedFieldType regionType = CrystalSavedFieldType.String, byte[]? promptDirectory = null) => [
         .. printer,
-        .. Record(0x016d, new byte[32]),
-        .. Record(0x0073, Record(0x0072, Record(0x0071, Name("Region"), [(byte)CrystalSavedFieldType.String]))),
+        .. Record(0x016d, promptDirectory ?? new byte[32]),
+        .. Field("Region", regionType),
         .. TextFormula("Title", "\"Regional register\"", "Regional register".Length),
         .. groupOrder ?? Formula("Group #1 Order", 5, "if IsNull ({" + GroupField + "})\r\nthen 2\r\nelse 2",
             [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8], Reference(GroupField, 0, 0), [0, 0, 1, .. new byte[16]]),
@@ -132,7 +157,7 @@ public sealed partial class CrystalReportProgramTests {
         .. groupLayout ?? [.. Group(orderOrdinal, topGroupCount), .. Record(0x00e6)],
         .. groupName ?? Record(0x0079, Record(0x0071, [0, 0, 0, 1, 0, 11], Word(12), Dword(1), [0, 0, 0], Word(24)),
             Word(0), [0, 0, 0, 0, 1, 0]),
-        .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
+        .. reportOptions ?? Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
             [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0]),
         .. Formula("Saved Data Selection", 23, flags: selectionAttributes)
     ];
@@ -145,12 +170,15 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] Group(int orderOrdinal, int topGroupCount = 0, string field = GroupField, int fieldOrdinal = 0,
-        byte interval = 0, byte fieldPool = 0, (string Name, int Ordinal)? groupLabel = null, string orderName = "@Group #1 Order") {
+        byte interval = 0, byte fieldPool = 0, (string Name, int Ordinal)? groupLabel = null, string orderName = "@Group #1 Order",
+        bool compact = false, int topMode = 1, (string Field, int Index)? parent = null) {
         byte[] unset = Reference(string.Empty, 0, 0xffff);
-        return Record(0x00e5, Reference(field, fieldPool, fieldOrdinal), [interval, 0, 0], Name("Other"), Word(topGroupCount), Word(1), Name("Other"),
+        return Record(0x00e5, Reference(field, fieldPool, fieldOrdinal), [interval, 0, 0], Name("Other"), Word(topGroupCount), Word(topMode), Name("Other"),
             Reference(groupLabel?.Name ?? "Group #1 Name", 4, groupLabel?.Ordinal ?? 0), Reference(orderName, 1, orderOrdinal),
-            Word(0xffff), new byte[10], unset, Word(0), unset, unset, new byte[13], unset, Word(0), unset, Word(0),
-            Word(topGroupCount), new byte[9]);
+            Word(0xffff), new byte[10], unset, Word(parent.HasValue ? 1 : 0),
+            parent is { } id ? Reference(id.Field, 0, id.Index) : unset,
+            parent.HasValue ? Reference(field, fieldPool, fieldOrdinal) : unset, new byte[13], unset, Word(0), unset, Word(0),
+            compact ? [] : [.. Word(topGroupCount), .. new byte[9]]);
     }
 
     private static byte[] TextFormula(string name, string expression, int length) =>

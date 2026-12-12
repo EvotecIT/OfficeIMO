@@ -4,7 +4,61 @@ using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDeclarativeFormula {
+    internal static decimal RequireCurrency(object value, string name) {
+        if (value is not decimal money || !ReportNumericSum.IsCurrency(money))
+            throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "Expected a four-place currency amount in range.");
+        return decimal.Round(money, 4);
+    }
+
     private sealed partial class Parser {
+        // Keep currency in decimal throughout. RDL export must decline these expressions
+        // until it can preserve the same precision and intermediate overflow behavior.
+        private Operand CurrencyArithmetic(List<(Operand Value, bool Subtract)> terms, bool product) {
+            string name = _name;
+            return new Operand(CrystalSavedFieldType.Currency, terms.Any(t => t.Value.RequiresDetailRows), Evaluate,
+                1 + terms.Max(t => t.Value.Depth), terms.Aggregate(PrintFields.None, (usage, t) => usage | t.Value.PrintUsage));
+
+            object? Evaluate(ReportScope scope, CancellationToken token) {
+                try {
+                    decimal result = product ? 1m : 0m;
+                    foreach (var (operand, subtract) in terms) {
+                        token.ThrowIfCancellationRequested();
+                        scope.SpendWork(1);
+                        var value = operand.Value(scope, token);
+                        if (value is null) return null;
+                        decimal amount = value switch {
+                            decimal money => RequireCurrency(money, name),
+                            double n when product && n is >= int.MinValue and <= int.MaxValue && Math.Truncate(n) == n => (decimal)n,
+                            _ => throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "Expected four-place currency or an Int32 multiplier.")
+                        };
+                        // Keep every intermediate within the signed 64-bit, four-place currency range.
+                        // A decimal operation beyond that range can silently round before it overflows.
+                        result = product ? result * amount : subtract ? result - amount : result + amount;
+                        if (!ReportNumericSum.IsCurrency(result))
+                            throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The result exceeds four-place currency range.");
+                    }
+                    return result;
+                } catch (OverflowException error) {
+                    throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The Currency result exceeds decimal range.", error);
+                }
+            }
+        }
+
+        private Operand CurrencyNumber(Operand value) {
+            string name = _name;
+            return new Operand(CrystalSavedFieldType.Number, value.RequiresDetailRows, Evaluate, value.Depth, value.PrintUsage);
+
+            object? Evaluate(ReportScope scope, CancellationToken token) {
+                scope.SpendWork(1);
+                var result = value.Value(scope, token);
+                if (result is null) return null;
+                decimal money = RequireCurrency(result, name);
+                if ((decimal)(double)money != money)
+                    throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The Number field cannot preserve the Currency result.");
+                return (double)money;
+            }
+        }
+
         private Operand ReadNumberArgument(int depth) {
             Expect(TokenKind.Symbol, "(");
             var input = ReadValue(depth + 1);

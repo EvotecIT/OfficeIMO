@@ -40,18 +40,25 @@ internal sealed class ReportDataXmlWriter(XmlWriter output, CancellationToken to
         foreach (DataRow row in data.Table.Rows) WriteRow(row, columns);
         output.WriteEndElement();
 
+        WriteGroups(data, data.Groups());
+        WriteSummaries(data.Summaries());
+        output.WriteEndElement();
+    }
+
+    private void WriteGroups(ReportDataTable data, IEnumerable<(Model.ReportGroupResult Group, int StartRow)> groups) {
         output.WriteStartElement("Groups");
-        foreach (var (group, start) in data.Groups()) {
+        foreach (var (group, start) in groups) {
             token.ThrowIfCancellationRequested();
             output.WriteStartElement("Group");
             output.WriteAttributeString("key", Checked(group.Key, "Group key"));
             output.WriteAttributeString("startRow", XmlConvert.ToString(start));
             output.WriteAttributeString("rowCount", XmlConvert.ToString(group.Rows.Count));
+            if (group.HierarchyDepth is int depth) output.WriteAttributeString("hierarchyDepth", XmlConvert.ToString(depth));
+            if (group.ChildField is { } field) output.WriteAttributeString("groupField", Checked(field, "Group field"));
             WriteSummaries(data.Summaries(group));
+            if (group.ChildField is not null) WriteGroups(data, ReportDataTable.Groups(group.Children, start));
             output.WriteEndElement();
         }
-        output.WriteEndElement();
-        WriteSummaries(data.Summaries());
         output.WriteEndElement();
     }
 

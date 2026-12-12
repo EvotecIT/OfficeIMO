@@ -1,0 +1,157 @@
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using OfficeIMO.Internal;
+using OfficeIMO.Reporting;
+using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Studio.Infrastructure;
+using OfficeIMO.Studio.Infrastructure.Localization;
+using OfficeIMO.Workflows;
+
+namespace OfficeIMO.Studio.Features.Shell;
+
+internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly Image _image = new() { Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Top };
+    private readonly ScrollViewer _viewport = new() {
+        Height = 320, IsVisible = false, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto
+    };
+    private readonly TextBlock _magnification = new() { VerticalAlignment = VerticalAlignment.Center };
+    private int _zoom = 80;
+    private readonly Button _zoomOut;
+    private readonly Button _zoomIn;
+    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _counter = new() { VerticalAlignment = VerticalAlignment.Center };
+    private readonly WrapPanel _actions = new();
+    private readonly string _definition;
+    private readonly IStudioLocalizer _localizer;
+    private readonly IStudioFileDialogs _dialogs;
+    private readonly ReportOutputs _outputs;
+    private readonly Button _previous;
+    private readonly Button _next;
+    private readonly List<Button> _save = [];
+    private ReportResult? _report;
+    private int _page;
+    private bool _disposed;
+
+    internal ReportPreviewPanel(string path, OfficeReportInspection inspection, IStudioLocalizer localizer, IStudioFileDialogs dialogs) {
+        _definition = path;
+        _localizer = localizer;
+        _dialogs = dialogs;
+        _outputs = ReportOutputs.Png;
+        Spacing = 6;
+        AddAction("ReportOpenData", localizer.Get("Common.Open") + " JSON…", OpenAsync);
+        _previous = AddAction("ReportPrevious", localizer.Get("DocumentWorkspace.Previous"), token => ShowAsync(_page - 1, token));
+        _actions.Children.Add(_counter);
+        _next = AddAction("ReportNext", localizer.Get("DocumentWorkspace.Next"), token => ShowAsync(_page + 1, token));
+        foreach (var (output, extension) in new[] { (ReportOutputs.Pdf, "pdf"), (ReportOutputs.LayoutXlsx, "xlsx") }) {
+            if (!inspection.OutputCodes.TryGetValue(output.ToString(), out var code) || code != "REPORT_ESTATE_DEFINITION_COMPILED") continue;
+            _outputs |= output;
+            _save.Add(AddAction("ReportSave" + extension, localizer.Get("Export.Title") + " " + extension.ToUpperInvariant() + "…",
+                token => SaveAsync(extension, token)));
+        }
+        _zoomOut = AddAction("ReportZoomOut", "−", _ => ZoomAsync(-20));
+        _actions.Children.Add(_magnification);
+        _zoomIn = AddAction("ReportZoomIn", "+", _ => ZoomAsync(20));
+        Avalonia.Automation.AutomationProperties.SetName(_zoomOut, localizer.Get("Commands.ZoomOut.Title"));
+        Avalonia.Automation.AutomationProperties.SetName(_zoomIn, localizer.Get("Commands.ZoomIn.Title"));
+        _viewport.Content = _image;
+        Children.Add(_actions);
+        Children.Add(_status);
+        Children.Add(_viewport);
+        UpdateActions();
+    }
+
+    private Button AddAction(string name, string label, Func<CancellationToken, Task> action) {
+        var button = new Button { Name = name, Content = label, Margin = new Avalonia.Thickness(3) };
+        button.Click += async (_, _) => {
+            if (!_actions.IsEnabled || _disposed) return;
+            _actions.IsEnabled = false;
+            _status.Text = null;
+            try {
+                await action(_lifetime.Token).ConfigureAwait(true);
+            } catch (OperationCanceledException) when (_disposed) {
+            } catch (Exception error) {
+                if (!_disposed) _status.Text = StudioMessages.Describe(error);
+            } finally {
+                if (!_disposed) UpdateActions();
+            }
+        };
+        _actions.Children.Add(button);
+        return button;
+    }
+
+    private void UpdateActions() {
+        _actions.IsEnabled = true;
+        _zoomOut.IsEnabled = _page > 0 && _zoom > 40;
+        _zoomIn.IsEnabled = _page > 0 && _zoom < 200;
+        _magnification.Text = _page == 0 ? null : $"{_zoom}%";
+        _previous.IsEnabled = _page > 1;
+        _next.IsEnabled = _report is not null && _page < _report.PageCount;
+        _counter.Text = _report is null ? null : $"{_page} / {_report.PageCount}";
+        foreach (var save in _save) save.IsEnabled = _report is not null && _page > 0;
+    }
+
+    private async Task OpenAsync(CancellationToken token) {
+        var file = await _dialogs.PickOpenFileAsync(_localizer.Get("Common.Open"),
+            new StudioFileType("JSON", ["json"]), token).ConfigureAwait(true);
+        if (file is null) return;
+        ClearPreview();
+        var path = OfficeStorageIdentity.GetLocalPath(file) ?? throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
+        var result = await Task.Run(() => OfficeReportExport.Prepare(_definition, path, _outputs, token), token).ConfigureAwait(true);
+        token.ThrowIfCancellationRequested();
+        _report = result;
+        await ShowAsync(1, token).ConfigureAwait(true);
+    }
+
+    private async Task ShowAsync(int page, CancellationToken token) {
+        var snapshot = _report!;
+        using var buffer = new MemoryStream();
+        await Task.Run(() => snapshot.SavePageAsPng(page, buffer, cancellationToken: token), token).ConfigureAwait(true);
+        token.ThrowIfCancellationRequested();
+        buffer.Position = 0;
+        var bitmap = new Bitmap(buffer);
+        (_image.Source as Bitmap)?.Dispose();
+        _image.Source = bitmap;
+        _viewport.IsVisible = true;
+        _viewport.Offset = default;
+        _page = page;
+        await ZoomAsync(0).ConfigureAwait(true);
+    }
+
+    private Task ZoomAsync(int change) {
+        _zoom = Math.Clamp(_zoom + change, 40, 200);
+        _image.Width = _image.Source!.Size.Width * _zoom / 100;
+        return Task.CompletedTask;
+    }
+
+    private async Task SaveAsync(string extension, CancellationToken token) {
+        var snapshot = _report!;
+        string? file = await _dialogs.PickSaveFileAsync(_localizer.Get("Export.Title"),
+            System.IO.Path.GetFileNameWithoutExtension(_definition) + "." + extension,
+            new StudioFileType(extension.ToUpperInvariant(), [extension]), token).ConfigureAwait(true);
+        if (file is null) return;
+        var path = OfficeStorageIdentity.GetLocalPath(file) ?? throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
+        if (!string.Equals(System.IO.Path.GetExtension(path), "." + extension, StringComparison.OrdinalIgnoreCase))
+            throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
+        await Task.Run(() => OfficeReportExport.SaveAsync(snapshot, path, cancellationToken: token), token).ConfigureAwait(true);
+        if (!_disposed) _status.Text = System.IO.Path.GetFileName(path);
+    }
+
+    private void ClearPreview() {
+        _report = null;
+        _page = 0;
+        (_image.Source as Bitmap)?.Dispose();
+        _image.Source = null;
+        _viewport.IsVisible = false;
+    }
+
+    public void Dispose() {
+        if (_disposed) return;
+        _disposed = true;
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+        ClearPreview();
+    }
+}

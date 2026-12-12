@@ -432,6 +432,20 @@ internal static class OfficeImoToolCommands {
             ResultFormats = ["json", "text", "ndjson", "sarif"]
         },
         new() {
+            Id = "report",
+            Title = "Report definitions",
+            Summary = "Check report definitions or export an RDL or RDLC with local JSON data.",
+            Synopsis = "inspect <input> | export <input> <data.json> <output.pdf|output.xlsx>",
+            Run = static (args, _, output, error, token) => OfficeImoToolApp.WithWriterAsync(output, writer => Commands.ReportCommand.RunAsync(args, writer, error, token)),
+            Help = [Commands.ReportCommand.Usage],
+            Subcommands = new Dictionary<string, string> {
+                ["inspect"] = "Read the report profile and output codes.",
+                ["export"] = "Render an RDL or RDLC with local data to a new PDF or XLSX."
+            },
+            InputFormats = static () => ["rpt", "rdl", "rdlc"],
+            ResultFormats = ["json", "pdf", "xlsx"]
+        },
+        new() {
             Id = "hidden-data",
             Title = "Hidden data",
             Summary = "Find and remove metadata, comments, tracked changes, hidden content and active content before sharing a file.",

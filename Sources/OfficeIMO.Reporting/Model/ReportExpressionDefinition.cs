@@ -4,7 +4,7 @@ namespace OfficeIMO.Reporting.Model;
 internal abstract record ReportExpressionDefinition {
     internal sealed record Literal(string Text) : ReportExpressionDefinition;
     internal sealed record Field(string Name) : ReportExpressionDefinition;
-    internal sealed record FormulaField(string Name) : ReportExpressionDefinition;
+    internal sealed record FormulaField(string Name, bool CalendarDay = false) : ReportExpressionDefinition;
     internal sealed record FormulaNumberField(string Name) : ReportExpressionDefinition;
     internal sealed record RequiredNumberField(string Name, bool IntegerOnly) : ReportExpressionDefinition;
     internal sealed record DateParameter(string Name) : ReportExpressionDefinition;

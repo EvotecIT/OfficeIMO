@@ -1,3 +1,4 @@
+using System.Data;
 using System.Globalization;
 using OfficeIMO.Reporting.Model;
 
@@ -5,6 +6,13 @@ namespace OfficeIMO.Reporting;
 
 /// <summary>A report definition with no open data connections or active run state.</summary>
 public sealed class ReportDefinition {
+    internal static IReadOnlyList<ReportOutputs> AllOutputs { get; } =
+#if NET5_0_OR_GREATER
+        Enum.GetValues<ReportOutputs>();
+#else
+        (ReportOutputs[])Enum.GetValues(typeof(ReportOutputs));
+#endif
+
     internal const string CrystalPositionedProfile = "Crystal-Classic-PositionedBands";
     internal const ReportOutputs PaginatedOutputs =
         ReportOutputs.Pdf | ReportOutputs.LayoutXlsx | ReportOutputs.Png | ReportOutputs.FixedHtml;
@@ -24,8 +32,8 @@ public sealed class ReportDefinition {
         _sections = sections;
         _defaultCulture = defaultCulture;
         _printDiagnostic = printDiagnostic;
-        DatasetNames = Array.AsReadOnly(datasets.Select(dataset => dataset.Name).ToArray());
-        Parameters = parameters is null ? Array.Empty<ReportParameter>() : Array.AsReadOnly(parameters.ToArray());
+        DatasetNames = new ReportReadOnlyList<string>(datasets.Select(dataset => dataset.Name));
+        Parameters = parameters is null ? Array.Empty<ReportParameter>() : new ReportReadOnlyList<ReportParameter>(parameters);
     }
 
     /// <summary>Gets the input format and profile identifier recognized by the importer.</summary>
@@ -36,6 +44,33 @@ public sealed class ReportDefinition {
 
     /// <summary>Gets the parameters declared by the recognized report profile.</summary>
     public IReadOnlyList<ReportParameter> Parameters { get; }
+
+    /// <summary>Creates an empty input table with the column names and types required by a binding.</summary>
+    /// <remarks>Columns with no declared type use Object. The table belongs to the caller.</remarks>
+    public DataTable CreateDataTable(string datasetName) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(datasetName);
+        var dataset = _datasets.SingleOrDefault(item => item.Name == datasetName)
+            ?? throw new ReportException("REPORT_DATASET_MISSING", datasetName, "The definition does not declare this dataset.");
+        var columns = dataset.Fields.Select(field => new KeyValuePair<string, Type>(field.Value,
+            dataset.FieldTypes?.TryGetValue(field.Key, out var type) == true ? type : typeof(object)));
+        return ReportInputTable.Create(datasetName, columns);
+    }
+
+    /// <summary>Projects public properties or dictionary entries onto the declared input columns.</summary>
+    /// <remarks>An explicit map must cover every input column. Without one, the definition selects
+    /// matching property or key names. Project trusted values before binding an untrusted definition.
+    /// The caller owns the table. Row and cell limits apply while enumerating the source.</remarks>
+    public DataTable CreateDataTable<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(
+        System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties)] T>(
+        string datasetName, IEnumerable<T> rows, IReadOnlyDictionary<string, string>? columnMap = null,
+        int maxRows = 100_000, int maxCells = 2_000_000, CancellationToken cancellationToken = default) =>
+        ReportInputTable.Populate(CreateDataTable(datasetName), rows, columnMap, maxRows, maxCells, cancellationToken);
+
+    // Only the root binding uses saved rows here. Positioned child snapshots belong to their invocation plan.
+    internal ReportDefinition WithSavedRows(DataTable rows) =>
+        new(Profile, [_datasets.Single() with { SavedRows = rows }], _sections, _defaultCulture, _printDiagnostic, Parameters) {
+            SourceMetadata = SourceMetadata, PageFontDiagnostic = PageFontDiagnostic, PositionedSubreports = PositionedSubreports
+        };
 
     internal IReadOnlyList<ReportDataset> Datasets => _datasets;
     internal IReadOnlyList<ReportSection> Sections => _sections;
@@ -90,7 +125,7 @@ public sealed class ReportDefinition {
         IEnumerable<OfficeDiagnostic> Describe(ReportOutputs selected) =>
             DescribePresentationLoss(selected).Concat(children.SelectMany(child => child.DescribePresentationLoss(selected)));
 
-        var perOutput = Enum.GetValues(typeof(ReportOutputs)).Cast<ReportOutputs>()
+        var perOutput = AllOutputs
             .Where(output => output != 0 && (output & (output - 1)) == 0 && (outputs & output) != 0)
             .Select(output => (Output: output, Diagnostics: Describe(output).ToArray())).ToArray();
         return Describe(outputs).Select(diagnostic => new ReportAcceptedLoss(diagnostic, perOutput
@@ -102,8 +137,10 @@ public sealed class ReportDefinition {
         left.Code == right.Code && left.Location == right.Location && left.Message == right.Message;
 
     private IEnumerable<OfficeDiagnostic> DescribePresentationLoss(ReportOutputs outputs) {
+        if ((outputs & PresentationOutputs) == 0) yield break;
         foreach (var section in _sections) {
             foreach (var chart in SectionCharts(section)) yield return chart.Diagnostic;
+            foreach (var diagnostic in section.PresentationDiagnostics) yield return diagnostic;
             if ((outputs & PaginatedOutputs) != 0 && section.PaginationDiagnostic is { } pagination) yield return pagination;
             if ((outputs & ReportOutputs.Png) != 0 && section.PageBands is { } bands
                 && bands.FirstPageHeader.Concat(bands.Header).Concat(bands.Footer).OfType<ReportPositionedBandItem>()

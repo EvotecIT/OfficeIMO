@@ -77,7 +77,24 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(message, error.Message);
     }
 
-    private static ReportDefinition ReadNativeReportHeaderOutline(int endSection = 0, int secondCorner = 375) {
+    [Fact]
+    public void FilledReportHeaderBoxKeepsItsRoundedFillWithoutAnOutline() {
+        var definition = ReadNativeReportHeaderOutline(secondCorner: 180, filled: true);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Rows.Add((short)1, "Detail");
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        var box = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportFilledBox>());
+        Assert.Equal(0xc0c0c0, box.FillRgb);
+        Assert.Equal(9d, box.CornerRadius);
+        Assert.Null(box.Stroke);
+    }
+
+    private static ReportDefinition ReadNativeReportHeaderOutline(int endSection = 0, int secondCorner = 375, bool filled = false) {
         byte[] box = [
             .. Record(0x00ac, Record(0x00a9, Record(0x009e, Dword(4920), Dword(719), new byte[8], Name("Header outline"), Dword(-1),
                 Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0], Enumerable.Repeat(byte.MaxValue, 8).ToArray()),
@@ -85,8 +102,9 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x00be, Word(2552), Word(1440)),
             .. Record(0x00fd, Record(0x00fc, Word(1), [0, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
                 Word(0), Name(string.Empty), [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(14)),
-            .. Record(0x00ed, Record(0x00ec, [1, 1, 1, 1, 0, 0, 0, 0, 0, 0], Dword(0x00804000), Dword(-1),
-                Dword(40), [1, 0, 0, 1], Word(375), Word(secondCorner), Dword(0)), UnsetTextReferences(11)),
+            .. Record(0x00ed, Record(0x00ec, filled ? new byte[10] : [1, 1, 1, 1, 0, 0, 0, 0, 0, 0],
+                Dword(filled ? 0 : 0x00804000), Dword(filled ? 0xc0c0c0 : -1),
+                Dword(filled ? 20 : 40), [1, 0, 0, 1], Word(filled ? 180 : 375), Word(secondCorner), Dword(0)), UnsetTextReferences(11)),
             .. Record(0x00ad)
         ];
         byte[] contents = [.. DeclarativeDefinition(), .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,

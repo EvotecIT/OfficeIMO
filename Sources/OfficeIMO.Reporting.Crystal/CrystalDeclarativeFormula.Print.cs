@@ -5,13 +5,14 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDeclarativeFormula {
     internal static CrystalDeclarativeFormula CompilePrint(CrystalPrintCondition condition, Func<string, ReferenceKind, Operand> resolve,
-        string? groupField = null) {
+        string? groupField = null, Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null) {
         CrystalSavedFieldType? currentField = condition.Property switch {
             CrystalPrintProperty.ObjectVisibility => CrystalSavedFieldType.Number,
+            CrystalPrintProperty.DisplayString when condition.DisplaysCurrentNumber => CrystalSavedFieldType.Number,
             CrystalPrintProperty.DisplayString when condition.DisplayFieldType == CrystalSavedFieldType.String => CrystalSavedFieldType.String,
             _ => null
         };
-        var parser = new Parser(condition.Name, condition.Source, resolve, condition.Property, currentField);
+        var parser = new Parser(condition.Name, condition.Source, resolve, condition.Property, currentField, resolveSummary: resolveSummary);
         var result = parser.ReadPrintResult(condition, groupField);
         return new CrystalDeclarativeFormula(condition.Source, result, parser.UsesCurrentField);
     }
@@ -33,7 +34,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                 CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility => ReadBoolean(),
                 CrystalPrintProperty.FontColor => ReadTextColor(groupField),
                 CrystalPrintProperty.SectionBackgroundColor when condition.UsesCalculatedBackgroundPredicate => ReadCalculatedSectionBackground(),
-                CrystalPrintProperty.SectionBackgroundColor => ReadSectionBackground(),
+                CrystalPrintProperty.SectionBackgroundColor => ReadSectionBackground(condition.UsesPrintCounter),
                 CrystalPrintProperty.DisplayString => ReadValue(0),
                 _ => throw _tokens.Unsupported(_current.Offset, "The condition requires an unsupported print property.")
             };
@@ -41,9 +42,11 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (property == CrystalPrintProperty.SectionBackgroundColor) Take(TokenKind.Symbol, ";");
             if (property == CrystalPrintProperty.DisplayString) {
                 Require(result.Type == CrystalSavedFieldType.String, "The display formula must return text.");
+                Require(!condition.DisplaysCurrentNumber || UsesCurrentField, "The display formula must read the current number.");
             }
             bool usesPageNumber = condition.AllowsPageNumber && result.PrintUsage == PrintFields.PageNumber;
-            Require(_current.Kind == TokenKind.End && !_usesCurrentDate && (result.PrintUsage == PrintFields.None || usesPageNumber),
+            bool usesTotal = condition.AllowsReportTotal && result.PrintUsage == PrintFields.ReportSummary && !result.RequiresDetailRows;
+            Require(_current.Kind == TokenKind.End && !_usesCurrentDate && (result.PrintUsage == PrintFields.None || usesPageNumber || usesTotal),
                 "The condition contains unsupported syntax or print dependencies.");
             Require(result.Depth <= MaximumEvaluationDepth, "The condition exceeds the evaluation depth limit.");
             return result;
@@ -65,16 +68,21 @@ internal sealed partial class CrystalDeclarativeFormula {
                 ? new ReportExpressionDefinition.ConditionalColor(predicate, positive, negative) : null);
         }
 
-        private Operand ReadSectionBackground() {
-            if (!Take(TokenKind.Word, "If")) {
+        private Operand ReadSectionBackground(bool usePrintCounter) {
+            if (usePrintCounter) {
+                Expect(TokenKind.Word, "WhilePrintingRecords");
+                Expect(TokenKind.Symbol, ";");
+            }
+            if (!usePrintCounter && !Take(TokenKind.Word, "If")) {
                 int? rgb = ReadSectionColor();
                 return new Operand(CrystalSavedFieldType.Number, false, (_, _) => rgb,
                     Definition: new ReportExpressionDefinition.ColorLiteral(rgb));
             }
 
+            if (usePrintCounter) Expect(TokenKind.Word, "If");
             bool parenthesized = Take(TokenKind.Symbol, "(");
-            Expect(TokenKind.Word, "RecordNumber");
-            var recordNumber = _resolve("Record Number", ReferenceKind.Counter);
+            if (!usePrintCounter) Expect(TokenKind.Word, "RecordNumber");
+            var recordNumber = _resolve(usePrintCounter ? Read(TokenKind.Field) : "Record Number", ReferenceKind.Counter);
             Expect(TokenKind.Word, "Mod");
             int divisor = ReadInteger();
             Require(divisor > 0, "The section background divisor must be positive.");

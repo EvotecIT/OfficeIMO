@@ -17,7 +17,7 @@ internal static partial class ReportDefinitionSerializer {
             _scopeNames = new HashSet<string>(datasets.Keys, StringComparer.Ordinal);
         }
 
-        internal ReportSection ReadSection(JsonData value) {
+        internal ReportSection ReadSection(JsonData value, bool useRdlTextMetrics) {
             double width = Measure(value, "width"), height = Measure(value, "height");
             double left = Measure(value, "leftMargin"), right = Measure(value, "rightMargin");
             double top = Measure(value, "topMargin"), bottom = Measure(value, "bottomMargin");
@@ -29,6 +29,7 @@ internal static partial class ReportDefinitionSerializer {
                 System.Array.Empty<string>(), AllowField: false, AllowAggregate: true);
             return new ReportSection(width, height, left, top, right, bottom, Measure(value, "bodyHeight"),
                 Property(value, "items").Items.Select(item => ReadItem(item, scope, nested: false)).ToArray()) {
+                UseRdlTextMetrics = useRdlTextMetrics,
                 DeclaredBodyWidth = value.TryGetProperty("bodyWidth", out _) ? OptionalNumber(value, "bodyWidth") : null,
                 ConsumeContainerWhitespace = value.TryGetProperty("consumeContainerWhitespace", out var consume) && consume.GetBoolean()
             };
@@ -40,7 +41,9 @@ internal static partial class ReportDefinitionSerializer {
                 var runs = Property(value, "runs").Items.Select(run => Expression(run, scope)).ToArray();
                 return new ReportTextItem(rectangle, runs, Measure(value, "fontSize"),
                     (ReportTextAlignment)Enum.Parse(typeof(ReportTextAlignment), String(value, "alignment")),
-                    name: OptionalString(value, "name"));
+                    name: OptionalString(value, "name")) {
+                        Grows = value.TryGetProperty("canGrow", out var grow) && grow.GetBoolean()
+                    };
             }
 
             return ReadTable(value, rectangle, scope, nested);
@@ -86,8 +89,20 @@ internal static partial class ReportDefinitionSerializer {
                 throw Invalid("Table", "A static table member cannot declare a group key.");
             }
 
+            bool keep = value.TryGetProperty("keepTogether", out var together) && together.GetBoolean();
+            if (keep && name is null) throw Invalid("Table", "Only dynamic groups can request KeepTogether.");
+            var children = Property(value, "children").Items.Select(child => ReadMember(child, keyScope)).ToArray();
+            ReportDetailSort? sort = null;
+            if (value.TryGetProperty("sort", out var order) && order.Kind != JsonDataKind.Null) {
+                var expression = Expression(Property(order, "value"), keyScope, allowConstant: false);
+                if (name is null || key.Kind != JsonDataKind.Null || children.Length != 0 ||
+                    expression.Definition is not ReportExpressionDefinition.Field) {
+                    throw Invalid("Table", "Only a detail member can sort by a direct field.");
+                }
+                sort = new ReportDetailSort(expression, Property(order, "descending").GetBoolean());
+            }
             return new ReportRowGroup(name, key.Kind == JsonDataKind.Null ? null : Expression(key, keyScope, allowConstant: false),
-                Property(value, "children").Items.Select(child => ReadMember(child, keyScope)).ToArray());
+                children) { KeepTogether = keep, Sort = sort };
         }
 
         private ReportExpression Expression(JsonData value, ReportExpressionScope scope, bool allowConstant = true) {

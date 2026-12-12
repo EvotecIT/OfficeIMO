@@ -135,15 +135,103 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(reason, failure.Message);
     }
 
-    private static IReadOnlyList<ReportParameter> ReadLinkedCapture(int[] childIds, string mirror) {
+    [Fact]
+    public void SavedNumericThresholdCanOnlyBeReplayedAtItsCapturedValue() {
+        var selection = new ReportRecordSelection.NumberAtLeastParameter("Items.Price", "Minimum");
+        IReadOnlyList<ReportParameter> Read(string name) => CrystalSavedReportParameters.Read(
+            SavedParameters(SavedNumber(8, 24, Mirror(24))), [new ReportParameter(name, typeof(double))],
+            [new CrystalParameterBinding(8, false)], new OfficeLegacyImportLimits(), default, fixedSelection: selection);
+        var parameters = Read("Minimum");
+        var options = new ReportRunOptions();
+        Assert.Equal(24d, options.Parameters.Snapshot(parameters, default)["Minimum"]);
+        options.Parameters.Set("Minimum", 12d);
+        var failure = Assert.Throws<ReportException>(() => options.Parameters.Snapshot(parameters, default));
+        Assert.Equal("REPORT_SAVED_PARAMETER_REFRESH_REQUIRED", failure.Code);
+        Assert.Equal("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", Assert.Throws<ReportException>(() => Read("Maximum")).Code);
+    }
+
+    [Fact]
+    public void MixedRootCaptureBindsTextAndNumberByIdAndChecksThePromptMirror() {
+        var parameters = ReadLinkedCapture([], "24", label: "Local");
+        Assert.Equal(72d, parameters[0].SavedValue?.Value);
+        Assert.Equal("24", parameters[1].SavedValue?.Value);
+        Assert.True(parameters[1].SavedValue!.Value.IsFixed);
+        var mismatch = Assert.Throws<ReportException>(() => ReadLinkedCapture([], "25", label: "Local"));
+        Assert.Equal("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", mismatch.Code);
+        Assert.Contains("prompt metadata", mismatch.Message);
+    }
+
+    [Fact]
+    public void StoredDisplayPromptsAreDefaultsAndCanBeOverridden() {
+        var parameters = ReadLinkedCapture([], "24", display: true);
+        var options = new ReportRunOptions();
+        Assert.Equal("24", options.Parameters.Snapshot(parameters, default)["ObjectId"]);
+        options.Parameters.Set("DocKey", 8d);
+        options.Parameters.Set("ObjectId", "custom");
+        var supplied = options.Parameters.Snapshot(parameters, default);
+        Assert.Equal(8d, supplied["DocKey"]);
+        Assert.Equal("custom", supplied["ObjectId"]);
+        Assert.Equal("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED",
+            Assert.Throws<ReportException>(() => ReadLinkedCapture([], "25", display: true)).Code);
+    }
+
+    [Fact]
+    public void SavedChildCopiesBindByLinkAndKeepBothCapturesFixed() {
+        var parameters = ReadMirroredChild();
+        var options = new ReportRunOptions();
+        var values = options.Parameters.Snapshot(parameters, default);
+        Assert.Equal(7d, values["Account"]);
+        Assert.Equal(31d, values["Region"]);
+        foreach (var parameter in parameters) {
+            var changed = new ReportRunOptions();
+            changed.Parameters.Set(parameter.Name, 12d);
+            Assert.Equal("REPORT_SAVED_PARAMETER_REFRESH_REQUIRED",
+                Assert.Throws<ReportException>(() => changed.Parameters.Snapshot(parameters, default)).Code);
+        }
+    }
+
+    [Theory]
+    [InlineData("unknown child")]
+    [InlineData("duplicate")]
+    [InlineData("alias")]
+    [InlineData("mismatch")]
+    [InlineData("no prompt")]
+    [InlineData("source id")]
+    [InlineData("missing link")]
+    public void UnmatchedChildParameterSourcesPreventSavedReplay(string damage) =>
+        Assert.Equal("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", Assert.Throws<ReportException>(() => ReadMirroredChild(damage)).Code);
+
+    private static IReadOnlyList<ReportParameter> ReadMirroredChild(string damage = "") {
+        byte[] source = [
+            .. ParameterRecord(0x003b, 1, [.. new byte[6], .. Word(4), .. Word(1), .. Word(0)]),
+            .. ParameterRecord(0x0030, 1, [.. Dword(0), .. Word(4), .. Word(2), .. new byte[11], 1]),
+            .. SavedNumber(22, 31), .. SavedNumber(damage == "duplicate" ? 22 : 13, damage == "mismatch" ? 6 : 7),
+            .. ParameterRecord(0x0077, 1, new byte[4]), .. ParameterRecord(0x0033, 1, []), .. ParameterRecord(0x003c, 1, [])
+        ];
+        static CrystalSubreportLink Link(string name, int ordinal, int identifier) =>
+            new(CrystalLinkSourceKind.Parameter, "?" + name, ordinal, name, CrystalSavedFieldType.Number,
+                identifier, "Linked" + name, CrystalSavedFieldType.Number);
+        var child = new CrystalSubreportInvocation(new ReportSubreportSite(ReportBandKind.PageHeader, "Heading", 1, "Labels"),
+            damage == "unknown child" ? 5 : 4, "Child", [Link("Account", 0, 13),
+                Link(damage == "alias" ? "Other" : "Region", 1, damage == "missing link" ? 23 : 22)]);
+        byte[] capture = CapturedScopes(source, damage == "source id" ? 0 : 1, [4],
+            SavedNumber(8, 7, Mirror(7)), SavedNumber(9, 31, damage == "no prompt" ? null : Mirror(31)));
+        return CrystalSavedReportParameters.Read(capture, [new ReportParameter("Account", typeof(double)), new ReportParameter("Region", typeof(double))],
+            [new CrystalParameterBinding(8, true), new CrystalParameterBinding(9, false)], new OfficeLegacyImportLimits(), default,
+            emptyChildScopes: [4], invocations: [child]);
+    }
+
+    private static IReadOnlyList<ReportParameter> ReadLinkedCapture(int[] childIds, string mirror, string? label = null, bool display = false) {
         byte[] xml = Encoding.UTF8.GetBytes(Mirror(mirror));
         byte[] text = ParameterRecord(0x0031, 2, [.. Dword(4), 11, .. Word(0), .. Word(1), .. Dword(3), .. Dword(3),
-            (byte)'2', (byte)'4', 0, .. Word(0), .. Word(0), .. Word(1), .. Word(1), .. Dword(xml.Length), .. xml, .. Word(0)]);
-        byte[] source = SavedParameterStream(childIds, text, SavedNumber(3, 72));
+            (byte)'2', (byte)'4', 0, .. Word(0), .. Word(0), .. Word(1), .. Word(1), .. Dword(xml.Length), .. xml,
+            .. Word(label is null ? 0 : 1), .. label is null ? [] : Name(label)]);
+        byte[] source = display ? CapturedScopes([], 1, [], text, SavedNumber(3, 72, Mirror(72)))
+            : SavedParameterStream(childIds, text, SavedNumber(3, 72));
         return CrystalSavedReportParameters.Read(source,
             [new ReportParameter("DocKey", typeof(double)), new ReportParameter("ObjectId", typeof(string))],
-            [new CrystalParameterBinding(3, true), new CrystalParameterBinding(4, true)], new OfficeLegacyImportLimits(),
-            default, emptyChildScopes: [3, 12]);
+            [new CrystalParameterBinding(3, !display), new CrystalParameterBinding(4, !display)], new OfficeLegacyImportLimits(),
+            default, emptyChildScopes: childIds.Length == 0 ? null : [3, 12], displayPair: display);
     }
 
     private static IReadOnlyList<ReportParameter> ReadSavedCommand(byte[] source, bool commandBinding = true,
@@ -169,9 +257,12 @@ public sealed partial class CrystalReportProgramTests {
 
     private static byte[] SavedParameters(params byte[][] values) => SavedParameterStream([], values);
 
-    private static byte[] SavedParameterStream(int[] childIds, params byte[][] values) => [
-        .. Record(0x012f, [0, 1, 0, 0, 0, 0]),
-        .. ParameterRecord(0x003b, 1, [.. Word(0), .. Word(1), .. Word(childIds.Length + 1), .. Word(0)]),
+    private static byte[] SavedParameterStream(int[] childIds, params byte[][] values) =>
+        CapturedScopes([], 0, childIds, values);
+
+    private static byte[] CapturedScopes(byte[] childSource, int rootId, int[] childIds, params byte[][] values) => [
+        .. Record(0x012f, Word(childSource.Length == 0 ? 1 : 2), new byte[4]), .. childSource,
+        .. ParameterRecord(0x003b, 1, [.. Word(rootId), .. Word(1), .. Word(childIds.Length + 1), .. Word(0)]),
         .. ParameterRecord(0x0030, 1, [.. Word(1), .. Word(values.Length), .. new byte[12]]),
         .. values.SelectMany(value => value), .. ParameterRecord(0x0077, 1, new byte[4]),
         .. ParameterRecord(0x0033, 1, []),

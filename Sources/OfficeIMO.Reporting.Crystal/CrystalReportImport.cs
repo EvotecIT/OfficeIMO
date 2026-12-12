@@ -8,7 +8,7 @@ using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
 
-/// <summary>Provides inert inspection of native Crystal report candidates.</summary>
+/// <summary>Loads and inspects native Crystal reports without connecting to a data source.</summary>
 public static partial class CrystalReportImport {
     /// <summary>Inspects the compound container of a Crystal report candidate.</summary>
     /// <remarks>This operation reads directory metadata and the plaintext definition header.</remarks>
@@ -89,7 +89,7 @@ public static partial class CrystalReportImport {
             }, settings, cancellationToken);
         });
 
-    internal static (ReportDefinition Definition, DataTable? SavedData) LoadReport(Stream source, byte[] formatKey,
+    internal static (ReportDefinition Definition, DataTable? SavedData) LoadReport(Stream source, byte[]? formatKey,
         bool useSavedData, int defaultPrintMarginTwips, OfficeLegacyImportLimits? limits = null,
         CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false,
         (int Width, int Height)? defaultPaperTwips = null) =>
@@ -117,7 +117,7 @@ public static partial class CrystalReportImport {
             location: prefix + "DataSourceManager");
         decodedBytes += metadata.Length;
         try {
-            return (CrystalSavedIndexCatalog.Read(data, metadata, settings, cancellationToken), decodedBytes, null);
+            return (CrystalSavedIndexCatalog.ReadOptional(data, metadata, settings, cancellationToken), decodedBytes, null);
         } catch (NotSupportedException exception) when (allowUnsupportedLayout) {
             // Explicit application rows can be bound from Contents when only the saved layout is outside the profile.
             CrystalSavedIndexCatalog.ValidateUnsupportedLayout(metadata, settings, cancellationToken);
@@ -154,7 +154,15 @@ public static partial class CrystalReportImport {
             var bindings = BindChildInput(data, fields, childInput, settings, cancellationToken);
             compiled = compiled with { Dataset = compiled.Dataset with { Fields = bindings } };
         }
-        if (useSavedData && compiled.RecordSelectionUsesParameters) {
+        // Reapplying a scalar predicate to its saved snapshot is safe only while its
+        // original value is fixed. Optional/range selections still require fresh rows.
+        if (useSavedData && compiled.HasProcedureGroups) {
+            throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Contents",
+                "Supply application rows and parameters for this procedure report.");
+        }
+        bool capturedSelection = useSavedData && compiled.RecordSelectionUsesParameters && invocation is null
+            && compiled.Parameters.Count == 1 && compiled.Dataset.Execution?.Selection is ReportRecordSelection.NumberAtLeastParameter;
+        if (useSavedData && compiled.RecordSelectionUsesParameters && !capturedSelection) {
             throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Record Selection",
                 "Supply fresh application rows when binding a Crystal record selection parameter.");
         }
@@ -162,12 +170,17 @@ public static partial class CrystalReportImport {
             throw new ReportException("CRYSTAL_SAVED_READ_PASS_REFRESH_REQUIRED", "Contents",
                 "Supply fresh application rows in source order for a Crystal read-pass accumulator.");
         }
-        if (useSavedData && compiled.CommandUsesParameters) {
+        // Display-only prompts can default to a stored pair. Keep caller binding available
+        // when there is no such capture. Query inputs take the mandatory validation path.
+        bool displayPair = useSavedData && invocation is null && rootInvocations is null
+            && !compiled.CommandUsesParameters && !compiled.RecordSelectionUsesParameters
+            && CrystalSavedReportParameters.IsDisplayPair(compiled.Parameters);
+        if (useSavedData && (compiled.CommandUsesParameters || capturedSelection || displayPair)) {
             if (invocation is not null) {
                 throw CrystalSavedReportParameters.Unsupported("The embedded report's saved command parameters have no qualified capture.");
             }
             var (parameters, parameterBytes) = ReadCapturedParameters(compound, compiled, formatKey, settings,
-                catalog!.StreamId, ref inspectedRecords, decodedBytes, cancellationToken, rootInvocations);
+                catalog!.StreamId, ref inspectedRecords, decodedBytes, cancellationToken, rootInvocations, displayPair);
             compiled = compiled with { Parameters = parameters };
             decodedBytes += parameterBytes;
         }
@@ -182,8 +195,11 @@ public static partial class CrystalReportImport {
         var savedChildren = new Dictionary<int, DataTable>();
         int childPrintBytes = 0;
         try {
-            if (rootInvocations?.FirstOrDefault(item => item.Links.Count == 0 && (linkedData is not null
-                || item.IsOnDemand || item.Site.Band is not (ReportBandKind.ReportHeader or ReportBandKind.PageHeader or ReportBandKind.ReportFooter))) is { } unlinked) {
+            if (compiled.LinkedSumField is not null && !embeddedPlacement) {
+                throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents", "The shared total requires its parent report.");
+            }
+            if (rootInvocations?.FirstOrDefault(item => item.IsOnDemand || (item.Links.Count == 0 && (linkedData is not null
+                || item.Site.Band is not (ReportBandKind.ReportHeader or ReportBandKind.PageHeader or ReportBandKind.ReportFooter)))) is { } unlinked) {
                 string kind = unlinked.IsOnDemand ? "on-demand subreport" : "unlinked subreport";
                 throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents",
                     $"The native print profile does not yet support the {kind} '{unlinked.Site.ObjectName}' in section '{unlinked.Site.SectionName}'.");
@@ -191,8 +207,7 @@ public static partial class CrystalReportImport {
             CrystalPositionedSubreports? positionedSubreports = null;
             if (rootInvocations is { Count: > 0 }) {
                 var location = rootInvocations[0].Site;
-                if (location.Band is not (ReportBandKind.ReportHeader or ReportBandKind.PageHeader or ReportBandKind.Detail or ReportBandKind.ReportFooter)
-                    || (location.Band == ReportBandKind.PageHeader && linkedData is not null)) {
+                if (location.Band is not (ReportBandKind.ReportHeader or ReportBandKind.PageHeader or ReportBandKind.Detail or ReportBandKind.ReportFooter)) {
                     throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents",
                         $"Placing the linked subreport '{location.ObjectName}' in section '{location.SectionName}' is outside the supported native report profile.");
                 }
@@ -225,7 +240,7 @@ public static partial class CrystalReportImport {
                 ? ReadIndex(compound, catalog!, decodedBytes + resources.BytesRead + childPrintBytes, formatKey!, settings, cancellationToken, prefix)
                 : null;
             return new CrystalReportCompilation(definition, saved, compiled.RecordSelectionUsesParameters, compiled.CommandUsesParameters,
-                resources.BytesRead + childPrintBytes);
+                resources.BytesRead + childPrintBytes, compiled.SharedNumber, compiled.LinkedSumField);
         } catch {
             DisposeSavedChildren();
             throw;
@@ -256,7 +271,7 @@ public static partial class CrystalReportImport {
             }
         }
 
-        ReportDefinition CompilePositionedChild(CrystalSubreportInvocation child, ReportDataset? input, ReportSection parentSection) {
+        (ReportDefinition Definition, string? SumField) CompilePositionedChild(CrystalSubreportInvocation child, ReportDataset? input, ReportSection parentSection) {
             int beforeChild = bytesBeforePrint + resources.BytesRead + childPrintBytes;
             bool childUsesSavedData = input is null && useSavedData;
             try {
@@ -283,7 +298,12 @@ public static partial class CrystalReportImport {
                 childPrintBytes += childDecodedBytes - beforeChild + result.PrintResourceBytes + childSavedBytes;
                 // A child that cannot print blocks the parent's presentation; the parent keeps its tabular compile.
                 if (result.Definition.PrintDiagnostic is { } blocked) throw blocked;
-                return result.Definition;
+                if (!string.Equals(compiled.SharedNumber, result.SharedNumber, StringComparison.OrdinalIgnoreCase)
+                    || (compiled.SharedNumber is not null) != (result.LinkedSumField is not null)) {
+                    throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", child.Site.ObjectName,
+                        "The child and parent must use the same shared number.");
+                }
+                return (result.Definition, result.LinkedSumField);
             } catch (OfficeDecompressionSizeLimitException exception) {
                 throw new OfficeInspectionResourceLimitException("crystal-subreport-definition",
                     nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
@@ -295,20 +315,22 @@ public static partial class CrystalReportImport {
     }
 
     private readonly record struct CrystalReportCompilation(ReportDefinition Definition, DataTable? SavedData,
-        bool RecordSelectionUsesParameters, bool CommandUsesParameters, int PrintResourceBytes);
+        bool RecordSelectionUsesParameters, bool CommandUsesParameters, int PrintResourceBytes, string? SharedNumber, string? LinkedSumField);
 
     private static (IReadOnlyList<ReportParameter> Parameters, int Length) ReadCapturedParameters(
         OfficeCompoundFileReader.ReadSession compound, CrystalCompiledDefinition compiled, byte[]? formatKey,
         OfficeLegacyImportLimits settings, int savedRowsId, ref int inspectedRecords, int decodedBytes, CancellationToken token,
-        IReadOnlyList<CrystalSubreportInvocation>? rootInvocations) {
+        IReadOnlyList<CrystalSubreportInvocation>? rootInvocations, bool displayPair) {
         try {
             string? catalog = FindDefinitionStreamPath(compound, "DataSourceManager", indexed: true);
-            // A single command can use a catalog two slots before the saved rows. Other qualified captures use three.
-            bool singleCommandProfile = MatchesSavedCatalogSlot(catalog, savedRowsId, 2);
-            if (!singleCommandProfile && !MatchesSavedCatalogSlot(catalog, savedRowsId, 3)) {
+            bool twoSlotCatalog = MatchesSavedCatalogSlot(catalog, savedRowsId, 2);
+            if (displayPair && !twoSlotCatalog) return (compiled.Parameters, 0);
+            bool singleCommandProfile = !displayPair && twoSlotCatalog;
+            if (!displayPair && !singleCommandProfile && !MatchesSavedCatalogSlot(catalog, savedRowsId, 3)) {
                 throw CrystalSavedReportParameters.Unsupported("The saved catalog and record stream do not use the qualified root profile.");
             }
             string? capture = FindDefinitionStreamPath(compound, "ReportParametersStream", indexed: true);
+            if (displayPair && capture is null) return (compiled.Parameters, 0);
             if (!string.Equals(capture, "ReportParametersStream 0l", StringComparison.OrdinalIgnoreCase)) {
                 throw CrystalSavedReportParameters.Unsupported("The file must contain one root saved parameter stream.");
             }
@@ -317,7 +339,8 @@ public static partial class CrystalReportImport {
                 remainingBytes: settings.MaxResourceBytes - decodedBytes, location: capture!);
             var emptyChildScopes = rootInvocations?.Select(item => item.Subdocument).Distinct().ToArray();
             var parameters = CrystalSavedReportParameters.Read(values, compiled.Parameters, compiled.ParameterBindings, settings, token,
-                singleCommandProfile, emptyChildScopes);
+                singleCommandProfile, emptyChildScopes, fixedSelection: compiled.Dataset.Execution?.Selection as ReportRecordSelection.NumberAtLeastParameter,
+                invocations: rootInvocations, displayPair: displayPair);
             return (parameters, values.Length);
         } catch (Exception ex) when (ex is NotSupportedException or InvalidDataException) {
             throw CrystalSavedReportParameters.Unsupported(ex.Message, ex);
@@ -334,20 +357,23 @@ public static partial class CrystalReportImport {
         int inspectedRecords = 0;
         byte[] definition = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
         var (catalog, decodedBytes, _) = ReadSavedCatalog(compound, definition, ref inspectedRecords, formatKey, settings, cancellationToken);
-        return (definition, catalog ?? throw new InvalidDataException("The Crystal report must have one root DataSourceManager stream."),
+        return (definition, catalog ?? throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records."),
             decodedBytes);
     }
 
     private static DataTable ReadIndex(OfficeCompoundFileReader.ReadSession compound, CrystalSavedIndexCatalog catalog,
         int decodedBytes, byte[] formatKey, OfficeLegacyImportLimits settings, CancellationToken cancellationToken, string prefix = "") {
         // A separate cache must own its allocation, including when a second directory entry could alias it.
-        if (catalog.FormulaCache is not null) compound.ValidateAllocation();
+        if (catalog.FormulaCache is not null || catalog.Memo is not null) compound.ValidateAllocation();
         string indexName = "SavedRecordsStream " + catalog.StreamId.ToString(CultureInfo.InvariantCulture) + "l";
         using Stream rows = OpenDefinitionStream(compound, indexName, prefix);
         using Stream? formulas = catalog.FormulaCache is { } cache
             ? OpenDefinitionStream(compound, "FormulaRecordsStream " + cache.StreamId.ToString(CultureInfo.InvariantCulture) + "l", prefix)
             : null;
-        return CrystalSavedIndex.Read(rows, catalog, formatKey, settings, decodedBytes, cancellationToken, formulas);
+        using Stream? memos = catalog.Memo is { } memo
+            ? OpenDefinitionStream(compound, "MemoValuesStream " + memo.StreamId.ToString(CultureInfo.InvariantCulture) + "l", prefix)
+            : null;
+        return CrystalSavedIndex.Read(rows, catalog, formatKey, settings, decodedBytes, cancellationToken, formulas, memos);
     }
 
     private static TResult ReadFromCompound<TResult>(Stream source, OfficeLegacyImportLimits? limits, string resource,

@@ -17,7 +17,7 @@ public static partial class RdlReport {
     }
 
     internal static ReportDefinition ReadExchange(string document) =>
-        ReportDefinitionSerializer.Read(document, SupportsExchangeProfile, RdlReader.ReadExchangeExpression);
+        ReportDefinitionSerializer.Read(document, SupportsExchangeProfile, RdlReader.ReadExchangeExpression, useRdlTextMetrics: true);
 
     private static bool SupportsExchangeProfile(string profile) => profile is "RDL-2008" or "RDL-2010" or "RDL-2016";
 

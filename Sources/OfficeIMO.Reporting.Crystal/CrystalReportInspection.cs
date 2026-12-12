@@ -26,6 +26,7 @@ internal enum CrystalReportFeature {
 /// <remarks>Feature counts include hidden objects and system formula slots. Charts and cross-tabs are counted as individual objects.</remarks>
 internal sealed record CrystalReportInspection(string SourceSha256, string DefinitionSha256,
     IReadOnlyDictionary<CrystalReportFeature, int> Features) {
+    internal string? Fingerprint { get; init; }
     internal ReportDefinition? Definition { get; init; }
     internal int? DeclaredSavedRows { get; init; }
     internal bool? RecordSelectionUsesParameters { get; init; }
@@ -52,7 +53,7 @@ internal sealed record CrystalReportInspection(string SourceSha256, string Defin
             }
 
             CrystalReportFeature? feature = (schema, tag) switch {
-                (0x0700, 0x0005) => CrystalReportFeature.PrinterSettings,
+                (0x0700, 0x0003 or 0x0005) => CrystalReportFeature.PrinterSettings,
                 (0x0700, 0x0073) => CrystalReportFeature.DatabaseField,
                 (0x0701, 0x007a) => CrystalReportFeature.Parameter,
                 (0x0700, 0x0077) => CrystalReportFeature.FormulaSlot,
@@ -65,7 +66,7 @@ internal sealed record CrystalReportInspection(string SourceSha256, string Defin
                 (0x0700, 0x00a5) => CrystalReportFeature.TextObject,
                 (0x0700, 0x00aa) => CrystalReportFeature.LineObject,
                 (0x0700, 0x00ac) => CrystalReportFeature.BoxObject,
-                (0x0700, 0x00af) => CrystalReportFeature.PictureObject,
+                (0x0700, 0x00af or 0x00b1) => CrystalReportFeature.PictureObject,
                 (0x0700, 0x00a3) => CrystalReportFeature.SubreportObject,
                 (0x0700, CrystalCrossTabRecords.OpeningTag) => CrystalReportFeature.CrossTabObject,
                 (0x0700, CrystalChartRecords.OpeningTag) => CrystalReportFeature.ChartObject,

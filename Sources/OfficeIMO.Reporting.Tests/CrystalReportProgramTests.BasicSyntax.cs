@@ -57,6 +57,65 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void BasicLocalsReturnTheirSelectedBranchForEveryRowAndExportEditableExpressions(bool numeric) {
+        const string caption = """
+            Dim label As String
+            If {Items.Code} < 0 Then
+                label = "Below"
+            Else
+                If {Items.Code} = 0 Then
+                    label = "Zero"
+                Else
+                    label = "Above"
+                End If
+            End If
+            Formula = Label
+            """;
+        const string amount = """
+            Dim total As Double
+            Select Case CDbl({Items.Code})
+                Case Is >= 5
+                    total = CDbl({Items.Code}) * 2
+                Case Else
+                    total = CDbl({Items.Code})
+            End Select
+            Let Formula = total
+            """;
+        byte[] reference = Reference("Items.Code", 0, 0);
+        byte[] formulas = [
+            .. Calculated("Label", caption, CrystalSavedFieldType.String, false, true, [reference], basicSyntax: true),
+            .. Calculated("Amount", amount, CrystalSavedFieldType.Number, false, true, [reference], basicSyntax: true)
+        ];
+        using var native = BlankSectionReport([.. DeclarativeDefinition(extraFormulas: formulas),
+            .. RecordScopedPageLayout(includeReportHeader: false, includePageHeader: false, includeReportFooter: false,
+                displayedDetail: numeric ? ("@Amount", 8, true, null) : ("@Label", 7, false, null), pageHeight: 4500)]);
+        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        using var rows = definition.CreateDataTable("Records");
+        foreach (short code in new short[] { 5, -1, 0, 4 }) rows.Rows.Add(code, "Source");
+        var options = new ReportRunOptions { Culture = System.Globalization.CultureInfo.InvariantCulture };
+        options.SetData("Records", rows);
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        var items = result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>();
+        if (numeric) Assert.Equal(new[] { 10d, -1d, 0d, 4d }, items.Select(item => Assert.IsType<double>(item.ScalarValue)));
+        else Assert.Equal(new[] { "Above", "Below", "Zero", "Above" }, items.Select(text => text.Value));
+        using var rdl = new MemoryStream();
+        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        rdl.Position = 0;
+        var document = XDocument.Load(rdl);
+        Assert.Contains(document.Descendants(document.Root!.Name.Namespace + "Value"), value =>
+            value.Value.Contains("Fields!Items_Code.Value") && (numeric ? value.Value.Contains("*")
+                : value.Value.Contains("Above") && value.Value.Contains("Below")));
+    }
+
+    [Theory]
+    [InlineData("Dim x As String : x = {Items.Code} : Formula = x", true)]
+    [InlineData("Dim x As String : x = ToText({Items.Code}) : Formula = y", true)]
+    [InlineData("Dim x As String : If {Items.Code} = 1 Then x = \"A\" Else Formula = \"B\" : Formula = x", true)]
+    [InlineData("Dim x As Double : x = ToText({Items.Code}) : Formula = x", true)]
+    [InlineData("Dim Formula As String : Formula = ToText({Items.Code}) : Formula = Formula", true)]
     [InlineData("Formula = {Items.Code}", false)]
     [InlineData("If {Items.Code} < 1 Then Formula = \"A\" Else Formula = 1", true)]
     [InlineData("Formula = \"Visible\" : Undeclared = {Items.Code}", true)]
