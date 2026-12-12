@@ -876,7 +876,7 @@ Acceptance: every claimed generation/operation has independent-producer and reop
 
 ### P09 — Explainable analysis, scenarios, comparison, and merge
 
-- [ ] Project fixed and variable material consumption onto changed task durations in mixed work/material schedules, with producer fixtures for actual consumption, stored curves, calendars, and backward scheduling.
+- [ ] Extend [mixed material scheduling](../Sources/OfficeIMO.Project/SUPPORT.md) to explicit edits of stored consumption curves when labor changes duration. Preserve dated actuals and distinguish changes to task duration from changes to labor alone.
 
 Acceptance: scenario isolation, explanation accuracy, repeatable diffs, and conflict-preserving merge pass realistic fixtures. Evaluate product improvements using named executable workflows and evidence, not feature counts or unmeasured superiority claims.
 

@@ -24,6 +24,7 @@ internal sealed partial class ProjectTaskAllocation {
         internal DateTime? RemainingOrigin;
         internal Curve[] Curves = Array.Empty<Curve>();
         internal ProjectAssignmentInterval[] ActualIntervals = Array.Empty<ProjectAssignmentInterval>();
+        internal bool FollowLabor;
         internal bool IsFixedMaterial => Assignment.Resource!.Type == ProjectResourceType.Material && Assignment.HasFixedRateUnits != false;
     }
     private readonly struct Curve {
@@ -81,6 +82,17 @@ internal sealed partial class ProjectTaskAllocation {
         if (_remainingTaskDuration < 0 || Math.Abs(_requestedDuration - _actualTaskDuration - _remainingTaskDuration) > .001m)
             throw new InvalidDataException("Declared task duration must equal actual plus remaining duration; supply compatible progress inputs.");
         foreach (var entry in _entries) PrepareCurves(entry, redistribute && entry.Assignment.Resource!.Type == ProjectResourceType.Work);
+        if (!HasActuals && _task.IsManual != true && _task.Type != ProjectTaskType.FixedDuration && _entries.Any(e =>
+            e.Assignment.Resource!.Type == ProjectResourceType.Work && e.Curves.Length > 0)) {
+            foreach (var entry in _entries) {
+                var a = entry.Assignment;
+                entry.FollowLabor = a.Resource!.Type == ProjectResourceType.Material &&
+                    a.Work == null && a.RemainingWork == null && a.ActualWork == null &&
+                    !a.Stop.HasValue && !a.Resume.HasValue && a.DelayMinutes.GetValueOrDefault() == 0 &&
+                    (a.WorkContour ?? ProjectWorkContour.Flat) == ProjectWorkContour.Flat &&
+                    a.TimephasedData.Count == 0;
+            }
+        }
         _preparedActualIntervals = _entries.Sum(e => (long)e.ActualIntervals.Length);
         preparation.Keep(_preparedActualIntervals); _intervalScope = null;
     }
@@ -146,9 +158,7 @@ internal sealed partial class ProjectTaskAllocation {
     private decimal RemainingTaskDuration() => _remainingTaskDuration;
     private decimal VariableQuantity(ProjectAssignment assignment, decimal units, decimal minutes) {
         int scale = assignment.MaterialRateScale ?? throw new InvalidOperationException("Variable material consumption requires an explicit rate scale.");
-        decimal perUnit = scale switch { 1 => 1m, 2 => 60m, 3 => _document.Settings.MinutesPerDay ?? 480,
-            4 => _document.Settings.MinutesPerWeek ?? 2400, 5 => ProjectTimeUnits.MinutesPerUnit(ProjectDurationUnit.Month, false, _document.Settings),
-            _ => throw new NotSupportedException("Unsupported variable-material rate scale.") };
+        decimal perUnit = ProjectTimeUnits.MaterialRateMinutes(scale, _document.Settings);
         return minutes / perUnit * units;
     }
     private static void RequireInterval(ProjectTimephasedValue value) {

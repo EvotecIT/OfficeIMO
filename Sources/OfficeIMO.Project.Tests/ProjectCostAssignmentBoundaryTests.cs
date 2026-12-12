@@ -4,6 +4,58 @@ public sealed class ProjectCostAssignmentBoundaryTests {
     private static readonly DateTime Monday = new(2026, 10, 5, 8, 0, 0);
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void StoredConsumptionIsNeverRescaledImplicitly(bool variable) {
+        using var project = ProjectDocument.Create();
+        project.Settings.StartDate = Monday;
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
+        var task = project.Tasks.Add("Delivery");
+        task.Type = ProjectTaskType.FixedUnits;
+        task.Duration = ProjectDuration.WorkingDays(2);
+        project.Assignments.Add(task, project.Resources.AddWork("Engineer"), ProjectUnits.Percent(100)).Work = ProjectWork.Hours(8);
+        var parts = project.Assignments.Add(task, project.Resources.AddMaterial("Parts"), ProjectUnits.Fraction(3));
+        parts.HasFixedRateUnits = !variable;
+        if (variable) parts.MaterialRateScale = 3;
+        parts.Work = ProjectWork.Hours(variable ? 6 : 3);
+        var result = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
+        Assert.Contains(result.Report.Diagnostics, d => d.Code == "PROJECT_CALCULATION_UNSUPPORTED");
+        Assert.Throws<InvalidDataException>(() => project.ApplySchedule(result));
+        Assert.Null(parts.Start);
+        Assert.Equal(variable ? 360m : 180m, parts.Work!.Value.Minutes);
+    }
+
+    [Theory]
+    [InlineData("Duration.xml")]
+    [InlineData("Progress.xml")]
+    [InlineData("Backward.xml")]
+    [InlineData("Closure.xml")]
+    public void ProjectMaterialScaleAndStoredCurvesUseTheSameQuantities(string name) {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Project2024Materials", name);
+        using var project = ProjectDocument.Load(path);
+        var parts = project.Assignments.Where(a => a.Resource?.Type == ProjectResourceType.Material).ToArray();
+        Assert.Equal(4, parts.Length);
+        Assert.All(parts, a => Assert.Equal(3m, a.Units!.Value.Value));
+        var result = project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
+        result.Report.ThrowIfErrors();
+        var calculated = result.Assignments.Where(a => a.MaterialQuantity.HasValue).ToArray();
+        Assert.Equal(new decimal?[] { 3, 3, 3, 9 }, calculated.Select(a => a.MaterialQuantity));
+        Assert.Equal(new decimal?[] { 30, 30, 30, 90 }, calculated.Select(a => a.Cost));
+        foreach (var plan in calculated) {
+            var stored = parts.Single(a => a.Uid == plan.AssignmentUid);
+            Assert.Equal(stored.Start, plan.Start);
+            Assert.Equal(stored.Finish, plan.Finish);
+            Assert.Equal(stored.ActualWork!.Value.Minutes, plan.ActualWork.Minutes);
+            Assert.Equal(stored.ActualCost, plan.ActualCost);
+        }
+        parts[1].Units = ProjectUnits.Fraction(6);
+        var xml = System.Xml.Linq.XDocument.Parse(project.ToXml());
+        var ns = xml.Root!.Name.Namespace;
+        var assignment = xml.Descendants(ns + "Assignment").Single(a => (int?)a.Element(ns + "UID") == parts[1].Uid);
+        Assert.Equal(0.75m, (decimal)assignment.Element(ns + "Units")!);
+    }
+
+    [Theory]
     [InlineData(false, false, 8)]
     [InlineData(true, false, 8)]
     [InlineData(false, true, 8)]
@@ -12,7 +64,7 @@ public sealed class ProjectCostAssignmentBoundaryTests {
     [InlineData(true, false, 24)]
     [InlineData(false, true, 24)]
     [InlineData(true, true, 24)]
-    public void MixedMaterialDurationChangesRequireAnExplicitConsumptionProjection(bool variable, bool backward, int workHours) {
+    public void UnstartedMaterialFollowsCalculatedLaborDuration(bool variable, bool backward, int workHours) {
         using var document = ProjectDocument.Create(); document.Calendar = document.Calendars.AddStandardWorkingWeek();
         document.Settings.StartDate = Monday;
         if (backward) { document.Settings.ScheduleFromStart = false; document.Settings.FinishDate = Monday.AddDays(3).AddHours(9); }
@@ -23,9 +75,17 @@ public sealed class ProjectCostAssignmentBoundaryTests {
         var material = document.Assignments.Add(task, parts, ProjectUnits.Fraction(3));
         material.HasFixedRateUnits = !variable; if (variable) material.MaterialRateScale = 3;
         var result = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
-        Assert.True(result.Report.HasErrors);
-        Assert.Throws<InvalidDataException>(() => document.ApplySchedule(result));
-        Assert.Null(task.Start); Assert.Null(material.Start);
+        result.Report.ThrowIfErrors();
+        var plan = result.Assignments.Single(a => a.AssignmentUid == material.Uid);
+        decimal quantity = variable ? 3m * workHours / 8m : 3m;
+        Assert.Equal(quantity, plan.MaterialQuantity);
+        Assert.Equal(quantity * 10m, plan.Cost);
+        Assert.Equal(Assert.Single(result.Tasks).Start, plan.Start);
+        Assert.Equal(Assert.Single(result.Tasks).Finish, plan.Finish);
+        document.ApplySchedule(result);
+        var repeated = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
+        repeated.Report.ThrowIfErrors();
+        Assert.Equal(quantity, repeated.Assignments.Single(a => a.AssignmentUid == material.Uid).MaterialQuantity);
     }
 
     [Theory]

@@ -48,7 +48,19 @@ Assignment analysis reports total, actual, and remaining resource-cost caches in
 
 MPX sources with unmodeled fields or records require a fully typed model before scheduling. Opaque assignment delays, predecessor syntax, and other omitted source semantics are not silently ignored by calculation.
 
-Mixed work/material calculations require the declared task duration to match the duration calculated from work assignments, and material intervals must fit the final task dates. Inputs requiring a new material-consumption projection are rejected before application; stored material quantities and curves are not silently rescaled.
+In mixed schedules an unstarted, flat material assignment without stored work,
+timephased values, delay or progress follows the calculated labor duration.
+Fixed quantities stay constant. Variable consumption uses the selected time
+unit. The material calendar must cover the calculated duration. Manual and
+fixed-duration tasks keep their declared spans. Resizing stored consumption
+requires an explicit edit. Calculation rejects an incompatible stored curve
+before application.
+
+The model expresses variable material units per selected scale. Project XML
+stores them per hour, so three pieces per eight-hour day serialize as 0.375
+with rate scale 3. The [Project 2024 material fixtures](../OfficeIMO.Project.Tests/Fixtures/Project2024Materials/README.md)
+cover one- and three-day schedules, half-complete consumption, a calendar
+closure and backward scheduling.
 
 Material actual and remaining consumption must agree with the quantity declared by assignment units and rate scale. Cost-resource calculations reconcile entered total, actual, and remaining amounts, including actual-cost curves; contradictory amounts and work quantities on cost resources block calculation. A finish-only completed milestone stays at its actual finish. A nonzero task actual duration requires an actual start or dated actual work. Duration components and assignment actual dates must agree with their work intervals. Fixed-duration calculation derives missing actual duration from the union of work-assignment actual intervals before planning the remainder.
 

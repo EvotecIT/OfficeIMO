@@ -43,6 +43,12 @@ internal sealed partial class ProjectTaskAllocation {
         foreach (var entry in _entries) {
             _token.ThrowIfCancellationRequested();
             var assignment = entry.Assignment;
+            if (entry.FollowLabor) {
+                // Reserve its position until the work calendars determine the final span.
+                plans.Add(new ProjectAssignmentSchedule(assignment, anchor, anchor, entry.Units,
+                    Array.Empty<ProjectAssignmentInterval>(), Array.Empty<ProjectCostInterval>(), null, null, null));
+                continue;
+            }
             decimal delay = assignment.DelayMinutes ?? 0m;
             decimal span = entry.Curves.Length == 0 ? 0m : entry.Curves.Max(c => c.To);
             DateTime origin = forward ? entry.Calendar.Add(anchor, delay) : entry.Calendar.Add(anchor, -span);
@@ -134,6 +140,22 @@ internal sealed partial class ProjectTaskAllocation {
                 continue;
             }
             if (_entries[index].Assignment.Resource!.Type != ProjectResourceType.Material) continue;
+            var entry = _entries[index];
+            if (entry.FollowLabor) {
+                if (entry.RemainingCalendar.Between(taskStart, taskFinish) != duration)
+                    throw new NotSupportedException("The material calendar does not cover the calculated working duration.");
+                decimal quantity = entry.IsFixedMaterial ? entry.Units : VariableQuantity(entry.Assignment, entry.Units, duration);
+                var intervals = new List<ProjectAssignmentInterval>();
+                Expand(entry, entry.RemainingCalendar, taskStart, taskFinish, quantity * 60m, 0m, false, intervals);
+                var charges = new List<ProjectCostInterval>();
+                decimal? cost = null, actualCost = null;
+                if (costs) (cost, actualCost) = CalculateCosts(entry, intervals, taskStart, taskFinish, charges);
+                plans[index] = new ProjectAssignmentSchedule(entry.Assignment, taskStart, taskFinish, entry.Units,
+                    intervals, charges, cost, actualCost, quantity);
+                intervalCount += (long)intervals.Count + charges.Count;
+                CheckCount(intervalCount);
+                continue;
+            }
             var material = plans[index];
             if ((workIntervals.Length != 0 && duration != _requestedDuration) || material.Start < taskStart || material.Finish > taskFinish)
                 throw new NotSupportedException("Material consumption requires an explicit projection when calculated work changes the declared task duration or material intervals exceed the final task dates.");
