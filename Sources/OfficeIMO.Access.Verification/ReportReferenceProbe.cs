@@ -29,8 +29,8 @@ namespace OfficeIMO.Access.Verification {
                         });
                     File.WriteAllText(path + ".json", JsonSerializer.Serialize(new {
                         plan.Definition.Width, plan.GroupField, plan.OrderField, rows, sections,
-                        headerHeight = plan.Definition.Children.Single(c => c.Name == "PageHeaderSection").Height,
-                        footerHeight = plan.Definition.Children.Single(c => c.Name == "PageFooterSection").Height
+                        headerHeight = plan.PageHeader!.Height,
+                        footerHeight = plan.PageFooter!.Height
                     }));
                 }
             }

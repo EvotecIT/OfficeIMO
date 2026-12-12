@@ -206,7 +206,7 @@ foreach (var section in plan.Evaluate("Batches", records,
 }
 ```
 
-The plan snapshots the layout and does not open a database or execute saved queries. Evaluation streams results, so an invalid later row can fail after earlier sections have been returned. Finish enumeration before publishing output. Page headers and footers stay in `plan.Definition` for pagination.
+The plan snapshots the layout and does not open a database or execute saved queries. Evaluation streams results, so an invalid later row can fail after earlier sections have been returned. Finish enumeration before publishing output. Use `plan.RequiredFields` to project the input columns, including fields used only in expressions, grouping or ordering. A paginator can repeat `plan.PageHeader` and `plan.PageFooter` when present. Their heights and control bounds are in twips.
 
 ## Evaluate a control expression
 

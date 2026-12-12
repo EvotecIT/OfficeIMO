@@ -53,7 +53,7 @@ namespace OfficeIMO.Access {
             }
         }
 
-        internal void ValidateRow(Dictionary<string, AccessDataType> fields, int count, string argument) {
+        internal void ValidateRow(IReadOnlyDictionary<string, AccessDataType> fields, int count, string argument) {
             foreach (var field in fields) {
                 var value = Resolve(field.Key);
                 if (value != null && (field.Value == AccessDataType.ShortText ? value is not string : value is not int))

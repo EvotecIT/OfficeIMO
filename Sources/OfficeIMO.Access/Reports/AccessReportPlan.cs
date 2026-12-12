@@ -6,6 +6,12 @@ namespace OfficeIMO.Access {
     public sealed partial class AccessReportPlan {
         /// <summary>The native layout, including static page headers and footers for a paginator.</summary>
         public AccessDesignerNode Definition { get; }
+        /// <summary>Static page header in twips, or null when the report has no page sections.</summary>
+        public AccessDesignerNode? PageHeader => _sections.TryGetValue(AccessSection.PageHeader, out var header) ? header : null;
+        /// <summary>Static page footer in twips, or null when the report has no page sections.</summary>
+        public AccessDesignerNode? PageFooter => _sections.TryGetValue(AccessSection.PageFooter, out var footer) ? footer : null;
+        /// <summary>Case-insensitive input schema for bindings, expressions, grouping and sorting.</summary>
+        public IReadOnlyDictionary<string, AccessDataType> RequiredFields { get; }
         /// <summary>Local table whose records the caller must supply.</summary>
         public string RecordSource { get; }
         /// <summary>Ascending integer key, or null for an ungrouped report.</summary>
@@ -37,7 +43,7 @@ namespace OfficeIMO.Access {
                 if (++count > 1000000) throw new InvalidOperationException("A report cannot exceed one million rows.");
                 if (values == null) throw new ArgumentException($"Missing row {count}.", nameof(rows));
                 var row = new AccessExpressionContext(inputs, values);
-                row.ValidateRow(_fields, count, nameof(rows));
+                row.ValidateRow(RequiredFields, count, nameof(rows));
                 int? current = GroupField == null ? null : (int?)row.Resolve(GroupField);
                 if (OrderField != null) {
                     int? order = (int?)row.Resolve(OrderField);

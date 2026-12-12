@@ -46,7 +46,12 @@ namespace OfficeIMO.Access.Tests {
                 report.SetEventBinding(AccessEventKind.Open, "StopReview");
                 Assert.Throws<NotSupportedException>(() => report.PrepareReport());
             }
-            Assert.Equal("Summary", plan.Definition.Children.Single(x => x.Name == "PageHeaderSection").Children.Single().Caption);
+            Assert.Equal("Summary", Assert.Single(plan.PageHeader!.Children).Caption);
+            Assert.Equal(360, plan.PageFooter!.Height);
+            Assert.Equal(3, plan.RequiredFields.Count);
+            Assert.Equal(AccessDataType.Int32, plan.RequiredFields["batch"]);
+            Assert.Equal(AccessDataType.ShortText, plan.RequiredFields["Item"]);
+            Assert.Equal(AccessDataType.Int32, plan.RequiredFields["Units"]);
             var rows = new[] { Row(null, null), Row(1, 3), Row(1, -2), Row(5, 8) };
             var sections = plan.Evaluate("items", rows, Culture, Clock).ToArray();
             Assert.Equal(new[] { AccessSection.GroupHeader, AccessSection.Detail, AccessSection.GroupFooter,
@@ -136,7 +141,11 @@ namespace OfficeIMO.Access.Tests {
             using var loaded = AccessDocument.Load(stream);
             var restored = loaded.Reports["Summary"];
             Assert.Equal(identity, ProductId(restored));
-            var detail = Assert.Single(restored.PrepareReport().Evaluate("Items", new[] { Row(3, 5) }, Culture, Clock));
+            var plan = restored.PrepareReport();
+            Assert.Null(plan.PageHeader);
+            Assert.Null(plan.PageFooter);
+            Assert.False(plan.RequiredFields.ContainsKey("Batch"));
+            var detail = Assert.Single(plan.Evaluate("Items", new[] { Row(3, 5) }, Culture, Clock));
             Assert.Equal(15, detail.Values["Triple"]);
             Assert.False(detail.Values.ContainsKey("Doubled"));
             Assert.DoesNotContain(loaded.Dependencies, d => d.Kind == "group-source");
