@@ -103,6 +103,22 @@ namespace OfficeIMO.Tests {
             Assert.Equal(0, output.Length);
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void XlsRowWriter_ChecksItsLimitsBeforeChangingTheDestination(bool memoryLimit) {
+            byte[] existing = { 1, 2, 3 };
+            using var output = new MemoryStream();
+            output.Write(existing, 0, existing.Length);
+            var save = memoryLimit ? new ExcelSaveOptions { MaxInMemoryPackageBytes = 1024 } : new ExcelSaveOptions { MaxOutputBytes = 1024 };
+            Exception error = Assert.ThrowsAny<Exception>(() => {
+                using var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xls, output, new ExcelWriterOptions { CreateTable = false, SaveOptions = save }, leaveOpen: true);
+                writer.WriteTable("Data", Enumerable.Range(0, 500), new[] { "Id" }, (row, index) => row.Write(index));
+            });
+            Assert.Contains(memoryLimit ? nameof(ExcelSaveOptions.MaxInMemoryPackageBytes) : nameof(ExcelSaveOptions.MaxOutputBytes), error.Message);
+            Assert.Equal(existing, output.ToArray());
+        }
+
         [Fact]
         public void RowWriter_KeepsAnExistingFileWhenTheNestedOptionsRefuseIt() {
             string path = Path.Combine(_directoryWithFiles, "NestedConflict-" + Guid.NewGuid().ToString("N") + ".xlsx");
@@ -213,6 +229,12 @@ namespace OfficeIMO.Tests {
                     (row, index) => row.Write("Row " + index).Write(index));
             });
         }
+
+        [Theory]
+        [InlineData("not-a-cell")]
+        [InlineData("A1048577")]
+        public void WriterOptions_RejectAnAddressOutsideTheWorksheet(string address) =>
+            Assert.ThrowsAny<ArgumentException>(() => new ExcelWriterOptions { Address = address }.Validate());
 
         [Fact]
         public void WriterOptionsClone_CopiesPropertyNamesThatDifferOnlyInCase() {

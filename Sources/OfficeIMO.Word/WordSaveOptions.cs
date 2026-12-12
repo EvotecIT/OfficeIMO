@@ -62,7 +62,8 @@ namespace OfficeIMO.Word {
         protected override void ValidateCore() {
             RejectCulture("Word");
             if (Progress != null) throw new ArgumentException("Word saves report no progress, so Progress must stay null.", nameof(Progress));
-            if (!Enum.IsDefined(typeof(WordFileFormat), Format)) throw new ArgumentOutOfRangeException(nameof(Format));
+            if (Format is not (WordFileFormat.Docx or WordFileFormat.Doc))
+                throw new ArgumentOutOfRangeException(nameof(Format), Format, "Word saves write Docx or Doc. Use ExportFlatOpc for Flat OPC XML.");
             if (!Enum.IsDefined(typeof(OfficeSignatureMutationPolicy), SignatureMutationPolicy)) throw new ArgumentOutOfRangeException(nameof(SignatureMutationPolicy));
         }
 

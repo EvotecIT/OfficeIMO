@@ -148,6 +148,9 @@ namespace OfficeIMO.Excel {
             if (Progress != null) throw new ArgumentException("The Excel writer reports no progress, so Progress must stay null.", nameof(Progress));
             if (string.IsNullOrWhiteSpace(SheetName)) throw new ArgumentException("SheetName must not be empty.", nameof(SheetName));
             if (string.IsNullOrWhiteSpace(Address)) throw new ArgumentException("Address must not be empty.", nameof(Address));
+            var (row, column) = ExcelA1.ParseCellRef(Address);
+            if (row < 1 || row > ExcelA1.MaxRows || column < 1 || column > ExcelA1.MaxColumns)
+                throw new ArgumentOutOfRangeException(nameof(Address), Address, "Address must be a cell reference inside the worksheet, such as A1.");
             if (!Enum.IsDefined(typeof(ExcelTableStyle), TableStyle)) throw new ArgumentOutOfRangeException(nameof(TableStyle));
             if (!Enum.IsDefined(typeof(ExcelDateSystem), DateSystem)) throw new ArgumentOutOfRangeException(nameof(DateSystem));
             if (!Enum.IsDefined(typeof(ExcelDateTimeOffsetWriteMode), DateTimeOffsetWriteMode))

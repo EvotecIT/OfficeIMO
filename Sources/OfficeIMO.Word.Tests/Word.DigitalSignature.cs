@@ -1056,6 +1056,12 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Theory]
+        [InlineData(WordFileFormat.FlatOpc)]
+        [InlineData(WordFileFormat.WordMl2003)]
+        public void SaveOptions_RejectFormatsASaveCannotWrite(WordFileFormat format) =>
+            Assert.Throws<ArgumentOutOfRangeException>(() => new WordSaveOptions { Format = format }.Validate());
+
         [Fact]
         public void SaveToAReadOnlyFile_KeepsSignaturesInTheOpenDocument() {
             string source = Path.Combine(_directoryWithFiles, Guid.NewGuid() + ".docx");

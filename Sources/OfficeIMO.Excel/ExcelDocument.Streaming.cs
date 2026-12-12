@@ -50,8 +50,6 @@ public partial class ExcelDocument {
             throw new NotSupportedException("Row writers store XLSB text inline, and XlsbUseSharedStrings applies to XLSB output only.");
         snapshot.Title = string.IsNullOrWhiteSpace(snapshot.Title) ? null : snapshot.Title;
         var (firstRow, firstColumn) = ExcelA1.ParseCellRef(snapshot.Address);
-        if (firstRow < 1 || firstRow > ExcelA1.MaxRows || firstColumn < 1 || firstColumn > ExcelA1.MaxColumns)
-            throw new ArgumentOutOfRangeException(nameof(options.Address));
         if (!snapshot.IncludeCellReferences && firstColumn != 1)
             throw new ArgumentException("Column offsets require explicit cell references.", nameof(options));
         if (snapshot.ColumnFormat != null) {

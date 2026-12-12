@@ -61,7 +61,9 @@ internal static partial class LegacyXlsWriter {
         }
 
         /// <summary>Writes the globals, then publishes them and each sheet's owned buffers straight into the compound file.</summary>
-        internal void Complete(Stream destination) {
+        /// <param name="destination">Stream that receives the workbook.</param>
+        /// <param name="checkLength">Rejects the completed size before the destination changes.</param>
+        internal void Complete(Stream destination, Action<long> checkLength) {
             // The SST estimate counts string bytes only. CONTINUE headers and split-string option bytes add
             // 5 bytes per 8,224-byte record, and EXTSST up to about 1 KiB; without that room the buffer would
             // double, which on .NET Framework allocates a second full-size array on every save.
@@ -88,10 +90,12 @@ internal static partial class LegacyXlsWriter {
             var streams = new List<OfficeCompoundStream>(1) { new(GetWorkbookStreamName(null), segments) };
             OfficeCompoundWriterLayout layout = OfficeCompoundWriterLayout.Create(streams);
             long length = OfficeCompoundFileWriter.GetSerializedLength(layout);
+            checkLength(length);
             ExcelDocument.PrepareDestinationStreamForWrite(destination);
-            if (destination.GetType() == typeof(MemoryStream) && ((MemoryStream)destination).Capacity < length) {
+            Stream target = destination is OfficeLimitedWriteStream limited ? limited.Inner : destination;
+            if (target.GetType() == typeof(MemoryStream) && ((MemoryStream)target).Capacity < length) {
                 if (length > int.MaxValue) throw new NotSupportedException("A compound file returned as a byte array cannot exceed 2 GiB.");
-                ((MemoryStream)destination).Capacity = checked((int)length);
+                ((MemoryStream)target).Capacity = checked((int)length);
             }
             OfficeCompoundFileWriter.Write(destination, layout, rootClassId: null);
         }
