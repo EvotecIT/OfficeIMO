@@ -27,11 +27,12 @@ namespace OfficeIMO.Access {
             return references;
         }
         private void WriteGlobalMap() {
-            // Every emitted page is allocated. Beyond the bounded plan, pages are available to the native engine.
+            // Only row zero advertises space beyond EOF. Mirroring it into row one lets Access
+            // reclaim live pages on the second save after native growth.
             if (_pages.Count < 512) {
                 byte[] free = UsageMap(Enumerable.Range(0, _pages.Count));
                 for (int i = 5; i < free.Length; i++) free[i] = (byte)~free[i];
-                _pages[1] = DataPage(1, new[] { free, free }); return;
+                _pages[1] = DataPage(1, new[] { free, new byte[69] }); return;
             }
             int mapCount = (_pages.Count + 1) / 32736 + 1;
             int[] numbers = new int[mapCount]; for (int i = 0; i < mapCount; i++) numbers[i] = Allocate();
@@ -41,7 +42,7 @@ namespace OfficeIMO.Access {
                 for (int p = Math.Max(_pages.Count, i * 32736); p < (i + 1) * 32736; p++) { int bit = p % 32736; page[4 + bit / 8] |= (byte)(1 << (bit % 8)); }
                 U32(references, 1 + i * 4, (uint)numbers[i]);
             }
-            _pages[1] = DataPage(1, new[] { references, references });
+            _pages[1] = DataPage(1, new[] { references, new byte[69] });
         }
     }
 }
