@@ -2,11 +2,11 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
-        internal enum CompactEdit { None, Property, Event, AdditiveCaption, AdditivePageSettings, DesktopLabelBounds }
+        internal enum CompactEdit { None, Property, Event, AdditiveCaption, AdditivePageSettings, DesktopReportGeometry }
 
         internal byte[] GetApplicationBlob(AccessApplicationObject host, CompactEdit edit = CompactEdit.None) {
             bool additive = host is AccessDesigner { CanEditAdditiveBaseProperties: true } &&
-                (edit == CompactEdit.AdditiveCaption || (edit is CompactEdit.AdditivePageSettings or CompactEdit.DesktopLabelBounds) && host.CatalogEntry.NativeType == -32764);
+                (edit == CompactEdit.AdditiveCaption || (edit is CompactEdit.AdditivePageSettings or CompactEdit.DesktopReportGeometry) && host.CatalogEntry.NativeType == -32764);
             if (host is AccessDesigner { Definition: { ExtendedCompact: true } } designer && !additive &&
                 !(edit == CompactEdit.Property && designer.CanEditCompactProperties) &&
                 !(edit == CompactEdit.Event && designer.CanEditCompactEvents))

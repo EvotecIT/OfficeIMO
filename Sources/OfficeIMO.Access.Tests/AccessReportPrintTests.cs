@@ -17,6 +17,49 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData("Application/objects-jet4.mdb")]
         [InlineData("Application/objects-ace12.accdb")]
+        public void DesktopReportDimensionsRespectSavedPaperAndRetainControlCoordinates(string file) {
+            using var document = Load(file);
+            var report = Assert.Single(document.Reports);
+            var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var paper = report.ReadPageSettings();
+            var width = paper.Width - paper.LeftMargin - paper.RightMargin;
+            var height = paper.Height - paper.TopMargin - paper.BottomMargin - 2 * 1134;
+            Assert.Throws<ArgumentException>(() => report.SetWidth(width + 1));
+            Assert.Throws<ArgumentException>(() => report.SetSectionHeight(AccessSection.Detail, height + 1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetWidth(4099));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetSectionHeight(AccessSection.Detail, 499));
+            Assert.False(document.IsModified);
+            using (document.BeginUpdate()) {
+                report.SetWidth(width);
+                report.SetSectionHeight(AccessSection.Detail, height);
+                Assert.Throws<ArgumentException>(() => report.SetSectionHeight(AccessSection.PageFooter, 1135));
+            }
+            Assert.False(document.IsModified);
+            report.SetWidth(4100);
+            report.SetSectionHeight(AccessSection.Detail, 500);
+            report.SetSectionHeight(AccessSection.PageHeader, 720);
+            report.SetSectionHeight(AccessSection.PageFooter, 900);
+            using var reopened = AccessDocument.Load(new MemoryStream(Save(document)));
+            var saved = Assert.Single(reopened.Reports);
+            Assert.Equal(4100, saved.Definition!.Width);
+            var page = saved.CreateUnboundReportPage(saved.ReadPageSettings());
+            Assert.Equal(new[] { 720, 500, 900 }, page.Sections.Select(p => p.Height));
+            Assert.Equal(new[] { 360, 1080, 15580 }, page.Sections.Select(p => p.Top));
+            Assert.Equal(original.Count, reopened.ApplicationStreams.Count);
+            foreach (var stream in reopened.ApplicationStreams)
+                if (stream.Path != saved.StoragePath + "Blob")
+                    Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
+            saved.SetWidth(6994);
+            saved.SetSectionHeight(AccessSection.Detail, 5952);
+            saved.SetSectionHeight(AccessSection.PageHeader, 1134);
+            saved.SetSectionHeight(AccessSection.PageFooter, 1134);
+            foreach (var stream in reopened.ApplicationStreams)
+                Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
+        }
+
+        [Theory]
+        [InlineData("Application/objects-jet4.mdb")]
+        [InlineData("Application/objects-ace12.accdb")]
         public void DesktopLabelsCannotCrossSavedColumnEdges(string file) {
             using var document = Load(file);
             var report = Assert.Single(document.Reports);
@@ -32,6 +75,12 @@ namespace OfficeIMO.Access.Tests {
             var label = saved.Definition!.Children.Single(n => n.Name == "Detail").Children.Single();
             Assert.Equal(1000, label.Left);
             Assert.Equal(1400, label.Top);
+            saved.SetWidth(5000);
+            saved.SetPageSettings(new AccessReportPageSettings(11908, 16840, 400, 480, 500, 520,
+                new AccessReportColumns(2, AccessReportColumnOrder.AcrossThenDown, columnSpacing: 300)));
+            saved.SetWidth(5354);
+            Assert.Throws<ArgumentException>(() => saved.SetWidth(5355));
+            Assert.Equal(5354, saved.Definition!.Width);
         }
 
         [Theory]
@@ -167,6 +216,8 @@ namespace OfficeIMO.Access.Tests {
             var report = document.Reports[0];
             Assert.Throws<InvalidDataException>(() => report.ReadPageSettings());
             Assert.Throws<InvalidDataException>(() => report.SetPageSettings(Labels()));
+            Assert.Throws<InvalidDataException>(() => report.SetWidth(8000));
+            Assert.Throws<InvalidDataException>(() => report.SetSectionHeight(AccessSection.PageFooter, 900));
             Assert.False(document.IsModified);
             Assert.Equal(bytes, Save(document));
         }

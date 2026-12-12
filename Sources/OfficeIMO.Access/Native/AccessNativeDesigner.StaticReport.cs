@@ -58,6 +58,15 @@ namespace OfficeIMO.Access {
             }
         }
 
+        internal static void ValidateDesktopGeometry(byte[] blob, byte[]? delta, int maximumNodes, CancellationToken cancellation) {
+            var updated = ReadReport(blob, maximumNodes, cancellation);
+            if (delta != null)
+                updated = ReadAdditiveDelta(updated, delta, maximumNodes, cancellation)
+                    ?? throw new InvalidDataException("The updated report overlay could not be decoded.");
+            ReadDesktopReportSections(updated, new Dictionary<AccessSection, AccessDesignerNode>());
+            ValidatePrintLayout(updated, AccessNativeReportSettings.Read(updated));
+        }
+
         private static void WriteLabelBounds(byte[] stream, AccessDesignerNode label, int x, int y, int width, int height) {
             // The merged tree retains stream-relative offsets. In Jet only the
             // cached edges live in BlobDelta. In ACE they follow the base fields.

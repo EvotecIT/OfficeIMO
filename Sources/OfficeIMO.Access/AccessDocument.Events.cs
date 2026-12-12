@@ -89,7 +89,8 @@ namespace OfficeIMO.Access {
             ValidateNativeApplicationMutation(options);
             var blob = GetDesignerBlob(host, native, compactEdit, options, cancellation);
             byte[]? delta = null;
-            if (compactEdit == AccessNativeDatabase.CompactEdit.DesktopLabelBounds) {
+            bool desktopReport = compactEdit == AccessNativeDatabase.CompactEdit.DesktopReportGeometry;
+            if (desktopReport) {
                 AccessDesignReader.ReadUnboundReport(host);
                 if (host.Definition!.IncludesDelta) {
                     var path = host.StoragePath + "BlobDelta";
@@ -99,6 +100,10 @@ namespace OfficeIMO.Access {
                 }
             }
             var changed = edit(blob, delta, native.MaxCatalogObjects);
+            if (desktopReport) {
+                AccessNativeDesigner.ValidateDesktopGeometry(changed, delta, native.MaxCatalogObjects, cancellation);
+                if (delta != null && native.ApplicationStreamEquals(host.StoragePath + "BlobDelta", delta)) delta = null;
+            }
             ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation, delta);
         }
 

@@ -201,7 +201,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(400, label.Height);
             if (source == null) {
                 Assert.Throws<NotSupportedException>(() => report.SetCaption("Changed", "Detail"));
-                Assert.Throws<NotSupportedException>(() => report.SetWidth(8000));
+                report.SetWidth(6994);
                 report.SetControlBounds("Label0", 100, 100, 4000, 400);
             }
             Assert.Throws<NotSupportedException>(() => report.PrepareReport());
@@ -276,7 +276,8 @@ namespace OfficeIMO.Access.Tests {
             foreach (var stream in copy.ApplicationStreams)
                 if (stream.Path != form.StoragePath + "Blob" && stream.Path != report.StoragePath + "Blob")
                     Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
-            Assert.Throws<NotSupportedException>(() => saved.SetWidth(8000));
+            saved.SetWidth(8000);
+            saved.SetWidth(6994);
             saved.SetCaption("Synthetic OfficeIMO report");
             saved.SetCaption("Synthetic report output", "Label0");
             copy.Forms["FixtureForm"].SetCaption("Synthetic OfficeIMO form");

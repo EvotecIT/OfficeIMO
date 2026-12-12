@@ -76,7 +76,7 @@ namespace OfficeIMO.Access {
                         "Argument-free actions are read without execution. Other layouts remain preserve-only.", model.Id),
                     AccessDesigner { CanEditAdditiveBaseProperties: true } => new AccessDiagnostic(
                         "access.application.compact-captions",
-                        "Explicit host and label captions and qualified report print settings can change. Static report label moves update the corresponding cached edges in the additive designer.", model.Id),
+                        "Explicit host and label captions and qualified report print settings can change. Static report dimensions must fit the saved page. Label moves update the corresponding cached edges in the additive designer.", model.Id),
                     AccessDesigner { CanEditCompactProperties: true } => new AccessDiagnostic(
                         "access.application.compact-properties",
                         "This compact layout supports inert events. Caption and dimension edits validate any attached class and its event procedures first.", model.Id),

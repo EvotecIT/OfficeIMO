@@ -300,7 +300,7 @@ var page = report.CreateUnboundReportPage(report.ReadPageSettings());
 var drawing = page.CreateDrawing();
 ```
 
-The same call supports the expanded label template in `objects-ace12.accdb`. Desktop reports retain the saved font, size and text color. To move a label before creating the page, call `report.SetControlBounds("Label0", left: 300, top: 128, width: 3500, height: 500)`. Measurements are in twips relative to the owning section. The page retains the labels and placement from the time of the call. A later caption edit appears on the next page you create. Use `PrepareReport` for a report that requires records.
+The same call supports the expanded label template in `objects-ace12.accdb`. Desktop reports retain the saved font, size and text color. To move a label before creating the page, call `report.SetControlBounds("Label0", left: 300, top: 128, width: 3500, height: 500)`. Measurements are in twips relative to the owning section. Use `report.SetWidth(5000)` and `report.SetSectionHeight(AccessSection.PageHeader, 720)` to change the report width and header height. Enlarge a section before moving a label into the new space. Move labels inside a smaller rectangle before shrinking the section. The page retains the labels and placement from the time of the call. A later caption edit appears on the next page you create. Use `PrepareReport` for a report that requires records.
 
 ## Bind a report to a saved query
 

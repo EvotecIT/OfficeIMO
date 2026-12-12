@@ -37,19 +37,11 @@ namespace OfficeIMO.Access {
             Set(result, target, first + 1, 141, top);
             Set(result, target, first + 2, 150, width);
             Set(result, target, first + 3, 44, height);
-            if (desktopLabel) {
-                WriteLabelBounds(delta ?? result, target, left, top, width, height);
-                var updated = ReadReport(result, maximumNodes, cancellation);
-                if (delta != null)
-                    updated = ReadAdditiveDelta(updated, delta, maximumNodes, cancellation)
-                        ?? throw new InvalidDataException("The updated report overlay could not be decoded.");
-                ReadDesktopReportSections(updated, new Dictionary<AccessSection, AccessDesignerNode>());
-                ValidatePrintLayout(updated, AccessNativeReportSettings.Read(updated));
-            }
+            if (desktopLabel) WriteLabelBounds(delta ?? result, target, left, top, width, height);
             return result;
         }
 
-        internal static byte[] Resize(byte[] bytes, AccessSection? section, int size, int maximumNodes, CancellationToken cancellation) {
+        internal static byte[] Resize(byte[] bytes, AccessSection? section, int size, int maximumNodes, CancellationToken cancellation, bool desktopReport) {
             if (size is < 1 or > 31680) throw new ArgumentOutOfRangeException(section.HasValue ? "height" : "width");
             int kind = section switch {
                 null => 0,
@@ -64,10 +56,10 @@ namespace OfficeIMO.Access {
             };
             var root = Read(bytes, maximumNodes, cancellation);
             if (root?.NativeKind is not (150 or 151) || (root.NativeKind == 150 && root.FormView == null) ||
-                !root.ExtendedCompact && root.Properties.Any(p => p.NativeCode is not (150 or 376 or 156 or 17) && !IsEventCode(p.NativeCode) &&
+                !desktopReport && !root.ExtendedCompact && root.Properties.Any(p => p.NativeCode is not (150 or 376 or 156 or 17) && !IsEventCode(p.NativeCode) &&
                     !(root.NativeKind == 150 && p.NativeCode == 147)))
                 throw new NotSupportedException("Resizing requires a simple form or report.");
-            var sections = GeometrySections(root);
+            var sections = desktopReport ? DesktopSections(root) : GeometrySections(root);
             var kinds = sections.Select(n => n.NativeKind).ToArray();
             int index = 0;
             bool Take(ushort expected) {
@@ -95,11 +87,11 @@ namespace OfficeIMO.Access {
 
             var target = section.HasValue ? sections.Single(n => n.NativeKind == kind) : root;
             foreach (var owner in sections.Where(n => n.NativeKind != 159 && (!section.HasValue || n == target))) {
-                if (owner.Properties.Any(p => p.NativeCode is not (75 or 44 or 20 or 376)))
+                if (!desktopReport && owner.Properties.Any(p => p.NativeCode is not (75 or 44 or 20 or 376)))
                     throw new NotSupportedException("The section has unsupported layout properties.");
                 foreach (var control in owner.Children) {
                     cancellation.ThrowIfCancellationRequested();
-                    uint first = GeometryId(control, root.ExtendedCompact);
+                    uint first = desktopReport ? 96U : GeometryId(control, root.ExtendedCompact);
                     int start = section.HasValue ? Coordinate(control, first + 1, 141) : Coordinate(control, first, 54);
                     int extent = section.HasValue ? Coordinate(control, first + 3, 44) : Coordinate(control, first + 2, 150);
                     if (start < 0 || extent <= 0 || start + extent > size)
