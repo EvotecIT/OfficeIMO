@@ -88,8 +88,8 @@ public sealed class PstMimeSourceFidelityTests {
 
     [Fact]
     public void An_apple_mail_message_converts_and_its_bookkeeping_is_listed() => WithRoot(root => {
-        // Read, answered, flagged, normal priority, uncounted attachments and the high bit Apple Mail sets on every message.
-        const long flags = 0x200000000L | 0x3FC00L | 0x15;
+        // Read, answered, flagged, not junk, priority 3, attachment count 63 and an undocumented high bit.
+        const long flags = 0x202000000L | 0x3FC00L | 0x15;
         EmailDocument document = Convert(root, CreateStore(root, EmailStoreFormat.Emlx, "", PropertyList(
             "<key>conversation-id</key><integer>48213</integer><key>date-last-viewed</key><integer>1640995200</integer>" +
             "<key>date-received</key><integer>1640991700</integer><key>date-sent</key><integer>1640991601</integer>" +
@@ -102,7 +102,8 @@ public sealed class PstMimeSourceFidelityTests {
             diagnostic => diagnostic.Code == "EMAIL_STORE_PST_APPLE_MAIL_BOOKKEEPING");
         Assert.Equal(EmailStoreDiagnosticSeverity.Information, bookkeeping.Severity);
         foreach (string value in new[] { "conversation-id=48213", "date-last-viewed=1640995200", "remote-id=4711",
-            "original-mailbox=imap://host.example.test/INBOX", "flags bits 31 and up=0x4", "flags attachment count=63" }) {
+            "original-mailbox=imap://host.example.test/INBOX", "flags bits 31 and up=0x4", "flags attachment count=63",
+            "flags not junk=true" }) {
             Assert.Contains(value, bookkeeping.Message);
         }
         AssertState(document, flagged: true, verb: 102);

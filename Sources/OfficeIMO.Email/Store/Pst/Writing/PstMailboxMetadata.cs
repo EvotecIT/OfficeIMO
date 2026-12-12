@@ -5,6 +5,7 @@ namespace OfficeIMO.Email.Store;
 /// <summary>Decides which mailbox state kept beside an mbox, EMLX or Maildir message a PST item can hold.</summary>
 internal static class PstMailboxMetadata {
     private const string FlagPrefix = "Emlx:Flag:";
+    private const string NotJunkFlag = "IsNotJunk";
     private const long ReadFlag = 1L << 0;
     private const long DraftFlag = 1L << 6;
     private const int AttachmentCountShift = 10;
@@ -55,10 +56,13 @@ internal static class PstMailboxMetadata {
 
     /// <summary>Lists the values Apple Mail keeps for itself. They are not part of the message, so leaving them out is no loss.</summary>
     internal static void ReportBookkeeping(EmailDocument document, ICollection<EmailDiagnostic> diagnostics) {
-        if (!document.Properties.TryGetValue("Emlx:Metadata", out object? catalog) ||
-            catalog is not IReadOnlyDictionary<string, object?> values) return;
         var kept = new List<string>();
-        foreach (KeyValuePair<string, object?> pair in values.OrderBy(pair => pair.Key, StringComparer.Ordinal)) {
+        if (MboxStatusFlags.IsSet(document, FlagPrefix + NotJunkFlag)) kept.Add("flags not junk=true");
+        IReadOnlyDictionary<string, object?>? values =
+            document.Properties.TryGetValue("Emlx:Metadata", out object? catalog)
+                ? catalog as IReadOnlyDictionary<string, object?>
+                : null;
+        foreach (KeyValuePair<string, object?> pair in (values ?? new Dictionary<string, object?>()).OrderBy(pair => pair.Key, StringComparer.Ordinal)) {
             if (IsBookkeeping(pair.Key, pair.Value)) kept.Add(pair.Key + "=" + FormatValue(pair.Value));
             if (pair.Key != "flags" || pair.Value is not long flags) continue;
             if (flags >> InternalStateShift != 0) {
@@ -80,7 +84,7 @@ internal static class PstMailboxMetadata {
         string[] lost = document.Properties
             .Where(pair => pair.Value is true && pair.Key.StartsWith(FlagPrefix, StringComparison.OrdinalIgnoreCase))
             .Select(pair => pair.Key.Substring(FlagPrefix.Length))
-            .Where(flag => !IsFlagRepresented(document, flag))
+            .Where(flag => flag != NotJunkFlag && !IsFlagRepresented(document, flag))
             .OrderBy(flag => flag, StringComparer.Ordinal).ToArray();
         if (lost.Length == 0) return;
         diagnostics.Add(EmailConversionAnalyzer.CreateLossDiagnostic(OfficeLossPolicy.Report,

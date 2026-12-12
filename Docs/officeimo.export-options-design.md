@@ -600,8 +600,9 @@ Each item below comes with the exact code location in the review notes.
     containers around a body and its images when the parts match, so ordinary
     mbox, EMLX and Maildir messages convert by default. A source value that is
     changed or dropped always counts, except values a mail client keeps only for
-    itself. Apple Mail's conversation ID, remote ID, last-viewed date and
-    original mailbox are reported as information; an unknown key is a loss.
+    itself. Apple Mail's conversation ID, remote ID, last-viewed date, original
+    mailbox and "not junk" mark are reported as information; the junk mark and
+    an unknown key are losses.
 15. **HTML to PDF has two entry shapes, options and `HtmlRenderRequest`.** The
     request carries the versioned render profile, media, surface, pagination and
     page set, and wraps `HtmlRenderOptions`. The options overloads stay as the
