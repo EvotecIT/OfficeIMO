@@ -155,6 +155,24 @@ To move and resize an existing control on a simple Jet 4 or ACE 12 designer, cal
 
 Each addition takes a snapshot of the layout. Later changes to the layout leave the saved report definition unchanged.
 
+## Show a Yes/No field
+
+Bind a two-state check box to a Boolean column. Supply `true` or `false` for static form previews and report sections. The label is a separate control.
+
+```csharp
+using var schema = AccessDocument.Create();
+schema.Tables.Add("Items").Columns.Add("InStock", AccessDataType.Boolean);
+using var application = schema.BuildApplication();
+var available = application.Tables["Items"].Columns["InStock"];
+var design = new AccessDesign("Items", 3000, 900)
+    .CheckBox("Available", available, 120, 120, 315, 315)
+    .Label("Title", "In stock", 480, 120, 2000, 315);
+var form = application.Forms.Add("Inventory", design);
+var row = new AccessRowValues { ["InStock"] = true };
+var preview = form.CreateFormPreview("Items", row,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23));
+```
+
 ## Change controls in an existing layout
 
 For a simple Jet 4 or ACE 12 application, edit the layout before adding VBA. Open, Click and AfterUpdate bindings to supported named macros stay attached to their controls or designer. Before removing a control with a binding, explicitly clear its event with `SetEventBinding`. This includes controls inside a section you remove. The callback receives a snapshot. All changes to the layout apply together once the callback returns successfully.

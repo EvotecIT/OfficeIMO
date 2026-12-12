@@ -11,6 +11,60 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void TwoStateCheckBoxesPreserveBooleanValuesAndRenderOnlyTheSuppliedState(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var items = schema.Tables.Add("Items");
+            var flag = items.Columns.Add("InStock", AccessDataType.Boolean);
+            items.Columns.Add("Quantity", AccessDataType.Int32);
+            schema.Queries.Add("Inventory", new AccessSelect(flag));
+            using var app = schema.BuildApplication();
+            var fields = app.Tables["Items"].Columns;
+            var layout = new AccessDesign("Items", 2400, 900);
+            Assert.Throws<ArgumentException>(() => layout.CheckBox("Available", fields["Quantity"], 120, 60, 300, 300));
+            layout.CheckBox("Available", fields["InStock"], 120, 60, 300, 300);
+            var form = app.Forms.Add("Stock", layout);
+            form.SetControlBounds("Available", 180, 90, 360, 360);
+            app.Reports.Add("Listing", layout.Bind(app.Queries["Inventory"]));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var loaded = AccessDocument.Load(stream);
+            var preview = loaded.Forms["Stock"];
+            var plan = loaded.Reports["Listing"].PrepareReport();
+            Assert.Equal(AccessDataType.Boolean, plan.RequiredFields["InStock"]);
+            var row = new AccessRowValues { ["InStock"] = true };
+            XDocument Draw() => XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(
+                preview.CreateFormPreview("Items", row, CultureInfo.InvariantCulture, Clock)));
+            object? Read() => Assert.Single(plan.Evaluate("Inventory", new[] { row }, CultureInfo.InvariantCulture, Clock)).Values["Available"];
+            XNamespace ns = "http://www.w3.org/2000/svg";
+            var selected = Draw();
+            Assert.True(Assert.IsType<bool>(Read()));
+            row["InStock"] = false;
+            var clear = Draw();
+            Assert.False(Assert.IsType<bool>(Read()));
+            Assert.Empty(selected.Descendants(ns + "text"));
+            Assert.Equal(clear.Descendants(ns + "path").Count() + 1, selected.Descendants(ns + "path").Count());
+            row["InStock"] = -1;
+            Assert.Throws<ArgumentException>(() => Draw());
+            row["InStock"] = null;
+            Assert.Throws<ArgumentException>(() => Read());
+
+            loaded.Macros.Add("Halt", AccessMacroAction.StopMacro);
+            preview.SetEventBinding(AccessEventKind.AfterUpdate, "Halt", "Available");
+            preview.SetEventBinding(AccessEventKind.Click, "Halt", "Available");
+            Assert.Throws<NotSupportedException>(() => preview.EditLayout(d => d.RemoveControl("Available")));
+            preview.EditLayout(d => d.Label("Title", "In stock", 600, 90, 1500, 360));
+            var check = preview.Definition!.Children.Single().Children.Single(c => c.Name == "Available");
+            Assert.Equal(180, check.Left);
+            Assert.Equal("Halt", check.EventBindings.Single(b => b.Name == "AfterUpdate").Expression);
+            Assert.Equal("Halt", check.EventBindings.Single(b => b.Name == "Click").Expression);
+            row["InStock"] = true;
+            Assert.Throws<NotSupportedException>(() => Draw());
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void PreviewClipsTextToNativeBoundsAndUsesOnlyTheSuppliedRow(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var items = schema.Tables.Add("Items");

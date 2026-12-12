@@ -119,7 +119,7 @@
     {
       "operation": "application.designer.create",
       "supported": true,
-      "boundary": "Create a form or report in a loaded Jet 4 or ACE 12 application with one Detail section, labels, buttons and local text box bindings. Calculated text boxes support detail expressions and group footer aggregates over local integer fields. Reports can include paired page sections with static labels and one integer group with a header and optional footer, plus an ascending integer detail sort field."
+      "boundary": "Create a form or report in a loaded Jet 4 or ACE 12 application with one Detail section, labels, buttons, Yes/No check boxes and text boxes. Bind to a local table or a qualified saved SELECT. Calculated text boxes support scalar integer and Date/Time fields and group footer aggregates over integer fields. Reports can include paired page sections with static labels and one integer group with a header and optional footer, plus an ascending integer detail sort field."
     },
     {
       "operation": "application.designer.edit",
@@ -129,7 +129,7 @@
     {
       "operation": "application.events.write",
       "supported": true,
-      "boundary": "Jet compact version-19 Detail layouts support Open, label/button/text-box Click and text-box AfterUpdate. Expanded version-21 form/report Open, label/button/text-box/combo-box Click and text-box/combo-box AfterUpdate binding/clearing without execution. Embedded button macros and unknown embedded actions block replacement. Replacing a label Click removes its supported embedded macro. ACE 14 expanded form labels support 1 to 32 typed embedded Click actions. Other compact layouts, nonempty deltas and other control/event layouts reject edits."
+      "boundary": "Jet compact version-19 Detail layouts support Open, label/button/check-box/text-box Click and check-box/text-box AfterUpdate. Expanded version-21 form/report Open, label/button/check-box/text-box/combo-box Click and check-box/text-box/combo-box AfterUpdate binding/clearing without execution. Embedded button macros and unknown embedded actions block replacement. Replacing a label Click removes its supported embedded macro. ACE 14 expanded form labels support 1 to 32 typed embedded Click actions. Other compact layouts, nonempty deltas and other control/event layouts reject edits."
     },
     {
       "operation": "vba.inspect",
@@ -154,12 +154,12 @@
     {
       "operation": "form.preview",
       "supported": true,
-      "boundary": "Static Detail preview in points for simple inert Jet 4 and ACE 12 forms with labels, buttons, bound text and calculated values. Supply one record for bound forms."
+      "boundary": "Static Detail preview in points for simple inert Jet 4 and ACE 12 forms with labels, buttons, two-state check boxes, bound text and calculated values. Supply one record for bound forms."
     },
     {
       "operation": "report.evaluate",
       "supported": true,
-      "boundary": "Stream detail and group sections from explicit caller rows for simple local-table reports, checking ascending group and detail keys. No events, queries or pagination."
+      "boundary": "Stream detail and group sections from explicit caller rows for simple table or saved SELECT reports, including Boolean check box values and ascending group and detail keys. No event or query execution or pagination."
     },
     {
       "operation": "report.render",

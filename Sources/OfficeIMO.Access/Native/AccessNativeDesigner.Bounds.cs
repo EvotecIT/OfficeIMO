@@ -75,7 +75,7 @@ namespace OfficeIMO.Access {
         }
 
         private static void RequireSimpleControl(AccessDesignerNode control) {
-            if (control.NativeKind is not (100 or 104 or 109) || control.Children.Count != 0 ||
+            if (control.NativeKind is not (100 or 104 or 106 or 109) || control.Children.Count != 0 ||
                 control.Properties.Any(p => p.NativeCode is not (54 or 141 or 150 or 44 or 20 or 17 or 27 or 376 or 126 or 86)))
                 throw new NotSupportedException("Only simple controls with explicit geometry can be resized.");
         }

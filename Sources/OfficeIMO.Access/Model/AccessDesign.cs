@@ -55,6 +55,14 @@ namespace OfficeIMO.Access {
         public AccessDesign Label(string name, string caption, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
             Add(100, name, caption, null, left, top, width, height, section);
 
+        /// <summary>Adds a two-state check box bound to a Yes/No field. Dimensions are in twips.</summary>
+        public AccessDesign CheckBox(string name, AccessColumn field, int left, int top, int width, int height,
+            AccessSection section = AccessSection.Detail) {
+            if (field == null) throw new ArgumentNullException(nameof(field));
+            if (field.DataType != AccessDataType.Boolean) throw new ArgumentException("Bind a Yes/No field.", nameof(field));
+            return Add(106, name, null, field, left, top, width, height, section);
+        }
+
         /// <summary>Bind a text box to a field. All bound fields must belong to the same local table.</summary>
         public AccessDesign TextBox(string name, AccessColumn field, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
             Add(109, name, null, field ?? throw new ArgumentNullException(nameof(field)), left, top, width, height, section);
@@ -238,7 +246,7 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Choose a unique control name.", nameof(name));
             if (Controls.Count >= 754) throw new NotSupportedException("The designer control limit was reached.");
             ValidateBounds(Width, sectionHeight, left, top, width, height);
-            if (kind != 109) ValidateCaption(caption!);
+            if (kind is not (106 or 109)) ValidateCaption(caption!);
             if (field != null) {
                 field.EnsureAttached();
                 UseTable(field.Table);
@@ -305,6 +313,11 @@ namespace OfficeIMO.Access {
                 if (control.Field is not AccessColumn field) continue;
                 field.EnsureAttached();
                 ValidateName(field.Name);
+                if (control.Kind == 106) {
+                    if (field.Table != Source || field.DataType != AccessDataType.Boolean)
+                        throw new NotSupportedException("Bind a Yes/No field from the same table.");
+                    continue;
+                }
                 if (field.Table != Source || field.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText))
                     throw new NotSupportedException("Bind an integer, AutoNumber or Short Text field from the same table.");
             }

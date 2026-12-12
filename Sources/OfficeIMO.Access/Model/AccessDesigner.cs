@@ -36,7 +36,7 @@ namespace OfficeIMO.Access {
             Document.EditGeometry(this, "designer.height", (bytes, limit) =>
                 AccessNativeDesigner.Resize(bytes, section, height, limit, cancellationToken), cancellationToken);
 
-        /// <summary>Moves and resizes a label, text box or button within its section. All dimensions are in twips.</summary>
+        /// <summary>Moves and resizes a label, text box, check box or button within its section. All dimensions are in twips.</summary>
         public void SetControlBounds(string controlName, int left, int top, int width, int height, CancellationToken cancellationToken = default) =>
             Document.EditGeometry(this, "designer.bounds", (bytes, limit) =>
                 AccessNativeDesigner.SetControlBounds(bytes, controlName, left, top, width, height, limit, cancellationToken), cancellationToken);

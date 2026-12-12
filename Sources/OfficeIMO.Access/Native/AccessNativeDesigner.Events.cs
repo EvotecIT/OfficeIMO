@@ -11,9 +11,9 @@ namespace OfficeIMO.Access {
         internal static uint PropertyId(ushort kind, ushort code) => (kind, code) switch {
             (150, 17) or (151, 17) or (100, 17) or (104, 17) or (109, 27) => 221U,
             (150, 77) or (151, 77) => 227U,
-            (100 or 104, 126) => 223U, (109, 126) => 242U, (111, 126) => 243U,
-            (109, 86) => 227U, (111, 86) => 229U,
-            _ => throw new NotSupportedException("This control/event combination is outside the qualified form/report, label, command-button, text-box and combo-box layouts.")
+            (100 or 104, 126) => 223U, (106, 126) => 239U, (109, 126) => 242U, (111, 126) => 243U,
+            (106, 86) => 226U, (109, 86) => 227U, (111, 86) => 229U,
+            _ => throw new NotSupportedException("This control/event combination is outside the qualified form/report, label, command-button, check-box, text-box and combo-box layouts.")
         };
 
         /// <summary>Changes one qualified expanded-designer text record, copying all other records and terminators exactly.</summary>

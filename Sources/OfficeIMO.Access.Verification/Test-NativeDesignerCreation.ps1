@@ -33,6 +33,7 @@ function Test-ApplicationData([string] $File) {
             $rows = $database.OpenRecordset('Batches',1)
             try {
                 if ($rows.RecordCount -ne 1 -or $rows.Fields.Item('BatchId').Value -ne 11 -or
+                    $rows.Fields.Item('InStock').Value -ne $true -or
                     $rows.Fields.Item('ReceivedOn').Value -ne [DateTime]::new(2024,1,31) -or
                     $rows.Fields.Item('Item').Value -cne 'Pear' -or $rows.Fields.Item('Units').Value -ne 12) {
                     throw 'Authored table data changed.'
@@ -72,6 +73,8 @@ foreach ($extension in 'mdb','accdb') {
                     $app.DoCmd.OpenReport('PlainReport', 1)
                     try {
                         if ($app.Reports.Item('PlainReport').RecordSource -cne 'ItemList' -or
+                            $app.Reports.Item('PlainReport').Controls.Item('Available').ControlType -ne 106 -or
+                            $app.Reports.Item('PlainReport').Controls.Item('Available').ControlSource -cne 'InStock' -or
                             $app.Reports.Item('PlainReport').Controls.Item('DueDate').ControlSource -cne '=Format(DateAdd("m",1,[ReceivedOn]),"yyyy-mm-dd")' -or
                             $app.Reports.Item('PlainReport').Controls.Item('KeptItem').ControlSource -cne 'Item') {
                             throw "PlainReport field changed in $phase."
@@ -100,6 +103,16 @@ foreach ($extension in 'mdb','accdb') {
                     try {
                         if ($obj.Name -cne $name -or $obj.RecordSource -cne 'Batches') { throw "Unexpected source on $name." }
                         if ($kind -eq 2) {
+                            if ($NewApplication) {
+                                $box = $obj.Controls.Item('Available')
+                                try {
+                                    if ($box.ControlType -ne 106 -or $box.ControlSource -cne 'InStock' -or
+                                        $box.Left -ne 4800 -or $box.Top -ne 660 -or $box.Width -ne 315 -or $box.Height -ne 315 -or
+                                        $box.OnClick -cne 'StopReview' -or $box.AfterUpdate -cne 'StopReview') {
+                                        throw "Unexpected check box in $phase."
+                                    }
+                                } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($box) }
+                            }
                             if ($NewApplication -and $obj.Controls.Item('UnitPair').ControlSource -cne '=[Units]*2') { throw "Unexpected calculation in $phase." }
                             if ($obj.Caption -cne 'Customer directory' -or $obj.Width -ne 6900 -or $obj.Section(0).Height -ne 1320 -or
                                 $obj.Controls.Item('Title').Caption -cne 'Item name' -or $obj.Controls.Item('ItemText').ControlSource -cne 'Item' -or

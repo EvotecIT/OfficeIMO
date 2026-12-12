@@ -108,6 +108,9 @@ namespace OfficeIMO.Access {
                     } else if (purpose != Purpose.Report && control.NativeKind == 104 && control.Caption != null) {
                         Check(control, 54, 141, 150, 44, 20, 17, 376);
                         layout.Button(name, control.Caption, x, y, w, h, section.Key);
+                    } else if (control.NativeKind == 106 && control.ControlSource is string flag) {
+                        Check(control, 54, 141, 150, 44, 20, 27, 376);
+                        layout.CheckBox(name, RequireField(flag), x, y, w, h, section.Key);
                     } else if (control.NativeKind == 109 && control.ControlSource is string source) {
                         Check(control, 54, 141, 150, 44, 20, 27, 376);
                         if (source.StartsWith("=", StringComparison.Ordinal)) {

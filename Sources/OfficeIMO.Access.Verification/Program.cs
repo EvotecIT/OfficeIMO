@@ -318,13 +318,18 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
     form.SetEventBinding(AccessEventKind.Click, "StopReview", "Done");
     if (args[0] == "--new-application") {
         form.EditLayout(formDesign => formDesign.RemoveControl("TemporaryLabel")
-            .TextBox("UnitPair", document.Tables["Batches"].Columns["Units"], 1500, 650, 2600, 360));
+            .TextBox("UnitPair", document.Tables["Batches"].Columns["Units"], 1500, 650, 2600, 360)
+            .CheckBox("Available", document.Tables["Batches"].Columns["InStock"], 4600, 650, 300, 300));
+        form.SetControlBounds("Available", 4800, 660, 315, 315);
+        form.SetEventBinding(AccessEventKind.AfterUpdate, "StopReview", "Available");
+        form.SetEventBinding(AccessEventKind.Click, "StopReview", "Available");
         var plain = document.Reports.Add("PlainReport", new AccessDesign("Items")
             .GroupBy(document.Tables["Batches"].Columns["GroupId"], 480, 390)
             .PageSections(480, 420)
             .Label("DropPage", "Header", 120, 10, 1200, 340, AccessSection.PageHeader)
             .Label("DropGroup", "Group", 120, 10, 1200, 340, AccessSection.GroupHeader)
             .TextBox("KeptItem", field, 100, 100, 2400, 360)
+            .CheckBox("Available", document.Tables["Batches"].Columns["InStock"], 5500, 100, 315, 315)
             .CalculatedTextBox("DueDate", AccessExpression.Parse(@"=Format(DateAdd(""m"",1,[ReceivedOn]),""yyyy-mm-dd"")"),
                 2700, 100, 2400, 360));
         plain.EditLayout(d => d.RemoveGrouping().RemovePageSections().Bind(document.Queries["ItemList"]));

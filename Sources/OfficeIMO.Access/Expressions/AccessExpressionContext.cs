@@ -56,6 +56,10 @@ namespace OfficeIMO.Access {
         internal void ValidateRow(IReadOnlyDictionary<string, AccessDataType> fields, int count, string argument) {
             foreach (var field in fields) {
                 var value = Resolve(field.Key);
+                if (field.Value == AccessDataType.Boolean) {
+                    if (value is not bool) throw new ArgumentException($"Supply true or false for [{field.Key}] at row {count}.", argument);
+                    continue;
+                }
                 if (value != null && !(field.Value switch {
                     AccessDataType.ShortText => value is string,
                     AccessDataType.DateTime => value is DateTime,
