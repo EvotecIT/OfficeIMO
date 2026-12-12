@@ -8,8 +8,9 @@ if (args.Length == 3 && args[0] == "--verify-report-order") {
     using var file = AccessDocument.Load(args[1]);
     var levels = file.Reports["Inventory"].Definition!.Children.Where(n => n.NativeKind == 159).ToArray();
     bool grouped = args[2] != "8";
-    if (levels.Length != (grouped ? 2 : 1) || levels.Last().OrderSource != "Units" ||
-        (grouped && levels.First().GroupSource != "Batch"))
+    bool typedKeys = args[2] is "9" or "10" or "11" or "12";
+    if (levels.Length != (grouped ? 2 : 1) || levels.Last().OrderSource != (typedKeys ? "DetailKey" : "Units") ||
+        (grouped && levels.First().GroupSource != (typedKeys ? "BatchKey" : "Batch")))
         throw new InvalidDataException("Access-resaved sort or group levels differ.");
     return;
 }

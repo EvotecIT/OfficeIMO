@@ -7,7 +7,7 @@ namespace OfficeIMO.Access.Verification {
     internal static class ReportReferenceProbe {
         internal static void Create(string directory) {
             foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
-                foreach (int count in new[] { 6, 7, 8, 72, 73, 74, 75 }) {
+                foreach (int count in new[] { 6, 7, 8, 9, 10, 11, 12, 72, 73, 74, 75 }) {
                     string extension = format == AccessFileFormat.Mdb ? "mdb" : "accdb";
                     string path = Path.Combine(directory, $"inventory-{count}.{extension}");
                     var rows = Enumerable.Range(1, count).Select(i => new AccessRowValues {
@@ -16,6 +16,7 @@ namespace OfficeIMO.Access.Verification {
                         ["Units"] = i + 10,
                         ["Price"] = count == 7 ? (object)1.1234m : 3
                     }).ToArray();
+                    if (count is >= 9 and <= 12) SetReportKeys(rows);
                     WriteDatabase(path, format, rows);
                     using var loaded = AccessDocument.Load(path);
                     if (loaded.Forms.Count != 0 || loaded.Macros.Count != 0 || loaded.VbaProject.Modules.Count != 0 ||
@@ -70,6 +71,28 @@ namespace OfficeIMO.Access.Verification {
             }
         }
 
+        // Distinct groups can be one second or one ten-thousandth apart. Display
+        // their ordinal in the heading so omissions and merged groups are visible.
+        private static void SetReportKeys(AccessRowValues[] rows) {
+            var start = new DateTime(2024, 2, 29, 13, 30, 45);
+            for (int i = 0; i < rows.Length; i++) {
+                int group = rows.Length == 12 ? i : i / 3;
+                int detail = i % 3;
+                rows[i]["Batch"] = group + 1;
+                rows[i]["BatchKey"] = rows.Length switch {
+                    9 => start.AddSeconds(group),
+                    10 => 1.0000m + group / 10000m,
+                    11 => group + 1,
+                    _ => i + 1
+                };
+                rows[i]["DetailKey"] = rows.Length switch {
+                    9 => (detail - 1) / 10000m,
+                    11 => i + 1,
+                    _ => start.AddSeconds(detail)
+                };
+            }
+        }
+
         private static void WriteDatabase(string path, AccessFileFormat format, AccessRowValues[] rows) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var stock = model.Tables.Add("Stock");
@@ -77,6 +100,20 @@ namespace OfficeIMO.Access.Verification {
             stock.Columns.Add("Item", AccessDataType.ShortText, 80);
             stock.Columns.Add("Units", AccessDataType.Int32);
             stock.Columns.Add("Price", rows.Length == 7 ? AccessDataType.Currency : AccessDataType.Int32);
+            bool typedKeys = rows.Length is >= 9 and <= 12;
+            if (typedKeys) {
+                stock.Columns.Add("BatchKey", rows.Length switch {
+                    9 => AccessDataType.DateTime,
+                    10 => AccessDataType.Currency,
+                    11 => AccessDataType.Int32,
+                    _ => AccessDataType.AutoNumber
+                });
+                stock.Columns.Add("DetailKey", rows.Length switch {
+                    9 => AccessDataType.Currency,
+                    11 => AccessDataType.AutoNumber,
+                    _ => AccessDataType.DateTime
+                });
+            }
             // Store in reverse order so a missing native sort cannot pass by accident.
             foreach (var row in rows.Reverse()) stock.AppendRow(row);
             using var app = model.BuildApplication();
@@ -85,12 +122,12 @@ namespace OfficeIMO.Access.Verification {
                 .PageSections(600, 480)
                 .Label("Heading", "Inventory", 120, 60, 3000, 420, AccessSection.PageHeader)
                 .Label("EndNote", "Warehouse", 120, 30, 3000, 390, AccessSection.PageFooter)
-                .GroupBy(fields["Batch"], 540, 540, rows.Length switch {
+                .GroupBy(fields[typedKeys ? "BatchKey" : "Batch"], 540, 540, rows.Length switch {
                     74 => AccessGroupKeepTogether.WholeGroup,
                     75 => AccessGroupKeepTogether.WithFirstDetail,
                     _ => AccessGroupKeepTogether.None
                 })
-                .OrderBy(fields["Units"])
+                .OrderBy(fields[typedKeys ? "DetailKey" : "Units"])
                 .Label("GroupLabel", "Batch", 120, 60, 1400, 390, AccessSection.GroupHeader)
                 .TextBox("BatchNumber", fields["Batch"], 1800, 60, 1200, 390, AccessSection.GroupHeader)
                 .TextBox("Product", fields["Item"], 120, 0, 3300, 390)

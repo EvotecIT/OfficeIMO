@@ -15,6 +15,7 @@ if ($LASTEXITCODE) { throw 'The verification consumer build failed.' }
 $probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.Access.Verification.dll'
 dotnet $probe --report-reference $root
 if ($LASTEXITCODE) { throw 'Report reference creation failed.' }
+$counts = 6,7,8,9,10,11,12,72,73,74,75
 $app = $null
 try {
     $app = New-Object -ComObject Access.Application
@@ -23,7 +24,7 @@ try {
     $version = $app.Version
     $security = $app.AutomationSecurity
     $files = foreach ($extension in 'mdb','accdb') {
-        foreach ($count in 6,7,8,72,73,74,75) {
+        foreach ($count in $counts) {
             $path = Join-Path $root "inventory-$count.$extension"
             $pdf = "$path.pdf"
             $hash = (Get-FileHash -LiteralPath $path).Hash
@@ -49,7 +50,11 @@ try {
                     $level = if ($count -eq 8) { 0 } else { 1 }
                     $keep = switch ($count) { 74 { 1 } 75 { 2 } default { 0 } }
                     if ($level -and $report.GroupLevel(0).KeepTogether -ne $keep) { throw "Group page policy changed in $copy." }
-                    if ($report.GroupLevel($level).ControlSource -cne 'Units' -or
+                    $groupField = if ($count -in 9..12) { 'BatchKey' } else { 'Batch' }
+                    $orderField = if ($count -in 9..12) { 'DetailKey' } else { 'Units' }
+                    if ($level -and ($report.GroupLevel(0).ControlSource -cne $groupField -or
+                        $report.GroupLevel(0).SortOrder)) { throw "Group order changed in $copy." }
+                    if ($report.GroupLevel($level).ControlSource -cne $orderField -or
                         $report.GroupLevel($level).SortOrder -or $report.GroupLevel($level).GroupHeader -or
                         $report.GroupLevel($level).GroupFooter) { throw "Detail sort changed in $copy." }
                 } finally { $app.DoCmd.Close(3,'Inventory',2) }
@@ -70,7 +75,8 @@ try {
 # section and relative text position. Native page boundaries remain observations.
 function Test-InventoryPages([string] $Path, [int] $Count) {
     $expected = Get-Content -LiteralPath "$Path.json" -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($expected.OrderField -cne 'Units' -or $expected.rows.Count -ne $Count) { throw "Invalid plan for $Path." }
+    $orderField = if ($Count -in 9..12) { 'DetailKey' } else { 'Units' }
+    if ($expected.OrderField -cne $orderField -or $expected.rows.Count -ne $Count) { throw "Invalid plan for $Path." }
     & pdftotext -raw -bbox "$Path.pdf" "$Path.xml"
     if ($LASTEXITCODE) { throw "PDF text extraction failed for $Path." }
     & pdffonts "$Path.pdf" | Set-Content -LiteralPath "$Path.fonts.txt" -Encoding UTF8
@@ -195,7 +201,7 @@ $results = foreach ($file in $files) {
         pages = $observations
     }
 }
-foreach ($count in 6,7,8,72,73,74,75) {
+foreach ($count in $counts) {
     $jet = $results | Where-Object { $_.database -eq "inventory-$count.mdb" }
     $ace = $results | Where-Object { $_.database -eq "inventory-$count.accdb" }
     if (($jet.pages.rasterSha256 -join ',') -cne ($ace.pages.rasterSha256 -join ',')) {
