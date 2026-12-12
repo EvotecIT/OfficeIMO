@@ -310,6 +310,26 @@ public sealed class ProjectMpxTests {
     }
 
     [Fact]
+    public void MpxKeepsFifthDatePairAndReportsUnsupportedSixthPair() {
+        using var project = ProjectDocument.Create();
+        var task = project.Tasks.Add("Task");
+        foreach (string id in new[] { "188743744", "188743745", "188743962", "188743963" }) {
+            var value = task.CustomFields.Add();
+            value.FieldId = id;
+            value.Value = "2026-10-05T08:00:00";
+        }
+        var report = project.AssessSave(Options(false));
+        foreach (int i in new[] { 2, 3 })
+            Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_MPX_FIELD_LOSS" && d.Location == $"/Task[UID=1]/Custom[{i}]/Value");
+        using var output = new MemoryStream();
+        project.Save(output, Options());
+        string header = Encoding.ASCII.GetString(output.ToArray()).Split('\n').Single(line => line.StartsWith("61,", StringComparison.Ordinal));
+        Assert.DoesNotContain(header.Trim().Split(','), column => int.TryParse(column, out int n) && n >= 130 && n <= 139);
+        using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
+        Assert.Equal(task.CustomFields.Take(2).Select(f => f.FieldId), reopened.Tasks[0].CustomFields.Select(f => f.FieldId));
+    }
+
+    [Fact]
     public void MissingCustomDurationFormatReportsItsMpxDefault() {
         using var project = ProjectDocument.Create(); var task = project.Tasks.Add("Task");
         var value = task.CustomFields.Add(); value.FieldId = "188743783"; value.Value = "PT1H0M0S";

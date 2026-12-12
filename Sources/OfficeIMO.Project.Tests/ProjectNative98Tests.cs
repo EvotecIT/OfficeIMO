@@ -32,7 +32,10 @@ public sealed class ProjectNative98Tests {
         using var copy = document.Clone(options);
         var flags = copy.Tasks.GetByUid(2).CustomFields;
         Assert.Equal(task.CustomFields.Select(f => (f.FieldId, f.Value)), flags.Select(f => (f.FieldId, f.Value)));
-        flags.Remove(flags.Single(f => f.FieldId == first.FieldId));
+        var cleared = flags.Single(f => f.FieldId == first.FieldId);
+        cleared.Value = null;
+        Assert.Contains(copy.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_LEGACY_FLAG");
+        flags.Remove(cleared);
         Assert.Contains(copy.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_LEGACY_FLAG");
     }
     [Theory]

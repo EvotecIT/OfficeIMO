@@ -80,7 +80,11 @@ internal sealed partial class ProjectNativeWriter {
             Handle(path + "/FieldId"); Handle(path + "/Value");
             if (!ChangedTree(path)) continue;
             try {
-                if (value.Value == null) editor.Set(uid, id, null);
+                if (value.Value == null) {
+                    if (legacyTask && field.Kind == "Flag" && !_new)
+                        Loss("PROJECT_NATIVE_LEGACY_FLAG", "Independent readers can misread sparse flags on edited Project 98 tasks.", path);
+                    editor.Set(uid, id, null);
+                }
                 else switch (field.Kind) {
                     case "Text": editor.Set(uid, id, Text(value.Value)); break;
                     case "Flag":
