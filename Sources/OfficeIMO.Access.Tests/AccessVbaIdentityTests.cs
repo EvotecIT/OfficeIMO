@@ -1,6 +1,7 @@
 using OfficeIMO.Access;
 
 namespace OfficeIMO.Access.Tests {
+    [Collection("Shared Access application fixtures")]
     public sealed class AccessVbaIdentityTests {
         private static AccessDocument Load(string name) => AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
         private static byte[] Save(AccessDocument document) { using MemoryStream stream = new MemoryStream(); document.Save(stream); return stream.ToArray(); }

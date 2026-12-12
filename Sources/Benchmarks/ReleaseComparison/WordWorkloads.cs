@@ -59,6 +59,24 @@ internal static class WordWorkloads {
         return document.ToBytes();
     }
 
+    /// <summary>Tables built from objects: 10 tables of 200 records with six typed properties each.</summary>
+    internal static byte[] CreateObjectTables() {
+        var records = new List<object>(Content.ObjectTableRows);
+        for (int index = 0; index < Content.ObjectTableRows; index++) {
+            records.Add(new SalesRecord(index, "Customer " + index.ToString(CultureInfo.InvariantCulture),
+                (index % 4) switch { 0 => "North", 1 => "South", 2 => "East", _ => "West" },
+                index * 1.25, new DateTime(2026, 1, 1).AddDays(index), index % 2 == 0));
+        }
+        using WordDocument document = WordDocument.Create();
+        for (int table = 0; table < Content.ObjectTables; table++) {
+            document.AddParagraph("Contoso table " + table.ToString(CultureInfo.InvariantCulture));
+            document.AddTable(records);
+        }
+        return document.ToBytes();
+    }
+
+    public sealed record SalesRecord(int Id, string Name, string Region, double Amount, DateTime Date, bool Active);
+
     internal static byte[] CreateTables() {
         using WordDocument document = WordDocument.Create();
         for (int index = 0; index < Content.TablesLaneTables; index++) {

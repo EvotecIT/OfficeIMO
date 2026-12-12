@@ -4,7 +4,7 @@ description: "Navigate the complete managed document platform by workflow, compo
 layout: docs
 ---
 
-OfficeIMO is a modular document platform, not a single basic DOCX helper. The repository currently contains **191 production libraries, adapters, renderers, and tools**, backed by **78 test projects**, **52 benchmark projects**, and dedicated validation applications.
+OfficeIMO is a modular document platform, not a single basic DOCX helper. The repository currently contains **192 production libraries, adapters, renderers, and tools**, backed by **80 test projects**, **52 benchmark projects**, and dedicated validation applications.
 
 ## Choose the right depth
 
@@ -13,13 +13,13 @@ OfficeIMO is a modular document platform, not a single basic DOCX helper. The re
 | Build or edit a document | Use the Word, Excel, PowerPoint, PDF, email, OneNote, OpenDocument, Markdown, CSV, or Visio guide. |
 | Move content between formats | Open the conversion map to choose the source package, destination adapter, and expected loss policy. |
 | Normalize mixed documents | Start with Reader and add only the format adapters your application needs. |
-| Automate from scripts | Use PSWriteOffice and its manifest-derived 545-command catalog. |
+| Automate from scripts | Use PSWriteOffice and its manifest-derived 547-command catalog. |
 | Inspect exact members | Move from a conceptual guide into one of the generated API references. |
 | Evaluate deployment constraints | Use the validation and AOT pages for executable evidence and known boundaries. |
 
 ## Component families
 
-- **Extraction and ingestion:** 36 focused components
+- **Extraction and ingestion:** 37 focused components
 - **Formats and interoperability:** 44 focused components
 - **Foundations and integrations:** 14 focused components
 - **Google Workspace:** 2 focused components

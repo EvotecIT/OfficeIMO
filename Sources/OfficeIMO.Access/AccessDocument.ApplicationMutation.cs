@@ -3,15 +3,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
         private void ApplyNativeApplicationPlan(AccessNativeWriter plan, byte[]? projectBytes, OfficeVbaProject? project, ISet<string> hosts, long maximumBytes, CancellationToken cancellationToken, string operation) {
-            AccessNativeDatabase native = NativeDatabase ?? throw new NotSupportedException("Native application mutation requires a decoded source.");
-            using OfficeBoundedMemoryStream output = new OfficeBoundedMemoryStream(maximumBytes);
-            plan.Write(output, cancellationToken); byte[] candidateBytes = output.ToArray();
-            using AccessDocument candidate = FromBytes(candidateBytes, new AccessLoadOptions {
-                MaxInputBytes = maximumBytes, MaxPages = checked((int)(maximumBytes / 4096)),
-                MaxCatalogObjects = native.MaxCatalogObjects, MaxMetadataBytes = native.MaxMetadataBytes,
-                MaxValueBytes = native.MaxValueBytes, MaxRows = native.MaxRows, MaxChainLength = native.MaxChainLength,
-                TableNames = native.SelectedTables?.ToArray()
-            }, cancellationToken);
+            using var candidate = OpenCandidate(plan, maximumBytes, cancellationToken);
             if (project != null) {
                 if (candidate.VbaProject.CatalogStatus != AccessCatalogStatus.Decoded || candidate.VbaProject.Modules.Count != project.Modules.Count)
                     throw new InvalidDataException("The native candidate did not retain its complete VBA inventory.");
@@ -25,7 +17,7 @@ namespace OfficeIMO.Access {
                     && x.Payload.GetBytes().SequenceEqual(y.Payload.GetBytes()))))
                     throw new InvalidDataException("A designer-only edit changed its unrelated VBA storage.");
             }
-            VbaMutationState? previous = _vbaMutation; AccessVbaProjectInfo previousInfo = VbaProject;
+            NativeMutation? previous = _mutation; AccessVbaProjectInfo previousInfo = VbaProject;
             IReadOnlyList<AccessStorageStream> previousStreams = ApplicationStreams;
             AccessCatalogEntry[] previousCatalog = Catalog.Items.ToArray();
             AccessCatalogEntry[] nextModules = candidate.Catalog.Where(x => x.NativeType == -32761).Select(entry => {
@@ -38,19 +30,18 @@ namespace OfficeIMO.Access {
             }).ToArray();
             var hostRefresh = PrepareVbaHostRefresh(candidate);
             cancellationToken.ThrowIfCancellationRequested();
-            AccessNativeDatabase readProjection = candidate.NativeDatabase!; readProjection.BindReadProjection(this); candidate.NativeDatabase = null;
-            var next = new VbaMutationState { Plan = plan, ProjectBytes = projectBytes, Sha256 = candidate.Inspection!.Sha256, ReadProjection = readProjection };
+            NativeMutation next = BindCandidate(candidate, plan, projectBytes);
             Action? undoBindings = project == null ? null : BindVbaModuleIdentities(project, nextModules, HasActiveUpdate);
             hostRefresh.Apply();
-            if (HasActiveUpdate && previous != null) _vbaUndoStates.Add(previous);
-            _vbaMutation = next; VbaProject = candidate.VbaProject; ApplicationStreams = candidate.ApplicationStreams;
+            if (HasActiveUpdate && previous != null) _undoSnapshots.Add(previous);
+            _mutation = next; VbaProject = candidate.VbaProject; ApplicationStreams = candidate.ApplicationStreams;
             Catalog.Items.RemoveAll(x => x.NativeType == -32761); Catalog.Items.AddRange(nextModules);
             Changed(() => {
-                _vbaMutation = previous; VbaProject = previousInfo; ApplicationStreams = previousStreams;
+                _mutation = previous; VbaProject = previousInfo; ApplicationStreams = previousStreams;
                 Catalog.Items.Clear(); Catalog.Items.AddRange(previousCatalog);
                 hostRefresh.Undo();
                 undoBindings?.Invoke();
-                if (previous != null) _vbaUndoStates.Remove(previous);
+                if (previous != null) _undoSnapshots.Remove(previous);
                 next.ReadProjection.Dispose();
             }, operation: operation);
         }
