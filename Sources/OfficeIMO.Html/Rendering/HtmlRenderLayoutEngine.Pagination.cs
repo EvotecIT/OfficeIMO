@@ -276,11 +276,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
 
             HtmlPageBreakTarget breakAfter = ResolveRootBreakAfter(block);
-            if (breakAfter != HtmlPageBreakTarget.None && index < blocks.Count - 1) {
+            // An empty final sibling can start at the exact end of the root.
+            // Its entry still needs a page. An exit alone has no following box.
+            bool finalEntry = index == blocks.Count - 1 && block.Height > 0.0001D
+                && block.ForcedBreaks.Any(item => item.Edge == HtmlRenderBreakEdge.Interior
+                    && !item.IsAfter && !item.Projected && IsForcedPageBreak(item.Target)
+                    && Math.Abs(item.Offset - block.Height) <= 0.0001D);
+            if (breakAfter != HtmlPageBreakTarget.None && (index < blocks.Count - 1 || finalEntry)) {
                 // Resolve both sides of this sibling boundary before inserting
                 // parity pages. A following Left must not inherit blank pages
                 // already inserted for the preceding sibling's Right.
-                breakAfter = CombineForcedPageTargets(breakAfter, ResolveRootBreakBefore(blocks[index + 1]));
+                if (!finalEntry) breakAfter = CombineForcedPageTargets(breakAfter, ResolveRootBreakBefore(blocks[index + 1]));
                 CommitPage(pages, visuals, pageGeometry, currentPageName);
                 BeginPage(currentPageName);
                 EnsurePageSide(breakAfter, pages, ref visuals, ref y, ref pageGeometry, currentPageName);

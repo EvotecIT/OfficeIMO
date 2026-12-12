@@ -499,7 +499,6 @@ Static render profiles and bounded conversion jobs are part of the [HTML package
 - [ ] Retain [collapsed table border geometry next to short empty rows](../Build/HtmlWptReftests/REPRODUCTIONS.md#collapsed-table-border-next-to-a-short-empty-row).
 - [ ] Preserve [bidirectional ordering across an empty inline element](../Build/HtmlWptReftests/REPRODUCTIONS.md#empty-inline-element-in-bidirectional-text).
 - [ ] Paint [backgrounds clipped to the border area](../Build/HtmlWptReftests/REPRODUCTIONS.md#background-clipped-to-the-border-area), including a gradient behind a transparent border.
-- [ ] Retain the [trailing blank page after body and child breaks](../Build/HtmlWptReftests/REPRODUCTIONS.md#trailing-page-after-body-and-child-breaks) when both levels request a page break.
 
 ### Planned PR boundaries
 

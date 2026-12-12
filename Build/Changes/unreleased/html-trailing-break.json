@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Html"
+  ],
+  "description": "Printing HTML keeps a final empty block on its own page when it requests a page break before it."
+}
