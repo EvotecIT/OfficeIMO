@@ -22,12 +22,7 @@ namespace OfficeIMO.Access {
             };
             if (typeInfo != null) {
                 replacements[path + "TypeInfo"] = typeInfo;
-                // Two property sets, with no custom properties or attached class.
-                var properties = new byte[22];
-                properties[4] = 2;
-                properties[5] = 1;
-                properties[13] = 2;
-                replacements[path + "PropData"] = properties;
+                replacements[path + "PropData"] = AccessNativeDesigner.EmptyProperties();
             }
             if (_jetApplicationCompound != null || typeInfo != null) replacements[path + "BlobDelta"] = Array.Empty<byte>();
             var owner = _document.Catalog.Single(x => x.NativeId == parent.Id).Owner?.GetBytes()

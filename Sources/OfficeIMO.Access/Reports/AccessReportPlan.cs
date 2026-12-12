@@ -1,0 +1,97 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+
+namespace OfficeIMO.Access {
+    /// <summary>A snapshot of a validated report. Evaluates logical sections without pagination or database access.</summary>
+    public sealed partial class AccessReportPlan {
+        /// <summary>The native layout, including static page headers and footers for a paginator.</summary>
+        public AccessDesignerNode Definition { get; }
+        /// <summary>Local table whose records the caller must supply.</summary>
+        public string RecordSource { get; }
+        /// <summary>Ascending integer key, or null for an ungrouped report.</summary>
+        public string? GroupField { get; }
+
+        /// <summary>Streams group headers, details and group footers in caller order. Supply ascending groups with nulls first.</summary>
+        public IEnumerable<AccessReportSection> Evaluate(string recordSource, IEnumerable<IReadOnlyDictionary<string, object?>> rows,
+            CultureInfo culture, DateTime asOf, CancellationToken cancellationToken = default) {
+            if (!RecordSource.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException($"Supply records for {RecordSource}.", nameof(recordSource));
+            if (rows == null) throw new ArgumentNullException(nameof(rows));
+            cancellationToken.ThrowIfCancellationRequested();
+            var inputs = new AccessExpressionContext(culture, asOf);
+            return Read(rows, inputs, cancellationToken);
+        }
+
+        private IEnumerable<AccessReportSection> Read(IEnumerable<IReadOnlyDictionary<string, object?>> rows,
+            AccessExpressionContext inputs, CancellationToken cancellation) {
+            cancellation.ThrowIfCancellationRequested();
+            bool footer = _sections.ContainsKey(AccessSection.GroupFooter);
+            var totals = footer ? new AccessAggregateScope.Group(_aggregates) : null;
+            AccessExpressionContext? previous = null;
+            int? key = null;
+            int count = 0;
+            foreach (var values in rows) {
+                cancellation.ThrowIfCancellationRequested();
+                if (++count > 1000000) throw new InvalidOperationException("A report cannot exceed one million rows.");
+                if (values == null) throw new ArgumentException($"Missing row {count}.", nameof(rows));
+                var row = new AccessExpressionContext(inputs, values);
+                foreach (var field in _fields) {
+                    var value = row.Resolve(field.Key);
+                    if (value != null && (field.Value == AccessDataType.ShortText ? value is not string : value is not int))
+                        throw new ArgumentException($"Incompatible value for [{field.Key}] at row {count}.", nameof(rows));
+                }
+                if (GroupField != null) {
+                    int? current = (int?)row.Resolve(GroupField);
+                    if (Nullable.Compare(current, key) < 0)
+                        throw new ArgumentException($"Order records by [{GroupField}] ascending, nulls first. Invalid row {count}.", nameof(rows));
+                    if (previous == null || current != key) {
+                        if (previous != null && totals != null)
+                            yield return EvaluateSection(AccessSection.GroupFooter, previous, key, totals.Finish(), cancellation);
+                        key = current;
+                        yield return EvaluateSection(AccessSection.GroupHeader, row, key, null, cancellation);
+                    }
+                    totals?.Add(row);
+                    previous = row;
+                }
+                yield return EvaluateSection(AccessSection.Detail, row, key, null, cancellation);
+                cancellation.ThrowIfCancellationRequested();
+            }
+            cancellation.ThrowIfCancellationRequested();
+            if (previous != null && totals != null)
+                yield return EvaluateSection(AccessSection.GroupFooter, previous, key, totals.Finish(), cancellation);
+        }
+
+        private AccessReportSection EvaluateSection(AccessSection section, AccessExpressionContext row, int? key,
+            AccessAggregateScope? scope, CancellationToken cancellation) {
+            cancellation.ThrowIfCancellationRequested();
+            var context = scope == null ? row : new AccessExpressionContext(row, null, scope);
+            var layout = _sections[section];
+            var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+            foreach (var control in layout.Children) {
+                cancellation.ThrowIfCancellationRequested();
+                values.Add(control.Name!, control.Caption ?? (_expressions.TryGetValue(control.Name!, out var expression)
+                    ? expression.Evaluate(context) : row.Resolve(control.ControlSource!)));
+            }
+            return new AccessReportSection(section, layout, key, new ReadOnlyDictionary<string, object?>(values));
+        }
+    }
+
+    /// <summary>One logical section occurrence before pagination, with evaluated values keyed by control name.</summary>
+    public sealed class AccessReportSection {
+        internal AccessReportSection(AccessSection section, AccessDesignerNode layout, int? key, IReadOnlyDictionary<string, object?> values) {
+            Section = section;
+            Layout = layout;
+            GroupKey = key;
+            Values = values;
+        }
+
+        /// <summary>Role of this section.</summary>
+        public AccessSection Section { get; }
+        /// <summary>Section height and control positions in twips.</summary>
+        public AccessDesignerNode Layout { get; }
+        /// <summary>Grouping value, null for the null group or an ungrouped report.</summary>
+        public int? GroupKey { get; }
+        /// <summary>Static captions, bound values and expression results before display formatting.</summary>
+        public IReadOnlyDictionary<string, object?> Values { get; }
+    }
+}

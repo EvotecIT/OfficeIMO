@@ -151,6 +151,25 @@ To move and resize an existing control on a simple Jet 4 or ACE 12 designer, cal
 
 Each addition takes a snapshot of the layout. Later changes to the layout leave the saved report definition unchanged.
 
+## Evaluate report sections
+
+For the grouped report above, supply rows ordered by `GroupId` with nulls first. The plan checks the report before reading any data. Each section exposes its layout in twips and values keyed by control name.
+
+```csharp
+var plan = database.Reports["GroupedItems"].PrepareReport();
+var records = new[] {
+    new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Pear", ["Units"] = 12 },
+    new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Apple", ["Units"] = 4 }
+};
+foreach (var section in plan.Evaluate("Batches", records,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23))) {
+    if (section.Section == AccessSection.GroupFooter)
+        Console.WriteLine(section.Values["GroupTotal"]); // 16
+}
+```
+
+The plan snapshots the layout and does not open a database or execute saved queries. Evaluation streams results, so an invalid later row can fail after earlier sections have been returned. Finish enumeration before publishing output. Page headers and footers stay in `plan.Definition` for pagination.
+
 ## Evaluate a control expression
 
 Parse once and supply the values for each evaluation. The expression can come from a text box's `ControlSource` when it starts with `=`. A missing value raises an error. Supply `null` or `DBNull.Value` for Access Null.

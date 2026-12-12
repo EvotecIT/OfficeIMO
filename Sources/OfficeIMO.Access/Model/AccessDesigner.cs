@@ -5,6 +5,13 @@ namespace OfficeIMO.Access {
         internal AccessDesigner(AccessDocument document, AccessCatalogEntry catalog, string? storagePath)
             : base(document, catalog.Name, catalog, storagePath) { }
 
+        /// <summary>Validates an inert report layout and captures a reusable plan for explicitly supplied rows.</summary>
+        public AccessReportPlan PrepareReport() {
+            EnsureAttached();
+            if (!Document.Reports.Contains(this)) throw new InvalidOperationException("Select a report.");
+            return new AccessReportPlan(this);
+        }
+
         /// <inheritdoc/>
         public override bool HasDefinition => Definition != null;
 

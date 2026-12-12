@@ -19,6 +19,14 @@ namespace OfficeIMO.Access {
             Capture(parameters, nameof(parameters), isParameter: true);
         }
 
+        internal AccessExpressionContext(AccessExpressionContext inputs, IReadOnlyDictionary<string, object?>? fields,
+            AccessAggregateScope? scope = null) {
+            Culture = inputs.Culture;
+            AsOf = inputs.AsOf;
+            Scope = scope;
+            Capture(fields, nameof(fields));
+        }
+
         /// <summary>Read-only display culture used for numeric text.</summary>
         public CultureInfo Culture { get; }
         /// <summary>Explicit wall clock for Date() and Now().</summary>

@@ -87,6 +87,12 @@ The Access adapter reads Jet `MSysAccessObjects` compound storage and ACE `MSysA
 
 VBA inspection shares one expansion allowance across the directory and module sources, bounded by `MaxMetadataBytes`. Bytes expanded before malformed source fails still consume that allowance. The native storage reader bounds encoded input before supplying project streams. Duplicate module names or stream identities make the project inventory opaque, so the inspector does not decode the same stream repeatedly. After expansion-budget exhaustion, declared module metadata remains available and unread source remains opaque with a limit diagnostic. Cancellation reaches module and compressed-chunk traversal.
 
+## Report section evaluation
+
+`PrepareReport()` accepts the simple Jet 4 and ACE 12 layouts created by `AccessDesign` with one local table, a Detail section, optional paired static page sections and at most one ascending Int32 group. The plan captures labels, bound text boxes and supported calculated text boxes. An unresolved source, unknown layout property, nonempty designer delta, class module, event or unsupported control blocks preparation. Access-resaved layouts with additional properties can fall outside this profile.
+
+`Evaluate` reads up to one million explicit records once. Supply the matching table name and include each referenced field even when its value is null. Unknown or ambiguous inputs, missing fields, incompatible values and descending group keys fail during enumeration. Names use ordinal case-insensitive lookup. Groups with null keys come first. Header bindings use the first row and footer bindings use the last row. Aggregates use the whole current group. Empty input yields no sections. Page repetition, formatting and visual output are outside this operation.
+
 ## Scalar control expressions
 
 `AccessExpression.Parse` retains the source text. `Evaluate` uses only the supplied `AccessExpressionContext`. The context copies its inputs and uses ordinal case-insensitive lookup for bracketed field and parameter names. Ambiguous names fail. No string comparison or database collation is inferred.

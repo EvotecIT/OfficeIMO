@@ -152,6 +152,11 @@
       "boundary": "Explicit evaluation of bounded control expressions with supplied fields, parameters, culture, clock and optional group or report summaries. No SQL, VBA, host calls or automatic document evaluation."
     },
     {
+      "operation": "report.evaluate",
+      "supported": true,
+      "boundary": "Stream detail and group sections from explicit caller rows for simple local-table reports. No events, queries or pagination."
+    },
+    {
       "operation": "report.render",
       "supported": false,
       "boundary": "Static layout, pagination and report output are not qualified."

@@ -35,4 +35,5 @@ Native read, in-memory modeling and persistence have separate qualification boun
 | `vba.edit` | Yes | Detached shared Core project editing and explicit native Jet4/ACE12/14 persistence. Qualified unsigned/unprotected storage supports ordinary module source/add/remove/rename and new/existing code-behind on existing forms/reports; retained host bindings, catalog identities and unrelated pages remain preserved. First projects require an existing qualified native application. Unknown storage/permission/index/signature layouts reject mutation. |
 | `protection.inspect` | No | Password, encryption and signature state is NotAssessed. |
 | `expression.evaluate` | Yes | Explicit evaluation of bounded control expressions with supplied fields, parameters, culture, clock and optional group or report summaries. No SQL, VBA, host calls or automatic document evaluation. |
+| `report.evaluate` | Yes | Stream detail and group sections from explicit caller rows for simple local-table reports. No events, queries or pagination. |
 | `report.render` | No | Static layout, pagination and report output are not qualified. |

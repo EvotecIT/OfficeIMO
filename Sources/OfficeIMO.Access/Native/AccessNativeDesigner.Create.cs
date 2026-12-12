@@ -2,6 +2,15 @@ using System.Text;
 
 namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
+        // Two property sets, with no custom properties or attached class.
+        internal static byte[] EmptyProperties() {
+            var properties = new byte[22];
+            properties[4] = 2;
+            properties[5] = 1;
+            properties[13] = 2;
+            return properties;
+        }
+
         internal static (byte[] Blob, byte[] TypeInfo) Create(bool report, AccessDesign layout, bool compact) {
             var unicode = new UnicodeEncoding(false, false, true);
             using var blob = new MemoryStream();

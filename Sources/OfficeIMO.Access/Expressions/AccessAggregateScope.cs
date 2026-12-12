@@ -19,7 +19,6 @@ namespace OfficeIMO.Access {
             foreach (var row in rows) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (row == null) throw new ArgumentException("A scope cannot contain a missing row.", nameof(rows));
-                if (RowCount == 1000000) throw new InvalidOperationException("An aggregate scope cannot exceed one million rows.");
                 seen.Clear();
                 foreach (var pair in row) {
                     if (seen.Count == 255 || !seen.Add(pair.Key))
@@ -28,12 +27,40 @@ namespace OfficeIMO.Access {
                 }
                 foreach (var field in _summaries.Keys)
                     if (!seen.Contains(field)) throw new KeyNotFoundException($"The supplied row is missing [{field}].");
-                RowCount++;
+                CountRow();
+            }
+        }
+
+        private void CountRow() {
+            if (RowCount == 1000000) throw new InvalidOperationException("An aggregate scope cannot exceed one million rows.");
+            RowCount++;
+        }
+
+        // Transfer ownership at the group boundary. A completed scope never changes.
+        internal sealed class Group {
+            private readonly string[] _fields;
+            private AccessAggregateScope _current;
+            internal Group(string[] fields) {
+                _fields = fields;
+                _current = Start();
+            }
+
+            private AccessAggregateScope Start() => new(_fields, Array.Empty<IReadOnlyDictionary<string, object?>>());
+
+            internal void Add(AccessExpressionContext row) {
+                _current.CountRow();
+                foreach (var pair in _current._summaries) pair.Value.Add(row.Resolve(pair.Key));
+            }
+
+            internal AccessAggregateScope Finish() {
+                var completed = _current;
+                _current = Start();
+                return completed;
             }
         }
 
         /// <summary>Number of supplied rows, including rows where every value is null.</summary>
-        public int RowCount { get; }
+        public int RowCount { get; private set; }
 
         internal bool Contains(string name) => _summaries.ContainsKey(name);
 
