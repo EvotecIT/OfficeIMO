@@ -42,7 +42,7 @@ internal sealed class RouteConvertArguments {
     internal string? Sheet { get; private set; }
     internal string? Range { get; private set; }
     private bool HasDataOptions => Select != null || Columns != null || RootName != null || Sheet != null || Range != null;
-    internal bool DiagramForPrint { get; private set; } = true;
+    internal OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions Diagram { get; } = new();
     private bool HasDiagramOptions { get; set; }
     internal bool IsDrawInput => Path.GetExtension(InputPath ?? string.Empty).ToLowerInvariant() is ".odg" or ".fodg";
     internal bool IsDjVuInput => Path.GetExtension(InputPath ?? string.Empty).ToLowerInvariant() is ".djvu" or ".djv";
@@ -122,9 +122,15 @@ internal sealed class RouteConvertArguments {
                 case "--ocr-provider-assembly":
                     parsed.OcrProviderAssemblies.Add(NextValue(args, ref index, token));
                     break;
+                case "--diagram-max-pages":
+                    parsed.HasDiagramOptions = true;
+                    long pages = ParsePositiveLong(NextValue(args, ref index, token), token);
+                    if (pages > int.MaxValue) throw new RouteConvertUsageException("The diagram page limit exceeds the supported range.");
+                    parsed.Diagram.PdfOptions.MaxGeneratedPages = (int)pages;
+                    break;
                 case "--diagram-layers":
                     parsed.HasDiagramOptions = true;
-                    parsed.DiagramForPrint = NextValue(args, ref index, token) switch {
+                    parsed.Diagram.ForPrint = NextValue(args, ref index, token) switch {
                         "print" => true,
                         "screen" => false,
                         _ => throw new RouteConvertUsageException("Choose diagram layers: screen or print.")

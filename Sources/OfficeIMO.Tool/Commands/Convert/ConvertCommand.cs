@@ -13,7 +13,7 @@ Usage:
                     [--max-input-bytes <bytes>] [--max-output-bytes <bytes>]
                     [--max-characters-in-part <characters>]
                     [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss]
-                    [--diagram-layers screen|print] [--require-no-loss] [--text-only]
+                    [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss] [--text-only]
                     [--project-format mpp14|mpp12|mpp9|mpp8]
                     [--epub-layout auto|reflowable|fixed-layout]
                     [--ocr] [--ocr-language <language>] [--ocr-pages <ranges>]
@@ -179,6 +179,7 @@ internal sealed class ConvertRoute {
                 case "--max-characters-in-part":
                 case "--text-encoding":
                 case "--tab-size":
+                case "--diagram-max-pages":
                 case "--diagram-layers":
                 case "--project-format":
                 case "--epub-profile":

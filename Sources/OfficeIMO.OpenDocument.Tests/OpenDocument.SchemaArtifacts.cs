@@ -113,7 +113,9 @@ public class OpenDocumentSchemaArtifactTests {
                 box.FillColor = OdfColor.Parse("#D1E9FF");
                 page.Shapes.AddGroup("Group").Children.AddEllipse(OdfRect.FromCentimeters(9, 1, 4, 3)).Text = "Grouped";
                 page.Shapes.AddLine(OdfLength.Centimeters(7), OdfLength.Centimeters(2), OdfLength.Centimeters(9), OdfLength.Centimeters(2));
-                page.Shapes.AddImage(TinyPng, "pixel.png", OdfRect.FromCentimeters(1, 5, 2, 2));
+                var image = page.Shapes.AddImage(TinyPng, "pixel.png", OdfRect.FromCentimeters(1, 5, 7, 3));
+                image.AddParagraph("First caption").FontSize = OdfLength.Points(12);
+                image.AddParagraph("Second caption").FontSize = OdfLength.Points(10);
                 drawing.Save(Path.Combine(output, "schema-proof-1.4.odg"));
                 drawing.SaveFlatXml(Path.Combine(output, "schema-proof-1.4.fodg"));
                 drawing.Save(Path.Combine(output, "schema-proof-1.3.odg"), new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 });
@@ -184,7 +186,9 @@ public class OpenDocumentSchemaArtifactTests {
                 OdgPage page = Assert.Single(drawing.Pages);
                 Assert.Equal("Native ODG", page.Shapes[0].Text);
                 Assert.Equal("Grouped", page.Shapes[1].Children[0].Text);
-                Assert.Equal(TinyPng, page.Shapes[3].GetImageBytes());
+                var image = page.Shapes[3];
+                Assert.Equal(TinyPng, image.GetImageBytes());
+                Assert.Equal(new[] { "First caption", "Second caption" }, image.Paragraphs.Select(p => p.Text));
             } else if (document is OdsDocument spreadsheet) {
                 if (Path.GetFileName(path).StartsWith("schema-chart", StringComparison.Ordinal)) {
                     OdsChart chart = Assert.Single(spreadsheet.GetSheet("ChartData")!.Charts);

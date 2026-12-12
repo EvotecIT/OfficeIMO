@@ -5,11 +5,13 @@ namespace OfficeIMO.Reader.OpenDocument;
 internal static partial class OpenDocumentReaderAdapter {
     private static void ProjectDrawingRich(OdgDocument document, string path, OpenDocumentRichResources resources,
         OpenDocumentRichBlocks blocks, OfficeDocumentReadResult result, CancellationToken token) {
-        for (int index = 0; index < document.Pages.Count; index++) {
+        var pages = document.Pages;
+        var outputPages = result.Pages.ToLookup(page => page.Location.Page);
+        for (int index = 0; index < pages.Count; index++) {
             token.ThrowIfCancellationRequested();
-            OdgPage source = document.Pages[index];
+            OdgPage source = pages[index];
             ProjectShapes(source.Shapes, index + 1, null);
-            OfficeDocumentPage? page = result.Pages.FirstOrDefault(page => page.Location.Page == index + 1);
+            OfficeDocumentPage? page = outputPages[index + 1].FirstOrDefault();
             if (page != null) {
                 try { page.Width = source.Width.ToPoints(); page.Height = source.Height.ToPoints(); }
                 catch (Exception error) when (error is InvalidDataException || error is NotSupportedException) {
