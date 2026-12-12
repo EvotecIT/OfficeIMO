@@ -171,7 +171,7 @@ internal sealed partial class ProjectNativeWriter {
             Handle(path + "/Uid"); WriteAssignmentFields(editor, assignment.Uid, path);
             if (_new && _profile == ProjectNativeProfile.Mpp14 && editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
                 WriteBaselineCurves(editor, assignment, assignment.Baselines, assignment.TimephasedData) &&
-                ProjectNativeSchedulingProfile.TryEncodeFlatWork(assignment, _token, out var curve)) {
+                ProjectNativeSchedulingProfile.TryEncodeRemainingWork(assignment, _token, out var curve)) {
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.RemainingWorkCurve, curve);
                 HandleTree(path + "/Timephased");
                 Handle(path + "/WorkContour");

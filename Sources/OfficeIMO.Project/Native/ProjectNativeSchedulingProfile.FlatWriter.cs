@@ -3,11 +3,10 @@ namespace OfficeIMO.Project;
 internal static partial class ProjectNativeSchedulingProfile {
     // MPP14 stores flat work as one summary, even when the schedule contains a
     // separate interval for every shift. A zero interval must be nonworking time.
-    internal static bool TryEncodeFlatWork(ProjectAssignment assignment, CancellationToken token, out byte[] bytes) {
+    internal static bool TryEncodeRemainingWork(ProjectAssignment assignment, CancellationToken token, out byte[] bytes) {
         bytes = Array.Empty<byte>();
         if (assignment.TimephasedData.Count == 0 || assignment.Task == null ||
             assignment.Resource?.Type != ProjectResourceType.Work || !IsUnstarted(assignment) ||
-            assignment.WorkContour is not (null or ProjectWorkContour.Flat) ||
             assignment.Work is not ProjectWork total || total.Minutes <= 0 ||
             total.Minutes != assignment.RemainingWork?.Minutes ||
             assignment.Units?.Value is not decimal units || units <= 0 || units > 1 ||
@@ -19,34 +18,59 @@ internal static partial class ProjectNativeSchedulingProfile {
         try {
             var calendar = new ProjectCalendarMath(assignment.Task.Calendar == null ? new[] { resource }
                 : new[] { resource, assignment.Task.Calendar }, 367, token);
+            var contour = assignment.WorkContour ?? ProjectWorkContour.Flat;
+            bool named = contour != ProjectWorkContour.Flat;
+            if (named && (units != 1m || (int)contour is < 1 or > 6 ||
+                assignment.Task.Start != start || assignment.Task.Finish != finish)) return false;
+            var segments = named ? ContourSegments(contour, total.Minutes) : null;
+            if (segments != null && segments[segments.Length - 1].Work != total.Minutes) return false;
+            int index = 0;
             decimal minutes = 0;
             DateTime cursor = start;
             foreach (var part in assignment.TimephasedData) {
                 token.ThrowIfCancellationRequested();
                 if (part.Type != 1) continue; // Caller has already validated and encoded all baseline intervals.
                 if (part.Uid != assignment.Uid || part.Unit is not (null or 1) ||
-                    part.Start != cursor || part.Finish is not DateTime end || end <= cursor || end > finish ||
+                    part.Start is not DateTime from || from < cursor || part.Finish is not DateTime end || end <= from || end > finish ||
                     part.Value == null) return false;
-                decimal working = calendar.Between(cursor, end);
-                if (ProjectXmlValue.ParseWork(part.Value).Minutes != working * units) return false;
+                if (from != cursor && (!named || calendar.Between(cursor, from) != 0)) return false;
+                decimal working = calendar.Between(from, end);
+                decimal fraction = units;
+                if (segments != null && working > 0) {
+                    if (index >= segments.Length || minutes + working > segments[index].End) return false;
+                    fraction = segments[index].Weight;
+                    if (minutes + working == segments[index].End) index++;
+                }
+                if (ProjectXmlValue.ParseWork(part.Value).Minutes != working * fraction) return false;
                 minutes += working;
                 cursor = end;
             }
             decimal ticks = minutes * CurveClockUnitsPerMinute;
-            if (cursor != finish || minutes * units != total.Minutes || ticks != decimal.Truncate(ticks) ||
+            if (cursor != finish || (segments == null ? minutes * units != total.Minutes : index != segments.Length) || ticks != decimal.Truncate(ticks) ||
                 calendar.Snap(start, true) != start || calendar.Add(start, minutes) != finish ||
                 (decimal)(double)(total.Minutes * 1000m) != total.Minutes * 1000m) return false;
 
-            using var stream = new MemoryStream(new byte[72]);
+            using var stream = new MemoryStream(new byte[segments == null ? 72 : CurveHeaderSize + segments.Length * CurveSegmentSize]);
             using var writer = new BinaryWriter(stream);
-            writer.Write((ushort)0);
+            writer.Write((ushort)(segments?.Length ?? 0));
             writer.Write((ushort)32);
             writer.Write(CurveHeaderSize);
             writer.Write(FullUnitsMarker * (double)units);
             writer.Write((double)(total.Minutes * 1000m));
             writer.Write(checked((uint)ticks));
-            writer.Write(0);
-            writer.Write(1);
+            writer.Write((int)contour);
+            if (segments == null) writer.Write(1);
+            else {
+                stream.Position = CurveHeaderSize;
+                foreach (var segment in segments) {
+                    decimal offset = segment.End * CurveClockUnitsPerMinute;
+                    if (offset % 8 != 0 || (decimal)(double)(segment.Work * 1000m) != segment.Work * 1000m) return false;
+                    writer.Write((double)(segment.Work * 1000m));
+                    writer.Write(FullUnitsMarker * (double)segment.Weight);
+                    writer.Write(0d);
+                    writer.Write(checked((uint)offset));
+                }
+            }
             bytes = stream.ToArray();
             return true;
         } catch (Exception ex) when (ex is InvalidDataException or FormatException or NotSupportedException or InvalidOperationException or OverflowException) {

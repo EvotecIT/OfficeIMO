@@ -89,7 +89,7 @@ internal static partial class ProjectNativeCodec {
             if (inspectWeeklyAssignments)
                 document.NativeSource.WeeklyAssignmentProfileQualified = ProjectNativeSchedulingProfile.ReadWeeklyAssignments(document, assignmentTable, options, token);
             if (profile == ProjectNativeProfile.Mpp14 && !document.NativeSource.WeeklyAssignmentProfileQualified)
-                ProjectNativeSchedulingProfile.ReadFlatAssignments(document, assignmentTable, options, token);
+                ProjectNativeSchedulingProfile.ReadWorkIntervals(document, assignmentTable, options, token);
             if (profile == ProjectNativeProfile.Mpp14) {
                 for (int i = 0; i < document.BaselineSavedAt.Length; i++)
                     if (properties.TryGetValue(0x02401395u + (uint)i, out var saved) && saved.Length == 4)
@@ -110,7 +110,7 @@ internal static partial class ProjectNativeCodec {
             document.NativeSource.ModelRevision = document.Revision;
             document.NativeSource.SchedulingProfileInspected = profile == ProjectNativeProfile.Mpp14;
             if (profile == ProjectNativeProfile.Mpp14 && options.AccessMode != DocumentAccessMode.ReadOnly)
-                document.NativeSource.ReproducedFromDisk = ProjectNativeWriter.ReproducesFlatPlan(document, token);
+                document.NativeSource.ReproducedFromDisk = ProjectNativeWriter.ReproducesPlan(document, token);
             return document;
         } catch { document.DisposeFailedRead(); throw; }
     }

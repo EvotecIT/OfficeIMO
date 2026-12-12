@@ -67,11 +67,11 @@ internal sealed partial class ProjectNativeWriter {
 
     // The marker is only a prefilter. Rebuild independently and compare every byte,
     // including unused space, before permitting structural edits on reopened plans.
-    internal static bool ReproducesFlatPlan(ProjectDocument document, CancellationToken token) {
+    internal static bool ReproducesPlan(ProjectDocument document, CancellationToken token) {
         var source = document.NativeSource!;
         if (!source.CreatedByOfficeIMO || source.Bytes.Length > 4 * 1024 * 1024 ||
             !source.HasSyntheticSummary ||
-            document.Assignments.Any(a => a.TimephasedData.Count is < 1 or > 23 || a.TimephasedData.Count(t => t.Type == 1) != 1 ||
+            document.Assignments.Any(a => a.TimephasedData.Count is < 1 or > 31 || a.TimephasedData.Count(t => t.Type == 1) is < 1 or > 9 ||
                 a.ActualWork?.Minutes > 0) || document.ReadDiagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None)) return false;
         try {
             var options = new ProjectSaveOptions { Format = source.Info.Profile.Format(source.Info.IsTemplate), MaxOutputBytes = source.Bytes.Length };

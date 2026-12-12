@@ -1,0 +1,20 @@
+{
+  "producer": "Microsoft Project",
+  "version": "16.0",
+  "build": "16.0.20625.20206",
+  "provenance": "Synthetic OfficeIMO assignment contour schedules.",
+  "redistribution": "MIT repository license. Microsoft Project is not redistributed.",
+  "formatFamily": "MPP14 and Project XML SaveVersion 14",
+  "files": [
+    {
+      "file": "Contour.mpp",
+      "sha256": "a9d51cdf765b6cbef9c75bf8e0e514f5650c9d72e5a0e2a0fa1cce2518ce8ae2",
+      "bytes": 247808
+    },
+    {
+      "file": "Contour.xml",
+      "sha256": "f890e63217aa160e008509be837dc610f00b5e54f69e05b1a47887ef52ddcff0",
+      "bytes": 69903
+    }
+  ]
+}

@@ -32,7 +32,7 @@ internal static partial class ProjectNativeSchedulingProfile {
 
     // The producer stores a single summary for a flat assignment. Check all redundant
     // values against the model before exposing one compact remaining-work interval.
-    internal static void ReadFlatAssignments(ProjectDocument document, ProjectNativeTable table,
+    internal static void ReadWorkIntervals(ProjectDocument document, ProjectNativeTable table,
         ProjectLoadOptions options, CancellationToken token) {
         int count = 0;
         foreach (var record in table.Records) {
@@ -60,19 +60,31 @@ internal static partial class ProjectNativeSchedulingProfile {
             }
 
             if (!IsUnstarted(assignment) || assignment.RemainingWork?.Minutes != work.Minutes) continue;
+            (ProjectWorkingRange Range, decimal Work)[]? intervals;
+            ProjectWorkContour contour;
             try {
                 if (!HasQualifiedWorkMetadata(record) || record.Boolean(AssignmentContourFlag) != false ||
-                    record.Value(RemainingWorkCurve) is not ProjectNativeValue curve ||
-                    !IsFlatCurve(curve, work.Minutes / units, work.Minutes, units)) continue;
-            } catch (Exception ex) when (ex is InvalidDataException or OverflowException) {
+                    record.Value(RemainingWorkCurve) is not ProjectNativeValue curve) continue;
+                if (IsFlatCurve(curve, work.Minutes / units, work.Minutes, units)) {
+                    contour = ProjectWorkContour.Flat;
+                    intervals = null;
+                } else if (units != 1m || !TryReadNamedContour(assignment, curve, start, finish, work.Minutes, token,
+                    out contour, out intervals)) continue;
+            } catch (Exception ex) when (ex is InvalidDataException or OverflowException or InvalidOperationException or NotSupportedException or ArgumentException) {
                 // Optional records outside the bounded layout remain in the native source.
                 continue;
             }
 
-            if (++count > options.MaxTimephasedValues)
+            if ((intervals?.Length ?? 1) > options.MaxTimephasedValues - count)
                 throw new InvalidDataException("Project exceeds MaxTimephasedValues.");
-            AddInterval(assignment, 1, start, finish, work);
-            assignment.WorkContour = ProjectWorkContour.Flat;
+            count += intervals?.Length ?? 1;
+            if (intervals == null) {
+                AddInterval(assignment, 1, start, finish, work);
+            } else {
+                foreach (var interval in intervals)
+                    AddInterval(assignment, 1, interval.Range.Start, interval.Range.Finish, new ProjectWork(interval.Work));
+            }
+            assignment.WorkContour = contour;
             if (document.NativeSource!.CreatedByOfficeIMO) assignment.PercentWorkComplete ??= 0;
         }
     }

@@ -83,10 +83,10 @@ internal static partial class ProjectNativeSchedulingProfile {
         IsDefaultRemainingWorkRecord(curve) && HasCurveHeader(curve, span, work, units)
         && curve.UInt32(32) == (work > 0 ? 1u : 0u) && AreZeroWords(curve, 36);
 
-    private static bool HasCurveHeader(ProjectNativeValue curve, decimal span, decimal work, decimal units = 1m) =>
+    private static bool HasCurveHeader(ProjectNativeValue curve, decimal span, decimal work, decimal units = 1m, uint contour = 0) =>
         curve.UInt16(2) == 32 && curve.UInt32(4) == CurveHeaderSize
         && curve.Double(8) == (work > 0 ? FullUnitsMarker * (double)units : 0) && curve.Double(16) == (double)(work * 1000m)
-        && curve.UInt32(24) == span * CurveClockUnitsPerMinute && curve.UInt32(28) == 0;
+        && curve.UInt32(24) == span * CurveClockUnitsPerMinute && curve.UInt32(28) == contour;
 
     // Three 28-byte entries represent work, an interruption, then work. Each stores
     // cumulative work and an end offset measured in working time on the assignment calendar.

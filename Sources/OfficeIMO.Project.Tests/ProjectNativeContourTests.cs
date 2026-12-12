@@ -1,0 +1,103 @@
+using OfficeIMO.Core.Internal;
+
+namespace OfficeIMO.Project.Tests;
+
+public sealed class ProjectNativeContourTests {
+    private static string Fixture(string extension) => ProjectNativeTests.Fixture("Contour." + extension, "Project2024Contours");
+
+    [Fact]
+    public void NamedContoursKeepProducerWorkAndSpansWithoutExpandingDays() {
+        var path = Fixture("mpp");
+        using var native = ProjectDocument.Load(path);
+        using var xml = ProjectDocument.Load(Fixture("xml"));
+        Assert.Equal(8, native.Assignments.Count);
+        foreach (var expected in xml.Assignments) {
+            var assignment = native.Assignments.GetByUid(expected.Uid);
+            if (expected.WorkContour == ProjectWorkContour.Turtle) {
+                Assert.Null(assignment.WorkContour);
+                Assert.Empty(assignment.TimephasedData);
+                continue;
+            }
+            Assert.Equal(expected.WorkContour, assignment.WorkContour);
+            var intervals = assignment.TimephasedData.ToArray();
+            Assert.InRange(intervals.Length, 1, 9);
+            Assert.Equal(expected.Start, intervals.First().Start);
+            Assert.Equal(expected.Finish, intervals.Last().Finish);
+            Assert.All(intervals, interval => Assert.Equal(1, interval.Type));
+            Assert.Equal(expected.TimephasedData.Where(t => t.Type == 1).Sum(t => System.Xml.XmlConvert.ToTimeSpan(t.Value!).Ticks),
+                intervals.Sum(t => System.Xml.XmlConvert.ToTimeSpan(t.Value!).Ticks));
+        }
+        var back = native.Assignments.GetByUid(4).TimephasedData;
+        Assert.Equal(new[] { 40d, 60d, 100d, 400d, 600d, 1200d },
+            back.Select(t => System.Xml.XmlConvert.ToTimeSpan(t.Value!).TotalMinutes));
+        Assert.Equal(new DateTime(2026, 10, 5, 15, 40, 0), back.First().Finish);
+        using var output = new MemoryStream();
+        native.Save(output);
+        Assert.Equal(File.ReadAllBytes(path), output.ToArray());
+    }
+
+    [Fact]
+    public void CalculatedContoursWriteTheProducerAllocationAndExactCost() {
+        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        var engineer = project.Resources.AddWork("Engineer");
+        engineer.StandardRate = 125;
+        for (int id = 1; id <= 6; id++) {
+            var task = project.Tasks.Add("Contour " + id);
+            task.Duration = ProjectDuration.WorkingDays(5);
+            project.Assignments.Add(task, engineer, ProjectUnits.Percent(100)).WorkContour = (ProjectWorkContour)id;
+        }
+        project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+        Assert.All(project.Assignments, a => Assert.Equal(5000m, a.Cost));
+        var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 };
+        using var output = new MemoryStream();
+        project.Save(output, options);
+        using var copy = ProjectDocument.Load(new MemoryStream(output.ToArray()));
+        using var reference = ProjectDocument.Load(Fixture("mpp"));
+        Assert.Equal(6, copy.Assignments.Count);
+        Assert.Equal(ProjectNativeEditProfile.Rebuild, copy.Inspect().NativeEditProfile);
+        copy.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+        using var edited = new MemoryStream();
+        copy.Save(edited);
+        using var recalculated = ProjectDocument.Load(new MemoryStream(edited.ToArray()));
+        foreach (var assignment in recalculated.Assignments) {
+            var expected = reference.Assignments.Single(a => a.Task!.Name == assignment.Task!.Name);
+            Assert.Equal(expected.WorkContour, assignment.WorkContour);
+            Assert.Equal(expected.Cost, assignment.Cost);
+            Assert.NotEmpty(assignment.TimephasedData);
+            Assert.Equal(expected.TimephasedData.Select(t => (t.Start, t.Finish, t.Value)),
+                assignment.TimephasedData.Select(t => (t.Start, t.Finish, t.Value)));
+        }
+        project.Assignments[0].TimephasedData[0].Value = "PT1M";
+        Assert.True(project.AssessSave(options).HasLoss);
+    }
+
+    [Fact]
+    public void ConflictingSegmentPreservesOriginalBytesAndDoesNotInventFlatWork() {
+        var bytes = File.ReadAllBytes(Fixture("mpp"));
+        Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? file, out var error), error);
+        const string prefix = "   114/TBkndAssn/";
+        var metadata = file!.Streams[prefix + "VarMeta"];
+        var data = (byte[])file.Streams[prefix + "Var2Data"].Clone();
+        int entry = Enumerable.Range(0, (metadata.Length - 24) / 12).Select(i => 24 + i * 12)
+            .Single(offset => BitConverter.ToInt32(metadata, offset) == 4 && BitConverter.ToUInt32(metadata, offset + 8) == 0x0f400031);
+        int start = BitConverter.ToInt32(metadata, entry + 4) + 4;
+        // The contour label, overall work and end date still agree. Only one cumulative amount differs.
+        data[start + 44 + 28] ^= 1;
+        var changed = OfficeCompoundFileWriter.Rewrite(file, new Dictionary<string, byte[]> { [prefix + "Var2Data"] = data });
+        using var document = ProjectDocument.Load(new MemoryStream(changed));
+        var assignment = document.Assignments.GetByUid(4);
+        Assert.Null(assignment.WorkContour);
+        Assert.Empty(assignment.TimephasedData);
+        Assert.Equal(ProjectWorkContour.FrontLoaded, document.Assignments.GetByUid(6).WorkContour);
+        using var saved = new MemoryStream();
+        document.Save(saved);
+        Assert.Equal(changed, saved.ToArray());
+    }
+
+    [Fact]
+    public void ContoursCountTowardTheSharedTimephasedLimit() {
+        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(Fixture("mpp"), new ProjectLoadOptions { MaxTimephasedValues = 46 }));
+        using var project = ProjectDocument.Load(Fixture("mpp"), new ProjectLoadOptions { MaxTimephasedValues = 47 });
+        Assert.Equal(47, project.Assignments.Sum(a => a.TimephasedData.Count));
+    }
+}
