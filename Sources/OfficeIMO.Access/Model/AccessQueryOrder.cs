@@ -2,18 +2,20 @@ namespace OfficeIMO.Access {
     // Keep column identities until serialization so a model rename updates every sort key.
     internal sealed class AccessQueryOrder {
         internal readonly struct Key {
-            internal Key(AccessColumn field, bool descending, bool projected, int? ordinal) {
+            internal Key(AccessColumn field, bool descending, bool projected, int? ordinal, string? alias = null) {
                 Field = field;
                 Descending = descending;
                 _projected = projected;
+                _alias = alias;
                 _ordinal = ordinal;
             }
             private readonly bool _projected;
+            private readonly string? _alias;
             private readonly int? _ordinal;
             internal AccessColumn Field { get; }
             internal bool Descending { get; }
             internal string Expression => _ordinal?.ToString(System.Globalization.CultureInfo.InvariantCulture) ??
-                (_projected ? $"[{Field.Name}]" : $"[{Field.Table.Name}].[{Field.Name}]");
+                (_projected ? $"[{_alias ?? Field.Name}]" : $"[{Field.Table.Name}].[{Field.Name}]");
         }
 
         internal static readonly AccessQueryOrder Empty = new AccessQueryOrder(Array.Empty<Key>());
@@ -26,7 +28,7 @@ namespace OfficeIMO.Access {
             source.CheckSort(field);
             if (projected && !source.Columns.Contains(field))
                 throw new ArgumentException("Choose a projected field from the first UNION branch.", nameof(field));
-            return Add(new Key(field, descending, projected, null), append);
+            return Add(new Key(field, descending, projected, null, projected ? source.Alias(field) : null), append);
         }
 
         internal AccessQueryOrder AddOrdinal(AccessSelect source, int ordinal, bool descending, bool append) {

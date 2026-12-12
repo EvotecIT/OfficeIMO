@@ -23,6 +23,10 @@ function Test-QueryDefinition($Database, $Name, $Expected, $Type = 128, $FieldCo
         if ($query.Fields.Count -ne $FieldCount -or $query.Type -ne $Type -or $query.Parameters.Count -ne 0 -or $sql -cne $Expected) {
             throw "Unexpected query definition for $Name ($sql)."
         }
+        if ($Name -match 'Named(Select|Union)$' -and
+            ($query.Fields.Item(1).Name -cne 'Output Code' -or $query.Fields.Item(1).Type -ne 4)) {
+            throw "Unexpected output alias or type for $Name."
+        }
         if ($Name -eq 'AllRows') {
             $fields = $Database.TableDefs.Item('Items').Fields
             if ($fields.Count -ne $FieldCount) { throw 'Unexpected wildcard source width.' }
@@ -38,6 +42,7 @@ function Test-QueryDefinition($Database, $Name, $Expected, $Type = 128, $FieldCo
 }
 
 function Get-ScalarOrdering($Direction) {
+    $arithmetic = if ($Direction) { '*3' } else { '+1' }
     $keys = 'Recorded','Price','Sold','Token','LevelId','Weight','Rate','Distance','Quantity'
     $columns = ($keys | ForEach-Object { "[Items].[$_]" }) -join ', '
     $projection = "SELECT $columns FROM [Items]"
@@ -46,6 +51,8 @@ function Get-ScalarOrdering($Direction) {
     return [ordered]@{
         ScalarSelect = "SELECT $columns FROM Items ORDER BY $qualified;"
         ScalarUnion = "$projection UNION ALL $projection ORDER BY $combined;"
+        NamedSelect = "SELECT [Items].[Item label], [Items].[Code]$arithmetic AS [Output Code] FROM Items ORDER BY [Items].[Code]$Direction;"
+        NamedUnion = "SELECT [Items].[Item label], [Items].[Code]$arithmetic AS [Output Code] FROM [Items] UNION ALL SELECT [Archive].[Title], [Archive].[RefId] FROM [Archive] ORDER BY [Output Code]$Direction, [Item label];"
     }
 }
 
@@ -53,6 +60,8 @@ function Test-ScalarOrdering($Database, $Direction, $Prefix = '') {
     $expected = Get-ScalarOrdering $Direction
     Test-QueryDefinition $Database "${Prefix}ScalarSelect" $expected.ScalarSelect 0 9
     Test-QueryDefinition $Database "${Prefix}ScalarUnion" $expected.ScalarUnion 128 9
+    Test-QueryDefinition $Database "${Prefix}NamedSelect" $expected.NamedSelect 0
+    Test-QueryDefinition $Database "${Prefix}NamedUnion" $expected.NamedUnion
 }
 
 dotnet $probe --ordered-union $root
@@ -81,7 +90,7 @@ try {
             } finally { $db.Close() }
             $db = Open-AccessFixture $dao $path
             try {
-                if ($db.QueryDefs.Count -ne 9) { throw 'DAO did not persist all definitions.' }
+                if ($db.QueryDefs.Count -ne 13) { throw 'DAO did not persist all definitions.' }
                 Test-QueryDefinition $db 'AllRows' 'SELECT * FROM [Items] UNION ALL SELECT * FROM [Items] ORDER BY [Code];' 128 11
                 Test-QueryDefinition $db 'AllItems' 'SELECT * FROM Items ORDER BY [Items].[Code];' 0 11
                 Test-ScalarOrdering $db ''

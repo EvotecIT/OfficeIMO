@@ -102,7 +102,7 @@ namespace OfficeIMO.Access {
             column.Precision = (byte)(model.Precision ?? 28); column.Scale = (byte)(model.Scale ?? 0);
             return column;
         }
-        private static void ValidateName(string name) {
+        internal static void ValidateName(string name) {
             AccessNativeBinary.Unicode.GetByteCount(name);
             if (name.StartsWith("\uFEFF", StringComparison.Ordinal))
                 throw new NotSupportedException("Access names cannot start with a native text compression marker.");

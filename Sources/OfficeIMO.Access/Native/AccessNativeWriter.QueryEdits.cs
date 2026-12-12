@@ -2,9 +2,13 @@ namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
         // UNION output names come from the first projection. RequireCanonicalUnion
         // validates both sources and their positional types before exposing any fields.
-        internal static AccessColumn[] RequireRecordProjection(AccessDocument document, AccessQueryDefinition query) =>
-            query.NativeFlags == 0x80 ? RequireCanonicalUnion(document, query).First.Columns
-                : RequireCanonicalSelect(document, query).Columns;
+        internal static AccessColumn[] RequireRecordProjection(AccessDocument document, AccessQueryDefinition query) {
+            var projection = query.NativeFlags == 0x80 ? RequireCanonicalUnion(document, query).First
+                : RequireCanonicalSelect(document, query);
+            if (projection.HasAliases)
+                throw new NotSupportedException("Designer bindings require unchanged output field names.");
+            return projection.Columns;
+        }
 
         // Layout edits never regenerate queries. Accept the desktop spelling of a
         // single-table parameter SELECT only after comparing every native row.
@@ -42,6 +46,28 @@ namespace OfficeIMO.Access {
             return null;
         }
 
+        private static AccessSelect ReadProjection(AccessTable table, (string Expression, string? Alias)[] outputs) {
+            NotSupportedException Unsupported() => new NotSupportedException("Unqualified saved query projection.");
+            if (outputs.Length is < 1 or > 255) throw Unsupported();
+            var fields = table.Columns.ToDictionary(c => $"[{table.Name}].[{c.Name}]", StringComparer.Ordinal);
+            var columns = new AccessColumn[outputs.Length];
+            var suffixes = new string[outputs.Length];
+            for (int i = 0; i < outputs.Length; i++) {
+                var (expression, alias) = outputs[i];
+                int end = expression.LastIndexOf(']') + 1;
+                if (end == 0 || (end != expression.Length && alias == null) ||
+                    !fields.TryGetValue(expression.Substring(0, end), out var column)) throw Unsupported();
+                ValidateName(column.Name);
+                columns[i] = column;
+                suffixes[i] = expression.Substring(end);
+            }
+            if (columns.Distinct().Count() != columns.Length) throw Unsupported();
+            var projection = new AccessSelect(columns);
+            for (int i = 0; i < outputs.Length; i++)
+                if (outputs[i].Alias is string alias) projection = projection.Project(columns[i], alias, suffixes[i]);
+            return projection;
+        }
+
         // Decode only the grammar we can reproduce record for record. Normalized SQL alone
         // cannot prove that replacing the underlying rows would preserve unknown attributes.
         internal static AccessSelect RequireCanonicalSelect(AccessDocument document, AccessQueryDefinition query) {
@@ -53,16 +79,15 @@ namespace OfficeIMO.Access {
             if (table == null || table.IsLinked || table.IsSystem) throw Unsupported();
             var fields = table.Columns.ToDictionary(c => $"[{table.Name}].[{c.Name}]", StringComparer.Ordinal);
             AccessColumn Field(string? text) => text != null && fields.TryGetValue(text, out var field) ? field : throw Unsupported();
-            var outputs = records.Where(r => r.Attribute == 6).Select(r => r.Expression).ToArray();
+            var projections = records.Where(r => r.Attribute == 6).ToArray();
+            var outputs = projections.Select(r => r.Expression).ToArray();
             AccessSelect select;
             if (outputs.Length == 0 && records.Any(r => r.Attribute == 3 && r.Flag == 1)) {
                 select = AccessSelect.All(table);
             } else if (outputs.Length == 1 && QualifiedWildcard(table, outputs[0]) is AccessSelect wildcard) {
                 select = wildcard;
             } else {
-                var columns = outputs.Select(Field).ToArray();
-                if (columns.Length == 0 || columns.Distinct().Count() != columns.Length) throw Unsupported();
-                select = new AccessSelect(columns);
+                select = ReadProjection(table, projections.Select(r => (r.Expression ?? throw Unsupported(), r.Name1)).ToArray());
             }
             string? predicate = records.FirstOrDefault(r => r.Attribute == 8)?.Expression;
             int offset = 0;

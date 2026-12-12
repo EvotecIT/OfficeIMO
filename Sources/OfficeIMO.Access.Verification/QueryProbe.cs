@@ -107,7 +107,7 @@ namespace OfficeIMO.Access.Verification {
             foreach (string extension in new[] { "mdb", "accdb" }) {
                 foreach (string kind in new[] { "native", "application" }) {
                     using var database = AccessDocument.Load(Path.Combine(directory, $"{kind}.{extension}"));
-                    if (database.Queries.Count != 9 || database.Tables.Count != 2 ||
+                    if (database.Queries.Count != 13 || database.Tables.Count != 2 ||
                         !database.Queries["ByPosition"].Sql.EndsWith("ORDER BY 2 DESC, 1;", StringComparison.Ordinal) ||
                         !database.Queries["ByTitle"].Sql.EndsWith("ORDER BY [Item label] DESC, [Code];", StringComparison.Ordinal) ||
                         !database.Queries["AddedByDao"].Sql.EndsWith("ORDER BY [Item label], [Code] DESC;", StringComparison.Ordinal))
@@ -128,6 +128,18 @@ namespace OfficeIMO.Access.Verification {
 
         private static void SetScalarOrdering(AccessDocument document, bool replace) {
             var fields = document.Tables["Items"].Columns;
+            var archive = document.Tables["Archive"].Columns;
+            var named = new AccessSelect(fields["Item label"], fields["Code"])
+                .As(fields["Code"], "Output Code", AccessExpression.Parse(replace ? "=[Code]*3" : "=[Code]+1"));
+            var namedUnion = new AccessUnion(named, new AccessSelect(archive["Title"], archive["RefId"]), all: true)
+                .OrderBy(fields["Code"], replace).ThenBy(fields["Item label"]);
+            if (replace) {
+                document.Queries["DaoNamedSelect"].Replace(named.OrderBy(fields["Code"], true));
+                document.Queries["DaoNamedUnion"].Replace(namedUnion);
+            } else {
+                document.Queries.Add("NamedSelect", named.OrderBy(fields["Code"]));
+                document.Queries.Add("NamedUnion", namedUnion);
+            }
             if (!replace) {
                 fields.Add("Recorded", AccessDataType.DateTime);
                 fields.Add("Price", AccessDataType.Currency);

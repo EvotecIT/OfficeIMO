@@ -38,7 +38,7 @@ namespace OfficeIMO.Access {
                         : union.ThenByOrdinal(ordinal, sort.Name1 == "d");
                     continue;
                 }
-                var field = union.First.Columns.FirstOrDefault(c => $"[{c.Name}]" == sort.Expression);
+                var field = union.First.Columns.FirstOrDefault(c => $"[{union.First.Alias(c) ?? c.Name}]" == sort.Expression);
                 if (field == null || union.Order.Keys.Any(k => k.Field == field)) throw Unsupported();
                 union = union.Order.Keys.Count == 0 ? union.OrderBy(field, sort.Name1 == "d") : union.ThenBy(field, sort.Name1 == "d");
             }
@@ -66,14 +66,14 @@ namespace OfficeIMO.Access {
                 var identifiers = output.Substring(1, output.Length - 2)
                     .Split(new[] { "], [" }, StringSplitOptions.None);
                 if (identifiers.Length > 255) throw Unsupported();
-                var fields = table.Columns.ToDictionary(c => name + "].[" + c.Name, StringComparer.Ordinal);
-                var columns = new AccessColumn[identifiers.Length];
-                for (int i = 0; i < columns.Length; i++) {
-                    if (!fields.TryGetValue(identifiers[i], out var column)) throw Unsupported();
-                    ValidateName(column.Name);
-                    columns[i] = column;
+                var outputs = new (string Expression, string? Alias)[identifiers.Length];
+                for (int i = 0; i < identifiers.Length; i++) {
+                    string item = "[" + identifiers[i] + "]";
+                    int separator = item.IndexOf(" AS [", StringComparison.Ordinal);
+                    outputs[i] = separator < 0 ? (item, null)
+                        : (item.Substring(0, separator), item.Substring(separator + 5, item.Length - separator - 6));
                 }
-                return new AccessSelect(columns);
+                return ReadProjection(table, outputs);
             }
         }
     }

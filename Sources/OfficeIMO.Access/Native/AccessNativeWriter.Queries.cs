@@ -57,7 +57,7 @@ namespace OfficeIMO.Access {
                 else yield return Row(6, expression: select.QualifiedWildcard, flag: 0);
             } else {
                 for (int i = 0; i < select.Columns.Length; i++)
-                    yield return Row(6, i + 1, expression: select.Field(select.Columns[i]), flag: 0);
+                    yield return Row(6, i + 1, name: select.Alias(select.Columns[i]), expression: select.Output(select.Columns[i]), flag: 0);
             }
             if (select.Filters.Length != 0) yield return Row(8, expression: select.Predicate);
             foreach (var row in Ordering(select.Order)) yield return row;

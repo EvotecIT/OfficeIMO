@@ -2,6 +2,51 @@ namespace OfficeIMO.Access {
     /// <summary>An immutable, single-table projection. Saving writes a query definition and never executes it.</summary>
     public sealed class AccessSelect : AccessQuery {
         private readonly AccessColumn[]? _columns;
+        private readonly Dictionary<AccessColumn, (string Name, string Suffix)>? _aliases;
+        internal bool HasAliases => _aliases != null;
+        internal string? Alias(AccessColumn field) =>
+            _aliases != null && _aliases.TryGetValue(field, out var output) ? output.Name : null;
+
+        internal string Output(AccessColumn field) => Field(field) +
+            (_aliases != null && _aliases.TryGetValue(field, out var output) ? output.Suffix : "");
+
+        private bool HasAlias(string name) => _aliases != null && _aliases.Values.Any(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>Names an explicit output field. UNION ordering uses the first projection's output names.</summary>
+        public AccessSelect As(AccessColumn field, string alias) => Project(field, alias, "");
+
+        /// <summary>Replace an explicit Int32 output with a named calculation on that field.</summary>
+        /// <remarks>Use a bracketed field followed by +, - or * and a nonnegative Int32 constant, for example =[Code]+1.</remarks>
+        public AccessSelect As(AccessColumn field, string alias, AccessExpression expression) {
+            CheckField(field);
+            if (expression == null) throw new ArgumentNullException(nameof(expression));
+            string prefix = $"=[{field.Name}]";
+            if (!expression.Source.StartsWith(prefix, StringComparison.Ordinal) || expression.Source.Length == prefix.Length)
+                throw new ArgumentException("Calculate from the selected field.", nameof(expression));
+            return Project(field, alias, expression.Source.Substring(prefix.Length));
+        }
+
+        internal AccessSelect Project(AccessColumn field, string alias, string suffix) {
+            CheckField(field);
+            if (suffix.Length != 0 && (field.DataType != AccessDataType.Int32 || suffix.Length is < 2 or > 11 ||
+                suffix[0] is not ('+' or '-' or '*') || (suffix.Length > 2 && suffix[1] == '0') ||
+                suffix.Skip(1).Any(c => c < '0' || c > '9') ||
+                !int.TryParse(suffix.Substring(1), System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out _)))
+                throw new NotSupportedException("Use an Int32 field and a single addition, subtraction or multiplication by an integer literal.");
+            AccessNativeWriter.ValidateName(AccessNamedObject.ValidateName(alias));
+            if (_columns == null || !_columns.Contains(field))
+                throw new ArgumentException("Alias an explicitly projected field.", nameof(field));
+            var aliases = _aliases == null
+                ? new Dictionary<AccessColumn, (string Name, string Suffix)>()
+                : new Dictionary<AccessColumn, (string Name, string Suffix)>(_aliases);
+            aliases.Remove(field);
+            if (Source.Columns.Any(c => c.Name.Equals(alias, StringComparison.OrdinalIgnoreCase)) ||
+                aliases.Values.Any(a => a.Name.Equals(alias, StringComparison.OrdinalIgnoreCase)) || HasParameter(alias))
+                throw new ArgumentException("Use an output name distinct from source fields, aliases and parameters.", nameof(alias));
+            aliases.Add(field, (alias, suffix));
+            return new AccessSelect(this, Filters, Order, aliases);
+        }
         internal AccessColumn[] Columns => _columns ?? Source.Columns.ToArray();
         internal bool IsWildcard => _columns == null;
         internal enum WildcardStyle { Bare, BracketedTable, PlainTable }
@@ -37,7 +82,9 @@ namespace OfficeIMO.Access {
             Filters = Array.Empty<(AccessColumn, AccessQueryParameter)>();
         }
 
-        private AccessSelect(AccessSelect projection, (AccessColumn, AccessQueryParameter)[] filters, AccessQueryOrder order) {
+        private AccessSelect(AccessSelect projection, (AccessColumn, AccessQueryParameter)[] filters, AccessQueryOrder order,
+            Dictionary<AccessColumn, (string Name, string Suffix)>? aliases = null) {
+            _aliases = aliases ?? projection._aliases;
             _columns = projection._columns;
             Source = projection.Source;
             _style = projection._style;
@@ -48,7 +95,7 @@ namespace OfficeIMO.Access {
         /// <summary>Requires equality to a new parameter of the field's type. Multiple conditions are combined with AND.</summary>
         public AccessSelect WhereEqual(AccessColumn field, string parameterName) {
             CheckField(field);
-            if (HasParameter(parameterName)) throw new ArgumentException("Use distinct parameter names.", nameof(parameterName));
+            if (HasParameter(parameterName) || HasAlias(parameterName)) throw new ArgumentException("Use distinct parameter and output names.", nameof(parameterName));
             if (Filters.Length >= 255) throw new InvalidOperationException("A select can declare at most 255 parameters.");
             var parameter = AccessQueryParameter.ForField(field, parameterName);
             return new AccessSelect(this, Filters.Concat(new[] { (field, parameter) }).ToArray(), Order);
@@ -83,12 +130,14 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Select from a table in this document.");
             if (Source.Columns.Count == 0) throw new InvalidOperationException("The query source has no columns.");
             foreach (var column in Columns) CheckField(column);
+            if (HasAliases && Source.Columns.Any(c => HasAlias(c.Name)))
+                throw new ArgumentException("An output alias conflicts with a source field.");
             foreach (var key in Order.Keys) CheckSort(key.Field);
             foreach (var filter in Filters) filter.Parameter.Validate(filter.Column);
         }
 
         internal override bool References(AccessTable table) => Source == table;
-        internal override bool Shadows(AccessTable table, string name) => Source == table && HasParameter(name);
+        internal override bool Shadows(AccessTable table, string name) => Source == table && (HasParameter(name) || HasAlias(name));
         internal override IEnumerable<AccessQueryParameter> Parameters => Filters.Select(f => f.Parameter);
         internal override bool References(AccessColumn field) =>
             (IsWildcard ? field.Table == Source : Columns.Contains(field)) || Order.Keys.Any(key => key.Field == field) || Filters.Any(f => f.Column == field);
@@ -101,7 +150,7 @@ namespace OfficeIMO.Access {
         internal override string Sql {
             get {
                 return AccessQueryParameter.Declare(Parameters) +
-                    "SELECT " + (IsWildcard ? QualifiedWildcard ?? "*" : string.Join(", ", Columns.Select(Field))) + $"\nFROM [{Source.Name}]" +
+                    "SELECT " + (IsWildcard ? QualifiedWildcard ?? "*" : string.Join(", ", Columns.Select(c => Alias(c) is string name ? Output(c) + $" AS [{name}]" : Field(c)))) + $"\nFROM [{Source.Name}]" +
                     (Filters.Length == 0 ? "" : "\nWHERE " + Predicate) +
                     Order.Sql + ";";
             }

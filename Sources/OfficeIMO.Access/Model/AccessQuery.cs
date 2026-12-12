@@ -74,6 +74,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Each native UNION fragment supports up to 36,000 characters.");
         }
 
+        internal override bool Shadows(AccessTable table, string name) => _branches.Any(b => b.Projection.Shadows(table, name));
         internal override int Flags => 0x80;
         internal override bool References(AccessTable table) => _branches.Any(b => b.Projection.References(table));
         internal override bool References(AccessColumn field) => _branches.Any(b => b.Projection.References(field));

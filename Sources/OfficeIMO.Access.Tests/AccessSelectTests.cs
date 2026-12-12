@@ -184,6 +184,63 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void AliasedOutputsFollowFieldIdentityAndDoNotBecomeDesignerFields(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var items = model.Tables.Add("Items");
+            var code = items.Columns.Add("Code", AccessDataType.Int32);
+            var label = items.Columns.Add("Label", AccessDataType.ShortText, 32);
+            var other = items.Columns.Add("Other", AccessDataType.Int32);
+            var plain = new AccessSelect(label, code);
+            var named = plain.As(code, "Item number", AccessExpression.Parse("=[Code]-2")).As(label, "Item, description");
+            Assert.Throws<ArgumentException>(() => plain.As(code, "Number", AccessExpression.Parse("=[Other]+1")));
+            Assert.Throws<NotSupportedException>(() => plain.As(label, "Number", AccessExpression.Parse("=[Label]+1")));
+            Assert.Throws<NotSupportedException>(() => plain.As(code, "Number", AccessExpression.Parse("=[Code]+[Other]")));
+            var chained = AccessExpression.Parse("=[Code]*2+1");
+            Assert.Throws<NotSupportedException>(() => plain.As(code, "Number", chained));
+            Assert.Throws<ArgumentException>(() => named.As(other, "Hidden"));
+            Assert.Throws<ArgumentException>(() => named.As(label, "ITEM NUMBER"));
+            Assert.Throws<ArgumentException>(() => named.As(label, "Other"));
+            Assert.Throws<ArgumentException>(() => AccessSelect.All(items).As(label, "Title"));
+            Assert.Throws<NotSupportedException>(() => named.As(code, "Unsafe]"));
+            Assert.Throws<ArgumentException>(() => plain.WhereEqual(code, "pId").As(label, "pid"));
+            Assert.Throws<ArgumentException>(() => plain.As(label, "pid").WhereEqual(code, "pId"));
+            var union = new AccessUnion(named, plain, all: true).OrderBy(code, true).ThenByOrdinal(1);
+            model.Queries.Add("Combined", union);
+            Assert.Throws<NotSupportedException>(() => other.Rename("Item number"));
+            model.Queries.Add("Listing", named.WhereEqual(code, "pId").OrderBy(label));
+            code.Rename("RefId");
+            var sql = model.Queries["Combined"].Sql;
+            Assert.Contains("[Items].[RefId]-2 AS [Item number]", sql);
+            Assert.Contains("UNION ALL\nSELECT [Items].[Label], [Items].[RefId]", sql);
+            Assert.EndsWith("ORDER BY [Item number] DESC, 1;", sql);
+            using var input = new MemoryStream();
+            model.Save(input);
+            using var copy = AccessDocument.Load(input);
+            var combined = copy.Queries["Combined"];
+            var listing = copy.Queries["Listing"];
+            Assert.Equal(sql, combined.Sql);
+            Assert.Equal(model.Queries["Listing"].Sql, listing.Sql);
+            Assert.Throws<NotSupportedException>(() => new AccessDesign("Example").Bind(combined));
+            Assert.Throws<NotSupportedException>(() => new AccessDesign("Example").Bind(listing));
+            var field = copy.Tables["Items"].Columns["RefId"];
+            var first = new AccessSelect(field).As(field, "Number");
+            using (copy.BeginUpdate()) {
+                combined.Replace(new AccessUnion(first, new AccessSelect(field)).OrderBy(field));
+                Assert.EndsWith("ORDER BY [Number];", combined.Sql);
+            }
+            Assert.Equal(sql, combined.Sql);
+            listing.Replace(first);
+            combined.Replace(new AccessUnion(first, new AccessSelect(field)).OrderBy(field));
+            using var output = new MemoryStream();
+            copy.Save(output);
+            using var saved = AccessDocument.Load(output);
+            Assert.Equal("SELECT [Items].[RefId] AS [Number]\nFROM [Items];", saved.Queries["Listing"].Sql);
+            Assert.EndsWith("ORDER BY [Number];", saved.Queries["Combined"].Sql);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void UnionSortFollowsOneProjectedOutputAcrossRenameAndReplacement(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var left = model.Tables.Add("Items").Columns;

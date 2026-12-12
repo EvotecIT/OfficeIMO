@@ -88,6 +88,20 @@ Use `loaded.Queries.Add("AllCustomers", new AccessSelect(fields["CustomerId"], f
 
 All saved queries must match the [supported query record layouts](SUPPORT.md). An Access 16 design save can leave an empty VBA project and navigation tables. The writer accepts the qualified empty project, checks its streams and retained permission rows byte for byte, and rejects modules, forms, reports, macros and unrecognized records. No query runs during editing or saving.
 
+Use `As` on an explicit projection to name a field or replace it with a named Int32 calculation. For example, suppose `Items.Code` and `Archive.RefId` are Int32 fields. This query adds one to the current codes, leaves archived codes unchanged and orders the combined output by `Output Code`.
+
+```csharp
+var code = database.Tables["Items"].Columns["Code"];
+var archivedCode = database.Tables["Archive"].Columns["RefId"];
+var currentCodes = new AccessSelect(code)
+    .As(code, "Output Code", AccessExpression.Parse("=[Code]+1"));
+var allCodes = new AccessUnion(currentCodes, new AccessSelect(archivedCode), all: true)
+    .OrderBy(code, descending: true);
+database.Queries.Add("AllCodes", allCodes);
+```
+
+For a plain alias use `new AccessSelect(code).As(code, "Output Code")`. Choose a name distinct from source fields, other aliases and parameters. The calculation accepts one addition, subtraction or multiplication of the selected Int32 field by a nonnegative Int32 constant. Write the field in brackets without spaces around the operator. SELECT sorting uses the source field. UNION sorting uses the first branch’s output name. Form and report bindings currently require unchanged output names.
+
 Use `new AccessUnion(first, second, all: true)` to combine two unordered projections and retain duplicate rows. Append another projection with `.Union(third, all: true)`. Each step has its own duplicate policy. All projections must have matching scalar types and no parameters. Omit `all` for distinct rows. To sort the combined output, call `new AccessUnion(first, second).OrderBy(item, descending: true)` with a projected column from `first`. The branches stay unordered. Both `AccessSelect` and `AccessUnion` support `.OrderBy(item).ThenBy(id, descending: true)` to break ties. For a UNION, `.OrderByOrdinal(2, descending: true).ThenByOrdinal(1)` sorts by the second output column and breaks ties with the first. Positions start at one and can be mixed with named keys. Each output column can appear only once. Calling `OrderBy` or `OrderByOrdinal` again replaces the previous ordering. On a loaded database, `Replace` can swap the two branches or change duplicate handling. `Dependencies` lists each distinct source table once.
 
 Use these definitions with the same table to save actions and a count crosstab. Saving an action leaves the records untouched.
