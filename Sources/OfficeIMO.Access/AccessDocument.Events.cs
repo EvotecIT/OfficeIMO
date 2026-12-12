@@ -23,16 +23,38 @@ namespace OfficeIMO.Access {
             EditDesignerString(host, native, controlName, code, expression, "event.set", options ?? new OfficeVbaWriteOptions(), cancellation);
         }
 
+        internal AccessApplicationObject AddDesigner(bool report, string name, AccessDesign layout) {
+            EnsureMutationAllowed();
+            AccessDesign.ValidateName(name);
+            var objects = report ? Reports : Forms;
+            if (objects.Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException("Choose a unique object name.", nameof(name));
+            layout.Validate(this);
+            if (objects.CatalogStatus != AccessCatalogStatus.Decoded || Profile != AccessFormatProfile.Ace12)
+                throw new NotSupportedException("Load an ACE 12 application with a decoded catalog.");
+            ValidateSourceIdentity(default);
+            var options = new OfficeVbaWriteOptions();
+            ValidateNativeApplicationMutation(options);
+            var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native application.");
+            var design = AccessNativeDesigner.Create(report, layout);
+            long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes));
+            short type = (short)(report ? -32764 : -32768);
+            AccessNativeWriter plan;
+            using (native.PreserveMutationMetadataAllowance())
+                plan = native.AddApplicationObject(report ? "Reports" : "Forms", type, name, design.Blob, maximumBytes, default, design.TypeInfo);
+            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, default,
+                report ? "report.add" : "form.add", name, type);
+            return objects[name];
+        }
+
         internal void EditDesigner(AccessApplicationObject host, string? controlName, AccessColumn? field,
             string text, CancellationToken cancellation) {
             EnsureMutationAllowed();
             cancellation.ThrowIfCancellationRequested();
             ValidateVbaHost(host);
-            if (Profile != AccessFormatProfile.Ace14 && (Profile != AccessFormatProfile.Ace12 || controlName != null))
-                throw new NotSupportedException("Use ACE 14 for controls or ACE 12/14 for form and report captions.");
-            ValidateSourceIdentity(cancellation);
-            if (string.IsNullOrEmpty(text) || text.Length > 255 || text.IndexOf('\0') >= 0)
-                throw new ArgumentException("Supply 1 to 255 text characters without nulls.", nameof(text));
+            if (Profile is not (AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14))
+                throw new NotSupportedException("Designer edits require an ACE 12 or 14 application.");
+            AccessDesign.ValidateCaption(text);
             if (field != null) {
                 field.EnsureAttached();
                 if (field.Document != this || !Tables.Contains(field.Table) || field.Table.IsLinked ||

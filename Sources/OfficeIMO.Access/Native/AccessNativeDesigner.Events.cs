@@ -17,7 +17,7 @@ namespace OfficeIMO.Access {
             // Access binds by the per-control property identity, not just the shared
             // event code. A label's Click identity means RowSource on a combo box.
             uint id = (target.NativeKind, code) switch {
-                (150, 17) or (151, 17) or (100, 17) or (109, 27) => 221U,
+                (150, 17) or (151, 17) or (100, 17) or (104, 17) or (109, 27) => 221U,
                 (150, 77) or (151, 77) => 227U,
                 (100, 126) => 223U, (109, 126) => 242U, (111, 126) => 243U,
                 (109, 86) => 227U, (111, 86) => 229U,

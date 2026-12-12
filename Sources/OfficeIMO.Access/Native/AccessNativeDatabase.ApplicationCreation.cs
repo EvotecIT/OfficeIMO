@@ -1,7 +1,7 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
         internal AccessNativeWriter AddApplicationObject(string group, short type, string name, byte[] payload,
-            long maximumBytes, CancellationToken cancellation) {
+            long maximumBytes, CancellationToken cancellation, byte[]? typeInfo = null) {
             var parent = _catalog.SingleOrDefault(x => x.Type == 3 && x.Name == group)
                 ?? throw new NotSupportedException($"The native {group} namespace is unavailable.");
             var objects = _catalog.Where(x => x.Type == type).ToArray();
@@ -20,7 +20,16 @@ namespace OfficeIMO.Access {
                 [directoryPath] = WriteObjectDirectory(slots),
                 [path + "Blob"] = payload
             };
-            if (_jetApplicationCompound != null) replacements[path + "BlobDelta"] = Array.Empty<byte>();
+            if (typeInfo != null) {
+                replacements[path + "TypeInfo"] = typeInfo;
+                // Two property sets, with no custom properties or attached class.
+                var properties = new byte[22];
+                properties[4] = 2;
+                properties[5] = 1;
+                properties[13] = 2;
+                replacements[path + "PropData"] = properties;
+            }
+            if (_jetApplicationCompound != null || typeInfo != null) replacements[path + "BlobDelta"] = Array.Empty<byte>();
             var owner = _document.Catalog.Single(x => x.NativeId == parent.Id).Owner?.GetBytes()
                 ?? throw new NotSupportedException("The application namespace owner is unavailable.");
             int id = checked(_catalog.Where(x => x.Id < 0).Select(x => x.Id).DefaultIfEmpty(int.MinValue).Max() + 1);

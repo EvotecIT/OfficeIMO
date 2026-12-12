@@ -1,0 +1,77 @@
+param(
+    [Parameter(Mandatory)][string] $OutputDirectory,
+    [Parameter(Mandatory)][string] $ArtifactsDirectory
+)
+
+$ErrorActionPreference = 'Stop'
+if ($env:OS -ne 'Windows_NT') { throw 'Independent designer verification needs Windows Access and DAO.' }
+$root = [IO.Path]::GetFullPath($OutputDirectory)
+if (Test-Path -LiteralPath $root) { throw 'Use a fresh directory for synthetic designer evidence.' }
+New-Item -ItemType Directory -Path $root | Out-Null
+$build = [IO.Path]::GetFullPath($ArtifactsDirectory)
+dotnet build (Join-Path $PSScriptRoot 'OfficeIMO.Access.Verification.csproj') -c Release --artifacts-path $build
+if ($LASTEXITCODE) { throw 'The verification consumer build failed.' }
+$probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.Access.Verification.dll'
+$inputPath = Join-Path $PSScriptRoot '../OfficeIMO.Access.Tests/Fixtures/DesktopOracle/Batches.accdb'
+$path = Join-Path $root 'bound.accdb'
+dotnet $probe --create-designers $inputPath $path
+if ($LASTEXITCODE) { throw 'Designer creation failed.' }
+$hash = (Get-FileHash -LiteralPath $path).Hash
+$app = $null
+try {
+    $app = New-Object -ComObject Access.Application
+    $app.AutomationSecurity = 3
+    if ([int]$app.AutomationSecurity -ne 3) { throw 'Access did not disable active content.' }
+    foreach ($phase in 'initial','edited','reopened') {
+        $app.OpenCurrentDatabase($path, $true)
+        try {
+            foreach ($kind in 2,3) {
+                $name = if ($kind -eq 2) { 'DirectoryForm' } else { 'DirectoryReport' }
+                $app.SaveAsText($kind, $name, (Join-Path $root "$phase-$name.txt"))
+                if ($kind -eq 2) {
+                    $app.DoCmd.OpenForm($name,1)
+                    $obj = $app.Forms.Item($name)
+                } else {
+                    $app.DoCmd.OpenReport($name,1)
+                    $obj = $app.Reports.Item($name)
+                }
+                try {
+                    if ($obj.Name -cne $name -or $obj.RecordSource -cne 'Batches') { throw "Unexpected source on $name." }
+                    if ($kind -eq 2) {
+                        if ($obj.Caption -cne 'Customer directory' -or $obj.Width -ne 7200 -or $obj.Section(0).Height -ne 1440 -or
+                            $obj.Controls.Item('Title').Caption -cne 'Item name' -or $obj.Controls.Item('ItemText').ControlSource -cne 'Item' -or
+                            $obj.Controls.Item('ItemText').Left -ne 1400 -or $obj.Controls.Item('Done').Caption -cne 'Complete' -or
+                            $obj.Controls.Item('Done').ControlType -ne 104) { throw "Unexpected form in $phase." }
+                    } else {
+                        if ($obj.Caption -cne 'Directory summary' -or $obj.Width -ne 8100 -or $obj.Section(0).Height -ne 1800 -or
+                            $obj.Controls.Item('Heading').Caption -cne 'Item' -or $obj.Controls.Item('ReportItem').ControlSource -cne 'Units' -or
+                            $obj.Controls.Item('ReportItem').Width -ne 3000) { throw "Unexpected report in $phase." }
+                    }
+                    if ($phase -eq 'edited') {
+                        $obj.Controls.Item(0).Tag = 'NativeEdit'
+                    } elseif ($phase -eq 'reopened' -and $obj.Controls.Item(0).Tag -cne 'NativeEdit') {
+                        throw "The second native edit on $name did not survive."
+                    }
+                    if ($phase -ne 'reopened') { $app.DoCmd.Save($kind,$name) }
+                } finally {
+                    $app.DoCmd.Close($kind,$name,2)
+                    [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($obj)
+                }
+            }
+        } finally { $app.CloseCurrentDatabase() }
+    }
+    dotnet $probe --verify-created-designers $path
+    if ($LASTEXITCODE) { throw 'Reading Access-resaved definitions failed.' }
+    [ordered]@{
+        accessVersion = $app.Version
+        macroAutomationSecurity = $app.AutomationSecurity
+        writerSha256 = (Get-FileHash -LiteralPath (Join-Path (Split-Path $probe) 'OfficeIMO.Access.dll')).Hash
+        nativeSha256 = $hash
+        resavedSha256 = (Get-FileHash -LiteralPath $path).Hash
+    } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'created.json') -Encoding utf8
+} finally {
+    if ($app) {
+        $app.Quit(2)
+        [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($app)
+    }
+}

@@ -21,8 +21,8 @@ namespace OfficeIMO.Access {
             CatalogStatus = inspection == null ? AccessCatalogStatus.Modeled : AccessCatalogStatus.NotDecoded;
             Tables = new AccessTableCollection(this); Queries = new AccessQueryCollection(this);
             Relationships = new AccessRelationshipCollection(this);
-            Forms = new AccessObjectCollection<AccessApplicationObject>(this);
-            Reports = new AccessObjectCollection<AccessApplicationObject>(this);
+            Forms = new AccessDesignerCollection(this, false);
+            Reports = new AccessDesignerCollection(this, true);
             Macros = new AccessMacroCollection(this);
             SystemTables = new AccessObjectCollection<AccessTable>(this);
             Catalog = new AccessObjectCollection<AccessCatalogEntry>(this);
@@ -72,9 +72,9 @@ namespace OfficeIMO.Access {
         /// <summary>Typed modeled relationships.</summary>
         public AccessRelationshipCollection Relationships { get; }
         /// <summary>Form metadata boundary. Check CatalogStatus before interpreting absence.</summary>
-        public AccessObjectCollection<AccessApplicationObject> Forms { get; }
+        public AccessDesignerCollection Forms { get; }
         /// <summary>Report metadata boundary. Check CatalogStatus before interpreting absence.</summary>
-        public AccessObjectCollection<AccessApplicationObject> Reports { get; }
+        public AccessDesignerCollection Reports { get; }
         /// <summary>Action macro metadata boundary, separate from VBA.</summary>
         public AccessMacroCollection Macros { get; }
         /// <summary>Inert VBA inventory availability.</summary>
@@ -119,6 +119,8 @@ namespace OfficeIMO.Access {
                     if (operation.Operation is "application.macro.edit" or "application.macro.create") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && Macros.CatalogStatus == AccessCatalogStatus.Decoded
                         && (Profile == AccessFormatProfile.Jet4 || Profile == AccessFormatProfile.Ace12);
+                    if (operation.Operation == "application.designer.create") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
+                        && CatalogStatus == AccessCatalogStatus.Decoded && Forms.CatalogStatus == AccessCatalogStatus.Decoded && Profile == AccessFormatProfile.Ace12;
                     if (operation.Operation == "application.designer.edit") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && Forms.CatalogStatus == AccessCatalogStatus.Decoded
                         && (Profile == AccessFormatProfile.Ace12 || Profile == AccessFormatProfile.Ace14);

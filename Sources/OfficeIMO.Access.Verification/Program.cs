@@ -139,6 +139,35 @@ if (args.Length == 3 && args[0] == "--edit-macro") {
     return;
 }
 
+if (args.Length == 2 && args[0] == "--verify-created-designers") {
+    using var document = AccessDocument.Load(args[1]);
+    var form = document.Forms["DirectoryForm"].Definition!;
+    var report = document.Reports["DirectoryReport"].Definition!;
+    var controls = form.Children.Single(x => x.Name == "Detail").Children;
+    if (form.RecordSource != "Batches" || report.RecordSource != "Batches" ||
+        controls.Single(x => x.Name == "Done").Caption != "Complete" ||
+        controls.Single(x => x.Name == "ItemText").ControlSource != "Item" ||
+        report.Children.Single(x => x.Name == "Detail").Children.Single(x => x.Name == "ReportItem").ControlSource != "Units")
+        throw new InvalidDataException("Access-resaved designer controls or bindings changed.");
+    return;
+}
+
+if (args.Length == 3 && args[0] == "--create-designers") {
+    using var document = AccessDocument.Load(args[1]);
+    var field = document.Tables["Batches"].Columns["Item"];
+    document.Forms.Add("DirectoryForm", new AccessDesign("Customer directory", 7200, 1440)
+        .Label("Title", "Item name", 100, 120, 1100, 360)
+        .TextBox("ItemText", field, 1400, 120, 2800, 360)
+        .Button("Done", "Finish", 4800, 120, 1400, 360));
+    document.Reports.Add("DirectoryReport", new AccessDesign("Directory summary", 8100, 1800)
+        .Label("Heading", "Item", 200, 200, 1200, 400)
+        .TextBox("ReportItem", field, 1500, 200, 3000, 400));
+    document.Forms["DirectoryForm"].SetCaption("Complete", "Done");
+    document.Reports["DirectoryReport"].BindTextBox("ReportItem", document.Tables["Batches"].Columns["Units"]);
+    document.Save(args[2]);
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--edit-captions") {
     using var document = AccessDocument.Load(args[1]);
     if (document.Profile != AccessFormatProfile.Ace12) throw new InvalidDataException("Expected ACE 12.");

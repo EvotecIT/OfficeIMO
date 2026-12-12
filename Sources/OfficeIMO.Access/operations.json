@@ -89,7 +89,7 @@
     {
       "operation": "application.objects.write",
       "supported": false,
-      "boundary": "Form/report object creation and general designer changes are unqualified. Code-behind uses vba.edit; selected inert event edits use application.events.write."
+      "boundary": "General designer changes are unqualified. Use application.designer.create for a Detail section. Code-behind uses vba.edit; selected inert event edits use application.events.write."
     },
     {
       "operation": "application.macro.create",
@@ -102,9 +102,14 @@
       "boundary": "Existing standalone non-startup macros in Jet 4 and ACE 12. One or two argument-free Beep, StopMacro or StopAllMacros actions."
     },
     {
+      "operation": "application.designer.create",
+      "supported": true,
+      "boundary": "Create a form or report in a loaded ACE 12 application with one Detail section, labels, buttons and local text box bindings."
+    },
+    {
       "operation": "application.designer.edit",
       "supported": true,
-      "boundary": "Existing expanded version-21 form/report captions on ACE 12 and 14, plus label captions and local text box field bindings on ACE 14."
+      "boundary": "Existing expanded version-21 form, report, label and button captions and local text box bindings in ACE 12 and 14."
     },
     {
       "operation": "application.events.write",

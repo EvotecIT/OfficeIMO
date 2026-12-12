@@ -80,6 +80,25 @@ database.Save("CustomersWithQueries.accdb");
 
 The pass-through definition stores SQL with an unconfigured ODBC connection. Keep credentials out of query text.
 
+## Create a bound form and report
+
+Load an ACE 12 application containing the local `Batches` table. Dimensions and positions use twips (1,440 per inch). Each bound text box takes an `AccessColumn` from the same table. The button has no event handler.
+
+```csharp
+using var database = AccessDocument.Load("Batches.accdb");
+var item = database.Tables["Batches"].Columns["Item"];
+var layout = new AccessDesign("Batch items", width: 7200, detailHeight: 1440)
+    .Label("Title", "Item name", 100, 120, 1100, 360)
+    .TextBox("ItemText", item, 1400, 120, 2800, 360);
+
+database.Reports.Add("ItemsReport", layout);
+layout.Button("Done", "Finish", 4800, 120, 1400, 360);
+database.Forms.Add("ItemsForm", layout);
+database.Save("Directory.accdb");
+```
+
+Each addition takes a snapshot of the layout. Later changes to the layout leave the saved report definition unchanged.
+
 ## Edit an existing form or report
 
 With the designer sample (ACE 14 after Access saved the embedded macro), change the heading and bind the existing text box to another local field. Saving leaves the embedded Click macro inert.

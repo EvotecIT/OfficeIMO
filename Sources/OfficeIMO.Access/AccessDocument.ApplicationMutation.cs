@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
-        private void ApplyNativeApplicationPlan(AccessNativeWriter plan, byte[]? projectBytes, OfficeVbaProject? project, ISet<string> hosts, long maximumBytes, CancellationToken cancellationToken, string operation, string? addedMacro = null) {
+        private void ApplyNativeApplicationPlan(AccessNativeWriter plan, byte[]? projectBytes, OfficeVbaProject? project, ISet<string> hosts, long maximumBytes, CancellationToken cancellationToken, string operation, string? addedName = null, short addedType = 0) {
             using var candidate = OpenCandidate(plan, maximumBytes, cancellationToken);
             if (project != null) {
                 if (candidate.VbaProject.CatalogStatus != AccessCatalogStatus.Decoded || candidate.VbaProject.Modules.Count != project.Modules.Count)
@@ -29,19 +29,24 @@ namespace OfficeIMO.Access {
                 };
             }).ToArray();
             AccessApplicationObject? created = null;
-            if (addedMacro != null) {
-                var macro = candidate.Macros[addedMacro];
-                if (macro.ActionMacro == null || candidate.Macros.Count != Macros.Count + 1)
-                    throw new InvalidDataException("The native candidate did not retain the new macro definition.");
-                var entry = macro.CatalogEntry;
+            AccessObjectCollection<AccessApplicationObject> Collection(AccessDocument document) => addedType switch {
+                -32766 => document.Macros, -32768 => document.Forms, -32764 => document.Reports,
+                _ => throw new InvalidDataException("Unknown application object type.")
+            };
+            if (addedName != null) {
+                var added = Collection(candidate)[addedName];
+                if (Collection(candidate).Count != Collection(this).Count + 1 ||
+                    (addedType == -32766 ? added.ActionMacro == null : added.Definition == null))
+                    throw new InvalidDataException("The native candidate did not retain the new application definition.");
+                var entry = added.CatalogEntry;
                 var catalog = new AccessCatalogEntry(this, entry.Name, entry.NativeType, entry.Flags) {
                     NativeId = entry.NativeId, NativeParentId = entry.NativeParentId, NativeRecord = entry.NativeRecord,
                     Owner = entry.Owner, NativePayloads = entry.NativePayloads, Diagnostics = entry.Diagnostics
                 };
-                created = new AccessApplicationObject(this, macro.Name, catalog, macro.StoragePath) {
-                    ActionMacro = macro.ActionMacro, Streams = macro.Streams
+                created = new AccessApplicationObject(this, added.Name, catalog, added.StoragePath) {
+                    ActionMacro = added.ActionMacro, Definition = added.Definition, Streams = added.Streams
                 };
-                created.Diagnostics = Array.AsReadOnly(macro.Diagnostics.Select(x => new AccessDiagnostic(x.Code, x.Message, created.Id)).ToArray());
+                created.Diagnostics = Array.AsReadOnly(added.Diagnostics.Select(x => new AccessDiagnostic(x.Code, x.Message, created.Id)).ToArray());
             }
             var hostRefresh = PrepareVbaHostRefresh(candidate);
             cancellationToken.ThrowIfCancellationRequested();
@@ -49,9 +54,11 @@ namespace OfficeIMO.Access {
             Action? undoBindings = project == null ? null : BindVbaModuleIdentities(project, nextModules, HasActiveUpdate);
             var previousDependencies = Dependencies;
             hostRefresh.Apply();
-            if (operation == "designer.bind") {
+            if (created != null) Collection(this).Items.Add(created);
+            if (operation == "designer.bind" || created?.Definition != null) {
                 try { next.ReadProjection.LoadDependencies(); }
                 catch {
+                    if (created != null) Collection(this).Items.Remove(created);
                     hostRefresh.Undo();
                     Dependencies = previousDependencies;
                     next.ReadProjection.Dispose();
@@ -61,13 +68,10 @@ namespace OfficeIMO.Access {
             if (HasActiveUpdate && previous != null) _undoSnapshots.Add(previous);
             _mutation = next; VbaProject = candidate.VbaProject; ApplicationStreams = candidate.ApplicationStreams;
             Catalog.Items.RemoveAll(x => x.NativeType == -32761); Catalog.Items.AddRange(nextModules);
-            if (created != null) {
-                Catalog.Items.Add(created.CatalogEntry);
-                Macros.Items.Add(created);
-            }
+            if (created != null) Catalog.Items.Add(created.CatalogEntry);
             Changed(() => {
                 if (created != null) {
-                    Macros.Items.Remove(created);
+                    Collection(this).Items.Remove(created);
                     created.Attached = created.CatalogEntry.Attached = false;
                 }
                 _mutation = previous; VbaProject = previousInfo; ApplicationStreams = previousStreams;

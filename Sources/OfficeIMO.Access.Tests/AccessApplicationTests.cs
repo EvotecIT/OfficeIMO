@@ -102,6 +102,53 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void CreatedDesignersRetainBindingsAndDetachRolledBackControls() {
+            using var document = AccessDocument.Load(Fixture("DesktopOracle/Batches.accdb"));
+            var batches = document.Tables["Batches"];
+            var item = batches.Columns["Item"];
+            var design = new AccessDesign("Items", 7200, 1440)
+                .Label("Title", "Item name", 100, 120, 1100, 360)
+                .TextBox("ItemText", item, 1400, 120, 2800, 360)
+                .Button("Done", "Finish", 4800, 120, 1400, 360);
+            var prior = document.Dependencies;
+            AccessApplicationObject discarded;
+            using (document.BeginUpdate()) {
+                discarded = document.Forms.Add("DirectoryForm", design);
+                Assert.Contains(document.Dependencies, d => d.Kind == "control-source" && d.TargetObjectId == item.Id);
+                Assert.Contains(discarded.CatalogEntry, document.Catalog);
+            }
+            Assert.Same(prior, document.Dependencies);
+            Assert.DoesNotContain(discarded.CatalogEntry, document.Catalog);
+            Assert.Throws<InvalidOperationException>(() => discarded.SetCaption("Detached"));
+            var form = document.Forms.Add("DirectoryForm", design);
+            form.SetCaption("Complete", "Done");
+            document.Reports.Add("DirectoryReport", design).BindTextBox("ItemText", batches.Columns["Units"]);
+            Assert.Same(form, document.Forms["DirectoryForm"]);
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            using var reopened = AccessDocument.Load(stream);
+            var root = reopened.Forms["DirectoryForm"].Definition!;
+            Assert.Equal("Batches", root.RecordSource);
+            var controls = Assert.Single(root.Children).Children;
+            Assert.Equal("Complete", controls.Single(c => c.Name == "Done").Caption);
+            Assert.Equal("Item", controls.Single(c => c.Name == "ItemText").ControlSource);
+            Assert.Equal("Units", reopened.Reports["DirectoryReport"].Definition!.Children.Single().Children.Single(c => c.Name == "ItemText").ControlSource);
+        }
+
+        [Fact]
+        public void DesignRejectsForeignFieldsAndInvalidGeometryBeforeChangingCatalog() {
+            using var document = AccessDocument.Load(Fixture("DesktopOracle/Batches.accdb"));
+            using var other = AccessDocument.Load(Fixture("DesktopOracle/Batches.accdb"));
+            var design = new AccessDesign("Items", 7200, 1440);
+            Assert.Throws<ArgumentOutOfRangeException>(() => design.Label("Title", "Title", 1, 0, int.MaxValue, 360));
+            design.TextBox("ValueBox", other.Tables["Batches"].Columns["Item"], 0, 0, 1200, 360);
+            Assert.Throws<ArgumentException>(() => design.Button("valuebox", "View", 1300, 0, 1200, 360));
+            Assert.Throws<ArgumentException>(() => document.Reports.Add("Foreign", design));
+            Assert.Empty(document.Reports);
+            Assert.False(document.IsModified);
+        }
+
+        [Fact]
         public void DesignerEditsKeepEmbeddedEventsAndRefreshBindingsOnRollbackAndReopen() {
             using var document = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
             var form = document.Forms["BoundForm1"];
