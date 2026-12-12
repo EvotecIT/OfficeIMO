@@ -68,34 +68,61 @@ public sealed partial class ImageMetadataEvidenceTests {
         // The packet itself is exactly at the 16 MiB profile limit, so the envelope added by splitting no longer fits.
         metadata.XmpProfile = Encoding.ASCII.GetBytes(start + new string('a', 16 * 1024 * 1024 - start.Length - end.Length) + end);
 
-        Assert.Throws<FormatException>(() => OfficeImageMetadata.Apply(source, metadata));
+        Assert.Contains("read back", Assert.Throws<FormatException>(() => OfficeImageMetadata.Apply(source, metadata)).Message);
     }
 
     [Theory]
     [InlineData(" xml:lang='fr'", "fr")]
     [InlineData("", "")]
     public void JoinedPropertiesKeepTheLanguageOfTheExtendedPacket(string extensionLanguage, string expected) {
-        const string rdf = "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#' xmlns:dc='http://purl.org/dc/elements/1.1/'";
-        byte[] extension = Encoding.UTF8.GetBytes(rdf + extensionLanguage + "><rdf:Description rdf:about=''><dc:source>moved</dc:source></rdf:Description></rdf:RDF>");
-        string guid;
-        using (var md5 = System.Security.Cryptography.MD5.Create()) guid = string.Concat(md5.ComputeHash(extension).Select(value => value.ToString("X2")));
-        byte[] standard = Encoding.UTF8.GetBytes(rdf + " xml:lang='en'><rdf:Description rdf:about='' xmlns:xmpNote='http://ns.adobe.com/xmp/note/' xmpNote:HasExtendedXMP='" + guid + "'><dc:title>kept</dc:title></rdf:Description></rdf:RDF>");
-        byte[] length = { 0, 0, (byte)(extension.Length >> 8), (byte)extension.Length };
-        byte[] source = LargeXmpSource();
-        byte[] jpeg = source.Take(2)
-            .Concat(App1(Encoding.ASCII.GetBytes("http://ns.adobe.com/xap/1.0/\0").Concat(standard)))
-            .Concat(App1(ExtendedXmpPrefix.Concat(Encoding.ASCII.GetBytes(guid)).Concat(length).Concat(new byte[4]).Concat(extension)))
-            .Concat(source.Skip(2)).ToArray();
+        byte[] jpeg = JpegWithExtendedXmp(" xml:lang='en'", "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#' xmlns:dc='http://purl.org/dc/elements/1.1/'" +
+            extensionLanguage + "><rdf:Description rdf:about=''><dc:source>moved</dc:source></rdf:Description></rdf:RDF>");
 
         XDocument read = XDocument.Parse(Encoding.UTF8.GetString(OfficeImageMetadata.Read(jpeg).XmpProfile!));
         string Language(string name) => read.Descendants(DublinCore + name).Single().AncestorsAndSelf().Attributes(XNamespace.Xml + "lang").First().Value;
         Assert.Equal(expected, Language("source"));
         Assert.Equal("en", Language("title"));
+    }
 
-        static IEnumerable<byte> App1(IEnumerable<byte> payload) {
-            byte[] bytes = payload.ToArray();
-            return new byte[] { 0xFF, 0xE1, (byte)((bytes.Length + 2) >> 8), (byte)(bytes.Length + 2) }.Concat(bytes);
-        }
+    [Fact]
+    public void SplitAndJoinedXmpKeepsLineBreaksAndTabs() {
+        const string history = "opened\tfirst.psd\r\nsaved\tsecond.psd\n";
+        string large = string.Concat(Enumerable.Repeat(history, 4000));
+        static string Escape(string value) => value.Replace("\t", "&#x9;").Replace("\r", "&#xD;").Replace("\n", "&#xA;");
+        // The long attribute moves to Extended XMP and the short ones stay in the standard packet.
+        byte[] written = ApplyXmp("<rdf:Description rdf:about='' xmlns:dc='http://purl.org/dc/elements/1.1/' dc:history='" + Escape(large) +
+            "' dc:title='" + Escape(history) + "'><dc:source>" + Escape(history) + "</dc:source></rdf:Description>");
+
+        Assert.NotEmpty(ExtendedXmpChunkOffsets(written));
+        XDocument read = XDocument.Parse(Encoding.UTF8.GetString(OfficeImageMetadata.Read(written).XmpProfile!));
+        Assert.Equal(large, read.Descendants().Attributes(DublinCore + "history").Single().Value);
+        Assert.Equal(history, read.Descendants().Attributes(DublinCore + "title").Single().Value);
+        Assert.Equal(history, read.Descendants(DublinCore + "source").Single().Value);
+    }
+
+    [Fact]
+    public void ManyDocumentAncestorsSurviveAnEditOfTheJpeg() {
+        const int count = 40_000;
+        byte[] written = ApplyXmp("<rdf:Description rdf:about='' xmlns:photoshop='http://ns.adobe.com/photoshop/1.0/'><photoshop:DocumentAncestors><rdf:Bag>" +
+            string.Concat(Enumerable.Range(0, count).Select(index => "<rdf:li>xmp.did:" + index + "</rdf:li>")) + "</rdf:Bag></photoshop:DocumentAncestors></rdf:Description>");
+
+        byte[] edited = OfficeImageMetadata.Apply(written, OfficeImageMetadata.Read(written));
+        XDocument read = XDocument.Parse(Encoding.UTF8.GetString(OfficeImageMetadata.Read(edited).XmpProfile!));
+        Assert.Equal(count, read.Descendants(XName.Get("li", "http://www.w3.org/1999/02/22-rdf-syntax-ns#")).Count());
+    }
+
+    [Theory]
+    [InlineData("xmlns:long")]
+    [InlineData("xmlns")]
+    public void LongNamespacesRepeatedByTheJoinLeaveTheStandardPacket(string declaration) {
+        // Written out in full, a 1 MB packet would grow past 2 GB: one declaration is copied onto every description, the other repeated for every element.
+        string descriptions = string.Concat(Enumerable.Repeat("<rdf:Description><source/></rdf:Description>", 3500));
+        byte[] jpeg = JpegWithExtendedXmp(string.Empty,
+            "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#' " + declaration + "='urn:" + new string('a', 1_000_000) + "'>" + descriptions + "</rdf:RDF>");
+
+        XDocument read = XDocument.Parse(Encoding.UTF8.GetString(OfficeImageMetadata.Read(jpeg).XmpProfile!));
+        Assert.Equal("kept", read.Descendants(DublinCore + "title").Single().Value);
+        Assert.Single(read.Descendants(XName.Get("Description", "http://www.w3.org/1999/02/22-rdf-syntax-ns#")));
     }
 
     [Fact]
@@ -154,6 +181,29 @@ public sealed partial class ImageMetadataEvidenceTests {
             "<?xpacket begin='\uFEFF' id='W5M0MpCehiHzreSzNTczkc9d'?><x:xmpmeta xmlns:x='adobe:ns:meta/'><rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>" +
             descriptions + "</rdf:RDF></x:xmpmeta><?xpacket end='w'?>");
         return OfficeImageMetadata.Apply(source, metadata);
+    }
+
+    /// <summary>Returns a JPEG whose standard packet has the title "kept" and refers to <paramref name="extension"/>, written in chunks.</summary>
+    private static byte[] JpegWithExtendedXmp(string standardAttributes, string extension) {
+        byte[] bytes = Encoding.UTF8.GetBytes(extension);
+        string guid;
+        using (var md5 = System.Security.Cryptography.MD5.Create()) guid = string.Concat(md5.ComputeHash(bytes).Select(value => value.ToString("X2")));
+        byte[] standard = Encoding.UTF8.GetBytes("<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#' xmlns:dc='http://purl.org/dc/elements/1.1/'" + standardAttributes +
+            "><rdf:Description rdf:about='' xmlns:xmpNote='http://ns.adobe.com/xmp/note/' xmpNote:HasExtendedXMP='" + guid + "'><dc:title>kept</dc:title></rdf:Description></rdf:RDF>");
+        byte[] source = LargeXmpSource();
+        var jpeg = new List<byte>(source.Take(2));
+        jpeg.AddRange(App1(Encoding.ASCII.GetBytes("http://ns.adobe.com/xap/1.0/\0").Concat(standard)));
+        for (int offset = 0; offset < bytes.Length; offset += 60_000) {
+            jpeg.AddRange(App1(ExtendedXmpPrefix.Concat(Encoding.ASCII.GetBytes(guid)).Concat(BigEndian(bytes.Length)).Concat(BigEndian(offset)).Concat(bytes.Skip(offset).Take(60_000))));
+        }
+        jpeg.AddRange(source.Skip(2));
+        return jpeg.ToArray();
+
+        static byte[] BigEndian(int value) => new[] { (byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value };
+        static IEnumerable<byte> App1(IEnumerable<byte> payload) {
+            byte[] segment = payload.ToArray();
+            return new byte[] { 0xFF, 0xE1, (byte)((segment.Length + 2) >> 8), (byte)(segment.Length + 2) }.Concat(segment);
+        }
     }
 
     /// <summary>Returns the payload offsets of Extended XMP APP1 segments before the first scan.</summary>

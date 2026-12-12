@@ -13,9 +13,12 @@ internal static class OfficeJpegExtendedXmp {
     /// <summary>The largest extended-XMP chunk the specification allows in one APP1 segment.</summary>
     internal const int MaximumChunkBytes = 65400;
     internal const int GuidLength = 32;
-    /// <summary>Namespace declarations copied onto descriptions in one split or join. Each description gets the declarations in scope,
-    /// so many descriptions under many declarations would otherwise grow far beyond the size of the packet.</summary>
-    internal const int MaximumCopiedNamespaceDeclarations = 16384;
+    /// <summary>Characters of namespace declarations visited while copying them onto descriptions in one split or join. Each description gets
+    /// the declarations in scope, so many descriptions under many or long declarations would otherwise grow far beyond the size of the packet.</summary>
+    internal const int MaximumCopiedNamespaceCharacters = 1024 * 1024;
+    /// <summary>XML nodes loaded from one packet. Photoshop can record tens of thousands of document ancestors, more than the general XMP limit allows.</summary>
+    internal const int MaximumXmlNodes = 512 * 1024;
+    private const string TooLargeToReadBack = "The XMP is too large to be read back from Extended XMP segments.";
 
     private static readonly XNamespace Rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
     private static readonly XNamespace Meta = "adobe:ns:meta/";
@@ -34,10 +37,10 @@ internal static class OfficeJpegExtendedXmp {
         XElement? rdf = document == null ? null : FindRdf(document);
         if (document == null || rdf == null) {
             if (fits) return packet;
-            throw new FormatException("XMP larger than one JPEG segment must be a well-formed RDF packet so it can be written as Extended XMP.");
+            throw new FormatException("XMP larger than one JPEG segment must be a well-formed RDF packet within the XML node and depth limits so it can be written as Extended XMP.");
         }
         RemoveExtendedReferences(document);
-        byte[] standard = Serialize(document);
+        byte[] standard = Serialize(document) ?? throw new FormatException(TooLargeToReadBack);
         if (standard.Length <= MaximumStandardPacketBytes) return standard;
 
         List<XElement> descriptions = rdf.Elements(Rdf + "Description").ToList();
@@ -45,9 +48,9 @@ internal static class OfficeJpegExtendedXmp {
         var candidates = new List<Candidate>();
         foreach (XElement description in descriptions) {
             foreach (XAttribute attribute in description.Attributes()) {
-                if (IsPropertyAttribute(attribute)) candidates.Add(new Candidate(attribute, description, Encoding.UTF8.GetByteCount(attribute.Value) + attribute.Name.LocalName.Length + 16L));
+                if (IsPropertyAttribute(attribute)) candidates.Add(new Candidate(attribute, description, MinimumSize(attribute)));
             }
-            foreach (XElement property in description.Elements()) candidates.Add(new Candidate(property, description, Encoding.UTF8.GetByteCount(property.ToString(SaveOptions.DisableFormatting))));
+            foreach (XElement property in description.Elements()) candidates.Add(new Candidate(property, description, MinimumSize(property)));
         }
         // Stable sort: largest first, document order among equal sizes.
         candidates = candidates.Select((candidate, index) => (candidate, index)).OrderByDescending(item => item.candidate.Size).ThenBy(item => item.index).Select(item => item.candidate).ToList();
@@ -64,7 +67,7 @@ internal static class OfficeJpegExtendedXmp {
         var reference = new XAttribute(HasExtendedXmp, new string('0', GuidLength));
         first.Add(reference);
 
-        int namespaceBudget = MaximumCopiedNamespaceDeclarations;
+        int namespaceBudget = MaximumCopiedNamespaceCharacters;
         long excess = standard.Length + 96L - MaximumStandardPacketBytes;
         int next = 0;
         while (true) {
@@ -74,20 +77,19 @@ internal static class OfficeJpegExtendedXmp {
                 Move(candidate, extendedRdf, targets, ref namespaceBudget);
                 excess -= candidate.Size;
             }
-            standard = Serialize(document);
+            standard = Serialize(document) ?? throw new FormatException(TooLargeToReadBack);
             if (standard.Length <= MaximumStandardPacketBytes) break;
             if (next == candidates.Count) throw new FormatException("The XMP parts that must stay in the standard JPEG packet exceed one segment.");
             excess = standard.Length - MaximumStandardPacketBytes;
         }
 
-        extended = Serialize(new XDocument(extendedRoot));
+        // Splitting adds an envelope, so a packet just under the profile limit could be written but not read back.
+        extended = Serialize(new XDocument(extendedRoot)) ?? throw new FormatException(TooLargeToReadBack);
         guid = OfficeProvenanceJpegXmp.ComputeGuid(extended);
         reference.Value = guid;
-        standard = Serialize(document);
+        standard = Serialize(document) ?? throw new FormatException(TooLargeToReadBack);
         if (standard.Length > MaximumStandardPacketBytes) throw new FormatException("The standard JPEG XMP packet exceeds one segment.");
-        // Splitting adds an envelope, so a packet just under the profile limit could be written but not read back.
-        if (extended.Length > OfficeExifProfileCodec.MaximumProfileBytes || Join(standard, extended, token) == null)
-            throw new FormatException("The XMP is too large to be read back from Extended XMP segments.");
+        if (Join(standard, extended, token) == null) throw new FormatException(TooLargeToReadBack);
         return standard;
     }
 
@@ -116,7 +118,7 @@ internal static class OfficeJpegExtendedXmp {
         XElement? standardRdf = standardDocument == null ? null : FindRdf(standardDocument);
         XElement? extensionRdf = extensionDocument == null ? null : FindRdf(extensionDocument);
         if (standardRdf == null || extensionRdf == null) return null;
-        int namespaceBudget = MaximumCopiedNamespaceDeclarations;
+        int namespaceBudget = MaximumCopiedNamespaceCharacters;
         foreach (XElement description in extensionRdf.Elements(Rdf + "Description").ToList()) {
             token.ThrowIfCancellationRequested();
             if (!TryCopyNamespaceDeclarations(description.Parent, description, ref namespaceBudget)) return null;
@@ -127,8 +129,7 @@ internal static class OfficeJpegExtendedXmp {
             if (EffectiveLanguage(description) != language) description.SetAttributeValue(XNamespace.Xml + "lang", language);
         }
         RemoveExtendedReferences(standardDocument!);
-        byte[] joined = Serialize(standardDocument!);
-        return joined.Length > OfficeExifProfileCodec.MaximumProfileBytes ? null : joined;
+        return Serialize(standardDocument!);
     }
 
     private static void Move(Candidate candidate, XElement extendedRdf, Dictionary<XElement, XElement> targets, ref int namespaceBudget) {
@@ -138,7 +139,7 @@ internal static class OfficeJpegExtendedXmp {
             string language = EffectiveLanguage(candidate.Owner);
             if (language.Length != 0) target.Add(new XAttribute(XNamespace.Xml + "lang", language));
             if (!TryCopyNamespaceDeclarations(candidate.Owner, target, ref namespaceBudget))
-                throw new FormatException("The XMP has too many namespace declarations and descriptions to be written as Extended XMP.");
+                throw new FormatException("The XMP has too many or too long namespace declarations for its descriptions to be written as Extended XMP.");
             extendedRdf.Add(target);
             targets.Add(candidate.Owner, target);
         }
@@ -157,7 +158,9 @@ internal static class OfficeJpegExtendedXmp {
         for (XElement? element = source; element != null; element = element.Parent) {
             foreach (XAttribute declaration in element.Attributes()) {
                 if (!declaration.IsNamespaceDeclaration || declaration.Name.Namespace != XNamespace.Xmlns) continue;
-                if (--budget < 0) return false;
+                int size = declaration.Name.LocalName.Length + declaration.Value.Length + 10;
+                if (size > budget) return false;
+                budget -= size;
                 if (declaration.Value == Rdf.NamespaceName || declaration.Value == Meta.NamespaceName) continue;
                 if (target.Attribute(declaration.Name) == null) target.Add(new XAttribute(declaration.Name, declaration.Value));
             }
@@ -187,7 +190,7 @@ internal static class OfficeJpegExtendedXmp {
     }
 
     private static XDocument? Load(byte[] packet, CancellationToken token) {
-        var options = new OfficeProvenanceOptions { MaxAssetBytes = OfficeExifProfileCodec.MaximumProfileBytes, CancellationToken = token };
+        var options = new OfficeProvenanceOptions { MaxAssetBytes = OfficeExifProfileCodec.MaximumProfileBytes, CancellationToken = token, MaxContainerEntries = MaximumXmlNodes };
         try {
             return OfficeProvenanceXml.TryLoadDocument(packet, options, out XDocument? document) ? document : null;
         } catch (InvalidDataException) {
@@ -195,16 +198,39 @@ internal static class OfficeJpegExtendedXmp {
         }
     }
 
-    private static byte[] Serialize(XDocument document) {
-        using var stream = new MemoryStream();
+    /// <summary>Serializes a document, or returns null when it would exceed the profile limit. The limit stops the writer, because
+    /// namespace declarations repeated on many elements can make the output far larger than the document.</summary>
+    private static byte[]? Serialize(XDocument document) {
+        using var stream = new OfficeProvenanceBoundedMemoryStream(OfficeExifProfileCodec.MaximumProfileBytes);
         var settings = new XmlWriterSettings {
             Encoding = new UTF8Encoding(false),
             Indent = false,
             OmitXmlDeclaration = document.Declaration == null,
-            NewLineHandling = NewLineHandling.None
+            // Line breaks and tabs in attribute values are written as character references; a parser turns literal ones into spaces.
+            NewLineHandling = NewLineHandling.Entitize
         };
-        using (XmlWriter writer = XmlWriter.Create(stream, settings)) document.Save(writer);
+        try {
+            using (XmlWriter writer = XmlWriter.Create(stream, settings)) document.Save(writer);
+        } catch (InvalidDataException) {
+            return null;
+        }
         return stream.ToArray();
+    }
+
+    /// <summary>The fewest bytes a property can take. Prefixes, escaping and namespace declarations are left out, so a split can move
+    /// slightly more than it needs to but doesn't have to serialize the packet again for every property.</summary>
+    private static long MinimumSize(XObject node) {
+        if (node is XAttribute single) return AttributeSize(single);
+        long size = 0;
+        foreach (XNode item in ((XElement)node).DescendantNodesAndSelf()) {
+            if (item is XElement element) {
+                size += element.IsEmpty ? element.Name.LocalName.Length + 3 : 2L * element.Name.LocalName.Length + 5;
+                foreach (XAttribute attribute in element.Attributes()) size += AttributeSize(attribute);
+            } else if (item is XText text) size += Encoding.UTF8.GetByteCount(text.Value);
+        }
+        return size;
+
+        static long AttributeSize(XAttribute attribute) => attribute.Name.LocalName.Length + 4L + Encoding.UTF8.GetByteCount(attribute.Value);
     }
 
     private static int IndexOf(byte[] data, byte[] value) {

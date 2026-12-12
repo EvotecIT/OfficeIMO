@@ -182,7 +182,7 @@ public sealed partial class OfficeImageMetadata {
     }
 
     /// <summary>Replaces supported primary-image profiles and density without recompressing image pixels.</summary>
-    /// <remarks>Supports JPEG, PNG, WebP, and TIFF profile families, GIF XMP/ICC, and BMP ICC/density. TIFF edits preserve page links and encoding fields; TIFF-relative maker notes require their original container. Container-specific metadata outside these profile families is preserved. Extended XMP is replaced by the supplied standard XMP packet.</remarks>
+    /// <remarks>Supports JPEG, PNG, WebP, and TIFF profile families, GIF XMP/ICC, and BMP ICC/density. TIFF edits preserve page links and encoding fields; TIFF-relative maker notes require their original container. Container-specific metadata outside these profile families is preserved. A JPEG XMP packet larger than one segment is split into standard and Extended XMP; existing Extended XMP is replaced by the supplied packet.</remarks>
     public static byte[] Apply(byte[] encodedBytes, OfficeImageMetadata metadata, CancellationToken cancellationToken = default) => ApplyCore(encodedBytes, metadata, cancellationToken, 0L);
 
     internal static byte[] ApplyCore(byte[] encodedBytes, OfficeImageMetadata metadata, CancellationToken cancellationToken, long additionallyRetainedBytes, bool writeDensity = true) {
