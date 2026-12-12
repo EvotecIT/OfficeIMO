@@ -23,6 +23,7 @@ public sealed partial class ProjectDocument {
 
     /// <summary>Creates a document associated with a caller-owned writable seekable stream.</summary>
     public static ProjectDocument Create(Stream stream, ProjectCreateOptions? options = null) {
+        RejectGlobalTemplate(stream);
         OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
         var document = Create(); document._associatedStream = stream; document.SetCreateOptions(options); return document;
     }
@@ -68,6 +69,7 @@ public sealed partial class ProjectDocument {
 
     /// <summary>Loads a caller-owned stream. Seekable input is read from the start and its position is restored.</summary>
     public static ProjectDocument Load(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        RejectGlobalTemplate(stream);
         options ??= new ProjectLoadOptions(); options.ValidateLimits();
         OfficeDocumentLifecycle.EnsureSaveOnDisposeDestination(stream, options.PersistenceMode, nameof(stream));
         byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes);
@@ -87,6 +89,7 @@ public sealed partial class ProjectDocument {
 
     /// <summary>Asynchronously reads caller-owned input while preserving seekable stream position.</summary>
     public static async Task<ProjectDocument> LoadAsync(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        RejectGlobalTemplate(stream);
         options ??= new ProjectLoadOptions(); options.ValidateLimits();
         OfficeDocumentLifecycle.EnsureSaveOnDisposeDestination(stream, options.PersistenceMode, nameof(stream));
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
@@ -136,6 +139,7 @@ public sealed partial class ProjectDocument {
     /// <summary>Saves to a caller-owned stream. Seekable streams are replaced; non-seekable streams receive bytes at their current position.</summary>
     /// <remarks>Stream writes cannot promise atomic rollback on I/O failure. File saves use atomic replacement. An explicit stream does not replace an existing destination association.</remarks>
     public void Save(Stream stream, ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        RejectGlobalTemplate(stream);
         EnsureMutable(); options ??= new ProjectSaveOptions();
         options = WithFormat(options, ResolveFormat(options));
         var prepared = Serialize(options, cancellationToken); byte[] bytes = prepared.Bytes;
@@ -154,6 +158,7 @@ public sealed partial class ProjectDocument {
 
     /// <summary>Asynchronously writes the selected format to a caller-owned stream without replacing an existing destination association; failure may leave a partial destination.</summary>
     public async Task SaveAsync(Stream stream, ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        RejectGlobalTemplate(stream);
         EnsureMutable(); options ??= new ProjectSaveOptions();
         options = WithFormat(options, ResolveFormat(options));
         var prepared = Serialize(options, cancellationToken); byte[] bytes = prepared.Bytes;

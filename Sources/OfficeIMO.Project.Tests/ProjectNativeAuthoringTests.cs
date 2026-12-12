@@ -4,6 +4,37 @@ public sealed class ProjectNativeAuthoringTests {
     private static ProjectSaveOptions Native(ProjectFileFormat format = ProjectFileFormat.Mpp14, bool allowLoss = false) =>
         new ProjectSaveOptions { Format = format, AllowLoss = allowLoss };
 
+    [Fact]
+    public async Task GlobalTemplateFileStreamCannotBeReadOrReplacedAsADocument() {
+        string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
+        string path = Path.Combine(directory, "GLOBAL.MPT");
+        try {
+            using var source = Create();
+            var options = Native(ProjectFileFormat.Mpt14);
+            using var template = new MemoryStream();
+            source.Save(template, options);
+            byte[] original = template.ToArray();
+            File.WriteAllBytes(path, original);
+            using (var stream = File.Open(path, FileMode.Open, FileAccess.ReadWrite)) {
+                stream.Position = 9;
+                var load = new ProjectLoadOptions { SourceName = "named-copy.mpt" };
+                Assert.Throws<NotSupportedException>(() => ProjectDocument.Load(stream, load));
+                await Assert.ThrowsAsync<NotSupportedException>(() => ProjectDocument.LoadAsync(stream, load));
+                Assert.Throws<NotSupportedException>(() => ProjectDocument.CreateFromTemplate(stream, load));
+                Assert.Throws<NotSupportedException>(() => ProjectNativeInfo.Read(stream, load));
+                Assert.Throws<NotSupportedException>(() => ProjectDocument.Create(stream));
+                source.Tasks.GetByUid(2).Name = "Change";
+                Assert.Throws<NotSupportedException>(() => source.Save(stream, options));
+                await Assert.ThrowsAsync<NotSupportedException>(() => source.SaveAsync(stream, options));
+                Assert.Equal(9, stream.Position);
+            }
+            Assert.Equal(original, File.ReadAllBytes(path));
+        } finally {
+            File.Delete(path);
+            Directory.Delete(directory);
+        }
+    }
+
     [Theory]
     [InlineData(ProjectFileFormat.Mpp14)]
     [InlineData(ProjectFileFormat.Mpt14)]

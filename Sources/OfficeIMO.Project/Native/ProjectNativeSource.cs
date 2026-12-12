@@ -9,6 +9,7 @@ public sealed class ProjectNativeInfo {
     /// <remarks>Seekable input is read selectively and its position restored. Forward-only input is buffered within the configured limit. Both remain open. No schedule validation is performed.</remarks>
     public static ProjectNativeInfo Read(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
+        ProjectDocument.RejectGlobalTemplate(stream);
         options ??= ProjectLoadOptions.UntrustedDefaults;
         options.ValidateLimits();
         cancellationToken.ThrowIfCancellationRequested();
