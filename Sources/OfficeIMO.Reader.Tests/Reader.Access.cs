@@ -69,6 +69,26 @@ public sealed class ReaderAccessTests {
         Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(source, "data.accdb"));
     }
 
+    [Fact]
+    public void SingleTableReportsRowBudgetAndCountsUnicodeCharacters() {
+        using var db = AccessDocument.Create();
+        var table = db.Tables.Add("Notes");
+        table.Columns.Add("Memo", AccessDataType.LongText);
+        var text = new string('Ł', 3000);
+        table.AppendRow(new AccessRowValues { ["Memo"] = text });
+        table.AppendRow(new AccessRowValues { ["Memo"] = "Second" });
+        using var file = new MemoryStream();
+        db.Save(file);
+        file.Position = 0;
+        var options = new ReaderAccessOptions { TableNames = new[] { "Notes" }, MaxRows = 1, MaxCharacters = 5000 };
+        var reader = new OfficeDocumentReaderBuilder().AddAccessHandler(options).Build();
+        Assert.Throws<ReaderResourceLimitException>(() => reader.ReadDocument(file, "notes.accdb"));
+        options.MaxRows = 2;
+        file.Position = 0;
+        reader = new OfficeDocumentReaderBuilder().AddAccessHandler(options).Build();
+        Assert.Contains(text, reader.ReadDocument(file, "notes.accdb").Chunks[0].Text);
+    }
+
     private static MemoryStream Database(AccessFileFormat format) {
         using var db = AccessDocument.Create(new AccessCreateOptions { Format = format });
         var table = db.Tables.Add("Contacts");

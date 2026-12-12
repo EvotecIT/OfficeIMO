@@ -31,7 +31,7 @@ namespace OfficeIMO.Access {
             if (conflict != OfficeFileCommit.ConflictPolicy.Replace || !File.Exists(path)) {
                 if (expected != null) throw new IOException("The associated Access database is missing.");
                 // A new destination must still be new at publication, even under an explicit replace policy.
-                OfficeFileCommit.WriteAtomically(path, Stage, token, OfficeFileCommit.ConflictPolicy.FailIfExists);
+                OfficeFileCommit.WriteAtomically(path, Stage, token, OfficeFileCommit.ConflictPolicy.FailIfExists, EnsureOfflineAccessSource);
                 return;
             }
 
@@ -87,6 +87,11 @@ namespace OfficeIMO.Access {
 
         // Staging consumers also check the original and the final filename, including numbered copies.
         internal static void EnsureOfflineAccessSource(string path) {
+            CheckSidecar(path);
+            if (File.Exists(path)) CheckSidecar(OfficePathIdentity.ResolvePhysicalPath(path));
+        }
+
+        private static void CheckSidecar(string path) {
             string sidecar = Path.ChangeExtension(path, Path.GetExtension(path).Equals(".mdb", StringComparison.OrdinalIgnoreCase) ? ".ldb" : ".laccdb");
             if (File.Exists(sidecar)) throw new IOException("The Access database has a lock file. Close the database before saving changes.");
         }

@@ -208,7 +208,7 @@ namespace OfficeIMO.Access {
                 return CompletedSave(report, path, timer.Elapsed);
             }
             bool replacingSource = _path != null && SameSourcePath(path, _path) && conflict == OfficeFileCommit.ConflictPolicy.Replace;
-            if (replacingSource && _mutation == null) return CompletedSave(report, path, timer.Elapsed);
+            if (replacingSource && _mutation == null) return CompletedSave(report, path, timer.Elapsed, itemsWritten: 0);
             using FileStream? source = replacingSource ? null : LockOfflineSource(cancellationToken);
             WriteOffline(path, stream => {
                 WriteNative(stream, cancellationToken);
@@ -221,8 +221,8 @@ namespace OfficeIMO.Access {
             }
             return CompletedSave(report, path, timer.Elapsed);
         }
-        private OfficeConversionReport CompletedSave(AccessOperationReport report, string? path, TimeSpan elapsed) =>
-            new OfficeConversionReport(Profile.ToString(), report.TargetProfile.ToString(), path, 1, elapsed,
+        private OfficeConversionReport CompletedSave(AccessOperationReport report, string? path, TimeSpan elapsed, int itemsWritten = 1) =>
+            new OfficeConversionReport(Profile.ToString(), report.TargetProfile.ToString(), path, itemsWritten, elapsed,
                 report.Diagnostics.Select(d => new OfficeDiagnostic(d.Code,
                     d.LossKind == OfficeConversionLossKind.None ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
                     d.Message, d.ObjectId?.ToString(), "Access", d.LossKind)));
@@ -242,6 +242,8 @@ namespace OfficeIMO.Access {
                 WriteNative(destination, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
             });
+            cancellationToken.ThrowIfCancellationRequested();
+            if (source != null) ValidateOfflineSource(_path!, source, cancellationToken);
             return CompletedSave(report, null, timer.Elapsed);
         }
         /// <summary>Saves qualified native output and returns a completed, failed or cancelled task. Encoding is synchronous.</summary>
@@ -297,7 +299,7 @@ namespace OfficeIMO.Access {
                 base.Dispose(disposing);
             }
         }
-        private static bool SameSourcePath(string left, string right) => string.Equals(Path.GetFullPath(left), Path.GetFullPath(right),
-            System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows) ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+        private static bool SameSourcePath(string left, string right) =>
+            OfficePathIdentity.NormalizeDirectoryEntry(left) == OfficePathIdentity.NormalizeDirectoryEntry(right);
     }
 }

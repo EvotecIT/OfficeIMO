@@ -5,8 +5,9 @@ namespace OfficeIMO.Core.Internal {
         /// destination. Unsupported atomic replacement fails while preserving that destination.
         /// </summary>
         public static void WriteAtomically(string targetPath, Action<Stream> writer,
-            CancellationToken cancellationToken = default, ConflictPolicy conflictPolicy = ConflictPolicy.Replace) =>
-            WriteCore(targetPath, writer, cancellationToken, conflictPolicy, requireAtomicReplacement: true);
+            CancellationToken cancellationToken = default, ConflictPolicy conflictPolicy = ConflictPolicy.Replace,
+            Action<string>? beforePublish = null) =>
+            WriteCore(targetPath, writer, cancellationToken, conflictPolicy, requireAtomicReplacement: true, beforePublish);
 
         /// <summary>
         /// Asynchronously stages and publishes a complete file without a backup-and-move

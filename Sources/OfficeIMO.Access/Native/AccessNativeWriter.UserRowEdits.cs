@@ -47,7 +47,7 @@ namespace OfficeIMO.Access {
             MutateRows(database, table, additions, removals, database.MaxRows, editedRows: updates);
         }
 
-        private (int Page, int Slot, byte[] Bytes, int Growth) BuildUserRowReplacement(AccessNativeDatabase database, uint pointer,
+        private (int Page, int Slot, byte[] Bytes, int Growth, uint Root) BuildUserRowReplacement(AccessNativeDatabase database, uint pointer,
             Column[] columns, object?[] values) {
             int page = checked((int)(pointer >> 8)), slot = (int)(pointer & 255);
             var current = database.Row(page, slot, true, _cancellation, out uint body);
@@ -61,7 +61,7 @@ namespace OfficeIMO.Access {
 
             byte[] replacement = Row(columns, values);
             if (replacement.Length > 4060) throw new NotSupportedException("The edited native row exceeds its qualified page capacity.");
-            return (page, slot, replacement, replacement.Length - current.Length);
+            return (page, slot, replacement, replacement.Length - current.Length, pointer);
         }
     }
 }

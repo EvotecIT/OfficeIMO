@@ -26,8 +26,9 @@ public sealed partial class OfficeWorkflowRunner {
             if (OfficeStorageIdentity.GetLocalPath(request.InputPath) is not { } path) return null;
             Stream lease = await request.InputStream!.OpenRead(token).ConfigureAwait(false);
             try {
-                AccessDocument.EnsureOfflineAccessSource(path);
-                return new OfflineAccessGuard(path, lease);
+                var guard = new OfflineAccessGuard(path, lease);
+                guard.CheckSource();
+                return guard;
             } catch {
                 lease.Dispose();
                 throw;
@@ -35,7 +36,13 @@ public sealed partial class OfficeWorkflowRunner {
         }
 
         public void Dispose() => lease.Dispose();
-        internal void CheckSource() => AccessDocument.EnsureOfflineAccessSource(source);
+        internal void CheckSource() {
+            AccessDocument.EnsureOfflineAccessSource(source);
+            if (lease is FileStream file && OfficePathIdentity.SupportsPhysicalIdentity &&
+                !OfficePathIdentity.AreIdentitiesEquivalent(OfficePathIdentity.GetMetadata(source).Identity,
+                    OfficePathIdentity.GetMetadata(source, file.SafeFileHandle).Identity))
+                throw new IOException("The Access input changed while held for conversion.");
+        }
     }
 
     private sealed class AccessPublicationGuard(IOfficePublicationGuard? host, OfflineAccessGuard? source) : IOfficePublicationGuard {

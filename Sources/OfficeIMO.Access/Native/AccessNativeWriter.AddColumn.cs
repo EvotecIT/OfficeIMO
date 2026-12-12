@@ -11,6 +11,10 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Adding this field requires separate counter, long-value or precision metadata.");
             int fixedWidth = ValidateDenseRowCoordinates(table);
             AccessNativeDatabase database = table.Database;
+            int extraFixed = column.Variable || column.Type == 1 ? 0 : column.Size;
+            int variables = table.MaxVariableColumns + (column.Variable ? 1 : 0);
+            int minimum = 2 + (table.Columns.Count + 8) / 8 + fixedWidth + extraFixed + (variables > 0 ? 4 + 2 * variables : 0);
+            if (minimum > 4060) throw new NotSupportedException("The enlarged schema exceeds the native row capacity.");
             var layout = database.Layout;
             var definition = database.DefinitionBytes(table.DefinitionPage, _cancellation);
             int physical = I32(definition, layout.TablePhysicalIndexes);
@@ -38,7 +42,6 @@ namespace OfficeIMO.Access {
             if (column.Variable) U16(body, layout.TableMaxVariableColumns - 8, (ushort)(table.MaxVariableColumns + 1));
             WriteDefinition(table.DefinitionPage, body);
 
-            int extraFixed = column.Variable || column.Type == 1 ? 0 : column.Size;
             var pages = new HashSet<int>(database.OwnedPages(table.OwnedPages, _cancellation));
             var changed = new HashSet<int>();
             var seen = new HashSet<uint>();
@@ -50,7 +53,7 @@ namespace OfficeIMO.Access {
                 if (!pages.Contains(page) || I32(database.Page(page, 1), 4) != table.DefinitionPage || !seen.Add(bodyId))
                     throw new InvalidDataException("A row has a foreign or aliased body.");
                 byte[] row = rows.Current.ExtendLayout(fixedWidth, extraFixed, column.Variable);
-                ReplaceDataRow(table, page, (int)(bodyId & 255), row);
+                ReplaceDataRow(table, page, (int)(bodyId & 255), row, root: id);
                 changed.Add(page);
             }
             if (!_mutationRowPages.TryGetValue(table, out var added)) _mutationRowPages.Add(table, added = new List<int>());

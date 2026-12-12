@@ -4245,7 +4245,7 @@
       "name": "Open-OfficeAccess",
       "alias": null,
       "status": "renamed",
-      "synopsis": "Opens a native database read-only, without running queries, macros or linked connections.",
+      "synopsis": "Opens a database read-only by default. Use ReadWrite for explicit offline changes.",
       "outputType": [
         "OfficeIMO.Access.AccessDocument"
       ],
@@ -4276,6 +4276,11 @@
             {
               "name": "MaxRows",
               "type": "long",
+              "mandatory": false
+            },
+            {
+              "name": "ReadWrite",
+              "type": "switch",
               "mandatory": false
             }
           ]
@@ -4308,11 +4313,16 @@
               "name": "MaxRows",
               "type": "long",
               "mandatory": false
+            },
+            {
+              "name": "ReadWrite",
+              "type": "switch",
+              "mandatory": false
             }
           ]
         }
       ],
-      "notes": "Replaces Get-OfficeAccess. Opened databases stay read-only, as today, so there is no content block; editing an existing database is not a current capability.",
+      "notes": "ReadWrite requires the full catalog. Omit Table and save changes explicitly.",
       "examples": [
         {
           "title": "Open a database",
@@ -4332,7 +4342,9 @@
       "status": "existing",
       "synopsis": "Writes a native database.",
       "outputType": [
-        "OfficeIMO.Access.AccessDocument"
+        "OfficeIMO.Access.AccessDocument",
+        "OfficeIMO.OfficeConversionReport",
+        "OfficeIMO.Access.AccessOperationReport"
       ],
       "shouldProcess": true,
       "parameterSets": [
@@ -4366,11 +4378,21 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "AsReport",
+              "type": "switch",
+              "mandatory": false
+            },
+            {
+              "name": "Assess",
+              "type": "switch",
+              "mandatory": false
             }
           ]
         }
       ],
-      "notes": "-Path optional (defaults to the New-OfficeAccess path). A native save keeps today's strictness (fails if content would be lost); -AllowLoss is new and accepts the loss through AccessSaveOptions.AllowLoss.",
+      "notes": "Use Assess to review a save without writing, or AsReport to return the conversion report after saving.",
       "examples": [
         {
           "title": "Save a database",
@@ -4575,6 +4597,11 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "Key",
+              "type": "int",
+              "mandatory": false
             }
           ]
         }
@@ -4591,7 +4618,103 @@
           "code": "New-OfficeAccess -Path .\\Data\\Services.accdb -Title 'Service inventory' {\n    AccessTable Services {\n        AccessColumn Name -MaxLength 128\n        AccessColumn DisplayName -MaxLength 255\n        AccessColumn Status -MaxLength 20\n        Get-Service | Select-Object Name, DisplayName, @{ Name = 'Status'; Expression = { \"$($_.Status)\" } } | AccessRow\n    }\n}"
         }
       ],
-      "notes": "Alias AccessRow. Inside an Add-OfficeAccessTable content block the rows go to that table."
+      "notes": "Alias AccessRow. Inside an Add-OfficeAccessTable content block the rows go to that table.",
+      "shouldProcess": true
+    },
+    {
+      "name": "Set-OfficeAccessRow",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Updates selected fields on a row identified by its integer primary key.",
+      "outputType": [
+        "OfficeIMO.Access.AccessTable"
+      ],
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "Table",
+              "type": "AccessTable",
+              "mandatory": true,
+              "pipeline": "value"
+            },
+            {
+              "name": "Key",
+              "type": "int",
+              "mandatory": true
+            },
+            {
+              "name": "Values",
+              "type": "PSObject",
+              "mandatory": true
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Preview the change",
+          "description": "Shows the affected key without changing the table.",
+          "code": "Set-OfficeAccessRow -Table $table -Key 42 -Values @{ DisplayName = 'Anna' } -WhatIf"
+        },
+        {
+          "title": "Edit a loaded table",
+          "description": "Updates selected fields on a row identified by its integer primary key.",
+          "code": "$table | Set-OfficeAccessRow -Key 42 -Values @{ DisplayName = 'Anna' } -PassThru"
+        }
+      ]
+    },
+    {
+      "name": "Remove-OfficeAccessRow",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Removes a row identified by its integer primary key.",
+      "outputType": [
+        "OfficeIMO.Access.AccessTable"
+      ],
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "Table",
+              "type": "AccessTable",
+              "mandatory": true,
+              "pipeline": "value"
+            },
+            {
+              "name": "Key",
+              "type": "int",
+              "mandatory": true
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Preview the change",
+          "description": "Shows the affected key without changing the table.",
+          "code": "Remove-OfficeAccessRow -Table $table -Key 42 -WhatIf"
+        },
+        {
+          "title": "Edit a loaded table",
+          "description": "Removes a row identified by its integer primary key.",
+          "code": "$table | Remove-OfficeAccessRow -Key 42 -PassThru"
+        }
+      ]
     },
     {
       "name": "Get-OfficeAccessTable",

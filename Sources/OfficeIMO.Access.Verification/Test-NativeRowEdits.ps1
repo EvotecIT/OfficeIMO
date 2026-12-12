@@ -65,6 +65,8 @@ function Test-OrderKeys($Engine, [string] $Path, [int] $InsertedId, [switch] $Re
         }
         $orders = $db.OpenRecordset('A06Orders', 1)
         try {
+            $orders.MoveLast()
+            if ($orders.RecordCount -ne 2) { throw 'Expected exactly two orders.' }
             $orders.Index = 'OrderContact'
             foreach ($key in @($InsertedId, 10)) {
                 $orders.Seek('=', $key)

@@ -241,7 +241,13 @@ namespace OfficeIMO.Access.Tests {
             using var document = AccessDocument.Load(files.Source);
             var update = AccessRowEdit.Update(1, new AccessRowValues { ["Name"] = "Update" });
 
+            long revision = document.Revision;
             Assert.Throws<ArgumentException>(() => document.Tables["Items"].EditRows(new[] { update, AccessRowEdit.Delete(99) }));
+            Assert.Equal(revision, document.Revision);
+            using (var unchanged = document.Tables["Items"].OpenDataReader()) {
+                Assert.True(unchanged.Read());
+                Assert.Equal("Original", unchanged["Name"]);
+            }
             Assert.False(File.Exists(files.Destination));
             Assert.Throws<ArgumentException>(() => document.Tables["Items"].EditRows(new[] { AccessRowEdit.Insert(2, new AccessRowValues()) }));
             Assert.False(File.Exists(files.Destination));
@@ -397,6 +403,63 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void UpdatingAnIndexRetainsOmittedLongValuesWithoutDuplicatingTheirPages() {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb });
+            var table = model.Tables.Add("Data");
+            table.Columns.Add("Id", AccessDataType.Int32);
+            table.Columns.Add("Code", AccessDataType.ShortText);
+            table.Columns.Add("Payload", AccessDataType.Binary);
+            table.Columns.Add("Memo", AccessDataType.LongText);
+            table.Indexes.AddPrimaryKey("PK", "Id");
+            table.Indexes.AddUnique("ByCode", "Code");
+            byte[] binary = Enumerable.Repeat((byte)42, 256 * 1024).ToArray();
+            string memo = new string('Ł', 12000);
+            table.AppendRow(new AccessRowValues { ["Id"] = 1, ["Code"] = "One", ["Payload"] = binary, ["Memo"] = memo });
+            table.Columns.Add("Enabled", AccessDataType.Boolean);
+            using (var rows = table.OpenDataReader()) {
+                Assert.True(rows.Read());
+                Assert.Equal(false, rows["Enabled"]);
+            }
+            using var source = new MemoryStream();
+            model.Save(source);
+            using var edited = AccessDocument.Load(source);
+            foreach (var code in new[] { "Two", "Three" })
+                edited.Tables["Data"].EditRows(new[] { AccessRowEdit.Update(1, new AccessRowValues { ["Code"] = code }) });
+            using var destination = new MemoryStream();
+            edited.Save(destination, new AccessSaveOptions { MaxOutputBytes = source.Length + 65536 });
+            using var reopened = AccessDocument.Load(destination);
+            using var row = reopened.Tables["Data"].OpenDataReader();
+            Assert.True(row.Read());
+            Assert.Equal(binary, (byte[])row["Payload"]);
+            Assert.Equal(memo, row["Memo"]);
+            Assert.Equal("Three", row["Code"]);
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(8)]
+        public void DenseAcePageWithSecondaryIndexRespectsRetainedForwardingLimit(int limit) {
+            using var model = AccessDocument.Create();
+            var table = model.Tables.Add("Data");
+            table.Columns.Add("Id", AccessDataType.Int32);
+            table.Columns.Add("Name", AccessDataType.ShortText);
+            table.Indexes.AddPrimaryKey("PK", "Id");
+            table.Indexes.Add("ById", "Id");
+            for (int id = 1; id <= 9; id++)
+                table.AppendRow(new AccessRowValues { ["Id"] = id, ["Name"] = new string('ł', 219) });
+            using var source = new MemoryStream();
+            model.Save(source);
+            using var loaded = AccessDocument.Load(source, new AccessLoadOptions { MaxChainLength = limit });
+            string expanded = new string('ł', 255);
+            void Grow() => loaded.Tables["Data"].EditRows(new[] { AccessRowEdit.Update(1, new AccessRowValues { ["Name"] = expanded }) });
+            if (limit == 1) Assert.Throws<InvalidDataException>(Grow);
+            else Grow();
+            using var rows = loaded.Tables["Data"].OpenDataReader();
+            Assert.True(rows.Read());
+            Assert.Equal(limit == 1 ? new string('ł', 219) : expanded, rows["Name"]);
+        }
+
+        [Fact]
         public void EditedCopyAppliesAGrowthThatFitsAfterAShrinkOnTheSamePage() {
             using var files = new EditFixture(AccessFileFormat.Accdb, ".accdb");
             string source = Path.Combine(Path.GetDirectoryName(files.Source)!, "full-page.accdb");
@@ -496,6 +559,71 @@ namespace OfficeIMO.Access.Tests {
                 if (data[offset + i] != prefix[i]) return false;
             }
             return true;
+        }
+
+        [Fact]
+        public void SaveReportsOnlyActualWritesAndRechecksSourceAfterStreamWrite() {
+            using var files = new EditFixture(AccessFileFormat.Mdb, ".mdb");
+            using var database = AccessDocument.Load(files.Source);
+            Assert.Equal(0L, database.Save().ItemsWritten);
+            database.Tables["Items"].EditRows(new[] { AccessRowEdit.Delete(3) });
+            string sidecar = Path.ChangeExtension(files.Source, ".ldb");
+            using var destination = new NotifyingStream(() => File.WriteAllText(sidecar, "open"));
+            Assert.Throws<IOException>(() => database.Save(destination));
+            File.Delete(sidecar);
+            Assert.Equal(1L, database.Save(files.Destination).ItemsWritten);
+        }
+
+        private sealed class NotifyingStream : MemoryStream {
+            private readonly Action _callback;
+            internal NotifyingStream(Action callback) => _callback = callback;
+            public override void Write(byte[] buffer, int offset, int count) {
+                base.Write(buffer, offset, count);
+                if (Position == count) _callback();
+            }
+        }
+
+#if NET8_0_OR_GREATER
+        [Fact]
+        public void OfflineSaveChecksPhysicalSidecarAndResolvesParentAliases() {
+            if (OperatingSystem.IsWindows()) return; // Windows link creation requires privileges on some hosts.
+            using var files = new EditFixture(AccessFileFormat.Mdb, ".mdb");
+            string folder = Path.GetDirectoryName(files.Source)!;
+            string alias = Path.Combine(folder, "link.mdb");
+            File.CreateSymbolicLink(alias, files.Source);
+            using var document = AccessDocument.Load(alias);
+            document.Tables["Items"].EditRows(new[] { AccessRowEdit.Delete(3) });
+            string marker = Path.ChangeExtension(files.Source, ".ldb");
+            File.WriteAllText(marker, "open");
+            Assert.Throws<IOException>(() => document.Save(files.Destination));
+            Assert.False(File.Exists(files.Destination));
+            File.Delete(marker);
+            string parentAlias = Path.Combine(folder, "parent");
+            Directory.CreateSymbolicLink(parentAlias, folder);
+            try {
+                using var original = AccessDocument.Load(files.Source);
+                original.Tables["Items"].EditRows(new[] { AccessRowEdit.Delete(3) });
+                original.Save(Path.Combine(parentAlias, Path.GetFileName(files.Source)),
+                    new AccessSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace });
+                original.Tables["Items"].EditRows(new[] { AccessRowEdit.Delete(2) });
+                original.Save();
+                using var check = AccessDocument.Load(files.Source);
+                Assert.Equal(1, check.Tables["Items"].RowCount);
+            } finally { Directory.Delete(parentAlias); }
+        }
+#endif
+
+        [Fact]
+        public void StandaloneIndexOnRelatedFieldCanBeRemovedIndependently() {
+            using var files = new EditFixture(AccessFileFormat.Accdb, ".accdb", related: true);
+            using var database = AccessDocument.Load(files.Source);
+            var child = database.Tables["Child"];
+            child.Indexes.Add("Additional", "ItemId");
+            child.Indexes.Remove("Additional");
+            database.Save(files.Destination);
+            using var reopened = AccessDocument.Load(files.Destination);
+            Assert.Single(reopened.Relationships);
+            Assert.DoesNotContain(reopened.Tables["Child"].Indexes, i => i.Name == "Additional");
         }
 
         private sealed class EditFixture : IDisposable {

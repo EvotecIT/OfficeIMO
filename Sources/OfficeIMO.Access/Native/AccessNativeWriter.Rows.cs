@@ -39,6 +39,10 @@ namespace OfficeIMO.Access {
                 Column column = columns[i]; if (!column.Variable) continue;
                 offsets.Add(checked((ushort)data.Position)); object? value = values[i];
                 if (value == null) continue;
+                if (value is AccessNativeRow.StoredLongValue stored && column.Type is 11 or 12) {
+                    writer.Write(stored.Descriptor);
+                    continue;
+                }
                 byte[] bytes;
                 if (value is string text) {
                     if (text.StartsWith("\uFEFF", StringComparison.Ordinal))

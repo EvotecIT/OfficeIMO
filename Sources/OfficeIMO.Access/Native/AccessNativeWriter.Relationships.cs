@@ -17,8 +17,10 @@ namespace OfficeIMO.Access {
                 var foreign = child.Indexes.SingleOrDefault(i => i.Type == 2 && i.Name == relation.Name &&
                     i.RelatedTable == parent.DefinitionPage && SingleKey(i, childKey));
                 var referenced = parent.Indexes.SingleOrDefault(i => i.Type == 2 && i.RelatedTable == child.DefinitionPage &&
-                    i.RootPage == unique.RootPage && i.Number == foreign?.RelatedIndex && i.RelatedIndex == foreign?.Number);
-                if (foreign == null || referenced == null)
+                    SingleKey(i, parentKey) && i.Number == foreign?.RelatedIndex && i.RelatedIndex == foreign?.Number);
+                unique = parent.Indexes.SingleOrDefault(i => i.Type <= 1 && (i.Flags & 1) != 0 &&
+                    i.RootPage == referenced?.RootPage && SingleKey(i, parentKey));
+                if (foreign == null || referenced == null || unique == null)
                     throw new NotSupportedException("The native relationship has unqualified index links.");
                 EditIndexDirectory(parent, null, referenced, unique);
                 EditIndexDirectory(child, null, foreign);

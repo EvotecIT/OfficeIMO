@@ -80,7 +80,11 @@ namespace OfficeIMO.Access {
         internal OfficeByteView Row(int pageNumber, int rowNumber, bool followOverflow, CancellationToken cancellation) {
             return Row(pageNumber, rowNumber, followOverflow, cancellation, out _);
         }
-        internal OfficeByteView Row(int pageNumber, int rowNumber, bool followOverflow, CancellationToken cancellation, out uint physicalPointer) {
+        internal OfficeByteView Row(int pageNumber, int rowNumber, bool followOverflow, CancellationToken cancellation, out uint physicalPointer) =>
+            Row(pageNumber, rowNumber, followOverflow, cancellation, out physicalPointer, out _);
+
+        internal OfficeByteView Row(int pageNumber, int rowNumber, bool followOverflow, CancellationToken cancellation,
+            out uint physicalPointer, out int chainLength) {
             HashSet<long> visited = new HashSet<long>();
             for (int depth = 0; ; depth++) {
                 cancellation.ThrowIfCancellationRequested();
@@ -91,7 +95,7 @@ namespace OfficeIMO.Access {
                 int end = rowNumber == 0 ? Layout.PageSize : U16(page, directory + (rowNumber - 1) * 2) & 0x1fff;
                 if (start < directory + count * 2 || end < start || end > Layout.PageSize) throw new InvalidDataException("Native Access row directory is malformed.");
                 OfficeByteView row = Slice(page, start, end - start);
-                if (!followOverflow || (slot & 0x4000) == 0) { physicalPointer = checked(((uint)pageNumber << 8) | (uint)rowNumber); return row; }
+                if (!followOverflow || (slot & 0x4000) == 0) { chainLength = depth + 1; physicalPointer = checked(((uint)pageNumber << 8) | (uint)rowNumber); return row; }
                 uint pointer = U32(row, 0); rowNumber = (int)(pointer & 255); pageNumber = checked((int)(pointer >> 8));
             }
         }

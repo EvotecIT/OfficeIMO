@@ -60,6 +60,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             using var offlineDatabase = accessConversion
                 ? await OfflineAccessGuard.OpenAsync(validated, cancellationToken).ConfigureAwait(false) : null;
             validated = await inputs.CaptureAsync(validated, cancellationToken).ConfigureAwait(false);
+            offlineDatabase?.CheckSource();
             if (accessConversion) validated = validated with {
                 PublicationGuard = new AccessPublicationGuard(validated.PublicationGuard, offlineDatabase)
             };

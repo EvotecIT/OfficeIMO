@@ -115,14 +115,26 @@ officeimo inspect report.docx --max-output-characters 4000
 
 ## Access databases
 
-`officeimo access` opens MDB and ACCDB databases read-only. Use it to see which tables, forms, reports, macros and modules the file contains, recover one local table or attachment column, or compare the decoded inventories of two copies.
+`officeimo access` leaves the source MDB or ACCDB unchanged. Use it to see which tables, forms, reports, macros and modules the file contains, recover one local table or attachment column, or compare the decoded inventories of two copies.
 
 ```shell
 officeimo access inspect inventory.accdb
+officeimo access convert inventory.accdb --output inventory.mdb --dry-run
+officeimo access edit inventory.accdb --changes edits.json --output revised.accdb --dry-run
 officeimo access export-table inventory.accdb --table Items --output items.csv
 officeimo access export-attachments inventory.accdb --table Assets --column Files --output attachments
 officeimo access compare original.accdb edited.accdb --table Items
 ```
+
+For a conversion, review the reported omissions and blockers before creating a new file in the other format. For edits, use a new file in the same format. For example, save this array in `edits.json` to change the name of the item with integer primary key 1.
+
+```json
+[
+  { "table": "Items", "operation": "update", "key": 1, "values": { "Name": "Desk" } }
+]
+```
+
+Remove `--dry-run` to write the copy after reviewing the result. The whole batch must pass validation. Saved queries, macros and VBA stay inert.
 
 Each command writes JSON to standard output. With `--table`, comparison includes the keys of added, removed and modified rows for a table with a compatible single-column primary key. The command exits with code 0 when comparison completes, including when it finds differences.
 

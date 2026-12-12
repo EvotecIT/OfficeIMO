@@ -26,14 +26,17 @@ namespace OfficeIMO.Access {
             return page;
         }
 
-        private static byte[] SidMask(byte[] maskedHeader) {
+        private static byte[] SidMask(byte[] maskedHeader) => SidMask(maskedHeader, out _);
+
+        private static byte[] SidMask(byte[] maskedHeader, out double creationDate) {
             // Jet/ACE SID fields use their own RC4 key folded from the clear header, including its date and password region.
             // Physical contract reference: Jackcess Encrypt's public SidRemasker / JetPasswordHandler documentation.
             byte[] header = (byte[])maskedHeader.Clone(); byte[] headerMask = Rc4Pad(new byte[] { 0xc7, 0xda, 0x39, 0x6b }, 128);
             for (int i = 0; i < headerMask.Length; i++) header[24 + i] ^= headerMask[i];
             OfficeByteView view = new OfficeByteView(header);
             uint folded = AccessNativeBinary.U32(view, 114);
-            int dateMask = (int)AccessNativeBinary.F64(view, 114);
+            creationDate = AccessNativeBinary.F64(view, 114);
+            int dateMask = (int)creationDate;
             for (int i = 0; i < 40; i++) {
                 int position = i * 2; byte value = header[66 + position];
                 if (position < 40) value ^= (byte)(dateMask >> ((position % 4) * 8));

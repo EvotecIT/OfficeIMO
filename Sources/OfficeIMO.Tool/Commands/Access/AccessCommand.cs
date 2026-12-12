@@ -56,7 +56,12 @@ CSV escapes formula-like text. XLSX writes text as literal cells.
             switch (arguments.Operation) {
                 case AccessOperation.Edit:
                     var edits = AccessRowBatch.ReadFile(arguments.Changes!, token);
-                    var preview = AccessRowBatch.Apply(source, edits, arguments.Destination!, token);
+                    AccessEditResult preview;
+                    try {
+                        preview = AccessRowBatch.Apply(source, edits, arguments.Destination!, token);
+                    } catch (AccessDestinationExistsException exception) {
+                        throw new AccessCliOutputException(exception.Message, exception);
+                    }
                     if (!arguments.DryRun) {
                         try {
                             source.Save(arguments.Destination!, cancellationToken: token);

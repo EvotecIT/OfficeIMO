@@ -126,7 +126,13 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("This field would shadow a query parameter.", nameof(name));
             AccessColumn column = new AccessColumn(_table, name, type, maxLength);
             if (_table.NativeDefinitionPage != null) Document.AddNativeColumn(column);
-            else AddItem(column, _table);
+            else {
+                AddItem(column, _table);
+                if (type == AccessDataType.Boolean && _table.Rows.Count != 0) {
+                    foreach (var row in _table.Rows) row.Add(name, false);
+                    Document.Changed(() => { foreach (var row in _table.Rows) row.Remove(name); }, column.Id);
+                }
+            }
             return column;
         }
     }

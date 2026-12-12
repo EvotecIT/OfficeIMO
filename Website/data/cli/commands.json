@@ -202,6 +202,7 @@
         "123",
         "7z",
         "a",
+        "accdb",
         "adoc",
         "ar",
         "asc",
@@ -318,6 +319,7 @@
         "mbox",
         "mbx",
         "md",
+        "mdb",
         "mdown",
         "mdx",
         "mht",
@@ -484,6 +486,7 @@
         "zst"
       ],
       "outputFormats": [
+        "accdb",
         "azw3",
         "cbz",
         "csv",
@@ -495,6 +498,7 @@
         "json",
         "jsonl",
         "md",
+        "mdb",
         "msg",
         "odp",
         "ods",
@@ -511,6 +515,15 @@
         "path"
       ],
       "routes": [
+        {
+          "id": "accdb-mdb",
+          "source": "ACCDB",
+          "target": "MDB",
+          "sourceExtensions": [
+            ".accdb"
+          ],
+          "targetExtension": ".mdb"
+        },
         {
           "id": "book-project-epub",
           "source": "Book project",
@@ -893,6 +906,16 @@
           "targetExtension": ".pdf"
         },
         {
+          "id": "ebook-fb2-docx",
+          "source": "FictionBook 2",
+          "target": "DOCX",
+          "sourceExtensions": [
+            ".fb2",
+            ".fb2.zip"
+          ],
+          "targetExtension": ".docx"
+        },
+        {
           "id": "ebook-fb2-epub",
           "source": "FictionBook 2",
           "target": "EPUB",
@@ -1153,6 +1176,15 @@
             ".ipynb"
           ],
           "targetExtension": ".pdf"
+        },
+        {
+          "id": "mdb-accdb",
+          "source": "MDB",
+          "target": "ACCDB",
+          "sourceExtensions": [
+            ".mdb"
+          ],
+          "targetExtension": ".accdb"
         },
         {
           "id": "email-msg-eml",
@@ -1900,6 +1932,7 @@
         "123",
         "7z",
         "a",
+        "accdb",
         "adoc",
         "ar",
         "asc",
@@ -2010,6 +2043,7 @@
         "mbox",
         "mbx",
         "md",
+        "mdb",
         "mdown",
         "mdx",
         "mht",
@@ -2193,6 +2227,7 @@
         "123",
         "7z",
         "a",
+        "accdb",
         "adoc",
         "ar",
         "asc",
@@ -2303,6 +2338,7 @@
         "mbox",
         "mbx",
         "md",
+        "mdb",
         "mdown",
         "mdx",
         "mht",
@@ -2906,6 +2942,7 @@
         "123",
         "7z",
         "a",
+        "accdb",
         "adoc",
         "ar",
         "asc",
@@ -3016,6 +3053,7 @@
         "mbox",
         "mbx",
         "md",
+        "mdb",
         "mdown",
         "mdx",
         "mht",
@@ -3558,7 +3596,7 @@
     {
       "id": "access",
       "title": "Access",
-      "summary": "Inspect native Access databases, export selected tables or attachments, and compare database contents.",
+      "summary": "Inspect, edit and convert native Access databases, export selected tables or attachments, and compare database contents.",
       "docsUrl": "/docs/cli/extract-and-inspect/#access-databases",
       "aliases": [],
       "shortcutFor": null,
@@ -3566,6 +3604,70 @@
         "officeimo access <command> [options]"
       ],
       "subcommands": [
+        {
+          "name": "edit",
+          "names": [
+            "edit"
+          ],
+          "summary": "Preview keyed row edits or write them to a new Access database.",
+          "usage": [
+            "officeimo access edit <input> --changes <edits.json> --output <copy> [--dry-run] [--max-rows <count>] [--max-input-bytes <bytes>]"
+          ],
+          "options": [
+            {
+              "name": "--changes",
+              "value": "<edits.json>"
+            },
+            {
+              "name": "--output",
+              "value": "<copy>"
+            },
+            {
+              "name": "--dry-run",
+              "value": null
+            },
+            {
+              "name": "--max-rows",
+              "value": "<count>"
+            },
+            {
+              "name": "--max-input-bytes",
+              "value": "<bytes>"
+            }
+          ]
+        },
+        {
+          "name": "convert",
+          "names": [
+            "convert"
+          ],
+          "summary": "Assess or convert table databases between Jet 4 MDB and ACE 12 ACCDB.",
+          "usage": [
+            "officeimo access convert <input> --output <path.mdb|path.accdb> [--dry-run] [--allow-loss] [--max-rows <count>] [--max-input-bytes <bytes>]"
+          ],
+          "options": [
+            {
+              "name": "--output",
+              "value": "<path.mdb|path.accdb>"
+            },
+            {
+              "name": "--dry-run",
+              "value": null
+            },
+            {
+              "name": "--allow-loss",
+              "value": null
+            },
+            {
+              "name": "--max-rows",
+              "value": "<count>"
+            },
+            {
+              "name": "--max-input-bytes",
+              "value": "<bytes>"
+            }
+          ]
+        },
         {
           "name": "inspect",
           "names": [
@@ -3673,6 +3775,11 @@
       ],
       "keyOptions": [
         {
+          "name": "--changes",
+          "value": "<edits.json>",
+          "description": "Read a JSON batch of keyed row edits."
+        },
+        {
           "name": "--table",
           "value": "<name>",
           "description": "Select one local table for export or a primary-key row comparison."
@@ -3684,8 +3791,18 @@
         },
         {
           "name": "--output",
-          "value": "<path.csv|path.xlsx>",
-          "description": "Create a new CSV, XLSX or attachment directory."
+          "value": "<copy>",
+          "description": "Create a new database, CSV, XLSX or attachment directory."
+        },
+        {
+          "name": "--dry-run",
+          "value": null,
+          "description": "Validate edits or conversion without creating output."
+        },
+        {
+          "name": "--allow-loss",
+          "value": null,
+          "description": "Accept reported field caption and description omissions."
         },
         {
           "name": "--max-rows",
@@ -3708,7 +3825,9 @@
         "mdb"
       ],
       "outputFormats": [
+        "accdb",
         "csv",
+        "mdb",
         "xlsx"
       ],
       "resultFormats": [
@@ -4493,6 +4612,7 @@
       ],
       "inputFormats": [
         "7z",
+        "accdb",
         "azw",
         "azw3",
         "cb7",
@@ -4529,6 +4649,7 @@
         "jsonl",
         "markdown",
         "md",
+        "mdb",
         "mobi",
         "msg",
         "ndjson",
@@ -6305,6 +6426,7 @@
         "123",
         "7z",
         "a",
+        "accdb",
         "adoc",
         "ar",
         "asc",
@@ -6415,6 +6537,7 @@
         "mbox",
         "mbx",
         "md",
+        "mdb",
         "mdown",
         "mdx",
         "mht",
