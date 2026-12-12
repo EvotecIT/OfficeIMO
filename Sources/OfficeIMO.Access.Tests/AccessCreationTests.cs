@@ -5,6 +5,98 @@ namespace OfficeIMO.Access.Tests {
         private static byte[] Save(AccessDocument document, AccessSaveOptions? options = null) { using MemoryStream output = new MemoryStream(); document.Save(output, options); Assert.True(output.CanWrite); return output.ToArray(); }
 
         [Theory]
+        [InlineData("catalog-scaffold.mdb", AccessFileFormat.Accdb, AccessFormatProfile.Ace12)]
+        [InlineData("catalog-scaffold.accdb", AccessFileFormat.Mdb, AccessFormatProfile.Jet4)]
+        public void ConvertingAnEditedDatabaseWritesTheCurrentRowsAndKeepsTheOriginalProfile(
+            string file, AccessFileFormat format, AccessFormatProfile profile) {
+            var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Native", file);
+            using var source = AccessDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
+            var original = source.Profile;
+            source.Tables["Contacts"].EditRows(new[] {
+                AccessRowEdit.Update(1, new AccessRowValues { ["DisplayName"] = "Śląsk" })
+            });
+            using var output = new MemoryStream();
+            var report = source.Save(output, new AccessSaveOptions { Format = format });
+            Assert.False(report.HasLoss);
+            Assert.Equal(original, source.Profile);
+            using var converted = AccessDocument.Load(output);
+            Assert.Equal(profile, converted.Profile);
+            var child = converted.Tables["Contacts"];
+            Assert.Same(child.Columns["GroupId"], Assert.Single(converted.Relationships).Child);
+            using var rows = child.OpenDataReader();
+            Assert.True(rows.Read());
+            Assert.Equal("Śląsk", rows["DisplayName"]);
+            Assert.True(rows.Read());
+            Assert.Equal(2, rows["Id"]);
+            Assert.Equal("", rows["DisplayName"]);
+            Assert.False(child.Columns["DisplayName"].AllowZeroLength);
+        }
+
+        [Fact]
+        public void ConversionOfACreatedDatabaseDoesNotDependOnItsAssociatedOutput() {
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".mdb");
+            try {
+                using var source = AccessDocument.Create(path, new AccessCreateOptions { Format = AccessFileFormat.Mdb });
+                source.Tables.Add("Data").Columns.Add("Id", AccessDataType.Int32);
+                var convert = new AccessSaveOptions { Format = AccessFileFormat.Accdb };
+                byte[] before = Save(source, convert);
+                Assert.False(File.Exists(path));
+                source.Save();
+                byte[] original = File.ReadAllBytes(path);
+                using var after = AccessDocument.Load(new MemoryStream(Save(source, convert)));
+                Assert.Equal(AccessFormatProfile.Ace12, after.Profile);
+                Assert.Equal(original, File.ReadAllBytes(path));
+                using var first = AccessDocument.Load(new MemoryStream(before));
+                Assert.Equal(after.Profile, first.Profile);
+            } finally { File.Delete(path); }
+        }
+
+        [Theory]
+        [InlineData(AccessDataType.ShortText)]
+        [InlineData(AccessDataType.LongText)]
+        public void AmbiguousTextPrefixCannotBeSilentlyStripped(AccessDataType type) {
+            using var source = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb });
+            var table = source.Tables.Add("Data");
+            table.Columns.Add("Label", type);
+            table.AppendRow(new AccessRowValues { ["Label"] = "\uFEFFA" });
+            foreach (var target in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
+                using var output = new MemoryStream(new byte[] { 42 });
+                Assert.Throws<AccessOperationNotSupportedException>(() => source.Save(output, new AccessSaveOptions { Format = target }));
+                Assert.Equal(new byte[] { 42 }, output.ToArray());
+            }
+        }
+
+        [Fact]
+        public void ASubMillisecondNativeDateCannotBeRoundedByAnUnrelatedEditOrConversion() {
+            using var source = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb });
+            var table = source.Tables.Add("Events");
+            table.Columns.Add("Id", AccessDataType.Int32);
+            table.Columns.Add("Moment", AccessDataType.DateTime);
+            table.Columns.Add("Quantity", AccessDataType.Int32);
+            table.Indexes.AddPrimaryKey("PK", "Id");
+            table.AppendRow(new AccessRowValues { ["Id"] = 1, ["Moment"] = DateTime.FromOADate(45000), ["Quantity"] = 2 });
+            byte[] database = Save(source);
+            int position = Enumerable.Range(0, database.Length - 7).Single(offset => BitConverter.ToDouble(database, offset) == 45000d);
+            BitConverter.GetBytes(45000.000000001d).CopyTo(database, position);
+            using var loaded = AccessDocument.Load(new MemoryStream(database));
+            Assert.Throws<NotSupportedException>(() => loaded.Tables["Events"].EditRows(new[] {
+                AccessRowEdit.Update(1, new AccessRowValues { ["Quantity"] = 3 })
+            }));
+            Assert.Throws<AccessOperationNotSupportedException>(() => Save(loaded, new AccessSaveOptions { Format = AccessFileFormat.Accdb }));
+            Assert.Equal(database, Save(loaded));
+        }
+
+        [Fact]
+        public void SelectedTablesCannotBecomeASilentPartialConversion() {
+            string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Native", "catalog-scaffold.mdb");
+            using var source = AccessDocument.Load(path, new AccessLoadOptions { TableNames = new[] { "Groups" } });
+            using var output = new MemoryStream(new byte[] { 42 });
+            var options = new AccessSaveOptions { Format = AccessFileFormat.Accdb, AllowLoss = true };
+            Assert.Throws<AccessOperationNotSupportedException>(() => source.Save(output, options));
+            Assert.Equal(new byte[] { 42 }, output.ToArray());
+        }
+
+        [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
         public void ExplicitCreationTimeProducesReproducibleIndependentDatabases(AccessFileFormat format) {
@@ -115,6 +207,7 @@ namespace OfficeIMO.Access.Tests {
             byte[] binary = Enumerable.Range(0, 20000).Select(i => (byte)(i % 251)).ToArray(); string memo = string.Concat(Enumerable.Repeat("Ł🙂 漢字\r\n", 2000)); Guid guid = Guid.NewGuid();
             table.AppendRow(new AccessRowValues { ["ParentId"] = 3, ["Unicode"] = "Zażółć Ł🙂", ["Memo"] = memo, ["Blob"] = binary, ["Number"] = -1234567890123456789.123456789m, ["Token"] = guid });
             byte[] bytes = Save(document);
+            AssertNoSecondaryAllocationPastEnd(bytes);
             using (AccessDataReader model = table.OpenDataReader()) { Assert.True(model.Read()); Assert.False(model.IsSpecified(0)); Assert.False(model.IsSpecified(6)); }
             using AccessDocument source = AccessDocument.Load(new MemoryStream(bytes));
             Assert.Equal(format, source.Format); Assert.Equal(2, source.Tables.Count); Assert.Single(source.Relationships);
@@ -122,6 +215,43 @@ namespace OfficeIMO.Access.Tests {
             AccessTable loaded = source.Tables["Items_01"]; Assert.True(loaded.Columns["Id"].IsAutoNumber); Assert.True(loaded.Indexes["PK_Items"].IsPrimaryKey); Assert.Equal(9, loaded.Columns["Number"].Scale);
             using AccessDataReader rows = loaded.OpenDataReader(); Assert.True(rows.Read()); Assert.Equal(101, rows["Id"]); Assert.Equal("Zażółć Ł🙂", rows["Unicode"]); Assert.Equal(memo, rows["Memo"]); Assert.Equal(binary, (byte[])rows["Blob"]); Assert.Equal(-1234567890123456789.123456789m, rows["Number"]); Assert.Equal(false, rows["Flag"]); Assert.Equal(guid, rows["Token"]); Assert.False(rows.Read());
             Assert.Equal(bytes, Save(document));
+        }
+
+        // Access reuses live system pages on a subsequent open if the secondary record
+        // advertises pages beyond EOF. Independent repeated growth is checked by Test-PublicCreation.
+        private static void AssertNoSecondaryAllocationPastEnd(byte[] bytes) {
+            const int pageSize = 4096;
+            int first = BitConverter.ToUInt16(bytes, pageSize + 14) & 4095;
+            int second = BitConverter.ToUInt16(bytes, pageSize + 16) & 4095;
+            Assert.True(second + 5 <= first);
+            Assert.Equal(0, bytes[pageSize + second]);
+            Assert.All(bytes.Skip(pageSize + second + 5).Take(first - second - 5), value => Assert.Equal(0, value));
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        public void GlobalMapsCoverTheirOwnPagesAtEveryGroupBoundary(int rows) {
+            for (int groups = 1; groups <= 16; groups++) {
+                int last = groups * 32736 - rows * groups;
+                Assert.Equal(groups, AccessNativeWriter.GlobalMapGroups(last, rows));
+                if (groups < 16)
+                    Assert.Equal(groups + 1, AccessNativeWriter.GlobalMapGroups(last + 1, rows));
+                else
+                    Assert.Throws<InvalidDataException>(() => AccessNativeWriter.GlobalMapGroups(last + 1, rows));
+            }
+        }
+
+        [Theory]
+        [InlineData("catalog-scaffold.mdb")]
+        [InlineData("catalog-scaffold.accdb")]
+        public void NativeGrowthDoesNotDuplicateTheFreePageBitmap(string file) {
+            var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Native", file);
+            using var source = AccessDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
+            source.Tables["Contacts"].EditRows(new[] {
+                AccessRowEdit.Update(1, new AccessRowValues { ["DisplayName"] = "Longer value" })
+            });
+            AssertNoSecondaryAllocationPastEnd(Save(source));
         }
 
         [Theory]
@@ -137,6 +267,7 @@ namespace OfficeIMO.Access.Tests {
             AccessTable allocated = document.Tables.Add("Allocated"); allocated.Columns.Add("Id", AccessDataType.AutoNumber); allocated.Columns.Add("Padding", AccessDataType.ShortText, 255); allocated.Indexes.AddPrimaryKey("PK_Allocated", "Id");
             for (int i = 0; i < 4200; i++) allocated.AppendRow(new AccessRowValues { ["Padding"] = new string('a', 255) });
             byte[] bytes = Save(document); Assert.True(bytes.Length > 512 * 4096);
+            AssertNoSecondaryAllocationPastEnd(bytes);
             using AccessDocument source = AccessDocument.Load(new MemoryStream(bytes)); Assert.Equal(255, source.Tables["Wide"].Columns.Count); Assert.Equal(4200, source.Tables["Allocated"].RowCount);
             using (AccessDataReader row = source.Tables["Wide"].OpenDataReader()) { Assert.True(row.Read()); Assert.Equal((byte)254, row["Field254"]); }
             using (AccessDataReader rows = source.Tables["Lengths"].OpenDataReader()) while (rows.Read()) { int length = (int)rows["Id"]; Assert.Equal(Enumerable.Range(0, length).Select(i => (byte)(i % 251)), (byte[])rows["Payload"]); }

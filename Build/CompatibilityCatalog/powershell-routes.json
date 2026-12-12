@@ -1,5 +1,17 @@
 [
   {
+    "route": "accdb-mdb",
+    "cmdlet": "Save-OfficeAccess",
+    "example": "$db = Open-OfficeAccess -Path ./in.accdb -ReadWrite; try { $db | Save-OfficeAccess -Path ./out.mdb -AsReport } finally { $db | Close-OfficeAccess }",
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Access/OpenOfficeAccessCommand.cs:52 opens a complete editable database. PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Access/SaveOfficeAccessCommand.cs:57 calls AccessDocument.Save for the destination extension with strict loss protection."
+  },
+  {
+    "route": "mdb-accdb",
+    "cmdlet": "Save-OfficeAccess",
+    "example": "$db = Open-OfficeAccess -Path ./in.mdb -ReadWrite; try { $db | Save-OfficeAccess -Path ./out.accdb -AsReport } finally { $db | Close-OfficeAccess }",
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Access/OpenOfficeAccessCommand.cs:52 opens a complete editable database. PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Access/SaveOfficeAccessCommand.cs:57 calls AccessDocument.Save for the destination extension with strict loss protection."
+  },
+  {
     "route": "asciidoc-markdown",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.adoc -OutputPath ./out.md",
