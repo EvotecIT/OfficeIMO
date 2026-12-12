@@ -31,6 +31,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private HtmlRenderFlowBlock LayoutAbsoluteDocumentRoot(IElement html, HtmlRenderBoxStyle style, double width) {
+        _registeredAbsoluteElements.Add(html);
         var request = new PositionedElementRequest(html, html, html, RootBoxStyle(html, style), style,
             0, 0, 0, null, Array.Empty<PositionedArtifactBoundary>(), Array.Empty<FlattenedSemanticBoundary>());
         PositionedLayer layer = LayoutPositionedElement(request, width, _activePageGeometry.ContentHeight);

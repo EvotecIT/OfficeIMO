@@ -27,6 +27,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         entryRelayout = null;
         interiorGap = null;
         IElement? root = _document.Body ?? _document.DocumentElement;
+        if (depth > 0 && ReferenceEquals(element, root) && ReferenceEquals(element, _surfaceRootElement)) {
+            style = RootBoxStyle(element, style);
+        }
         bool tracksPageViewport = _options.Mode == HtmlRenderMode.Paged
             && depth == 1
             && ReferenceEquals(element.ParentElement, root);
