@@ -288,6 +288,42 @@ namespace OfficeIMO.Tests {
             Assert.Contains(paragraph.Descendants<InsertedRun>(), run => run.InnerText == "June");
         }
 
+        [Theory]
+        [InlineData("x+y", false)]
+        [InlineData("x+y", true)]
+        [InlineData("", false)]
+        public void CompareRedlineRestoresReplacedFinalDisplayEquation(string original, bool insert) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_final_display_{original.Length}_{insert}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            string[] equations = insert ? new[] { "x×y", "x−y" } : new[] { "x−y" };
+            Write(source, original);
+            Write(target, equations);
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            Assert.Equal(new[] { "Result" }.Concat(equations), Read(ResolveRedline(output, prefix, true)));
+            Assert.Equal(new[] { "Result", original }, Read(ResolveRedline(output, prefix, false)));
+
+            static void Write(string path, params string[] equations) {
+                using var document = WordDocument.Create(path);
+                document.AddParagraph("Result");
+                foreach (string value in equations) {
+                    var paragraph = document.AddParagraph();
+                    if (value.Length == 0) continue;
+                    paragraph.Edit(p => p.Append(new DocumentFormat.OpenXml.Math.Paragraph(
+                        new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(
+                            new DocumentFormat.OpenXml.Math.Text(value))))));
+                }
+                document.Save();
+            }
+
+            static string[] Read(string path) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Elements<Paragraph>()
+                    .Select(p => p.InnerText).ToArray();
+            }
+        }
+
         [Fact]
         public void CompareRedlineRestoresEquationSectionsWithoutAnExtraFinalParagraph() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_equation_sections");

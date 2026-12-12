@@ -202,7 +202,20 @@ namespace OfficeIMO.Word {
             bool tracksDeletedParagraphs = options.TrackTextFindings && RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph);
             foreach (RedlineParagraphEntry sourceEntry in sourceParagraphs) {
                 if (!tracksDeletedParagraphs || deletedParagraphPlaces == null || !IsEmptyBodyParagraph(sourceEntry) ||
-                    deletedCopies.ContainsKey(sourceEntry.Paragraph) || deletedParagraphPlaces.Matched(sourceEntry) >= 0) {
+                    deletedCopies.ContainsKey(sourceEntry.Paragraph)) continue;
+
+                int match = deletedParagraphPlaces.Matched(sourceEntry);
+                if (match >= 0) {
+                    // Display equations look like empty paragraphs to the text matcher. Keep
+                    // the matched mark and track the equation even when it replaces a blank.
+                    // Body entries precede the other stories, so their local index is absolute.
+                    var paired = targetEntries[match].Paragraph;
+                    if (IsSingleDisplay(paired, out var editedDisplay) &&
+                        (IsSingleDisplay(sourceEntry.Paragraph, out var originalDisplay)
+                            ? originalDisplay.InnerText != editedDisplay.InnerText
+                            : sourceEntry.Paragraph.Children().ToList().All(child => child.Is(W, "pPr")))) {
+                        RewriteParagraphWithTrackedContent(sourceEntry.Paragraph, paired, options);
+                    }
                     continue;
                 }
                 OfficeXmlNode copy = InsertDeletedParagraph(targetDocument, targetParagraphs, sourceEntry, deletedParagraphPlaces.Find(sourceEntry), string.Empty, options,
@@ -218,8 +231,11 @@ namespace OfficeIMO.Word {
                     (!insertedSections && targetEntry.Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists)) {
                     continue;
                 }
+                // An inserted final equation already borrowed the preceding paragraph mark.
+                if (targetEntry.Paragraph.Child(W, "ins").Child(OfficeXmlNamespaces.Math, "oMathPara").Exists) continue;
                 OfficeXmlNode markParagraph = TrackedMarkParagraph(targetEntry.Paragraph);
                 if (!insertedSections && markParagraph.Child(W, "pPr").Child(W, "sectPr").Exists) continue;
+                if (IsSingleDisplay(targetEntry.Paragraph, out _)) TrackInsertedParagraphContent(targetEntry.Paragraph, options);
                 TrackParagraphMark(markParagraph, "ins", options);
             }
 
@@ -454,6 +470,15 @@ namespace OfficeIMO.Word {
                 if (block.Child(W, "pPr").Child(W, "sectPr").Exists) sections = true;
             }
             return sections;
+        }
+
+        private static bool IsSingleDisplay(OfficeXmlNode paragraph, out OfficeXmlNode display) {
+            display = paragraph.Child(OfficeXmlNamespaces.Math, "oMathPara");
+            if (display.IsNone || !paragraph.Parent.Is(W, "body")) return false;
+            foreach (var child in paragraph.Children()) {
+                if (child != display && !child.Is(W, "pPr")) return false;
+            }
+            return true;
         }
 
         private static bool IsEmptyBodyParagraph(RedlineParagraphEntry entry) =>
