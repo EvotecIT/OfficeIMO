@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using OfficeIMO.Pdf;
 using System.Text.Json;
 using OfficeIMO.Entities;
@@ -6,6 +7,38 @@ using OfficeIMO.Word;
 namespace OfficeIMO.Tests;
 
 public sealed class OfficeDocumentEntityTests {
+    [Theory]
+    [InlineData("intact")]
+    [InlineData("invalid-xhtml")]
+    [InlineData("invalid-encoding")]
+    public void EpubScanDistinguishesSkippedChaptersFromReadableText(string variant) {
+        string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".epub");
+        try {
+            using (var archive = ZipFile.Open(path, ZipArchiveMode.Create)) {
+                void Add(string name, string text) {
+                    using var writer = new StreamWriter(archive.CreateEntry(name, CompressionLevel.NoCompression).Open());
+                    writer.Write(text);
+                }
+                Add("mimetype", "application/epub+zip");
+                Add("META-INF/container.xml", "<container xmlns='urn:oasis:names:tc:opendocument:xmlns:container'><rootfiles>" +
+                    "<rootfile full-path='book.opf' media-type='application/oebps-package+xml'/></rootfiles></container>");
+                Add("book.opf", "<package xmlns='http://www.idpf.org/2007/opf' version='3.0'><manifest>" +
+                    "<item id='contact' href='contact.xhtml' media-type='application/xhtml+xml'/></manifest>" +
+                    "<spine><itemref idref='contact'/></spine></package>");
+                using var chapter = archive.CreateEntry("contact.xhtml").Open();
+                chapter.Write("<html xmlns='http://www.w3.org/1999/xhtml'><body><p>person@example.org</p>"u8);
+                if (variant == "invalid-encoding") chapter.WriteByte(0xff);
+                if (variant != "invalid-xhtml") chapter.Write("</body></html>"u8);
+            }
+            var report = OfficeDocument.InspectEntities(path);
+            Assert.Equal(variant != "intact", report.Truncated);
+            if (variant == "intact") Assert.Contains(report.Findings, item => item.Scheme == "EMAIL");
+            else Assert.Empty(report.Findings);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

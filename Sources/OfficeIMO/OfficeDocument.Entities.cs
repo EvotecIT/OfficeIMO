@@ -32,6 +32,7 @@ public static partial class OfficeDocument {
             d.Code is "content-truncated" or "notebook-content-truncated" or "archive-content-omitted" or
                 "djvu.text.corrupt" or "EMAIL_ATTACHMENT_READER_FAILED" or
                 "unsupported-content" or "parse-failed" or "read-failed") ||
+            document.Metadata.Any(m => m.Id == "epub-chapters-complete" && string.Equals(m.Value, "False", StringComparison.OrdinalIgnoreCase)) ||
             document.Metadata.Any(m => string.Equals(m.Name, "SelectionLimitReached", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(m.Value, "True", StringComparison.OrdinalIgnoreCase)) ||
             document.NestedDocuments.Any(nested => HasIncompleteProjection(nested.Document, cancellationToken));
