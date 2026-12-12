@@ -125,27 +125,80 @@ namespace OfficeIMO.Access {
                 // DEVMODE uses tenths of a millimeter. Round each custom edge once.
                 return (Twips(width), Twips(length), direction == 2);
             }
-            // Windows DMPAPER codes. Use nominal sheet edges unless a desktop
-            // export has established the Access-specific geometry for that code.
-            var sheet = paper switch {
-                1 or 2 => (12240, 15840), // Letter, Letter Small
+            var sheet = StandardPaper(paper);
+            return (sheet.Width, sheet.Height, direction == 2);
+        }
+
+        // DMPAPER codes from wingdi.h. Rotated codes already exchange the
+        // physical edges. dmOrientation applies independently to those edges.
+        private static (int Width, int Height) StandardPaper(int paper) {
+            static (int, int) Metric(int width, int height) => (Twips(width * 10), Twips(height * 10));
+            return paper switch {
+                1 or 2 or 18 or 54 => (12240, 15840), // Letter, Letter Small, Note, Letter Transverse
                 3 or 17 => (15840, 24480), // Tabloid, 11 x 17
                 4 => (24480, 15840), // Ledger
                 5 => (12240, 20160), // Legal
                 6 => (7920, 12240), // Statement
                 7 => (10440, 15120), // Executive
-                8 => (Twips(2970), Twips(4200)), // A3
+                8 or 67 => Metric(297, 420), // A3 and A3 Transverse
                 9 => (11908, 16840), // A4 measured in Access PDF output
-                10 => (Twips(2100), Twips(2970)), // A4 Small
-                11 => (Twips(1480), Twips(2100)), // A5
+                10 or 55 => Metric(210, 297), // A4 Small and A4 Transverse
+                11 or 61 => Metric(148, 210), // A5 and A5 Transverse
+                12 => Metric(250, 354), // Windows B4 differs from ISO B4 (42)
+                13 or 62 => Metric(182, 257), // JIS B5 and B5 Transverse
                 14 => (12240, 18720), // Folio
-                15 => (Twips(2150), Twips(2750)), // Quarto
+                15 => Metric(215, 275), // Quarto
                 16 => (14400, 20160), // 10 x 14
-                66 => (Twips(4200), Twips(5940)), // A2
-                70 => (Twips(1050), Twips(1480)), // A6
+                19 => (5580, 12780), // US envelopes #9 through #14
+                20 => (5940, 13680),
+                21 => (6480, 14940),
+                22 => (6840, 15840),
+                23 => (7200, 16560),
+                24 => (24480, 31680), // C sheet
+                25 => (31680, 48960), // D sheet
+                26 => (48960, 63360), // E sheet
+                27 => Metric(110, 220), // DL
+                28 => Metric(162, 229), // C5
+                29 => Metric(324, 458), // C3
+                30 => Metric(229, 324), // C4
+                31 => Metric(114, 162), // C6
+                32 => Metric(114, 229), // C65
+                33 or 42 => Metric(250, 353), // B4 envelope and ISO B4
+                34 => Metric(176, 250), // B5 envelope
+                35 => Metric(176, 125), // B6 envelope
+                36 => Metric(110, 230), // Italy envelope
+                37 => (5580, 10800), // Monarch
+                38 => (5220, 9360), // Personal
+                39 => (21420, 15840), // US fanfold
+                40 => (12240, 17280), // German standard fanfold
+                43 => Metric(100, 148), // Japanese postcard
+                44 => (12960, 15840), // 9 x 11
+                45 => (14400, 15840), // 10 x 11
+                46 => (21600, 15840), // 15 x 11
+                47 => Metric(220, 220), // Invitation
+                57 => Metric(227, 356), // Super A
+                58 => Metric(305, 487), // Super B
+                60 => Metric(210, 330), // A4 Plus
+                63 or 68 => Metric(322, 445), // A3 Extra and A3 Extra Transverse
+                64 => Metric(174, 235), // A5 Extra
+                65 => Metric(201, 276), // ISO B5 Extra
+                66 => Metric(420, 594), // A2
+                69 => Metric(200, 148), // Double Japanese postcard
+                70 => Metric(105, 148), // A6
+                75 => (15840, 12240), // Letter Rotated
+                76 => Metric(420, 297), // A3 Rotated
+                77 => Metric(297, 210), // A4 Rotated
+                78 => Metric(210, 148), // A5 Rotated
+                79 => Metric(364, 257), // JIS B4 Rotated
+                80 => Metric(257, 182), // JIS B5 Rotated
+                81 => Metric(148, 100), // Japanese postcard Rotated
+                82 => Metric(148, 200), // Double Japanese postcard Rotated
+                83 => Metric(148, 105), // A6 Rotated
+                88 => Metric(128, 182), // JIS B6
+                89 => Metric(182, 128), // JIS B6 Rotated
+                90 => (17280, 15840), // 12 x 11
                 _ => throw new NotSupportedException("Supply oriented paper dimensions for this saved paper size.")
             };
-            return (sheet.Item1, sheet.Item2, direction == 2);
         }
 
         private static int Twips(int tenths) => (tenths * 1440 + 127) / 254;

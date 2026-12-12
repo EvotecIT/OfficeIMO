@@ -41,6 +41,25 @@ namespace OfficeIMO.Access.Tests {
         [InlineData(15, 1, 12189, 15591)]
         [InlineData(16, 1, 14400, 20160)]
         [InlineData(17, 2, 24480, 15840)]
+        [InlineData(18, 1, 12240, 15840)]
+        [InlineData(19, 1, 5580, 12780)]
+        [InlineData(20, 1, 5940, 13680)]
+        [InlineData(21, 1, 6480, 14940)]
+        [InlineData(22, 1, 6840, 15840)]
+        [InlineData(23, 1, 7200, 16560)]
+        [InlineData(24, 1, 24480, 31680)]
+        [InlineData(25, 1, 31680, 48960)]
+        [InlineData(26, 1, 48960, 63360)]
+        [InlineData(37, 1, 5580, 10800)]
+        [InlineData(38, 1, 5220, 9360)]
+        [InlineData(39, 1, 21420, 15840)]
+        [InlineData(40, 1, 12240, 17280)]
+        [InlineData(44, 1, 12960, 15840)]
+        [InlineData(45, 1, 14400, 15840)]
+        [InlineData(46, 1, 21600, 15840)]
+        [InlineData(54, 1, 12240, 15840)]
+        [InlineData(75, 2, 12240, 15840)]
+        [InlineData(90, 1, 17280, 15840)]
         [InlineData(66, 1, 23811, 33676)]
         [InlineData(70, 2, 8391, 5953)]
         public void StandardPaperUsesTheDeclaredOrientationAndIgnoresInactiveDimensions(int code, int orientation, int width, int height) {
@@ -49,6 +68,99 @@ namespace OfficeIMO.Access.Tests {
             SetModes(report, Mode(false, 3, orientation, code, 2, 2), Mode(true, 3, orientation, code, 1, 1));
             var settings = report.ReadPageSettings();
             Assert.Equal((width, height), (settings.Width, settings.Height));
+        }
+
+        [Theory]
+        [InlineData(12, 250, 354)]
+        [InlineData(13, 182, 257)]
+        [InlineData(27, 110, 220)]
+        [InlineData(28, 162, 229)]
+        [InlineData(29, 324, 458)]
+        [InlineData(30, 229, 324)]
+        [InlineData(31, 114, 162)]
+        [InlineData(32, 114, 229)]
+        [InlineData(33, 250, 353)]
+        [InlineData(34, 176, 250)]
+        [InlineData(35, 176, 125)]
+        [InlineData(36, 110, 230)]
+        [InlineData(42, 250, 353)]
+        [InlineData(43, 100, 148)]
+        [InlineData(47, 220, 220)]
+        [InlineData(55, 210, 297)]
+        [InlineData(57, 227, 356)]
+        [InlineData(58, 305, 487)]
+        [InlineData(60, 210, 330)]
+        [InlineData(61, 148, 210)]
+        [InlineData(62, 182, 257)]
+        [InlineData(63, 322, 445)]
+        [InlineData(64, 174, 235)]
+        [InlineData(65, 201, 276)]
+        [InlineData(67, 297, 420)]
+        [InlineData(68, 322, 445)]
+        [InlineData(69, 200, 148)]
+        [InlineData(76, 420, 297)]
+        [InlineData(77, 297, 210)]
+        [InlineData(78, 210, 148)]
+        [InlineData(79, 364, 257)]
+        [InlineData(80, 257, 182)]
+        [InlineData(81, 148, 100)]
+        [InlineData(82, 148, 200)]
+        [InlineData(83, 148, 105)]
+        [InlineData(88, 128, 182)]
+        [InlineData(89, 182, 128)]
+        public void MetricPaperAgreesWithExplicitPrinterDimensionsInBothOrientations(int code, int width, int height) {
+            using var document = Load("Application/objects-ace12.accdb");
+            var report = document.Reports[0];
+            int x = (int)Math.Round(width * 1440m / 25.4m);
+            int y = (int)Math.Round(height * 1440m / 25.4m);
+            foreach (int orientation in new[] { 1, 2 }) {
+                SetModes(report, Mode(false, 3, orientation, code), Mode(true, 13, orientation, 0, width * 10, height * 10));
+                var page = report.ReadPageSettings();
+                Assert.Equal(orientation == 1 ? (x, y) : (y, x), (page.Width, page.Height));
+            }
+        }
+
+        [Theory]
+        [InlineData("Application/objects-jet4.mdb")]
+        [InlineData("Application/objects-ace12.accdb")]
+        public void LandscapeEnvelopeUsesTheSavedMarginsAndRequiresSpaceForAllSections(string fixture) {
+            var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture));
+            using var original = AccessDocument.Load(new MemoryStream(bytes));
+            var modes = original.Reports[0].Definition!.Properties.Where(p => p.NativeCode is 190 or 679).ToArray();
+            Assert.Equal(2, modes.Length);
+            // Change only the orientation and paper code in both public headers.
+            // Retain the native storage, including the compact Jet designer overlay.
+            var offsets = modes.Select(mode => {
+                var prefix = mode.Payload.GetBytes().AsSpan(0, 100);
+                int start = bytes.AsSpan().IndexOf(prefix);
+                Assert.True(start >= 0);
+                Assert.Equal(start, bytes.AsSpan().LastIndexOf(prefix));
+                return start + (mode.NativeCode == 190 ? 44 : 76);
+            }).ToArray();
+            AccessDocument Landscape(byte code) {
+                var copy = (byte[])bytes.Clone();
+                foreach (int offset in offsets) {
+                    copy[offset] = 2;
+                    copy[offset + 2] = code;
+                }
+                return AccessDocument.Load(new MemoryStream(copy));
+            }
+
+            using var narrow = Landscape(20); // US #10
+            var small = narrow.Reports[0];
+            var settings = small.ReadPageSettings();
+            Assert.Equal((13680, 5940), (settings.Width, settings.Height));
+            Assert.Throws<ArgumentException>(() => small.CreateUnboundReportPage(settings));
+
+            using var document = Landscape(28); // C5
+            var report = document.Reports[0];
+            var page = report.CreateUnboundReportPage(report.ReadPageSettings());
+            var drawing = page.CreateDrawing();
+            Assert.Equal(649.15d, drawing.Width);
+            Assert.Equal(459.2d, drawing.Height);
+            Assert.Equal(7690, page.Sections.Last().Top);
+            Assert.Equal("Synthetic report output", page.Sections[1].Content.Values["Label0"]);
+            Assert.False(document.IsModified);
         }
 
         [Fact]
