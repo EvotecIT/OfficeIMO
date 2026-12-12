@@ -91,7 +91,14 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         "=Sum([InStock])", "=Avg([InStock])", "=Min([InStock])", "=Max([InStock])",
         "=Sum(-[InStock])", "=Sum(-[InStock]*[Units])",
         "=Count([Distance])", "=Sum([Distance])", "=Min([Distance])", "=Max([Distance])", "=Avg([Distance])",
-        "=Sum([Distance]*[Units])", "=Avg([Distance]+[GroupId])"
+        "=Sum([Distance]*[Units])", "=Avg([Distance]+[GroupId])",
+        "=First([ItemName])", "=Last([ItemName])",
+        "=First([InStock])", "=Last([InStock])",
+        "=First([RecordedAt])", "=Last([RecordedAt])",
+        "=First([Distance])", "=Last([Distance])",
+        "=First([Units])", "=Last([Units])",
+        "=First([Price])", "=Last([Price])",
+        "=First([Units]*[Price])", "=Last([Units]*[Price])"
     }
         .Select(AccessExpression.Parse).ToArray();
     var results = new List<object>();

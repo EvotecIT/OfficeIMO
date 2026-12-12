@@ -246,6 +246,47 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(6, trimmed.Evaluate("Items", rows, Culture, Clock).Count());
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void FooterEndpointsFollowSuppliedOrderAndResetAtGroupBoundaries(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var items = schema.Tables.Add("Items");
+            items.Columns.Add("Batch", AccessDataType.Int32);
+            items.Columns.Add("Units", AccessDataType.Int32);
+            items.Columns.Add("Item", AccessDataType.ShortText);
+            using var app = schema.BuildApplication();
+            var columns = app.Tables["Items"].Columns;
+            app.Reports.Add("Inventory", new AccessDesign("Items")
+                .ReportSections(420, 420)
+                .Label("Title", "Inventory", 0, 0, 1200, 360, AccessSection.ReportHeader)
+                .GroupBy(columns["Batch"], 420, 420)
+                .TextBox("Number", columns["Batch"], 0, 0, 900, 360, AccessSection.GroupHeader)
+                .TextBox("Product", columns["Item"], 0, 0, 900, 360)
+                .CalculatedTextBox("Opening", AccessExpression.Parse("=First([Item])"), 0, 0, 1200, 360, AccessSection.GroupFooter)
+                .CalculatedTextBox("Closing", AccessExpression.Parse("=Last([Item])"), 1500, 0, 1200, 360, AccessSection.GroupFooter)
+                .CalculatedTextBox("Initial", AccessExpression.Parse("=First([Units]*2)"), 0, 0, 1200, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("Final", AccessExpression.Parse("=Last([Units])"), 1500, 0, 1200, 360, AccessSection.ReportFooter));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var loaded = AccessDocument.Load(stream);
+            var plan = loaded.Reports["Inventory"].PrepareReport();
+            AccessRowValues Row(int batch, int units, string? name) =>
+                new() { ["Batch"] = batch, ["Units"] = units, ["Item"] = name };
+            var rows = new[] { Row(1, 5, "Zinc"), Row(1, 1, null), Row(2, 8, null), Row(2, 3, "Copper") };
+            var sections = plan.Evaluate("Items", rows, Culture, Clock).ToArray();
+            var groups = sections.Where(s => s.Section == AccessSection.GroupFooter).ToArray();
+            Assert.Equal(2, groups.Length);
+            Assert.Equal("Zinc", groups[0].Values["Opening"]);
+            Assert.Null(groups[0].Values["Closing"]);
+            Assert.Null(groups[1].Values["Opening"]);
+            Assert.Equal("Copper", groups[1].Values["Closing"]);
+            var footer = Assert.Single(sections, s => s.Section == AccessSection.ReportFooter);
+            Assert.Equal(10, footer.Values["Initial"]);
+            Assert.Equal(3, footer.Values["Final"]);
+        }
+
         private static AccessDocument Create(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var items = schema.Tables.Add("Items");

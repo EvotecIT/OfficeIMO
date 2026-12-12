@@ -6,6 +6,24 @@ namespace OfficeIMO.Access.Tests {
         private static readonly AccessExpressionContext Context = new(CultureInfo.InvariantCulture, Clock);
 
         [Fact]
+        public void FirstAndLastPreserveNullRowsAndNeverExposeOpaqueObjects() {
+            AccessExpressionContext Scope(params object?[] values) => new(CultureInfo.InvariantCulture, Clock,
+                scope: new AccessAggregateScope(new[] { "Value" }, values.Select(v => new AccessRowValues { ["Value"] = v })));
+            var first = AccessExpression.Parse("=First([Value])");
+            var last = AccessExpression.Parse("=Last([Value])");
+            Assert.Null(first.Evaluate(Scope()));
+            Assert.Null(last.Evaluate(Scope()));
+            Assert.Null(first.Evaluate(Scope(DBNull.Value, 42)));
+            Assert.Null(last.Evaluate(Scope(42, null)));
+            Assert.Equal(-1, first.Evaluate(Scope(true, false)));
+            Assert.Equal(0, last.Evaluate(Scope(true, false)));
+            var opaque = Scope(new byte[] { 1 }, (short)9);
+            Assert.Equal(2, AccessExpression.Parse("=Count([Value])").Evaluate(opaque));
+            Assert.Throws<NotSupportedException>(() => first.Evaluate(opaque));
+            Assert.Equal(9, last.Evaluate(opaque));
+        }
+
+        [Fact]
         public void DoubleOverflowDoesNotCorruptIndependentCountsOrExtrema() {
             AccessRowValues Row(object value) => new() { ["Value"] = value };
             AccessExpressionContext Summarize(params AccessRowValues[] rows) =>

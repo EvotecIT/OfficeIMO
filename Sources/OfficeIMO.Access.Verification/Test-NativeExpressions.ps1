@@ -100,9 +100,9 @@ try {
         try {
             $index = 0
             foreach ($filter in '', ' WHERE GroupId = 1', ' WHERE GroupId = 2', ' WHERE GroupId = 3', ' WHERE GroupId = 4') {
-                $cursor = $database.OpenRecordset("SELECT Count(*), Count(Units), Sum(Units), Min(Units), Max(Units), Avg(Units), Count(Units*GroupId), Sum(Units*GroupId), Min(Units+GroupId), Max(Units-GroupId), Avg((Units+2)*GroupId), Count(Price), Sum(Price), Min(Price), Max(Price), Avg(Price), Sum(Units*Price), Avg(Units*Price), Sum(Factor*Price), Min(Factor*Price), Max(Price+Units), Count(RecordedAt), Min(RecordedAt), Max(RecordedAt), Count(ItemName), Count(InStock), Sum(InStock), Avg(InStock), Min(InStock), Max(InStock), Sum(-InStock), Sum(-InStock*Units), Count(Distance), Sum(Distance), Min(Distance), Max(Distance), Avg(Distance), Sum(Distance*Units), Avg(Distance+GroupId) FROM Samples$filter", 4)
+                $cursor = $database.OpenRecordset("SELECT Count(*), Count(Units), Sum(Units), Min(Units), Max(Units), Avg(Units), Count(Units*GroupId), Sum(Units*GroupId), Min(Units+GroupId), Max(Units-GroupId), Avg((Units+2)*GroupId), Count(Price), Sum(Price), Min(Price), Max(Price), Avg(Price), Sum(Units*Price), Avg(Units*Price), Sum(Factor*Price), Min(Factor*Price), Max(Price+Units), Count(RecordedAt), Min(RecordedAt), Max(RecordedAt), Count(ItemName), Count(InStock), Sum(InStock), Avg(InStock), Min(InStock), Max(InStock), Sum(-InStock), Sum(-InStock*Units), Count(Distance), Sum(Distance), Min(Distance), Max(Distance), Avg(Distance), Sum(Distance*Units), Avg(Distance+GroupId), First(ItemName), Last(ItemName), First(InStock), Last(InStock), First(RecordedAt), Last(RecordedAt), First(Distance), Last(Distance), First(Units), Last(Units), First(Price), Last(Price), First(Units*Price), Last(Units*Price) FROM Samples$filter", 4)
                 try {
-                    if ($cursor.EOF -or $cursor.Fields.Count -ne 39) { throw 'Missing aggregate values.' }
+                    if ($cursor.EOF -or $cursor.Fields.Count -ne 53) { throw 'Missing aggregate values.' }
                     for ($i = 0; $i -lt $cursor.Fields.Count; $i++) {
                         $item = $expected[$index++]
                         $value = $cursor.Fields.Item($i).Value
@@ -113,11 +113,13 @@ try {
                             [BitConverter]::DoubleToInt64Bits($value).ToString('X16') -ceq $item.bits
                         } elseif ($type -eq 'DateTime') {
                             $value.Ticks -eq ([datetime]$item.value).Ticks
+                        } elseif ($type -eq 'String') {
+                            [string]::Equals($value, $item.value, [StringComparison]::Ordinal)
                         } else { $value -eq $item.value }
-                        # The expression engine widens DAO's signed 16-bit Yes/No extrema to Int32.
+                        # The expression engine widens DAO's signed 16-bit Yes/No results to Int32.
                         $expectedType = $item.type
-                        if ($null -ne $item.value -and $item.expression -in '=Min([InStock])','=Max([InStock])') {
-                            if ($item.type -cne 'Int32') { throw 'Expected a widened Yes/No extremum.' }
+                        if ($null -ne $item.value -and $item.expression -in '=Min([InStock])','=Max([InStock])','=First([InStock])','=Last([InStock])') {
+                            if ($item.type -cne 'Int32') { throw 'Expected a widened Yes/No result.' }
                             $expectedType = 'Int16'
                         }
                         if ($type -cne $expectedType -or !$matchesValue) {

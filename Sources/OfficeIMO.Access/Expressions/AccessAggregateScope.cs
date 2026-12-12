@@ -108,6 +108,7 @@ namespace OfficeIMO.Access {
             if (!summaries.TryGetValue(field, out var summary))
                 throw new KeyNotFoundException($"The supplied scope has no aggregate field [{field}].");
             if (function == "COUNT") return summary.Count;
+            if (function is "FIRST" or "LAST") return summary.Endpoint(function == "FIRST");
             if (summary.Count == 0) return null;
             if (summary.DateCount == summary.Count) return function switch {
                 "MIN" => summary.Earliest,
@@ -157,7 +158,34 @@ namespace OfficeIMO.Access {
             internal decimal Minimum = decimal.MaxValue;
             internal decimal Maximum = decimal.MinValue;
 
+            private static readonly object Unsupported = new();
+            private bool _hasRow;
+            private object? _first;
+            private object? _last;
+
+            internal object? Endpoint(bool first) {
+                var value = first ? _first : _last;
+                if (ReferenceEquals(value, Unsupported))
+                    throw new NotSupportedException("First and Last require supported scalar values.");
+                return value;
+            }
+
             internal void Add(object? value) {
+                // Capture before skipping nulls. Never retain arbitrary objects supplied for Count.
+                _last = value switch {
+                    null or DBNull => null,
+                    byte b => (int)b,
+                    short n => (int)n,
+                    bool flag => flag ? -1 : 0,
+                    int or double or decimal => value,
+                    string text when text.Length <= AccessExpressionContext.MaximumText => text,
+                    DateTime date when date.Kind == DateTimeKind.Unspecified => date,
+                    _ => Unsupported
+                };
+                if (!_hasRow) {
+                    _first = _last;
+                    _hasRow = true;
+                }
                 if (value is null or DBNull) return;
                 Count++;
                 if (value is double real) {

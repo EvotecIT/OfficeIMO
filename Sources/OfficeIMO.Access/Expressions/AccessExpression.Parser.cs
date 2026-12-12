@@ -120,7 +120,7 @@ namespace OfficeIMO.Access {
                     case "FALSE": return _ => false;
                 }
                 Require('(');
-                if (function is "COUNT" or "SUM" or "AVG" or "MIN" or "MAX") {
+                if (function is "COUNT" or "SUM" or "AVG" or "MIN" or "MAX" or "FIRST" or "LAST") {
                     HasAggregate = true;
                     string? key = null;
                     bool calculated = false;

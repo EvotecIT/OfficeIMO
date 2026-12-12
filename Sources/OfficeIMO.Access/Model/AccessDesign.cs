@@ -140,7 +140,7 @@ namespace OfficeIMO.Access {
                 var column = fields.SingleOrDefault(c => c.Name.Equals(reference, StringComparison.OrdinalIgnoreCase));
                 if (column == null) throw new ArgumentException($"Unknown field '{reference}' in {name}.");
                 if (!expression.AcceptsField(reference, column.DataType))
-                    throw new NotSupportedException($"Unsupported use of {column.DataType} field '{reference}'. Use Count for text fields, and Count, Min or Max for Date/Time aggregates.");
+                    throw new NotSupportedException($"Unsupported use of {column.DataType} field '{reference}'. Use Count, First or Last for text fields. Date/Time also supports Min and Max.");
             }
         }
 

@@ -415,9 +415,11 @@ var group = new AccessAggregateScope(new[] { "Units" }, rows);
 var footer = new AccessExpressionContext(context.Culture, context.AsOf, scope: group);
 var total = AccessExpression.Parse("=Sum([Units])").Evaluate(footer); // 3.0
 var count = AccessExpression.Parse("=Count([Units])").Evaluate(footer); // 2
+var opening = AccessExpression.Parse("=First([Units])").Evaluate(footer); // 5
+var closing = AccessExpression.Parse("=Last([Units])").Evaluate(footer); // -2
 ```
 
-`Count(*)` includes the row containing Null. An aggregate without a supplied scope fails. An explicitly empty scope returns zero counts and Null for the other summaries. Use `=Min([RecordedAt])` and `=Max([RecordedAt])` for the earliest and latest Date/Time values, including the time of day. Pass wall-clock values with `DateTimeKind.Unspecified`. In reports, `=Count([ItemName])` skips Null text and `=Count([InStock])` counts both Yes and No.
+`First` and `Last` use the supplied row order and preserve Null at either end of a group or report. `Count(*)` includes the row containing Null. An aggregate without a supplied scope fails. An explicitly empty scope returns zero counts and Null for the other summaries. Use `=Min([RecordedAt])` and `=Max([RecordedAt])` for the earliest and latest Date/Time values, including the time of day. Pass wall-clock values with `DateTimeKind.Unspecified`. In reports, `=Count([ItemName])` skips Null text and `=Count([InStock])` counts both Yes and No.
 
 For a Yes/No field, use `=-Sum([InStock])` to count checked records and `=Sum(-[InStock]*[Units])` to total their units. Arithmetic treats Yes as -1 and No as 0. Supply Boolean values for the field so a detail expression such as `=IIf([InStock],"Ready","Missing")` can use it directly.
 
