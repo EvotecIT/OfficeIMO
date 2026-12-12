@@ -477,8 +477,8 @@
           "detail": "Queue many files, review what each conversion approximates and preview the result",
           "support": { "windows": "available", "linux": "available", "mac": "partial", "ipad": "partial", "iphone": "partial" },
           "notes": {
-            "windows": "Office, OpenDocument, iWork, web, markup, email, e-book and image formats; failed files can be retried together.",
-            "linux": "Office, OpenDocument, iWork, web, markup, email, e-book and image formats; failed files can be retried together.",
+            "windows": "Office, OpenDocument, iWork, web, markup, email, e-book and image formats. Convert MPP, MPT and MPX to Project XML or Excel, and representable Project XML to MPP14. Direct schedule editing is unavailable. Retry failed files together.",
+            "linux": "Office, OpenDocument, iWork, web, markup, email, e-book and image formats. Convert MPP, MPT and MPX to Project XML or Excel, and representable Project XML to MPP14. Direct schedule editing is unavailable. Retry failed files together.",
             "mac": "One file at a time, to or from PDF, without a queue. Shortcuts can repeat it.",
             "ipad": "One file at a time, to or from PDF, without a queue. Shortcuts can repeat it.",
             "iphone": "One file at a time, to or from PDF, without a queue. Shortcuts can repeat it."

@@ -1,0 +1,57 @@
+using OfficeIMO.Project;
+
+namespace OfficeIMO.Workflows;
+
+public sealed partial class OfficeWorkflowRunner {
+    internal static async Task ValidateProjectOutputAsync(Stream stream, string route, long maximum, CancellationToken token) {
+        token.ThrowIfCancellationRequested();
+        stream.Position = 0;
+        var limits = ProjectLoadOptions.UntrustedDefaults;
+        limits.MaxInputBytes = Math.Min(maximum, int.MaxValue);
+        limits.MaxCharacters = limits.MaxInputBytes;
+        using var project = await ProjectDocument.LoadAsync(stream, limits, token).ConfigureAwait(false);
+        var expected = route == "project-xml" ? ProjectFileFormat.Xml : ProjectFileFormat.Mpp14;
+        if (project.Inspect(token).DefaultSaveFormat != expected)
+            throw new InvalidDataException("Staged Project output has the wrong format.");
+        project.Validate(token).ThrowIfErrors();
+    }
+
+    private static (byte[], OfficeWorkflowConversionEvidence) ConvertProject(ValidatedRequest request, byte[] input, CancellationToken token) {
+        var limits = ProjectLoadOptions.UntrustedDefaults;
+        limits.MaxInputBytes = Math.Min(limits.MaxInputBytes, request.Limits.MaximumInputBytes);
+        limits.MaxCharacters = Math.Min(limits.MaxCharacters, request.Limits.MaximumXmlCharactersInPart);
+        // Save is permitted on this detached model only. The input buffer cannot be written.
+        limits.SourceName = request.InputPath;
+        limits.AccessMode = DocumentAccessMode.ReadWrite;
+        using var source = new MemoryStream(input, writable: false);
+        using var project = ProjectDocument.Load(source, limits, token);
+        var format = project.Inspect(token).DefaultSaveFormat;
+        bool nativeTarget = request.Route!.Id == "project-xml-mpp";
+        if (nativeTarget != (format == ProjectFileFormat.Xml))
+            throw new InvalidDataException("The schedule does not match the requested Project conversion.");
+        long maximum = request.Limits.MaximumOutputBytes;
+        if (request.Route.Id == "project-xlsx") {
+            var tables = project.ExportTables(allowLossyProjection: true, cancellationToken: token);
+            var report = new OfficeConversionReport("Project", "Excel", diagnostics: project.ReadDiagnostics.Concat(
+                tables.Notices.Select(message => new OfficeDiagnostic("PROJECT_TABLE_PROJECTION", OfficeDiagnosticSeverity.Warning,
+                    message, "/Project", "OfficeIMO.Project", OfficeConversionLossKind.Omission))));
+            return SerializeEditableConversion(report, output => {
+                using var workbook = ProjectDataWorkflow.CreateExcel(tables, token);
+                workbook.Save(output);
+            }, maximum, token);
+        }
+        var options = new ProjectSaveOptions {
+            Format = nativeTarget ? ProjectFileFormat.Mpp14 : ProjectFileFormat.Xml,
+            MaxOutputBytes = Math.Min(maximum, int.MaxValue),
+            AllowLoss = !nativeTarget
+        };
+        var assessment = project.AssessSave(options, token);
+        var evidence = new OfficeConversionReport(format.ToString(), options.Format.ToString(),
+            diagnostics: project.ReadDiagnostics.Concat(assessment.Diagnostics).Distinct());
+        return SerializeEditableConversion(evidence, output => {
+            assessment.ThrowIfErrors();
+            if (nativeTarget) evidence.ThrowIfLoss();
+            project.Save(output, options, token);
+        }, maximum, token);
+    }
+}

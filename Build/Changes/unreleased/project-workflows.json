@@ -1,0 +1,5 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO.Workflows", "OfficeIMO.Tool"],
+  "description": "Convert representable Project XML to MPP14 and export MPP, MPT and MPX schedules to Project XML or Excel through Workflows, the CLI, MCP and the Studio desktop conversion workbench."
+}

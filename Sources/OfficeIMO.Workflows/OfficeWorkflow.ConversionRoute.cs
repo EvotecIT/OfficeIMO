@@ -4,9 +4,15 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Workflows;
 
 public static partial class OfficeWorkflow {
-    private class WorkflowRoute(string id, OfficeWorkflowConversionRegistration? registration = null) : IOfficeConversionRoute, IOfficeConversionOutputValidation {
+    private class WorkflowRoute(string id, OfficeWorkflowConversionRegistration? registration = null) : IOfficeConversionRoute, IOfficeConversionOutputValidation, IOfficeConversionArtifactValidation {
         protected OfficeWorkflowConversionRegistration? Registration { get; } = registration;
         public string Id => id;
+
+        public async Task<bool> TryValidateArtifactAsync(Stream output, OfficeConversionOptions options, CancellationToken token) {
+            if (Id is not ("project-xml" or "project-xml-mpp")) return false;
+            await OfficeWorkflowRunner.ValidateProjectOutputAsync(output, Id, options.MaximumOutputBytes, token).ConfigureAwait(false);
+            return true;
+        }
 
         public async Task<OfficeConversionReport> ConvertAsync(Stream source, Stream destination, OfficeConversionOptions options,
             CancellationToken cancellationToken = default) {

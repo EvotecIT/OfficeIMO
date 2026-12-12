@@ -22711,6 +22711,34 @@
       "limitation":"TXT detects Unicode BOMs, uses UTF-8 by default and infers paragraphs and chapter headings. RTF and ODT use their native editable projections and report layout and feature loss."
     },
     {
+      "id":"conversion:project-xlsx",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Project",
+      "targetFormatId":"XLSX",
+      "capabilityId":"project-xlsx",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ProjectDataWorkflow.CreateExcel(project.ExportTables(allowLossyProjection: true))",
+      "evidence":"Stored schedule tables and transfer notes are written by ProjectDataWorkflow and reopened as Excel.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".mpp",".mpt",".mpx"],
+      "limitation":"The workbook omits dependencies, advanced scheduling inputs, custom fields and native payloads. It is a report and cannot reconstruct the source file."
+    },
+    {
+      "id":"conversion:project-xml",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Project",
+      "targetFormatId":"Project XML",
+      "capabilityId":"project-xml",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ProjectDocument.Load(stream).Save(output, options)",
+      "evidence":"Project schedule fixtures exercise the typed model, pre-write assessment and staged output reopen.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".mpp",".mpt",".mpx"],
+      "limitation":"Only Project XML is supported. Native creation requires lossless MPP14 inputs. XML exports report opaque data and field omissions. No recalculation is performed."
+    },
+    {
       "id":"conversion:project-jpeg",
       "packageId":"OfficeIMO.Workflows",
       "formatId":"Project",
@@ -22779,6 +22807,20 @@
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".mpp",".mpt",".xml"],
       "limitation":"Requires an explicit ProjectView. Scheduling requires a project calendar; portable reports do not reproduce native Project saved-view styling or filters."
+    },
+    {
+      "id":"conversion:project-xml-mpp",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Project XML",
+      "targetFormatId":"Project",
+      "capabilityId":"project-xml-mpp",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ProjectDocument.Load(stream).Save(output, options)",
+      "evidence":"Project schedule fixtures exercise the typed model, pre-write assessment and staged output reopen.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".xml"],
+      "limitation":"Only Project XML is supported. Native creation requires lossless MPP14 inputs. XML exports report opaque data and field omissions. No recalculation is performed."
     },
     {
       "id":"conversion:rtf-epub",

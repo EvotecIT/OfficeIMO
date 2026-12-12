@@ -121,3 +121,6 @@ OfficeIMO.Project.ProjectScheduleRule.ProjectBoundary = 0 -> OfficeIMO.Project.P
 OfficeIMO.Project.ProjectScheduleRule.Task = 9 -> OfficeIMO.Project.ProjectScheduleRule
 OfficeIMO.Project.ProjectTaskSchedule.Decisions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectScheduleDecision!>!
 static OfficeIMO.Project.ProjectScheduleOptionsFluent.ExplainDates(this OfficeIMO.Project.ProjectScheduleOptions! projectScheduleOptions, bool value = true) -> OfficeIMO.Project.ProjectScheduleOptions!
+OfficeIMO.Project.ProjectLoadOptions.SourceName.get -> string?
+OfficeIMO.Project.ProjectLoadOptions.SourceName.set -> void
+static OfficeIMO.Project.ProjectLoadOptionsFluent.SourceName(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, string? value) -> OfficeIMO.Project.ProjectLoadOptions!

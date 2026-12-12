@@ -3,6 +3,7 @@ using OfficeIMO.Email;
 using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.Project;
 using OfficeIMO.Tool.Agent;
 using OfficeIMO.Visio;
 using OfficeIMO.Word;
@@ -13,6 +14,37 @@ namespace OfficeIMO.Tool.Tests;
 // The CLI resolves these routes from the shared catalog; each family proves a real artifact through `officeimo convert`.
 public sealed class HostConversionRouteTests {
     private const string Marker = "Host route marker";
+
+    [Fact]
+    public async Task ProjectRoutesShareNativeCreationInspectionExportAndStoredScheduleReports() {
+        string directory = CreateDirectory();
+        try {
+            string source = Path.Combine(directory, "source.xml");
+            string native = Path.Combine(directory, "plan.mpp");
+            string xml = Path.Combine(directory, "export.xml");
+            string report = Path.Combine(directory, "report.xlsx");
+            using var plan = ProjectDocument.Create();
+            plan.Calendar = plan.Calendars.AddStandardWorkingWeek();
+            plan.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+            var task = plan.Tasks.Add(Marker);
+            task.Duration = ProjectDuration.WorkingDays(2);
+            var resource = plan.Resources.AddWork("Reviewer");
+            plan.Assignments.Add(task, resource, ProjectUnits.Percent(100));
+            plan.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+            plan.Save(source);
+            await ConvertAsync(source, native);
+            var service = new OfficeImoAgentService();
+            Assert.Equal("Project", (await service.InspectAsync(native)).Kind);
+            var notices = await ConvertAsync(native, xml);
+            Assert.Contains("PROJECT_NATIVE_PRESENTATION_LOSS", notices, StringComparison.Ordinal);
+            using var restored = ProjectDocument.Load(xml);
+            Assert.Equal(Marker, restored.Tasks.GetByUid(task.Uid).Name);
+            AgentConvertResult result = await service.ConvertAsync(native, report, "xlsx");
+            Assert.True(result.Workflow?.Succeeded, result.Workflow?.Summary);
+            using var workbook = ExcelDocument.Load(report);
+            Assert.Contains(workbook.Sheets, s => s.Name == "Transfer notes");
+        } finally { Directory.Delete(directory, true); }
+    }
 
     [Theory]
     [InlineData(".docx", ".odt")]

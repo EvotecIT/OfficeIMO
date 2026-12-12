@@ -56,8 +56,8 @@ public sealed partial class ProjectDocument {
             ".mpx" => ProjectFileFormat.Mpx4,
             _ => throw new NotSupportedException("Qualified Project output extensions are .xml, .mpp, .mpt, and .mpx.") };
     }
-    private static void RejectGlobalTemplate(string path) {
-        if (string.Equals(System.IO.Path.GetFileName(path), "Global.mpt", StringComparison.OrdinalIgnoreCase))
+    internal static void RejectGlobalTemplate(string path) {
+        if (string.Equals(path.Substring(Math.Max(path.LastIndexOf('/'), path.LastIndexOf('\\')) + 1), "Global.mpt", StringComparison.OrdinalIgnoreCase))
             throw new NotSupportedException("Global.mpt is an application-wide store, not a qualified document template.");
     }
     private static ProjectSaveOptions WithFormat(ProjectSaveOptions options, ProjectFileFormat format, bool? preserveBytes = null) => new ProjectSaveOptions {

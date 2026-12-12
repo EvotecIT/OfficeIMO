@@ -17,7 +17,9 @@ internal static class ProjectReaderAdapter {
     }
 
     internal static IEnumerable<ReaderChunk> Read(Stream stream, string? name, ReaderOptions options, CancellationToken token) {
-        using var document = ProjectDocument.Load(stream, Limits(options), token);
+        var limits = Limits(options);
+        limits.SourceName = name;
+        using var document = ProjectDocument.Load(stream, limits, token);
         foreach (var chunk in Extract(document, name ?? "document.mpp", options, token)) yield return chunk;
     }
 

@@ -339,6 +339,10 @@
       "family": "other"
     },
     {
+      "name": "Project XML",
+      "family": "other"
+    },
+    {
       "name": "Publisher",
       "family": "other"
     },
@@ -4171,6 +4175,48 @@
       "api": "project.CreateView(schedule, viewOptions).ToImages(new ProjectImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
+      ]
+    },
+    {
+      "id": "project-xlsx",
+      "source": "Project",
+      "target": "XLSX",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "ProjectDataWorkflow.CreateExcel(project.ExportTables(allowLossyProjection: true))",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
+      "id": "project-xml",
+      "source": "Project",
+      "target": "Project XML",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "ProjectDocument.Load(stream).Save(output, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
+      "id": "project-xml-mpp",
+      "source": "Project XML",
+      "target": "Project",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "ProjectDocument.Load(stream).Save(output, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
       ]
     },
     {

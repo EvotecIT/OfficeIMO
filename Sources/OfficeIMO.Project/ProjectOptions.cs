@@ -25,6 +25,8 @@ public sealed class ProjectLoadOptions : DocumentLoadOptions {
         MaxDiagnostics = 250
     };
 
+    /// <summary>Optional original name for a stream. Applies the Global.mpt exclusion without opening the named path.</summary>
+    public string? SourceName { get; set; }
     /// <summary>Maximum input bytes, including buffering of non-seekable sources.</summary>
     public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum compound directory entries for native input.</summary>
@@ -58,6 +60,7 @@ public sealed class ProjectLoadOptions : DocumentLoadOptions {
     public int MaxDiagnostics { get; set; } = 1_000;
 
     internal void ValidateLimits() {
+        if (SourceName != null) ProjectDocument.RejectGlobalTemplate(SourceName);
         if (PackageSecurity != null)
             throw new NotSupportedException("PackageSecurity applies to packaged document formats. Use the Project XML limits for this codec; XML never resolves external entities or fetches external resources.");
         if (MaxInputBytes < 1 || MaxInputBytes > int.MaxValue || MaxCompoundEntries < 1 || MaxCompoundStreams < 1 || MaxCharacters < 1 || MaxDepth < 1 || MaxOutlineDepth < 1 ||

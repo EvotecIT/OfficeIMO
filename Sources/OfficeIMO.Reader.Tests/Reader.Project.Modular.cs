@@ -59,6 +59,7 @@ public sealed class ReaderProjectTests {
     public void RejectsProtectedFilesAndCancellationBeforeExtraction() {
         var reader = Reader();
         Assert.Throws<NotSupportedException>(() => reader.ReadDocument(Fixture("read-protected.mpp")));
+        Assert.Throws<NotSupportedException>(() => reader.ReadDocument(File.ReadAllBytes(Fixture("delivery.mpp")), @"templates\Global.mpt"));
         Assert.ThrowsAny<OperationCanceledException>(() =>
             reader.ReadDocument(Fixture("delivery.mpp"), cancellationToken: new CancellationToken(true)));
     }
