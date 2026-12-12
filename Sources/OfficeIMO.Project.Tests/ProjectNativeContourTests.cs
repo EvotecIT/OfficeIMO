@@ -129,11 +129,13 @@ public sealed class ProjectNativeContourTests {
             d.Location!.EndsWith("/WorkContour", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public void InterruptedWorkPreservesEachGapAndHalfTimeAllocation() {
-        var path = ProjectNativeTests.Fixture("Split.mpp", "Project2024Contours");
+    [Theory]
+    [InlineData("Split")]
+    [InlineData("Split12")]
+    public void InterruptedWorkPreservesEachGapAndHalfTimeAllocation(string name) {
+        var path = Fixture("mpp", name);
         using var native = ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 12 });
-        using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture("Split.xml", "Project2024Contours"));
+        using var xml = ProjectDocument.Load(Fixture("xml", name));
         Assert.Equal(4, native.Assignments.Count);
         foreach (var assignment in native.Assignments) {
             var expected = xml.Assignments.GetByUid(assignment.Uid);
@@ -155,9 +157,11 @@ public sealed class ProjectNativeContourTests {
         Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 11 }));
     }
 
-    [Fact]
-    public void CalculatedSplitsRoundTripAtFullAndHalfAllocation() {
-        using var source = ProjectDocument.Load(ProjectNativeTests.Fixture("Split.mpp", "Project2024Contours"));
+    [Theory]
+    [InlineData("Split", ProjectFileFormat.Mpp14)]
+    [InlineData("Split12", ProjectFileFormat.Mpp12)]
+    public void CalculatedSplitsRoundTripAtFullAndHalfAllocation(string name, ProjectFileFormat format) {
+        using var source = ProjectDocument.Load(Fixture("mpp", name));
         using var plan = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
         var engineer = plan.Resources.AddWork("Engineer");
         engineer.StandardRate = 125;
@@ -178,7 +182,7 @@ public sealed class ProjectNativeContourTests {
         }
         plan.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
         using var output = new MemoryStream();
-        plan.Save(output, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
+        plan.Save(output, new ProjectSaveOptions { Format = format });
         using var copy = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.Equal(4, copy.Assignments.Count);
         foreach (var assignment in copy.Assignments) {
@@ -192,6 +196,8 @@ public sealed class ProjectNativeContourTests {
     }
 
     [Theory]
+    [InlineData("Contour12", 100)]
+    [InlineData("Half12", 50)]
     [InlineData("Contour", 100)]
     [InlineData("Half", 50)]
     public void NamedContoursKeepProducerWorkAndSpansWithoutExpandingDays(string name, int percent) {
@@ -225,9 +231,11 @@ public sealed class ProjectNativeContourTests {
     }
 
     [Theory]
-    [InlineData("Contour", 100)]
-    [InlineData("Half", 50)]
-    public void CalculatedContoursWriteTheProducerAllocationAndExactCost(string name, int percent) {
+    [InlineData("Contour", 100, ProjectFileFormat.Mpp14)]
+    [InlineData("Half", 50, ProjectFileFormat.Mpp14)]
+    [InlineData("Contour12", 100, ProjectFileFormat.Mpp12)]
+    [InlineData("Half12", 50, ProjectFileFormat.Mpp12)]
+    public void CalculatedContoursWriteTheProducerAllocationAndExactCost(string name, int percent, ProjectFileFormat format) {
         using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
         var engineer = project.Resources.AddWork("Engineer");
         engineer.StandardRate = 125;
@@ -238,7 +246,7 @@ public sealed class ProjectNativeContourTests {
         }
         project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
         Assert.All(project.Assignments, a => Assert.Equal(50m * percent, a.Cost));
-        var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 };
+        var options = new ProjectSaveOptions { Format = format };
         using var output = new MemoryStream();
         project.Save(output, options);
         using var copy = ProjectDocument.Load(new MemoryStream(output.ToArray()));

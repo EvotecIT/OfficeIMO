@@ -2,6 +2,12 @@
 
 Microsoft Project desktop 16.0.20625.20206 saved each pair from a synthetic OfficeIMO schedule. The repository license covers these fixtures.
 
+The Contour12, Half12 and Split12 pairs use the same schedules in Project
+2007 format. For each of the six supported named contours, a new calculated
+MPP12 file retained the original allocation and cost. Project saved and
+reopened both the full-time and half-time plans with 66 matching dated
+work entries each. The four interrupted assignments retained all 35 entries.
+
 ## Contour and Half pairs
 
 Starting on Monday 5 October 2026 at 08:00, each of eight automatic tasks has five days of work assigned to the same engineer at 100% and 125 per hour. Set WorkContour to each value from 0 through 7 in order, recalculating after each change. Save the MPP and export Project XML. Each assignment retains 40 hours. Native records group consecutive periods with identical units. The XML export splits the same work at additional boundaries, including weekends. Turtle uses rounded boundaries and fractional cumulative values.

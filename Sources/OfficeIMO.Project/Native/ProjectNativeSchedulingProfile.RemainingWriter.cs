@@ -7,7 +7,8 @@ internal static partial class ProjectNativeSchedulingProfile {
         invalidDelay = false;
         bytes = Array.Empty<byte>();
         bool scalar = assignment.TimephasedData.Count == 0;
-        if (scalar && !IsMpp12FlatAssignment(assignment, allowMissingActual: true)) return false;
+        if (scalar && assignment.WorkContour is not (null or ProjectWorkContour.Flat)) return false;
+        if ((scalar || profile == ProjectNativeProfile.Mpp12) && !IsAlignedAssignment(assignment)) return false;
         if (assignment.Task == null ||
             assignment.Resource?.Type != ProjectResourceType.Work || !IsUnstarted(assignment, scalar) ||
             assignment.Work is not ProjectWork total || total.Minutes <= 0 ||

@@ -34,9 +34,9 @@ internal static partial class ProjectNativeSchedulingProfile {
         }
     }
 
-    internal static bool IsMpp12FlatAssignment(ProjectAssignment assignment, bool allowMissingActual = false) =>
-        assignment.Units?.Value is .5m or 1m && assignment.WorkContour is null or ProjectWorkContour.Flat &&
-        assignment.DelayMinutes is null or 0 && IsUnstarted(assignment, allowMissingActual) &&
+    private static bool IsAlignedAssignment(ProjectAssignment assignment) =>
+        assignment.Units?.Value is .5m or 1m &&
+        assignment.DelayMinutes is null or 0 &&
         assignment.Start is DateTime start && assignment.Finish is DateTime finish &&
         assignment.Task?.Start == start && assignment.Task.Finish == finish && (finish.Date - start.Date).Days < 366;
 
@@ -44,7 +44,7 @@ internal static partial class ProjectNativeSchedulingProfile {
     // values against the model before exposing one compact remaining-work interval.
     internal static void ReadWorkIntervals(ProjectDocument document, ProjectNativeTable table,
         ProjectLoadOptions options, CancellationToken token) {
-        bool flatOnly = document.NativeInfo!.Profile == ProjectNativeProfile.Mpp12;
+        bool project2007 = document.NativeInfo!.Profile == ProjectNativeProfile.Mpp12;
         bool legacy = document.NativeInfo.Profile == ProjectNativeProfile.Mpp9;
         int count = 0;
         foreach (var record in table.Records) {
@@ -56,7 +56,6 @@ internal static partial class ProjectNativeSchedulingProfile {
                 assignment.Start is not DateTime start || assignment.Finish is not DateTime finish || finish <= start)
                 continue;
 
-            if (flatOnly && assignment.ActualWork?.Minutes is not > 0 && !IsMpp12FlatAssignment(assignment)) continue;
             if (legacy && (units != 1m || assignment.Task.Start != start || assignment.Task.Finish != finish ||
                 (finish.Date - start.Date).Days >= 366 || assignment.DelayMinutes > 0)) continue;
             if (assignment.ActualWork?.Minutes > 0) {
@@ -74,13 +73,14 @@ internal static partial class ProjectNativeSchedulingProfile {
                 continue;
             }
 
-            if (!IsUnstarted(assignment) || assignment.RemainingWork?.Minutes != work.Minutes) continue;
+            if (!IsUnstarted(assignment) || assignment.RemainingWork?.Minutes != work.Minutes ||
+                project2007 && !IsAlignedAssignment(assignment)) continue;
             (ProjectWorkingRange Range, decimal Work)[]? intervals;
             ProjectWorkContour contour;
             try {
                 if (!HasQualifiedWorkMetadata(record, allowWorkingDelay: assignment.DelayMinutes > 0) || record.Boolean(AssignmentContourFlag) is not bool split ||
                     record.Value(RemainingWorkCurve) is not ProjectNativeValue curve) continue;
-                if (split && (legacy || flatOnly || assignment.DelayMinutes > 0)) continue;
+                if (split && (legacy || assignment.DelayMinutes > 0)) continue;
                 if (split) {
                     var calendar = CurveCalendar(assignment, start, finish, token);
                     if (calendar == null || units is not (1m or .5m) ||
@@ -88,13 +88,13 @@ internal static partial class ProjectNativeSchedulingProfile {
                         intervals[intervals.Length - 1].Range.Finish != finish) continue;
                     contour = ProjectWorkContour.Custom;
                 } else if (legacy ? IsMpp9Remainder(curve, work.Minutes, false) : IsFlatCurve(curve, work.Minutes / units, work.Minutes, units)) {
-                    if (flatOnly || legacy) {
+                    if (project2007 || legacy) {
                         var calendar = CurveCalendar(assignment, start, finish, token);
                         if (calendar == null || calendar.Add(start, work.Minutes / units) != finish) continue;
                     }
                     contour = ProjectWorkContour.Flat;
                     intervals = null;
-                } else if (legacy || flatOnly || units is not (1m or .5m) || assignment.DelayMinutes > 0 || !TryReadNamedContour(assignment, curve, start, finish, work.Minutes, units, token,
+                } else if (legacy || units is not (1m or .5m) || assignment.DelayMinutes > 0 || !TryReadNamedContour(assignment, curve, start, finish, work.Minutes, units, token,
                     out contour, out intervals)) continue;
             } catch (Exception ex) when (ex is InvalidDataException or OverflowException or InvalidOperationException or NotSupportedException or ArgumentException) {
                 // Optional records outside the bounded layout remain in the native source.

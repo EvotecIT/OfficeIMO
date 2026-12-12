@@ -38,6 +38,8 @@ Sources/OfficeIMO.Project.Tests/Fixtures/DesktopTaskNotes/Workshop.xml -text -wh
 Sources/OfficeIMO.Project.Tests/Fixtures/MpxLocalized/**/*.mpx -text -diff
 Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Rotation/*.xml -text -diff
 Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Rotation/*.mpp -text -diff
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Contours/*.xml -text -diff
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Contours/*.mpp -text -diff
 Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Progress/*.xml -text -diff
 Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Progress/*.mpp -text -diff
 Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Interactions/*.xml -text -diff
