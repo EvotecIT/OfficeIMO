@@ -126,7 +126,7 @@ public sealed partial class OdgPage {
                         if (svgLosses > 0) report.Add(feature + ":svg-content", OdfConversionMappingStatus.Unsupported,
                             message: "The shared SVG renderer omits or approximates " + svgLosses.ToString(CultureInfo.InvariantCulture) + " unsupported declarations; source bytes are preserved.");
                         OfficeImageProjection? projection = ProjectImageCrop(shape, image, w, h, report);
-                        projection = ProjectImageMirror(shape, projection, w, h, report);
+                        projection = ProjectImageMirror(shape, fields.PageNumber, projection, w, h, report);
                         if (projection.HasValue) {
                             local.AddImage(data!, image.MimeType, projection.Value, opacity: shape.ImageOpacity ?? 1D);
                             imageProjected = true;

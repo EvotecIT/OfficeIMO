@@ -496,6 +496,30 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void APackageLargerThanOneBufferChunkSavesWholeWhenCreatedAndWhenEdited() {
+            // Random text barely compresses, so the package passes the megabyte by which the in-memory package grows.
+            var random = new Random(7);
+            var bytes = new byte[24];
+            string Text() { random.NextBytes(bytes); return Convert.ToBase64String(bytes); }
+            var expected = new string[60_001];
+            using var created = ExcelDocument.Create();
+            ExcelSheet sheet = created.AddSheet("Data");
+            for (int row = 1; row < expected.Length; row++) sheet.Cell(row, 1).Value(expected[row] = Text());
+            using var first = new MemoryStream();
+            created.Save(first);
+            Assert.True(first.Length > 2 * 1024 * 1024);
+
+            using var loaded = ExcelDocument.Load(new MemoryStream(first.ToArray()));
+            loaded.Sheets[0].Cell(2, 1).Value(expected[2] = "Changed");
+            using var second = new MemoryStream();
+            loaded.Save(second);
+
+            using var reread = ExcelDocument.Load(new MemoryStream(second.ToArray()));
+            foreach (int row in new[] { 1, 2, 30_000, 60_000 })
+                Assert.Equal(expected[row], reread.Sheets[0].Cell(row, 1).GetValue().Value);
+        }
+
+        [Fact]
         public void AFailedDestinationDoesNotReportTheOwnedSave() {
             using var document = ExcelDocument.Load(new MemoryStream(CreateWorkbook()));
             document.Sheets[0].Cell(2, 1).Value("Changed");

@@ -89,7 +89,7 @@ public sealed class IWorkKeynoteInheritedLayoutTests {
             payload[offset + reference] = 0xF2;
         byte[] modified = IWorkPreservationPackageWriter.Write(source,
             new Dictionary<IWorkArchiveRecord, byte[]> { [layout] = payload },
-            new IWorkNativeSaveOptions { AllowUnassessedVisualCaches = true }, default).Bytes;
+            new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report }, default).Bytes;
 
         using var result = IWorkSourceDocument.Load(modified, IWorkDocumentKind.Keynote).ToPowerPoint(
             new IWorkConversionOptions { AllowPartialEditableReconstruction = true });

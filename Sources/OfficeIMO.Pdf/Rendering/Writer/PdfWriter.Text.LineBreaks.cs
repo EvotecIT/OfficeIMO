@@ -134,10 +134,21 @@ internal static partial class PdfWriter {
         foreach (int position in OfficeTextLineBreaks.GetBreakPositions(token, allowCjkBreaks: true, cancellationToken)) {
             if (!dashBreaksOnly || position > 0 && position <= token.Length && IsLineEndDash(token[position - 1])) candidates[position] = false;
         }
+        if (dashBreaksOnly) {
+            // Word also breaks after a hyphen between a letter or digit and a following digit (2023-|2024,
+            // 059-608-|123), where the Unicode rules keep the number together. Joiners and combining marks
+            // after the hyphen are not digits, so they keep their no-break rules.
+            for (int index = 1; index < token.Length - 1; index++) {
+                if (IsHyphenCharacter(token[index]) && token[index] != '\u2011' && char.IsLetterOrDigit(token[index - 1]) &&
+                    char.IsDigit(token[index + 1]))
+                    candidates[index + 1] = false;
+            }
+        }
         foreach (int position in GetValidHyphenationBreakpoints(token, options)) {
             if (!candidates.ContainsKey(position)) candidates[position] = true;
         }
-        bool identifier = IsHyphenatedIdentifier(token);
+        // Composed text keeps identifiers such as invoice numbers whole; Word breaks after their hyphens.
+        bool identifier = !dashBreaksOnly && IsHyphenatedIdentifier(token);
         // Try short prefixes first. On long CJK or zero-width tokens, measuring every
         // overlapping prefix would make one line's layout quadratic in token length.
         long remainingMeasurementWork = Math.Max(4096L, 32L * token.Length);
