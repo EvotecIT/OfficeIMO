@@ -151,7 +151,7 @@ internal sealed partial class ProjectNativeWriter {
         if (!_new && !wroteQualifiedLagUpdate && ScheduleChanged) Loss("PROJECT_NATIVE_STORED_TOTALS", "Mapped schedule edits retain producer work/cost curves and calculated totals. Recalculate and verify them in Project.", "/");
         if (!_new && _document.NativeInfo!.HasSignatureStorage) Loss("PROJECT_NATIVE_SIGNATURE_INVALIDATED", "Changing signed native content invalidates its existing signature; the signature is not renewed.", "/");
         if (_new && !_checkingReproduction && _document.NativeSource is { CanRebuildFromModel: false } source &&
-            (!source.ReproducedFromDisk || _profile != ProjectNativeProfile.Mpp14))
+            (!source.ReproducedFromDisk || _profile != source.Info.Profile))
             Omission("PROJECT_NATIVE_GENERATION_LOSS", "Conversion creates the selected native generation from modeled values. Unmodeled source records, presentation, macros, signatures, and embedded content are omitted.", "/");
         if (_new && _document.Source != null && _document.ReadDiagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None || d.Code.Contains("PRESERVED")))
             Omission("PROJECT_XML_EXTENSION_LOSS", "XML extension content has no native representation and is omitted.", "/");

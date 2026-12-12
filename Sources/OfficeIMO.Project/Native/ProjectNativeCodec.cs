@@ -109,7 +109,7 @@ internal static partial class ProjectNativeCodec {
             document.NativeSource.Snapshot = ProjectModelSnapshot.Capture(document, token);
             document.NativeSource.ModelRevision = document.Revision;
             document.NativeSource.SchedulingProfileInspected = profile == ProjectNativeProfile.Mpp14;
-            if (profile == ProjectNativeProfile.Mpp14 && options.AccessMode != DocumentAccessMode.ReadOnly)
+            if (profile.HasExtendedRecords && options.AccessMode != DocumentAccessMode.ReadOnly)
                 document.NativeSource.ReproducedFromDisk = ProjectNativeWriter.ReproducesPlan(document, token);
             return document;
         } catch { document.DisposeFailedRead(); throw; }

@@ -5,8 +5,10 @@ namespace OfficeIMO.Project.Tests;
 public sealed class ProjectNativeContourTests {
     private static string Fixture(string extension, string name = "Contour") => ProjectNativeTests.Fixture(name + "." + extension, "Project2024Contours");
 
-    [Fact]
-    public void Project2007FlatAssignmentsKeepTheProducerWorkAndScheduleOnStrictCreation() {
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp12)]
+    [InlineData(ProjectFileFormat.Mpt12)]
+    public void Project2007FlatAssignmentsKeepTheProducerWorkAndScheduleOnStrictCreation(ProjectFileFormat format) {
         var path = Fixture("mpp", "Flat12");
         using var source = ProjectDocument.Load(path);
         using var xml = ProjectDocument.Load(Fixture("xml", "Flat12"));
@@ -20,11 +22,13 @@ public sealed class ProjectNativeContourTests {
             project.Assignments.Add(task, engineer, ProjectUnits.Percent(percent));
         }
         project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
-        var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp12 };
+        var options = new ProjectSaveOptions { Format = format };
         using var output = new MemoryStream();
         project.Save(output, options);
         output.Position = 0;
-        using var copy = ProjectDocument.Load(output);
+        using var copy = format == ProjectFileFormat.Mpt12 ? ProjectDocument.CreateFromTemplate(output) : ProjectDocument.Load(output);
+        Assert.Equal(ProjectNativeEditProfile.Rebuild, copy.Inspect().NativeEditProfile);
+        Assert.Equal(ProjectNativeEditProfile.PreserveSource, source.Inspect().NativeEditProfile);
         Assert.False(copy.Settings.ExternallyEdited);
         Assert.Equal(2, copy.Assignments.Count);
         foreach (var assignment in copy.Assignments) {
@@ -43,6 +47,28 @@ public sealed class ProjectNativeContourTests {
             Assert.Equal(expected.TimephasedData.Where(t => t.Type == 1).Sum(t => System.Xml.XmlConvert.ToTimeSpan(t.Value!).Ticks),
                 System.Xml.XmlConvert.ToTimeSpan(interval.Value!).Ticks);
         }
+        var review = copy.Tasks.Add("Review");
+        review.Duration = ProjectDuration.WorkingDays(1);
+        copy.Dependencies.Add(copy.Tasks.GetByUid(1), review);
+        copy.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+        using var updated = new MemoryStream();
+        copy.Save(updated);
+        updated.Position = 0;
+        using var revised = ProjectDocument.Load(updated);
+        Assert.Equal(ProjectFileFormat.Mpp12, revised.Inspect().DefaultSaveFormat);
+        Assert.Equal(new DateTime(2026, 10, 12, 8, 0, 0), revised.Tasks.GetByUid(review.Uid).Start);
+        Assert.Equal(480m, revised.Tasks.GetByUid(2).TotalSlackMinutes);
+        Assert.Equal(2, revised.Assignments.Count);
+        Assert.Contains(revised.AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 }).Diagnostics,
+            d => d.Code == "PROJECT_NATIVE_GENERATION_LOSS");
+
+        var bytes = output.ToArray();
+        bytes[8] = 1;
+        using var altered = ProjectDocument.Load(new MemoryStream(bytes));
+        Assert.Equal(ProjectNativeEditProfile.PreserveSource, altered.Inspect().NativeEditProfile);
+        altered.Tasks.Add("Foreign");
+        Assert.Contains(altered.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_STRUCTURAL_OPAQUE");
+
         project.Assignments.First().WorkContour = ProjectWorkContour.FrontLoaded;
         Assert.Contains(project.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_FIELD_LOSS" &&
             d.Location!.EndsWith("/WorkContour", StringComparison.Ordinal));

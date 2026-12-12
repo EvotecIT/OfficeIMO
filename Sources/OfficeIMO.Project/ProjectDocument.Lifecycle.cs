@@ -198,9 +198,9 @@ public sealed partial class ProjectDocument {
                 var snapshot = ProjectModelSnapshot.Capture(this, token);
                 native = new ProjectNativeSource(bytes, new ProjectNativeInfo(preparedHeader.TryGetValue(0x35400010, out var producer) ? producer.Unicode() : null, file, token: token)) {
                     Snapshot = snapshot, ModelRevision = revision,
-                    CanRebuildFromModel = preparedProfile == ProjectNativeProfile.Mpp14 && HasAuthoredModel &&
+                    CanRebuildFromModel = preparedProfile.HasExtendedRecords && HasAuthoredModel &&
                         !assessment.HasLoss && !plan.Report.HasLoss,
-                    ReproducedFromDisk = preparedProfile == ProjectNativeProfile.Mpp14 && NativeSource?.ReproducedFromDisk == true &&
+                    ReproducedFromDisk = NativeSource?.ReproducedFromDisk == true && preparedProfile == NativeSource.Info.Profile &&
                         !assessment.HasLoss && !plan.Report.HasLoss,
                     UnrepresentedValues = RetainedLosses(assessment, plan.Report)
                 };
