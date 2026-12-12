@@ -11,7 +11,9 @@ namespace OfficeIMO.Access {
             var physical = new HashSet<uint>();
             Dictionary<uint, int>? integerKeys = verifyIntegerPrimaryKey ? new Dictionary<uint, int>() : null;
             AccessNativeIndex? primary = verifyIntegerPrimaryKey ? table.Indexes.Single(index => index.Type == 1) : null;
-            bool changedPrimary = false;
+            var changedKeys = new Dictionary<int, HashSet<uint>>();
+            var roots = table.Indexes.GroupBy(x => x.RootPage).Select(x => x.First()).ToArray();
+            var indexedFields = roots.Select(index => (Index: index, Ordinals: index.Columns.Select(c => table.Columns.IndexOf(c)).ToArray())).ToArray();
             int keyOrdinal = primary == null ? -1 : table.Columns.IndexOf(primary.Columns[0]);
             using (var rows = new AccessNativeRowCursor(table, _cancellation, rowLimit: rowLimit)) while (rows.Read(_cancellation)) {
                 uint pointer = rows.CurrentPointer;
@@ -22,11 +24,17 @@ namespace OfficeIMO.Access {
                 if (integerKeys == null) continue;
                 if (rows.GetValue(keyOrdinal, _cancellation) is not int key)
                     throw new InvalidDataException("The native Int32 primary key is missing from a live source row.");
-                if (updates.TryGetValue(pointer, out object?[]? edit) && !Equals(edit[keyOrdinal], key))
-                    changedPrimary = true;
+                if (updates.TryGetValue(pointer, out object?[]? edit)) {
+                    foreach (var field in indexedFields) {
+                        if (!field.Ordinals.Any(i => !Equals(edit[i], rows.GetValue(i, _cancellation)))) continue;
+                        if (!changedKeys.TryGetValue(field.Index.RootPage, out var pointers))
+                            changedKeys.Add(field.Index.RootPage, pointers = new HashSet<uint>());
+                        pointers.Add(pointer);
+                    }
+                }
                 integerKeys.Add(pointer, key);
             }
-            foreach (AccessNativeIndex native in table.Indexes.GroupBy(x => x.RootPage).Select(x => x.First())) {
+            foreach (AccessNativeIndex native in roots) {
                 _cancellation.ThrowIfCancellationRequested();
                 if (native.Descending.Any(x => x)) throw new NotSupportedException("Native application row mutation does not qualify descending index keys.");
                 if (native.Columns.Any(x => x.Type == 10 && (x.SortOrder != 1033 || x.SortVersion != 0)))
@@ -43,15 +51,15 @@ namespace OfficeIMO.Access {
                 }
                 if ((native.Flags & 2) == 0 && indexed.Count != live.Count)
                     throw new InvalidDataException("A native edited index omits live table records.");
-                // Verify the original keys above even when rebuilding an explicitly changed primary key.
-                bool stableKeys = !changedPrimary && native.RootPage == primary?.RootPage;
-                if (stableKeys && additions.Count == 0 && removals.Count == 0) continue;
-                var entries = original.Where(x => !removals.Contains(IndexRowId(x))
-                    && (stableKeys || !updates.ContainsKey(IndexRowId(x)))).ToList();
+                // Row pointers survive overflow relocation. Preserve original collated bytes per unchanged row.
+                changedKeys.TryGetValue(native.RootPage, out var changed);
+                bool Reencode(uint id) => verifyIntegerPrimaryKey ? changed?.Contains(id) == true : updates.ContainsKey(id);
+                if (verifyIntegerPrimaryKey && changed == null && additions.Count == 0 && removals.Count == 0) continue;
+                var entries = original.Where(x => !removals.Contains(IndexRowId(x)) && !Reencode(IndexRowId(x))).ToList();
                 var unique = new HashSet<string>(entries.Select(x => Convert.ToBase64String(x, 0, x.Length - 4)), StringComparer.Ordinal);
                 int addedUnique = 0;
                 var written = additions.Select((values, i) => (Id: rowIds[i], Values: values));
-                if (!stableKeys) written = written.Concat(updates.Select(x => (Id: x.Key, Values: x.Value)));
+                written = written.Concat(updates.Where(x => Reencode(x.Key)).Select(x => (Id: x.Key, Values: x.Value)));
                 var oldKeys = new HashSet<string>(original.Select(x => Convert.ToBase64String(x, 0, x.Length - 4)), StringComparer.Ordinal);
                 foreach (var row in written) {
                     object?[] values = row.Values; bool nullKey = index.Columns.All(c => values[c] == null);

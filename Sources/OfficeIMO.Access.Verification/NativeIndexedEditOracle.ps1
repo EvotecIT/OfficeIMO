@@ -1,4 +1,11 @@
 function Get-NativeIndexRows($Database, [object[]] $Expected, [string[]] $ExpectedCompositeOrder) {
+    $legacy = $Database.OpenRecordset('LegacyItems', 1)
+    try {
+        $legacy.Index = 'ByLegacyCode'
+        $legacy.Seek('=', 'A-1')
+        $label = if ($Expected[0].Label -eq 'OfficeIMO updated') { 'Edited' } else { 'Before' }
+        if ($legacy.NoMatch -or $legacy.Fields.Item('Label').Value -cne $label) { throw 'Existing collated key was lost.' }
+    } finally { $legacy.Close() }
     $simple = $Database.OpenRecordset('SimpleItems', 1)
     try {
         $simple.Index = 'ByCode'
