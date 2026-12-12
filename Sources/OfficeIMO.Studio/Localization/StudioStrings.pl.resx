@@ -3322,7 +3322,7 @@
     <value>Anuluj drukowanie</value>
   </data>
   <data name="PrintPreview.DeliveryHint" xml:space="preserve">
-    <value>Drukarka otrzymuje sprawdzone piksele stron. Sprzętowe marginesy drukarki mogą przyciąć krawędzie papieru. Przyjęcie zadania nie potwierdza fizycznego wydruku.</value>
+    <value>Podgląd pokazuje układ stron. Marginesy drukarki mogą przyciąć krawędzie. Sprawdź na drukarce, czy drukowanie zakończono.</value>
   </data>
   <data name="PrintPreview.Duplex.Default" xml:space="preserve">
     <value>Domyślne ustawienie drukarki</value>
@@ -3346,7 +3346,7 @@
     <value>Wysyłanie sprawdzonych arkuszy do drukarki…</value>
   </data>
   <data name="PrintPreview.Accepted" xml:space="preserve">
-    <value>Drukarka przyjęła zadanie {0}. Arkusze: {1}; kopie: {2}. Sprawdź zakończenie na drukarce.</value>
+    <value>Drukarka przyjęła zadanie {0}. Strony wydruku na kopię – {1}. Kopie – {2}. Sprawdź na drukarce, czy drukowanie zakończono.</value>
   </data>
   <data name="PrintPreview.DeliveryCancelled" xml:space="preserve">
     <value>Anulowano drukowanie przed wysłaniem.</value>
@@ -7457,5 +7457,44 @@ Opcja 2</value>
   </data>
   <data name="PrintPreview.Submitted" xml:space="preserve">
     <value>Przyjęto przez drukarkę</value>
+  </data>
+  <data name="PrintPreview.Front" xml:space="preserve">
+    <value>Przód</value>
+  </data>
+  <data name="PrintPreview.Back" xml:space="preserve">
+    <value>Tył</value>
+  </data>
+  <data name="PrintPreview.SideNumber" xml:space="preserve">
+    <value>Strona wydruku {0}</value>
+  </data>
+  <data name="PrintPreview.CheckPrinter" xml:space="preserve">
+    <value>Sprawdź drukarkę</value>
+  </data>
+  <data name="PrintPreview.PrintableArea" xml:space="preserve">
+    <value>Obszar drukowania</value>
+  </data>
+  <data name="PrintPreview.PhysicalSheets" xml:space="preserve">
+    <value>Arkusze papieru</value>
+  </data>
+  <data name="PrintPreview.Side" xml:space="preserve">
+    <value>Strona wydruku</value>
+  </data>
+  <data name="PrintPreview.Destination" xml:space="preserve">
+    <value>Miejsce docelowe</value>
+  </data>
+  <data name="PrintPreview.Requested" xml:space="preserve">
+    <value>Wybrano</value>
+  </data>
+  <data name="PrintPreview.Expected" xml:space="preserve">
+    <value>Przewidywane</value>
+  </data>
+  <data name="PrintPreview.Unknown" xml:space="preserve">
+    <value>Brak danych</value>
+  </data>
+  <data name="PrintPreview.Clipped" xml:space="preserve">
+    <value>Treść może zostać przycięta</value>
+  </data>
+  <data name="PrintPreview.Counts" xml:space="preserve">
+    <value>Strony: {0:N0} · Strony wydruku: {1:N0}</value>
   </data>
 </root>

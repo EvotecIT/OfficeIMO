@@ -151,6 +151,11 @@ public sealed class PrintPreviewVisualTests {
                 Assert.InRange(location.Value.Y, 0, height - printButton.Bounds.Height);
                 Capture(window, "print-delivery-controls-" + width);
                 if (!string.IsNullOrWhiteSpace(nativePrinter)) {
+                    await print.CheckPrinterCommand.ExecuteAsync(null);
+                    Assert.Contains(nativePrinter, print.PrinterCheck);
+                    if (nativePrinter == "Microsoft Print to PDF") Assert.True(print.Sheets[0].ShowArea, print.PrinterCheck);
+                    window.UpdateLayout();
+                    Capture(window, "print-checked-" + width);
                     await print.PrintCommand.ExecuteAsync(null);
                     Assert.StartsWith("Printer accepted job", print.Status);
                     await TextEditingReviewTests.WaitUntilAsync(() => File.Exists(print.PrintOutputPath) && new FileInfo(print.PrintOutputPath).Length > 0);

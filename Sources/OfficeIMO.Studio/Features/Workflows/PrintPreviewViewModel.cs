@@ -15,13 +15,14 @@ public sealed record PrintOrientationChoice(PrintOrientation Value, string Label
 public sealed record PrintScaleChoice(PrintScaleMode Value, string Label, string Description);
 public sealed record PrintPagesPerSheetChoice(int Value, string Label);
 
-public sealed class PrintPreviewSheetViewModel : IDisposable {
+public sealed class PrintPreviewSheetViewModel : ObservableObject, IDisposable {
     internal const double MaximumPreviewWidth = 350D;
 
     public PrintPreviewSheetViewModel(PrintSheet sheet, PrintSheetImage image, string label) {
         double scale = MaximumPreviewWidth / sheet.PaperSize.Width.ToPoints();
         SheetNumber = sheet.SheetNumber;
-        Label = label;
+        _label = label;
+        Paper = sheet.PaperSize;
         Width = MaximumPreviewWidth;
         Height = sheet.PaperSize.Height.ToPoints() * scale;
         Placements = sheet.Placements;
@@ -34,7 +35,13 @@ public sealed class PrintPreviewSheetViewModel : IDisposable {
     public double Height { get; }
     public IReadOnlyList<PrintPlacement> Placements { get; }
     public Bitmap Image { get; }
-    public string Label { get; }
+    internal PdfPageSize Paper { get; }
+    private string _label;
+    public string Label { get => _label; internal set => SetProperty(ref _label, value); }
+    private Avalonia.Thickness _inset;
+    public Avalonia.Thickness Inset { get => _inset; internal set => SetProperty(ref _inset, value); }
+    private bool _showArea;
+    public bool ShowArea { get => _showArea; internal set => SetProperty(ref _showArea, value); }
 
     public void Dispose() {
         Image.Dispose();
@@ -42,7 +49,7 @@ public sealed class PrintPreviewSheetViewModel : IDisposable {
 }
 
 public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposable {
-    internal const int MaximumPreviewPages = 100;
+    private const int WindowSize = 2;
     private readonly Func<CancellationToken, Task<string?>> _pickPdf;
     private readonly IStudioLocalizer _localizer;
     private readonly StudioStorageAccess _storage;
@@ -198,24 +205,12 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
             // Sources that cannot print as vector content are rasterized at the selected print resolution.
             var jobOptions = new PrintJobOptions { RasterContentDpi = PrintDpi };
             PrintJob job = await Task.Run(() => PrintJob.Create(document, request, jobOptions, operation.Token), operation.Token).ConfigureAwait(true);
-            // Thumbnails render the job content that delivery sends, at roughly twice the display width.
-            var rendered = await Task.Run(() => job.Plan.Sheets.Take(MaximumPreviewPages).Select(sheet => {
-                double dpi = Math.Clamp(PrintPreviewSheetViewModel.MaximumPreviewWidth * 2 * 72 / sheet.PaperSize.Width.ToPoints(), 36D, 300D);
-                return (Sheet: sheet, Image: job.RenderSheet(sheet.SheetNumber, dpi, operation.Token));
-            }).ToArray(), operation.Token).ConfigureAwait(true);
-            operation.Token.ThrowIfCancellationRequested();
-            if (_disposed) return;
-            PrintPlan plan = job.Plan;
-            foreach ((PrintSheet sheet, PrintSheetImage image) in rendered) {
-                Sheets.Add(new PrintPreviewSheetViewModel(sheet, image,
-                    _localizer.Format("PrintPreview.Sheet.Label", sheet.SheetNumber)));
-            }
+            await LoadWindowAsync(job, 1, operation.Token);
             _preparedPrint = job;
+            SideCount = job.Plan.Sheets.Count;
+            SideNumber = 1;
             OnPropertyChanged(nameof(HasPreview));
-            Summary = _localizer.Format("PrintPreview.Summary", plan.SelectedPages.Count, plan.Sheets.Count);
-            SetRenderingNotices(job.Diagnostics.Concat(rendered.SelectMany(item => item.Image.Diagnostics)).Distinct().ToArray());
-            if (rendered.Length < plan.Sheets.Count)
-                Summary += " " + _localizer.Format("PrintPreview.Partial", rendered.Length, plan.Sheets.Count);
+            Summary = _localizer.Format("PrintPreview.Counts", job.Plan.SelectedPages.Count, SideCount);
             Status = T("Status.Completed");
             ProgressFraction = 1D;
         } catch (OperationCanceledException) when (operation.IsCancellationRequested) {
@@ -238,6 +233,9 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
     private void ClearPreview() {
         _preparedPrint = null;
         Summary = T("Summary.None");
+        SideCount = SideNumber = 1;
+        NavigationError = string.Empty;
+        ResetCheck();
         foreach (PrintPreviewSheetViewModel sheet in Sheets) sheet.Dispose();
         Sheets.Clear();
         RenderingNotices.Clear();

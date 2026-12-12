@@ -3322,7 +3322,7 @@
     <value>Cancelar impressão</value>
   </data>
   <data name="PrintPreview.DeliveryHint" xml:space="preserve">
-    <value>A impressora recebe os pixels das páginas revisadas. As margens físicas da impressora podem cortar as bordas do papel. A aceitação da tarefa não confirma a entrega física.</value>
+    <value>A visualização mostra o layout da página. As margens podem cortar as bordas. Verifique a conclusão na impressora.</value>
   </data>
   <data name="PrintPreview.Duplex.Default" xml:space="preserve">
     <value>Padrão da impressora</value>
@@ -3346,7 +3346,7 @@
     <value>Enviando as folhas revisadas à impressora…</value>
   </data>
   <data name="PrintPreview.Accepted" xml:space="preserve">
-    <value>A impressora aceitou a tarefa {0}: {1} folha(s), {2} cópia(s). Confira a conclusão na impressora.</value>
+    <value>A impressora aceitou o trabalho {0}. Faces por cópia – {1}. Cópias – {2}. Verifique a conclusão na impressora.</value>
   </data>
   <data name="PrintPreview.DeliveryCancelled" xml:space="preserve">
     <value>Impressão cancelada antes do envio.</value>
@@ -7457,5 +7457,44 @@ Opção 2</value>
   </data>
   <data name="PrintPreview.Submitted" xml:space="preserve">
     <value>Aceito pela impressora</value>
+  </data>
+  <data name="PrintPreview.Front" xml:space="preserve">
+    <value>Frente</value>
+  </data>
+  <data name="PrintPreview.Back" xml:space="preserve">
+    <value>Verso</value>
+  </data>
+  <data name="PrintPreview.SideNumber" xml:space="preserve">
+    <value>Face {0}</value>
+  </data>
+  <data name="PrintPreview.CheckPrinter" xml:space="preserve">
+    <value>Verificar impressora</value>
+  </data>
+  <data name="PrintPreview.PrintableArea" xml:space="preserve">
+    <value>Área imprimível</value>
+  </data>
+  <data name="PrintPreview.PhysicalSheets" xml:space="preserve">
+    <value>Folhas de papel</value>
+  </data>
+  <data name="PrintPreview.Side" xml:space="preserve">
+    <value>Face</value>
+  </data>
+  <data name="PrintPreview.Destination" xml:space="preserve">
+    <value>Destino</value>
+  </data>
+  <data name="PrintPreview.Requested" xml:space="preserve">
+    <value>Solicitado</value>
+  </data>
+  <data name="PrintPreview.Expected" xml:space="preserve">
+    <value>Previsto</value>
+  </data>
+  <data name="PrintPreview.Unknown" xml:space="preserve">
+    <value>Desconhecido</value>
+  </data>
+  <data name="PrintPreview.Clipped" xml:space="preserve">
+    <value>O conteúdo pode ser cortado</value>
+  </data>
+  <data name="PrintPreview.Counts" xml:space="preserve">
+    <value>Páginas: {0:N0} · Faces: {1:N0}</value>
   </data>
 </root>

@@ -74,7 +74,7 @@ public sealed class PrintPreviewLocalizationTests {
                 await print.BuildPreviewCommand.ExecuteAsync(null);
                 Assert.True(print.HasPreview, print.Status);
                 Assert.Equal(localizer.Get("PrintPreview.Status.Completed"), print.Status);
-                Assert.Equal(localizer.Format("PrintPreview.Summary", 1, 1), print.Summary);
+                Assert.Equal(localizer.Format("PrintPreview.Counts", 1, 1), print.Summary);
                 Assert.Equal(PrintOrientation.Automatic, print.SelectedOrientation.Value);
                 Assert.Equal(PrintScaleMode.Fit, print.SelectedScale.Value);
                 Assert.Single(print.Sheets);

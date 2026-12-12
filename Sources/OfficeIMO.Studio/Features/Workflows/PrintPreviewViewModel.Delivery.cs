@@ -35,8 +35,26 @@ public sealed partial class PrintPreviewViewModel {
     public bool CanPrint => CanChangePrintSettings && !IsDiscoveringPrinters && !IsDiscoveringPaperSources && _preparedPrint is not null && SelectedPrinter is not null &&
         (!RequiresPrintOutput || !string.IsNullOrWhiteSpace(PrintOutputPath));
 
+    private string SettingName(string attribute) => attribute switch {
+        "sides" => T("Duplex"),
+        "copies" => T("Copies"),
+        "print-color-mode" => T("Color"),
+        "media-source" => T("PaperSource"),
+        _ => attribute
+    };
+
+    private PrintDeliveryOptions DeliveryOptions(PrinterInfo printer) => new PrintDeliveryOptions {
+        PrinterName = printer.Name, DocumentName = InputName, Copies = Copies,
+        Duplex = SelectedDuplex?.Value ?? PrintDuplex.PrinterDefault,
+        PaperSourceId = SelectedPaperSource?.Id,
+        OutputFilePath = printer.RequiresOutputFile ? PrintOutputPath : null,
+        MaximumRasterDpi = PrintDpi
+    };
+
     protected override void OnPropertyChanged(PropertyChangedEventArgs e) {
         base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(SelectedPrinter) or nameof(SelectedPaperSource) or nameof(SelectedDuplex)
+            or nameof(Copies) or nameof(PrintDpi) or nameof(PrintOutputPath)) ResetCheck();
         if (e.PropertyName is nameof(InputPath) or nameof(Pages) or nameof(SelectedPaper) or nameof(SelectedOrientation)
             or nameof(SelectedScale) or nameof(SelectedPagesPerSheet)
             or nameof(CustomScalePercent) or nameof(SelectedAlignment) or nameof(SelectedPageSubset) or nameof(SelectedColor)
@@ -47,6 +65,7 @@ public sealed partial class PrintPreviewViewModel {
             OnPropertyChanged(nameof(CanChangePrintSettings));
             OnPropertyChanged(nameof(CanPrint));
             PrintCommand.NotifyCanExecuteChanged();
+            CheckPrinterCommand.NotifyCanExecuteChanged();
         }
         if (e.PropertyName == nameof(SelectedPrinter)) OnPropertyChanged(nameof(RequiresPrintOutput));
     }
@@ -105,13 +124,7 @@ public sealed partial class PrintPreviewViewModel {
         IsBusy = true;
         StudioJobRecord? job = null;
         try {
-            var options = new PrintDeliveryOptions {
-                PrinterName = printer.Name, DocumentName = InputName, Copies = Copies,
-                Duplex = SelectedDuplex?.Value ?? PrintDuplex.PrinterDefault,
-                PaperSourceId = SelectedPaperSource?.Id,
-                OutputFilePath = printer.RequiresOutputFile ? PrintOutputPath : null,
-                MaximumRasterDpi = PrintDpi
-            };
+            var options = DeliveryOptions(printer);
             job = _jobHistory?.Start(T("JobTitle"), InputName, printer.Name, operation.Cancel);
             using IDisposable? permit = _jobHistory is null ? null : await _jobHistory.EnterAsync(operation.Token).ConfigureAwait(true);
             Status = T("Sending");
@@ -119,13 +132,7 @@ public sealed partial class PrintPreviewViewModel {
             Status = _localizer.Format("PrintPreview.Accepted",
                 receipt.JobId, receipt.SheetCount, receipt.Copies);
             if (receipt.IgnoredAttributes.Count > 0)
-                Status += " " + _localizer.Format("PrintPreview.Ignored", string.Join(", ", receipt.IgnoredAttributes.Select(attribute => attribute switch {
-                    "sides" => T("Duplex"),
-                    "copies" => T("Copies"),
-                    "print-color-mode" => T("Color"),
-                    "media-source" => T("PaperSource"),
-                    _ => attribute
-                })));
+                Status += " " + _localizer.Format("PrintPreview.Ignored", string.Join(", ", receipt.IgnoredAttributes.Select(SettingName)));
             if (!string.IsNullOrWhiteSpace(receipt.CleanupWarning)) Status += " " + receipt.CleanupWarning;
             job?.PrinterAccepted(Status, receipt.IgnoredAttributes.Count > 0 || !string.IsNullOrWhiteSpace(receipt.CleanupWarning));
         } catch (PrintDeliveryException error) {
