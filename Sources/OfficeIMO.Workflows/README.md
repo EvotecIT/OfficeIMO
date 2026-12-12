@@ -64,6 +64,32 @@ Choose a CSV or XLSX destination for a scalar table. CSV escapes formula-like te
 For a table with attachments, call `AccessDataWorkflow.ExportAttachments(source, "Customers", "Files", "customer-files")`.
 The directory must be new. The result maps generated names to the stored file metadata.
 
+### Save an Access report as PDF
+
+`AccessReportWorkflow.CreatePdf` takes [paginated Access report pages](../OfficeIMO.Access/README.md) in the order you supply them. Each page keeps its paper dimensions and margins. Supply the regular TrueType font that you have permission to embed. The fixed layout uses 8-point text.
+
+```csharp
+using OfficeIMO.Access;
+using OfficeIMO.Pdf;
+using OfficeIMO.Workflows;
+using System.Globalization;
+
+using var source = AccessDocument.Load("inventory.accdb");
+var plan = source.Reports["StockSummary"].PrepareReport();
+var rows = new[] {
+    new AccessRowValues { ["Item"] = "Paper", ["Units"] = 12 },
+    new AccessRowValues { ["Item"] = "Ink", ["Units"] = 3 }
+};
+var paper = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360);
+var pages = plan.Paginate("Stock", rows, CultureInfo.InvariantCulture,
+    new DateTime(2025, 1, 23), paper);
+var font = PdfEmbeddedFontFamily.FromFiles("Arial", "arial.ttf");
+using var pdf = AccessReportWorkflow.CreatePdf(pages, font, maxPages: 100);
+pdf.Save("StockSummary.pdf");
+```
+
+The example expects a report bound to `Stock` with `Item` and `Units` fields. Supply filtered and ordered rows for the report. Access events, macros and saved queries stay inert. Composition consumes the page sequence once and rejects empty input or a page count above `maxPages` before returning a document. Pass a cancellation token to both `Paginate` and `CreatePdf` to cancel either step.
+
 ## Print a document
 
 ```csharp

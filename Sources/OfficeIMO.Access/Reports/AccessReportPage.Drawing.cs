@@ -37,7 +37,10 @@ namespace OfficeIMO.Access {
                         frame.StrokeHairline = true;
                         frame.StrokeColor = OfficeColor.FromRgb(0, 0, 0);
                         frame.StrokeWidth = 72d / 96;
-                        drawing.AddShape(frame, x, y);
+                        // Access prints thin filled strips starting at the control
+                        // edge. Center a hairline one twip inside that first strip.
+                        drawing.AddShape(frame, Math.Min(x + 1 / twips, drawing.Width - width),
+                            Math.Min(y + 1 / twips, drawing.Height - height));
                     }
                     if (value == null) continue;
                     bool bound = control.ControlSource != null && !control.ControlSource.StartsWith("=", StringComparison.Ordinal);

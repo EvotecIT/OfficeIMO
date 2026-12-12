@@ -372,6 +372,8 @@ foreach (var page in pages) {
 }
 ```
 
+For searchable PDF output, pass a fresh page sequence to [`AccessReportWorkflow.CreatePdf`](../OfficeIMO.Workflows/README.md#save-an-access-report-as-pdf) with a regular TrueType font. The workflow preserves each page’s dimensions and uses OfficeIMO.Pdf.
+
 For PNG output, supply the matching TrueType font bytes in `arialBytes`. The drawing uses points, so a scale of 96/72 produces a 96 dpi preview. Reuse the image options for each page.
 
 ```csharp
