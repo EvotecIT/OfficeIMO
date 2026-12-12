@@ -10,6 +10,7 @@ internal sealed record ReportRecordGroup(string Field, StringComparer Comparer, 
     internal ReportTopGroups? TopGroups { get; init; }
     internal ReportNamedCurrencyGroups? NamedCurrency { get; init; }
     internal bool IsCalendarMonth { get; init; }
+    internal bool IsCalendarWeek { get; init; }
     internal ReportExpression? NumericKey { get; init; }
 }
 internal sealed record ReportGroupMinimum(string Field, decimal Amount);
@@ -166,10 +167,12 @@ internal sealed class ReportRecordExecution {
                         ? found : Array.Empty<ReportRecordSummary>();
                     // Only groups without ranking can be nested. Keep equal keys in different parents separate.
                     var members = display.Rows as IReadOnlyList<DataRow> ?? display.Rows.ToArray();
-                    var subgroups = child.NumericKey is { } key
-                        ? OrderNumericGroups(members, key, scope, token)
-                        : OrderGroupsByText(members, child, scope, token, out _)
-                            .Select(subgroup => new OrderedGroup(subgroup.Key, subgroup));
+                    var subgroups = child switch {
+                        { NumericKey: { } key } => OrderNumericGroups(members, key, scope, token),
+                        { IsCalendarWeek: true } => OrderCalendarWeeks(members, child.Field, scope, token),
+                        _ => OrderGroupsByText(members, child, scope, token, out _)
+                            .Select(subgroup => new OrderedGroup(subgroup.Key, subgroup))
+                    };
                     foreach (var subgroup in subgroups) {
                         token.ThrowIfCancellationRequested();
                         var evaluated = EvaluateGroup(subgroup, child, level + 1, childSums);
@@ -229,6 +232,24 @@ internal sealed class ReportRecordExecution {
         double? Sum(ReportRecordSummary summary, IReadOnlyList<DataRow> groupRows) => summary.Calculation is { } formula
             ? ReportNumericSum.CalculatedNumber(groupRows, formula, scope, summary.Field, token)
             : ReportNumericSum.FieldNumber(groupRows, summary.Field, scope, token);
+    }
+
+    private static IEnumerable<OrderedGroup> OrderCalendarWeeks(IReadOnlyList<DataRow> rows, string field,
+        ReportScope scope, CancellationToken token) {
+        var weeks = rows.GroupBy(row => {
+            token.ThrowIfCancellationRequested();
+            scope.SpendWork(1);
+            object? value = ReportScope.Field(row, field);
+            if (value is null) return (DateTime?)null;
+            if (value is not DateTime date || date.Date.Ticks < (int)date.DayOfWeek * TimeSpan.TicksPerDay)
+                throw new ReportException("REPORT_GROUP_KEY", field, "The week must have a representable Sunday start date.");
+            return date.Date.AddDays(-(int)date.DayOfWeek);
+        }).ToArray();
+        SpendGroupSort(weeks.Length, scope);
+        return weeks.OrderBy(week => {
+            token.ThrowIfCancellationRequested();
+            return week.Key;
+        }).Select(week => new OrderedGroup(week.Key?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty, week));
     }
 
     private static IEnumerable<(string Key, IEnumerable<DataRow> Rows)> OrderCalendarMonths(IReadOnlyList<DataRow> rows,

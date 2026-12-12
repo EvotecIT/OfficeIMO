@@ -180,7 +180,8 @@ internal sealed partial class CrystalReportProgram {
                     break;
                 case 0x016d:
                     Require(!promptOptions, "Duplicate prompt metadata");
-                    CrystalParameterReader.ReadPromptDirectory(record, _promptStreamLength, isVersionEleven);
+                    CrystalParameterReader.ReadPromptDirectory(record, _promptStreamLength, isVersionEleven,
+                        allowSharedText: isVersionFourteen && !_isChild);
                     promptOptions = true;
                     break;
                 case 0x007a when schema == 0x0701:
@@ -518,7 +519,8 @@ internal sealed partial class CrystalReportProgram {
         if (nestedOrder) {
             var key = Resolve(operand);
             int level = name == "Group #2 Order" ? 2 : 3;
-            Require((key.Type == CrystalSavedFieldType.String || (isVersionEleven && key.Type == CrystalSavedFieldType.Int32))
+            Require((key.Type == CrystalSavedFieldType.String || (isVersionEleven && key.Type == CrystalSavedFieldType.Int32)
+                    || (isVersionFourteen && level == 2 && key.Type == CrystalSavedFieldType.DateTime))
                 && IsAscendingNullGuard(source, key.Name)
                 && !_nestedOrders.ContainsKey(level), "Unqualified nested group order");
             _nestedOrders.Add(level, (key.Name, ordinal));

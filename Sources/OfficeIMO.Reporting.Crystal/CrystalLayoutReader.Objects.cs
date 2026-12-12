@@ -585,6 +585,14 @@ internal sealed partial class CrystalLayoutReader {
                 return (BindPageTotal(bandType), CrystalSavedFieldType.String, null);
             case 4 when IsGroupNameField(field, bandType):
                 Require(_dataset.Execution?.Group?.IsCalendarMonth != true, "Calendar month group name presentation");
+                if (_currentGroup?.IsCalendarWeek == true) {
+                    return (new CrystalStaticExpression(field.Name, scope => {
+                        if (scope.GroupKey == string.Empty) return string.Empty;
+                        if (!DateTime.TryParseExact(scope.GroupKey, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                            System.Globalization.DateTimeStyles.None, out var sunday)) throw Unsupported("Missing weekly group date");
+                        return ReportScope.FormatDate(sunday, "d", scope.Culture, field.Name);
+                    }), CrystalSavedFieldType.String, null);
+                }
                 return (GroupKeyExpression(field.Name), CrystalSavedFieldType.String, null);
             case 9:
                 Require(field.Index < _runningSums.Count && BindRecordScope(bandType), "Unresolved running sum scope");

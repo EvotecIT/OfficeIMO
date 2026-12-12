@@ -341,7 +341,9 @@ internal sealed partial class CrystalLayoutReader {
         Require(width == 37, "Unqualified date style width");
         Require(year == 1, "Unqualified date style");
         bool specialShortDate = _isVersionFourteen && order == 0 && explicitFormat == "d" && type == CrystalSavedFieldType.DateTime;
-        if (specialShortDate || (order == 1 && explicitFormat is null or "d")) {
+        bool weeklyShortDate = order == 0 && type == CrystalSavedFieldType.DateTime && explicitFormat is null
+            && _dataset.Execution?.Group?.Child?.IsCalendarWeek == true;
+        if (specialShortDate || weeklyShortDate || (order == 1 && explicitFormat is null or "d")) {
             byte separator = _isVersionFourteen && order == 1 && type == CrystalSavedFieldType.Date && explicitFormat == "d"
                 && format.PeekByte(14) == '/' ? (byte)'/' : (byte)'-';
             Require(month == 1 && format.Matches([1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, separator, 0,

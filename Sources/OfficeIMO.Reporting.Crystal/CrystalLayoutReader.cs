@@ -163,7 +163,7 @@ internal sealed partial class CrystalLayoutReader {
                     }
                     if (paperOption == 9) {
                         Require(allMarginsDefault && value.Remaining > 13 && (value.PeekByte(13) == 0
-                            ? CrystalPrinterSettings.MatchesDefaultFormSetup(value)
+                            ? CrystalPrinterSettings.MatchesDefaultFormSetup(value, _dataset.Execution?.Group?.Child?.IsCalendarWeek == true)
                             : CrystalPrinterSettings.MatchesCompactPaperSetup(value)), "Special paper options");
                     }
                     if (pageSetupMode == 6) {

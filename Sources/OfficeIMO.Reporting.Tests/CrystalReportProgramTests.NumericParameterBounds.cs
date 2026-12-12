@@ -7,6 +7,21 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Theory]
+    [InlineData(8, 8, 24, true)]
+    [InlineData(9, 7, 24, false)]
+    [InlineData(8, 9, 24, false)]
+    [InlineData(8, 8, 25, false)]
+    public void ModernPromptTextCanOnlyAliasTheWholeValuesSpan(int start, int length, int streamLength, bool valid) {
+        byte[] directory = [.. Dword(0), .. Dword(8), .. Dword(8), .. Dword(8), .. Dword(16), .. Dword(8),
+            .. Dword(start), .. Dword(length)];
+        void Parse(bool modern) => CrystalParameterReader.ReadPromptDirectory(
+            new CrystalRecordReader(directory), streamLength, isVersionEleven: false, allowSharedText: modern);
+        Assert.Throws<ReportException>(() => Parse(false));
+        if (valid) Parse(true);
+        else Assert.Throws<ReportException>(() => Parse(true));
+    }
+
+    [Theory]
     [InlineData(true, 16, 8, 24, 0, 24, true)]
     [InlineData(false, 16, 8, 24, 4, 28, true)]
     [InlineData(true, 15, 8, 24, 0, 23, false)]

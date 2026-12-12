@@ -30,7 +30,8 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
     internal const int RoundingToleranceTwips = 8;
     internal int RightMarginOverlapTwips => FormName == DefaultFormName ? RoundingToleranceTwips : 0;
 
-    internal static bool MatchesDefaultFormSetup(CrystalRecordReader setup) => setup.Matches(DefaultFormPageSetupTail);
+    internal static bool MatchesDefaultFormSetup(CrystalRecordReader setup, bool weekly = false) =>
+        setup.Matches(weekly && setup.Remaining == WeeklyPageSetupTail.Length && setup.PeekByte(23) == 5 ? WeeklyPageSetupTail : DefaultFormPageSetupTail);
 
     internal static bool MatchesPortraitA4(int width, int height) =>
         MatchesRectangle(width, height, 11906, 16838);
@@ -188,6 +189,7 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
             1, 0, 1, 0, 0, 0, 0
         ];
 
+    private static readonly byte[] WeeklyPageSetupTail = CreateDefaultFormPageSetupTail(option: 5);
     private static readonly byte[] DefaultFormPageSetupTail = CreateDefaultFormPageSetupTail();
     private static readonly byte[] AlternateDefaultFormPageSetupTail = CreateDefaultFormPageSetupTail(alternate: true);
     private static readonly byte[] MailingLabelPrefix = CreateMailingLabelPrefix();
@@ -203,11 +205,11 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         return tail;
     }
 
-    private static byte[] CreateDefaultFormPageSetupTail(bool alternate = false) {
+    private static byte[] CreateDefaultFormPageSetupTail(bool alternate = false, byte option = 4) {
         var tail = (byte[])PageSetupTail.Clone();
         tail[13] = 0;
         tail[19] = alternate ? (byte)1 : (byte)0;
-        tail[23] = 4;
+        tail[23] = option;
         return tail;
     }
 

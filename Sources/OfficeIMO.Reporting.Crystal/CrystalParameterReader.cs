@@ -222,7 +222,8 @@ internal static class CrystalParameterReader {
         return choice;
     }
 
-    internal static void ReadPromptDirectory(CrystalRecordReader record, long? promptStreamLength, bool isVersionEleven) {
+    internal static void ReadPromptDirectory(CrystalRecordReader record, long? promptStreamLength, bool isVersionEleven,
+        bool allowSharedText = false) {
         if (promptStreamLength is null or 0) {
             // Crystal XI can omit the two text directory fields when there are no prompts.
             int emptyDirectoryBytes = isVersionEleven && promptStreamLength is null && record.Remaining == 24 ? 24 : 32;
@@ -251,8 +252,12 @@ internal static class CrystalParameterReader {
         }
         int textStart = record.ReadInt32();
         int textLength = record.ReadInt32();
-        Require(textStart == choicesEnd && (long)textStart + textLength == promptStreamLength
-            && record.Remaining == 0, "Prompt manager directory");
+        // A v14 root can point the text directory back to the entire values span.
+        // Partial aliases, gaps and bytes after the choices are not part of this layout.
+        bool sharedText = allowSharedText && !isVersionEleven && choicesLength > 0 && choicesEnd == promptStreamLength
+            && textStart == valuesStart && textLength == valuesLength;
+        Require(record.Remaining == 0 && (sharedText ||
+            (textStart == choicesEnd && (long)textStart + textLength == promptStreamLength)), "Prompt manager directory");
     }
 
     private static void Require(bool accepted, string option) {

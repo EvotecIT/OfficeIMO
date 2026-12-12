@@ -17,7 +17,9 @@ internal sealed partial class CrystalReportProgram {
         Require((isVersionFourteen && level <= 3) || (isVersionEleven && level == 2), "Multiple groups");
         var key = Resolve(ReadReference(record));
         bool integer = isVersionEleven && key.Type == CrystalSavedFieldType.Int32;
-        Require((key.Type == CrystalSavedFieldType.String || integer) && record.Consume([0, 0, 0]), "Nested group key or direction");
+        bool weekly = isVersionFourteen && level == 2 && key.Type == CrystalSavedFieldType.DateTime;
+        Require((key.Type == CrystalSavedFieldType.String || integer || weekly)
+            && record.ReadNarrow() == (weekly ? 1 : 0) && record.Consume([0, 0]), "Nested group key or direction");
         ReadString(record);
         Require(record.ReadUInt16() == 0 && record.ReadUInt16() == 1, "Nested group Top N");
         ReadString(record);
@@ -26,9 +28,12 @@ internal sealed partial class CrystalReportProgram {
         var direction = ReadReference(record);
         Require(direction.Pool == 1 && direction.Name == "@" + prefix + " Order", "Nested group direction reference");
         ReadGroupOptions(record, compactAxis: isVersionEleven);
-        _nestedGroups.Add((integer ? IntegerGroup(key.Name) : new ReportRecordGroup(key.Name, GroupComparer, WordOrderKey) {
-            IgnoresSortPunctuation = true
-        }, direction.Index));
+        var group = key.Type switch {
+            CrystalSavedFieldType.Int32 => IntegerGroup(key.Name),
+            CrystalSavedFieldType.DateTime => new ReportRecordGroup(key.Name, StringComparer.Ordinal) { IsCalendarWeek = true },
+            _ => new ReportRecordGroup(key.Name, GroupComparer, WordOrderKey) { IgnoresSortPunctuation = true }
+        };
+        _nestedGroups.Add((group, direction.Index));
     }
 
     private void BindNestedGroups(bool isVersionEleven, bool hasChildren, bool tabularOnly) {
@@ -50,6 +55,7 @@ internal sealed partial class CrystalReportProgram {
             && _calculatedSummaries.All(item => item.Summary.SumCalculatedCurrency && !item.Summary.AsPercentageOfReport)
             && !_declarativeFormulas.Values.Any(formula => formula.UsesScopedSummaries || formula.ReportSumInput is not null),
             "Nested report group operations");
+        Require(count == 1 || !_nestedGroups[0].Group.IsCalendarWeek, "Additional weekly group levels");
         var keys = new HashSet<string>(StringComparer.Ordinal) { _group!.Field };
         ReportRecordGroup? child = null;
         for (int i = count - 1; i >= 0; i--) {

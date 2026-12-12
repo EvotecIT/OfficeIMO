@@ -263,10 +263,45 @@ public sealed partial class CrystalReportProgramTests {
             .Where(item => item.Value is "East" or "West").Select(item => item.Appearance.TextRgb));
     }
 
+    [Fact]
+    public void WeeklyGroupsUseSundayAcrossYearsAndRestartWithinEachParent() {
+        var definition = NestedGroups(print: true, weeklyInterval: 1);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add("West", new DateTime(2024, 1, 1), 41d);
+        rows.Rows.Add("East", new DateTime(2024, 1, 7), 31d);
+        rows.Rows.Add("East", new DateTime(2024, 1, 6, 23, 59, 59), 21d);
+        rows.Rows.Add("East", new DateTime(2023, 12, 31), 11d);
+        rows.Rows.Add("East", DBNull.Value, 12d);
+        var options = new ReportRunOptions { Culture = System.Globalization.CultureInfo.GetCultureInfo("en-GB") };
+        options.SetData("Records", rows);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx | ReportOutputs.DataXml);
+        var result = plan.Prepare(options).Run();
+        using var xml = new MemoryStream();
+        result.SaveAsDataXml(xml);
+        xml.Position = 0;
+        var groups = XDocument.Load(xml).Descendants("Group").ToArray();
+        Assert.Equal(new[] { "East", "", "2023-12-31", "2024-01-07", "West", "2023-12-31" },
+            groups.Select(group => (string?)group.Attribute("key")));
+        Assert.Equal(new[] { "East", "12.00", "31/12/2023", "32.00", "07/01/2024", "31.00", "75.00",
+            "West", "31/12/2023", "41.00", "41.00" },
+            result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>()
+                .Select(text => text.Value).Where(value => !string.IsNullOrEmpty(value)));
+        rows.Rows[1][1] = DateTime.MinValue;
+        Assert.Equal("REPORT_GROUP_KEY", Assert.Throws<ReportException>(() => plan.Prepare(options).Run()).Code);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void NestedDateTimeGroupRejectsOtherIntervals(int interval) {
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED",
+            Assert.Throws<ReportException>(() => NestedGroups(weeklyInterval: (byte)interval)).Code);
+    }
+
     private static ReportDefinition NestedGroups(int orderOrdinal = 3, int summaryLevel = 3, int labelOrdinal = 2,
         string team = "Accounts.Team", bool print = false, bool badIndex = false, bool badSummary = false,
-        int? colorHeader = null) {
-        string[] fields = [GroupField, team, "Accounts.Agent"];
+        int? colorHeader = null, byte? weeklyInterval = null) {
+        string[] fields = weeklyInterval.HasValue ? [GroupField, team] : [GroupField, team, "Accounts.Agent"];
         var orders = fields.SelectMany((field, i) => Formula($"Group #{i + 1} Order", 5,
             "if IsNull ({" + field + "})\r\nthen 2\r\nelse 2", [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8],
             Reference(field, 0, i), [0, 0, 1, .. new byte[16]])).ToArray();
@@ -274,7 +309,7 @@ public sealed partial class CrystalReportProgramTests {
             Record(0x0071, [0, 0, 0, 1, 0, 11], Word(41), Dword(1), [0, 0, 0], Word(82)),
             Word(0), [(byte)i, 0, 0, 0, 1, 0])).ToArray();
         var definitions = fields.Select((field, i) => Group(i == 2 ? orderOrdinal : i + 1, field: field, fieldOrdinal: i,
-            groupLabel: ($"Group #{i + 1} Name", i == 2 ? labelOrdinal : i), orderName: $"@Group #{i + 1} Order")
+            interval: i == 1 ? weeklyInterval ?? 0 : (byte)0, groupLabel: ($"Group #{i + 1} Name", i == 2 ? labelOrdinal : i), orderName: $"@Group #{i + 1} Order")
             .Concat(Record(0x00e6)).ToArray()).ToArray();
         byte[] number = Record(0x00f8, Word(0), [1], Word(1), Word(1), Word(2), [9, 0], Word(0),
             [0], Name(","), Name("."), Name(string.Empty), Word(0), new byte[4], Name("<Default Format>"));
@@ -287,12 +322,13 @@ public sealed partial class CrystalReportProgramTests {
         var bands = fields.Select((field, i) => (badIndex && i == 1 ? 0 : i,
             i == 1 ? StandaloneGroupName("Group #2 Name", 4, i, colorSlot: colorHeader == i ? 8 : null)
                 : StandaloneGroupName(field, 0, i, colorSlot: colorHeader == i ? 8 : null),
-            StandaloneGroupName("Sum of Accounts.Amount", 2, badSummary && i == 1 ? 0 : 2 - i, number),
+            StandaloneGroupName("Sum of Accounts.Amount", 2, badSummary && i == 1 ? 0 : fields.Length - 1 - i, number),
             definitions[i])).ToArray();
         return ReadGroupCaption(inHeader: true, producerMajor: 14, groupOrder: orders, groupName: labels,
             groupRecords: definitions.SelectMany(data => data).ToArray(), nestedBands: print ? bands : null,
-            extraProgram: [.. Field(team.Substring("Accounts.".Length), CrystalSavedFieldType.String), .. Field("Agent", CrystalSavedFieldType.String),
+            extraProgram: [.. Field(team.Substring("Accounts.".Length),
+                weeklyInterval.HasValue ? CrystalSavedFieldType.DateTime : CrystalSavedFieldType.String), .. weeklyInterval.HasValue ? Array.Empty<byte>() : Field("Agent", CrystalSavedFieldType.String),
                 .. Field("Amount", CrystalSavedFieldType.Number),
-                .. new[] { summaryLevel, 2, 1, 0 }.SelectMany(level => NativeRecordSummary(0, "Accounts.Amount", 3, 6, 8, level)), .. color]);
+                .. new[] { summaryLevel, 2, 1, 0 }.Skip(3 - fields.Length).SelectMany(level => NativeRecordSummary(0, "Accounts.Amount", fields.Length, 6, 8, level)), .. color]);
     }
 }
