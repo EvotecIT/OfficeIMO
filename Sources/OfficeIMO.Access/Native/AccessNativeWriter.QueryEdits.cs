@@ -235,15 +235,14 @@ namespace OfficeIMO.Access {
                 previous.NativeRecords.Any(r => r.Attribute == 5 && r.Name1 == update.Match.Table.Name))
                 return false;
 
-            // DAO drops the desktop predicate argument when replacing this Long/Text(255)
-            // definition with Long/Currency or Long/DateTime on another table.
-            var parameters = update.Parameters.ToArray();
+            // DAO keeps the desktop layout for Text(255), but emits no extras
+            // when the replacement no longer has a text parameter.
             if (previous.Parameters.Count != 2 || previous.Parameters[0].DataType != AccessDataType.Int32 ||
                 previous.Parameters[1].DataType != AccessDataType.ShortText ||
-                parameters[0].DataType != AccessDataType.Int32 ||
-                parameters[1].DataType is not (AccessDataType.Currency or AccessDataType.DateTime))
+                update.Key.DataType != AccessDataType.Int32 ||
+                update.Value!.DataType is not (AccessDataType.Int32 or AccessDataType.Currency or AccessDataType.DateTime or AccessDataType.ShortText))
                 throw new NotSupportedException("This UPDATE cannot transfer its Access predicate metadata to another table.");
-            return true;
+            return update.Value.DataType != AccessDataType.ShortText;
         }
 
         internal void ReplaceQueryRows(AccessNativeDatabase database, int id, AccessQuery? definition, int expectedCount, AccessQueryDefinition? previous = null) {
@@ -255,9 +254,10 @@ namespace OfficeIMO.Access {
             bool desktopDelete = previous?.NativeFlags == 0x20 && previous.NativeRecords.Any(r => r.Attribute == 3);
             bool desktopUpdate = previous?.NativeFlags == 0x30 && previous.NativeRecords.Any(r => r.Attribute == 8 && r.Extra != null);
             int? predicateExtra = null;
-            bool changeFilter = false, changeAssignment = false;
+            bool changeTable = false, changeFilter = false, changeAssignment = false;
             if (desktopUpdate && definition is AccessAction update) {
                 var predicate = previous!.NativeRecords.Single(r => r.Attribute == 8);
+                changeTable = previous.NativeRecords.Single(r => r.Attribute == 5).Name1 != update.Match.Table.Name;
                 predicateExtra = predicate.Extra;
                 changeFilter = predicate.Expression != update.Condition;
                 changeAssignment = previous.NativeRecords.Single(r => r.Attribute == 6).Name2 != update.Target!.Name ||
@@ -270,6 +270,7 @@ namespace OfficeIMO.Access {
                 if (!desktopUpdate) return !desktopDelete || attribute != 3;
                 return attribute switch {
                     2 => order[3] == 1 ? changeFilter : changeAssignment,
+                    5 => changeTable,
                     6 => changeAssignment,
                     8 => changeFilter,
                     _ => false
@@ -291,7 +292,7 @@ namespace OfficeIMO.Access {
             if (desktopUpdate) {
                 foreach (var row in additions) {
                     if ((byte)row[1]! == 8) row[7] = predicateExtra;
-                    else if ((byte)row[1]! == 6) row[7] = 0;
+                    else if ((byte)row[1]! is 5 or 6) row[7] = 0;
                     else if ((short?)row[6] == 10) row[7] = 255;
                 }
             }

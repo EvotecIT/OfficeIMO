@@ -679,32 +679,38 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Theory]
-        [InlineData("LocalQueries.mdb.gz")]
-        [InlineData("LocalQueries.accdb.gz")]
-        public void RebuildAccessSavedUpdateOnAnotherTable(string fixture) {
+        [InlineData("LocalQueries.mdb.gz", AccessDataType.Currency)]
+        [InlineData("LocalQueries.accdb.gz", AccessDataType.Currency)]
+        [InlineData("LocalQueries.mdb.gz", AccessDataType.DateTime)]
+        [InlineData("LocalQueries.accdb.gz", AccessDataType.DateTime)]
+        [InlineData("LocalQueries.mdb.gz", AccessDataType.Int32)]
+        [InlineData("LocalQueries.accdb.gz", AccessDataType.Int32)]
+        [InlineData("LocalQueries.mdb.gz", AccessDataType.ShortText)]
+        [InlineData("LocalQueries.accdb.gz", AccessDataType.ShortText)]
+        public void RebuildAccessSavedUpdateOnAnotherTable(string fixture, AccessDataType type) {
             using var input = DesktopDatabase(fixture);
             using var document = AccessDocument.Load(input);
             document.Queries.Remove("LookupItem");
             var other = document.Tables["Other"];
             var fields = other.Columns;
-            var price = fields.Add("Last Name", AccessDataType.Currency);
+            var target = fields.Add("Last Name", type);
             var label = fields.Add("Label", AccessDataType.ShortText);
             var update = document.Queries["ChangeById"];
             var id = document.Catalog[update.Name].NativeId;
             var original = update.Sql;
-            var predicate = update.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.GetBytes();
+            var predicate = update.NativeRecords.Single(r => r.Attribute == 8);
             Guid? Source() => document.Dependencies.Single(d => d.SourceObjectId == update.Id && d.Kind == "query-table").TargetObjectId;
             Assert.Throws<NotSupportedException>(() => update.Replace(
-                AccessAction.UpdateWhereEqual(fields["ItemId"], "MatchId", label, "NewName")));
+                AccessAction.UpdateWhereEqual(label, "MatchId", target, "NewName")));
             Assert.Equal(original, update.Sql);
-            var replacement = AccessAction.UpdateWhereEqual(fields["ItemId"], "MatchId", price, "NewName");
+            var replacement = AccessAction.UpdateWhereEqual(fields["ItemId"], "MatchId", target, "NewName");
             using (document.BeginUpdate()) {
                 update.Replace(replacement);
                 Assert.Equal(other.Id, Source());
             }
             Assert.Equal(document.Tables["Customers"].Id, Source());
             Assert.Equal(original, update.Sql);
-            Assert.Equal(predicate, update.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.GetBytes());
+            Assert.Equal(predicate.NativeBytes.GetBytes(), update.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.GetBytes());
             update.Replace(replacement);
             using var output = new MemoryStream();
             document.Save(output);
@@ -713,8 +719,13 @@ namespace OfficeIMO.Access.Tests {
             var changed = copy.Queries[update.Name];
             Assert.Equal(id, copy.Catalog[changed.Name].NativeId);
             Assert.Contains("[Other].[ItemId] = [MatchId]", changed.Sql);
-            Assert.Equal(AccessDataType.Currency, changed.Parameters[1].DataType);
-            Assert.All(changed.NativeRecords, r => Assert.Null(r.Extra));
+            Assert.Equal(type, changed.Parameters[1].DataType);
+            if (type == AccessDataType.ShortText) {
+                Assert.Contains("[NewName] Text(255)", changed.Sql);
+                Assert.Equal(predicate.Extra, changed.NativeRecords.Single(r => r.Attribute == 8).Extra);
+            } else {
+                Assert.All(changed.NativeRecords, r => Assert.Null(r.Extra));
+            }
         }
 
         [Theory]
