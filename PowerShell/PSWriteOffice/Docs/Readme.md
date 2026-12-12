@@ -1207,6 +1207,9 @@ Creates a plain or recorded rich Word cell for explicit table rows.
 ### [New-OfficeYaml](New-OfficeYaml.md)
 Creates a live YAML document, or atomically publishes a completed content block.
 
+### [New-OfficeZstandardDictionary](New-OfficeZstandardDictionary.md)
+Trains a Zstandard dictionary from sample files, for compressing many small, similar inputs.
+
 ### [Open-OfficeAccess](Open-OfficeAccess.md)
 Reads a native database without running queries, macros, or linked connections.
 
@@ -1614,6 +1617,9 @@ Reopens a published mailbox bundle and verifies its contents against the migrati
 
 ### [Test-OfficeExcelTemplate](Test-OfficeExcelTemplate.md)
 Tests whether supplied values bind every template marker.
+
+### [Test-OfficePrintJob](Test-OfficePrintJob.md)
+Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.
 
 ### [Test-OfficeToml](Test-OfficeToml.md)
 Tests whether TOML files or text load, without changing them.

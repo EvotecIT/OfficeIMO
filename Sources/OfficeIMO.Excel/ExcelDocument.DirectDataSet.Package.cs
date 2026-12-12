@@ -227,7 +227,8 @@ namespace OfficeIMO.Excel {
                 }
 
                 sheetMetadata = MergeDirectWorksheetMetadata(sheetModel.Metadata, sheetMetadata, replaceOverlayCells: true);
-                if (sheetMetadata?.IsEmpty == false) {
+                // Clearing the last overlay leaves no metadata. Reusing the source model would restore the old value.
+                if (sheetMetadata?.IsEmpty == false || sheetModel.Metadata != null) {
                     metadata ??= new DirectWorksheetMetadata?[sourceModel.Sheets.Count];
                     metadata[i] = sheetMetadata;
                 }

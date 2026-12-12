@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel {
                         builder.Append("Column");
                         builder.Append(columnIndexText);
                     } else {
-                        AppendEscaped(builder, columnName);
+                        AppendEscaped(builder, Utilities.ExcelSanitizer.EncodeTableColumnName(columnName));
                     }
 
                     builder.Append("\"/>");

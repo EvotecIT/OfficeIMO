@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_CellValue_NullAndDbNullUseEmptyStringCells() {
+        public void Test_CellValue_NullAndDbNullClearCellsButEmptyTextRemainsText() {
             string filePath = Path.Combine(_directoryWithFiles, "CellValuesNullEmptyString.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
@@ -91,12 +91,12 @@ namespace OfficeIMO.Tests {
                 WorksheetPart wsPart = spreadsheet.WorkbookPart!.WorksheetParts.First();
                 var cells = wsPart.Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
 
-                Assert.Equal(CellValues.String, cells["A1"].DataType!.Value);
-                Assert.Equal(string.Empty, cells["A1"].CellValue!.Text);
-                Assert.Equal(CellValues.String, cells["A2"].DataType!.Value);
-                Assert.Equal(string.Empty, cells["A2"].CellValue!.Text);
-                Assert.Equal(CellValues.String, cells["A3"].DataType!.Value);
-                Assert.Equal(string.Empty, cells["A3"].CellValue!.Text);
+                foreach (string reference in new[] { "A1", "A2", "A3" }) {
+                    if (!cells.TryGetValue(reference, out var blank)) continue;
+                    Assert.Null(blank.DataType);
+                    Assert.Null(blank.CellValue);
+                    Assert.Null(blank.InlineString);
+                }
                 Assert.Equal(CellValues.String, cells["A4"].DataType!.Value);
                 Assert.Equal(string.Empty, cells["A4"].CellValue!.Text);
             }

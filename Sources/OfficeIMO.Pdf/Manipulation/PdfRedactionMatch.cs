@@ -40,9 +40,9 @@ public sealed class PdfRedactionMatch {
         Width = width;
         Height = height;
         Text = text;
-        Subtype = subtype;
+        SourceSubtype = subtype;
         ObjectNumber = objectNumber;
-        ResourceName = resourceName;
+        SourceResourceName = resourceName;
         ImagePlacement = imagePlacement;
     }
 
@@ -71,13 +71,15 @@ public sealed class PdfRedactionMatch {
     public string? Text { get; }
 
     /// <summary>Annotation subtype, when matching an annotation.</summary>
-    public string? Subtype { get; }
+    public string? Subtype => _hideIdentifiers ? null : SourceSubtype;
+    internal string? SourceSubtype { get; }
 
     /// <summary>Related PDF object number, when known.</summary>
     public int? ObjectNumber { get; }
 
     /// <summary>Related PDF resource name, when matching an image placement.</summary>
-    public string? ResourceName { get; }
+    public string? ResourceName => _hideIdentifiers ? null : SourceResourceName;
+    internal string? SourceResourceName { get; }
 
     internal PdfImagePlacement? ImagePlacement { get; }
 
@@ -85,8 +87,10 @@ public sealed class PdfRedactionMatch {
     // /SMask or /Mask stream it carries, in the output.
     internal IReadOnlyList<string> ImageDataSha256 { get; set; } = Array.Empty<string>();
 
-    internal PdfRedactionMatch WithText(string? text) => new PdfRedactionMatch(Kind, Area, PageNumber, X, Y, Width, Height,
-        text, Subtype, ObjectNumber, ResourceName, ImagePlacement) { ImageDataSha256 = ImageDataSha256 };
+    private bool _hideIdentifiers;
+
+    internal PdfRedactionMatch WithText(string? text, bool hideIdentifiers = false) => new PdfRedactionMatch(Kind, Area, PageNumber, X, Y, Width, Height,
+        text, SourceSubtype, ObjectNumber, SourceResourceName, ImagePlacement) { ImageDataSha256 = ImageDataSha256, _hideIdentifiers = hideIdentifiers };
 
     internal bool RequiresRemoval => Area.ContentScope == PdfRedactionContentScope.TextAndUnderlay ||
         Kind is PdfRedactionMatchKind.TextBlock or PdfRedactionMatchKind.Annotation or PdfRedactionMatchKind.FormField or PdfRedactionMatchKind.BookmarkTitle;

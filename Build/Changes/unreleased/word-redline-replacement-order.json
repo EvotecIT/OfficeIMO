@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4478,
+  "packages": ["OfficeIMO.Word"],
+  "description": "When several paragraphs at the end of a Word document are replaced together, the comparison keeps the new text together before the deleted text."
+}

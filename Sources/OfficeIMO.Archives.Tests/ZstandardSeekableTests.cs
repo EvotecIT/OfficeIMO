@@ -266,6 +266,36 @@ public sealed class ZstandardSeekableTests {
         }
     }
 
+    [Theory]
+    [InlineData(true, ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Checksum)]
+    [InlineData(false, ArchiveIntegrityChecks.Structure)]
+    public void VerifyReportsFrameChecksumsWhenTheTableHasNone(bool frameChecksums, ArchiveIntegrityChecks expected) {
+        byte[] input = Input();
+        using var reader = ArchiveReader.Open(new MemoryStream(WithoutTableChecksums(Compress(input, threads: 1), frameChecksums)));
+
+        ArchiveMemberVerification member = Assert.Single(reader.Verify().Members);
+        Assert.Equal(ArchiveVerificationStatus.Verified, member.Status);
+        Assert.Equal(expected, member.IntegrityChecks);
+    }
+
+    [Fact]
+    public void EachStreamOnASharedAllowanceCountsItsOwnWork() {
+        byte[] output = Compress(Input(), threads: 1);
+        var source = new MemoryStream(output);
+        var limits = ArchiveReader.CreateLimits(new ArchiveReaderOptions());
+        ZstandardSeekTable table = ZstandardSeekTable.TryRead(source, limits.Window, CancellationToken.None)!;
+        var shared = new ZstandardSeekableWork();
+        using var batch = new ZstandardSeekableStream(source, table, limits, shared, ownsSource: false);
+        using var lazy = new ZstandardSeekableStream(source, table, limits, shared, ownsSource: false);
+
+        batch.ReadByte();
+        long first = batch.ChargedWork;
+        Assert.Equal(shared.Total, first);
+        lazy.CopyTo(Stream.Null);
+        Assert.Equal(first, batch.ChargedWork);
+        Assert.Equal(shared.Total - first, lazy.ChargedWork);
+    }
+
     [Fact]
     public void TableListingAFrameTooLargeForMemoryIsDecodedWhole() {
         byte[] input = Input();
@@ -339,6 +369,24 @@ public sealed class ZstandardSeekableTests {
         }
     }
 #endif
+
+    /// <summary>The same frames under a seek table without entry checksums, optionally without their content checksums.</summary>
+    private static byte[] WithoutTableChecksums(byte[] output, bool frameChecksums) {
+        var rebuilt = new MemoryStream();
+        var entries = new MemoryStream();
+        var frames = Table(output);
+        foreach (var (start, compressed, plain, _) in frames) {
+            byte[] frame = output.Skip(start).Take(frameChecksums ? compressed : compressed - 4).ToArray();
+            if (!frameChecksums) frame[4] &= 0xFB;
+            rebuilt.Write(frame, 0, frame.Length);
+            entries.Write(BitConverter.GetBytes(frame.Length), 0, 4);
+            entries.Write(BitConverter.GetBytes(plain), 0, 4);
+        }
+        byte[] tail = BitConverter.GetBytes(0x184D2A5Eu).Concat(BitConverter.GetBytes((int)entries.Length + 9)).Concat(entries.ToArray())
+            .Concat(BitConverter.GetBytes(frames.Count)).Append((byte)0).Concat(BitConverter.GetBytes(0x8F92EAB1u)).ToArray();
+        rebuilt.Write(tail, 0, tail.Length);
+        return rebuilt.ToArray();
+    }
 
     private static byte[] Compress(byte[] input, int threads) {
         using var output = new MemoryStream();

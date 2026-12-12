@@ -391,7 +391,26 @@ using (var target = File.Create("message.txt"))
     ArchiveCodec.Decompress(source, target, new ArchiveDecompressionOptions { ZstandardDictionary = dictionary });
 ```
 
-The Zstandard writer writes one checksummed frame. The five compression levels select windows of 64 KiB, 256 KiB, 2 MiB, 4 MiB and 8 MiB from Fastest through Smallest. The encoder can match across blocks, reuse recent distances, and build Huffman and FSE tables from the observed symbols. ZIP members and compressed TAR streams use the same encoder.
+The Zstandard writer writes one checksummed frame, against a dictionary when `ArchiveCompressionOptions.ZstandardDictionary` sets one (see [Zstandard dictionaries](#zstandard-dictionaries)). The five compression levels select windows of 64 KiB, 256 KiB, 2 MiB, 4 MiB and 8 MiB from Fastest through Smallest. The encoder can match across blocks, reuse recent distances, and build Huffman and FSE tables from the observed symbols. ZIP members and compressed TAR streams use the same encoder.
+
+## Zstandard dictionaries
+
+Small inputs such as JSON records, log lines or messages have little inside them to match, so they barely compress on their own. A dictionary trained on samples of them holds the content they share, with entropy tables for their symbols, and every frame starts from it.
+
+```csharp
+using OfficeIMO.Archives;
+
+ZstandardDictionary dictionary = ZstandardDictionary.Train(
+    Directory.EnumerateFiles("samples").Select(File.ReadAllBytes), maxSize: 64 * 1024);
+File.WriteAllBytes("records.dict", dictionary.ToArray());
+
+var options = new ArchiveCompressionOptions { ZstandardDictionary = dictionary };
+using (var source = File.OpenRead("record.json"))
+using (var target = File.Create("record.json.zst"))
+    ArchiveCodec.Compress(source, target, ArchiveCompression.Zstandard, options);
+```
+
+`ZstandardDictionary.Train` keeps segments that at least two samples share, preferring those most samples share, and tries several segment lengths, keeping the one whose content compresses the samples smallest. It then builds the literal, literal length, match length and offset tables from compressing the samples against that content, and writes the RFC 8878 dictionary format with an ID that frames record. The same samples always give the same dictionary. `zstd -D` reads both the dictionary and frames compressed with it, and `ArchiveCompressionOptions.ZstandardDictionary` takes dictionaries from `zstd --train` too. The encoder starts each frame with the dictionary content as history and its repeat offsets and tables, which a block reuses when they code its symbols in fewer bits. A dictionary applies to Zstandard output without `PartSize`, because a part after the first couldn't reach it. On 500 held-out generated JSON records of about 260 bytes, a 16 KiB dictionary trained on 1,500 others brings them from 92 % of their size to 21 %, and zstd 1.5.7 at level 3 compresses them within 1 % of the size it reaches with its own `--train` dictionary from the same samples.
 
 The Zstandard decoder reads RFC 8878 frames in managed code on every target framework. It reads concatenated frames as one stream, passes over skippable frames, and verifies declared content sizes and XXH64 content checksums. Dictionaries written by `zstd --train` and raw-content dictionaries are supported, and `ZstandardDictionary.LoadRaw` keeps content that starts with the dictionary magic number as raw content; a frame that names a different dictionary ID is rejected. Windows are limited by `MaxWindowBytes` (64 MiB by default, enough for zstd levels up to 19; `--ultra` levels 20 to 22 need up to 128 MiB) and each frame starts with a buffer for its dictionary and two blocks; history grows towards the window only as output is produced. Single-segment frames have no window descriptor, so their declared content size is their window and is held to the same limit, as zstd does; so is the content of a supplied dictionary. Output is bounded by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. Malformed input raises `ArchiveCorruptionException` with the byte offset and the structure expected there. Output is written block by block, so a failure can leave partial output in the destination.
 

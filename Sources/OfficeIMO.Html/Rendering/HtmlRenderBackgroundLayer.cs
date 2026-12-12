@@ -48,6 +48,7 @@ internal sealed class HtmlRenderBackgroundLayer {
     internal static string NormalizeBox(string value, string fallback) {
         string normalized = value.Trim().ToLowerInvariant();
         return normalized == "border-box" || normalized == "padding-box" || normalized == "content-box"
+            || fallback == "border-box" && normalized == "border-area"
             ? normalized
             : fallback;
     }

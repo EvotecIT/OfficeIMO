@@ -26,13 +26,14 @@ public static class ArchiveCodec {
         options.Check(method);
         Stream input = options.Progress == null ? source : new ArchiveProgressStream(source, options.Progress, leaveOpen: true);
         ArchiveCompressionLevel level = options.CompressionLevel;
+        Compression.ZstandardDictionaryData? dictionary = options.DictionaryFor(method);
         switch (method) {
             case ArchiveCompression.GZip: GZipArchive.Compress(input, destination, GZip(options), cancellationToken); break;
             case ArchiveCompression.BZip2: BZip2Archive.Compress(input, destination, level, cancellationToken); break;
             case ArchiveCompression.Xz: XzArchive.Compress(input, destination, level, cancellationToken, options.Parts); break;
             case ArchiveCompression.Lzip: LzipArchive.Compress(input, destination, level, cancellationToken); break;
             case ArchiveCompression.Lz4: Lz4Archive.Compress(input, destination, level, cancellationToken); break;
-            case ArchiveCompression.Zstandard: ZstandardArchive.Compress(input, destination, level, cancellationToken, options.Parts); break;
+            case ArchiveCompression.Zstandard: ZstandardArchive.Compress(input, destination, level, cancellationToken, options.Parts, dictionary); break;
             case ArchiveCompression.Brotli: BrotliArchive.Compress(input, destination, level, cancellationToken); break;
             default: throw Unwritable(method);
         }
@@ -84,13 +85,14 @@ public static class ArchiveCodec {
         options ??= new ArchiveCompressionOptions();
         options.Check(method);
         ArchiveCompressionLevel level = options.CompressionLevel;
+        Compression.ZstandardDictionaryData? dictionary = options.DictionaryFor(method);
         return method switch {
             ArchiveCompression.GZip => GZipArchive.CreateWriter(destination, GZip(options), leaveOpen),
             ArchiveCompression.BZip2 => BZip2Archive.CreateWriter(destination, level, leaveOpen),
             ArchiveCompression.Xz => XzArchive.CreateWriter(destination, level, leaveOpen, options.Parts),
             ArchiveCompression.Lzip => LzipArchive.CreateWriter(destination, level, leaveOpen),
             ArchiveCompression.Lz4 => Lz4Archive.CreateWriter(destination, level, leaveOpen),
-            ArchiveCompression.Zstandard => ZstandardArchive.CreateWriter(destination, level, leaveOpen, options.Parts),
+            ArchiveCompression.Zstandard => ZstandardArchive.CreateWriter(destination, level, leaveOpen, options.Parts, dictionary),
             ArchiveCompression.Brotli => BrotliArchive.CreateWriter(destination, level, leaveOpen),
             _ => throw Unwritable(method)
         };

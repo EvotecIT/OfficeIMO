@@ -101,16 +101,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double y,
         double width,
         double height,
-        double borderWidth,
+        HtmlRenderBorderInsets borderInsets,
         IElement source,
         string diagnosticSourceDescription,
-        string visualSourceDescription) {
+        string visualSourceDescription,
+        OfficeClipPath? borderArea = null) {
         if (!style.PaintVisible) return;
         int backgroundStart = visuals.Count;
         HtmlResolvedBorderRadii radii = ResolveBoxRadii(style, width, height, source, diagnosticSourceDescription);
         AddOuterBoxShadows(visuals, style, x, y, width, height, radii, source, diagnosticSourceDescription);
-        AddBoxBackgroundCore(visuals, style, x, y, width, height, HtmlRenderBorderInsets.Uniform(borderWidth), radii, HtmlRenderStyleResolver.DescribeSource(source), diagnosticSourceDescription, visualSourceDescription);
-        AddInsetBoxShadows(visuals, style, x, y, width, height, HtmlRenderBorderInsets.Uniform(borderWidth), radii, source, diagnosticSourceDescription);
+        AddBoxBackgroundCore(visuals, style, x, y, width, height, borderInsets, radii, HtmlRenderStyleResolver.DescribeSource(source), diagnosticSourceDescription, visualSourceDescription, borderArea);
+        AddInsetBoxShadows(visuals, style, x, y, width, height, borderInsets, radii, source, diagnosticSourceDescription);
         foreach (HtmlRenderVisual visual in visuals.Skip(backgroundStart)) visual.PaintPhase = HtmlRenderPaintPhase.BlockBackground;
     }
 
@@ -125,13 +126,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlResolvedBorderRadii radii,
         string source,
         string diagnosticSourceDescription,
-        string visualSourceDescription) {
+        string visualSourceDescription,
+        OfficeClipPath? borderArea = null) {
         // Outer shadows and outlines can expand a zero-layout box. Its own
         // background still has no paint area, for ordinary and generated boxes.
         if (width <= 0.0001D || height <= 0.0001D) return;
-        AddSolidBoxBackground(visuals, style, x, y, width, height, borderInsets, radii, visualSourceDescription);
+        List<HtmlRenderVisual>? color = style.BackgroundColorClip == "border-area" && !ReferenceEquals(style, _surfaceRootStyle) ? new() : null;
+        AddSolidBoxBackground(color ?? visuals, style, x, y, width, height, borderInsets, radii, visualSourceDescription);
+        if (color != null) AddBorderAreaPaint(visuals, color, x, y, width, height, borderInsets, radii, visualSourceDescription, borderArea);
 
-        AddBackgroundImages(visuals, style, x, y, width, height, borderInsets, radii, source, diagnosticSourceDescription, visualSourceDescription);
+        AddBackgroundImages(visuals, style, x, y, width, height, borderInsets, radii, source, diagnosticSourceDescription, visualSourceDescription, borderArea);
     }
 
     private void AddBackgroundImages(
@@ -145,7 +149,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlResolvedBorderRadii radii,
         string source,
         string diagnosticSourceDescription,
-        string visualSourceDescription) {
+        string visualSourceDescription,
+        OfficeClipPath? borderArea = null) {
         if (style.BackgroundImageLayerCount == 0) return;
 
         if (style.BackgroundImageLayerCount > _options.MaxBackgroundImageLayers) {
@@ -180,8 +185,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         for (int layerIndex = style.BackgroundImageLayers.Count - 1; layerIndex >= 0; layerIndex--) {
+            List<HtmlRenderVisual>? paint = style.BackgroundImageLayers[layerIndex].Clip == "border-area" && !ReferenceEquals(style, _surfaceRootStyle) ? new() : null;
             AddBackgroundImageLayer(
-                visuals,
+                paint ?? visuals,
                 style,
                 style.BackgroundImageLayers[layerIndex],
                 layerIndex,
@@ -194,7 +200,29 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 source,
                 diagnosticSourceDescription,
                 visualSourceDescription);
+            if (paint != null) AddBorderAreaPaint(visuals, paint, x, y, width, height, borderInsets, radii, visualSourceDescription, borderArea);
         }
+    }
+
+    private static void AddBorderAreaPaint(ICollection<HtmlRenderVisual> visuals, List<HtmlRenderVisual> paint,
+        double x, double y, double width, double height, HtmlRenderBorderInsets insets,
+        HtmlResolvedBorderRadii radii, string source, OfficeClipPath? borderArea) {
+        if (paint.Count == 0 || insets.Horizontal + insets.Vertical <= 0D) return;
+        if (borderArea != null) {
+            visuals.Add(new HtmlRenderPathClipGroup(x, y, borderArea, paint, visuals.Count, source: source + ":border-area"));
+            return;
+        }
+        // Clip after positioning and tiling so each layer keeps its own origin.
+        var commands = new List<OfficePathCommand>();
+        AppendRoundedContour(commands, 0D, 0D, width, height, radii);
+        double innerWidth = width - insets.Horizontal;
+        double innerHeight = height - insets.Vertical;
+        if (innerWidth > 0D && innerHeight > 0D) {
+            HtmlResolvedBorderRadii inner = radii.Inset(insets.Left, insets.Top, insets.Right, insets.Bottom, innerWidth, innerHeight);
+            AppendRoundedContour(commands, insets.Left, insets.Top, innerWidth, innerHeight, inner);
+        }
+        var ring = OfficeClipPath.Path(width, height, commands, OfficeFillRule.EvenOdd);
+        visuals.Add(new HtmlRenderPathClipGroup(x, y, ring, paint, visuals.Count, source: source + ":border-area"));
     }
 
     private void AddBackgroundImageLayer(

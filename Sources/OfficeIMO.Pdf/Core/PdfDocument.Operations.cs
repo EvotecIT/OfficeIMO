@@ -357,7 +357,7 @@ public sealed partial class PdfDocument {
         cancellationToken.ThrowIfCancellationRequested();
         PdfRedactionMatch[] widgetMatches = plan.Matches
             .Where(static match => match.Kind == PdfRedactionMatchKind.Annotation &&
-                string.Equals(match.Subtype, "Widget", StringComparison.OrdinalIgnoreCase))
+                string.Equals(match.SourceSubtype, "Widget", StringComparison.OrdinalIgnoreCase))
             .ToArray();
         if (widgetMatches.Length == 0) return Array.Empty<PdfRedactionMatch>();
 

@@ -27,13 +27,12 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         panel.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0.75);
     }
 
-    private static void ApplyChartStyle(PowerPointChart chart, OfficeMarkupChartBlock source, OfficeChartData data) {
+    private static void ApplyChartStyle(PowerPointChart chart, OfficeMarkupChartBlock source, OfficeChartType type, OfficeChartData data) {
         var font = GetAttribute(source.Attributes, "font") ?? "Aptos";
         var textColor = OfficeColor.Parse(ToPowerPointColor(GetAttribute(source.Attributes, "color")) ?? "172033");
         var gridColor = OfficeColor.Parse(ToPowerPointColor(GetAttribute(source.Attributes, "grid-color")) ?? "E5E7EB");
         var borderColor = OfficeColor.Parse(ToPowerPointColor(GetAttribute(source.Attributes, "border")) ?? "D9E2EF");
         var seriesColors = ResolveChartPalette(source);
-        var normalizedType = Normalize(source.ChartType);
 
         chart.TitleTextStyle(fontSize: OfficeLength.Points(14), bold: true, color: textColor, fontFamily: font);
         chart.Legend(OfficeChartLegendPosition.Bottom, overlay: false);
@@ -43,25 +42,25 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
 
         for (var index = 0; index < data.Series.Count; index++) {
             var color = seriesColors[index % seriesColors.Count];
-            if (normalizedType == "line") {
+            if (type == OfficeChartType.Line) {
                 chart.SetSeriesLineColor(index, color, width: OfficeLength.Points(2.25));
                 chart.SetSeriesMarker(index, OfficeChartMarkerShape.Circle, fillColor: color, lineColor: color);
             } else {
                 chart.SetSeriesFillColor(index, color);
                 chart.SetSeriesLineColor(index, color, width: OfficeLength.Points(0.5));
-                if (normalizedType == "scatter")
+                if (type == OfficeChartType.Scatter)
                     chart.SetSeriesMarker(index, OfficeChartMarkerShape.Circle, fillColor: color, lineColor: color);
             }
         }
 
-        if (normalizedType == "pie" || normalizedType == "donut" || normalizedType == "doughnut") {
+        if (type is OfficeChartType.Pie or OfficeChartType.Doughnut) {
             chart.DataLabels(showValue: true, showCategoryName: false);
             chart.DataLabelTextStyle(fontSize: OfficeLength.Points(9), bold: false, italic: false, color: textColor, fontFamily: font);
-            ApplyChartSemanticOptions(chart, source, normalizedType, font, textColor, gridColor);
+            ApplyChartSemanticOptions(chart, source, type, font, textColor, gridColor);
             return;
         }
 
-        if (normalizedType == "scatter") {
+        if (type == OfficeChartType.Scatter) {
             chart.ScatterXAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("4B5563"), fontFamily: font);
             chart.ScatterYAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("4B5563"), fontFamily: font);
             chart.ScatterYAxisGridlines(showMajor: true, showMinor: false,
@@ -73,12 +72,12 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             chart.ValueAxisGridlines(showMajor: true, showMinor: false, lineColor: gridColor, lineWidth: OfficeLength.Points(0.5));
             chart.ClearCategoryAxisGridlines();
         }
-        ApplyChartSemanticOptions(chart, source, normalizedType, font, textColor, gridColor);
+        ApplyChartSemanticOptions(chart, source, type, font, textColor, gridColor);
     }
 
-    private static void ApplyChartSemanticOptions(PowerPointChart chart, OfficeMarkupChartBlock source, string normalizedType, string font, OfficeColor textColor, OfficeColor gridColor) {
+    private static void ApplyChartSemanticOptions(PowerPointChart chart, OfficeMarkupChartBlock source, OfficeChartType type, string font, OfficeColor textColor, OfficeColor gridColor) {
         if (GetAttribute(source.Attributes, "category-title", "categoryTitle", "x-title", "xTitle", "x-axis-title", "xAxisTitle") is { Length: > 0 } categoryTitle) {
-            if (normalizedType == "scatter") {
+            if (type == OfficeChartType.Scatter) {
                 chart.ScatterXAxisTitle(categoryTitle);
                 chart.ScatterXAxisTitleTextStyle(fontSize: OfficeLength.Points(10), bold: true, color: textColor, fontFamily: font);
             } else {
@@ -88,7 +87,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         }
 
         if (GetAttribute(source.Attributes, "value-title", "valueTitle", "y-title", "yTitle", "y-axis-title", "yAxisTitle") is { Length: > 0 } valueTitle) {
-            if (normalizedType == "scatter") {
+            if (type == OfficeChartType.Scatter) {
                 chart.ScatterYAxisTitle(valueTitle);
                 chart.ScatterYAxisTitleTextStyle(fontSize: OfficeLength.Points(10), bold: true, color: textColor, fontFamily: font);
             } else {
@@ -98,18 +97,18 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         }
 
         if (GetAttribute(source.Attributes, "category-format", "categoryFormat", "x-format", "xFormat", "category-number-format", "categoryNumberFormat") is { Length: > 0 } categoryFormat) {
-            if (normalizedType == "scatter") chart.ScatterXAxisNumberFormat(categoryFormat);
+            if (type == OfficeChartType.Scatter) chart.ScatterXAxisNumberFormat(categoryFormat);
             else chart.CategoryAxisNumberFormat(categoryFormat);
         }
 
         if (GetAttribute(source.Attributes, "value-format", "valueFormat", "y-format", "yFormat", "value-number-format", "valueNumberFormat") is { Length: > 0 } valueFormat) {
-            if (normalizedType == "scatter") chart.ScatterYAxisNumberFormat(valueFormat);
+            if (type == OfficeChartType.Scatter) chart.ScatterYAxisNumberFormat(valueFormat);
             else chart.ValueAxisNumberFormat(valueFormat);
         }
 
         ApplyLegendOptions(chart, source);
-        ApplyDataLabelOptions(chart, source, normalizedType, font, textColor);
-        ApplyGridlineOptions(chart, source, normalizedType, gridColor);
+        ApplyDataLabelOptions(chart, source, type, font, textColor);
+        ApplyGridlineOptions(chart, source, type, gridColor);
     }
 
     private static void ApplyLegendOptions(PowerPointChart chart, OfficeMarkupChartBlock source) {
@@ -129,7 +128,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         }
     }
 
-    private static void ApplyDataLabelOptions(PowerPointChart chart, OfficeMarkupChartBlock source, string normalizedType, string font, OfficeColor textColor) {
+    private static void ApplyDataLabelOptions(PowerPointChart chart, OfficeMarkupChartBlock source, OfficeChartType type, string font, OfficeColor textColor) {
         var labels = GetAttribute(source.Attributes, "labels", "data-labels", "dataLabels");
         if (string.IsNullOrWhiteSpace(labels)) {
             return;
@@ -140,7 +139,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             return;
         }
 
-        var showPercent = normalizedType is "pie" or "donut" or "doughnut"
+        var showPercent = type is OfficeChartType.Pie or OfficeChartType.Doughnut
             && IsTruthy(GetAttribute(source.Attributes, "percent", "show-percent", "showPercent") ?? "false");
         chart.DataLabels(showValue: true, showCategoryName: false, showSeriesName: false, showLegendKey: false, showPercent: showPercent);
 
@@ -157,8 +156,8 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         chart.DataLabelTextStyle(fontSize: OfficeLength.Points(9), color: textColor, fontFamily: font);
     }
 
-    private static void ApplyGridlineOptions(PowerPointChart chart, OfficeMarkupChartBlock source, string normalizedType, OfficeColor gridColor) {
-        if (normalizedType is "pie" or "donut" or "doughnut") {
+    private static void ApplyGridlineOptions(PowerPointChart chart, OfficeMarkupChartBlock source, OfficeChartType type, OfficeColor gridColor) {
+        if (type is OfficeChartType.Pie or OfficeChartType.Doughnut) {
             return;
         }
 
@@ -168,28 +167,28 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
 
         if (!string.IsNullOrWhiteSpace(valueGridlines)) {
             if (IsTruthy(valueGridlines!)) {
-                if (normalizedType == "scatter") {
+                if (type == OfficeChartType.Scatter) {
                     chart.ScatterYAxisGridlines(showMajor: true, showMinor: false,
                         lineColor: gridColor, lineWidth: OfficeLength.Points(0.5));
                 } else {
                     chart.ValueAxisGridlines(showMajor: true, showMinor: false, lineColor: gridColor, lineWidth: OfficeLength.Points(0.5));
                 }
             } else {
-                if (normalizedType == "scatter") chart.ClearScatterYAxisGridlines();
+                if (type == OfficeChartType.Scatter) chart.ClearScatterYAxisGridlines();
                 else chart.ClearValueAxisGridlines();
             }
         }
 
         if (!string.IsNullOrWhiteSpace(categoryGridlines)) {
             if (IsTruthy(categoryGridlines!)) {
-                if (normalizedType == "scatter") {
+                if (type == OfficeChartType.Scatter) {
                     chart.ScatterXAxisGridlines(showMajor: true, showMinor: false,
                         lineColor: gridColor, lineWidth: OfficeLength.Points(0.5));
                 } else {
                     chart.CategoryAxisGridlines(showMajor: true, showMinor: false, lineColor: gridColor, lineWidth: OfficeLength.Points(0.5));
                 }
             } else {
-                if (normalizedType == "scatter") chart.ClearScatterXAxisGridlines();
+                if (type == OfficeChartType.Scatter) chart.ClearScatterXAxisGridlines();
                 else chart.ClearCategoryAxisGridlines();
             }
         }
@@ -333,27 +332,17 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             AddChartPanel(slide, box, metrics);
         }
 
-        var nativeChart = AddNativeChart(slide, chart.ChartType, data, box);
+        OfficeChartType type = OfficeMarkupChartKindResolver.Resolve(chart.ChartType, data.Categories);
+        if (type is OfficeChartType.Pie or OfficeChartType.Doughnut) data = FirstSeriesOnly(data);
+        var nativeChart = slide.AddChart(type, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Inches(box.Left), Top = global::OfficeIMO.OfficeLength.Inches(box.Top), Width = global::OfficeIMO.OfficeLength.Inches(box.Width), Height = global::OfficeIMO.OfficeLength.Inches(box.Height) });
         if (!string.IsNullOrWhiteSpace(chart.Title)) {
             nativeChart.Title(chart.Title!);
         }
 
-        ApplyChartStyle(nativeChart, chart, data);
+        ApplyChartStyle(nativeChart, chart, type, data);
         if (!HasExplicitPlacement(chart.Placement, chart.Attributes)) {
             cursor.Advance(box.Height);
         }
-    }
-
-    private static PowerPointChart AddNativeChart(
-        PowerPointSlide slide,
-        string chartType,
-        OfficeChartData data,
-        LayoutCursor box) {
-        OfficeChartType kind = OfficeMarkupChartKindResolver.Resolve(chartType);
-        OfficeChartData resolved = kind == OfficeChartType.Pie || kind == OfficeChartType.Doughnut
-            ? FirstSeriesOnly(data)
-            : data;
-        return slide.AddChart(kind, resolved, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Inches(box.Left), Top = global::OfficeIMO.OfficeLength.Inches(box.Top), Width = global::OfficeIMO.OfficeLength.Inches(box.Width), Height = global::OfficeIMO.OfficeLength.Inches(box.Height) });
     }
 
     private static bool TryCreateChartData(OfficeMarkupChartBlock chart, out OfficeChartData data) {

@@ -115,7 +115,7 @@ namespace OfficeIMO.Tests {
         [InlineData(ExcelFileFormat.Xlsb, true, true, false)]
         [InlineData(ExcelFileFormat.Xlsb, false, false, true)]
         [InlineData(ExcelFileFormat.Xlsb, false, true, true)]
-        public void TabularImport_ExplicitCellNullCompatibility_IsEmptyTextAcrossFormats(ExcelFileFormat format, bool standardWriter, bool batchWrite, bool useSharedStrings) {
+        public void SingleCellNullClearsWhileBatchNullKeepsEmptyTextAcrossFormats(ExcelFileFormat format, bool standardWriter, bool batchWrite, bool useSharedStrings) {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             var values = Enumerable.Range(1, 140).Select(row => (Row: row, Column: 1, Value: row == 2 ? DBNull.Value : row == 3 ? null! : (object)"Value"));
@@ -133,8 +133,12 @@ namespace OfficeIMO.Tests {
             using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(package, new ExcelReaderOptions { HasHeaderRow = false });
             for (int row = 1; row <= 140; row++) {
                 Assert.True(reader.Read());
-                Assert.False(reader.IsDBNull(0));
-                Assert.Equal(row is 2 or 3 ? string.Empty : "Value", reader.GetString(0));
+                if (!batchWrite && row is 2 or 3) {
+                    Assert.True(reader.IsDBNull(0));
+                } else {
+                    Assert.False(reader.IsDBNull(0));
+                    Assert.Equal(row is 2 or 3 ? string.Empty : "Value", reader.GetString(0));
+                }
             }
             Assert.False(reader.Read());
         }

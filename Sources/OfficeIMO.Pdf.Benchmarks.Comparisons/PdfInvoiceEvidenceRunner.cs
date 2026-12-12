@@ -69,10 +69,11 @@ internal static class PdfInvoiceEvidenceRunner {
 
         using var documentStream = new MemoryStream(pdf, writable: false);
         using PdfDocument document = PdfDocument.Load(documentStream);
-        IReadOnlyList<PdfPageRenderResult> rendered = document.Render.Pages("1-2", new PdfPageRenderOptions {
+        IReadOnlyList<PdfPageRenderResult> rendered = document.Render.Pages(new PdfImageExportOptions {
+            PageSelector = OfficePageSelector.Parse("1-2"),
             Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-            Dpi = 120,
-            MaxPages = 2,
+            Scale = 120D / 96D,
+            MaxOutputs = 2,
             ContinueOnError = false
         });
         if (rendered.Count != 2) {

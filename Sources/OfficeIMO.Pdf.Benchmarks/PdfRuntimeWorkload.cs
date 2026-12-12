@@ -142,12 +142,14 @@ public sealed partial class PdfRuntimeWorkload {
     }
 
     private void Render(global::OfficeIMO.Drawing.OfficeImageExportFormat format, int count) {
-        _renders = PdfDocument.Load(_source).Render.Pages("1-" + count,
-            new PdfPageRenderOptions {
+        _renders = PdfDocument.Load(_source).Render.Pages(
+            new PdfImageExportOptions {
+                PageSelector = OfficePageSelector.Parse("1-" + count),
                 Format = format,
-                MaxPages = count,
-                ThumbnailMaxDimension = format == global::OfficeIMO.Drawing.OfficeImageExportFormat.Png ? 512 : null,
-                MaxPixelsPerPage = format == global::OfficeIMO.Drawing.OfficeImageExportFormat.Png ? 512L * 512L : 16_000_000L,
+                MaxOutputs = count,
+                MaxOutputWidth = format == global::OfficeIMO.Drawing.OfficeImageExportFormat.Png ? 512 : null,
+                MaxOutputHeight = format == global::OfficeIMO.Drawing.OfficeImageExportFormat.Png ? 512 : null,
+                MaxRasterPixels = format == global::OfficeIMO.Drawing.OfficeImageExportFormat.Png ? 512L * 512L : 16_000_000L,
                 ContinueOnError = false
             });
     }

@@ -646,7 +646,7 @@ namespace OfficeIMO.Excel {
                     bool changed = false;
                     foreach (XElement shape in root.Elements(v + "shape").ToList()) {
                         XElement? clientData = shape.Element(x + "ClientData");
-                        if (clientData == null
+                        if (clientData == null || (string?)clientData.Attribute("ObjectType") != "Note"
                             || !TryParseVmlCoordinate(clientData.Element(x + "Row")?.Value, out int zeroBasedRow)
                             || !TryParseVmlCoordinate(clientData.Element(x + "Column")?.Value, out int zeroBasedColumn)) {
                             continue;
@@ -935,7 +935,7 @@ namespace OfficeIMO.Excel {
 
         private static bool VmlShapeMatchesCell(XElement shape, XNamespace x, string rowText, string colText) {
             var clientData = shape.Element(x + "ClientData");
-            if (clientData == null) return false;
+            if (clientData == null || (string?)clientData.Attribute("ObjectType") != "Note") return false;
             var rowEl = clientData.Element(x + "Row");
             var colEl = clientData.Element(x + "Column");
             return rowEl != null
@@ -975,7 +975,7 @@ namespace OfficeIMO.Excel {
 
             foreach (var shape in root.Elements(v + "shape").ToList()) {
                 var clientData = shape.Element(x + "ClientData");
-                if (clientData == null) continue;
+                if (clientData == null || (string?)clientData.Attribute("ObjectType") != "Note") continue;
 
                 if (!TryParseVmlCoordinate(clientData.Element(x + "Row")?.Value, out int row)
                     || !TryParseVmlCoordinate(clientData.Element(x + "Column")?.Value, out int column)) {
@@ -1000,7 +1000,7 @@ namespace OfficeIMO.Excel {
 
             foreach (var shape in root.Elements(v + "shape")) {
                 var clientData = shape.Element(x + "ClientData");
-                if (clientData == null) continue;
+                if (clientData == null || (string?)clientData.Attribute("ObjectType") != "Note") continue;
 
                 if (!TryParseVmlCoordinate(clientData.Element(x + "Row")?.Value, out int row)
                     || !TryParseVmlCoordinate(clientData.Element(x + "Column")?.Value, out int column)) {
@@ -1041,7 +1041,14 @@ namespace OfficeIMO.Excel {
 
             ExcelPartRef drawing = owner.GetPartById(id);
             if (drawing.IsNone || !hasComments && drawing.Kind == ExcelPartKind.VmlDrawing) {
-                if (drawing.Exists) owner.DeletePart(drawing);
+                if (drawing.Exists) {
+                    // Controls and pictures may share the worksheet's legacy drawing with notes.
+                    XNamespace v = "urn:schemas-microsoft-com:vml";
+                    XNamespace office = "urn:schemas-microsoft-com:office:office";
+                    if (LoadCommentVmlDocument(drawing, createIfUnreadable: false).Root?.Elements().Any(element =>
+                        element.Name != v + "shapetype" && element.Name != office + "shapelayout") != false) return changed;
+                    owner.DeletePart(drawing);
+                }
                 legacy.Remove();
                 return true;
             }

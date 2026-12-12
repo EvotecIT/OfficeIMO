@@ -107,7 +107,7 @@ namespace OfficeIMO.Excel {
                         ? Math.Max(last, id) : null;
                 }
                 if (reader.Depth == 3 && inColumns && reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "tableColumn")) {
-                    table.Columns.Add((Attribute(reader, "name"), Attribute(reader, "totalsRowFunction"), null));
+                    table.Columns.Add((Utilities.ExcelSanitizer.DecodeXString(Attribute(reader, "name") ?? string.Empty), Attribute(reader, "totalsRowFunction"), null));
                 }
                 if (reader.Depth == 4 && inColumns && table.Columns.Count > 0
                     && reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "calculatedColumnFormula") && !reader.IsEmptyElement) {

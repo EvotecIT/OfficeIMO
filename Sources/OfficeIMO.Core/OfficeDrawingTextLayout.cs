@@ -108,9 +108,14 @@ internal static partial class OfficeDrawingTextLayout {
     internal static OfficeRasterCanvas CreateMetrics(OfficeFontFaceCollection? fonts) =>
         new OfficeRasterCanvas(new OfficeRasterImage(1, 1), fonts: fonts);
 
-    internal static OfficeRasterCanvas CreateMetrics(OfficeDrawing drawing, System.Threading.CancellationToken cancellationToken = default) =>
+    /// <remarks>
+    /// With <paramref name="shareFonts"/> the canvas reads the drawing's own fonts instead of a copy, so their selection
+    /// caches serve every measurement of the drawing. Use it only for a canvas that does not outlive the measurement.
+    /// </remarks>
+    internal static OfficeRasterCanvas CreateMetrics(OfficeDrawing drawing, System.Threading.CancellationToken cancellationToken = default,
+        bool shareFonts = false) =>
         new OfficeRasterCanvas(new OfficeRasterImage(1, 1), null, drawing.Fonts,
-            drawing.TextShapingProvider, drawing.TextShapingLanguage, cancellationToken: cancellationToken);
+            drawing.TextShapingProvider, drawing.TextShapingLanguage, cancellationToken: cancellationToken, shareFonts: shareFonts);
 
     internal static OfficeRichTextBlockLayout Create(
         OfficeDrawingRichText text, double width, double height,

@@ -238,7 +238,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void TabularImport_ExplicitCellNullCompatibility_SurvivesDeferredMaterialization() {
+        public void TabularImport_ExplicitCellBlanks_SurvivesDeferredMaterialization() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             for (int row = 1; row <= 140; row++) {
@@ -250,8 +250,10 @@ namespace OfficeIMO.Tests {
             using var spreadsheet = SpreadsheetDocument.Open(new MemoryStream(package, writable: false), false);
             var cells = spreadsheet.WorkbookPart!.WorksheetParts.First().Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
             foreach (string reference in new[] { "A2", "A3" }) {
-                Assert.Equal(CellValues.String, cells[reference].DataType!.Value);
-                Assert.Equal(string.Empty, cells[reference].CellValue!.Text);
+                if (!cells.TryGetValue(reference, out var blank)) continue;
+                Assert.Null(blank.DataType);
+                Assert.Null(blank.CellValue);
+                Assert.Null(blank.InlineString);
             }
         }
 

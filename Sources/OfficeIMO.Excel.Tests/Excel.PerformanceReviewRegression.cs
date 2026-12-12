@@ -2291,14 +2291,11 @@ namespace OfficeIMO.Tests
                 .AddDays(100)
                 .ToOADate();
 
-            Assert.Equal(CellValues.String, savedCells["A3"].DataType!.Value);
-            Assert.Equal(string.Empty, savedCells["A3"].CellValue!.Text);
-            Assert.Equal(CellValues.String, savedCells["B4"].DataType!.Value);
-            Assert.Equal(string.Empty, savedCells["B4"].CellValue!.Text);
-            Assert.Equal(CellValues.String, savedCells["C5"].DataType!.Value);
-            Assert.Equal(string.Empty, savedCells["C5"].CellValue!.Text);
-            Assert.Equal(CellValues.String, savedCells["D7"].DataType!.Value);
-            Assert.Equal(string.Empty, savedCells["D7"].CellValue!.Text);
+            foreach (string reference in new[] { "A3", "B4", "C5", "D7" }) {
+                Assert.Null(savedCells[reference].DataType);
+                Assert.Null(savedCells[reference].CellValue);
+                Assert.Null(savedCells[reference].InlineString);
+            }
             Assert.Equal("123.75", savedCells["B99"].CellValue!.Text);
             Assert.Equal(CellValues.Boolean, savedCells["C98"].DataType!.Value);
             Assert.Equal("1", savedCells["C98"].CellValue!.Text);

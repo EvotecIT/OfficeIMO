@@ -411,12 +411,12 @@ function Assert-ManagedPreviewMatchesPdf {
         [Parameter(Mandatory)][object] $Preview
     )
     $pdfPath = [System.IO.Path]::GetFullPath((Join-Path $evidenceRoot $PdfRelativePath))
-    $options = [OfficeIMO.Pdf.PdfPageRenderOptions]::new()
-    $options.Format = [OfficeIMO.Pdf.PdfPageRenderFormat]::Png
-    $options.Dpi = 120D
+    $options = [OfficeIMO.Pdf.PdfImageExportOptions]::new()
+    $options.PageSelector = [OfficeIMO.OfficePageSelector]::Parse('1')
+    $options.Scale = 120 / 96
     $options.ContinueOnError = $false
-    $options.MaxPages = 1
-    $rendered = @([OfficeIMO.Pdf.PdfDocument]::Load([System.IO.File]::ReadAllBytes($pdfPath)).Render.Pages('1', $options))
+    $options.MaxOutputs = 1
+    $rendered = @([OfficeIMO.Pdf.PdfDocument]::Load([System.IO.File]::ReadAllBytes($pdfPath)).Render.Pages($options))
     if ($rendered.Count -ne 1 -or $null -eq $rendered[0].Bytes) {
         throw "Independent managed rendering failed for artifact: $PdfRelativePath"
     }

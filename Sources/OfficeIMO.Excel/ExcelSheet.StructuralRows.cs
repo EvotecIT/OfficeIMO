@@ -198,7 +198,7 @@ namespace OfficeIMO.Excel {
             }
             string?[]? columns = _movedCellReferences[row];
             if (columns == null || column >= columns.Length) {
-                Array.Resize(ref columns, Math.Max(column + 1, 32));
+                Array.Resize(ref columns, Math.Max(column + 1, columns == null ? 32 : columns.Length * 2));
                 _movedCellReferences[row] = columns;
             }
             return columns[column] ??= BuildCellReference(row, column);

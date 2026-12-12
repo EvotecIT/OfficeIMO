@@ -482,6 +482,23 @@ Describe 'PDF invocation publication and redaction selection' {
         $text.Contains('ACCOUNT:456') | Should -Be $Sensitive
     }
 
+    It 'previews and removes a validated identifier by scheme or kind' {
+        $source = Join-Path $TestDrive 'entity[1].pdf'
+        $output = Join-Path $TestDrive 'masked.pdf'
+        New-OfficePdf -Path $source {
+            PdfParagraph 'PESEL: 44051401359'
+            PdfPageBreak
+            PdfParagraph 'PESEL: 44051401358'
+        } | Out-Null
+        $plan = Get-OfficePdfRedactionPlan -LiteralPath $source -Entity PL.PESEL
+        $plan.Areas.Entities.Scheme | Should -Be 'PL.PESEL'
+        $plan.Areas.Entities.Confidence | Should -BeGreaterOrEqual 0.5
+        Remove-OfficePdfContent -LiteralPath $source -Entity NationalId -OutputPath $output | Out-Null
+        $text = Read-OfficeDocument -LiteralPath $output -As Text
+        $text | Should -Not -Match '44051401359'
+        $text | Should -Match '44051401358'
+    }
+
     It 'rejects <Command> pipeline destination collisions before publishing <Destination>' -TestCases @(
         @{ Command = 'Optimize-OfficePdf'; Destination = 'OutputPath' }
         @{ Command = 'Remove-OfficePdfContent'; Destination = 'OutputPath' }

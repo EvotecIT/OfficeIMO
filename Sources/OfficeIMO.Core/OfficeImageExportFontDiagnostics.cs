@@ -18,14 +18,15 @@ internal static class OfficeImageExportFontDiagnostics {
         ArgumentNullException.ThrowIfNull(fonts);
         if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(familyNames)) return null;
 
-        List<string> families = ParseFamilies(familyNames!);
+        IReadOnlyList<string> families = fonts.GetParsedFamilyNames(familyNames);
         if (families.Count == 0 || IsGenericFamily(families[0])) return null;
 
         OfficeFontStyle requestedStyle = OfficeFontFace.NormalizeStyle(style);
         for (int index = 0; index < families.Count; index++) {
             string family = families[index];
-            string familyRequest = OfficeFontFamilyParser.Quote(family);
-            OfficeFontFace? scoped = fonts.ResolveStyledFaceForText(text!, familyRequest, requestedStyle);
+            // A single family needs no quoting to be looked up on its own, and most text names one.
+            OfficeFontFace? scoped = fonts.ResolveStyledFaceForText(text!,
+                families.Count == 1 ? familyNames : OfficeFontFamilyParser.Quote(family), requestedStyle);
             if (scoped != null) {
                 OfficeFontStyle resolvedStyle = scoped.Style;
                 if (index == 0 && resolvedStyle == requestedStyle && scoped.InstalledSubstituteFamily == null) return null;
@@ -39,7 +40,7 @@ internal static class OfficeImageExportFontDiagnostics {
             }
 
             OfficeTrueTypeFont? platform = OfficeTrueTypeFont.TryLoadFontFamilyForText(
-                familyRequest, requestedStyle, text!, out OfficeFontStyle platformStyle);
+                OfficeFontFamilyParser.Quote(family), requestedStyle, text!, out OfficeFontStyle platformStyle);
             if (platform != null) {
                 bool matchesFamily = OfficeSystemFontFamilyAliases.IsSystemUi(family) ||
                     OfficeSystemFontFamilyAliases.IsMath(family) || platform.MatchesFamilyName(family);
@@ -165,10 +166,6 @@ internal static class OfficeImageExportFontDiagnostics {
             " '" + resolvedFamily + "' " + DescribeStyle(resolvedStyle) + " face because " + reason + ".",
             source,
             OfficeConversionLossKind.Approximation);
-    }
-
-    private static List<string> ParseFamilies(string familyNames) {
-        return OfficeFontFamilyParser.Parse(familyNames);
     }
 
     private static bool IsGenericFamily(string family) {

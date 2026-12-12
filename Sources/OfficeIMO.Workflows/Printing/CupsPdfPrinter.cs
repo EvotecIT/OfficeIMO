@@ -8,7 +8,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Workflows;
 
 internal static partial class CupsPdfPrinter {
-    internal static async Task<PdfPrinterCapabilities> GetCapabilitiesAsync(CupsScheduler scheduler, string printerName, PrinterCapabilityCache cache, CancellationToken token) {
+    internal static async Task<PrinterCapabilities> GetCapabilitiesAsync(CupsScheduler scheduler, string printerName, PrinterCapabilityCache cache, CancellationToken token) {
         IppQueueRoute? route = await ResolveIppQueueAsync(scheduler, printerName, token).ConfigureAwait(false);
         if (route is not null) {
             cache.Set(printerName, new CachedIppQueue(route.Endpoint, route.Printer));
@@ -16,17 +16,17 @@ internal static partial class CupsPdfPrinter {
         }
         if (!(await GetPrintersAsync(scheduler, token).ConfigureAwait(false)).Any(printer => printer.Name == printerName))
             throw new ArgumentException("The selected printer queue is not available.", nameof(printerName));
-        PdfPrinterCapabilities capabilities = await ReadCapabilitiesAsync(printerName, token).ConfigureAwait(false);
+        PrinterCapabilities capabilities = await ReadCapabilitiesAsync(printerName, token).ConfigureAwait(false);
         cache.Set(printerName, capabilities);
         return capabilities;
     }
 
     /// <summary>Reads a job from the scheduler over IPP. Jobs submitted through lp are tracked the same way.</summary>
-    internal static Task<PdfPrintJobStatus> GetJobAsync(CupsScheduler scheduler, string printerName, string jobId, CancellationToken token) =>
+    internal static Task<PrintJobSnapshot> GetJobAsync(CupsScheduler scheduler, string printerName, string jobId, CancellationToken token) =>
         IppPdfPrinter.GetJobAsync(scheduler.JobQueue(printerName), jobId, token);
 
     /// <summary>Reads the queue's state from the scheduler over IPP, as a printer and then as a class.</summary>
-    internal static async Task<PdfPrinterStatus> GetPrinterStatusAsync(CupsScheduler scheduler, string printerName, CancellationToken token) {
+    internal static async Task<PrinterStatus> GetPrinterStatusAsync(CupsScheduler scheduler, string printerName, CancellationToken token) {
         try {
             return await IppPdfPrinter.GetPrinterStatusAsync(scheduler.JobQueue(printerName), token).ConfigureAwait(false);
         } catch (IppException error) when (error.StatusCode == NotFound && scheduler.IsAvailable) {
@@ -34,14 +34,14 @@ internal static partial class CupsPdfPrinter {
         }
     }
 
-    internal static Task<PdfPrintJobStatus> CancelJobAsync(CupsScheduler scheduler, string printerName, string jobId, CancellationToken token) =>
+    internal static Task<PrintJobSnapshot> CancelJobAsync(CupsScheduler scheduler, string printerName, string jobId, CancellationToken token) =>
         IppPdfPrinter.CancelJobAsync(scheduler.JobQueue(printerName), jobId, token);
 
     /// <summary>A queue the scheduler answered for over IPP, with the client that reached it.</summary>
     internal sealed record IppQueueRoute(IppPrinterEndpoint Endpoint, IppPrintClient Client, IppPrinterCapabilities Printer);
 
     /// <summary>A queue recently reached over IPP and the attributes it reported.</summary>
-    private sealed record CachedIppQueue(IppPrinterEndpoint Endpoint, IppPrinterCapabilities Printer);
+    internal sealed record CachedIppQueue(IppPrinterEndpoint Endpoint, IppPrinterCapabilities Printer);
 
     /// <summary>
     /// Reads the queue's attributes from the scheduler over IPP. Returns null, so the command-line tools are used, when the scheduler
@@ -69,7 +69,7 @@ internal static partial class CupsPdfPrinter {
 
     private const int NotFound = 0x0406;
 
-    private static async Task<PdfPrinterCapabilities> ReadCapabilitiesAsync(string printerName, CancellationToken token) {
+    private static async Task<PrinterCapabilities> ReadCapabilitiesAsync(string printerName, CancellationToken token) {
         var choices = await RunAsync("lpoptions", ["-p", printerName, "-l"], token).ConfigureAwait(false);
         if (choices.ExitCode != 0) throw new IOException(choices.Error.Trim());
         var destination = await RunAsync("lpoptions", ["-p", printerName], token).ConfigureAwait(false);
@@ -78,7 +78,7 @@ internal static partial class CupsPdfPrinter {
     }
 
     /// <summary>Lists the scheduler's queues over IPP together with the destinations <c>lpstat -e</c> reports, which include discovered printers.</summary>
-    internal static async Task<IReadOnlyList<PdfPrinterInfo>> GetPrintersAsync(CupsScheduler scheduler, CancellationToken token) {
+    internal static async Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CupsScheduler scheduler, CancellationToken token) {
         IReadOnlyList<(string Name, bool IsClass)> installed = [];
         string? defaultName = null;
         bool reached = false;
@@ -98,23 +98,23 @@ internal static partial class CupsPdfPrinter {
         var queues = await RunAsync("lpstat", ["-e"], token).ConfigureAwait(false);
         if (queues.ExitCode != 0 && !reached) throw new IOException(queues.Error.Trim());
         var current = await RunAsync("lpstat", ["-d"], token).ConfigureAwait(false);
-        IReadOnlyList<PdfPrinterInfo> listed = queues.ExitCode == 0 ? ParsePrinters(queues.Output, current.Output) : [];
+        IReadOnlyList<PrinterInfo> listed = queues.ExitCode == 0 ? ParsePrinters(queues.Output, current.Output) : [];
         return MergePrinters(installed.Select(queue => queue.Name).Concat(listed.Select(printer => printer.Name)),
             defaultName ?? listed.FirstOrDefault(printer => printer.IsDefault)?.Name);
     }
 
-    private static IReadOnlyList<PdfPrinterInfo> MergePrinters(IEnumerable<string> names, string? defaultName) =>
-        names.Distinct(StringComparer.Ordinal).Select(name => new PdfPrinterInfo(name, name == defaultName, false))
+    private static IReadOnlyList<PrinterInfo> MergePrinters(IEnumerable<string> names, string? defaultName) =>
+        names.Distinct(StringComparer.Ordinal).Select(name => new PrinterInfo(name, name == defaultName, false))
             .OrderByDescending(printer => printer.IsDefault).ThenBy(printer => printer.Name, StringComparer.Ordinal).ToArray();
 
     /// <summary>Reads <c>lpstat -e</c> and <c>lpstat -d</c>. macOS localizes the messages regardless of the locale variables, so the default is recognized by its queue name.</summary>
-    internal static IReadOnlyList<PdfPrinterInfo> ParsePrinters(string queues, string defaultDestination) {
+    internal static IReadOnlyList<PrinterInfo> ParsePrinters(string queues, string defaultDestination) {
         string[] names = queues.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(name => name.Trim()).Where(name => name.Length != 0)
             .Distinct(StringComparer.Ordinal).ToArray();
         string current = defaultDestination.Trim();
         int separator = current.LastIndexOf(": ", StringComparison.Ordinal);
         string? defaultName = separator < 0 ? null : current.Substring(separator + 2).Trim();
-        return names.Select(name => new PdfPrinterInfo(name, name == defaultName, false))
+        return names.Select(name => new PrinterInfo(name, name == defaultName, false))
             .OrderByDescending(printer => printer.IsDefault).ThenBy(printer => printer.Name, StringComparer.Ordinal).ToArray();
     }
 
@@ -125,7 +125,7 @@ internal static partial class CupsPdfPrinter {
         return receipt.Success ? receipt.Value : null;
     }
 
-    internal static async Task<PdfPrintSubmission> SubmitAsync(CupsScheduler scheduler, PdfPrintJob job, PdfPrintDeliveryOptions options,
+    internal static async Task<PrintSubmission> SubmitAsync(CupsScheduler scheduler, PrintJob job, PrintDeliveryOptions options,
         PrinterCapabilityCache cache, CancellationToken token) {
         if (!(options.OutputFilePath == null || string.IsNullOrWhiteSpace(options.OutputFilePath))) throw new NotSupportedException("CUPS file output is controlled by the selected printer queue.");
         if (cache.TryGet(options.PrinterName, out CachedIppQueue cached)) {
@@ -134,7 +134,7 @@ internal static partial class CupsPdfPrinter {
                 return await IppPdfPrinter.SubmitAsync(cached.Endpoint, client, cached.Printer, job, options, token).ConfigureAwait(false);
             } catch (IppException error) when (error.StatusCode is null or NotFound) {
                 // The queue stopped answering, or was removed, before the job reached it; an uncertain delivery is reported as
-                // PdfPrintDeliveryException instead. Resolve the route again so lp is used as it would be without the cache.
+                // PrintDeliveryException instead. Resolve the route again so lp is used as it would be without the cache.
                 cache.Remove(options.PrinterName);
             }
         }
@@ -144,33 +144,41 @@ internal static partial class CupsPdfPrinter {
             using (route.Client)
                 return await IppPdfPrinter.SubmitAsync(route.Endpoint, route.Client, route.Printer, job, options, token).ConfigureAwait(false);
         }
+        if (options.RequireExactSettings) throw new NotSupportedException("The lp fallback cannot verify exact settings.");
         return await SubmitWithLpAsync(scheduler, job, options, cache, token).ConfigureAwait(false);
     }
 
     /// <summary>Delivers through <c>lp</c> when the scheduler cannot be reached over IPP or has not created the destination yet.</summary>
-    private static async Task<PdfPrintSubmission> SubmitWithLpAsync(CupsScheduler scheduler, PdfPrintJob job, PdfPrintDeliveryOptions options,
+    private static async Task<PrintSubmission> SubmitWithLpAsync(CupsScheduler scheduler, PrintJob job, PrintDeliveryOptions options,
         PrinterCapabilityCache cache, CancellationToken token) {
-        if (!(await GetPrintersAsync(scheduler, token).ConfigureAwait(false)).Any(printer => printer.Name == options.PrinterName))
-            throw new ArgumentException("The selected printer queue is not available.", nameof(options));
-        // The queue options lp reports do not say which of these the device supports, so they are not sent unchecked.
-        if (options.Finishings.Count > 0 || options.Quality != PdfPrintQuality.PrinterDefault || options.MediaTypeId is not null || options.Borderless)
-            throw new NotSupportedException("Finishings, print quality, media type and borderless printing are checked against the queue over IPP, "
-                + "and the CUPS scheduler is not reachable that way for this queue.");
-        if (!cache.TryGet(options.PrinterName, out PdfPrinterCapabilities capabilities)) {
-            capabilities = await ReadCapabilitiesAsync(options.PrinterName, token).ConfigureAwait(false);
-            cache.Set(options.PrinterName, capabilities);
-        }
-        if (options.PaperSourceId is not null && !capabilities.PaperSources.Any(source => source.Id == options.PaperSourceId))
-            throw new ArgumentException("The selected paper source is no longer available on this printer.", nameof(options));
+        PrinterCapabilities capabilities = await ValidateLpAsync(scheduler, options, cache, token).ConfigureAwait(false);
         // The vector content keeps source colors, so grayscale jobs send the same pixels the preview shows.
-        using Stream content = job.Plan.ColorMode == PdfPrintColorMode.Grayscale
+        using Stream content = job.Plan.ColorMode == PrintColorMode.Grayscale
             ? new MemoryStream(job.RasterizeToPdf(options.MaximumRasterDpi, token), writable: false)
             : job.OpenContent();
         return await SubmitSpoolAsync(job.Plan, options, CreateArguments(job.Plan, options, capabilities.Media, capabilities.DefaultMedia), content, token, RunAsync).ConfigureAwait(false);
     }
 
+    internal static async Task<PrinterCapabilities> ValidateLpAsync(CupsScheduler scheduler, PrintDeliveryOptions options,
+        PrinterCapabilityCache cache, CancellationToken token) {
+        if (!string.IsNullOrWhiteSpace(options.OutputFilePath)) throw new NotSupportedException("CUPS queues control their own file output.");
+        if (!(await GetPrintersAsync(scheduler, token).ConfigureAwait(false)).Any(printer => printer.Name == options.PrinterName))
+            throw new ArgumentException("The selected printer queue is not available.", nameof(options));
+        // The queue options lp reports do not say which of these the device supports, so they are not sent unchecked.
+        if (options.Finishings.Count > 0 || options.Quality != PrintQuality.PrinterDefault || options.MediaTypeId is not null || options.Borderless)
+            throw new NotSupportedException("Finishings, print quality, media type and borderless printing are checked against the queue over IPP, "
+                + "and the CUPS scheduler is not reachable that way for this queue.");
+        if (!cache.TryGet(options.PrinterName, out PrinterCapabilities capabilities)) {
+            capabilities = await ReadCapabilitiesAsync(options.PrinterName, token).ConfigureAwait(false);
+            cache.Set(options.PrinterName, capabilities);
+        }
+        if (options.PaperSourceId is not null && !capabilities.PaperSources.Any(source => source.Id == options.PaperSourceId))
+            throw new ArgumentException("The selected paper source is no longer available on this printer.", nameof(options));
+        return capabilities;
+    }
+
     /// <summary>Builds lp options. One media keyword applies to the whole job, so mixed-size jobs leave media selection to each PDF page.</summary>
-    internal static List<string> CreateArguments(PdfPrintPlan plan, PdfPrintDeliveryOptions options, IReadOnlyList<PdfPrinterMedia> media, PdfPrinterMedia? defaultMedia) {
+    internal static List<string> CreateArguments(PrintPlan plan, PrintDeliveryOptions options, IReadOnlyList<PrinterMedia> media, PrinterMedia? defaultMedia) {
         var arguments = new List<string> {
             "-d", options.PrinterName, "-n", options.Copies.ToString(CultureInfo.InvariantCulture), "-t", options.DocumentName,
             "-o", "print-scaling=none", "-o", "number-up=1", "-o", "Collate=True"
@@ -181,9 +189,9 @@ internal static partial class CupsPdfPrinter {
             arguments.Add("-o"); arguments.Add("media=" + keyword);
         }
         // Each composed PDF page already has its sheet's orientation. orientation-requested would ask CUPS to rotate it again.
-        if (options.Duplex != PdfPrintDuplex.PrinterDefault) {
+        if (options.Duplex != PrintDuplex.PrinterDefault) {
             arguments.Add("-o");
-            arguments.Add("sides=" + (options.Duplex == PdfPrintDuplex.SingleSided ? "one-sided" : options.Duplex == PdfPrintDuplex.LongEdge ? "two-sided-long-edge" : "two-sided-short-edge"));
+            arguments.Add("sides=" + (options.Duplex == PrintDuplex.SingleSided ? "one-sided" : options.Duplex == PrintDuplex.LongEdge ? "two-sided-long-edge" : "two-sided-short-edge"));
         }
         if (options.PaperSourceId is not null) {
             arguments.Add("-o"); arguments.Add(options.PaperSourceId);
@@ -197,14 +205,14 @@ internal static partial class CupsPdfPrinter {
     internal delegate Task<(int ExitCode, string Output, string Error)> CupsCommandRunner(
         string command, IReadOnlyList<string> arguments, CancellationToken token, Action? started);
 
-    internal static async Task<PdfPrintSubmission> SubmitSpoolAsync(PdfPrintPlan plan, PdfPrintDeliveryOptions options,
+    internal static async Task<PrintSubmission> SubmitSpoolAsync(PrintPlan plan, PrintDeliveryOptions options,
         IReadOnlyList<string> lpOptions, Stream content, CancellationToken token, CupsCommandRunner run) {
         token.ThrowIfCancellationRequested();
         string directory = OfficeIMO.Core.Internal.OfficeTemporaryDirectory.Create("officeimo-print-");
         bool submissionUncertain = false;
         string? jobId = null;
         Exception? failure = null;
-        PdfPrintSubmission? submission = null;
+        PrintSubmission? submission = null;
         try {
             string path = Path.Combine(directory, "job.pdf");
             using (FileStream spool = OfficeIMO.Core.Internal.OfficeTemporaryFile.CreateAtPath(path, 81920, FileOptions.Asynchronous)) {
@@ -228,7 +236,7 @@ internal static partial class CupsPdfPrinter {
             submission = new(options.PrinterName, jobId, plan.Sheets.Count, options.Copies, null);
         } catch (Exception error) {
             failure = error;
-            if (submissionUncertain) throw new PdfPrintDeliveryException(jobId, error);
+            if (submissionUncertain) throw new PrintDeliveryException(jobId, error);
             throw;
         } finally {
             submission = CleanupStaging(directory, submission, failure, submissionUncertain, jobId, path => Directory.Delete(path, recursive: true));
@@ -236,7 +244,7 @@ internal static partial class CupsPdfPrinter {
         return submission!;
     }
 
-    internal static PdfPrintSubmission? CleanupStaging(string directory, PdfPrintSubmission? receipt, Exception? failure,
+    internal static PrintSubmission? CleanupStaging(string directory, PrintSubmission? receipt, Exception? failure,
         bool submissionUncertain, string? jobId, Action<string> delete) {
         try { delete(directory); }
         catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) {
@@ -244,7 +252,7 @@ internal static partial class CupsPdfPrinter {
             if (receipt is not null) return receipt with { CleanupWarning = message };
             Exception detail = new IOException(message, cleanup);
             if (failure is not null) detail = new AggregateException(failure, detail);
-            if (submissionUncertain) throw new PdfPrintDeliveryException(jobId, detail);
+            if (submissionUncertain) throw new PrintDeliveryException(jobId, detail);
             throw detail;
         }
         return receipt;

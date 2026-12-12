@@ -420,7 +420,7 @@ namespace OfficeIMO.Excel {
                     update(updated);
                     if (string.IsNullOrEmpty(updated.Type)) updated.Type = "none";
                     if (SameDataValidationRule(current, updated)) continue;
-                    ValidateDataValidationRule(updated);
+                    ValidateDataValidationRule(updated, current);
                     pending.Add((validation, extended, updated));
                 }
 

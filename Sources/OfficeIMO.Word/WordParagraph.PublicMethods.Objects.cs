@@ -89,42 +89,9 @@ namespace OfficeIMO.Word {
             return wordList;
         }
 
-        /// <summary>
-        /// Adds the chart to the document. The type of chart is determined by the type of data passed in.
-        /// You can use multiple:
-        /// .AddBar() to add a bar chart
-        /// .AddLine() to add a line chart
-        /// .AddPie() to add a pie chart
-        /// .AddArea() to add an area chart
-        /// .AddScatter() to add a scatter chart
-        /// .AddRadar() to add a radar chart
-        /// .AddBar3D() to add a 3-D bar chart.
-        /// .AddPie3D() to add a 3-D pie chart.
-        /// .AddLine3D() to add a 3-D line chart.
-        /// You can't mix and match the types of charts, except bar and line which can coexist in a combo chart.
-        /// </summary>
-        /// <param name="title">The title.</param>
-        /// <param name="roundedCorners">if set to <c>true</c> [rounded corners].</param>
-        /// <param name="width">The width.</param>
-        /// <param name="height">The height.</param>
-        /// <returns>WordChart</returns>
-        [PowerForge.Fluent.FluentScope]
-        public WordChart AddChart(string title = "", bool roundedCorners = false, OfficeLength? width = null, OfficeLength? height = null) {
-            var paragraph = this.AddParagraph();
-            var chartInstance = new WordChart(this._document, paragraph, title, roundedCorners, width, height);
-            return chartInstance;
-        }
-
-        /// <summary>
-        /// Creates a chart ready for combining bar and line series.
-        /// Use <see cref="WordChart.AddCategories"/> to supply category labels
-        /// and then call <see cref="WordChart.AddBar{T}(string,IEnumerable{T},OfficeIMO.OfficeColor)"/> or
-        /// <see cref="WordChart.AddLine"/> to add data. <c>AddCategories</c> must be called before adding any
-        /// series so that both chart types share the same axes.
-        /// </summary>
-        public WordChart AddComboChart(string title = "", bool roundedCorners = false, OfficeLength? width = null, OfficeLength? height = null) {
-            return AddChart(title, roundedCorners, width, height);
-        }
+        /// <summary>Adds a paragraph holding a chart frame without data, which the typed and shared AddChart overloads fill.</summary>
+        internal WordChart AddEmptyChart(string title = "", bool roundedCorners = false, OfficeLength? width = null, OfficeLength? height = null) =>
+            new WordChart(this._document, AddParagraph(), title, roundedCorners, width, height);
 
         /// <summary>
         /// Inserts a SmartArt diagram at the current position.

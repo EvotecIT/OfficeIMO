@@ -120,12 +120,22 @@ namespace OfficeIMO.Excel {
             int headerRows = (int)(ReadLayoutUInt32(table, "headerRowCount") ?? 1U);
             int totalsRows = (int)(ReadLayoutUInt32(table, "totalsRowCount") ?? 0U);
             int column = firstColumn;
+            string trimmed = columnName.Trim();
+            OfficeXmlNode fallback = default;
+            int fallbackIndex = 0;
+            var dataRows = (firstRow + headerRows, lastRow - totalsRows);
             foreach (OfficeXmlNode tableColumn in TableColumnsOf(table)) {
-                if (string.Equals(tableColumn.Attribute("name"), columnName.Trim(), StringComparison.OrdinalIgnoreCase)) {
-                    return (tablePart, tableColumn, column, (firstRow + headerRows, lastRow - totalsRows));
+                string name = Utilities.ExcelSanitizer.DecodeXString(tableColumn.Attribute("name") ?? string.Empty);
+                if (string.Equals(name, columnName, StringComparison.OrdinalIgnoreCase)) {
+                    return (tablePart, tableColumn, column, dataRows);
+                }
+                if (fallback.IsNone && string.Equals(name, trimmed, StringComparison.OrdinalIgnoreCase)) {
+                    fallback = tableColumn;
+                    fallbackIndex = column;
                 }
                 column++;
             }
+            if (fallback.Exists) return (tablePart, fallback, fallbackIndex, dataRows);
             throw new ArgumentException($"Table '{tableOrRange}' has no column '{columnName}'.", nameof(columnName));
         }
 
@@ -180,7 +190,7 @@ namespace OfficeIMO.Excel {
                 bool qualified = builder.Length > 0 && IsTableNameCharacter(builder[builder.Length - 1]);
                 if (!qualified) builder.Append(tableName);
                 if (content.StartsWith("@", StringComparison.Ordinal)) {
-                    string rest = content.Substring(1).Trim();
+                    string rest = CurrentRowColumnText(content);
                     if (rest.Length == 0) builder.Append("[#This Row]");
                     else if (rest[0] == '[') builder.Append("[[#This Row],").Append(rest).Append(']');
                     else builder.Append("[[#This Row],[").Append(rest).Append("]]");

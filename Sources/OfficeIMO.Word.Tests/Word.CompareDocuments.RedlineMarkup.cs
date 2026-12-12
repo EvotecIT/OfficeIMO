@@ -184,6 +184,45 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineRestoresFieldInsideBookmarkedTableCell() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_bookmarked_cell_field");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddTable(1, 1);
+                original.AddParagraph("Notes");
+                edited.AddParagraph("Notes");
+                original.Save();
+                edited.Save();
+            }
+            const string instruction = " HYPERLINK \"https://example.org/guide\" ";
+            using (var package = WordprocessingDocument.Open(source, true)) {
+                var cell = package.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Single();
+                var paragraph = cell.Elements<Paragraph>().Single();
+                paragraph.InsertBeforeSelf(new BookmarkStart { Name = "Guide", Id = "7" });
+                paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(instruction) { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("Guide link")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                paragraph.InsertAfterSelf(new BookmarkEnd { Id = "7" });
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false)) {
+                var cell = Assert.Single(rejected.MainDocumentPart!.Document.Body!.Descendants<TableCell>());
+                Assert.Equal("Guide link", string.Concat(cell.Descendants<Text>().Select(text => text.Text)));
+                Assert.Equal(instruction, Assert.Single(cell.Descendants<FieldCode>()).Text);
+                var start = Assert.Single(cell.Elements<BookmarkStart>());
+                Assert.Equal("Guide", start.Name!.Value);
+                Assert.Equal(start.Id!.Value, Assert.Single(cell.Elements<BookmarkEnd>()).Id!.Value);
+            }
+            using var accepted = WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            Assert.Empty(accepted.MainDocumentPart!.Document.Body!.Descendants<Table>());
+        }
+
+        [Fact]
         public void CompareStructureRedlineKeepsCommentThreadsOfDeletedTablesWhereTheSourceHadThem() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_table_comment_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
@@ -1055,9 +1094,49 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CompareStructureRedlineKeepsExplicitSizeWhenMatchingLocalizedStyles(bool complexScript) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_localized_style_size_{complexScript}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                using (var document = WordDocument.Create(path)) {
+                    document.AddParagraph(path == source ? "Original" : "Edited");
+                    document.Save();
+                }
+                using var package = WordprocessingDocument.Open(path, true);
+                var styles = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                styles.RemoveAllChildren<DocDefaults>();
+                var defaults = new RunPropertiesBaseStyle(new RunFonts { Ascii = "Arial" });
+                if (path == target) {
+                    if (complexScript) defaults.Append(new FontSizeComplexScript { Val = "22" });
+                    else defaults.Append(new FontSize { Val = "22" });
+                }
+                styles.PrependChild(new DocDefaults(new RunPropertiesDefault(defaults)));
+            }
+            LocalizeDefaultStyleId(source);
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var redline = WordprocessingDocument.Open(output, false);
+            var properties = redline.MainDocumentPart!.StyleDefinitionsPart!.Styles!.GetFirstChild<DocDefaults>()!
+                .RunPropertiesDefault!.RunPropertiesBaseStyle!;
+            Assert.Equal("22", complexScript
+                ? properties.GetFirstChild<FontSizeComplexScript>()?.Val?.Value
+                : properties.GetFirstChild<FontSize>()?.Val?.Value);
+        }
+
+        private static void LocalizeDefaultStyleId(string path) {
+            RewriteRedlineTestPart(path, "word/styles.xml", xml => xml
+                .Replace("w:styleId=\"Normal\"", "w:styleId=\"Normalny\"")
+                .Replace("<w:basedOn w:val=\"Normal\"", "<w:basedOn w:val=\"Normalny\"")
+                .Replace("<w:next w:val=\"Normal\"", "<w:next w:val=\"Normalny\""));
+        }
+
+        [Theory]
         [InlineData("same")]
         [InlineData("listed")]
         [InlineData("renamed")]
+        [InlineData("localizedId")]
         public void CompareStructureRedlineLeavesOutDefaultsTheOriginalDocumentLacks(string difference) {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_no_defaults_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
@@ -1074,7 +1153,9 @@ namespace OfficeIMO.Tests {
             }
             // Gallery and listing flags don't format text, and Word reads a built-in style's name without case, so a default
             // style that differs only in them still matches.
-            if (difference == "listed") {
+            if (difference == "localizedId") {
+                LocalizeDefaultStyleId(sourcePath);
+            } else if (difference == "listed") {
                 RewriteRedlineTestPart(targetPath, "word/styles.xml", xml => System.Text.RegularExpressions.Regex.Replace(xml,
                     "(<w:style [^>]*w:styleId=\"Normal\"[^>]*>\\s*<w:name [^>]*/>)", "$1<w:uiPriority w:val=\"1\"/><w:semiHidden/>"));
             } else if (difference == "renamed") {
@@ -2469,7 +2550,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_chart_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Kept before");
-                WordChart chart = document.AddChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
+                WordChart chart = document.AddEmptyChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
                 chart.AddPie("Passed", 42);
                 chart.AddPie("Failed", 30);
                 document.AddParagraph("Kept after");
@@ -2503,7 +2584,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Kept before");
                 document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
-                WordChart chart = document.AddChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
+                WordChart chart = document.AddEmptyChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
                 chart.AddPie("Passed", 42);
                 document.AddParagraph("Kept after");
                 document.Save();
@@ -3000,6 +3081,45 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineKeepsUnchangedWordsAndRunStylesInACell() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_cell_word_replacement");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            WriteCell(source, "annual");
+            WriteCell(target, "monthly");
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (var result = WordprocessingDocument.Open(output, false)) {
+                var cell = result.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last();
+                var inserted = Assert.Single(cell.Descendants<InsertedRun>());
+                var deleted = Assert.Single(cell.Descendants<DeletedRun>());
+                Assert.Equal("monthly", inserted.InnerText);
+                Assert.Equal("annual", deleted.InnerText);
+                Assert.Single(inserted.Descendants<Italic>());
+                Assert.Single(deleted.Descendants<Italic>());
+                var label = cell.Elements<Paragraph>().Single().Elements<Run>().First();
+                Assert.Equal("Billing ", label.InnerText);
+                Assert.NotNull(label.RunProperties?.Bold);
+            }
+            foreach (bool accept in new[] { true, false }) {
+                using var package = WordprocessingDocument.Open(ResolveRedline(output, prefix, accept), false);
+                var cell = package.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last();
+                Assert.Equal(accept ? "Billing monthly plan" : "Billing annual plan", cell.InnerText);
+            }
+
+            static void WriteCell(string path, string interval) {
+                using WordDocument document = WordDocument.Create(path);
+                var cells = document.AddTable(1, 2).Rows[0].Cells;
+                cells[0].Paragraphs[0].Text = "Account";
+                var paragraph = cells[1].Paragraphs[0];
+                paragraph.AddText("Billing ").Bold = true;
+                paragraph.AddText(interval).Italic = true;
+                paragraph.AddText(" plan");
+                document.Save();
+            }
+        }
+
+        [Fact]
         public void CompareStructureRedlineKeepsCellCommentsWithTheirRows() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_cell_comments_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
@@ -3129,6 +3249,35 @@ namespace OfficeIMO.Tests {
 
             var errors = redline.ValidateDocument();
             Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+        }
+
+        [Fact]
+        public void CompareRedlineKeepsCommentAfterLastRenderedPageBreak() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_comment_on_page_boundary");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph("Appendix").AddComment("Alice", "A", "Verify references.");
+                edited.AddParagraph("Appendix");
+                original.Save();
+                edited.Save();
+            }
+            using (var package = WordprocessingDocument.Open(source, true)) {
+                var reference = package.MainDocumentPart!.Document.Body!.Descendants<CommentReference>().Single();
+                reference.InsertBeforeSelf(new LastRenderedPageBreak());
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var result = WordprocessingDocument.Open(output, false);
+            var main = result.MainDocumentPart!;
+            var paragraph = Assert.Single(main.Document.Body!.Elements<Paragraph>());
+            Assert.Equal("Appendix", paragraph.InnerText);
+            var comment = Assert.Single(main.WordprocessingCommentsPart!.Comments!.Elements<Comment>());
+            Assert.Equal("Verify references.", comment.InnerText);
+            Assert.Equal(comment.Id!.Value, Assert.Single(paragraph.Descendants<CommentReference>()).Id!.Value);
+            Assert.Equal(comment.Id.Value, Assert.Single(paragraph.Descendants<CommentRangeStart>()).Id!.Value);
+            Assert.Equal(comment.Id.Value, Assert.Single(paragraph.Descendants<CommentRangeEnd>()).Id!.Value);
         }
 
         [Fact]

@@ -75,14 +75,14 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static FormulaArrayValue ApplyArrayUnary(FormulaArrayValue operand, double factor) {
+        private FormulaArrayValue ApplyArrayUnary(FormulaArrayValue operand, double factor) {
             var values = new FormulaArgumentValue[operand.Values.Length];
             for (int index = 0; index < values.Length; index++)
-                values[index] = ScalarFormulaParser.NumericUnary(operand.Values[index], factor);
+                values[index] = ScalarFormulaParser.NumericUnary(this, operand.Values[index], factor);
             return new FormulaArrayValue(operand.Rows, operand.Columns, values, isScalarArgument: operand.IsScalarArgument);
         }
 
-        private static bool TryApplyArrayBinary(FormulaArrayValue left, string operation, FormulaArrayValue right,
+        private bool TryApplyArrayBinary(FormulaArrayValue left, string operation, FormulaArrayValue right,
             ref int budget, ref int textBudget, out FormulaArrayValue value, bool collapseAdditionNoise, bool allowScalarTextTruncation) {
             value = null!;
             int rows = Math.Max(left.Rows, right.Rows);
@@ -102,7 +102,7 @@ namespace OfficeIMO.Excel {
                     }
                     bool addition = false;
                     double a = 0, b = 0;
-                    if (!ScalarFormulaParser.ApplyOperator(first, operation, second, out FormulaArgumentValue result,
+                    if (!ScalarFormulaParser.ApplyOperator(this, first, operation, second, out FormulaArgumentValue result,
                         ref addition, ref a, ref b, allowTextTruncation: allowScalarTextTruncation && scalar)) return false;
                     if (operation == "&" && !result.IsError && result.Text is string text) {
                         if (text.Length > textBudget) return false;

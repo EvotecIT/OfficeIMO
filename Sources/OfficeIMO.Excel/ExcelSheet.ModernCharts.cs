@@ -41,23 +41,30 @@ namespace OfficeIMO.Excel {
             return charts.ToArray();
         }
 
-        /// <summary>Adds a native ChartEx chart backed by OfficeIMO's shared hidden chart-data owner.</summary>
+        /// <summary>
+        /// Adds a funnel, waterfall, box-and-whisker, treemap or sunburst chart in the Excel 2016 format, which earlier
+        /// versions of Excel don't show. The data is stored on the workbook's hidden chart data sheet.
+        /// </summary>
+        /// <param name="type">The chart layout.</param>
+        /// <param name="data">Categories and one or more series that match them.</param>
+        /// <param name="options">Optional title, size and worksheet anchor. These charts cannot be placed on a chart sheet or linked to a pivot table.</param>
         [PowerForge.Fluent.FluentScope]
-        public ExcelModernChart AddModernChart(
-            ExcelChartData data,
-            int row,
-            int column,
-            ExcelModernChartType chartType,
-            string? title = null,
-            OfficeLength? width = null,
-            OfficeLength? height = null) {
-            width ??= OfficeLength.Pixels(640);
-            height ??= OfficeLength.Pixels(360);
+#pragma warning disable RS0026 // The other AddChart overloads take other chart types or sources, so no call is ambiguous.
+        public ExcelModernChart AddChart(ExcelModernChartType type, ExcelChartData data, OfficeChartOptions? options = null) {
+#pragma warning restore RS0026
+            var native = options as ExcelChartOptions;
+            int row = native?.Row ?? 1;
+            int column = native?.Column ?? 1;
+            OfficeLength width = options?.Width ?? OfficeLength.Pixels(640);
+            OfficeLength height = options?.Height ?? OfficeLength.Pixels(360);
+            string? title = options?.Title;
+            if (native?.ChartSheetName != null || native?.PivotTableName != null)
+                throw new NotSupportedException("Excel 2016 chart types cannot be placed on a chart sheet or linked to a pivot table.");
             ArgumentNullException.ThrowIfNull(data);
-            ValidateModernChartPlacement(row, column, width.Value, height.Value);
-            string layout = GetModernChartLayout(chartType);
+            ValidateModernChartPlacement(row, column, width, height);
+            string layout = GetModernChartLayout(type);
             ValidateModernChartData(data);
-            ValidateModernChartText(title, nameof(title));
+            ValidateModernChartText(title, nameof(options));
 
             using var preserveFastSaveState = _excelDocument.PreserveDirectDataSetFastSaveStateDuringDirtyMarks();
             ExcelChartDataRange? range = null;
@@ -92,8 +99,8 @@ namespace OfficeIMO.Excel {
                 chartPart.SetRootMarkup(System.Text.Encoding.UTF8.GetBytes(BuildModernChartSpaceMarkup(data, range!, layout, title)));
                 chartPart.SaveRoot();
                 string relationshipId = drawingsPart.GetIdOfPart(chartPart)!;
-                long widthEmu = width.Value.ToEmus();
-                long heightEmu = height.Value.ToEmus();
+                long widthEmu = width.ToEmus();
+                long heightEmu = height.ToEmus();
                 uint id = NextDrawingId(drawingsPart);
                 string name = "Modern Chart " + id.ToString(CultureInfo.InvariantCulture);
                 frame = AppendGraphicFrameAnchor(drawingsPart.Root, row, column, widthEmu, heightEmu, id, name,

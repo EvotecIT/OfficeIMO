@@ -114,19 +114,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 MaximumCollapsedBorderLayoutWidth(winners, false, rtl ? cell.Column + cell.Span : cell.Column, cell.RowIndex, cell.RowIndex + cell.RowSpan) / 2D));
         }
         return new CollapsedTableBorderLayout(winners, cellInsets, placements,
-            ResolveCollapsedTablePerimeterInsets(winners, rows.Count, columnCount, rtl));
+            ResolveCollapsedTablePerimeterInsets(winners, 0, rows.Count, columnCount, rtl));
     }
 
-    /// <summary>Keeps the table's outside half borders separate from its centerline-to-centerline cell grid.</summary>
+    /// <summary>Resolves half borders around a table or a contiguous range of its rows.</summary>
     private static HtmlRenderBorderInsets ResolveCollapsedTablePerimeterInsets(
         IReadOnlyDictionary<CollapsedBorderKey, CollapsedBorderCandidate> winners,
-        int rowCount,
+        int firstRow,
+        int endRow,
         int columnCount,
         bool rtl) => new HtmlRenderBorderInsets(
-            MaximumCollapsedBorderLayoutWidth(winners, true, 0, 0, columnCount) / 2D,
-            MaximumCollapsedBorderLayoutWidth(winners, false, rtl ? 0 : columnCount, 0, rowCount) / 2D,
-            MaximumCollapsedBorderLayoutWidth(winners, true, rowCount, 0, columnCount) / 2D,
-            MaximumCollapsedBorderLayoutWidth(winners, false, rtl ? columnCount : 0, 0, rowCount) / 2D);
+            MaximumCollapsedBorderLayoutWidth(winners, true, firstRow, 0, columnCount) / 2D,
+            MaximumCollapsedBorderLayoutWidth(winners, false, rtl ? 0 : columnCount, firstRow, endRow) / 2D,
+            MaximumCollapsedBorderLayoutWidth(winners, true, endRow, 0, columnCount) / 2D,
+            MaximumCollapsedBorderLayoutWidth(winners, false, rtl ? columnCount : 0, firstRow, endRow) / 2D);
 
     private static double MaximumCollapsedBorderLayoutWidth(
         IReadOnlyDictionary<CollapsedBorderKey, CollapsedBorderCandidate> winners,

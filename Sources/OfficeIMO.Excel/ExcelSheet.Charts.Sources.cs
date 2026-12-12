@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel {
                 if (columns.Exists) {
                     names = new List<string>();
                     foreach (OfficeXmlNode column in columns.Children(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "tableColumn")) {
-                        names.Add(column.Attribute("name") ?? string.Empty);
+                        names.Add(Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty));
                     }
                 }
                 return new ChartSourceTable {

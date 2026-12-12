@@ -404,7 +404,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void AnExistingRichTextItemIsReusedAndNewItemsGoBeforeTheExtensionList() {
+        public void PlainTextSkipsRichTextAndNewItemsGoBeforeTheExtensionList() {
             byte[] source = CreateWorkbook();
             XDocument table = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(source, "xl/sharedStrings.xml")));
             int existing = table.Root!.Elements(Main + "si").Count();
@@ -419,11 +419,13 @@ namespace OfficeIMO.Tests {
 
             Assert.True(owned);
             XElement root = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved, "xl/sharedStrings.xml"))).Root!;
-            Assert.Equal(existing + 2, root.Elements(Main + "si").Count());
+            Assert.Equal("Alpha", root.Elements(Main + "si").ElementAt(existing).Element(Main + "r")!.Value);
+            Assert.Equal("Beta", root.Elements(Main + "si").Last().Element(Main + "t")!.Value);
             Assert.Equal(Main + "extLst", root.Elements().Last().Name);
             XElement sheet = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved, "xl/worksheets/sheet1.xml"))).Root!;
             XElement alpha = sheet.Descendants(Main + "c").Single(cell => (string?)cell.Attribute("r") == "A6");
-            Assert.Equal(existing.ToString(CultureInfo.InvariantCulture), alpha.Element(Main + "v")!.Value);
+            int plain = (int)alpha.Element(Main + "v")!;
+            Assert.Equal("Alpha", root.Elements(Main + "si").ElementAt(plain).Element(Main + "t")!.Value);
         }
 
         [Fact]

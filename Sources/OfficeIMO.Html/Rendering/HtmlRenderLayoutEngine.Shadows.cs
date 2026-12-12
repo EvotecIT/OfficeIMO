@@ -32,7 +32,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             carrier.StrokeWidth = 0D;
             carrier.Shadow = shadow.Clone();
             string layerSource = BoxShadowSource(sourceDescription, index, style.BoxShadowLayerCount, inset: false);
-            if (style.BackgroundColor?.A == 255) {
+            if (style.BackgroundColor?.A == 255 && style.BackgroundColorClip != "border-area") {
                 visuals.Add(new HtmlRenderShape(carrier, x - layer.SpreadRadius, y - layer.SpreadRadius, visuals.Count, source: layerSource));
                 continue;
             }

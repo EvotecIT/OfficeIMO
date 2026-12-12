@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -6,6 +7,7 @@ namespace OfficeIMO.Excel {
         /// <param name="filePath">Destination XLSX, XLSM, XLTX, XLTM, XLAM, XLS, or XLSB path.</param>
         /// <param name="options">Optional save policy settings.</param>
         public void SaveCopy(string filePath, ExcelSaveOptions? options = null) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
             EnsureEarlyBiffOutputPath(filePath);
@@ -15,6 +17,7 @@ namespace OfficeIMO.Excel {
             EnsureDirectoryWritable(filePath);
             byte[] bytes = PrepareSaveCopyBytes(filePath, format, options);
             OfficeFileCommit.WriteAllBytes(filePath, bytes);
+            signatures.Complete();
         }
 
         /// <summary>Asynchronously saves an independent copy without changing this workbook's associated destination.</summary>
@@ -22,6 +25,7 @@ namespace OfficeIMO.Excel {
             string filePath,
             ExcelSaveOptions? options = null,
             CancellationToken cancellationToken = default) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
             EnsureEarlyBiffOutputPath(filePath);
             ExcelFileFormat format = GetSaveCopyFormat(filePath);
@@ -31,6 +35,7 @@ namespace OfficeIMO.Excel {
             byte[] bytes = PrepareSaveCopyBytes(filePath, format, options);
             await OfficeFileCommit.WriteAllBytesAsync(filePath, bytes, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
+            signatures.Complete();
         }
 
         private static ExcelFileFormat GetSaveCopyFormat(string filePath) {

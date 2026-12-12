@@ -124,7 +124,7 @@ namespace OfficeIMO.Excel {
             // A formula that uses another workbook takes the cell route, which keeps its link in use when the save drops
             // links no formula uses.
             if (ExcelDocument.UsesAnotherWorkbook(formula)) return false;
-            object directValue = new DirectFormulaCellValue(Utilities.ExcelSanitizer.SanitizeFormula(formula));
+            object directValue = new DirectFormulaCellValue(Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true));
             return TrySetPendingDirectCellCore(row, column, ExcelBufferedCell.FromValue(directValue));
         }
 
@@ -194,7 +194,7 @@ namespace OfficeIMO.Excel {
         // buffer carries formulas without a typed cache, so that write takes the DOM route.
         private static bool FormulaWouldReplaceCachedValue(in ExcelBufferedCell existing, in ExcelBufferedCell incoming)
             => incoming.Reference is DirectFormulaCellValue
-               && existing.Kind != ExcelBufferedCellKind.StyleOnly
+               && existing.Kind is not (ExcelBufferedCellKind.StyleOnly or ExcelBufferedCellKind.Blank)
                && existing.Reference is not DirectFormulaCellValue;
 
         // Overwriting keeps the cell's format, as the DOM does.

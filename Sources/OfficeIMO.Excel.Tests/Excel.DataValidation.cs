@@ -412,14 +412,17 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
 
-            sheet.Range("A1").Validation().List(new[] { new string('x', 253) });
+            sheet.Range("A1").Validation().List(new[] { new string('x', 255) });
 
             Assert.Throws<ArgumentException>(() =>
-                sheet.Range("A2").Validation().List(new[] { new string('x', 254) }));
+                sheet.Range("A2").Validation().List(new[] { new string('x', 256) }));
             Assert.Throws<ArgumentException>(() =>
                 sheet.Range("A3").Validation().List(new[] { "one,two" }));
             Assert.Throws<ArgumentException>(() =>
                 sheet.Range("A4").Validation().CustomFormula(new string('x', ExcelSheet.MaximumDataValidationFormulaLength + 1)));
+
+            using var saved = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.Equal("\"" + new string('x', 255) + "\"", Assert.Single(saved.Sheets[0].GetDataValidations()).Formula1);
         }
     }
 }

@@ -155,7 +155,7 @@ namespace OfficeIMO.Excel {
                 var existing = new List<OfficeXmlNode>();
                 foreach (OfficeXmlNode column in columns.Children(spreadsheet, "tableColumn")) existing.Add(column);
                 string[] removedNames = existing.Skip(names.Length)
-                    .Select(column => column.Attribute("name") ?? string.Empty)
+                    .Select(column => Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty))
                     .Where(name => name.Length > 0)
                     .ToArray();
                 uint nextId = existing.Count == 0 ? 1U : existing.Max(column => ReadLayoutUInt32(column, "id") ?? 0U) + 1U;
@@ -166,7 +166,7 @@ namespace OfficeIMO.Excel {
                     OfficeXmlNode column;
                     if (index < existing.Count) {
                         column = existing[index];
-                        string oldName = column.Attribute("name") ?? string.Empty;
+                        string oldName = Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty);
                         if (!string.Equals(oldName, names[index], StringComparison.Ordinal)) {
                             renames.Add((oldName, names[index]));
                         }
@@ -175,7 +175,7 @@ namespace OfficeIMO.Excel {
                         column.SetUInt32Attribute("id", nextId++);
                         column = columns.InsertBefore(column, terminal);
                     }
-                    column.SetAttribute("name", names[index]);
+                    column.SetAttribute("name", Utilities.ExcelSanitizer.EncodeTableColumnName(names[index]));
                 }
                 for (int index = existing.Count - 1; index >= names.Length; index--) existing[index].Remove();
                 columns.SetUInt32Attribute("count", (uint)names.Length);
@@ -277,7 +277,7 @@ namespace OfficeIMO.Excel {
 
         private static string[] CreateResizedTableColumnNames(OfficeXmlNode table, int targetWidth) {
             var columnNames = new List<string>();
-            foreach (OfficeXmlNode column in TableColumnsOf(table)) columnNames.Add(column.Attribute("name") ?? string.Empty);
+            foreach (OfficeXmlNode column in TableColumnsOf(table)) columnNames.Add(Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty));
             string[] names = columnNames.ToArray();
             if (targetWidth > names.Length) {
                 var used = new HashSet<string>(names.Where(name => !string.IsNullOrWhiteSpace(name)), StringComparer.OrdinalIgnoreCase);

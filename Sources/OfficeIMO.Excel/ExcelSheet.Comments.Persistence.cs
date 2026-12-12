@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel {
             return LoadCommentVmlDocument(part);
         }
 
-        private XDocument LoadCommentVmlDocument(ExcelPartRef part) {
+        private XDocument LoadCommentVmlDocument(ExcelPartRef part, bool createIfUnreadable = true) {
             if (PendingCommentVmlDocuments.TryGetValue(part, out XDocument? pending)) return pending;
             try {
                 using var stream = part.OpenRead();
@@ -22,6 +22,8 @@ namespace OfficeIMO.Excel {
                 }
             } catch (Exception ex) {
                 System.Diagnostics.Debug.WriteLine($"Failed to load VML drawing part stream: {ex}");
+                // A failed read cannot establish that the last shape is gone.
+                if (!createIfUnreadable) return new XDocument();
             }
 
             var v = XNamespace.Get("urn:schemas-microsoft-com:vml");
@@ -174,6 +176,7 @@ namespace OfficeIMO.Excel {
             private static bool TryGetCellKey(XElement shape, out (string Row, string Column) key) {
                 key = default;
                 XElement? clientData = shape.Element(X + "ClientData");
+                if ((string?)clientData?.Attribute("ObjectType") != "Note") return false;
                 string? row = clientData?.Element(X + "Row")?.Value;
                 string? column = clientData?.Element(X + "Column")?.Value;
                 if (row == null || column == null) return false;
