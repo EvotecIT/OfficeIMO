@@ -21,9 +21,7 @@ namespace OfficeIMO.Access {
             // The secondary row must never advertise pages beyond EOF. Preserve existing
             // in-file flags but keep an empty secondary row inline, as Access does.
             int mapCount = free[1].Any(value => value) ? 2 : 1;
-            int groups = checked((_pages.Count + 32735) / 32736);
-            while ((long)_pages.Count + groups * mapCount > (long)groups * 32736) groups++;
-            if (groups > 16) throw new InvalidDataException("Native allocation maps exceed the qualified output capacity.");
+            int groups = GlobalMapGroups(_pages.Count, mapCount);
             int[][] numbers = { new int[groups], new int[groups] };
             for (int row = 0; row < mapCount; row++) for (int group = 0; group < groups; group++) numbers[row][group] = Allocate();
             byte[][] references = { new byte[69], new byte[69] };

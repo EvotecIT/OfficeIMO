@@ -26,6 +26,14 @@ namespace OfficeIMO.Access {
             }
             return references;
         }
+        // Each bitmap describes 32,736 pages, including one bitmap page per active row.
+        internal static int GlobalMapGroups(int pages, int activeRows) {
+            int capacity = 32736 - activeRows;
+            int groups = checked((pages + capacity - 1) / capacity);
+            if (groups > 16) throw new InvalidDataException("Native allocation maps exceed the qualified output capacity.");
+            return groups;
+        }
+
         private void WriteGlobalMap() {
             // Only row zero advertises space beyond EOF. Mirroring it into row one lets Access
             // reclaim live pages on the second save after native growth.
@@ -34,7 +42,7 @@ namespace OfficeIMO.Access {
                 for (int i = 5; i < free.Length; i++) free[i] = (byte)~free[i];
                 _pages[1] = DataPage(1, new[] { free, new byte[69] }); return;
             }
-            int mapCount = (_pages.Count + 1) / 32736 + 1;
+            int mapCount = GlobalMapGroups(_pages.Count, 1);
             int[] numbers = new int[mapCount]; for (int i = 0; i < mapCount; i++) numbers[i] = Allocate();
             byte[] references = new byte[69]; references[0] = 1;
             for (int i = 0; i < mapCount; i++) {
