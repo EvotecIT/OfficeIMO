@@ -27,4 +27,4 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO`, `OfficeIMO.Workflows`. [All 4.0 ch
 
 ## Copying conversion options
 
-`Clone()` copies the settings without checking them, including the nested reader settings, so it no longer throws for a contradictory `SourceFormat` and `SourceExtension`, a non-positive limit or an invalid reader limit. `OfficeConverter` checks them when the conversion starts and throws the same exceptions. `RouteOptions` is adapter-owned, so the copy shares it and the conversion takes the route's own snapshot when it starts.
+`Clone()` copies the settings without checking them, including the nested reader settings, so it no longer throws for a contradictory `SourceFormat` and `SourceExtension`, a non-positive limit or an invalid reader limit. `OfficeConverter` checks them when the conversion starts and throws the same exceptions. `RouteOptions` is copied through its own `Snapshot()`.

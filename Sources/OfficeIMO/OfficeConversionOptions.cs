@@ -161,7 +161,7 @@ public sealed partial class OfficeConversionOptions {
 
     /// <summary>
     /// Creates an independent copy of the format settings and conversion policies. Values are checked when a conversion starts, not here.
-    /// <see cref="RouteOptions"/> is an adapter-owned object and is shared; the conversion takes its snapshot when it starts.
+    /// <see cref="RouteOptions"/> is copied through its own <see cref="IOfficeConversionRouteOptions.Snapshot"/>.
     /// </summary>
     public OfficeConversionOptions Clone() {
         var copy = (OfficeConversionOptions)MemberwiseClone();
@@ -190,6 +190,7 @@ public sealed partial class OfficeConversionOptions {
         copy.WordHtml = WordHtml?.CloneForConversion(); copy.HtmlWord = HtmlWord?.Clone();
         copy.PowerPointHtml = PowerPointHtml?.Clone();
         copy.MarkdownHtml = MarkdownHtml?.CloneForRender(); copy.HtmlMarkdown = HtmlMarkdown?.Clone();
+        copy.RouteOptions = RouteOptions?.Snapshot();
         return copy;
     }
 
@@ -207,7 +208,6 @@ public sealed partial class OfficeConversionOptions {
         OfficeConversionOptions copy = Clone();
         copy.SourceExtension = sourceExtension;
         copy.Reader = Reader == null ? null : DocumentReaderEngine.NormalizeOptions(Reader);
-        copy.RouteOptions = RouteOptions?.Snapshot();
         return copy;
     }
 }
