@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Word comparisons track inserted display equations and restore the original equation or blank paragraph on rejection.",
+  "pr": 4487
+}
