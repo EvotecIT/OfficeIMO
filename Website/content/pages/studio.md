@@ -31,7 +31,7 @@ Read the [Studio privacy policy](/studio/privacy/) for details about local docum
 | Remove sensitive content | Mark redactions and review permanent removal | Save a separate output and inspect the verification evidence |
 | Compare revisions | Compare PDFs and open the resulting report | A visual comparison does not establish semantic equivalence |
 | Reduce document overhead | Run supported lossless optimization | Scan image downsampling is a separate capability |
-| Print | Preview sheets and page placement, then print to an installed printer with copies, duplex and a paper source | Driver-specific color settings and physical-printer acceptance remain open |
+| Print | On Windows and Linux, navigate output sides, check printer settings and see printable margins when the driver reports them | Driver-specific color settings and physical-printer acceptance remain open |
 
 Open any screenshot at full size to inspect the workspace. For immediate use without installing Studio, try the [browser PDF tools](/pdf/). Their focused operations and limits are described on each task page.
 

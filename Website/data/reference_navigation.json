@@ -1030,7 +1030,7 @@
       "id": "print-documents",
       "category": "share",
       "title": "Print documents",
-      "summary": "Send PDFs and converted Office files to Windows, CUPS or IPP printers, with a preview of the same job.",
+      "summary": "Preview PDFs, images and Office files, check printer settings and print through Windows, CUPS or IPP.",
       "keywords": [
         "print",
         "printer",
@@ -1059,7 +1059,7 @@
             "Test-OfficePrintJob"
           ],
           "dotnet": [
-            "OfficeIMO.Workflows.PrintJob.Create"
+            "OfficeIMO.Workflows.PreparedPrint.PreflightAsync"
           ]
         },
         {
@@ -1068,7 +1068,7 @@
             "Send-OfficePrinter"
           ],
           "dotnet": [
-            "OfficeIMO.Workflows.PrintService.SubmitAsync"
+            "OfficeIMO.Workflows.PreparedPrint.SubmitAsync"
           ]
         },
         {
