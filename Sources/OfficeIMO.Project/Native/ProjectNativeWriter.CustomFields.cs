@@ -33,6 +33,8 @@ internal sealed partial class ProjectNativeWriter {
         Handle(prefix + "/Count");
         var catalog = task ? ProjectCustomFieldIdentity.TaskFields : ProjectCustomFieldIdentity.ResourceFields;
         var written = new HashSet<uint>();
+        bool legacyTask = task && _profile == ProjectNativeProfile.Mpp8;
+        bool initializedFlags = false;
         var retained = new HashSet<string>(values.Where(v => v.FieldId != null).Select(v => v.FieldId!));
         foreach (var old in Original(prefix).Where(p => p.Key.EndsWith("/FieldId", StringComparison.Ordinal))) {
             if (!(old.Value is string oldId) || retained.Contains(oldId) || !uint.TryParse(oldId, out uint id) || !catalog.Any(f => f.Id == id)) continue;
@@ -41,6 +43,8 @@ internal sealed partial class ProjectNativeWriter {
                     "Removing a stored formula result independently of its definition is unsupported.", prefix));
                 continue;
             }
+            if (legacyTask && catalog.Any(f => f.Id == id && f.Kind == "Flag"))
+                Loss("PROJECT_NATIVE_LEGACY_FLAG", "Independent readers can misread sparse flags on edited Project 98 tasks.", prefix);
             editor.Set(uid, id, null);
         }
         for (int index = 0; index < values.Count; index++) {
@@ -74,6 +78,17 @@ internal sealed partial class ProjectNativeWriter {
                     case "Text": editor.Set(uid, id, Text(value.Value)); break;
                     case "Flag":
                         if (value.Value != "0" && value.Value != "1") throw new FormatException("Custom flags require 0 or 1.");
+                        if (legacyTask) {
+                            if (_new && !initializedFlags) {
+                                // Project 98 stores presence for the complete twenty-flag block,
+                                // including false defaults. Keep imported presence maps intact.
+                                foreach (var flag in catalog)
+                                    if (flag.Kind == "Flag") editor.Set(uid, flag.Id, new byte[] { 0 });
+                                initializedFlags = true;
+                            }
+                            if (!_new || field.Number == 20 || value.Value == "0")
+                                Loss("PROJECT_NATIVE_LEGACY_FLAG", "Project 98 readers can omit Flag20, explicit false defaults and edits to sparse flag records.", path);
+                        }
                         editor.Set(uid, id, new byte[] { value.Value == "1" ? (byte)1 : (byte)0 }); break;
                     case "Number": case "Cost": editor.Set(uid, id, Number(decimal.Parse(value.Value, NumberStyles.Float, CultureInfo.InvariantCulture))); break;
                     case "Date": editor.Set(uid, id, BitConverter.GetBytes(ProjectNativeCreation.Date(XmlConvert.ToDateTime(value.Value, XmlDateTimeSerializationMode.RoundtripKind)))); break;

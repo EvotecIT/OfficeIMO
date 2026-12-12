@@ -3,7 +3,7 @@ namespace OfficeIMO.Project;
 // Field storage facts only; no producer records, templates, strings, or process pointers.
 internal static partial class ProjectNativeSchema8Catalog {
     internal static ProjectNativeLegacy8Schema Task() {
-        var schema = new ProjectNativeLegacy8Schema(366, 322, 326, 362);
+        var schema = new ProjectNativeLegacy8Schema(316, 272, 276, 312);
         schema.Field(0x0b400056u, 0, 32, 3, 4, 0);
         schema.Field(0x0b400017u, 4, 32, 3, 4, 0);
         schema.Field(0x0b40009fu, 8, 32, 100, 4, 0);
