@@ -15,6 +15,7 @@ internal sealed partial class PstStoreWriterCore {
         bool trailerRepresented = PstMailboxMetadata.IsAppleMailTrailerRepresented(document);
         emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeArchiveMetadata(document, trailerRepresented));
         PstMailboxMetadata.ReportLostFlags(document, emailDiagnostics);
+        PstMailboxMetadata.ReportBookkeeping(document, emailDiagnostics);
         MsgPropertyBuilder messageBuilder = MsgWriter.CreateMessageProperties(
             document, emailDiagnostics, string.Concat("message/", FormatId(messageNid)),
             new EmailWriterOptions {

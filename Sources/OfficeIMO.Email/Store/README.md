@@ -408,9 +408,13 @@ accepts values the PST writer has to create, such as a message class and recipie
 the source has none, so plain mbox, EMLX and Maildir messages convert with the default settings. Flagged,
 answered and forwarded messages keep that state as Outlook properties; a message both answered and forwarded keeps only
 the answer. Inline images stay linked to the HTML body, and an attached message is stored as an item. Source state a
-PST item cannot hold still stops the conversion: the deleted flag, Apple Mail metadata such as conversation and remote
-IDs or junk state, and an attached message that is signed, encrypted or does not match its source. Set `LossPolicy` to
-`Report` to convert those messages and get each loss in the report.
+PST item cannot hold still stops the conversion: the deleted flag, junk state, unknown Apple Mail metadata, and an
+attached message that is signed, encrypted or does not match its source. Set `LossPolicy` to `Report` to convert those
+messages and get each loss in the report.
+
+Values Apple Mail keeps for its own use don't stop the conversion: `conversation-id`, `date-last-viewed`,
+`original-mailbox`, `remote-id` and undocumented flag bits. The report lists them with their values as information.
+When a report reaches `MaxDiagnostics`, informational entries are left out before any loss.
 
 A migration checkpoint atomically carries the PST writer state, privacy-safe exact source identity, source catalog,
 options fingerprint, folder mapping, item counts, provenance journal, and verification progress. Resume rechecks the

@@ -46,7 +46,7 @@ public sealed class PstMimeSourceFidelityTests {
     [InlineData(EmailStoreFormat.MailboxDirectory, "ST", "")]
     [InlineData(EmailStoreFormat.MailboxDirectory, "PRS", "")]
     [InlineData(EmailStoreFormat.Emlx, "", "<key>flags</key><integer>16777217</integer>")]
-    [InlineData(EmailStoreFormat.Emlx, "", "<key>vendor-value</key><string>only here</string>")]
+    [InlineData(EmailStoreFormat.Emlx, "", "<key>conversation-id</key><integer>1</integer><key>vendor-value</key><string>only here</string>")]
     public void Mailbox_state_a_pst_drops_blocks_the_default_conversion(EmailStoreFormat format, string flags,
         string metadata) => WithRoot(root => {
             string destination = Path.Combine(root, "converted.pst");
@@ -87,16 +87,50 @@ public sealed class PstMimeSourceFidelityTests {
     });
 
     [Fact]
-    public void Apple_mail_flags_become_outlook_state() => WithRoot(root => {
+    public void An_apple_mail_message_converts_and_its_bookkeeping_is_listed() => WithRoot(root => {
         // Read, answered, flagged, normal priority, uncounted attachments and the high bit Apple Mail sets on every message.
         const long flags = 0x200000000L | 0x3FC00L | 0x15;
         EmailDocument document = Convert(root, CreateStore(root, EmailStoreFormat.Emlx, "", PropertyList(
+            "<key>conversation-id</key><integer>48213</integer><key>date-last-viewed</key><integer>1640995200</integer>" +
             "<key>date-received</key><integer>1640991700</integer><key>date-sent</key><integer>1640991601</integer>" +
+            "<key>original-mailbox</key><string>imap://host.example.test/INBOX</string>" +
+            "<key>remote-id</key><string>4711</string>" +
             "<key>flags</key><integer>" + flags.ToString(CultureInfo.InvariantCulture) + "</integer>" +
-            "<key>subject</key><string>Plain</string>")));
+            "<key>subject</key><string>Plain</string>")), out EmailStorePstConversionReport report);
 
+        EmailStoreDiagnostic bookkeeping = Assert.Single(report.NativeDiagnostics,
+            diagnostic => diagnostic.Code == "EMAIL_STORE_PST_APPLE_MAIL_BOOKKEEPING");
+        Assert.Equal(EmailStoreDiagnosticSeverity.Information, bookkeeping.Severity);
+        foreach (string value in new[] { "conversation-id=48213", "date-last-viewed=1640995200", "remote-id=4711",
+            "original-mailbox=imap://host.example.test/INBOX", "flags bits 31 and up=0x4", "flags attachment count=63" }) {
+            Assert.Contains(value, bookkeeping.Message);
+        }
         AssertState(document, flagged: true, verb: 102);
         Assert.Equal(1640991700, document.ReceivedDate!.Value.ToUnixTimeSeconds());
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_full_report_drops_information_but_never_a_loss(bool endsWithLoss) => WithRoot(root => {
+        string destination = Path.Combine(root, "many.pst");
+        using EmailStorePstWriter writer = EmailStorePstWriter.Create(destination,
+            new EmailStorePstWriterOptions { MaxDiagnostics = 2 });
+        string folder = writer.AddFolder("Inbox");
+        for (int index = 0; index < 5; index++) {
+            var document = new EmailDocument { Subject = "Message" };
+            document.Properties["Emlx:Metadata"] = new Dictionary<string, object?> { ["remote-id"] = "42" };
+            if (endsWithLoss && index == 4) document.Properties["Emlx:Flag:Deleted"] = true;
+            writer.AddItem(folder, document);
+        }
+
+        if (endsWithLoss) {
+            Assert.Contains("Deleted", Assert.Throws<InvalidOperationException>(() => writer.Complete()).Message);
+        } else {
+            EmailStorePstWriteReport report = writer.Complete();
+            Assert.False(report.HasLoss);
+            Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_WRITE_INFORMATION_OMITTED");
+        }
     });
 
     [Fact]
@@ -150,9 +184,11 @@ public sealed class PstMimeSourceFidelityTests {
         }
     });
 
-    private static EmailDocument Convert(string root, string source) {
+    private static EmailDocument Convert(string root, string source) => Convert(root, source, out _);
+
+    private static EmailDocument Convert(string root, string source, out EmailStorePstConversionReport report) {
         string destination = Path.Combine(root, "converted.pst");
-        EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(source, destination);
+        report = EmailStoreConverter.ConvertToPst(source, destination);
         Assert.True(report.Verification!.IsSuccessful);
         Assert.False(report.HasLoss);
         // Attachment bytes are copied on read, so the document outlives the session.

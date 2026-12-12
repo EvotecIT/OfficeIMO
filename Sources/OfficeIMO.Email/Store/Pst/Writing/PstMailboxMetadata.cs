@@ -11,8 +11,16 @@ internal static class PstMailboxMetadata {
     private const int AttachmentCountMask = 0x3F;
     private const int PriorityShift = 16;
     private const int PriorityMask = 0x7F;
-    // Font size, junk level and highlighting. Higher bits have no published meaning and appear on ordinary messages.
+    // Font size, junk level and highlighting.
     private const long DisplayStateFlags = 0x1FL << 26;
+    // Described publicly only as "additional internal state": https://kb-macfor-io.pages.dev/docs/communication/mail/emlx
+    private const int InternalStateShift = 31;
+    private const int MaxReportedValueLength = 256;
+
+    // Apple Mail's own bookkeeping. These values describe its local copy of the mailbox, not the message.
+    private static readonly HashSet<string> BookkeepingKeys = new HashSet<string>(StringComparer.Ordinal) {
+        "conversation-id", "date-last-viewed", "original-mailbox", "remote-id"
+    };
     private const int RepliedIcon = 0x105;
     private const int ForwardedIcon = 0x106;
 
@@ -32,8 +40,8 @@ internal static class PstMailboxMetadata {
     }
 
     /// <summary>
-    /// True when every value of the Apple Mail trailer also reaches the PST item. Flags with a name of their own are
-    /// left to <see cref="ReportLostFlags"/>.
+    /// True when every value of the Apple Mail trailer that belongs to the message also reaches the PST item. Flags with
+    /// a name of their own are left to <see cref="ReportLostFlags"/>, Apple Mail's own values to <see cref="ReportBookkeeping"/>.
     /// </summary>
     internal static bool IsAppleMailTrailerRepresented(EmailDocument document) {
         if (document.Properties.TryGetValue("Emlx:Metadata", out object? catalog)) {
@@ -43,6 +51,28 @@ internal static class PstMailboxMetadata {
         // A trailer without a property list is represented only when it holds nothing but white space.
         return document.Properties.TryGetValue("Emlx:RawMetadata", out object? raw) && raw is byte[] bytes &&
             bytes.All(value => value is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n');
+    }
+
+    /// <summary>Lists the values Apple Mail keeps for itself. They are not part of the message, so leaving them out is no loss.</summary>
+    internal static void ReportBookkeeping(EmailDocument document, ICollection<EmailDiagnostic> diagnostics) {
+        if (!document.Properties.TryGetValue("Emlx:Metadata", out object? catalog) ||
+            catalog is not IReadOnlyDictionary<string, object?> values) return;
+        var kept = new List<string>();
+        foreach (KeyValuePair<string, object?> pair in values.OrderBy(pair => pair.Key, StringComparer.Ordinal)) {
+            if (IsBookkeeping(pair.Key, pair.Value)) kept.Add(pair.Key + "=" + FormatValue(pair.Value));
+            if (pair.Key != "flags" || pair.Value is not long flags) continue;
+            if (flags >> InternalStateShift != 0) {
+                kept.Add("flags bits " + InternalStateShift.ToString(CultureInfo.InvariantCulture) + " and up=0x" +
+                    (flags >> InternalStateShift).ToString("X", CultureInfo.InvariantCulture));
+            }
+            if (GetAttachmentCount(flags) == AttachmentCountMask && document.Attachments.Count != AttachmentCountMask) {
+                kept.Add("flags attachment count=" + AttachmentCountMask.ToString(CultureInfo.InvariantCulture));
+            }
+        }
+        if (kept.Count == 0) return;
+        diagnostics.Add(new EmailDiagnostic("EMAIL_STORE_PST_APPLE_MAIL_BOOKKEEPING",
+            "Apple Mail kept these values for its own use, and the PST item does not have them: " +
+            string.Join(", ", kept) + ".", EmailDiagnosticSeverity.Information, "source-metadata/emlx"));
     }
 
     /// <summary>Reports mailbox flags, such as flagged or answered, that a PST item would lose.</summary>
@@ -86,13 +116,27 @@ internal static class PstMailboxMetadata {
         (MboxStatusFlags.IsAnswered(document) ? MboxStatusFlags.RepliedVerb
             : MboxStatusFlags.IsForwarded(document) ? MboxStatusFlags.ForwardedVerb : null);
 
+    private static bool IsBookkeeping(string key, object? value) =>
+        BookkeepingKeys.Contains(key) && value is (string or long or double or bool or DateTimeOffset);
+
+    private static string FormatValue(object? value) {
+        string text = value switch {
+            DateTimeOffset date => date.ToString("O", CultureInfo.InvariantCulture),
+            double real => OfficeIMO.Core.Internal.OfficeRoundTripText.Format(real, CultureInfo.InvariantCulture),
+            _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty
+        };
+        return text.Length <= MaxReportedValueLength ? text : text.Substring(0, MaxReportedValueLength) + "...";
+    }
+
+    private static int GetAttachmentCount(long flags) => (int)(flags >> AttachmentCountShift) & AttachmentCountMask;
+
     private static bool AreFlagsRepresented(EmailDocument document, long flags) {
-        int attachments = (int)(flags >> AttachmentCountShift) & AttachmentCountMask;
+        int attachments = GetAttachmentCount(flags);
         EmailMessageImportance importance = document.MessageMetadata.Importance ?? EmailMessageImportance.Normal;
         return (flags & DisplayStateFlags) == 0 &&
             (flags & ReadFlag) != 0 == (document.MessageMetadata.IsRead == true) &&
             ((flags & DraftFlag) == 0 || document.MessageMetadata.IsDraft) &&
-            // The largest count is also the value Apple Mail stores when it has not counted the attachments.
+            // The largest count also appears on messages without attachments, so it is reported instead of compared.
             (attachments == AttachmentCountMask || attachments <= document.Attachments.Count) &&
             ((int)(flags >> PriorityShift) & PriorityMask) switch {
                 0 or 3 => true,
@@ -109,6 +153,6 @@ internal static class PstMailboxMetadata {
         "subject" => value is string subject && subject == document.Subject,
         "message-id" => value is string identifier &&
             identifier.Trim().Trim('<', '>') == document.MessageId?.Trim().Trim('<', '>'),
-        _ => false
+        _ => IsBookkeeping(key, value)
     };
 }

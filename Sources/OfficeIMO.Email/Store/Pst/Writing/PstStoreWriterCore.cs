@@ -24,7 +24,9 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     private int _userFolderCount;
     private int _itemCount;
     private int _lastCheckpointItemCount;
+    private const string InformationOmittedCode = "EMAIL_STORE_PST_WRITE_INFORMATION_OMITTED";
     private bool _diagnosticsTruncated;
+    private bool _informationOmitted;
     private byte[]? _applicationState;
     private bool _completed;
     private bool _finalizing;
@@ -80,6 +82,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         _applicationState = state.ApplicationState;
         foreach (FolderState folder in state.Folders) _folders.Add(folder.Nid, folder);
         _diagnostics.AddRange(state.Diagnostics);
+        _informationOmitted = _diagnostics.Any(diagnostic => diagnostic.Code == InformationOmittedCode);
         _nodes = new PstWriterNodeJournal(string.Concat(_temporaryPath, ".nodes"),
             resume: true, state.NodeCount);
         _items = new PstWriterItemJournal(_temporaryPath, resume: true,
@@ -309,8 +312,26 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     }
 
     private void Report(EmailStoreDiagnostic diagnostic) {
-        if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(diagnostic);
-        else _diagnosticsTruncated = true;
+        if (_diagnostics.Count < _options.MaxDiagnostics) {
+            _diagnostics.Add(diagnostic);
+            return;
+        }
+        // A full list gives up information, never a loss. One notice replaces the first entry that has to go.
+        if (!_informationOmitted) {
+            _informationOmitted = true;
+            ReplaceInformation(new EmailStoreDiagnostic(InformationOmittedCode,
+                "The report reached its diagnostic limit, so some informational entries were left out.",
+                EmailStoreDiagnosticSeverity.Information));
+        }
+        if (EmailStoreFidelityProjection.HasLoss(diagnostic) && !ReplaceInformation(diagnostic)) _diagnosticsTruncated = true;
+    }
+
+    private bool ReplaceInformation(EmailStoreDiagnostic replacement) {
+        int index = _diagnostics.FindLastIndex(existing =>
+            existing.Code != InformationOmittedCode && !EmailStoreFidelityProjection.HasLoss(existing));
+        if (index < 0) return false;
+        _diagnostics[index] = replacement;
+        return true;
     }
 
     private static uint AllocateNid(ref uint nextIndex, uint type) {
