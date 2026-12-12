@@ -6,6 +6,20 @@ using OfficeIMO.Workflows;
 namespace OfficeIMO.Studio.Tests;
 
 public sealed class PrintDeliveryTests {
+    [Fact]
+    public void PrintableAreaChecksOnlyTheVisiblePartOfAnOversizedPage() {
+        using var pdf = PdfDocument.Create(d => d.Page(p => p.Size(PdfPageSizes.A4).Background(OfficeColor.Blue)));
+        var plan = PrintPlanner.Create(pdf, new PrintPlanRequest {
+            InputPath = "oversized.pdf", Margin = 18, ScaleMode = PrintScaleMode.Custom, CustomScalePercent = 200
+        });
+        var sheet = Assert.Single(plan.Sheets);
+        var page = Assert.Single(sheet.Placements);
+        PrintArea WithMargin(double m) => new(m, m, sheet.PaperSize.Width.ToPoints() - 2 * m, sheet.PaperSize.Height.ToPoints() - 2 * m);
+        Assert.True(page.X < 0);
+        Assert.False(PrintPreviewViewModel.ExceedsPrintableArea(page, WithMargin(12)));
+        Assert.True(PrintPreviewViewModel.ExceedsPrintableArea(page, WithMargin(24)));
+    }
+
     [Theory]
     [InlineData("scale")]
     [InlineData("alignment")]
