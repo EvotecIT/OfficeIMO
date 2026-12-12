@@ -308,6 +308,18 @@ internal static class WorkflowOutput {
             writer.WriteNumber("copies", check.Copies);
             if (check.TotalPhysicalSheets is long count) writer.WriteNumber("totalPhysicalSheets", count);
             else writer.WriteNull("totalPhysicalSheets");
+            if (check.PhysicalSheets is int sheets) writer.WriteNumber("physicalSheets", sheets);
+            else writer.WriteNull("physicalSheets");
+            if (check.BlankBacks is int backs) writer.WriteNumber("blankBacks", backs);
+            else writer.WriteNull("blankBacks");
+            if (check.PrintableArea is { } area) {
+                writer.WriteStartObject("printableAreaPoints");
+                writer.WriteNumber("left", area.Left);
+                writer.WriteNumber("top", area.Top);
+                writer.WriteNumber("width", area.Width);
+                writer.WriteNumber("height", area.Height);
+                writer.WriteEndObject();
+            } else writer.WriteNull("printableAreaPoints");
             writer.WriteStartArray("settings");
             foreach (var setting in check.Settings) {
                 writer.WriteStartObject();

@@ -37,6 +37,15 @@ public sealed class IppEvePrinterTests {
         Assert.NotEmpty(capabilities.Resolutions);
         Assert.Contains(new IppResolution(300, 300, IppResolutionUnits.DotsPerInch), capabilities.PwgRasterResolutions);
         Assert.Contains("2.0", capabilities.IppVersions);
+
+        var check = await new PrintService().PreflightAsync(TwoPageJob(PrintColorMode.Color), new PrintDeliveryOptions {
+            PrinterName = printer.Uri.AbsoluteUri, Duplex = PrintDuplex.LongEdge, RequireExactSettings = true
+        });
+        Assert.Equal(PrintValidation.IppValidateJob, check.Validation);
+        Assert.True(check.CanSubmit);
+        Assert.Equal(1, check.TotalPhysicalSheets);
+        Assert.Empty(await client.GetJobsAsync(IppWhichJobs.NotCompleted));
+        Assert.Empty(await client.GetJobsAsync(IppWhichJobs.Completed));
     }
 
     [ExternalToolFact(IppEvePrinterPath)]
