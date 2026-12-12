@@ -70,6 +70,7 @@ PDF pages keep publication order and physical dimensions; masters are applied ra
 ## Edit and save a loaded publication
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Publisher;
 
 using var publication = PublisherDocument.Load("flyer.pub");

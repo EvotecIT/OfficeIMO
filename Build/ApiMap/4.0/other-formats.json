@@ -485,7 +485,7 @@
         },
         {
           "old": "Save(path, overwrite: false, options)",
-          "new": "Save(path, new() { FileConflict = OfficeFileConflictPolicy.Fail })"
+          "new": "options.FileConflict = OfficeFileConflictPolicy.Fail; Save(path, options)"
         }
       ],
       "example": {

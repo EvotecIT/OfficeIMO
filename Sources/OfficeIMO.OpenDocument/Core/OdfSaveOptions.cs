@@ -54,6 +54,12 @@ public sealed class OdfSaveOptions : OfficeOutputOptions {
         if (!Enum.IsDefined(typeof(OdfCompatibilityProfile), CompatibilityProfile)) throw new ArgumentOutOfRangeException(nameof(CompatibilityProfile));
         if (!Enum.IsDefined(typeof(OdfSignatureHandling), SignatureHandling)) throw new ArgumentOutOfRangeException(nameof(SignatureHandling));
         if (!Enum.IsDefined(typeof(OdfEncryptionHandling), EncryptionHandling)) throw new ArgumentOutOfRangeException(nameof(EncryptionHandling));
+        if (Encryption == null) return;
+        if (EncryptionHandling == OdfEncryptionHandling.Remove)
+            throw new ArgumentException("Encryption and EncryptionHandling.Remove cannot be requested together.", nameof(Encryption));
+        byte[] startKey = OdfPasswordEncryption.CreateStartKey(Encryption.Password);
+        Array.Clear(startKey, 0, startKey.Length);
+        OdfPasswordEncryption.ValidateIterationCount(Encryption.IterationCount);
     }
 
     /// <summary>The validated copy one save works on.</summary>

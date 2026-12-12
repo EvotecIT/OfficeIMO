@@ -173,7 +173,7 @@ document.Save(path, new OdfSaveOptions { CompatibilityProfile = OdfCompatibility
 | `IWorkNativeSaveOptions.AllowUnassessedVisualCaches = true` | `LossPolicy = OfficeLossPolicy.Report` | Edited saves still keep native previews unrefreshed; the default `Fail` refuses them as before. |
 | `MaxPackageBytes` | `MaxOutputBytes` | Same 64 MiB default; values above `int.MaxValue` are rejected. |
 | `Save(path, overwrite: true, options)` | `Save(path, options)` |  |
-| `Save(path, overwrite: false, options)` | `Save(path, new() { FileConflict = OfficeFileConflictPolicy.Fail })` |  |
+| `Save(path, overwrite: false, options)` | `options.FileConflict = OfficeFileConflictPolicy.Fail; Save(path, options)` |  |
 
 ```csharp
 // Before

@@ -188,6 +188,7 @@ The [macOS arm64 NativeAOT receipt](../Docs/Compatibility/iwork-numeric-formats-
 
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.IWork;
 
 var source = IWorkSourceDocument.Load("source.pages");

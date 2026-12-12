@@ -7,7 +7,8 @@
     "OfficeIMO.Publisher",
     "OfficeIMO.OneNote"
   ],
-  "description": "OpenDocument, iWork, Publisher and OneNote save options derive from `OfficeOutputOptions` and have a public `Clone()`. Path saves honour `FileConflict` and replace an existing file by default, so the iWork `overwrite` parameters are gone and Publisher no longer refuses an existing file unless asked. iWork `MaxPackageBytes` is `MaxOutputBytes`, iWork edited saves are accepted with `LossPolicy = Report` instead of `AllowUnassessedVisualCaches`, and Publisher uses `LossPolicy` instead of `AllowLoss`. iWork and OneNote stream saves replace a seekable stream's previous contents.",
+  "description": "OpenDocument, iWork, Publisher and OneNote save options derive from `OfficeOutputOptions`, and path saves honour `FileConflict`, replacing an existing file by default. iWork `MaxPackageBytes` becomes `MaxOutputBytes`, edited iWork saves and Publisher use `LossPolicy` instead of their allow-loss switches, and iWork and OneNote stream saves replace a seekable stream's contents.",
+  "pr": 4440,
   "breaking": [
     "other-formats/opendocument-save-options-base",
     "other-formats/iwork-save-options-base",

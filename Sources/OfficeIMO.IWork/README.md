@@ -30,7 +30,7 @@ presentation.Save("Review.key");
 ```
 <!-- /powerforge:code -->
 
-`Save` replaces an existing file; pass `new IWorkKeynoteSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }` to keep it.
+`Save` replaces an existing file; pass `new IWorkKeynoteSaveOptions { FileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail }` to keep it.
 
 ## What it does
 

@@ -21,8 +21,8 @@ internal static class NativePreservationSmoke {
                 Require(entry.GetBytes().SequenceEqual(reopened.Entries.Single(item => item.Path == entry.Path).GetBytes()),
                     "Unchanged native save lost a file-entry payload.");
             using var destination = new MemoryStream(); destination.WriteByte(9); session.Save(destination);
-            Require(destination.CanWrite && destination.ToArray().Skip(1).SequenceEqual(output),
-                "Preservation save did not respect the caller's stream.");
+            Require(destination.CanWrite && destination.ToArray().SequenceEqual(output),
+                "Preservation save did not replace the caller's stream contents.");
             Console.WriteLine($"PASS | native unchanged {source.Kind} save | {hash} | {source.Records.Count} records | complete file-entry identity and caller stream");
         }
         var keynote = IWorkSourceDocument.Load(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "preservation.key")));
