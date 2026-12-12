@@ -89,7 +89,7 @@
     {
       "operation": "application.objects.read",
       "supported": true,
-      "boundary": "Jet3 catalog identities and exact catalog payloads with preserve-only definitions; Jet4/ACE application inventory and exact payloads; qualified ACE version-21 designer sections/controls/sources/event metadata, 1 to 32 ordered Beep, StopMacro, StopAllMacros or literal MsgBox actions, table data-macro XML and resource metadata. Jet version-19 Detail layouts have bounded decoding. Unknown definitions are preserve-only. Dependency references are partial and inert."
+      "boundary": "Jet3 catalog identities and exact catalog payloads with preserve-only definitions; Jet4/ACE application inventory and exact payloads; qualified ACE version-21 designer sections/controls/sources/event metadata, 1 to 32 ordered Beep, FindNext, ShowAllRecords, StopMacro, StopAllMacros or literal GoToPage, Hourglass and MsgBox actions, table data-macro XML and resource metadata. Jet version-19 Detail layouts have bounded decoding. Unknown definitions are preserve-only. Dependency references are partial and inert."
     },
     {
       "operation": "application.objects.write",
@@ -114,7 +114,7 @@
     {
       "operation": "application.macro.edit",
       "supported": true,
-      "boundary": "Existing standalone non-startup macros in Jet 4 and ACE 12. 1 to 32 ordered Beep, StopMacro, StopAllMacros or literal MsgBox actions."
+      "boundary": "Existing standalone non-startup macros in Jet 4 and ACE 12. 1 to 32 ordered Beep, FindNext, ShowAllRecords, StopMacro, StopAllMacros or literal GoToPage, Hourglass and MsgBox actions."
     },
     {
       "operation": "application.designer.create",

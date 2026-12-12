@@ -250,6 +250,42 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData("Application/objects-jet4.mdb")]
         [InlineData("Application/objects-ace12.accdb")]
+        public void NavigationActionsPreserveOmittedOffsetsAndExplicitZero(string file) {
+            using var document = AccessDocument.Load(Fixture(file));
+            var macro = document.Macros["FixtureMacro"];
+            Assert.Throws<ArgumentOutOfRangeException>(() => AccessMacroAction.GoToPage(0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => AccessMacroAction.GoToPage(1, -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => AccessMacroAction.GoToPage(1, 0, 32768));
+            Assert.Throws<ArgumentException>(() => AccessMacroAction.GoToPage(1, down: 10));
+            macro.SetActions(AccessMacroAction.Hourglass(true), AccessMacroAction.ShowAllRecords,
+                AccessMacroAction.GoToPage(1), AccessMacroAction.GoToPage(2, 0),
+                AccessMacroAction.GoToPage(3, 120, 240), AccessMacroAction.FindNext, AccessMacroAction.Hourglass(false));
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            using var reopened = AccessDocument.Load(stream);
+            var actions = reopened.Macros["FixtureMacro"].Definition!.Actions;
+            Assert.Equal(7, actions.Count);
+            Assert.True(Assert.IsType<AccessHourglassAction>(actions[0]).Enabled);
+            Assert.Same(AccessMacroAction.ShowAllRecords, actions[1]);
+            var first = Assert.IsType<AccessGoToPageAction>(actions[2]);
+            Assert.Equal(1, first.Page);
+            Assert.Null(first.Right);
+            Assert.Null(first.Down);
+            var second = Assert.IsType<AccessGoToPageAction>(actions[3]);
+            Assert.Equal(2, second.Page);
+            Assert.Equal(0, second.Right);
+            Assert.Null(second.Down);
+            var third = Assert.IsType<AccessGoToPageAction>(actions[4]);
+            Assert.Equal(3, third.Page);
+            Assert.Equal(120, third.Right);
+            Assert.Equal(240, third.Down);
+            Assert.Same(AccessMacroAction.FindNext, actions[5]);
+            Assert.False(Assert.IsType<AccessHourglassAction>(actions[6]).Enabled);
+        }
+
+        [Theory]
+        [InlineData("Application/objects-jet4.mdb")]
+        [InlineData("Application/objects-ace12.accdb")]
         public void MessageActionsRetainUnicodeTitlesFlagsAndOrderAcrossLongRecords(string file) {
             using var document = AccessDocument.Load(Fixture(file));
             string message = new string((char)0x0141, 255);
@@ -419,7 +455,8 @@ namespace OfficeIMO.Access.Tests {
             Assert.Single(Title(form).EventBindings.Single().EmbeddedMacro!.Actions, AccessMacroAction.StopMacro);
             form.SetEventBinding(AccessEventKind.Click, null, "Title1");
             Assert.Empty(Title(form).EventBindings);
-            form.SetClickMacro("Title1", AccessMacroAction.Beep, AccessMacroAction.MessageBox("Hello"), AccessMacroAction.StopMacro);
+            form.SetClickMacro("Title1", AccessMacroAction.Beep, AccessMacroAction.MessageBox("Hello"),
+                AccessMacroAction.GoToPage(2, 120, 240), AccessMacroAction.StopMacro);
             using var stream = new MemoryStream();
             document.Save(stream);
             using var reopened = AccessDocument.Load(stream);
@@ -432,6 +469,12 @@ namespace OfficeIMO.Access.Tests {
                     Assert.Equal("Hello", notice.Message);
                     Assert.Null(notice.Title);
                     Assert.True(notice.BeepEnabled);
+                },
+                action => {
+                    var page = Assert.IsType<AccessGoToPageAction>(action);
+                    Assert.Equal(2, page.Page);
+                    Assert.Equal(120, page.Right);
+                    Assert.Equal(240, page.Down);
                 },
                 action => Assert.Same(AccessMacroAction.StopMacro, action));
         }

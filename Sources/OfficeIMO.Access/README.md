@@ -330,11 +330,18 @@ On an existing Jet 4 or ACE 12 database, replace a supported non-startup macro w
 ```csharp
 using var document = AccessDocument.Load("objects-jet4.mdb");
 document.Macros.Add("StopReview", AccessMacroAction.StopMacro);
+document.Macros.Add("BrowseItems",
+    AccessMacroAction.Hourglass(true),
+    AccessMacroAction.ShowAllRecords,
+    AccessMacroAction.GoToPage(3, right: 120, down: 240),
+    AccessMacroAction.Hourglass(false));
 document.Macros["FixtureMacro"].SetActions(
     AccessMacroAction.MessageBox("Ready", "Inventory", AccessMessageIcon.Information, beep: false),
     AccessMacroAction.StopMacro);
 document.Save("edited.mdb");
 ```
+
+`AccessGoToPageAction` exposes `Page`, `Right` and `Down`. The two offsets use twips and remain null when omitted. `AccessHourglassAction.Enabled` records the requested cursor state. `AccessMacroAction.FindNext` and `AccessMacroAction.ShowAllRecords` take no arguments.
 
 Use `action.Name` for the native name and `action is AccessMessageBoxAction notice` to inspect `notice.Message`, `notice.Title`, `notice.Icon` and `notice.BeepEnabled`. Message and optional title accept up to 255 UTF-16 code units each. Both must be single-line literals without a leading equals sign. An omitted title keeps the native default. Unrecognized or expression-based actions keep the macro opaque.
 

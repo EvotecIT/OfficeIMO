@@ -223,15 +223,27 @@ if (args.Length == 3 && args[0] == "--edit-rows") {
 
 if (args.Length == 2 && args[0] == "--check-message") {
     using var document = AccessDocument.Load(args[1]);
+    foreach (string name in new[] { "BrowseItems", "ImportedBrowse" }) {
+        var navigation = document.Macros[name].Definition?.Actions;
+        if (navigation?.Count != 7 || navigation[0] is not AccessHourglassAction { Enabled: true } ||
+            navigation[1] != AccessMacroAction.ShowAllRecords ||
+            navigation[2] is not AccessGoToPageAction { Page: 1, Right: null, Down: null } ||
+            navigation[3] is not AccessGoToPageAction { Page: 2, Right: 0, Down: null } ||
+            navigation[4] is not AccessGoToPageAction { Page: 3, Right: 120, Down: 240 } ||
+            navigation[5] != AccessMacroAction.FindNext || navigation[6] is not AccessHourglassAction { Enabled: false })
+            throw new InvalidDataException($"Changed navigation arguments in {name}.");
+    }
     var batch = document.Macros["BatchNotice"].Definition?.Actions;
     if (batch?.Count != 32 || batch.Any(a => a is not AccessMessageBoxAction m || m.Message.Length != 255 || m.Title?.Length != 255))
         throw new InvalidDataException("A long message record changed.");
-    var opaque = document.Macros["ExpressionNotice"];
-    if (opaque.HasDefinition) throw new InvalidDataException("Expression-based actions must remain opaque.");
-    try {
-        opaque.SetActions(AccessMacroAction.Beep);
-        throw new InvalidDataException("A preserve-only definition was editable.");
-    } catch (NotSupportedException) { }
+    foreach (string name in new[] { "ExpressionNotice", "ExpressionPage" }) {
+        var opaque = document.Macros[name];
+        if (opaque.HasDefinition) throw new InvalidDataException("Expression-based actions must remain opaque.");
+        try {
+            opaque.SetActions(AccessMacroAction.Beep);
+            throw new InvalidDataException("A preserve-only definition was editable.");
+        } catch (NotSupportedException) { }
+    }
     foreach (string name in new[] { "RenamedMacro", "ImportedNotice" }) {
         var actions = document.Macros[name].Definition?.Actions;
         if (actions?.Count != 3 || actions[0] != AccessMacroAction.Beep || actions[1] is not AccessMessageBoxAction notice ||
@@ -248,6 +260,9 @@ if (args.Length == 3 && args[0] == "--edit-macro") {
         AccessMacroAction.MessageBox("Ready", "Inventory", AccessMessageIcon.Information, beep: false),
         AccessMacroAction.StopAllMacros);
     if (document.Macros.Count > 1) document.Macros["FixtureMacro"].SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+    document.Macros.Add("BrowseItems", AccessMacroAction.Hourglass(true), AccessMacroAction.ShowAllRecords,
+        AccessMacroAction.GoToPage(1), AccessMacroAction.GoToPage(2, 0), AccessMacroAction.GoToPage(3, 120, 240),
+        AccessMacroAction.FindNext, AccessMacroAction.Hourglass(false));
     document.Macros.Add("BatchNotice", Enumerable.Range(0, 32).Select(i =>
         AccessMacroAction.MessageBox(new string('M', 255), new string('T', 255), (AccessMessageIcon)(16 * (i % 5)))).ToArray());
     document.Save(args[2]);
@@ -399,7 +414,9 @@ if (args.Length == 3 && args[0] == "--edit-designer") {
     var form = document.Forms["BoundForm1"];
     form.SetCaption("Customer directory");
     form.SetCaption("Customer identifier", "Title1");
-    form.SetClickMacro("Title1", AccessMacroAction.Beep, AccessMacroAction.MessageBox("Hello"), AccessMacroAction.StopMacro);
+    form.SetClickMacro("Title1", AccessMacroAction.Beep, AccessMacroAction.MessageBox("Hello"),
+        AccessMacroAction.Hourglass(true), AccessMacroAction.ShowAllRecords, AccessMacroAction.GoToPage(3, 120, 240),
+        AccessMacroAction.FindNext, AccessMacroAction.Hourglass(false), AccessMacroAction.StopMacro);
     form.BindTextBox("DisplayName1", document.Tables["Contacts"].Columns["Id"]);
     var report = document.Reports["BoundReport"];
     report.SetCaption("Customer summary");

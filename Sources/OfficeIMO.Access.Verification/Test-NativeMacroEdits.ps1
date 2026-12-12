@@ -35,10 +35,21 @@ try {
             $app.SaveAsText(4,'NewMacro',$added)
             Test-NoticeExport $added
             $app.LoadFromText(4,'ImportedNotice',$added)
+            $browse = Join-Path $root "$name-browse.txt"
+            $app.SaveAsText(4,'BrowseItems',$browse)
+            $navigation = [regex]::Matches((Get-Content -LiteralPath $browse -Raw), '(Action|Argument) ="([^"]*)"') | ForEach-Object { $_.Groups[2].Value }
+            if (($navigation -join ',') -cne 'Hourglass,-1,ShowAllRecords,GoToPage,1,GoToPage,2,0,GoToPage,3,120,240,FindNext,Hourglass,0') {
+                throw "Changed navigation arguments in $name."
+            }
+            $app.LoadFromText(4,'ImportedBrowse',$browse)
             $expression = Join-Path $root "$name-expression.txt"
             @('Version =196611','ColumnsShown =0','Begin','    Action ="MsgBox"','    Argument ="=1+2"','    Argument ="0"','    Argument ="0"','End') |
                 Set-Content -LiteralPath $expression -Encoding ascii
             $app.LoadFromText(4,'ExpressionNotice',$expression)
+            $page = Join-Path $root "$name-page-expression.txt"
+            @('Version =196611','ColumnsShown =0','Begin','    Action ="GoToPage"','    Argument ="=1+2"','End') |
+                Set-Content -LiteralPath $page -Encoding ascii
+            $app.LoadFromText(4,'ExpressionPage',$page)
             $app.DoCmd.Rename('RenamedMacro',4,'NewMacro')
         } finally { $app.CloseCurrentDatabase() }
         $app.OpenCurrentDatabase($path, $true)
@@ -65,7 +76,7 @@ try {
                 $actions = [regex]::Matches($definitions, 'Action ="([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
                 if (($actions -join ',') -cne 'Beep,StopMacro') { throw "Unexpected actions for $name." }
             }
-            [ordered]@{ name = $name; sha256 = $hash; renamedActions = @("Beep","MsgBox","StopAllMacros"); editedActions = $actions }
+            [ordered]@{ name = $name; sha256 = $hash; navigation = $navigation; renamedActions = @("Beep","MsgBox","StopAllMacros"); editedActions = $actions }
         } finally { $app.CloseCurrentDatabase() }
         dotnet $probe --check-message $path
         if ($LASTEXITCODE) { throw "Reopening Access message definitions failed for $name." }
