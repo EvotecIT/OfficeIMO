@@ -29,7 +29,7 @@ public partial class ExcelSheet {
             return position == ExcelHeaderFooterPosition.Left ? sections.L
                 : position == ExcelHeaderFooterPosition.Center ? sections.C
                 : sections.R;
-        });
+        }, readsCells: false);
 
     internal ExcelHeaderFooterImageInfo? GetHeaderFooterSectionImage(ExcelHeaderFooterKind kind, ExcelHeaderFooterPosition position) {
         if (kind != ExcelHeaderFooterKind.OddHeader && kind != ExcelHeaderFooterKind.OddFooter) return null;

@@ -137,7 +137,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
         });
         var page = document.Pages[document.Pages.Count - 1];
         if (endpoints.Count > 0) ReconnectGroupEndpoints(page, endpoints, preserve);
-        if (!flow) ApplyAuthoredNodeShapes(page, envelope, report);
+        if (!flow) ApplyAuthoredTopologyStyles(page, envelope, options, report);
         if (preserve) {
             RouteComputedConnectors(page, envelope, report);
             ApplyResolvedLabelGeometry(page, envelope, options);

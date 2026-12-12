@@ -37,7 +37,7 @@ public static partial class WordOpenDocumentConversionExtensions {
         for (int sectionIndex = 0; sectionIndex < snapshot.Sections.Count; sectionIndex++) {
             WordSectionInfo section = snapshot.Sections[sectionIndex];
             notes.CurrentSectionIndex = sectionIndex;
-            var openLists = new OdtNestedLists(target);
+            var openLists = new OdtNestedLists(target, report);
             foreach (WordBlockInfo block in section.Elements.OrderBy(item => item.Order)) {
                 if (block is WordParagraphInfo paragraph) {
                     if (paragraph.IsListItem) {
@@ -181,6 +181,7 @@ public static partial class WordOpenDocumentConversionExtensions {
             source.ContentBlocks.Where(block => block.Table != null).Sum(block => EnumerateTableParagraphs(block.Table!).Sum(paragraph => paragraph.Images.Count)) +
             sourceHeaderFooters.Where(part => part.IsDisplayed)
                 .Sum(part => part.Paragraphs.Sum(paragraph => paragraph.Images.Count));
+        OdtListConversionState.ReportUnsupportedItems(source, report);
         var listState = new OdtListConversionState();
 
         foreach (OdtContentBlock block in source.ContentBlocks) {
@@ -317,6 +318,9 @@ public static partial class WordOpenDocumentConversionExtensions {
             "Relative or unsupported ODF lengths could not be projected to fixed Word point measurements and were omitted.");
         AddUnmappedOdfFindings(source, source.InspectFeatures(), report, externalHyperlinks, bookmarks, pageLayouts: 1,
             handledFieldElements, notes);
+        int omittedLabels = WordDocumentTraversal.LimitConvertedListMarkers(target);
+        if (omittedLabels > 0) report.Add("list-numbering", OdfConversionMappingStatus.Approximated, omittedLabels,
+            "The remaining list items retain their text without numbering because the document reached the Word marker limit.");
         target = Normalize(target);
         return new OdfConversionResult<WordDocument>(target, report).ApplyPolicy(effective.LossPolicy);
     }

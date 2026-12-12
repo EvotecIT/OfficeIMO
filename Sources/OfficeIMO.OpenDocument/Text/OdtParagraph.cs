@@ -393,6 +393,7 @@ public sealed class OdtParagraph {
         return new OdtParagraph(_document, sibling, _partPath);
     }
 
+    internal OdtDocument Document => _document;
     internal XElement Element => _element;
 
     private XElement EnsureMaterialized() {

@@ -1104,8 +1104,15 @@ namespace OfficeIMO.Word {
 
         private static OfficeXmlNode InsertDeletedParagraph(WordPackageView targetDocument, IReadOnlyList<RedlineParagraphEntry> targetParagraphs, RedlineParagraphEntry sourceEntry, int targetLocalIndex, string deletedText, WordComparisonOptions options, string? moveName = null, OfficeXmlNode beforeTable = default) {
             RedlineParagraphEntry? firstTargetPartEntry = targetParagraphs.FirstOrDefault(entry => string.Equals(entry.PartKey, sourceEntry.PartKey, StringComparison.Ordinal));
-            // The paragraph is made before its place is known, as before, so revision ids are handed out in the same order.
+            // A picture-only header or footer has no text entries. Copy relationships into
+            // the part that will own the paragraph even when it has no text anchor.
+            OfficeXmlNode targetContainer = firstTargetPartEntry?.Container ?? GetRedlineContainerByPartKey(targetDocument, sourceEntry.PartKey);
             OfficeXmlNode context = firstTargetPartEntry?.Container ?? BodyOf(targetDocument.Main);
+            if (firstTargetPartEntry == null && targetContainer.Exists &&
+                sourceEntry.Paragraph.DescendantElements(excludeUnknownContent: false)
+                    .Any(element => element.Attributes().Any(attribute => attribute.NamespaceUri == OfficeRelationshipNamespace))) {
+                context = targetContainer;
+            }
             if (context.IsNone) {
                 context = targetParagraphs.Count > 0 ? targetParagraphs[0].Container : default;
             }
@@ -1129,7 +1136,6 @@ namespace OfficeIMO.Word {
                 return anchor.Parent.InsertBefore(paragraph, anchor);
             }
 
-            OfficeXmlNode targetContainer = firstTargetPartEntry?.Container ?? GetRedlineContainerByPartKey(targetDocument, sourceEntry.PartKey);
             if (!targetContainer.IsNone) {
                 AppendRedlineParagraph(targetContainer, paragraph);
                 PlaceDeletedParagraphMark(paragraph, options);
