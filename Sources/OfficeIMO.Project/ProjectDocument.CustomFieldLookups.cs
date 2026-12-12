@@ -27,6 +27,7 @@ public sealed partial class ProjectDocument {
             var field = CustomFields.Add();
             field.FieldId = id;
             field.FieldName = identity.Name;
+            field.Guid = ProjectCustomFieldIdentity.BuiltInGuid(identity.Id).ToString("D").ToUpperInvariant();
             field.Alias = alias;
             field.LookupTableGuid = table.Guid;
             return field;

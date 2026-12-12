@@ -127,14 +127,16 @@ internal sealed partial class ProjectNativeWriter {
     }
 
     private void WriteLookupSelection(ProjectNativeTableEditor editor, int uid, uint id, string prefix, string path, ProjectCustomFieldValue value, bool qualified) {
-        if (!_new && LookupIdentityChanged ||
-            !Guid.TryParse(value.ValueGuid, out var guid) ||
-            !int.TryParse(value.ValueId, NumberStyles.None, CultureInfo.InvariantCulture, out int index)) return;
+        if ((!_new && LookupIdentityChanged) || !Guid.TryParse(value.ValueGuid, out var guid)) return;
         var definition = _document.CustomFields.SingleOrDefault(f => f.FieldId == value.FieldId);
         if (definition?.LookupTableGuid == null) return;
         var table = _document.GetCustomFieldLookupTable(definition);
-        if (table == null || !table.Values.Any(v => v.ValueId == index && v.Value == value.Value &&
-            Guid.TryParse(v.Guid, out var key) && key == guid)) return;
+        // Desktop XML identifies a selection by GUID alone. Resolve its record ID
+        // from the matching table instead of requiring a redundant XML ValueID.
+        var row = table?.Values.SingleOrDefault(v => Guid.TryParse(v.Guid, out var key) && key == guid);
+        if (row?.ValueId is not int index || row.Value != value.Value ||
+            (value.ValueId != null && value.ValueId != index.ToString(CultureInfo.InvariantCulture)) ||
+            (!_new && value.ValueId == null)) return;
 
         byte[] bytes;
         if (editor.SourceValue(uid, id) is ProjectNativeValue source) {

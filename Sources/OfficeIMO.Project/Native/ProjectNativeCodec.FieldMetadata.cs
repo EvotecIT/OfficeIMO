@@ -47,36 +47,11 @@ internal static partial class ProjectNativeCodec {
         if (lookupIds.Count == 0 || !properties.TryGetValue(0x0240138c, out var tables) ||
             tables.Length != 24 + 38 * lookupIds.Count || tables.Int32() != lookupIds.Count + 1) return;
         var owners = new Dictionary<Guid, ProjectCustomFieldDefinition>();
-        if (lookupIds.Count == 1) owners.Add(new Guid(tables.Slice(24, 16).Copy()), definitions[lookupIds.Single()]);
-        else {
-            // Table order is independent of field order. The task property
-            // stream links each local field to a table by its owner GUID.
-            if (!file.Streams.TryGetValue(ProjectNativeProfile.Mpp14.DataRoot + "/TBkndTask/Props", out var bytes) ||
-                !ProjectNativeProperties.Read(bytes, token).TryGetValue(0x04400001, out var directory)) return;
-            int offset = 0;
-            for (int i = 0; i < 3; i++) {
-                if (directory.Length - offset < 12) return;
-                int length = directory.Int32(offset);
-                if (length < 8 || length > directory.Length - offset - 4 || directory.Int32(offset + 4) != length) return;
-                offset += length + 4;
-            }
-            if (directory.Length - offset < 8) return;
-            int entries = directory.Int32(offset);
-            if (entries < 0 || entries > (directory.Length - offset - 8) / 88 || directory.Int32(offset + 4) != entries * 88) return;
-            budget.TakeVariableValues(entries);
-            offset += 8;
-            for (int i = 0; i < entries; i++, offset += 88) {
-                token.ThrowIfCancellationRequested();
-                uint field = directory.UInt32(offset);
-                if (!lookupIds.Contains(field)) continue;
-                if (!ProjectCustomFieldIdentity.TaskFields.Any(f => f.Id == field && f.Kind == "Text") ||
-                    directory.Int32(offset + 4) != 8 || directory.Int32(offset + 16) != 1) return;
-                var guid = new Guid(directory.Slice(offset + 36, 16).Copy());
-                if (owners.ContainsKey(guid)) return;
-                owners.Add(guid, definitions[field]);
-            }
-            if (owners.Count != lookupIds.Count || owners.Values.Distinct().Count() != owners.Count) return;
-        }
+        if (!TryReadLookupOwners(file, lookupIds, definitions, owners, budget, token)) return;
+        // Earlier single-table files have no separate field-to-table directory.
+        if (lookupIds.Count == 1 && owners.Count == 0)
+            owners.Add(new Guid(tables.Slice(24, 16).Copy()), definitions[lookupIds.Single()]);
+        if (owners.Count != lookupIds.Count || owners.Values.Distinct().Count() != owners.Count) return;
         var groups = new Dictionary<Guid, List<(int Id, string Guid, string Text, string? Description)>>();
         for (int offset = 24; offset < tables.Length; offset += 38) {
             var owner = new Guid(tables.Slice(offset, 16).Copy());
@@ -99,6 +74,44 @@ internal static partial class ProjectNativeCodec {
         }
         foreach (var group in groups)
             if (group.Value.Count != 0) ReadFlatLookup(document, owners[group.Key], group.Key, group.Value, token);
+    }
+
+    private static bool TryReadLookupOwners(OfficeCompoundFile file, HashSet<uint> lookupIds,
+        Dictionary<uint, ProjectCustomFieldDefinition> definitions, Dictionary<Guid, ProjectCustomFieldDefinition> owners,
+        ProjectNativeReadBudget budget, CancellationToken token) {
+        // Table order is independent of field order. The task property
+        // stream links each local field to a table by its owner GUID.
+        if (!file.Streams.TryGetValue(ProjectNativeProfile.Mpp14.DataRoot + "/TBkndTask/Props", out var bytes) ||
+            !ProjectNativeProperties.Read(bytes, token).TryGetValue(0x04400001, out var directory)) return true;
+        int offset = 0;
+        for (int i = 0; i < 3; i++) {
+            if (directory.Length - offset < 12) return false;
+            int length = directory.Int32(offset);
+            if (length < 8 || length > directory.Length - offset - 4 || directory.Int32(offset + 4) != length) return false;
+            offset += length + 4;
+        }
+        if (directory.Length == offset) return true;
+        if (directory.Length - offset < 8) return false;
+        int entries = directory.Int32(offset);
+        if (entries < 0 || entries > (directory.Length - offset - 8) / 88 || directory.Int32(offset + 4) != entries * 88) return false;
+        if (entries == 0) return true;
+        var fieldGuids = new Dictionary<uint, Guid>();
+        budget.TakeVariableValues(entries);
+        offset += 8;
+        for (int i = 0; i < entries; i++, offset += 88) {
+            token.ThrowIfCancellationRequested();
+            uint field = directory.UInt32(offset);
+            if (!lookupIds.Contains(field)) continue;
+            if (!ProjectCustomFieldIdentity.TaskFields.Any(f => f.Id == field && f.Kind == "Text") ||
+                directory.Int32(offset + 4) != 8 || directory.Int32(offset + 16) != 1) return false;
+            var guid = new Guid(directory.Slice(offset + 36, 16).Copy());
+            if (owners.ContainsKey(guid) || fieldGuids.ContainsKey(field)) return false;
+            fieldGuids.Add(field, new Guid(directory.Slice(offset + 20, 16).Copy()));
+            owners.Add(guid, definitions[field]);
+        }
+        if (owners.Count != lookupIds.Count) return false;
+        foreach (var item in fieldGuids) definitions[item.Key].Guid = item.Value.ToString("D").ToUpperInvariant();
+        return true;
     }
 
     private static void ReadFlatLookup(ProjectDocument document, ProjectCustomFieldDefinition definition, Guid identity,

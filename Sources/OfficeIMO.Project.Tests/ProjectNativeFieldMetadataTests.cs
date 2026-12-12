@@ -4,6 +4,72 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeFieldMetadataTests {
     [Fact]
+    public void StrictCreationPreservesInterleavedListsAndRejectsReversedIdsWithinOneList() {
+        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        var first = project.AddTaskTextLookup(1).GetLookupTable()!;
+        var second = project.AddTaskTextLookup(2).GetLookupTable()!;
+        first.AddTextValue("Accepted");
+        second.AddTextValue("Active");
+        first.AddTextValue("Waiting");
+        var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 };
+        using var copy = project.Clone(options);
+        var saved = copy.CustomFields.Single(f => f.FieldName == "Text1").GetLookupTable()!;
+        Assert.Equal(new[] { "Accepted", "Waiting" }, saved.Values.Select(v => v.Value));
+        Assert.Equal(new int?[] { 1, 3 }, saved.Values.Select(v => v.ValueId));
+        first.Values[0].ValueId = 3;
+        first.Values[1].ValueId = 1;
+        using var output = new MemoryStream();
+        Assert.ThrowsAny<InvalidOperationException>(() => project.Save(output, options));
+        Assert.Equal(0, output.Length);
+    }
+
+    [Fact]
+    public void ContradictoryLookupOwnerDoesNotAttachAChoiceToAnotherField() {
+        string path = ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas");
+        var original = File.ReadAllBytes(path);
+        Assert.True(OfficeCompoundFileReader.TryRead(original, out OfficeCompoundFile? file, out var error), error);
+        const string stream = "   114/TBkndTask/Props";
+        var data = (byte[])file!.Streams[stream].Clone();
+        using var native = ProjectDocument.Load(path);
+        var field = native.CustomFields.Single(f => f.FieldName == "Text2");
+        var guid = Guid.Parse(field.LookupTableGuid!).ToByteArray();
+        int owner = Enumerable.Range(36, data.Length - guid.Length - 35)
+            .Single(i => data[i] == guid[0] && data.Skip(i).Take(guid.Length).SequenceEqual(guid));
+        Assert.Equal(188743734, BitConverter.ToInt32(data, owner - 36));
+        BitConverter.GetBytes(188743731).CopyTo(data, owner - 36);
+        byte[] source = OfficeCompoundFileWriter.Rewrite(file, new Dictionary<string, byte[]> { [stream] = data });
+        using var copy = ProjectDocument.Load(new MemoryStream(source));
+        Assert.Empty(copy.OutlineCodes);
+        Assert.DoesNotContain(copy.Tasks.GetByUid(1).CustomFields, v => v.FieldId == field.FieldId);
+        Assert.Contains(copy.ReadDiagnostics, d => d.Code == "PROJECT_NATIVE_LOOKUP_OPAQUE");
+        using var preserved = new MemoryStream();
+        copy.Save(preserved);
+        Assert.Equal(source, preserved.ToArray());
+    }
+
+    [Fact]
+    public void DesktopXmlSelectionsResolveNumericIdsFromTheReferencedLookupTable() {
+        using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture("Choices.xml", "Project2024Formulas"));
+        var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 };
+        var report = xml.AssessSave(options);
+        Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_XML_EXTENSION_LOSS");
+        Assert.DoesNotContain(report.Diagnostics, d => d.Code == "PROJECT_NATIVE_FIELD_LOSS" &&
+            (d.Location!.StartsWith("/Definition", StringComparison.Ordinal) || d.Location.Contains("/Custom[")));
+        options.LossPolicy = OfficeLossPolicy.Report;
+        using var native = xml.Clone(options);
+        var task = native.Tasks.GetByUid(1);
+        Assert.Equal(30, task.CustomFields.Count);
+        foreach (var original in xml.Tasks.GetByUid(1).CustomFields) {
+            var field = xml.CustomFields.Single(f => f.FieldId == original.FieldId);
+            var expected = field.GetLookupTable()!.Values.Single(v => v.Guid == original.ValueGuid);
+            var stored = task.CustomFields.Single(v => v.FieldId == field.FieldId);
+            Assert.Equal(field.Guid, native.CustomFields.Single(f => f.FieldId == field.FieldId).Guid);
+            Assert.Equal(expected.ValueId.ToString(), stored.ValueId);
+            Assert.Equal((expected.Guid, expected.Value), (stored.ValueGuid, stored.Value));
+        }
+    }
+
+    [Fact]
     public void AppendingToNonAdjacentListsPreservesOtherRowsAndSelections() {
         using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Choices.mpp", "Project2024Formulas"));
         var task = native.Tasks.GetByUid(1);
@@ -23,8 +89,10 @@ public sealed class ProjectNativeFieldMetadataTests {
         }
     }
 
-    [Fact]
-    public void CreatingTextTablesInReverseOrderPreservesEachFieldsOwnChoices() {
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp14)]
+    [InlineData(ProjectFileFormat.Mpt14)]
+    public void CreatingTextTablesInReverseOrderPreservesEachFieldsOwnChoices(ProjectFileFormat format) {
         using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
         var task = project.Tasks.Add("Prepare");
         task.Duration = ProjectDuration.WorkingDays(1);
@@ -36,7 +104,7 @@ public sealed class ProjectNativeFieldMetadataTests {
             project.SetCustomFieldLookupValue(task, field, accepted);
         }
         project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
-        using var copy = project.Clone(new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
+        using var copy = project.Clone(new ProjectSaveOptions { Format = format });
         Assert.Equal(30, copy.OutlineCodes.Count);
         Assert.Equal(60, copy.OutlineCodes.SelectMany(t => t.Values).Select(v => v.ValueId).Distinct().Count());
         foreach (var expected in project.CustomFields) {

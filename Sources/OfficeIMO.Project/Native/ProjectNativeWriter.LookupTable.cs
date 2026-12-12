@@ -75,12 +75,14 @@ internal sealed partial class ProjectNativeWriter {
             }
             allowed.Add(prefix + "Value/Count");
             var labels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int previousId = 0;
             for (int i = 0; i < table.Values.Count; i++) {
                 _token.ThrowIfCancellationRequested();
                 var row = table.Values[i];
-                if (row.ValueId is not int id || id <= 0 || rows.ContainsKey(id) ||
+                if (row.ValueId is not int id || id <= previousId || rows.ContainsKey(id) ||
                     !Guid.TryParse(row.Guid, out var guid) || !identities.Add(guid) ||
                     string.IsNullOrWhiteSpace(row.Value) || !labels.Add(row.Value!.Trim())) return;
+                previousId = id;
                 if (i < first) continue;
                 if (row.Type != 21 || row.ParentValueId != 0 || row.Value.Length > 255 || row.Value.Any(char.IsControl) ||
                     row.Description is { Length: 0 or > 255 } || row.Description?.Any(char.IsControl) == true) return;

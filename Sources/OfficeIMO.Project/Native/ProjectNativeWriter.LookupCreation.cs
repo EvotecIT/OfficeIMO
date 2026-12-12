@@ -28,7 +28,10 @@ internal sealed partial class ProjectNativeWriter {
         if (!_wroteLookupTable) return;
         foreach (var entry in entries) {
             _lookupFields.Add(entry.Field.Id, (0x0f404064u + (uint)(entry.Field.Number - 1), entry.Owner));
-            Handle("/Definition[" + entry.Index + "]/LookupTableGuid");
+            string path = "/Definition[" + entry.Index + "]";
+            Handle(path + "/LookupTableGuid");
+            if (Guid.TryParse(_document.CustomFields[entry.Index].Guid, out var guid) &&
+                guid == ProjectCustomFieldIdentity.BuiltInGuid(entry.Field.Id)) Handle(path + "/Guid");
         }
     }
 
@@ -84,9 +87,7 @@ internal sealed partial class ProjectNativeWriter {
             Put(trailer, offset + 8, (int)related);
             Put(trailer, offset + 12, 7);
             Put(trailer, offset + 16, 1);
-            // Project's built-in field GUID ends with its big-endian field ID.
-            new Guid("000039b7-8bbe-4ceb-82c4-fa8c00000000").ToByteArray().CopyTo(trailer, offset + 20);
-            for (int i = 0; i < 4; i++) trailer[offset + 35 - i] = (byte)(field >> (8 * i));
+            ProjectCustomFieldIdentity.BuiltInGuid(field).ToByteArray().CopyTo(trailer, offset + 20);
             entry.Value.Owner.ToByteArray().CopyTo(trailer, offset + 36);
             if (!assignment) Put(trailer, offset + 84, 8);
             offset += 88;

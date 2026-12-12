@@ -10,6 +10,10 @@ internal sealed class ProjectCustomFieldIdentity {
     internal static string NormalizeId(string value) => uint.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out uint id)
         ? id.ToString(System.Globalization.CultureInfo.InvariantCulture) : value;
     internal static bool SameId(string? first, string? second) => first != null && second != null && NormalizeId(first) == NormalizeId(second);
+    // Project's built-in field GUID ends with its big-endian field ID.
+    internal static Guid BuiltInGuid(uint field) => new Guid(0x39b7, unchecked((short)0x8bbe), 0x4ceb,
+        0x82, 0xc4, 0xfa, 0x8c, (byte)(field >> 24), (byte)(field >> 16), (byte)(field >> 8), (byte)field);
+
     internal string Name => _nameKind + Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
     private ProjectCustomFieldIdentity(bool task, uint relative, string kind, int number, string? nameKind = null) {
         IsTask = task;
