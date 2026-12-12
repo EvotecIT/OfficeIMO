@@ -138,13 +138,18 @@ namespace OfficeIMO.Word {
                 : sourceByParagraph.TryGetValue(sourceParagraph, out RedlineParagraphEntry? entry) && MatchedTarget(entry) is { } matched ? matched.Paragraph
                 : default;
             ApplyContentControlFindings(source, target, result, options, targetOwnControls, TargetForSourceParagraph);
-            ApplyImageFindings(source, target, result, options, targetOwnRemovals, deletedParagraphCopies);
+            var rowObjects = new List<(OfficeXmlNode Row, Func<bool> Insert)>();
+            ApplyImageFindings(source, target, result, options, targetOwnRemovals, deletedParagraphCopies, rowObjects);
 
             ApplyTableCellFindings(source, target, result, options);
             // Row copies can introduce nested tables. Keep the table indices from before placement.
             var sourceTables = GetRedlineTableEntries(source);
             var targetTables = GetRedlineTableEntries(target);
             var trackedRows = ApplyTableRowFindings(sourceTables, targetTables, result, options);
+            // Rebuilding a deleted row already restored its embedded objects and their previews.
+            foreach (var item in rowObjects) {
+                if (!trackedRows.Contains(item.Row)) item.Insert();
+            }
             ApplyTableFindings(sourceTables, targetTables, trackedRows, target, result, options, TargetForSourceParagraph);
             // After the table passes, so the tables a removed control brings back don't shift the tables they pair.
             stories.FillDeletedBlockControls();
@@ -163,7 +168,8 @@ namespace OfficeIMO.Word {
             }
             // Every story the paragraphs were compared in: the body, and headers, footers and notes still in place.
             foreach (OfficeXmlNode container in targetParagraphs.Select(entry => entry.Container).Distinct().Where(container => container.IsAttached).ToList()) {
-                MergeInsertedTextIntoFollowingDeletedParagraphs(container);
+                var mergedParagraphs = MergeInsertedTextIntoFollowingDeletedParagraphs(container, options);
+                AlignDeletedEquationBlock(container, mergedParagraphs, options);
                 SeparateFloatingShapesFromRemovedTables(container, options);
             }
             bool sameDefaultParagraphStyle = HaveSameDefaultParagraphStyle(source, target);
@@ -286,6 +292,13 @@ namespace OfficeIMO.Word {
 
                         if (cellIndex >= 0 && cellIndex < cells.Count) {
                             RewriteCellWithTrackedText(cells[cellIndex], finding.SourceText, finding.TargetText, options);
+                            if (finding.ModifiedCellSourceRow is int sourceRow && finding.SourceIndex is int sourceCell &&
+                                result.ModifiedTableSources.TryGetValue(tableIndex, out int sourceTable) && sourceTable < sourceTables.Count &&
+                                finding.SourceText != null && finding.SourceText.Contains(CellParagraphSeparator) &&
+                                !string.IsNullOrEmpty(finding.TargetText) && !finding.TargetText!.Contains(CellParagraphSeparator)) {
+                                KeepDeletedCellParagraphs(sourceTables[sourceTable], sourceRow, sourceCell,
+                                    finding.SourceText, cells[cellIndex], targetDocument, options);
+                            }
                             RemoveEmptyWordColorAttributes(targetTables[tableIndex].Table);
                             rewrittenCells.Add(cellKey);
                         }
@@ -294,7 +307,7 @@ namespace OfficeIMO.Word {
                     case WordComparisonChangeKind.Deleted:
                         if (!string.IsNullOrEmpty(finding.SourceText)) {
                             RedlineTableEntry targetTable = targetTables[tableIndex];
-                            RedlineTableEntry? sourceTable = FindSourceTableForDeletedCell(sourceTables, targetTable, rowIndex, cellIndex, finding.SourceText);
+                            RedlineTableEntry? sourceTable = FindSourceTableForCell(sourceTables, targetTable, rowIndex, cellIndex, finding.SourceText);
                             if (sourceTable == null) {
                                 break;
                             }
@@ -334,7 +347,31 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static RedlineTableEntry? FindSourceTableForDeletedCell(
+        // A cell reduced to one paragraph keeps its final mark. The preceding marks belong
+        // to the removed paragraphs, including their spacing and numbering.
+        private static void KeepDeletedCellParagraphs(RedlineTableEntry source,
+            int rowIndex, int cellIndex, string sourceText, OfficeXmlNode cell, WordPackageView document, WordComparisonOptions options) {
+            var rows = TableRows(source.Table);
+            if (rowIndex < 0 || rowIndex >= rows.Count) return;
+            var cells = RowCells(rows[rowIndex]);
+            if (cellIndex < 0 || cellIndex >= cells.Count || GetCellText(cells[cellIndex]) != sourceText) return;
+            var original = ChildrenW(cells[cellIndex], "p");
+            var edited = ChildrenW(cell, "p");
+            if (original.Count < 2 || original.Count != edited.Count) return;
+            OfficeXmlNode inserted = edited[0].Child(W, "ins");
+            if (inserted.IsNone) return;
+            inserted.Remove();
+            // Leave closing bookmarks and comment references after the replacement.
+            OfficeXmlNode last = edited[edited.Count - 1];
+            OfficeXmlNode deleted = last.Child(W, "del");
+            last.InsertBefore(inserted, deleted.Exists ? deleted.NextSibling : last.FirstChild);
+            for (int i = 0; i < original.Count - 1; i++) {
+                TrackParagraphMark(edited[i], "del", options);
+                CopyDeletedParagraphProperties(document, edited[i], original[i]);
+            }
+        }
+
+        private static RedlineTableEntry? FindSourceTableForCell(
             IReadOnlyList<RedlineTableEntry> sourceTables,
             RedlineTableEntry targetTable,
             int rowIndex,
@@ -622,6 +659,10 @@ namespace OfficeIMO.Word {
                     }
                 }
             }
+            // When several paragraphs collapse into one, the inline objects belong
+            // beside the replacement text. A new paragraph would leave an extra break.
+            bool inlineObjects = objectRuns.Count > 0 && sourceText != null && sourceText.Contains(CellParagraphSeparator) &&
+                !string.IsNullOrEmpty(targetText) && !targetText!.Contains(CellParagraphSeparator) && ChildrenW(cell, "p").Count == 1;
             RemoveAllChildren(cell);
             if (!properties.IsNone) {
                 cell.Append(properties);
@@ -629,7 +670,7 @@ namespace OfficeIMO.Word {
 
             AppendCellTrackedParagraphs(cell, sourceText, targetText, options);
             if (objectRuns.Count > 0) {
-                OfficeXmlNode objectParagraph = cell.CreateElement(W, "p");
+                OfficeXmlNode objectParagraph = inlineObjects ? cell.Children(W, "p").Last() : cell.CreateElement(W, "p");
                 // An inserted or deleted cell takes its objects with it, so they carry the same revision.
                 OfficeXmlNode container = objectParagraph;
                 if (sourceText == null || targetText == null) {
@@ -647,7 +688,7 @@ namespace OfficeIMO.Word {
                     tracked.Append(run);
                     container.Append(tracked);
                 }
-                cell.Append(objectParagraph);
+                if (!inlineObjects) cell.Append(objectParagraph);
             }
             EnsureCellHasParagraph(cell);
             List<OfficeXmlNode> paragraphs = cell.Children(W, "p").ToList();
@@ -740,12 +781,24 @@ namespace OfficeIMO.Word {
                 string? sourceParagraph = index < sourceParagraphs.Length ? sourceParagraphs[index] : null;
                 string? targetParagraph = index < targetParagraphs.Length ? targetParagraphs[index] : null;
                 OfficeXmlNode paragraph = cell.CreateElement(W, "p");
+                // In a name=value cell the name identifies the setting. Only its value changed.
+                if (paragraphCount == 1 && sourceParagraph != null && targetParagraph != null) {
+                    int separator = sourceParagraph.IndexOf('=');
+                    if (separator > 0 && separator < targetParagraph.Length &&
+                        string.CompareOrdinal(sourceParagraph, 0, targetParagraph, 0, separator + 1) == 0 &&
+                        sourceParagraph.Take(separator).All(char.IsLetterOrDigit)) {
+                        var label = paragraph.Append(paragraph.CreateElement(W, "r"));
+                        label.Append(CreateTextElement(label, "t", sourceParagraph.Substring(0, separator + 1)));
+                        sourceParagraph = sourceParagraph.Substring(separator + 1);
+                        targetParagraph = targetParagraph.Substring(separator + 1);
+                    }
+                }
                 if (!string.IsNullOrEmpty(sourceParagraph)) {
-                    paragraph.Append(CreateDeletedRun(paragraph, sourceParagraph!, options));
+                    paragraph.Append(CreateDeletedRun(paragraph, sourceParagraph!, options, cellText: true));
                 }
 
                 if (!string.IsNullOrEmpty(targetParagraph)) {
-                    paragraph.Append(CreateInsertedRun(paragraph, targetParagraph!, options));
+                    paragraph.Append(CreateInsertedRun(paragraph, targetParagraph!, options, cellText: true));
                 }
 
                 cell.Append(paragraph);
@@ -849,25 +902,38 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>A <c>w:ins</c> holding a run with the text, made for <paramref name="context"/> to hold.</summary>
-        private static OfficeXmlNode CreateInsertedRun(OfficeXmlNode context, string text, WordComparisonOptions options) {
+        private static OfficeXmlNode CreateInsertedRun(OfficeXmlNode context, string text, WordComparisonOptions options, bool cellText = false) {
             OfficeXmlNode inserted = context.CreateElement(W, "ins");
             OfficeXmlNode run = inserted.CreateElement(W, "r");
             run.SetAttribute(W, "rsidR", WordHeadersAndFooters.GenerateRsid());
-            run.Append(CreateTextElement(run, "t", text));
+            AppendRevisionText(run, "t", text, cellText);
             SetRevisionAttributes(inserted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
             inserted.Append(run);
             return inserted;
         }
 
         /// <summary>A <c>w:del</c> holding a run with the deleted text, made for <paramref name="context"/> to hold.</summary>
-        private static OfficeXmlNode CreateDeletedRun(OfficeXmlNode context, string text, WordComparisonOptions options) {
+        private static OfficeXmlNode CreateDeletedRun(OfficeXmlNode context, string text, WordComparisonOptions options, bool cellText = false) {
             OfficeXmlNode deleted = context.CreateElement(W, "del");
             OfficeXmlNode run = deleted.CreateElement(W, "r");
             run.SetAttribute(W, "rsidDel", WordHeadersAndFooters.GenerateRsid());
-            run.Append(CreateTextElement(run, "delText", text));
+            AppendRevisionText(run, "delText", text, cellText);
             SetRevisionAttributes(deleted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
             deleted.Append(run);
             return deleted;
+        }
+
+        private static void AppendRevisionText(OfficeXmlNode run, string name, string text, bool cellText) {
+            // The cell snapshot represents explicit line breaks with a newline.
+            if (!cellText || text.IndexOf('\n') < 0) {
+                run.Append(CreateTextElement(run, name, text));
+                return;
+            }
+            string[] lines = text.Split('\n');
+            for (int i = 0; i < lines.Length; i++) {
+                if (i > 0) run.Append(run.CreateElement(W, "br"));
+                if (lines[i].Length > 0) run.Append(CreateTextElement(run, name, lines[i]));
+            }
         }
 
         private static OfficeXmlNode CreateTextElement(OfficeXmlNode run, string localName, string text) {
