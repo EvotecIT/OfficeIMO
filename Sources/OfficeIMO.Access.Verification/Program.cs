@@ -156,6 +156,7 @@ if (args.Length == 2 && args[0] is "--verify-created-designers" or "--verify-new
             !report.Children.Any(n => n.Name == "GroupFooter1" && n.Height == 450 && n.Children.Any(c => c.Caption == "End of batch" && c.Top == 30)) ||
             !report.Children.Any(n => n.Name == "GroupHeader0" && n.Children.Any(c => c.Name == "GroupNumber" && c.ControlSource == "GroupId")))) ||
         controls.Single(x => x.Name == "Done").Caption != "Complete" ||
+        !controls.Single(x => x.Name == "Done").EventBindings.Any(x => x.Name == "Click" && x.Expression == "StopReview") ||
         controls.Single(x => x.Name == "ItemText").ControlSource != "Item" ||
         report.Children.Single(x => x.Name == "Detail").Children.Single(x => x.Name == "ReportItem").ControlSource != "Units")
         throw new InvalidDataException("Access-resaved designer controls or bindings changed.");
@@ -185,6 +186,7 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
     form.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Title");
     form.SetEventBinding(AccessEventKind.AfterUpdate, "StopReview", "ItemText");
     document.Reports["DirectoryReport"].SetEventBinding(AccessEventKind.Open, "StopReview");
+    form.SetEventBinding(AccessEventKind.Click, "StopReview", "Done");
     form.SetCaption("Complete", "Done");
     form.SetControlBounds("ItemText", 1500, 170, 2600, 380);
     form.SetSectionHeight(AccessSection.Detail, 1320);

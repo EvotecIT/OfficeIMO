@@ -94,10 +94,11 @@ Start with a new relational model or load a Jet 4 or ACE 12 application containi
 using var model = AccessDocument.Create();
 var batches = model.Tables.Add("Batches");
 batches.Columns.Add("Item", AccessDataType.ShortText, 120);
+batches.Columns.Add("GroupId", AccessDataType.Int32);
 using var database = model.BuildApplication();
 ```
 
-For an existing file, use `using var database = AccessDocument.Load("Batches.accdb");` instead. Dimensions and positions use twips (1,440 per inch). Each bound text box takes an `AccessColumn` from the same table. The button has no event handler.
+For an existing file, use `using var database = AccessDocument.Load("Batches.accdb");` instead. Dimensions and positions use twips (1,440 per inch). Each bound text box takes an `AccessColumn` from the same table. The form binds its Done button to a named macro. Saving stores the binding without executing it.
 
 ```csharp
 var item = database.Tables["Batches"].Columns["Item"];
@@ -107,7 +108,9 @@ var layout = new AccessDesign("Batch items", width: 7200, detailHeight: 1440)
 
 database.Reports.Add("ItemsReport", layout);
 layout.Button("Done", "Finish", 4800, 120, 1400, 360);
-database.Forms.Add("ItemsForm", layout);
+var itemsForm = database.Forms.Add("ItemsForm", layout);
+database.Macros.Add("StopReview", AccessMacroAction.StopMacro);
+itemsForm.SetEventBinding(AccessEventKind.Click, "StopReview", "Done");
 database.Save("Directory.accdb");
 ```
 

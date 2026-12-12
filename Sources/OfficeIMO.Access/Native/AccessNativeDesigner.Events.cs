@@ -19,9 +19,9 @@ namespace OfficeIMO.Access {
             uint id = (target.NativeKind, code) switch {
                 (150, 17) or (151, 17) or (100, 17) or (104, 17) or (109, 27) => 221U,
                 (150, 77) or (151, 77) => 227U,
-                (100, 126) => 223U, (109, 126) => 242U, (111, 126) => 243U,
+                (100 or 104, 126) => 223U, (109, 126) => 242U, (111, 126) => 243U,
                 (109, 86) => 227U, (111, 86) => 229U,
-                _ => throw new NotSupportedException("This control/event combination is outside the qualified form/report, label, text-box and combo-box layouts.")
+                _ => throw new NotSupportedException("This control/event combination is outside the qualified form/report, label, command-button, text-box and combo-box layouts.")
             };
             AccessDesignerProperty[] existing = target.Properties.Where(x => x.NativeCode == code).ToArray();
             if (code is 17 or 27 && (existing.Length != 1 || existing[0].Value is not string))
@@ -29,6 +29,9 @@ namespace OfficeIMO.Access {
             if (existing.Length > 1 || existing.Any(x => x.NativeId != id || x.NativeType != 12 || x.NativeDefaultWidth != 4))
                 throw new NotSupportedException("The text property is outside its qualified native record layout.");
             AccessDesignerProperty[] macro = target.Properties.Where(x => x.NativeCode == 491).ToArray();
+            if (target.NativeKind == 104 && code == 126 && (macro.Length != 0 ||
+                existing.Any(p => string.Equals(p.Value as string, "[Embedded Macro]", StringComparison.OrdinalIgnoreCase))))
+                throw new NotSupportedException("Embedded command button macros cannot be replaced.");
             if (code == 126 && (macro.Length > 1 || macro.Any(x => x.NativeId != 275 || x.NativeType != 17 || x.NativeDefaultWidth != 4)))
                 throw new NotSupportedException("The associated Click macro is outside its qualified carrier layout.");
             if (clickMacro != null && (IsCompact(bytes) || target.NativeKind != 100 || code != 126 ||

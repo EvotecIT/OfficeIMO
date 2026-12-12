@@ -85,6 +85,7 @@ foreach ($extension in 'mdb','accdb') {
                                 $obj.Controls.Item('ItemText').Left -ne 1500 -or $obj.Controls.Item('ItemText').Top -ne 170 -or
                                 $obj.Controls.Item('ItemText').Width -ne 2600 -or $obj.Controls.Item('ItemText').Height -ne 380 -or
                                 $obj.Controls.Item('Done').Caption -cne 'Complete' -or
+                                $obj.Controls.Item('Done').OnClick -cne 'StopReview' -or
                                 $obj.Controls.Item('Title').OnClick -cne '[Event Procedure]' -or
                                 $obj.Controls.Item('ItemText').AfterUpdate -cne 'StopReview' -or
                                 $obj.Controls.Item('Done').ControlType -ne 104) { throw "Unexpected form in $phase." }
