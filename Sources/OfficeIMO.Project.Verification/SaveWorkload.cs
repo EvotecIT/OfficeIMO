@@ -22,9 +22,9 @@ internal static class SaveWorkload {
                 task.DisplayId = index + 1; task.IsManual = false; task.IsActive = true; task.IsNull = false;
                 task.IsMilestone = false; task.IsCritical = false; task.EffortDriven = false;
                 task.Duration = ProjectDuration.WorkingMinutes(60); task.RemainingDuration = task.Duration;
-                task.Start = start; task.Finish = start.AddHours(1); task.Work = ProjectWork.Hours(1);
+                task.Start = start; task.Finish = start.AddHours(1); task.Work = task.RemainingWork = ProjectWork.Hours(1);
                 var assignment = authored.Assignments.Add(task, resource, ProjectUnits.Percent(100));
-                assignment.Work = task.Work; assignment.Start = task.Start; assignment.Finish = task.Finish;
+                assignment.Work = assignment.RemainingWork = task.Work; assignment.Start = task.Start; assignment.Finish = task.Finish;
             }
             using var initial = new MemoryStream(); authored.Save(initial, options); source = initial.ToArray();
         }
@@ -50,8 +50,8 @@ internal static class SaveWorkload {
             || !reopened.AllTasks.Select(t => t.Uid).OrderBy(uid => uid).SequenceEqual(Enumerable.Range(1, count))
             || !reopened.Assignments.Select(a => a.Uid).OrderBy(uid => uid).SequenceEqual(Enumerable.Range(1, count))
             || !reopened.Assignments.Select(a => a.Task?.Uid ?? -1).OrderBy(uid => uid).SequenceEqual(Enumerable.Range(1, count))
-            || reopened.Assignments.Any(a => a.Resource?.Uid != 1)
-            || reopened.AllTasks.Sum(t => t.Work?.Minutes ?? 0m) != count * 60m || reopened.Assignments.Sum(a => a.Work?.Minutes ?? 0m) != count * 60m)
+            || reopened.Assignments.Any(a => a.Resource?.Uid != 1 || a.Work?.Minutes != 60m || a.RemainingWork?.Minutes != 60m)
+            || reopened.AllTasks.Any(t => t.Work?.Minutes != 60m || t.RemainingWork?.Minutes != 60m))
             throw new InvalidDataException("Assessment/save output failed identity, edited-value or work proof.");
         Console.WriteLine(JsonSerializer.Serialize(new { tasks = count, format = format.ToString(), operationMs = watch.Elapsed.TotalMilliseconds,
             deterministic = true, strict = true, allocatedBytes = allocated, sourceBytes = source.Length, outputBytes = destination.Length,

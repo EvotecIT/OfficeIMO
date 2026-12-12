@@ -21,7 +21,7 @@ internal static class NativeWriterProof {
         second.Start = new DateTime(2026, 10, 6, 8, 0, 0); second.Finish = new DateTime(2026, 10, 7, 17, 0, 0);
         var resource = document.Resources.AddWork("Engineer"); resource.Type = ProjectResourceType.Work; resource.MaxUnits = ProjectUnits.Percent(100);
         resource.StandardRate = 100; resource.Calendar = document.Calendars.Add("Engineer", calendar);
-        var assignment = document.Assignments.Add(first, resource); assignment.Units = ProjectUnits.Percent(100); assignment.Work = ProjectWork.Hours(8);
+        var assignment = document.Assignments.Add(first, resource); assignment.Units = ProjectUnits.Percent(100); assignment.Work = assignment.RemainingWork = ProjectWork.Hours(8);
         assignment.Start = first.Start; assignment.Finish = first.Finish;
         document.Dependencies.Add(first, second);
         var baseline = first.Baselines.Add(); baseline.Number = 0; baseline.Start = first.Start; baseline.Finish = first.Finish; baseline.Duration = first.Duration; baseline.Work = ProjectWork.Hours(8); baseline.Cost = 800;
