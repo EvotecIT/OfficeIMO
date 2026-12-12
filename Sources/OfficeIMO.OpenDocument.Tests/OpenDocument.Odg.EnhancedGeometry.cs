@@ -6,6 +6,8 @@ namespace OfficeIMO.OpenDocument.Tests;
 
 public sealed class OpenDocumentOdgEnhancedGeometryTests {
     [Theory]
+    [InlineData("M0 0 X100 50 X0 100 N", true)]
+    [InlineData("M0 0 Y100 50 Y0 100 N", false)]
     [InlineData("M0 0 X100 50 0 100 N", true)]
     [InlineData("M0 0 Y100 50 0 100 N", false)]
     [InlineData("U50 0 50 50 90 180 X100 50 0 100 N", true)]

@@ -70,17 +70,20 @@ internal static class OdfEnhancedGeometry {
     private static IEnumerable<Token> ExpandQuadrants(IEnumerable<Token> source) {
         char command = '\0';
         OfficePoint current = default, origin = default;
-        bool needsEndpoint = false;
+        bool needsEndpoint = false, horizontal = false;
         using var tokens = source.GetEnumerator();
         while (tokens.MoveNext()) {
             Token token = tokens.Current;
             if (token.Command != '\0') {
                 if (needsEndpoint) throw new FormatException("A quadrant needs an endpoint.");
-                command = token.Command;
-                if (command is 'X' or 'Y') {
+                if (token.Command is 'X' or 'Y') {
+                    // Repeating the same command letter is equivalent to another coordinate pair.
+                    if (command != token.Command) horizontal = token.Command == 'X';
+                    command = token.Command;
                     needsEndpoint = true;
                     continue;
                 }
+                command = token.Command;
                 if (command == 'Z') current = origin;
                 yield return token;
                 continue;
@@ -94,13 +97,12 @@ internal static class OdfEnhancedGeometry {
                 // A quarter turn uses a cubic tangent length of 4/3 tan(pi/8).
                 const double k = 0.5522847498307936;
                 double dx = (end.X - current.X) * k, dy = (end.Y - current.Y) * k;
-                bool horizontal = command == 'X';
                 yield return new Token('C', 0);
                 yield return new Token('\0', horizontal ? current.X + dx : current.X);
                 yield return new Token('\0', horizontal ? current.Y : current.Y + dy);
                 yield return new Token('\0', horizontal ? end.X : end.X - dx);
                 yield return new Token('\0', horizontal ? end.Y - dy : end.Y);
-                command = horizontal ? 'Y' : 'X';
+                horizontal = !horizontal;
                 needsEndpoint = false;
             } else if (command == 'M') {
                 origin = end;
