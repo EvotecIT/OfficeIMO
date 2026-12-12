@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                var chart = document.AddChart("Revenue");
+                var chart = document.AddEmptyChart("Revenue");
                 chart.AddCategories(new List<string> { "Q1", "Q2" });
                 chart.AddLine("Sales", new List<int> { 10, 20 }, OfficeIMO.OfficeColor.Blue);
                 document.AddSmartArt(WordSmartArtType.BasicProcess);

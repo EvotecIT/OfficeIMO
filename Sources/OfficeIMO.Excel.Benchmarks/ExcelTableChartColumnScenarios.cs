@@ -43,7 +43,7 @@ internal static partial class ExcelLibraryComparisonRunner {
             } else {
                 options.CachedData = data;
                 string last = (rows.Count + 1).ToString(CultureInfo.InvariantCulture);
-                sheet.AddChartFromRanges(OfficeChartType.ColumnClustered, [new ExcelChartSeriesRange("Amount", "B2:B" + last, "E2:E" + last)], options);
+                sheet.AddChart(OfficeChartType.ColumnClustered, [new ExcelChartSeriesRange("Amount", "B2:B" + last, "E2:E" + last)], options);
             }
 
             document.Save(stream);

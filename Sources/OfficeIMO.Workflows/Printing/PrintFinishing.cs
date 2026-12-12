@@ -3,7 +3,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Workflows;
 
 /// <summary>A finishing operation; the values are the IPP <c>finishings</c> enums (PWG 5100.1).</summary>
-public enum PdfPrintFinishing {
+public enum PrintFinishing {
     /// <summary>Staple in the printer's default position.</summary>
     Staple = 4,
     /// <summary>Punch holes in the printer's default position.</summary>
@@ -61,7 +61,7 @@ public enum PdfPrintFinishing {
 }
 
 /// <summary>Print quality; the values above <see cref="PrinterDefault"/> are the IPP <c>print-quality</c> enums.</summary>
-public enum PdfPrintQuality {
+public enum PrintQuality {
     /// <summary>Keep the printer's default quality.</summary>
     PrinterDefault = 0,
     /// <summary>Fastest output with the least ink or toner.</summary>
@@ -73,9 +73,9 @@ public enum PdfPrintQuality {
 }
 
 /// <summary>A media type a printer offers, such as plain paper, glossy photo paper or labels.</summary>
-/// <param name="Id">Provider identifier: an IPP <c>media-type</c> keyword or a Windows <c>DMMEDIA</c> code. Pass it as <see cref="PdfPrintDeliveryOptions.MediaTypeId"/>.</param>
+/// <param name="Id">Provider identifier: an IPP <c>media-type</c> keyword or a Windows <c>DMMEDIA</c> code. Pass it as <see cref="PrintDeliveryOptions.MediaTypeId"/>.</param>
 /// <param name="Name">Display name.</param>
-public sealed record PdfPrinterMediaType(string Id, string Name) {
+public sealed record PrinterMediaType(string Id, string Name) {
     /// <inheritdoc />
     public override string ToString() => Name;
 }
@@ -84,7 +84,7 @@ public sealed record PdfPrinterMediaType(string Id, string Name) {
 /// <param name="Minimum">Smallest width and length, on the axes the printer reports: width across the feed, length along it.</param>
 /// <param name="Maximum">Largest width and length. Roll media report the longest sheet they cut.</param>
 /// <param name="IsRoll">True for roll media, which the printer cuts to each sheet's length.</param>
-public sealed record PdfPrinterCustomMediaRange(PdfPageSize Minimum, PdfPageSize Maximum, bool IsRoll) {
+public sealed record PrinterCustomMediaRange(PdfPageSize Minimum, PdfPageSize Maximum, bool IsRoll) {
     /// <summary>Whether a sheet of this size, in either orientation, fits the range.</summary>
     public bool Contains(PdfPageSize paper) => Fits(paper.Width.ToPoints(), paper.Height.ToPoints()) || Fits(paper.Height.ToPoints(), paper.Width.ToPoints());
 
@@ -98,7 +98,7 @@ public sealed record PdfPrinterCustomMediaRange(PdfPageSize Minimum, PdfPageSize
 }
 
 /// <summary>Whether a printer is ready, busy or needs attention.</summary>
-public enum PdfPrinterState {
+public enum PrinterState {
     /// <summary>Ready for new jobs.</summary>
     Idle,
     /// <summary>Processing or printing a job.</summary>
@@ -112,7 +112,7 @@ public enum PdfPrinterState {
 /// <summary>A printer's current state, reported the same way by every transport.</summary>
 /// <param name="PrinterName">The printer name or URI that was queried.</param>
 /// <param name="State">Current state.</param>
-public sealed record PdfPrinterStatus(string PrinterName, PdfPrinterState State) {
+public sealed record PrinterStatus(string PrinterName, PrinterState State) {
     /// <summary>
     /// Machine-readable reasons, using the IPP <c>printer-state-reasons</c> keywords on every transport where one fits, such as
     /// <c>media-empty</c>, <c>media-jam</c>, <c>paused</c>, <c>offline</c>, <c>toner-low</c> or <c>door-open</c>.

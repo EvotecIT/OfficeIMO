@@ -103,14 +103,16 @@ namespace OfficeIMO.Examples.Excel {
                 };
                 sheet.SetValues(rangeCells, null);
 
-                sheet.AddScatterChartFromRanges(new[] {
+                sheet.AddChart(OfficeChartType.Scatter, new[] {
                     new ExcelChartSeriesRange("Series 1", "A31:A33", "B31:B33"),
                     new ExcelChartSeriesRange("Series 2", "A31:A33", "C31:C33")
-                }, row: 42, column: 6, width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(360), title: "Scatter (Ranges)");
+                },
+                    new ExcelChartOptions { Row = 42, Column = 6, Title = "Scatter (Ranges)", Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360) });
 
-                sheet.AddBubbleChartFromRanges(new[] {
+                sheet.AddChart(OfficeChartType.Bubble, new[] {
                     new ExcelChartSeriesRange("Bubbles", "A31:A33", "B31:B33", "D31:D33")
-                }, row: 62, column: 6, width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(360), title: "Bubble");
+                },
+                    new ExcelChartOptions { Row = 62, Column = 6, Title = "Bubble", Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360) });
 
                 document.Save();
                 if (openExcel) document.OpenInApplication();

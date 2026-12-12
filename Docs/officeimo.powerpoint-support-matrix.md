@@ -71,7 +71,7 @@ Columns:
 | Table styles | Yes | Yes | Yes | Yes | Built-in styles by ID or name, with header row, total row, first and last column and banding options. Custom table styles can't be authored. |
 | Cell borders, fill and padding | Yes | Yes | Yes | Yes | Per-edge borders with dashes, fills, padding and alignment. Diagonal borders aren't exposed. |
 | Column widths and row heights | Yes | Yes | Yes | Yes | Exact, by ratio and evenly distributed. |
-| Charts | Partial | Yes | Yes | Yes | Column, bar, line and area (clustered, stacked and 100%), pie, doughnut, scatter, bubble, radar, and combo charts with a secondary axis. Titles, axes, legends, data labels, trendlines and series formatting; `UpdateData` on authored and loaded charts. 3-D, stock, surface, pie-of-pie and the newer chart types (funnel, waterfall, box and whisker, treemap, sunburst) throw `NotSupportedException`; existing ones are preserved. |
+| Charts | Partial | Yes | Yes | Yes | Column, bar, line and area (clustered, stacked and 100%), pie, doughnut, scatter, bubble, radar, 3-D column, bar, line, area and pie, and combo charts with a secondary axis. Titles, axes, legends, data labels, trendlines and series formatting; `UpdateData` on authored and loaded charts. Stock, surface, pie-of-pie and the newer chart types (funnel, waterfall, box and whisker, treemap, sunburst) throw `NotSupportedException`; existing ones are preserved. |
 | SmartArt | Partial | Yes | Partial | Yes | Seven layouts (list, process, cycle, hierarchy, relationship, matrix and pyramid) with node text edits and topology changes that keep their meaning. Custom layouts accept text edits only. |
 
 ## Pictures, media and embedded content

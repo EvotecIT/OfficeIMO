@@ -7,6 +7,7 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode source, OfficeXmlNode replacement,
             ISet<uint> preservedSeriesIndexes) {
             var axisBindings = new Dictionary<uint, uint>();
+            CarrySharedSeriesAxes(source, replacement);
             PreserveSharedChartLayers(
                 source, replacement, preservedSeriesIndexes, axisBindings);
             PreserveSharedAxes(source, replacement, axisBindings);
@@ -98,7 +99,8 @@ namespace OfficeIMO.OpenXml.Internal {
 
         private static bool IsSharedChartLayer(OfficeXmlNode element) =>
             element.NamespaceId == NsC && element.LocalName is "barChart" or "lineChart" or "areaChart" or
-                "radarChart" or "pieChart" or "doughnutChart" or "bubbleChart";
+                "radarChart" or "pieChart" or "doughnutChart" or "bubbleChart" or
+                "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart";
 
         private static bool AreCompatibleSharedChartLayers(OfficeXmlNode source,
             OfficeXmlNode replacement, OfficeOpenXmlChartAxisGroups.Groups sourceGroups,
@@ -106,11 +108,14 @@ namespace OfficeIMO.OpenXml.Internal {
             if (source.LocalName != replacement.LocalName) return false;
             switch (source.LocalName) {
                 case "barChart":
+                case "bar3DChart":
                     if (source.ChildVal(NsC, "barDir") != replacement.ChildVal(NsC, "barDir") ||
                         source.ChildVal(NsC, "grouping") != replacement.ChildVal(NsC, "grouping")) return false;
                     break;
                 case "lineChart":
                 case "areaChart":
+                case "line3DChart":
+                case "area3DChart":
                     if (source.ChildVal(NsC, "grouping") != replacement.ChildVal(NsC, "grouping")) return false;
                     break;
             }
@@ -127,6 +132,7 @@ namespace OfficeIMO.OpenXml.Internal {
             "pieChart" => CPieChartView.Order,
             "doughnutChart" => CDoughnutChartView.Order,
             "bubbleChart" => CBubbleChartView.Order,
+            "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart" => ThreeDLayerOrder,
             _ => throw new InvalidOperationException("The element '" + layer.LocalName + "' is not a shared chart layer.")
         };
 
@@ -193,7 +199,13 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode generated) {
             List<OfficeXmlNode> preservedIds = preserved.Children(NsC, "axId").ToList();
             List<OfficeXmlNode> generatedIds = generated.Children(NsC, "axId").ToList();
-            if (preservedIds.Count != generatedIds.Count) return;
+            if (preservedIds.Count != generatedIds.Count) {
+                // Office writes a third, unused reference on 3-D groups without a series axis. A real one was carried over before.
+                if (preservedIds.Count == 0) return;
+                foreach (OfficeXmlNode id in generatedIds) preserved.InsertBefore(id.Clone(), preservedIds[0]);
+                foreach (OfficeXmlNode id in preservedIds) id.Remove();
+                return;
+            }
             for (int index = 0; index < preservedIds.Count; index++) {
                 preservedIds[index].SetAttribute("val", generatedIds[index].Val());
             }
@@ -203,7 +215,9 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode generated, OfficeOpenXmlChartAxisGroups.Groups sourceGroups,
             OfficeOpenXmlChartAxisGroups.Groups generatedGroups,
             IDictionary<uint, uint> bindings) {
-            List<OfficeXmlNode> sourceIds = source.Children(NsC, "axId").ToList();
+            // An axis id of zero that names no axis is Office's placeholder for a missing series axis.
+            List<OfficeXmlNode> sourceIds = source.Children(NsC, "axId").ToList()
+                .Where(id => id.UIntVal() != 0U || !sourceGroups.Resolve(0U).IsNone).ToList();
             List<OfficeXmlNode> generatedIds = generated.Children(NsC, "axId").ToList();
             if (sourceIds.Count != generatedIds.Count) return;
             for (int index = 0; index < sourceIds.Count; index++) {
@@ -213,8 +227,8 @@ namespace OfficeIMO.OpenXml.Internal {
                     OfficeXmlNode generatedAxis = generatedGroups.Resolve(generatedId);
                     if (generatedAxis.IsNone) throw new NotSupportedException("A chart axis reference must resolve to a unique category or value axis.");
                     var matches = sourceIds.Select(id => sourceGroups.Resolve(id.UIntVal())).Where(axis => !axis.IsNone &&
-                        (generatedAxis.Is(NsC, "valAx") ? axis.Is(NsC, "valAx") : IsSharedCategoryAxis(axis))).Take(2).ToList();
-                    if (matches.Count != 1) throw new NotSupportedException("A category chart layer must reference one category axis and one value axis.");
+                        (axis.LocalName == generatedAxis.LocalName || IsSharedCategoryAxis(axis) && IsSharedCategoryAxis(generatedAxis))).Take(2).ToList();
+                    if (matches.Count != 1) throw new NotSupportedException("A category chart layer must reference one axis of each kind it uses.");
                     sourceId = matches[0].Child(NsC, "axId").UIntVal()!.Value;
                 }
                 if (!sourceId.HasValue || !generatedId.HasValue) continue;
@@ -227,11 +241,12 @@ namespace OfficeIMO.OpenXml.Internal {
         private static bool IsSharedCategoryAxis(OfficeXmlNode axis) =>
             axis.Is(NsC, "catAx") || axis.Is(NsC, "dateAx");
 
-        private static bool IsSharedAxis(OfficeXmlNode axis) => axis.Is(NsC, "valAx") || IsSharedCategoryAxis(axis);
+        private static bool IsSharedAxis(OfficeXmlNode axis) =>
+            axis.Is(NsC, "valAx") || axis.Is(NsC, "serAx") || IsSharedCategoryAxis(axis);
 
         private static bool UsesHorizontalSharedAxes(OfficeXmlNode plotArea) {
-            foreach (OfficeXmlNode chart in plotArea.Children(NsC, "barChart")) {
-                if (chart.ChildVal(NsC, "barDir") == "bar") return true;
+            foreach (OfficeXmlNode chart in plotArea.Children()) {
+                if ((chart.Is(NsC, "barChart") || chart.Is(NsC, "bar3DChart")) && chart.ChildVal(NsC, "barDir") == "bar") return true;
             }
             return false;
         }

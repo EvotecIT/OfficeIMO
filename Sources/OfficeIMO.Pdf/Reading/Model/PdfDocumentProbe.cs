@@ -4,6 +4,13 @@ namespace OfficeIMO.Pdf;
 /// Lightweight PDF feature markers that can be read before full parsing.
 /// </summary>
 public sealed class PdfDocumentProbe {
+    internal PdfDocumentProbe WithoutSourceContent() {
+        var copy = (PdfDocumentProbe)MemberwiseClone();
+        copy.Security = Security.WithoutSourceContent();
+        copy.HeaderVersion = null;
+        return copy;
+    }
+
     internal PdfDocumentProbe(string? headerVersion, bool hasEncryption, bool hasSignatures, bool hasForms, bool hasAnnotations, bool hasOutlines, bool hasCatalogViewSettings, bool hasPageLabels, bool hasCatalogNameTrees, bool hasNamedDestinations, bool hasOpenActions, bool hasViewerPreferences, bool hasTaggedContent, bool hasXmpMetadata, bool hasCatalogUri, bool hasOutputIntents, bool hasEmbeddedFiles, bool hasOptionalContent, bool hasActiveContent, PdfDocumentSecurityInfo security) {
         HeaderVersion = headerVersion;
         HasEncryption = hasEncryption;
@@ -28,7 +35,7 @@ public sealed class PdfDocumentProbe {
     }
 
     /// <summary>PDF header version, for example 1.4, when a header is present.</summary>
-    public string? HeaderVersion { get; }
+    public string? HeaderVersion { get; private set; }
 
     /// <summary>True when the document contains encryption markers.</summary>
     public bool HasEncryption { get; }
@@ -85,5 +92,5 @@ public sealed class PdfDocumentProbe {
     public bool HasActiveContent { get; }
 
     /// <summary>Lightweight security, signature, and revision markers read from the PDF bytes.</summary>
-    public PdfDocumentSecurityInfo Security { get; }
+    public PdfDocumentSecurityInfo Security { get; private set; }
 }

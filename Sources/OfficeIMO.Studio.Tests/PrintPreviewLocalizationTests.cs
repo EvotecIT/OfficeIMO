@@ -70,13 +70,13 @@ public sealed class PrintPreviewLocalizationTests {
                 window.UpdateLayout();
                 Capture(window, culture + "-print-choices-" + width);
 
-                Choice(print.ColorChoices).SelectedItem = print.ColorChoices.Single(choice => choice.Value == PdfPrintColorMode.Grayscale);
+                Choice(print.ColorChoices).SelectedItem = print.ColorChoices.Single(choice => choice.Value == PrintColorMode.Grayscale);
                 await print.BuildPreviewCommand.ExecuteAsync(null);
                 Assert.True(print.HasPreview, print.Status);
                 Assert.Equal(localizer.Get("PrintPreview.Status.Completed"), print.Status);
-                Assert.Equal(localizer.Format("PrintPreview.Summary", 1, 1), print.Summary);
-                Assert.Equal(PdfPrintOrientation.Automatic, print.SelectedOrientation.Value);
-                Assert.Equal(PdfPrintScaleMode.Fit, print.SelectedScale.Value);
+                Assert.Equal(localizer.Format("PrintPreview.Counts", 1, 1), print.Summary);
+                Assert.Equal(PrintOrientation.Automatic, print.SelectedOrientation.Value);
+                Assert.Equal(PrintScaleMode.Fit, print.SelectedScale.Value);
                 Assert.Single(print.Sheets);
                 Assert.Single(print.Sheets[0].Placements);
                 Assert.True(print.HasRenderingNotices);
@@ -94,7 +94,7 @@ public sealed class PrintPreviewLocalizationTests {
                 Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == font.Message);
                 Capture(window, culture + "-print-ready-" + width);
                 Assert.Equal(original, File.ReadAllBytes(source));
-                print.SelectedScale = print.ScaleChoices.Single(choice => choice.Value == PdfPrintScaleMode.Custom);
+                print.SelectedScale = print.ScaleChoices.Single(choice => choice.Value == PrintScaleMode.Custom);
                 Assert.False(print.HasPreview);
                 Assert.False(print.HasRenderingNotices);
                 Assert.Empty(print.RenderingNotices);

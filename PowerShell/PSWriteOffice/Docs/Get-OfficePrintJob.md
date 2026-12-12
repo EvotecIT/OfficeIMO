@@ -139,7 +139,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Workflows.PdfPrintJobStatus`
+- `OfficeIMO.Workflows.PrintJobSnapshot`
 
 ## RELATED LINKS
 

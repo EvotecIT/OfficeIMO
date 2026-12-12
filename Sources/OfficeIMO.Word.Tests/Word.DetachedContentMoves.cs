@@ -153,7 +153,7 @@ public partial class Word {
         using var document = WordDocument.Create();
         WordParagraph anchor = document.Sections[0].PageSetup.Header.AddParagraph("Header anchor");
         WordTable table = document.CreateTable(1, 1);
-        WordChart chart = table.Rows[0].Cells[0].Paragraphs[0].AddChart("Chart");
+        WordChart chart = table.Rows[0].Cells[0].Paragraphs[0].AddEmptyChart("Chart");
         chart.AddCategories(new List<string> { "A", "B" });
         chart.AddBar("Series", new List<int> { 1, 2 }, OfficeIMO.OfficeColor.Blue);
 
