@@ -9731,11 +9731,11 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Lists printers, or the paper sources or current state of one printer, for printing documents.",
-      "outputType": "PdfPrinterInfo",
+      "outputType": "PrinterInfo",
       "outputTypes": [
-        "PdfPrinterInfo",
+        "PrinterInfo",
         "PdfPaperSourceInfo",
-        "PdfPrinterStatus"
+        "PrinterStatus"
       ],
       "shouldProcess": false,
       "parameterSets": [
@@ -9824,7 +9824,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer.",
-      "outputType": "PdfPrinterCapabilities",
+      "outputType": "PrinterCapabilities",
       "shouldProcess": false,
       "notes": "Requires PowerShell 7.6+. -Name takes an installed queue name or an ipp:// or ipps:// printer URI. Reading capabilities does not change printer settings.",
       "examples": [
@@ -9869,7 +9869,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes.",
-      "outputType": "PdfPrintJobStatus",
+      "outputType": "PrintJobSnapshot",
       "shouldProcess": false,
       "notes": "Requires PowerShell 7.6+. States are the same for every transport: Pending, Held, Processing, Stopped, Canceled, Aborted, Completed and Removed.",
       "examples": [
@@ -9933,7 +9933,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards.",
-      "outputType": "PdfPrintJobStatus",
+      "outputType": "PrintJobSnapshot",
       "shouldProcess": true,
       "notes": "Requires PowerShell 7.6+. A job that has already finished is reported unchanged.",
       "examples": [
@@ -9985,7 +9985,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Prints a PDF or any document OfficeIMO converts to PDF on a named printer queue or IPP printer.",
-      "outputType": "PdfPrintSubmission",
+      "outputType": "PrintSubmission",
       "parameterSets": [
         {
           "name": "Path",
@@ -10121,6 +10121,24 @@
             },
             {
               "name": "Borderless",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RequireExactSettings",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RequireEncryptedIpp",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PreferDirect",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -10287,6 +10305,24 @@
               "pipeline": "none"
             },
             {
+              "name": "RequireExactSettings",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RequireEncryptedIpp",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PreferDirect",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "UsePrintQueue",
               "type": "SwitchParameter",
               "mandatory": false,
@@ -10326,6 +10362,381 @@
           "title": "Print a Word document to an IPP printer",
           "description": "Converts the document in memory, prints it in grayscale and waits until the printer finishes.",
           "code": "Send-OfficePrinter -Path .\\Letter.docx -PrinterName 'ipp://printer.local/ipp/print' -Grayscale | Get-OfficePrintJob -Wait"
+        }
+      ]
+    },
+    {
+      "name": "Test-OfficePrintJob",
+      "alias": null,
+      "status": "existing",
+      "synopsis": "Checks printer settings and estimates physical sheets without submitting the document.",
+      "outputType": "PrintPreflight",
+      "parameterSets": [
+        {
+          "name": "Path",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none",
+              "wildcards": true,
+              "note": "A PDF or any format OfficeIMO converts to PDF."
+            },
+            {
+              "name": "PrinterName",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Page",
+              "type": "OfficePageSelector",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "Replaces -Pages.",
+              "note": "Preserves the native print selection grammar, including last, odd, even and exclusions."
+            },
+            {
+              "name": "PagesPerSheet",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PageSubset",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Grayscale",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RasterizeGrayscale",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Copies",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Duplex",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PaperSourceId",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "OutputPath",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "Print-to-file target; replaces -OutputFilePath."
+            },
+            {
+              "name": "Dpi",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Margin",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Orientation",
+              "type": "OfficePageOrientation",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ScaleMode",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PaperSize",
+              "type": "OfficePageSize",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Finishing",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Staple, punch and fold positions the printer reports."
+            },
+            {
+              "name": "Quality",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "PrinterDefault, Draft, Normal or High."
+            },
+            {
+              "name": "MediaTypeId",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Borderless",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RequireExactSettings",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RequireEncryptedIpp",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PreferDirect",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "UsePrintQueue",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Credential",
+              "type": "PSCredential",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "For printers that ask for HTTP Basic or Digest authentication; Basic is sent only over ipps://."
+            },
+            {
+              "name": "TrustedCertificateFingerprint",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
+            }
+          ]
+        },
+        {
+          "name": "LiteralPath",
+          "default": false,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "propertyName",
+              "wildcards": false,
+              "aliases": [
+                "PSPath",
+                "FullName"
+              ],
+              "note": "A PDF or any format OfficeIMO converts to PDF."
+            },
+            {
+              "name": "PrinterName",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Page",
+              "type": "OfficePageSelector",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Preserves the native print selection grammar, including last, odd, even and exclusions."
+            },
+            {
+              "name": "PagesPerSheet",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PageSubset",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Grayscale",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RasterizeGrayscale",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Copies",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Duplex",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PaperSourceId",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "OutputPath",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Dpi",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Margin",
+              "type": "OfficeLength",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Orientation",
+              "type": "OfficePageOrientation",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ScaleMode",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PaperSize",
+              "type": "OfficePageSize",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Finishing",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Staple, punch and fold positions the printer reports."
+            },
+            {
+              "name": "Quality",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "PrinterDefault, Draft, Normal or High."
+            },
+            {
+              "name": "MediaTypeId",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Borderless",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RequireExactSettings",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "RequireEncryptedIpp",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PreferDirect",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "UsePrintQueue",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Credential",
+              "type": "PSCredential",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "For printers that ask for HTTP Basic or Digest authentication; Basic is sent only over ipps://."
+            },
+            {
+              "name": "TrustedCertificateFingerprint",
+              "type": "string[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "SHA-256 fingerprints of self-signed ipps:// printer certificates to trust."
+            }
+          ]
+        }
+      ],
+      "shouldProcess": false,
+      "notes": "Requires PowerShell 7.6+. Uses the same layout and delivery options as Send-OfficePrinter.",
+      "examples": [
+        {
+          "title": "Check duplex printing",
+          "description": "Checks the requested settings without sending the job.",
+          "code": "Test-OfficePrintJob -Path .\\Report.pdf -PrinterName 'Finance-HP' -Duplex LongEdge"
         }
       ]
     },

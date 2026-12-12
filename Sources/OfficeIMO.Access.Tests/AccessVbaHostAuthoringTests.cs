@@ -1,4 +1,5 @@
 namespace OfficeIMO.Access.Tests {
+    [Collection("Shared Access application fixtures")]
     public sealed class AccessVbaHostAuthoringTests {
         private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", name);
         private static byte[] Save(AccessDocument document) { using MemoryStream bytes = new MemoryStream(); document.Save(bytes); return bytes.ToArray(); }

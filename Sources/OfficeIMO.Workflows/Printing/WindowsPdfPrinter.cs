@@ -132,15 +132,24 @@ internal static partial class WindowsPdfPrinter {
             bool duplex = effectiveDuplex is PrintDuplex.LongEdge or PrintDuplex.ShortEdge;
             dc = Native.CreateDC("WINSPOOL", printer.Name, null, mode);
             if (dc == IntPtr.Zero) throw GdiFailure("CreateDC");
+            void ResetPaper(PdfPageSize paper) {
+                ConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(paper, driverCopies));
+                if (selections.Count > 0) VerifyTicket(tickets!, mode, modeBytes, selections);
+                IntPtr reset = Native.ResetDC(dc, mode);
+                if (reset == IntPtr.Zero) throw GdiFailure("ResetDC");
+                dc = reset;
+                if (inspect == null && Native.SetAbortProc(dc, abort) <= 0) throw GdiFailure("SetAbortProc");
+                ValidatePaper(dc, paper);
+            }
             ValidatePaper(dc, currentPaper);
             if (inspect != null) {
                 int Cap(int key) => Native.GetDeviceCaps(dc, key);
                 double x = 72d / Cap(LogPixelsX), y = 72d / Cap(LogPixelsY);
                 var area = new PrintArea(Cap(PhysicalOffsetX) * x, Cap(PhysicalOffsetY) * y, Cap(8) * x, Cap(10) * y);
-                foreach (var paper in sheets.Select(sheet => sheet.PaperSize).Distinct().Skip(1)) {
+                var devices = WindowsPrinterSettings.DeviceLayout(sheets, turnSheets, landscapeTurn);
+                foreach (var paper in devices.Select(page => page.Device).Distinct().Skip(1)) {
                     token.ThrowIfCancellationRequested();
-                    ConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(paper, driverCopies));
-                    if (selections.Count > 0) VerifyTicket(tickets!, mode, modeBytes, selections);
+                    ResetPaper(paper);
                 }
                 inspect(effectiveDuplex, area);
                 return null;
@@ -203,12 +212,7 @@ internal static partial class WindowsPdfPrinter {
                 }
                 (PdfPageSize device, int quarterTurns) = layout[index];
                 if (!SamePaper(device, currentPaper)) {
-                    ConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(device, driverCopies));
-                    IntPtr reset = Native.ResetDC(dc, mode);
-                    if (reset == IntPtr.Zero) throw GdiFailure("ResetDC");
-                    dc = reset;
-                    if (Native.SetAbortProc(dc, abort) <= 0) throw GdiFailure("SetAbortProc");
-                    ValidatePaper(dc, device);
+                    ResetPaper(device);
                     currentPaper = device;
                 }
                 double dpi = SheetDpi(DeviceDpi(dc), job, sheet, options.MaximumRasterDpi);

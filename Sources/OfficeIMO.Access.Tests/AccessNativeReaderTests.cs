@@ -40,7 +40,7 @@ namespace OfficeIMO.Access.Tests {
                 Assert.True(rows.IsDBNull(rows.GetOrdinal("Notes")));
             }
             Assert.False(rows.Read());
-            Assert.Throws<NotSupportedException>(() => contacts.Columns.Add("Blocked", AccessDataType.Int32));
+            Assert.Throws<InvalidOperationException>(() => contacts.Columns.Add("Blocked", AccessDataType.Int32));
         }
         [Theory]
         [InlineData("Readers/values-jet4.mdb")]
