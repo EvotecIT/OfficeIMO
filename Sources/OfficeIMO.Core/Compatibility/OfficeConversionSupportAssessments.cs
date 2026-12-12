@@ -235,7 +235,7 @@ internal static class OfficeConversionSupportAssessments {
             "Diagram pages are the default; a semantic text and topology report is available on request. Splines and NURBS are flattened, rectangular and path gradients are drawn as radial, theme-driven fills, shadows and unmapped arrow kinds are approximated and reported, formulas are not recalculated, and exact native typography is unqualified."),
         "project-xml" or "project-xml-mpp" => Targeted(
             "Project schedule fixtures exercise the typed model, pre-write assessment and staged output reopen.",
-            "Only Project XML is supported. Native creation requires lossless MPP14 inputs. XML exports report opaque data and field omissions. No recalculation is performed."),
+            "Only Project XML is supported. Native creation requires lossless mapping to the selected MPP generation. XML exports report opaque data and field omissions. No recalculation is performed."),
         "project-xlsx" => Targeted(
             "Stored schedule tables and transfer notes are written by ProjectDataWorkflow and reopened as Excel.",
             "The workbook omits dependencies, advanced scheduling inputs, custom fields and native payloads. It is a report and cannot reconstruct the source file."),

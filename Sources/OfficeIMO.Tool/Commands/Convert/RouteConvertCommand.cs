@@ -122,6 +122,7 @@ internal static class RouteConvertCommand {
             Data = arguments.IsDataRoute ? CreateDataOptions(arguments) : null,
             PlainText = new PdfTextImportOptions { EncodingName = arguments.TextEncoding, TabSize = arguments.TabSize },
             RouteOptions = new OfficeWorkflowRouteOptions {
+                ProjectFormat = arguments.ProjectFormat,
                 PdfEpub = CreatePdfEpubOptions(arguments),
                 DjVu = arguments.IsDjVuInput ? new OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions() : null,
                 Draw = arguments.IsDrawInput ? new OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions {

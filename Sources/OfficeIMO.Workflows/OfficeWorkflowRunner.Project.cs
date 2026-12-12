@@ -3,14 +3,22 @@ using OfficeIMO.Project;
 namespace OfficeIMO.Workflows;
 
 public sealed partial class OfficeWorkflowRunner {
-    internal static async Task ValidateProjectOutputAsync(Stream stream, string route, long maximum, CancellationToken token) {
+    private static ProjectFileFormat ProjectTarget(string route, OfficeConversionOptions? options) {
+        var selected = (options?.RouteOptions as OfficeWorkflowRouteOptions)?.ProjectFormat;
+        if (selected == null) return route == "project-xml-mpp" ? ProjectFileFormat.Mpp14 : ProjectFileFormat.Xml;
+        if (route != "project-xml-mpp" || selected is not (ProjectFileFormat.Mpp8 or ProjectFileFormat.Mpp9 or ProjectFileFormat.Mpp12 or ProjectFileFormat.Mpp14))
+            throw new ArgumentException("Choose Mpp8, Mpp9, Mpp12 or Mpp14 for Project XML to MPP conversion.", nameof(options));
+        return selected.Value;
+    }
+
+    internal static async Task ValidateProjectOutputAsync(Stream stream, string route, OfficeConversionOptions? options, long maximum, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         stream.Position = 0;
         var limits = ProjectLoadOptions.UntrustedDefaults;
         limits.MaxInputBytes = Math.Min(maximum, int.MaxValue);
         limits.MaxCharacters = limits.MaxInputBytes;
         using var project = await ProjectDocument.LoadAsync(stream, limits, token).ConfigureAwait(false);
-        var expected = route == "project-xml" ? ProjectFileFormat.Xml : ProjectFileFormat.Mpp14;
+        var expected = ProjectTarget(route, options);
         if (project.Inspect(token).DefaultSaveFormat != expected)
             throw new InvalidDataException("Staged Project output has the wrong format.");
         project.Validate(token).ThrowIfErrors();
@@ -31,6 +39,7 @@ public sealed partial class OfficeWorkflowRunner {
             throw new InvalidDataException("The schedule does not match the requested Project conversion.");
         long maximum = request.Limits.MaximumOutputBytes;
         bool strict = nativeTarget || request.UnifiedConversionOptions?.FailOnLoss == true;
+        var target = ProjectTarget(request.Route.Id, request.UnifiedConversionOptions);
         if (request.Route.Id == "project-xlsx") {
             var tables = project.ExportTables(allowLossyProjection: true, cancellationToken: token);
             var report = new OfficeConversionReport("Project", "Excel", diagnostics: project.ReadDiagnostics.Concat(
@@ -43,7 +52,7 @@ public sealed partial class OfficeWorkflowRunner {
             }, maximum, token);
         }
         var options = new ProjectSaveOptions {
-            Format = nativeTarget ? ProjectFileFormat.Mpp14 : ProjectFileFormat.Xml,
+            Format = target,
             MaxOutputBytes = Math.Min(maximum, int.MaxValue),
             AllowLoss = !nativeTarget
         };

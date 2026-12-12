@@ -10,7 +10,7 @@ internal sealed partial class OfficeImoAgentService {
     private async Task<AgentConvertResult> ConvertRouteAsync(string path, string outputPath, string format, bool overwrite,
         long maximumInputBytes, long maximumOutputBytes, OfficeConversionProfile outputProfile, CancellationToken token,
         PdfEpubLayout? epubLayout = null, bool ocr = false, string? ocrLanguage = null, string? ocrPages = null,
-        EpubReaderProfile? epubProfile = null, bool epubGrayscale = false) {
+        EpubReaderProfile? epubProfile = null, bool epubGrayscale = false, OfficeIMO.Project.ProjectFileFormat? generation = null) {
         string input = _pathPolicy.ResolveInput(path);
         if (Directory.Exists(input)) throw new AgentUsageException("Document conversion requires one local file; directory packages are limited to iWork sources.");
         string destination = _pathPolicy.ResolveOutput(outputPath);
@@ -36,10 +36,10 @@ internal sealed partial class OfficeImoAgentService {
         var request = new OfficeWorkflowRequest {
             InputPath = input, OutputPath = destination, Operation = OfficeWorkflowOperation.Convert,
             ConversionRouteId = route.Id, OutputProfile = outputProfile,
-            ConversionOptions = epub != null || epubProfile.HasValue || epubGrayscale ? new OfficeConversionOptions {
+            ConversionOptions = epub != null || epubProfile.HasValue || epubGrayscale || generation.HasValue ? new OfficeConversionOptions {
                 EpubReaderProfile = epubProfile ?? EpubReaderProfile.Standard,
                 EpubGrayscale = epubGrayscale,
-                RouteOptions = epub != null ? new OfficeWorkflowRouteOptions { PdfEpub = epub } : null
+                RouteOptions = epub != null || generation.HasValue ? new OfficeWorkflowRouteOptions { PdfEpub = epub, ProjectFormat = generation } : null
             } : null,
             FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
             Limits = new OfficeOperationLimits { MaximumInputBytes = maximumInputBytes, MaximumOutputBytes = maximumOutputBytes },

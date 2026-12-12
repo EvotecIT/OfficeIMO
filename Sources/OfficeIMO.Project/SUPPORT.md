@@ -285,6 +285,13 @@ Check the specific change with `AssessSave`. The Reader summary, CLI inspection
 and MCP `officeimo_inspect` expose format, recorded producer and profile when
 available. MPX has no native profile.
 
+The XML to MPP route uses `OfficeWorkflowRouteOptions.ProjectFormat` with MPP14
+as the default. CLI and MCP can select MPP8, MPP9, MPP12 or MPP14. The workflow
+checks the target generation when reopening staged output and rejects lossy
+creation. Microsoft Project 16.0.20625.20206 opened the MPP9, MPP12 and MPP14
+MCP exports with alerts enabled. The two-day task retained its name and finish
+after a native save and second open. MPP8 has managed readback only in this check.
+
 ## Runtime and scale
 
 The package targets `netstandard2.0`, `net10.0`, and Windows `net472`. Contract tests run on Windows for .NET 8/10/.NET Framework 4.7.2 and on Ubuntu WSL for .NET 8/10. Local packed-package consumption and Linux x64 .NET 8 NativeAOT executables exercise the fluent/XML/stream lifecycle and native creation, repeated edits, baselines, templates, and XML conversion. The AOT checks are bounded smoke tests, not coverage of every field or input. Windows x64 trimmed and NativeAOT consumers also exercise strict calculated MPP14 creation, inspection and task edits. macOS and full application integration on other producer builds remain unqualified.

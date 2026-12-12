@@ -10,7 +10,7 @@ public static partial class OfficeWorkflow {
 
         public async Task<bool> TryValidateArtifactAsync(Stream output, OfficeConversionOptions options, CancellationToken token) {
             if (Id is not ("project-xml" or "project-xml-mpp")) return false;
-            await OfficeWorkflowRunner.ValidateProjectOutputAsync(output, Id, options.MaximumOutputBytes, token).ConfigureAwait(false);
+            await OfficeWorkflowRunner.ValidateProjectOutputAsync(output, Id, options, options.MaximumOutputBytes, token).ConfigureAwait(false);
             return true;
         }
 

@@ -15,6 +15,47 @@ namespace OfficeIMO.Tool.Tests;
 public sealed class HostConversionRouteTests {
     private const string Marker = "Host route marker";
 
+    [Theory]
+    [InlineData("mpp8", ProjectFileFormat.Mpp8)]
+    [InlineData("mpp9", ProjectFileFormat.Mpp9)]
+    [InlineData("mpp12", ProjectFileFormat.Mpp12)]
+    [InlineData("mpp14", ProjectFileFormat.Mpp14)]
+    public async Task ProjectGenerationIsHonoredByCliAndAgent(string generation, ProjectFileFormat expected) {
+        string directory = CreateDirectory();
+        try {
+            string source = Path.Combine(directory, "source.xml");
+            string cli = Path.Combine(directory, "cli.mpp");
+            string agent = Path.Combine(directory, "agent.mpp");
+            using var plan = ProjectDocument.Create();
+            plan.Calendar = plan.Calendars.AddStandardWorkingWeek();
+            plan.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+            var task = plan.Tasks.Add(Marker);
+            task.Duration = ProjectDuration.WorkingDays(2);
+            plan.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+            // Keep the schedule within the intersection of the four writer profiles.
+            task.TotalSlackMinutes = null;
+            plan.Settings.ExternallyEdited = null;
+            plan.Save(source);
+            await ConvertAsync(source, cli, "--project-format", generation);
+            var service = new OfficeImoAgentService();
+            var result = await service.ConvertAsync(source, agent, "mpp", projectFormat: generation);
+            Assert.True(result.Workflow?.Succeeded, result.Workflow?.Summary);
+            foreach (string output in new[] { cli, agent }) {
+                using var restored = ProjectDocument.Load(output);
+                Assert.Equal(expected, restored.Inspect().DefaultSaveFormat);
+                var actual = restored.Tasks.GetByUid(task.Uid);
+                Assert.Equal((Marker, task.Start, task.Finish), (actual.Name, actual.Start, actual.Finish));
+            }
+            byte[] original = File.ReadAllBytes(agent);
+            await Assert.ThrowsAsync<AgentUsageException>(() => service.ConvertAsync(source, agent, "mpp", overwrite: true, projectFormat: "9"));
+            plan.Settings.ExternallyEdited = true;
+            plan.Save(source);
+            var rejected = await service.ConvertAsync(source, agent, "mpp", overwrite: true, projectFormat: generation);
+            Assert.False(rejected.Workflow?.Succeeded);
+            Assert.Equal(original, File.ReadAllBytes(agent));
+        } finally { Directory.Delete(directory, true); }
+    }
+
     [Fact]
     public async Task ProjectRoutesShareNativeCreationInspectionExportAndStoredScheduleReports() {
         string directory = CreateDirectory();

@@ -168,9 +168,10 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Tesseract recognition language such as eng or eng+pol. Setting this enables PDF-to-EPUB OCR.")] string? ocrLanguage = null,
         [Description("One-based PDF pages eligible for OCR, for example 2,4-6. All selected source pages still appear in the EPUB.")] string? ocrPages = null,
         [Description("Profile for EPUB output: Standard, Kobo, SendToKindle, EInkCompact or EInkLarge. Kobo requires a .kepub.epub output path. SendToKindle returns offline findings.")] EpubReaderProfile? epubProfile = null,
-        [Description("Convert supported raster pixels to grayscale with an e-ink EPUB profile.")] bool epubGrayscale = false) =>
+        [Description("Convert supported raster pixels to grayscale with an e-ink EPUB profile.")] bool epubGrayscale = false,
+        [Description("Project XML to MPP only. Choose mpp14 (default), mpp12, mpp9 or mpp8. Rejects fidelity loss.")] string? projectFormat = null) =>
         await ExecuteAsync(
-            () => _service.ConvertAsync(path, outputPath, format, overwrite, cancellationToken, iworkOptions, maximumInputBytes, maximumOutputBytes, outputProfile, epubLayout, ocr, ocrLanguage, ocrPages, epubProfile, epubGrayscale),
+            () => _service.ConvertAsync(path, outputPath, format, overwrite, cancellationToken, iworkOptions, maximumInputBytes, maximumOutputBytes, outputProfile, epubLayout, ocr, ocrLanguage, ocrPages, epubProfile, epubGrayscale, projectFormat),
             result => result.Workflow is { Succeeded: false } failed ? failed.Summary : "Wrote " + result.Format + " to " + result.OutputPath + ".",
             result => result.Workflow is { Succeeded: false }).ConfigureAwait(false);
 
