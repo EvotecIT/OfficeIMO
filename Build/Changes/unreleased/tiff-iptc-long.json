@@ -1,0 +1,8 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "TIFF IPTC-NAA metadata is now written as LONG, the type Photoshop and ExifTool use and some readers require, and the word padding is dropped when it is read back. Metadata inspection no longer reports every TIFF as incomplete because its image-layout tags are not decoded."
+}

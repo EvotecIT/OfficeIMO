@@ -15,6 +15,8 @@ public sealed class ExtendedMetadataReviewTests {
         OfficeImageMetadata metadata = OfficeImageMetadata.Read(tiff); metadata.IptcProfile = iptc;
         byte[] annotated = OfficeImageMetadata.Apply(tiff, metadata);
         metadata = OfficeImageMetadata.Read(annotated); Assert.Equal(iptc, metadata.IptcProfile);
+        // Stored as LONG, the type Photoshop and ExifTool write; the word padding is dropped on read.
+        Assert.Contains(OfficeImageMetadata.Inspect(annotated).ExifFields, field => field.TagId == 33723 && field.RawDataType == 4);
         metadata.SetExifValue(OfficeExifTag.Artist, "Preserved profile");
         annotated = OfficeImageMetadata.Apply(annotated, metadata); Assert.Equal(iptc, OfficeImageMetadata.Read(annotated).IptcProfile);
         byte[] jpeg = OfficeJpegCodec.Encode(new OfficeRasterImage(2, 1, OfficeColor.Blue));

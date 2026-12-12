@@ -20,8 +20,7 @@ public sealed partial class ImageMetadataEvidenceTests {
         OfficeImageMetadata metadata = OfficeImageMetadata.Read(image);
 
         // TIFF image-layout fields (width, strips, ...) are reported as not decoded; they are not metadata profiles.
-        Assert.All(inspection.Issues, issue => Assert.Equal("exif:tiff-layout-value-not-decoded", issue));
-        Assert.True(folder == "Tiff" || inspection.IsComplete);
+        Assert.Empty(inspection.Issues);
         Assert.Contains(inspection.XmpProperties, property => property.Value == InteropText);
         Assert.Contains(inspection.XmpProperties, property => property.Value != null && property.Value.StartsWith("Independent producer Independent producer", StringComparison.Ordinal));
         Assert.True(inspection.IccProfile?.IsStructurallyValid);
@@ -63,12 +62,9 @@ public sealed partial class ImageMetadataEvidenceTests {
             .Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(line => line.TrimEnd('\r')).ToArray();
         Assert.Equal(new[] { creator, "OfficeIMO writer", hasIptc ? InteropText : "-", hasIptc ? "alpha, beta" : "-" }, values);
         Assert.Equal(icc, RunExifTool(written, extension, "-b -ICC_Profile"));
-        // OfficeIMO stores TIFF IPTC as BYTE so the exact record length round-trips; Photoshop and ExifTool use LONG,
-        // which pads the record to four bytes. ExifTool still reads the BYTE form, as the values above show.
         string[] warnings = Encoding.UTF8.GetString(RunExifTool(written, extension, "-validate -warning -a -s3"))
             .Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim())
-            .Where(line => line != "OK" && !line.EndsWith(" Warning", StringComparison.Ordinal) && !line.EndsWith(" Warnings", StringComparison.Ordinal))
-            .Where(line => !(folder == "Tiff" && line == "Non-standard format (int8u) for IFD0 0x83bb IPTC-NAA")).ToArray();
+            .Where(line => line != "OK" && !line.EndsWith(" Warning", StringComparison.Ordinal) && !line.EndsWith(" Warnings", StringComparison.Ordinal)).ToArray();
         Assert.Empty(warnings);
 
         // The other direction for the multi-segment case: ExifTool splits the large profile and OfficeIMO joins it.

@@ -13,7 +13,7 @@ public sealed partial class OfficeImageMetadata {
                     byte[] profile = Slice(source.Bytes, entry.ValueOffset, entry.ValueLength);
                     if (entry.Tag.Id == 700) metadata.XmpProfile = profile;
                     if (entry.Tag.Id == 34675) metadata.IccProfile = profile;
-                    if (entry.Tag.Id == 33723) metadata.IptcProfile = profile;
+                    if (entry.Tag.Id == 33723) metadata.IptcProfile = entry.Tag.DataType == OfficeExifDataType.Long ? TrimIptcWordPadding(profile) : profile;
                     continue;
                 }
                 // The parser has validated this field's bounds and type. TIFF ASCII can
@@ -45,7 +45,15 @@ public sealed partial class OfficeImageMetadata {
         }
         AddProfile(700, OfficeExifDataType.Byte, metadata._xmp);
         AddProfile(34675, OfficeExifDataType.Undefined, metadata._icc);
-        AddProfile(33723, OfficeExifDataType.Byte, metadata._iptc);
+        if (metadata._iptc != null) {
+            // Photoshop and ExifTool store IPTC-NAA as LONG, and some readers accept only that type.
+            // The record is zero-padded to whole words; IPTC readers stop at the padding.
+            byte[] padded = new byte[checked((metadata._iptc.Length + 3) / 4 * 4)];
+            Buffer.BlockCopy(metadata._iptc, 0, padded, 0, metadata._iptc.Length);
+            uint[] words = new uint[padded.Length / 4];
+            for (int index = 0; index < words.Length; index++) words[index] = (uint)OfficeExifProfileCodec.Read(padded, index * 4, 4, source.Little);
+            var iptcTag = new OfficeExifTag(33723, OfficeExifDataType.Long); target[iptcTag] = new OfficeExifValue(iptcTag, words);
+        }
         var original = new Dictionary<OfficeExifTag, OfficeExifProfileCodec.Field>();
         foreach (OfficeExifProfileCodec.Directory directory in source.Directories.Values) foreach (OfficeExifProfileCodec.Field entry in directory.Fields) {
             token.ThrowIfCancellationRequested();
@@ -103,6 +111,19 @@ public sealed partial class OfficeImageMetadata {
             }
             return GetResolutionValue(tag, density, null);
         }
+    }
+
+    // LONG-typed IPTC-NAA is zero-padded to whole words. Drop only padding that follows the last complete dataset.
+    private static byte[] TrimIptcWordPadding(byte[] record) {
+        int end = 0;
+        while (end <= record.Length - 5 && record[end] == 0x1C) {
+            int length = (record[end + 3] << 8) | record[end + 4];
+            if ((length & 0x8000) != 0 || length > record.Length - end - 5) return record;
+            end += 5 + length;
+        }
+        if (end == 0 || record.Length - end > 3) return record;
+        for (int index = end; index < record.Length; index++) if (record[index] != 0) return record;
+        return end == record.Length ? record : Slice(record, 0, end);
     }
 
     private static bool IsTiffProfileTag(ushort id) => id == 700 || id == 34675 || id == 33723;

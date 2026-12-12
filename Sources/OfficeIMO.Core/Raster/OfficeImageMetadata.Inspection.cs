@@ -123,7 +123,8 @@ public sealed partial class OfficeImageMetadata {
         List<OfficeExifFieldEvidence> fields, List<OfficeXmpProperty> xmp, OfficeIccProfileInspection? icc, List<string> issues, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         foreach (OfficeExifFieldEvidence field in fields) {
-            if (field.Omission != null && field.Omission != "exif:structural-pointer") OfficeXmpInspector.AddIssue(issues, field.Omission);
+            // Structural pointers and TIFF image-layout values are not metadata, so leaving them undecoded is not an omission.
+            if (field.Omission != null && field.Omission != "exif:structural-pointer" && field.Omission != "exif:tiff-layout-value-not-decoded") OfficeXmpInspector.AddIssue(issues, field.Omission);
             if (field.Directory == OfficeExifDirectory.Exif && field.TagId == 37500) OfficeXmpInspector.AddIssue(issues, "exif:makernote-semantics-not-inspected");
             if (field.RawDataType == 13 || field.TagId == 330) OfficeXmpInspector.AddIssue(issues, "exif:private-ifd-values-not-inspected");
         }
