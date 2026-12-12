@@ -67,7 +67,7 @@ public sealed class ConversionBatchCommandTests {
             page.Shapes.AddTextBox(OdfRect.FromCentimeters(1, 3, 8, 1), "BatchPrintOnly").Layer = "Print";
             drawing.SaveFlatXml(Path.Combine(input, "layers.fodg"));
 
-            var run = await RunBatch(["--input-directory", input, "--output", destination, "--diagram-layers", "screen"]);
+            var run = await RunBatch(["--input-directory", input, "--output", destination, "--diagram-layers", "screen", "--diagram-max-pages", "1"]);
 
             Assert.Equal((int)OfficeImoToolExitCode.Success, run.Code);
             string text = PdfReadDocument.Open(File.ReadAllBytes(Path.Combine(destination, "layers.pdf"))).ExtractText();

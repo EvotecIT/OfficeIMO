@@ -5,15 +5,18 @@ internal readonly struct ArchivePartEncoding {
     internal const int MinimumPartSize = 64 * 1024;
     internal const int MaximumPartSize = 1 << 30;
 
-    internal ArchivePartEncoding(int? partSize, int maxDegreeOfParallelism) {
+    internal ArchivePartEncoding(int? partSize, int maxDegreeOfParallelism, bool seekTable = false) {
         PartSize = partSize ?? 0;
         MaxDegreeOfParallelism = maxDegreeOfParallelism;
+        SeekTable = seekTable;
     }
 
     /// <summary>Bytes per part, or zero to encode the input as one sequential part.</summary>
     internal int PartSize { get; }
     internal int MaxDegreeOfParallelism { get; }
     internal bool Enabled => PartSize > 0;
+    /// <summary>Zstandard only: each part is a whole frame, and a seek table follows the last one.</summary>
+    internal bool SeekTable { get; }
 
     internal static int? ValidatePartSize(int? value) {
         if (value is < MinimumPartSize or > MaximumPartSize)

@@ -357,6 +357,25 @@ using (var target = File.Create("dump.sql.xz"))
 
 Each xz part is one Block whose header records its compressed and uncompressed sizes and whose dictionary is the level's or, for a smaller part, the smallest power of two that holds the part, so `xz -T` can also decode the parts in parallel. A Zstandard part is a run of blocks in the same frame that refers to nothing in an earlier part, and its window is no larger than the part. Matches don't cross part boundaries, so small parts cost some ratio; parts of a few MiB or more stay close to one-part output. Up to `MaxDegreeOfParallelism` parts are encoded at once while one more is filled, and each keeps its input buffer, encoded output and encoder until the writer is disposed, so memory grows with the thread count. Without `PartSize` the input is encoded as one part on the calling thread, as before.
 
+### Seekable Zstandard
+
+Set `ZstandardSeekTable` together with `PartSize` to write each part as its own frame and end the stream with a seek table, as the [Zstandard seekable format](https://github.com/facebook/zstd/blob/dev/contrib/seekable_format/zstd_seekable_compression_format.md) describes. The table sits in a skippable frame, so decoders that don't use it and read every frame still decode the whole stream (one that stops after the first frame returns only the first part), while readers that do skip the frames before a range and decode only the frames it touches.
+
+```csharp
+var options = new ArchiveCompressionOptions { PartSize = 1024 * 1024, ZstandardSeekTable = true };
+using (var source = File.OpenRead("app.log"))
+using (var target = File.Create("app.log.zst"))
+    ArchiveCodec.Compress(source, target, ArchiveCompression.Zstandard, options);
+
+using ArchiveReader reader = ArchiveReader.Open("app.log.zst");
+using Stream content = reader.OpenRead(0);
+content.Position = 700L * 1024 * 1024;    // seeks without decoding
+var buffer = new byte[4096];
+int read = content.Read(buffer, 0, buffer.Length);    // decodes only the frame that holds this position
+```
+
+`ArchiveReader.OpenRead` returns a seekable stream for a single Zstandard file with a seek table, from OfficeIMO or another producer. It decodes a whole frame when a read first reaches it and checks the frame against its table entry and checksums, so damage in a frame that is never read isn't reported. The exception is the start of the file: `ArchiveReader.Open` decodes frames until it has the first 512 bytes, to tell a TAR from a single file, so damage in a nonempty frame among them fails the open. Every frame decode, including one repeated after a seek, counts its decoded bytes against the operation's `MaxExpandedBytes` and `MaxCompressionRatio`. A frame that doesn't match its entry or checksum fails the read with `ArchiveCorruptionException`, and a frame whose window exceeds `MaxWindowBytes` fails it with a limit error. A compressed TAR with a seek table and a table that can't be used (inconsistent sizes, or an entry larger than `MaxWindowBytes`) are read the usual way, decoding the whole stream first.
+
 ## Decompress Zstandard
 
 ```csharp

@@ -8,6 +8,26 @@ public sealed class DrawPdfCommandTests {
     [Theory]
     [InlineData(".odg")]
     [InlineData(".fodg")]
+    public async Task DrawingPageLimitRejectsBeforeReplacingTheDestination(string extension) {
+        string directory = CreateDirectory();
+        try {
+            string input = Path.Combine(directory, "source" + extension), destination = Path.Combine(directory, "result.pdf");
+            CreateDrawing(input);
+            byte[] original = [1, 2, 3];
+            File.WriteAllBytes(destination, original);
+            using var error = new StringWriter();
+            int exit = await OfficeImoToolApp.RunAsync(
+                ["convert", input, destination, "--force", "--diagram-max-pages", "1", "--diagram-layers", "screen"],
+                Stream.Null, Stream.Null, error);
+            Assert.NotEqual((int)OfficeImoToolExitCode.Success, exit);
+            Assert.Contains("1-page projection limit", error.ToString(), StringComparison.Ordinal);
+            Assert.Equal(original, File.ReadAllBytes(destination));
+        } finally { Directory.Delete(directory, true); }
+    }
+
+    [Theory]
+    [InlineData(".odg")]
+    [InlineData(".fodg")]
     public async Task ConvertDrawPublishesReadablePagesAndLocatedLossEvidence(string extension) {
         string directory = CreateDirectory();
         try {

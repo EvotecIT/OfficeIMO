@@ -23,6 +23,15 @@ public static partial class OfficeVisioVisualConversionExtensions {
             var topology = node.Topology!;
             var contour = topology.Shape;
             bool anchor = topology.Opacity == 0 && !topology.ShowLabel && string.IsNullOrEmpty(node.Label) && string.IsNullOrEmpty(node.Subtitle);
+            if (!anchor && topology.SurfacePaths.Count > 0 && node.Width > 0 && node.Height > 0) {
+                ApplySurface(nativeShapes[node.Id.Trim()], node, report);
+                continue;
+            }
+            if (contour == TopologyNodeShape.TextBlock) {
+                var text = nativeShapes[node.Id.Trim()];
+                text.LinePattern = text.FillPattern = 0;
+                continue;
+            }
             if (!anchor && contour == null && topology.CornerRadius.GetValueOrDefault() <= 0D) continue;
             var shape = nativeShapes[node.Id.Trim()];
             // Free connector tips can be glued to transparent topology nodes.

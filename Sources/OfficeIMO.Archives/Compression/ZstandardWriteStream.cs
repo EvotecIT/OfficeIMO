@@ -4,7 +4,8 @@ namespace OfficeIMO.Archives.Compression;
 /// <remarks>
 /// Until the first block is complete the bytes wait in a small buffer, so a frame that is one short block sizes its
 /// encoder to it. After that, writes go straight into the encoder's history. When the input is encoded in independent
-/// parts, each part is a run of blocks that refers to nothing before it, and an empty raw block ends the frame.
+/// parts, each part is a run of blocks that refers to nothing before it, and an empty raw block ends the frame. With a
+/// seek table each part is instead a whole frame that declares its size, and the table follows the last frame.
 /// </remarks>
 internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
     private readonly Stream _destination;
@@ -15,6 +16,9 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
     private readonly int _blockSize;
     private readonly byte[] _header = new byte[4];
     private readonly ArchivePartPipeline<PartEncoder>? _parts;
+    // One entry per frame when the output carries a seek table: compressed size, decompressed size and checksum.
+    private readonly List<(uint Compressed, uint Plain, uint Checksum)>? _frames;
+    private readonly byte _windowDescriptor;
     // The first block, before the encoder exists.
     private byte[]? _first;
     private ZstandardBlockEncoder? _encoder;
@@ -45,8 +49,13 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
             _parts = new ArchivePartPipeline<PartEncoder>(parts.PartSize, parts.MaxDegreeOfParallelism,
                 () => new PartEncoder(new ZstandardBlockEncoder(_window, _blockSize, _level)), EncodePart, EmitPart, token);
         }
+        _windowDescriptor = (byte)((windowLog - 10) << 3);
+        if (parts.Enabled && parts.SeekTable) {
+            _frames = new List<(uint, uint, uint)>();
+            return;
+        }
         // RFC 8878 frame header without a declared source length, with a content checksum.
-        var header = new byte[] { 0x28, 0xB5, 0x2F, 0xFD, 0x04, (byte)((windowLog - 10) << 3) };
+        var header = new byte[] { 0x28, 0xB5, 0x2F, 0xFD, 0x04, _windowDescriptor };
         _destination.Write(header, 0, header.Length);
     }
 
@@ -129,14 +138,19 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
         _disposed = true;
         try {
             if (!_faulted) {
-                if (_parts != null) {
+                if (_frames != null) {
+                    _parts!.Finish();
+                    FinishSeekable();
+                } else if (_parts != null) {
                     _parts.Finish();
                     WriteBlockHeader(0, 0, final: true);
                 } else {
                     EmitBlock(final: true);
                 }
-                StoreHeader(_header, unchecked((uint)_checksum.Complete()));
-                _destination.Write(_header, 0, 4);
+                if (_frames == null) {
+                    StoreHeader(_header, unchecked((uint)_checksum.Complete()));
+                    _destination.Write(_header, 0, 4);
+                }
             }
         } finally {
             _parts?.Dispose();
@@ -145,10 +159,13 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
         }
     }
 
-    /// <summary>Encodes one part as blocks that never refer to an earlier part; none of them ends the frame.</summary>
+    /// <summary>Encodes one part as blocks that never refer to an earlier part. Without a seek table none of them ends
+    /// the frame; with one the part is a whole frame, and the result is its content checksum.</summary>
     private long EncodePart(PartEncoder part, byte[] input, int count, MemoryStream output, CancellationToken token) {
         ZstandardBlockEncoder encoder = part.Encoder;
         encoder.StartIndependentPart();
+        bool frame = _frames != null;
+        if (frame) WriteFrameHeader(output, count);
         for (int offset = 0; offset < count;) {
             token.ThrowIfCancellationRequested();
             int length = Math.Min(_blockSize, count - offset);
@@ -156,24 +173,79 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
             Buffer.BlockCopy(input, offset, target.Array!, target.Offset, length);
             bool uniform = length > 1 && IsUniform(target.Array!, target.Offset, length);
             int encoded = length >= 4 ? encoder.Encode(length, uniform) : 0;
+            bool final = frame && offset + length == count;
             if (uniform) {
-                WriteBlockHeader(output, 1, length, final: false);
+                WriteBlockHeader(output, 1, length, final);
                 output.WriteByte(input[offset]);
             } else if (encoded > 0) {
-                WriteBlockHeader(output, 2, encoded, final: false);
+                WriteBlockHeader(output, 2, encoded, final);
                 output.Write(encoder.Payload, 0, encoded);
             } else {
-                WriteBlockHeader(output, 0, length, final: false);
+                WriteBlockHeader(output, 0, length, final);
                 output.Write(input, offset, length);
             }
             offset += length;
         }
-        return 0;
+        if (!frame) return 0;
+        uint checksum = unchecked((uint)XxHash64.Compute(input, 0, count));
+        WriteUInt32(output, checksum);
+        return checksum;
     }
 
     private void EmitPart(MemoryStream output, byte[] input, int count, long result) {
-        _checksum.Append(input, 0, count);
+        if (_frames != null) {
+            AddFrame(output.Length, count, (uint)result);
+        } else {
+            _checksum.Append(input, 0, count);
+        }
         _destination.Write(output.GetBuffer(), 0, (int)output.Length);
+    }
+
+    /// <summary>RFC 8878 frame header that declares the frame's content size in 4 bytes, with a window descriptor and a
+    /// content checksum.</summary>
+    private void WriteFrameHeader(MemoryStream output, int contentSize) {
+        WriteUInt32(output, 0xFD2FB528);
+        output.WriteByte(0x84);
+        output.WriteByte(_windowDescriptor);
+        WriteUInt32(output, (uint)contentSize);
+    }
+
+    private void AddFrame(long compressed, int plain, uint checksum) {
+        // Frame_Size is 4 bytes: 12 bytes per entry plus the 9-byte footer.
+        if (_frames!.Count >= (uint.MaxValue - 9) / 12) throw new InvalidOperationException("A Zstandard seek table holds at most "
+            + (uint.MaxValue - 9) / 12 + " frames; use a larger PartSize.");
+        _frames.Add(((uint)compressed, (uint)plain, checksum));
+    }
+
+    /// <summary>Writes an empty frame when the input was empty, then the seek table: a skippable frame with one entry per
+    /// frame and a footer that ends with the seekable magic number.</summary>
+    private void FinishSeekable() {
+        var table = new MemoryStream();
+        if (_frames!.Count == 0) {
+            WriteFrameHeader(table, 0);
+            WriteBlockHeader(table, 0, 0, final: true);
+            uint empty = unchecked((uint)XxHash64.Compute(Array.Empty<byte>(), 0, 0));
+            WriteUInt32(table, empty);
+            AddFrame(table.Length, 0, empty);
+        }
+        WriteUInt32(table, ZstandardSeekTable.SkippableMagic);
+        WriteUInt32(table, (uint)(_frames.Count * 12 + ZstandardSeekTable.FooterSize));
+        foreach (var (compressed, plain, checksum) in _frames) {
+            WriteUInt32(table, compressed);
+            WriteUInt32(table, plain);
+            WriteUInt32(table, checksum);
+        }
+        WriteUInt32(table, (uint)_frames.Count);
+        table.WriteByte(ZstandardSeekTable.ChecksumFlag);
+        WriteUInt32(table, ZstandardSeekTable.SeekableMagic);
+        _destination.Write(table.GetBuffer(), 0, (int)table.Length);
+    }
+
+    private static void WriteUInt32(MemoryStream output, uint value) {
+        output.WriteByte((byte)value);
+        output.WriteByte((byte)(value >> 8));
+        output.WriteByte((byte)(value >> 16));
+        output.WriteByte((byte)(value >> 24));
     }
 
     private ArraySegment<byte> Target() {

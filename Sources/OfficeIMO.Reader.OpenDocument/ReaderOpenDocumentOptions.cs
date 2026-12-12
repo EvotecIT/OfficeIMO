@@ -14,6 +14,9 @@ public sealed class ReaderOpenDocumentOptions {
     /// <summary>Includes ODP speaker notes.</summary>
     public bool IncludeSpeakerNotes { get; set; } = true;
 
+    /// <summary>Maximum Draw pages accepted before reading any page text, including blank pages. Defaults to no additional limit.</summary>
+    public int MaxDrawingPages { get; set; } = int.MaxValue;
+
     /// <summary>Maximum decoded XML characters accepted by the OpenDocument parser.</summary>
     public long? MaxXmlCharacters { get; set; } = 10_000_000L;
 
@@ -38,6 +41,7 @@ public sealed class ReaderOpenDocumentOptions {
         A1Range = A1Range,
         HeadersInFirstRow = HeadersInFirstRow,
         IncludeSpeakerNotes = IncludeSpeakerNotes,
+        MaxDrawingPages = MaxDrawingPages,
         MaxImageAssets = MaxImageAssets,
         MaxImageBytes = MaxImageBytes,
         MaxTotalImageBytes = MaxTotalImageBytes,

@@ -94,8 +94,31 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.DoesNotContain((0D, 0D), diamond);
     }
 
+    [Theory]
+    [InlineData(0, 1, "")]
+    [InlineData(1, 0, "API")]
+    [InlineData(1, 1, "API")]
+    public void InvisibleSurfacePaintStaysHiddenAfterReopen(double opacity, double surface, string text) {
+        var envelope = PlacementEnvelope();
+        var topology = envelope.Nodes[0].Topology!;
+        topology.Opacity = opacity;
+        topology.SurfaceOpacity = surface;
+        topology.SurfacePaths.Add(new TopologyPathDecoration("outline", "M 10 5 L 20 30 L 100 80",
+            fill: opacity * surface == 0 ? ChartColor.Black : ChartColor.Transparent, stroke: ChartColor.Transparent, strokeWidth: 1));
+        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
+        var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
+        var shape = Assert.Single(page.Shapes, item => item.Id == "api");
+        Assert.Equal(0, shape.FillPattern);
+        Assert.Equal(0, shape.LinePattern);
+        Assert.Equal(text, shape.Text ?? string.Empty);
+        using var package = new System.IO.Compression.ZipArchive(new MemoryStream(result.Document.ToBytes()));
+        using var stream = package.GetEntry("visio/pages/page1.xml")!.Open();
+        var rows = XDocument.Load(stream).Descendants().Where(e => (string?)e.Attribute("T") == "RelMoveTo");
+        Assert.Contains(rows, row => row.Elements().Any(cell => (string?)cell.Attribute("N") == "X" && (string?)cell.Attribute("V") == "0.05"));
+    }
+
     [Fact]
-    public void CustomNodeSurfaceReportsLossAndKeepsEditableFallback() {
+    public void CustomNodeSurfaceKeepsEditableContourAndGlue() {
         var envelope = PlacementEnvelope();
         envelope.Nodes[0].Topology!.SurfacePaths.Add(new TopologyPathDecoration(
             "custom-contour", "M 20 80 L 100 10 L 180 80", fill: ChartColor.Black, close: true));
@@ -103,20 +126,16 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
 
         var result = envelope.ToOfficeVisio(options);
         Assert.True(result.Report.AllProjectedObjectsEditable);
-        var diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.NodeShapeNormalized);
-        Assert.Equal("api", diagnostic.EntityId);
-        Assert.Equal("nodeSurfacePaths", diagnostic.Feature);
-        Assert.Equal(OfficeVisioVisualDiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.True(result.Report.HasSemanticLoss);
+        Assert.DoesNotContain(result.Report.NativeDiagnostics, item => item.Feature == "nodeSurfacePaths");
+        using var package = new System.IO.Compression.ZipArchive(new MemoryStream(result.Document.ToBytes()));
+        using var stream = package.GetEntry("visio/pages/page1.xml")!.Open();
+        var rows = System.Xml.Linq.XDocument.Load(stream).Descendants().Where(e => (string?)e.Attribute("T") == "RelLineTo");
+        Assert.Contains(rows, row => row.Elements().Any(cell => (string?)cell.Attribute("N") == "X" && (string?)cell.Attribute("V") == "0.5"));
 
         var reopened = VisioDocument.Load(new MemoryStream(result.Document.ToBytes()));
         var page = Assert.Single(reopened.Pages);
         Assert.Contains(page.Shapes, shape => shape.Id == "api" && shape.MasterNameU == "Process" && shape.Text == "API");
         Assert.Equal("api", Assert.Single(page.Connectors).From!.Id);
-
-        options.RejectedDiagnostics.Add(OfficeVisioVisualDiagnosticCode.NodeShapeNormalized);
-        var error = Assert.Throws<OfficeVisioVisualFidelityException>(() => envelope.ToOfficeVisio(options));
-        Assert.Contains(error.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.NodeShapeNormalized && item.EntityId == "api");
     }
 
     [Theory]

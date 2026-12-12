@@ -16,13 +16,14 @@ public static class ArchiveCodec {
     /// <param name="source">The bytes to compress.</param>
     /// <param name="destination">Receives the compressed stream.</param>
     /// <param name="method">GZip, BZip2, Xz, Lzip, Lz4, Zstandard or Brotli.</param>
-    /// <param name="options">Level, gzip header fields, xz and Zstandard parts and progress.</param>
+    /// <param name="options">Level, gzip header fields, xz and Zstandard parts, the Zstandard seek table and progress.</param>
     /// <param name="cancellationToken">Cancels compression; the destination can then hold incomplete output.</param>
     /// <exception cref="NotSupportedException">The method cannot be written as a single stream.</exception>
     public static void Compress(Stream source, Stream destination, ArchiveCompression method, ArchiveCompressionOptions? options = null,
         CancellationToken cancellationToken = default) {
         CompressedInput.CheckStreams(source, destination);
         options ??= new ArchiveCompressionOptions();
+        options.Check(method);
         Stream input = options.Progress == null ? source : new ArchiveProgressStream(source, options.Progress, leaveOpen: true);
         ArchiveCompressionLevel level = options.CompressionLevel;
         switch (method) {
@@ -44,6 +45,7 @@ public static class ArchiveCodec {
         ArchiveCompressionOptions? options = null, CancellationToken cancellationToken = default) {
         CompressedInput.CheckStreams(source, destination);
         options ??= new ArchiveCompressionOptions();
+        options.Check(method);
         using var output = new ArchiveOutputStream(destination, leaveOpen: true);
         output.BeginBuffering();
         var progress = options.Progress == null ? null : new ArchiveProgressStream(Stream.Null, options.Progress, leaveOpen: true);
@@ -80,6 +82,7 @@ public static class ArchiveCodec {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         options ??= new ArchiveCompressionOptions();
+        options.Check(method);
         ArchiveCompressionLevel level = options.CompressionLevel;
         return method switch {
             ArchiveCompression.GZip => GZipArchive.CreateWriter(destination, GZip(options), leaveOpen),

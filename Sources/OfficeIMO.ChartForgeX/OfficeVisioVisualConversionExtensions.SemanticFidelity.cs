@@ -81,7 +81,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
                 report.Warn(OfficeVisioVisualDiagnosticCode.ArtworkNotProjected, OfficeVisioVisualEntityKind.Node, node.Id, "artwork",
                     $"Node '{node.Id}' portable artwork remains in the CFX envelope because the native graph projection selected an editable Visio stencil.");
             }
-            if (node.Topology.SurfacePaths.Count > 0) {
+            if (node.Topology.SurfacePaths.Count > 0 && !(node.Width > 0 && node.Height > 0)) {
                 report.Warn(OfficeVisioVisualDiagnosticCode.NodeShapeNormalized, OfficeVisioVisualEntityKind.Node, node.Id, "nodeSurfacePaths",
                     $"Node '{node.Id}' uses an editable native Visio shape. Its custom surface geometry remains in the CFX envelope.");
             }

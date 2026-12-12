@@ -607,6 +607,13 @@ namespace OfficeIMO.Visio {
                     string? fromCell = connectElement.Attribute("FromCell")?.Value;
                     string? toSheet = connectElement.Attribute("ToSheet")?.Value;
                     string? toCell = connectElement.Attribute("ToCell")?.Value;
+                    // ToPart uses 100 + the zero-based connection row. The ShapeSheet
+                    // reference is one-based. An explicit cell remains authoritative.
+                    if (string.IsNullOrWhiteSpace(toCell) &&
+                        int.TryParse((string?)connectElement.Attribute("ToPart"), NumberStyles.Integer,
+                            CultureInfo.InvariantCulture, out int part) && part >= 100) {
+                        toCell = "Connections.X" + (part - 99).ToString(CultureInfo.InvariantCulture);
+                    }
                     if (connectorId == null || fromCell == null || toSheet == null) {
                         continue;
                     }

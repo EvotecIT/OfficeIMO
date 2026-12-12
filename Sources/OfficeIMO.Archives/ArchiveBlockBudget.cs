@@ -5,6 +5,7 @@ internal sealed class ArchiveBlockBudget {
     private readonly ArchiveLimits _limits;
     private readonly long _previousWork;
     private readonly bool _expansionReserved;
+    private readonly Compression.ZstandardSeekableWork? _shared;
     private long _sevenZipKeyRounds, _sevenZipKeyBytes;
     private int _sevenZipKeys;
     private Dictionary<(int Power, string Salt), byte[]>? _sevenZipKeyCache;
@@ -20,16 +21,36 @@ internal sealed class ArchiveBlockBudget {
         _expansionReserved = expansionReserved;
     }
 
-    internal void Charge(long expanded, long work, long? selected = null) {
+    /// <summary>A budget whose MaxDecompressionWorkBytes is shared with every other budget on <paramref name="shared"/>,
+    /// which each charge claims atomically, so budgets used at the same time can't together exceed it.</summary>
+    internal ArchiveBlockBudget(ArchiveLimits limits, Compression.ZstandardSeekableWork shared, bool expansionReserved = false)
+        : this(limits, 0, expansionReserved) => _shared = shared;
+
+    /// <summary>Counts work that was already charged to the operation budget, such as a probe decoded under its own
+    /// budget, against this budget's MaxDecompressionWorkBytes.</summary>
+    internal void AddCharged(long work) {
         long next = Work;
         ArchiveLimits.Add(ref next, work, _limits.DecompressionWork.MaximumBytes - _previousWork,
             nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes));
+        Work = next;
+    }
+
+    internal void Charge(long expanded, long work, long? selected = null) {
+        long next = Work;
+        ArchiveLimits.Add(ref next, work, _shared == null ? _limits.DecompressionWork.MaximumBytes - _previousWork : long.MaxValue,
+            nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes));
         long nextExpanded = checked(Expanded + expanded);
         long sharedExpanded = _expansionReserved ? 0 : expanded;
-        if (selected is long selectedBytes)
-            _limits.Operation.ReserveRead(selectedBytes, sharedExpanded, work);
-        else
-            _limits.Operation.Decode(sharedExpanded, work);
+        _shared?.Claim(work, _limits.DecompressionWork.MaximumBytes);
+        try {
+            if (selected is long selectedBytes)
+                _limits.Operation.ReserveRead(selectedBytes, sharedExpanded, work);
+            else
+                _limits.Operation.Decode(sharedExpanded, work);
+        } catch {
+            _shared?.Release(work);
+            throw;
+        }
         Work = next;
         Expanded = nextExpanded;
     }

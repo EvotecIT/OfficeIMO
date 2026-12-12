@@ -1,3 +1,4 @@
+using OfficeIMO.Archives.Compression;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
@@ -45,12 +46,19 @@ public sealed partial class ArchiveReader {
     }
 
     // Wrapped input is decoded at inventory time. Sparse holes are expanded only when the member is read.
-    private long TarReadExpansion(ArchiveEntry entry) =>
-        _tarMembers?[entry.Ordinal].ReadExpansion(_tar!.Compressed) ?? (_tar!.Compressed ? 0 : entry.Length);
+    // A file read through its seek table charges each frame's decoded bytes as it decodes them, so nothing is reserved here.
+    private long TarReadExpansion(ArchiveEntry entry) => _tar!.SeekTable != null ? 0
+        : _tarMembers?[entry.Ordinal].ReadExpansion(_tar.Compressed) ?? (_tar.Compressed ? 0 : entry.Length);
+
+    // The bytes a read decodes: a seekable file decodes all of its frames even though it reserves nothing ahead of them.
+    private long TarDecodedBytes(ArchiveEntry entry) => _tar!.SeekTable != null ? entry.Length : TarReadExpansion(entry);
 
     private Stream OpenTarPayload(ArchiveEntry entry, CancellationToken token) =>
         _tarMembers?[entry.Ordinal].OpenPayload(_tar!.Stream, token)
-        ?? new SeekableReadWindowStream(_tar!.Stream, 0, entry.Length, cancellationToken: token);
+        // A seekable file gets its own view, so this operation's token reaches the frame being decoded.
+        ?? (_tar!.SeekTable is { } table
+            ? new ZstandardSeekableStream(_snapshot!, table, _limits, _tar.SeekableWork!, ownsSource: false, token)
+            : new SeekableReadWindowStream(_tar.Stream, 0, entry.Length, cancellationToken: token));
 
     private Stream OpenTarMember(int ordinal, CancellationToken token) {
         ArchiveEntry entry = Entries[ordinal];
@@ -85,12 +93,13 @@ public sealed partial class ArchiveReader {
                 ArchiveLimits.Add(ref selected, entry.Length, _limits.Expanded - _readBytes, nameof(ArchiveReaderOptions.MaxExpandedBytes));
                 expanded += TarReadExpansion(entry);
             }
-            ArchiveLimits.Check(selected, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
+            long work = SeekableReadWork(selected);
+            ArchiveLimits.Check(work, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
                 nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
             token.ThrowIfCancellationRequested();
-            _limits.Operation.ReserveRead(selected, expanded, selected);
+            _limits.Operation.ReserveRead(selected, expanded, work);
             _readBytes += selected;
-            _tarWorkBytes += selected;
+            _tarWorkBytes += work;
             _reservedTarOrdinals = ordinals;
         }
     }
@@ -98,12 +107,16 @@ public sealed partial class ArchiveReader {
     private void ReserveTarRead(ArchiveEntry entry) {
         _limits.CheckEntry(entry.Length);
         ArchiveLimits.Check(entry.Length, _limits.Expanded - _readBytes, nameof(ArchiveReaderOptions.MaxExpandedBytes));
-        ArchiveLimits.Check(entry.Length, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
+        long work = SeekableReadWork(entry.Length);
+        ArchiveLimits.Check(work, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
             nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
-        _limits.Operation.ReserveRead(entry.Length, TarReadExpansion(entry), entry.Length);
+        _limits.Operation.ReserveRead(entry.Length, TarReadExpansion(entry), work);
         _readBytes += entry.Length;
-        _tarWorkBytes += entry.Length;
+        _tarWorkBytes += work;
     }
+
+    // A file read through its seek table charges the frames as they are decoded, so nothing is reserved up front.
+    private long SeekableReadWork(long length) => _tar?.SeekTable != null ? 0 : length;
 
     private ArchiveReadBatch ReadIndependentBatch(IReadOnlyList<int> ordinals, long maximum, CancellationToken token) {
         ArgumentOutOfRangeException.ThrowIfNegative(maximum);
@@ -115,14 +128,16 @@ public sealed partial class ArchiveReader {
         _limits.Operation.CheckRead(plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
 
         var members = new List<ArchiveReadMember>(plan.Entries.Count);
-        long legacyWorkBefore = _rarLegacy?.Work ?? 0;
+        long legacyWorkBefore = _rarLegacy?.Work ?? 0, workBefore = DecompressionWorkBytes;
         try {
             foreach (ArchiveEntry entry in plan.Entries) {
                 token.ThrowIfCancellationRequested();
                 members.Add(new ArchiveReadMember(entry, OpenMember(entry.Ordinal, token, allowSpill: false)));
             }
             token.ThrowIfCancellationRequested();
-            long work = _rarLegacy is { } legacy ? legacy.Work - legacyWorkBefore : plan.DecompressionWorkBytes;
+            // Members are decoded before this returns, so the work their frames charged is measured rather than planned.
+            long work = _rarLegacy is { } legacy ? legacy.Work - legacyWorkBefore
+                : _tar != null ? DecompressionWorkBytes - workBefore : plan.DecompressionWorkBytes;
             return new ArchiveReadBatch(members, plan.SelectedBytes, plan.DecodedBytes, work);
         } catch {
             foreach (ArchiveReadMember member in members) member.Content.Dispose();

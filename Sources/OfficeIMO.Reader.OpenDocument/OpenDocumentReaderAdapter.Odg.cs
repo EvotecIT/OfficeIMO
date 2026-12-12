@@ -3,8 +3,10 @@ using OfficeIMO.OpenDocument;
 namespace OfficeIMO.Reader.OpenDocument;
 
 internal static partial class OpenDocumentReaderAdapter {
-    private static IEnumerable<ReaderChunk> ReadDrawing(OdgDocument document, string sourceName, ReaderOptions options, ProjectionBudget budget, CancellationToken cancellationToken) {
+    private static IEnumerable<ReaderChunk> ReadDrawing(OdgDocument document, string sourceName, ReaderOptions options, int maximumPages, ProjectionBudget budget, CancellationToken cancellationToken) {
         IReadOnlyList<OdgPage> pages = document.Pages;
+        if (maximumPages < 1) throw new ArgumentOutOfRangeException(nameof(ReaderOpenDocumentOptions.MaxDrawingPages));
+        if (pages.Count > maximumPages) throw new ReaderResourceLimitException("OpenDocument.MaxDrawingPages", maximumPages);
         for (int index = 0; index < pages.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             OdgPage page = pages[index];

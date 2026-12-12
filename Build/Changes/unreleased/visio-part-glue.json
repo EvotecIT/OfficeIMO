@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4425,
+  "packages": ["OfficeIMO.Visio"],
+  "description": "Visio connectors that specify a connection point through ToPart alone now follow edits to that point and its shape after reopening."
+}

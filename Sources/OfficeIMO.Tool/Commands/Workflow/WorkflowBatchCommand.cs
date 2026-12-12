@@ -51,6 +51,7 @@ internal static class WorkflowBatchCommand {
         var extensions = new List<string>();
         var settings = new OfficeBatchOptions { OutputDirectory = "", ConversionOptions = new OfficeConversionOptions { WordLoad = new OfficeIMO.Word.WordLoadOptions { FailOnLoss = true } } };
         var text = new PdfTextImportOptions();
+        OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions? diagram = null;
         var seen = new HashSet<string>(StringComparer.Ordinal);
         bool allowEmpty = false, verbose = false, targetSet = false;
         string? format = null, saveJob = null, sourcePasswordVariable = null, pdfPasswordVariable = null;
@@ -87,10 +88,13 @@ internal static class WorkflowBatchCommand {
                 case "--maximum-input-bytes": settings.MaximumInputBytes = Bytes(value, option); break;
                 case "--maximum-output-bytes": settings.MaximumOutputBytes = Bytes(value, option); break;
                 case "--maximum-xml-characters-in-part": settings.MaximumXmlCharactersInPart = Bytes(value, option); break;
+                case "--diagram-max-pages":
+                    (diagram ??= new()).PdfOptions.MaxGeneratedPages = Number(value, option, int.MaxValue);
+                    break;
                 case "--diagram-layers":
-                    settings.ConversionOptions.RouteOptions = new OfficeWorkflowRouteOptions { Draw = new OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions { ForPrint = value switch {
+                    (diagram ??= new()).ForPrint = value switch {
                         "print" => true, "screen" => false, _ => throw new WorkflowUsageException("Choose diagram layers: screen or print.")
-                    } } };
+                    };
                     break;
                 case "--profile": settings.OutputProfile = EnumValue<OfficeConversionProfile>(value, option); break;
                 case "--conflict": settings.FileConflict = EnumValue<OfficeFileConflictPolicy>(value, option); break;
@@ -101,6 +105,7 @@ internal static class WorkflowBatchCommand {
         settings.InputPaths = paths.Count == 0 ? null : paths.ToArray();
         settings.Extensions = extensions.Count == 0 ? null : extensions.ToArray();
         settings.ConversionOptions.PlainText = text;
+        if (diagram != null) settings.ConversionOptions.RouteOptions = new OfficeWorkflowRouteOptions { Draw = diagram };
         // A route names its own target, so --route json-yaml needs no --target yaml.
         if (!targetSet && settings.ConversionRouteId is { } routeId
             && OfficeConversionCapabilityCatalog.All.FirstOrDefault(route => string.Equals(route.Id, routeId, StringComparison.OrdinalIgnoreCase)) is { } named)

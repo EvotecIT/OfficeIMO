@@ -229,6 +229,20 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        public void GlobalMapsCoverTheirOwnPagesAtEveryGroupBoundary(int rows) {
+            for (int groups = 1; groups <= 16; groups++) {
+                int last = groups * 32736 - rows * groups;
+                Assert.Equal(groups, AccessNativeWriter.GlobalMapGroups(last, rows));
+                if (groups < 16)
+                    Assert.Equal(groups + 1, AccessNativeWriter.GlobalMapGroups(last + 1, rows));
+                else
+                    Assert.Throws<InvalidDataException>(() => AccessNativeWriter.GlobalMapGroups(last + 1, rows));
+            }
+        }
+
+        [Theory]
         [InlineData("catalog-scaffold.mdb")]
         [InlineData("catalog-scaffold.accdb")]
         public void NativeGrowthDoesNotDuplicateTheFreePageBitmap(string file) {
