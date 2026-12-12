@@ -155,12 +155,15 @@ namespace OfficeIMO.Word {
                     var last = group.Last().Source;
                     bool reuseMark = GetParagraphText(holder).Length == 0 && !deletedParagraphCopies.ContainsValue(holder) &&
                         !targetParagraphs.Any(candidate => candidate.Paragraph == holder);
+                    bool separateSection = reuseMark && last.Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists;
+                    if (separateSection) TrackParagraphMark(holder, "ins", options);
                     // The last paragraph can share the empty anchor's mark. All earlier
                     // paragraphs must precede it, even when the next match is inside the box.
                     foreach (var (entry, _) in group) {
-                        if (reuseMark && entry == last) {
+                        if (reuseMark && !separateSection && entry == last) {
+                            // Only restore text here. The image pass distinguishes removed
+                            // pictures from those that are still present on the anchor.
                             RestoreTextBoxAnchor(entry.Paragraph, holder, options);
-                            deletedParagraphCopies[entry.Paragraph] = holder;
                         } else {
                             deletedParagraphCopies[entry.Paragraph] = InsertDeletedParagraph(target, targetParagraphs, entry,
                                 paragraphPlaces.Find(last), GetParagraphText(entry.Paragraph), options,
@@ -168,6 +171,7 @@ namespace OfficeIMO.Word {
                         }
                     }
                 }
+                if (moves.Count != 0) OrderDeletedCopies(sourceParagraphs, deletedParagraphCopies, null, options);
             }
 
             var rowObjects = new List<(OfficeXmlNode Row, Func<bool> Insert)>();
