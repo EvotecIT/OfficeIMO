@@ -10,18 +10,18 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ChartSeriesNamesLiteral.docx");
             var categories = new List<string> { "Food", "Housing", "Mix" };
             using (WordDocument document = WordDocument.Create(filePath)) {
-                var bar = document.AddChart("Bar");
+                var bar = document.AddEmptyChart("Bar");
                 bar.AddCategories(categories);
                 bar.AddBar("Brazil", new[] { 10, 35, 18 }, OfficeColor.Brown);
-                var line = document.AddChart("Line");
+                var line = document.AddEmptyChart("Line");
                 line.AddCategories(categories);
                 line.AddLine("Poland", new List<int> { 13, 20, 23 }, OfficeColor.Green);
-                var area = document.AddChart("Area");
+                var area = document.AddEmptyChart("Area");
                 area.AddCategories(categories);
                 area.AddArea("USA", new List<int> { 3, 5, 8 }, OfficeColor.Blue);
-                var scatter = document.AddChart("Scatter");
+                var scatter = document.AddEmptyChart("Scatter");
                 scatter.AddScatter("Points", new List<double> { 1, 2, 3 }, new List<double> { 4, 5, 6 }, OfficeColor.Red);
-                var radar = document.AddChart("Radar");
+                var radar = document.AddEmptyChart("Radar");
                 radar.AddCategories(categories);
                 radar.AddRadar("Radar", new List<int> { 1, 2, 3 }, OfficeColor.Orange);
                 document.Save();

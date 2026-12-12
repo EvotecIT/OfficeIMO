@@ -62,6 +62,142 @@ public sealed class WordChartFamilyTests {
     }
 
     [Theory]
+    [InlineData(OfficeChartType.Column3DClustered, "bar3DChart", "col", "clustered", 2)]
+    [InlineData(OfficeChartType.Column3DStacked, "bar3DChart", "col", "stacked", 2)]
+    [InlineData(OfficeChartType.Column3DStacked100, "bar3DChart", "col", "percentStacked", 2)]
+    [InlineData(OfficeChartType.Bar3DClustered, "bar3DChart", "bar", "clustered", 2)]
+    [InlineData(OfficeChartType.Bar3DStacked, "bar3DChart", "bar", "stacked", 2)]
+    [InlineData(OfficeChartType.Bar3DStacked100, "bar3DChart", "bar", "percentStacked", 2)]
+    [InlineData(OfficeChartType.Line3D, "line3DChart", null, "standard", 3)]
+    [InlineData(OfficeChartType.Area3D, "area3DChart", null, "standard", 2)]
+    [InlineData(OfficeChartType.Area3DStacked, "area3DChart", null, "stacked", 2)]
+    [InlineData(OfficeChartType.Area3DStacked100, "area3DChart", null, "percentStacked", 2)]
+    [InlineData(OfficeChartType.Pie3D, "pie3DChart", null, null, 0)]
+    public void ThreeDimensionalChart_WritesItsGroupAndViewAndAcceptsNewData(OfficeChartType kind, string groupName,
+        string? direction, string? grouping, int axisCount) {
+        string[] names = kind == OfficeChartType.Pie3D ? new[] { "Share" } : new[] { "Low", "High" };
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(kind, Data(names, 0), new WordChartOptions { Title = "Depth" });
+
+        using WordDocument reopened = Reload(document);
+        reopened.Charts.Single().Data(kind, Data(names, 10));
+
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        C.Chart chart = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.Chart>().Single();
+        Assert.Single(chart.Elements<C.View3D>());
+        OpenXmlElement group = chart.PlotArea!.ChildElements.Single(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal));
+        Assert.Equal(groupName, group.LocalName);
+        Assert.Equal(direction, Value(group, "barDir"));
+        Assert.Equal(grouping, Value(group, "grouping"));
+        Assert.Equal(axisCount, group.Elements<C.AxisId>().Count());
+        Assert.Equal(axisCount, chart.PlotArea.ChildElements.Count(element => element.LocalName is "catAx" or "valAx" or "serAx"));
+        Assert.Equal(names, group.ChildElements.Where(element => element.LocalName == "ser")
+            .Select(series => series.Descendants<C.SeriesText>().Single().Descendants<C.NumericValue>().Single().Text));
+        Assert.Equal(Values(0, 10), CachedValues(group.ChildElements.First(element => element.LocalName == "ser")));
+        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(saved));
+
+        static string? Value(OpenXmlElement parent, string name) =>
+            parent.ChildElements.SingleOrDefault(element => element.LocalName == name)?.GetAttribute("val", "").Value;
+    }
+
+    [Fact]
+    public void ThreeDimensionalPie_KeepsSliceOffsetsWhenItsDataChanges() {
+        using WordDocument document = WordDocument.Create();
+        var series = new OfficeSeries("Share", Numbers(0, 0)).WithPointExplosions(new[] { 20, 0, 0 });
+        document.AddChart(OfficeChartType.Pie3D, new OfficeChartData(Categories, new[] { series }));
+
+        using WordDocument reopened = Reload(document);
+        reopened.Charts.Single().Data(OfficeChartType.Pie3D, Data(new[] { "Share" }, 10));
+
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        C.PieChartSeries updated = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.PieChartSeries>().Single();
+        Assert.Contains(updated.Descendants<C.Explosion>(), explosion => explosion.Val?.Value == 20U);
+        Assert.Equal(Values(0, 10), CachedValues(updated));
+    }
+
+    [Fact]
+    public void ThreeDimensionalColumns_KeepShapeAndAxesWhenOfficeWroteAPlaceholderSeriesAxis() {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Column3DClustered, Data(new[] { "Low", "High" }, 0));
+        using var stream = new MemoryStream();
+        document.Save(stream);
+        using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+            C.Bar3DChart bars = package.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.Bar3DChart>().Single();
+            bars.GetFirstChild<C.Shape>()!.Val = C.ShapeValues.Cylinder;
+            bars.Elements<C.AxisId>().Last().InsertAfterSelf(new C.AxisId { Val = 0U });
+        }
+        stream.Position = 0;
+
+        using WordDocument reopened = WordDocument.Load(stream);
+        reopened.Charts.Single().Data(OfficeChartType.Column3DClustered, Data(new[] { "Low", "High" }, 10));
+
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        C.PlotArea plot = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.PlotArea>().Single();
+        C.Bar3DChart updated = plot.GetFirstChild<C.Bar3DChart>()!;
+        Assert.Equal(C.ShapeValues.Cylinder, updated.GetFirstChild<C.Shape>()!.Val!.Value);
+        Assert.Equal(new[] { plot.GetFirstChild<C.CategoryAxis>()!.AxisId!.Val!.Value, plot.GetFirstChild<C.ValueAxis>()!.AxisId!.Val!.Value },
+            updated.Elements<C.AxisId>().Select(id => id.Val!.Value));
+        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(saved));
+    }
+
+    [Theory]
+    [InlineData(OfficeChartType.Column3DClustered, true)]
+    [InlineData(OfficeChartType.Bar3DStacked, false)]
+    [InlineData(OfficeChartType.Area3D, true)]
+    [InlineData(OfficeChartType.Line3D, true)]
+    public void ThreeDimensionalChart_KeepsAnExistingSeriesAxisWhenItsDataChanges(OfficeChartType kind, bool crossesCategories) {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(kind, Data(new[] { "Low", "High" }, 0));
+        using var stream = new MemoryStream();
+        document.Save(stream);
+        using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+            C.PlotArea plot = package.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.PlotArea>().Single();
+            plot.GetFirstChild<C.SeriesAxis>()?.Remove();
+            OpenXmlElement group = plot.ChildElements.Single(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal));
+            if (group.Elements<C.AxisId>().Count() == 3) group.Elements<C.AxisId>().Last().Remove();
+            group.Elements<C.AxisId>().Last().InsertAfterSelf(new C.AxisId { Val = 77U });
+            uint crossing = crossesCategories ? plot.GetFirstChild<C.CategoryAxis>()!.AxisId!.Val!.Value : plot.GetFirstChild<C.ValueAxis>()!.AxisId!.Val!.Value;
+            plot.GetFirstChild<C.ValueAxis>()!.InsertAfterSelf(new C.SeriesAxis(
+                new C.AxisId { Val = 77U }, new C.Scaling(new C.Orientation { Val = C.OrientationValues.MinMax }), new C.Delete { Val = false },
+                new C.AxisPosition { Val = C.AxisPositionValues.Bottom },
+                new C.Title(new C.ChartText(new C.RichText(new DocumentFormat.OpenXml.Drawing.BodyProperties(),
+                    new DocumentFormat.OpenXml.Drawing.Paragraph(new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("Regions")))))),
+                new C.CrossingAxis { Val = crossing }));
+        }
+        stream.Position = 0;
+
+        using WordDocument loaded = WordDocument.Load(stream);
+        loaded.Charts.Single().Data(kind, Data(new[] { "Low", "High" }, 10));
+        using WordDocument reopened = Reload(loaded);
+        reopened.Charts.Single().Data(kind, Data(new[] { "Low", "High" }, 20));
+
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        C.PlotArea updated = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.PlotArea>().Single();
+        C.SeriesAxis axis = Assert.Single(updated.Elements<C.SeriesAxis>());
+        Assert.Equal("Regions", axis.GetFirstChild<C.Title>()!.InnerText);
+        uint categoryId = updated.GetFirstChild<C.CategoryAxis>()!.AxisId!.Val!.Value;
+        uint valueId = updated.GetFirstChild<C.ValueAxis>()!.AxisId!.Val!.Value;
+        Assert.Equal(crossesCategories ? categoryId : valueId, axis.GetFirstChild<C.CrossingAxis>()!.Val!.Value);
+        OpenXmlElement updatedGroup = updated.ChildElements.Single(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal));
+        Assert.Equal(new[] { categoryId, valueId, axis.AxisId!.Val!.Value }, updatedGroup.Elements<C.AxisId>().Select(id => id.Val!.Value));
+        Assert.Equal(Values(0, 20), CachedValues(updatedGroup.ChildElements.First(element => element.LocalName == "ser")));
+        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(saved));
+    }
+
+    [Fact]
+    public void ChartExChart_RejectsRoundedCornersBeforeChangingTheDocument() {
+        using WordDocument document = WordDocument.Create();
+        int paragraphs = document.Paragraphs.Count;
+        var options = new WordChartOptions { RoundedCorners = true };
+        Assert.Throws<NotSupportedException>(() => document.AddChart(OfficeChartType.Funnel, Data(new[] { "Sales" }, 0), options));
+        Assert.Equal(paragraphs, document.Paragraphs.Count);
+        WordParagraph paragraph = document.AddParagraph("Anchor");
+        Assert.Throws<NotSupportedException>(() => paragraph.AddChart(OfficeChartType.Funnel, Data(new[] { "Sales" }, 0), options));
+        Assert.Empty(document.Charts);
+    }
+
+    [Theory]
     [InlineData(OfficeChartType.Funnel, "funnel", "cx2")]
     [InlineData(OfficeChartType.Waterfall, "waterfall", "cx1")]
     [InlineData(OfficeChartType.BoxWhisker, "boxWhisker", "cx1")]

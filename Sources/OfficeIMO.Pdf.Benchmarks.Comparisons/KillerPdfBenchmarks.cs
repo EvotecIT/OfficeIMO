@@ -277,11 +277,13 @@ public class KillerPdfRenderBenchmarks {
     public byte[][] OfficeIMO() {
         using var input = new MemoryStream(_pdf, writable: false);
         using OfficePdfDocument document = OfficePdfDocument.Load(input);
-        IReadOnlyList<PdfPageRenderResult> results = document.Render.Pages("1-" + PageCount, new PdfPageRenderOptions {
+        IReadOnlyList<PdfPageRenderResult> results = document.Render.Pages(new PdfImageExportOptions {
+            PageSelector = OfficePageSelector.Parse("1-" + PageCount),
             Format = OfficeImageExportFormat.Png,
-            Scale = Scale,
-            Background = global::OfficeIMO.OfficeColor.White,
-            MaxPages = PageCount,
+            // Scale 1 is 96 DPI here and 72 DPI (one pixel per point) in KillerPDF.
+            Scale = Scale * 72D / 96D,
+            BackgroundColor = global::OfficeIMO.OfficeColor.White,
+            MaxOutputs = PageCount,
             ContinueOnError = false
         });
         return results.Select(static result => result.Bytes ?? throw new InvalidDataException($"OfficeIMO did not render page {result.PageNumber}.")).ToArray();

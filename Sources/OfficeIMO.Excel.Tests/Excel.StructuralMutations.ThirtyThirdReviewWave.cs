@@ -16,11 +16,7 @@ namespace OfficeIMO.Tests {
                 ExcelA1.MaxColumns).ToArray();
             var data = new ExcelChartData(new[] { "A" }, series);
 
-            ArgumentException exception = Assert.Throws<ArgumentException>(() => sheet.AddModernChart(
-                data,
-                1,
-                1,
-                ExcelModernChartType.Funnel));
+            ArgumentException exception = Assert.Throws<ArgumentException>(() => sheet.AddChart(ExcelModernChartType.Funnel, data));
 
             Assert.Equal("data", exception.ParamName);
             Assert.Contains("column limit", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -52,13 +48,9 @@ namespace OfficeIMO.Tests {
         public void Test_ModernChart_UpdateDataPreservesSeriesFormattingAndIdentity() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            ExcelModernChart chart = sheet.AddModernChart(
-                new ExcelChartData(
+            ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
                     new[] { "A", "B" },
-                    new[] { new ExcelChartSeries("Original", new[] { 1d, 2d }) }),
-                1,
-                1,
-                ExcelModernChartType.Funnel);
+                    new[] { new ExcelChartSeries("Original", new[] { 1d, 2d }) }));
             string? uniqueId = null;
             SdkMarkupEdits.Edit<ExtendedChartPart>(document, sheet.WorksheetPart.Drawings.FirstPartOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.ExtendedChart), part => {
                 Cx.Series originalSeries = Assert.Single(part.ChartSpace!.Descendants<Cx.Series>());

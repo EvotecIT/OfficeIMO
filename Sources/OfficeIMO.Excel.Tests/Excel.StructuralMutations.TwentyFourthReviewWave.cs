@@ -71,11 +71,8 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Dashboard");
-                ExcelModernChart chart = sheet.AddModernChart(
-                    CreateModernChartData(1),
-                    row: 2,
-                    column: 2,
-                    ExcelModernChartType.Funnel);
+                ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Funnel, CreateModernChartData(1),
+                    new ExcelChartOptions { Row = 2, Column = 2 });
                 int maximumStartRow = chart.DataRange!.StartRow;
                 for (int count = 2; count <= 40; count++) {
                     chart.UpdateData(CreateModernChartData(count));

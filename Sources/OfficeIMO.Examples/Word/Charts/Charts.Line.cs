@@ -8,11 +8,11 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "LineChart.docx");
             using WordDocument document = WordDocument.Create(filePath);
             List<string> categories = new() { "Food", "Housing", "Mix", "Data" };
-            var lineChart = document.AddChart("Line chart");
-            lineChart.AddCategories(categories);
-            lineChart.AddLine("USA", new List<int> { 10, 35, 18, 23 }, Color.Parse("#3F64D7"));
-            lineChart.AddLine("Brazil", new List<int> { 10, 35, 300, 18 }, Color.Brown);
-            lineChart.AddLine("Poland", new List<int> { 13, 20, 230, 150 }, Color.Green);
+            var lineChart = document.AddChart(OfficeChartType.Line, new OfficeChartData(categories, new[] {
+                new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }, null, Color.Parse("#3F64D7")),
+                new OfficeSeries("Brazil", new double[] { 10, 35, 300, 18 }, null, Color.Brown),
+                new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }, null, Color.Green)
+            }), new OfficeChartOptions { Title = "Line chart" });
             lineChart.AddLegend(OfficeChartLegendPosition.Top);
             document.Save();
 

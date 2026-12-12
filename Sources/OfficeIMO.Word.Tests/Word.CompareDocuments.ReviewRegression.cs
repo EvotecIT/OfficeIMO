@@ -680,8 +680,16 @@ namespace OfficeIMO.Tests {
             Table[] tables = WordPartXml.Body(redline).Elements<Table>().ToArray();
             Assert.Equal(2, tables.Length);
             Assert.Equal("Deleted table", tables[0].InnerText);
-            Assert.Contains(tables[1].Descendants<DeletedRun>(), run => run.InnerText == "Stable old");
-            Assert.Contains(tables[1].Descendants<InsertedRun>(), run => run.InnerText == "Stable new");
+            var paragraph = Assert.Single(tables[1].Descendants<Paragraph>());
+            Assert.Equal("Stable ", Assert.Single(paragraph.Elements<Run>()).InnerText);
+            Assert.Equal("old", Assert.Single(paragraph.Elements<DeletedRun>()).InnerText);
+            Assert.Equal("new", Assert.Single(paragraph.Elements<InsertedRun>()).InnerText);
+            foreach (bool accept in new[] { true, false }) {
+                string resolved = ResolveRedline(outputPath, Path.Combine(_directoryWithFiles, "compare_deleted_table_before_cell"), accept);
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(resolved, false);
+                var actual = package.MainDocumentPart!.Document.Body!.Elements<Table>().Select(table => table.InnerText);
+                Assert.Equal(accept ? new[] { "Stable new" } : new[] { "Deleted table", "Stable old" }, actual);
+            }
         }
 
         [Fact]

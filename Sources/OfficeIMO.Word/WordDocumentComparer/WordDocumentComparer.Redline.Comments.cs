@@ -44,12 +44,12 @@ namespace OfficeIMO.Word {
         private static bool IsCommentMarker(OfficeXmlNode element) =>
             element.NamespaceId == W && element.LocalName is "commentRangeStart" or "commentRangeEnd" or "commentReference";
 
-        /// <summary>A run holding only a comment reference (and its properties).</summary>
+        /// <summary>A run holding only a comment reference, its properties and any saved page break marker.</summary>
         private static bool IsCommentReferenceRun(OfficeXmlNode node) {
             if (!node.Is(W, "r")) return false;
             bool reference = false;
             foreach (OfficeXmlNode child in node.Children()) {
-                if (child.Is(W, "rPr")) continue;
+                if (child.Is(W, "rPr") || child.Is(W, "lastRenderedPageBreak")) continue;
                 if (!child.Is(W, "commentReference")) return false;
                 reference = true;
             }

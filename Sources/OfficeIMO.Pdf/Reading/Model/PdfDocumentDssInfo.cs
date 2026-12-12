@@ -4,6 +4,12 @@ namespace OfficeIMO.Pdf;
 /// Lightweight metadata from a PDF Document Security Store (/DSS) dictionary.
 /// </summary>
 public sealed class PdfDocumentDssInfo {
+    internal PdfDocumentDssInfo WithoutSourceContent() {
+        var copy = (PdfDocumentDssInfo)MemberwiseClone();
+        copy.VriKeys = Array.Empty<string>();
+        return copy;
+    }
+
     internal PdfDocumentDssInfo(
         bool hasDss,
         int? objectNumber,
@@ -46,7 +52,7 @@ public sealed class PdfDocumentDssInfo {
     public int? ObjectNumber { get; }
 
     /// <summary>Keys present in the /VRI validation-related information dictionary.</summary>
-    public IReadOnlyList<string> VriKeys { get; }
+    public IReadOnlyList<string> VriKeys { get; private set; }
 
     /// <summary>Top-level /DSS /Certs object references, when readable.</summary>
     public IReadOnlyList<int> CertificateObjectNumbers { get; }

@@ -76,7 +76,7 @@ public partial class Word {
         using WordDocument document = CreateFrameDocument();
         WordParagraph framed;
         if (content == "chart") {
-            WordChart chart = document.AddChart("Frame chart");
+            WordChart chart = document.AddEmptyChart("Frame chart");
             chart.AddCategories(new[] { "A", "B" }.ToList());
             chart.AddBar("Values", new[] { 2, 3 }, OfficeIMO.OfficeColor.Parse("276749"));
             framed = document.Paragraphs.Last(paragraph => paragraph.Chart != null);

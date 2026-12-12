@@ -19,6 +19,11 @@ Get-OfficePdfRedactionPlan [-Path] <string[]> -Text <string[]> [-CaseSensitive] 
 Get-OfficePdfRedactionPlan [-Path] <string[]> -Pattern <string[]> [-CaseSensitive] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [<CommonParameters>]
 ```
 
+### Entity
+```powershell
+Get-OfficePdfRedactionPlan [-Path] <string[]> -Entity <string[]> [-CaseSensitive] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-MinimumConfidence <double>] [<CommonParameters>]
+```
+
 ### Area
 ```powershell
 Get-OfficePdfRedactionPlan [-Path] <string[]> -Area <PdfRedactionArea[]> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [<CommonParameters>]
@@ -37,6 +42,11 @@ Get-OfficePdfRedactionPlan -Text <string[]> -LiteralPath <string[]> [-CaseSensit
 ### PatternLiteralPath
 ```powershell
 Get-OfficePdfRedactionPlan -LiteralPath <string[]> -Pattern <string[]> [-CaseSensitive] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [<CommonParameters>]
+```
+
+### EntityLiteralPath
+```powershell
+Get-OfficePdfRedactionPlan -LiteralPath <string[]> -Entity <string[]> [-CaseSensitive] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-MinimumConfidence <double>] [<CommonParameters>]
 ```
 
 ### AreaLiteralPath
@@ -83,11 +93,27 @@ CaseSensitive setting.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Text, Pattern, TextLiteralPath, PatternLiteralPath
+Parameter Sets: Text, Pattern, Entity, TextLiteralPath, PatternLiteralPath, EntityLiteralPath
 Aliases: None
 Possible values:
 
 Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Entity
+Entity kinds or scheme ids such as NationalId or PL.PESEL.
+
+```yaml
+Type: String[]
+Parameter Sets: Entity, EntityLiteralPath
+Aliases: None
+Possible values:
+
+Required: True
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -115,7 +141,7 @@ IgnorePermissionRestrictions setting.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Text, Pattern, Area, Rectangle, TextLiteralPath, PatternLiteralPath, AreaLiteralPath, RectangleLiteralPath
+Parameter Sets: Text, Pattern, Entity, Area, Rectangle, TextLiteralPath, PatternLiteralPath, EntityLiteralPath, AreaLiteralPath, RectangleLiteralPath
 Aliases: None
 Possible values:
 
@@ -147,7 +173,7 @@ Literal input PDF paths; accepts FileInfo.FullName.
 
 ```yaml
 Type: String[]
-Parameter Sets: TextLiteralPath, PatternLiteralPath, AreaLiteralPath, RectangleLiteralPath
+Parameter Sets: TextLiteralPath, PatternLiteralPath, EntityLiteralPath, AreaLiteralPath, RectangleLiteralPath
 Aliases: FullName, PSPath
 Possible values:
 
@@ -163,7 +189,23 @@ Native parsing, authentication and resource policy.
 
 ```yaml
 Type: PdfLoadOptions
-Parameter Sets: Text, Pattern, Area, Rectangle, TextLiteralPath, PatternLiteralPath, AreaLiteralPath, RectangleLiteralPath
+Parameter Sets: Text, Pattern, Entity, Area, Rectangle, TextLiteralPath, PatternLiteralPath, EntityLiteralPath, AreaLiteralPath, RectangleLiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MinimumConfidence
+Lowest confidence accepted for an entity match.
+
+```yaml
+Type: Double
+Parameter Sets: Entity, EntityLiteralPath
 Aliases: None
 Possible values:
 
@@ -195,7 +237,7 @@ Password setting.
 
 ```yaml
 Type: SecureString
-Parameter Sets: Text, Pattern, Area, Rectangle, TextLiteralPath, PatternLiteralPath, AreaLiteralPath, RectangleLiteralPath
+Parameter Sets: Text, Pattern, Entity, Area, Rectangle, TextLiteralPath, PatternLiteralPath, EntityLiteralPath, AreaLiteralPath, RectangleLiteralPath
 Aliases: None
 Possible values:
 
@@ -211,7 +253,7 @@ Input PDF paths with wildcard expansion.
 
 ```yaml
 Type: String[]
-Parameter Sets: Text, Pattern, Area, Rectangle
+Parameter Sets: Text, Pattern, Entity, Area, Rectangle
 Aliases: None
 Possible values:
 

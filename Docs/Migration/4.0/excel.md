@@ -68,6 +68,35 @@ The call is ambiguous now that `Create(path, compose)` exists. Drop the `null`, 
 
 `ExcelSheet.AddChart(kind, data)` and `AddChart(kind, data, options)` are one method whose `options` defaults to `null`, so `Chart(kind, data, null)` also resolves on the sheet scope. Recompile code that calls them.
 
+## Excel charts through `AddChart`
+
+Every chart is `sheet.AddChart(type, source, options)`. The position, size and title move to `ExcelChartOptions`, and the settings of one kind have their own group on it: `Histogram`, `Funnel` and `Waterfall`. Default titles, sizes and calculations are the same as before. Waterfall, Pareto, histogram and funnel charts take exactly one series, and an Office 2016 chart rejects `ChartSheetName` and `PivotTableName`.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `sheet.AddWaterfallChart(categories, changes, row, column, title, includeTotal, totalLabel)` | `sheet.AddChart(OfficeChartType.Waterfall, data, new ExcelChartOptions { Waterfall = { IncludeTotal = true, TotalLabel = "Total" } })` |  |
+| `sheet.AddParetoChart(categories, values, row, column)` | `sheet.AddChart(OfficeChartType.Pareto, data, options)` |  |
+| `sheet.AddHistogramChart(values, row, column, title, binCount, binWidth)` | `sheet.AddChart(OfficeChartType.Histogram, data, new ExcelChartOptions { Histogram = { BinCount = 8 } })` | `BinWidth` sets the width instead. The categories of `data` are not used. |
+| `sheet.AddFunnelChart(categories, values, row, column, title, sortDescending)` | `sheet.AddChart(OfficeChartType.Funnel, data, new ExcelChartOptions { Funnel = { SortDescending = false } })` |  |
+| `sheet.AddModernChart(data, row, column, ExcelModernChartType.Sunburst)` | `sheet.AddChart(ExcelModernChartType.Sunburst, data, options)` | Returns `ExcelModernChart`, as before. |
+| `sheet.AddScatterChartFromRanges(ranges, row, column)` | `sheet.AddChart(OfficeChartType.Scatter, ranges, options)` |  |
+| `sheet.AddBubbleChartFromRanges(ranges, row, column)` | `sheet.AddChart(OfficeChartType.Bubble, ranges, options)` |  |
+| `sheet.AddChartFromRanges(type, ranges, options)` | `sheet.AddChart(type, ranges, options)` |  |
+| `sheet.AddPivotChartFromRange("Sales", "A1:B5", row, column, formatId: 1)` | `sheet.AddChart(OfficeChartType.Column, "A1:B5", new ExcelChartOptions { PivotTableName = "Sales", PivotFormatId = 1 })` |  |
+
+```csharp
+// Before
+sheet.AddWaterfallChart(new[] { "Start", "Sales", "Costs" }, new[] { 100d, 40d, -25d }, row: 2, column: 5,
+    title: "Margin", totalLabel: "End");
+
+// After
+var data = new OfficeChartData(new[] { "Start", "Sales", "Costs" },
+    new[] { new OfficeSeries("Change", new[] { 100d, 40d, -25d }) });
+sheet.AddChart(OfficeChartType.Waterfall, data, new ExcelChartOptions {
+    Row = 2, Column = 5, Title = "Margin", Waterfall = { TotalLabel = "End" }
+});
+```
+
 ## Sealed Excel types
 
 `ExcelDocument`, `ExcelSheet` and `ExcelImageExportOptions` are sealed. Wrap them in your own class instead of deriving from them.

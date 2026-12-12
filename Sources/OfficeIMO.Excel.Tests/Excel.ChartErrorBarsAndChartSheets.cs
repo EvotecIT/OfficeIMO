@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = AddErrorBarData(document);
                 for (int row = 2; row <= 4; row++) sheet.CellValue(row, 1, row * 1.5);
-                ExcelChart scatter = sheet.AddChartFromRanges(OfficeChartType.Scatter,
+                ExcelChart scatter = sheet.AddChart(OfficeChartType.Scatter,
                     new[] { new ExcelChartSeriesRange("Sales", "A2:A4", "B2:B4") }, new ExcelChartOptions { Row = 6, Column = 1 });
                 scatter.SetSeriesErrorBars(0, OfficeChartErrorBarValueType.StandardError)
                     .SetSeriesErrorBars(0, OfficeChartErrorBarValueType.Fixed, 0.25D, direction: OfficeChartErrorBarDirection.X)
@@ -140,7 +140,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Sales Chart", column.ChartSheet!.Name);
                 column.SetSeriesErrorBars(0, OfficeChartErrorBarValueType.Custom, plusRange: "C2:C4");
                 sheet.AddChart(OfficeChartType.Pie, "A1:B4", new ExcelChartOptions { ChartSheetName = string.Empty });
-                sheet.AddChartFromRanges(OfficeChartType.Scatter, new[] { new ExcelChartSeriesRange("Sales", "C2:C4", "B2:B4") },
+                sheet.AddChart(OfficeChartType.Scatter, new[] { new ExcelChartSeriesRange("Sales", "C2:C4", "B2:B4") },
                     new ExcelChartOptions { ChartSheetName = "Spread" });
                 sheet.AddChart(OfficeChartType.Line, ErrorBarChartData(), new ExcelChartOptions { Row = 6, Column = 1 });
                 Assert.Empty(sheet.Charts.Where(chart => chart.ChartSheet != null));

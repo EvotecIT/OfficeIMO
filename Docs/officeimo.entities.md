@@ -74,3 +74,20 @@ masking default to a minimum confidence of 0.5. Masking covers every selected
 sensitivity, including public identifiers. It returns a string and leaves
 the source file unchanged. Review the result before sharing it because
 unrecognized text remains visible.
+
+## PDF redaction
+
+Use `new PdfRedactionSearchOptions().AddEntity("PL.PESEL", "BankAccount")` with
+`document.Redactions.Search`. A kind selects all its registered schemes.
+The default minimum confidence is 0.5. Review the selected areas before applying
+them. A logical block can include surrounding text. Use `MatchedGlyphs` for
+a narrower selection. Entity plans omit match text, including partial runs.
+
+For a native PDF workflow, set the rule kind to `Entity` and the value to a
+comma-separated list of scheme IDs or kinds. Set `MinimumConfidence` to change
+the threshold. OCR-only scans require separate review.
+
+```powershell
+Get-OfficePdfRedactionPlan -Path report.pdf -Entity PL.PESEL -MinimumConfidence 0.5
+Remove-OfficePdfContent -Path report.pdf -Entity PL.PESEL -OutputPath redacted.pdf
+```

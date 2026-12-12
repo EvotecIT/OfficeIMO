@@ -4,6 +4,19 @@ namespace OfficeIMO.Pdf;
 /// Lightweight security, signature, and revision markers read from a PDF file.
 /// </summary>
 public sealed class PdfDocumentSecurityInfo {
+    internal PdfDocumentSecurityInfo WithoutSourceContent() {
+        var copy = (PdfDocumentSecurityInfo)MemberwiseClone();
+        copy.SignatureFieldNames = Array.Empty<string>();
+        copy.Signatures = Array.Empty<PdfSignatureInfo>();
+        copy.EncryptionFilter = null;
+        copy.EncryptionSubFilter = null;
+        copy.DocMDPTransformMethod = null;
+        copy.DocMDPTransformVersion = null;
+        copy.UsageRightsFormPermissions = Array.Empty<string>();
+        copy.DocumentSecurityStore = DocumentSecurityStore.WithoutSourceContent();
+        return copy;
+    }
+
     private const int PrintPermissionBit = 4;
     private const int ModifyPermissionBit = 8;
     private const int CopyPermissionBit = 16;
@@ -105,10 +118,10 @@ public sealed class PdfDocumentSecurityInfo {
     public int? EncryptObjectNumber { get; }
 
     /// <summary>Encryption /Filter name, for example Standard, when readable.</summary>
-    public string? EncryptionFilter { get; }
+    public string? EncryptionFilter { get; private set; }
 
     /// <summary>Encryption /SubFilter name, when readable.</summary>
-    public string? EncryptionSubFilter { get; }
+    public string? EncryptionSubFilter { get; private set; }
 
     /// <summary>Raw encryption algorithm version from /V, when readable.</summary>
     public int? EncryptionVersion { get; }
@@ -179,10 +192,10 @@ public sealed class PdfDocumentSecurityInfo {
     public IReadOnlyList<int> SignatureFieldObjectNumbers { get; }
 
     /// <summary>Readable names for AcroForm signature fields.</summary>
-    public IReadOnlyList<string> SignatureFieldNames { get; }
+    public IReadOnlyList<string> SignatureFieldNames { get; private set; }
 
     /// <summary>Readable signature value dictionaries and their owning AcroForm fields.</summary>
-    public IReadOnlyList<PdfSignatureInfo> Signatures { get; }
+    public IReadOnlyList<PdfSignatureInfo> Signatures { get; private set; }
 
     /// <summary>Number of AcroForm fields whose /FT is /Sig.</summary>
     public int SignatureFieldCount => SignatureFieldObjectNumbers.Count;
@@ -218,10 +231,10 @@ public sealed class PdfDocumentSecurityInfo {
     public int? DocMDPSignatureObjectNumber { get; }
 
     /// <summary>DocMDP signature reference /TransformMethod name, when readable.</summary>
-    public string? DocMDPTransformMethod { get; }
+    public string? DocMDPTransformMethod { get; private set; }
 
     /// <summary>DocMDP /TransformParams /V version name or string, when readable.</summary>
-    public string? DocMDPTransformVersion { get; }
+    public string? DocMDPTransformVersion { get; private set; }
 
     /// <summary>DocMDP /TransformParams /P permission level, when readable.</summary>
     public int? DocMDPPermissionLevel { get; }
@@ -233,7 +246,7 @@ public sealed class PdfDocumentSecurityInfo {
     public IReadOnlyList<int> UsageRightsObjectNumbers { get; }
 
     /// <summary>Form rights granted by the usage-rights signature's /TransformParams /Form array, for example FillIn or Import.</summary>
-    public IReadOnlyList<string> UsageRightsFormPermissions { get; }
+    public IReadOnlyList<string> UsageRightsFormPermissions { get; private set; }
 
     /// <summary>True when the usage-rights signature grants form fill-in (/Form contains /FillIn).</summary>
     public bool UsageRightsAllowFormFillIn => UsageRightsFormPermissions.Contains("FillIn", StringComparer.Ordinal);
@@ -251,7 +264,7 @@ public sealed class PdfDocumentSecurityInfo {
         Signatures.All(signature => UsageRightsObjectNumbers.Contains(signature.ObjectNumber));
 
     /// <summary>Document Security Store (/DSS) evidence used for long-term signature validation, when present.</summary>
-    public PdfDocumentDssInfo DocumentSecurityStore { get; }
+    public PdfDocumentDssInfo DocumentSecurityStore { get; private set; }
 
     /// <summary>True when the catalog exposes a /DSS dictionary.</summary>
     public bool HasDocumentSecurityStore => DocumentSecurityStore.HasDss;
