@@ -118,7 +118,7 @@ public sealed class PdfProductionPreflightTests {
         });
 
         PdfProductionPreflightReport report = PdfDocument.Load(scaled).Proof.PreflightProduction(
-            new PdfProductionPreflightOptions { MinimumImagePpi = 20D });
+            new PdfProductionPreflightOptions { MinImagePpi = 20D });
 
         PdfProductionFinding resolution = Assert.Single(report.Findings,
             static finding => finding.Kind == PdfProductionFindingKind.LowImageResolution);

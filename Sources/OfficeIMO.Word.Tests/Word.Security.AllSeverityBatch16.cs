@@ -126,7 +126,7 @@ public sealed class WordAllSeverityBatch16SecurityTests {
         paragraph.AddImage(new Uri("https://example.test/image.png"), OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
         paragraph.AddImage(new Uri("ftp://example.test/image.png"), OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
         paragraph.AddImage(new Uri("cid:linked-image@example.test"), OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
-        Assert.Null(Record.Exception(() => document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })));
+        Assert.Null(Record.Exception(() => document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report })));
         Assert.Throws<ArgumentException>(() =>
             paragraph.AddImage(new Uri("file:///private/secret.png"), OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10)));
         Assert.Throws<ArgumentException>(() =>
@@ -148,10 +148,10 @@ public sealed class WordAllSeverityBatch16SecurityTests {
         WordTable table = document.AddTable(2, 1);
         table.Rows[0].Cells[0].Paragraphs[0].Text("visible");
         table.Rows[1].Cells[0].Paragraphs[0].Text("removed-secret");
-        _ = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        _ = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 
         table.Rows[1].Remove();
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
 
         Assert.Contains("visible", text, StringComparison.Ordinal);

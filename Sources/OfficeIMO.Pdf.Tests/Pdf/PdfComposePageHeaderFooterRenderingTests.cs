@@ -534,7 +534,7 @@ namespace OfficeIMO.Tests.Pdf {
 
             byte[] bytes = document
                 .Paragraph(paragraph => paragraph.AddText("Vertical clipping diagnostic body"))
-                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             Assert.NotEmpty(bytes);
             PdfConversionWarning[] clippingWarnings = report.Warnings
@@ -568,7 +568,7 @@ namespace OfficeIMO.Tests.Pdf {
                     fontSize: global::OfficeIMO.OfficeLength.Points(12),
                     backgroundColor: global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0)))))
                 .Paragraph(paragraph => paragraph.AddText("Header decoration diagnostic body"))
-                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             var underlineReport = new PdfConversionReport();
             var underlineOptions = new PdfCreateOptions {
@@ -582,7 +582,7 @@ namespace OfficeIMO.Tests.Pdf {
             byte[] underlineBytes = PdfDocument.Create(underlineOptions)
                 .Footer(footer => footer.Text(text => text.Run(PdfTextRun.Create("FooterUnderlineClip", fontSize: global::OfficeIMO.OfficeLength.Points(1)).Underline())))
                 .Paragraph(paragraph => paragraph.AddText("Footer decoration diagnostic body"))
-                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             Assert.NotEmpty(backgroundBytes);
             Assert.Contains(backgroundReport.Warnings, warning =>
@@ -818,7 +818,7 @@ namespace OfficeIMO.Tests.Pdf {
             byte[] bytes = PdfDocument.Create(options)
                 .Header(header => header.Shape(shape, OfficeAlignment.Left))
                 .Paragraph(paragraph => paragraph.AddText("Transformed header shape diagnostic body"))
-                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             Assert.NotEmpty(bytes);
             PdfConversionWarning warning = Assert.Single(report.Warnings, warning =>
@@ -878,7 +878,7 @@ namespace OfficeIMO.Tests.Pdf {
             byte[] bytes = PdfDocument.Create(options)
                 .Header(header => header.Shape(shape, OfficeAlignment.Right))
                 .Paragraph(paragraph => paragraph.AddText("Header shape shadow diagnostic body"))
-                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             Assert.NotEmpty(bytes);
             string rawPdf = PdfTestContentText.ReadDecoded(bytes);
@@ -909,7 +909,7 @@ namespace OfficeIMO.Tests.Pdf {
             byte[] bytes = PdfDocument.Create(options)
                 .Header(header => header.Shape(shape, OfficeAlignment.Left))
                 .Paragraph(paragraph => paragraph.AddText("Header shape stroke diagnostic body"))
-                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             Assert.NotEmpty(bytes);
             PdfConversionWarning warning = Assert.Single(report.Warnings, warning =>
@@ -943,7 +943,7 @@ namespace OfficeIMO.Tests.Pdf {
             byte[] bytes = PdfDocument.Create(options)
                 .Header(header => header.Shape(shape, OfficeAlignment.Right))
                 .Paragraph(paragraph => paragraph.AddText("Header miter shadow diagnostic body"))
-                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             Assert.NotEmpty(bytes);
             PdfConversionWarning warning = Assert.Single(report.Warnings, warning =>
@@ -999,7 +999,7 @@ namespace OfficeIMO.Tests.Pdf {
             byte[] bytes = PdfDocument.Create(options)
                 .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(14), OfficeAlignment.Center))
                 .Paragraph(paragraph => paragraph.AddText("Physical page clipping diagnostic body"))
-                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             Assert.NotEmpty(bytes);
             Assert.Contains(report.Warnings, warning =>

@@ -32,11 +32,11 @@ public partial class Excel {
         byte[] bytes = workbook.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
             HeaderRowCount = 0,
-            UseWorksheetCellStyles = cellStyles,
             WorksheetLayout = layout,
             PdfOptions = new PdfCore.PdfCreateOptions {
                 TaggedStructureMode = PdfCore.PdfTaggedStructureMode.CatalogMarkers
-            }
+            },
+            WorksheetFeatures = (cellStyles ? ExcelPdfWorksheetFeatures.All | ExcelPdfWorksheetFeatures.CellStyles : ExcelPdfWorksheetFeatures.All & ~ExcelPdfWorksheetFeatures.CellStyles)
         }).ToBytes();
         PdfCore.PdfReadDocument pdf = PdfCore.PdfReadDocument.Open(bytes);
         PdfCore.PdfTaggedContentInfo tags = Assert.IsType<PdfCore.PdfTaggedContentInfo>(pdf.TaggedContent);
@@ -128,7 +128,7 @@ public partial class Excel {
         PdfCore.PdfDocumentConversionResult conversion = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
             MaxRowsPerSheet = 2,
-            UseBoundedWorksheetRead = true,
+            WorksheetRead = ExcelPdfWorksheetRead.Bounded,
             WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable
         });
 
@@ -155,7 +155,7 @@ public partial class Excel {
         PdfCore.PdfDocumentConversionResult conversion = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
             MaxRowsPerSheet = 2,
-            UseBoundedWorksheetRead = true,
+            WorksheetRead = ExcelPdfWorksheetRead.Bounded,
             WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable
         });
 
@@ -190,7 +190,7 @@ public partial class Excel {
         PdfCore.PdfDocumentConversionResult conversion = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
             MaxRowsPerSheet = 2,
-            UseBoundedWorksheetRead = true,
+            WorksheetRead = ExcelPdfWorksheetRead.Bounded,
             WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable
         });
 

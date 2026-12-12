@@ -20,7 +20,7 @@ internal static partial class PdfAnnotationEditor {
         byte[]? imageBytes = effective.GetImageBytes();
         PdfWriter.PdfImageStream? imageStream = null;
         if (imageBytes is not null) {
-            PdfImageInput.EnsureWithinLimit(imageBytes.LongLength, effective.MaximumEncodedImageBytes);
+            PdfImageInput.EnsureWithinLimit(imageBytes.LongLength, effective.MaxEncodedImageBytes);
             PdfDocument.PreparedImage prepared = PdfDocument.PrepareImageDocumentSource(imageBytes, cancellationToken);
             if (!PdfWriter.TryBuildImageStream(prepared, effective.Width, effective.Height, out PdfWriter.PdfImageStream builtImage, out string? reason)) {
                 throw new NotSupportedException(reason ?? "Stamp image format is not supported.");
@@ -257,7 +257,7 @@ internal static partial class PdfAnnotationEditor {
         Guard.NotNullOrWhiteSpace(options.StampName, nameof(options.StampName));
         Guard.NonNegative(options.Flags, nameof(options.Flags));
         Guard.NonNegative(options.BorderWidth, nameof(options.BorderWidth));
-        PdfImageInput.ValidateMaximum(options.MaximumEncodedImageBytes);
+        PdfImageInput.ValidateMaximum(options.MaxEncodedImageBytes);
     }
 
     private static void ValidateFinite(double value, string parameterName) {

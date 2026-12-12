@@ -50,14 +50,12 @@ public static class RtfImageConversionExtensions {
         PdfImageExportOptions? imageOptions, RtfPdfExportOptions? conversionOptions) {
         ArgumentNullException.ThrowIfNull(document);
         PdfImageExportOptions image = imageOptions?.Clone() ?? new PdfImageExportOptions();
-        RtfPdfExportOptions conversion = conversionOptions?.Clone() ?? new RtfPdfExportOptions();
-        // The image options' LossPolicy is the one loss switch for the whole call.
-        if (conversion.FailOnLoss) {
-            throw new ArgumentException("Image export reads loss handling from the image options' LossPolicy; leave FailOnLoss false on the conversion options.",
-                nameof(conversionOptions));
-        }
-        (conversion.PdfOptions ??= new PdfCreateOptions()).RenderingProfile(new OfficeRenderingProfile("rtf-image", image.Fonts,
+        // The image options' LossPolicy is the one loss switch for the whole call; the conversion options' own is not read.
+        RtfPdfExportOptions requested = conversionOptions?.Clone() ?? new RtfPdfExportOptions();
+        requested.LossPolicy = OfficeLossPolicy.Report;
+        requested.PdfOptions.RenderingProfile(new OfficeRenderingProfile("rtf-image", image.Fonts,
             image.TextShapingProvider, image.TextShapingLanguage, image.ImageCodec, image.Policy), OfficeRenderingProfileApplyMode.Overlay);
+        RtfPdfExportOptions conversion = RtfPdfExportOptions.CreateEffective(requested);
         return new OfficeImageExportBatchOperation<PdfImageExportOptions>(image, image.Format, image.FileConflict,
             (_, effective) => Collect(document, effective, conversion),
             exportEach: (_, effective, consumer, token) => Render(document, effective, conversion, consumer, token));
@@ -73,7 +71,7 @@ public static class RtfImageConversionExtensions {
     private static void Render(RtfDocument document, PdfImageExportOptions image, RtfPdfExportOptions conversion,
         OfficeImageExportConsumer consumer, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(conversion, cancellationToken);
+        PdfDocumentConversionResult converted = document.ConvertEffective(conversion.Clone(), cancellationToken);
         using (converted.Value) {
             converted.Value.CreateImageExportOperation(image).ExportEach(result => {
                 var diagnostics = PdfImageExportEngine.MapConversionDiagnostics(converted).Concat(result.Diagnostics).ToArray();

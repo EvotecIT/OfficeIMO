@@ -94,7 +94,7 @@ public class PdfRedactionImageCoverageTests {
             PdfRedactionApplier.Apply(
                 source,
                 new[] { LeftHalfArea(source) },
-                new PdfRedactionApplyOptions { MaximumDecodedImageBytes = 8 }));
+                new PdfRedactionApplyOptions { MaxDecodedImageBytes = 8 }));
 
         Assert.Contains("intersects image placement", exception.Message, StringComparison.Ordinal);
     }
@@ -110,7 +110,7 @@ public class PdfRedactionImageCoverageTests {
             PdfRedactionApplier.Apply(
                 source,
                 new[] { LeftHalfArea(source) },
-                new PdfRedactionApplyOptions { MaximumDecodedImageBytes = 7 }));
+                new PdfRedactionApplyOptions { MaxDecodedImageBytes = 7 }));
 
         Assert.Equal(PdfReadLimitKind.DecodedStreamBytes, exception.Kind);
         Assert.Equal(7, exception.Limit);

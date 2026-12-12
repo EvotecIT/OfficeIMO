@@ -31,7 +31,8 @@ public partial class Word {
         paragraph.FontFamily = "Courier New";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         }).ToBytes());
         return pdf.GetPage(1).GetWords().ToList();
     }
@@ -57,8 +58,8 @@ public partial class Word {
         bool? callerValue = pdfOptions?.PreserveTextWhitespace;
         string source = WordPartXml.Document(word).OuterXml;
         using var pdf = PdfPigDocument.Open(word.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, FontFamily = "Arial", ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
-            PdfOptions = pdfOptions
+            IncludePageNumbers = false,
+            PdfOptions = (pdfOptions).With(configured => { configured.FontFamily = "Arial"; configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
         }).ToBytes());
         var letters = pdf.GetPage(1).Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToArray();
         Assert.Equal("ALPHABETA", string.Concat(letters.Select(l => l.Value)));
@@ -73,15 +74,18 @@ public partial class Word {
         WordParagraph paragraph = word.AddParagraph("ALPHA" + new string(' ', 60) + "BETA");
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12); paragraph.FontFamily = "Arial";
         PdfCreateOptions unconfigured = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D) }.Clone();
-        var options = new WordPdfExportOptions { IncludePageNumbers = false, FontFamily = "Arial",
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = unconfigured,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(240D),OfficeIMO.OfficeLength.Points(792D)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72D)) };
+        var options = new WordPdfExportOptions {
+            IncludePageNumbers = false,
+            PdfOptions = (unconfigured).With(configured => { configured.FontFamily = "Arial"; configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); }),
+            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(240D),OfficeIMO.OfficeLength.Points(792D)),
+            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72D))
+        };
         using var normal = PdfPigDocument.Open(word.ToPdf(options).ToBytes());
         var letters = normal.GetPage(1).Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToArray();
         Assert.InRange(letters[0].StartBaseLine.Y - letters[5].StartBaseLine.Y, 12D, 16D);
         Assert.InRange(Math.Abs(letters[5].StartBaseLine.X - 72D), 0, .02D);
         PdfCreateOptions explicitOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D), PreserveTextWhitespace = false }.Clone();
-        options.PdfOptions = explicitOptions;
+        options.PdfOptions = (explicitOptions).KeepingResourcesOf(options.PdfOptions);
         using var collapsed = PdfPigDocument.Open(word.ToPdf(options).ToBytes());
         var collapsedLetters = collapsed.GetPage(1).Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToArray();
         Assert.Equal(collapsedLetters[0].StartBaseLine.Y, collapsedLetters[5].StartBaseLine.Y, 3);

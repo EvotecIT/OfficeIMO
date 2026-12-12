@@ -81,12 +81,35 @@ public sealed class PdfConversionTests {
     [Fact]
     public void PageTextImageAndSerializationLimitsAndCancellationStayExplicit() {
         var document = DjVuDocument.Load(ReaderAdapterTests.Fixture("reader-book.djvu"));
-        Assert.Throws<DjVuResourceLimitException>(() => document.ToPdf(new DjVuPdfExportOptions { MaxPages = 1 }, out _));
+        Assert.Throws<DjVuResourceLimitException>(() => document.ToPdf(new DjVuPdfExportOptions { PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions { MaxGeneratedPages = 1 } }, out _));
         Assert.Throws<DjVuResourceLimitException>(() => document.ToPdf(new DjVuPdfExportOptions { PageNumbers = new[] { 2 }, MaxTextCharacters = 1 }, out _));
         Assert.Throws<ArgumentException>(() => document.ToPdf(new DjVuPdfExportOptions { PageNumbers = new[] { 2, 2 } }, out _));
         Assert.Throws<ArgumentException>(() => document.ToPdf(new DjVuPdfExportOptions { PageNumbers = Array.Empty<int>() }, out _));
-        Assert.Throws<OperationCanceledException>(() => document.ToPdf(null, new CancellationToken(true)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.IsType<InvalidDataException>(Assert.Throws<OfficeConversionException>(() => document.ToPdf(new DjVuPdfExportOptions { PageNumbers = new[] { 2 }, MaxPdfBytes = 128 })).InnerException);
+        Assert.Throws<OperationCanceledException>(() => document.ToPdf(null, new CancellationToken(true)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.IsType<InvalidDataException>(Assert.Throws<OfficeConversionException>(() => document.ToPdf(new DjVuPdfExportOptions { PageNumbers = new[] { 2 }, MaxOutputBytes = 128 })).InnerException);
         Assert.Throws<OfficeIMO.Drawing.OfficeImageExportBatchLimitException>(() => document.ToPdf(new DjVuPdfExportOptions { MaxTotalImageBytes = 32 }, out _));
+        Assert.Throws<ArgumentException>(() => document.ToPdf(new DjVuPdfExportOptions {
+            PdfOptions = new PdfCreateOptions { MaxGeneratedOutputBytes = 1024 }
+        }, out _));
+    }
+
+    [Fact]
+    public void PathSaveHonoursFileConflictAndLeavesTheCallerOptionsUnchanged() {
+        var document = DjVuDocument.Load(ReaderAdapterTests.Fixture("reader-book.djvu"));
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-djvu-" + Guid.NewGuid().ToString("N") + ".pdf");
+        byte[] existing = { 1, 2, 3 };
+        File.WriteAllBytes(path, existing);
+        try {
+            var options = new DjVuPdfExportOptions { PageNumbers = new[] { 1 }, FileConflict = OfficeFileConflictPolicy.Fail };
+            Assert.IsType<IOException>(Assert.Throws<OfficeConversionException>(() => document.SaveAsPdf(path, options)).InnerException);
+            Assert.Equal(existing, File.ReadAllBytes(path));
+            Assert.Null(options.PdfOptions.MaxGeneratedOutputBytes);
+
+            options.FileConflict = OfficeFileConflictPolicy.Replace;
+            document.SaveAsPdf(path, options);
+            Assert.Single(PdfDocument.Load(File.ReadAllBytes(path)).Pages);
+        } finally {
+            File.Delete(path);
+        }
     }
 }

@@ -265,7 +265,7 @@ ExportTableFixture(
             textWorkbook,
             new PdfExcelExportOptions {
                 AutoFitColumns = false,
-                ConvertNumericColumns = false
+                TypedColumns = PdfExcelTypedColumns.All & ~PdfExcelTypedColumns.Numbers
             });
 
         using SpreadsheetDocument textSpreadsheet = SpreadsheetDocument.Open(new MemoryStream(textWorkbook.ToArray()), false);
@@ -315,7 +315,7 @@ ExportTableFixture(
 logical,            workbook,
             new PdfExcelExportOptions {
                 AutoFitColumns = false,
-                SuppressRepeatedBodyHeaderRows = true
+                TableContinuation = new PdfLogicalTableContinuationOptions { SuppressRepeatedBodyHeaderRows = true }
             });
 
         string tableDetails = string.Join("; ", logical.Pages.SelectMany((page, pageIndex) => page.Tables.Select((table, tableIndex) =>
@@ -402,7 +402,7 @@ logical,            workbook,
 logical,            workbook,
             new PdfExcelExportOptions {
                 AutoFitColumns = false,
-                ContinuationGeometryTolerancePoints = 8D
+                TableContinuation = new PdfLogicalTableContinuationOptions { GeometryTolerance = OfficeLength.Points(8D) }
             });
 
         string details = string.Join("; ", logical.Pages.SelectMany((page, pageIndex) => page.Tables.Select((table, tableIndex) => {
@@ -448,7 +448,10 @@ logical,            workbook,
 LoadTables(pdf),            workbook,
             new PdfExcelExportOptions {
                 AutoFitColumns = false,
-                ContinuationGeometryTolerancePoints = 8D
+                TableContinuation = new PdfLogicalTableContinuationOptions {
+                    GeometryTolerance = OfficeLength.Points(8D),
+                    SuppressRepeatedBodyHeaderRows = false
+                }
             }).Entries);
 
         Assert.True(entry.SourceTableCount > 1);

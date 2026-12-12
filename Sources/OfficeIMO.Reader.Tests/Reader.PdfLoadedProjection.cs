@@ -53,7 +53,7 @@ public sealed class ReaderPdfLoadedProjectionTests {
         Assert.Single(logical.ReadDocument().Assets);
         Assert.Throws<ReaderResourceLimitException>(() => logical.ReadDocument(readerOptions: new ReaderOptions {
             Projection = ReaderProjection.TextAndMetadata, ResourceLimits = new ReaderResourceLimits { MaxChunks = 1 }
-        }, pdfOptions: new ReaderPdfOptions { ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1, 1) } }));
+        }, pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1, 1) } }));
         Assert.Throws<ReaderResourceLimitException>(() => logical.ReadDocument(readerOptions: new ReaderOptions {
             Projection = ReaderProjection.TextAndMetadata, Inspection = new ReaderInspectionOptions { MaxRecords = 1 }
         }));

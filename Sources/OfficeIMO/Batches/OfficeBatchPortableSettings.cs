@@ -9,6 +9,7 @@ using OfficeIMO.Pdf.PowerPoint;
 using OfficeIMO.Jupyter.Html;
 using OfficeIMO.Jupyter.Markdown;
 using OfficeIMO.Jupyter.Pdf;
+using OfficeIMO.Markdown.Pdf;
 using OfficeIMO.Jupyter.Word;
 
 namespace OfficeIMO;
@@ -48,8 +49,8 @@ internal sealed class OfficeBatchPortableSettings {
         EpubReaderProfile = EpubReaderProfile, EpubGrayscale = EpubGrayscale,
         FailOnLoss = FailOnLoss, Word = CaptureWord(Word), WordLoad = WordFailOnLoss ? new OfficeIMO.Word.WordLoadOptions { FailOnLoss = true } : null, CompressPdfOutput = CompressPdfOutput,
         PdfLoad = PageRanges == null ? null : new PdfLoadOptions { PageSelection = PdfPageSelection.Parse(PageRanges) },
-        PdfWord = WordMode == null ? null : new PdfWordExportOptions { Mode = WordMode.Value, Dpi = RasterDpi ?? 144D },
-        PdfPowerPoint = PowerPointMode == null ? null : new PdfPowerPointExportOptions { Mode = PowerPointMode.Value, Dpi = RasterDpi ?? 144D },
+        PdfWord = WordMode == null ? null : new PdfWordExportOptions { Mode = WordMode.Value, PageImages = PageImages(new PdfWordExportOptions().PageImages, RasterDpi) },
+        PdfPowerPoint = PowerPointMode == null ? null : new PdfPowerPointExportOptions { Mode = PowerPointMode.Value, PageImages = PageImages(new PdfPowerPointExportOptions().PageImages, RasterDpi) },
         Excel = WorksheetLayout == null ? null : new ExcelPdfExportOptions { WorksheetLayout = WorksheetLayout.Value },
         PdfHtml = HtmlProfile == null ? null : new PdfHtmlExportOptions { Profile = HtmlProfile.Value },
         PlainText = TextEncoding == null && TabSize == 8 ? null : new PdfTextImportOptions { EncodingName = TextEncoding, TabSize = TabSize },
@@ -68,7 +69,7 @@ internal sealed class OfficeBatchPortableSettings {
             Word = CaptureWord(options.Word),
             FailOnLoss = options.FailOnLoss, WordFailOnLoss = options.WordLoad?.FailOnLoss == true, CompressPdfOutput = options.CompressPdfOutput, PageRanges = options.PdfLoad?.PageSelection?.ToString(),
             WordMode = options.PdfWord?.Mode, PowerPointMode = options.PdfPowerPoint?.Mode,
-            RasterDpi = options.PdfWord?.Dpi ?? options.PdfPowerPoint?.Dpi,
+            RasterDpi = Dpi(options.PdfWord?.PageImages) ?? Dpi(options.PdfPowerPoint?.PageImages),
             WorksheetLayout = options.Excel?.WorksheetLayout, HtmlProfile = options.PdfHtml?.Profile,
             TextEncoding = options.PlainText?.EncodingName, TabSize = options.PlainText?.TabSize ?? 8,
             JupyterPdf = CaptureNotebookPdf(options.JupyterPdf), JupyterHtml = options.JupyterHtml?.Clone(),
@@ -98,29 +99,56 @@ internal sealed class OfficeBatchPortableSettings {
 
     private static OfficeIMO.Word.Pdf.WordPdfExportOptions? CaptureWord(OfficeIMO.Word.Pdf.WordPdfExportOptions? options) {
         if (options == null) return null;
-        if (options.PdfOptions != null || options.DateTimeFieldUpdateOptions != null)
+        // Document metadata, the resource policy, the body font and text fallbacks are portable; other low-level PDF
+        // settings, culture and progress callbacks stay execution-only.
+        var defaults = new OfficeIMO.Word.Pdf.WordPdfExportOptions();
+        PdfCreateOptions pdf = options.PdfOptions.Clone();
+        pdf.Metadata = new PdfDocumentMetadata();
+        pdf.ResourcePolicy = PdfResourcePolicy.CreateDefault();
+        if (pdf.FontFamily != null) pdf.FontFamily = null;
+        pdf.TextFallbacks = defaults.PdfOptions.TextFallbacks;
+        if (!Same(pdf, defaults.PdfOptions, OfficeBatchPdfSettingsJsonContext.Default.PdfOptions) ||
+            options.DateTimeFields != defaults.DateTimeFields || options.Culture != null || options.Progress != null)
             throw new NotSupportedException("Saved Word PDF settings support renderer properties and resource policies. Low-level PDF configuration and live field updates remain execution-only.");
         return options.Clone();
     }
 
     private static PortableJupyterPdfSettings? CaptureNotebookPdf(JupyterPdfExportOptions? options) {
         if (options == null) return null;
-        var layout = options.MarkdownOptions;
-        if (layout.PdfOptions != null || layout.RemoteImageResolver != null ||
+        // The title and author are saved; every other layout setting must keep its default.
+        MarkdownPdfExportOptions layout = options.MarkdownOptions.Clone();
+        PdfDocumentMetadata metadata = layout.PdfOptions.Metadata;
+        layout.PdfOptions.Metadata = new PdfDocumentMetadata { Subject = metadata.Subject, Keywords = metadata.Keywords };
+        if (layout.RemoteImageResolver != null || options.Culture != null || options.Progress != null ||
+            options.FileConflict != OfficeFileConflictPolicy.Replace || options.MaxOutputBytes != OfficeOutputOptions.DefaultMaxOutputBytes ||
             !Same(layout, new JupyterPdfExportOptions().MarkdownOptions, OfficeBatchConfigurationJsonContext.Default.MarkdownPdfExportOptions)) {
             throw new NotSupportedException("Saved notebook PDF jobs retain content and title settings. Advanced PDF layout settings remain execution-only.");
         }
         return new PortableJupyterPdfSettings(options.IncludeCode, options.IncludeOutputs, options.IncludeExecutionCounts,
-            options.Title, options.Author, options.FailOnLoss);
+            metadata.Title, metadata.Author, options.LossPolicy == OfficeLossPolicy.Fail);
     }
+    // Saved batches keep the raster resolution as DPI; page images store it as a scale of 96 DPI.
+    private static PdfImageExportOptions PageImages(PdfImageExportOptions defaults, double? dpi) {
+        var images = defaults;
+        if (dpi.HasValue) images.Scale = dpi.Value / 96D;
+        return images;
+    }
+
+    private static double? Dpi(PdfImageExportOptions? images) => images == null ? null : images.Scale * 96D;
+
     private static bool Same<T>(T? value, T? baseline, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type) where T : class, new() =>
         JsonSerializer.Serialize(value ?? new T(), type) == JsonSerializer.Serialize(baseline ?? new T(), type);
 }
 
 internal sealed record PortableJupyterPdfSettings(bool IncludeCode, bool IncludeOutputs, bool IncludeExecutionCounts,
     string? Title, string? Author, bool FailOnLoss) {
-    internal JupyterPdfExportOptions CreateOptions() => new() {
-        IncludeCode = IncludeCode, IncludeOutputs = IncludeOutputs, IncludeExecutionCounts = IncludeExecutionCounts,
-        Title = Title, Author = Author, FailOnLoss = FailOnLoss
-    };
+    internal JupyterPdfExportOptions CreateOptions() {
+        var options = new JupyterPdfExportOptions {
+            IncludeCode = IncludeCode, IncludeOutputs = IncludeOutputs, IncludeExecutionCounts = IncludeExecutionCounts,
+            LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
+        };
+        options.MarkdownOptions.PdfOptions.Metadata.Title = Title;
+        options.MarkdownOptions.PdfOptions.Metadata.Author = Author;
+        return options;
+    }
 }

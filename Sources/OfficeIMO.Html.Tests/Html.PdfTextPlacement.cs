@@ -49,9 +49,9 @@ public class HtmlPdfTextPlacement {
             .RegisterEmbeddedFontFallbacks(new OfficeIMO.Pdf.PdfEmbeddedFontFallbackSet(
                 new[] { new OfficeIMO.Pdf.PdfEmbeddedFontFallbackCandidate("Fallback", fallbackBytes) },
                 new[] { OfficeIMO.Pdf.PdfStandardFont.TimesRoman }));
+        options.TextFallbacks = OfficeIMO.Pdf.PdfTextFallbackFeatures.None;
         byte[] bytes = (HtmlConversionDocument.Parse("<p>" + text + "</p>").ToPdf(new HtmlPdfExportOptions {
-            PdfOptions = options,
-            TextFallbacks = OfficeIMO.Pdf.PdfTextFallbackFeatures.None
+            PdfOptions = options
         })).ToBytes();
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         Assert.Contains(text, pdf.GetPage(1).Text, StringComparison.Ordinal);

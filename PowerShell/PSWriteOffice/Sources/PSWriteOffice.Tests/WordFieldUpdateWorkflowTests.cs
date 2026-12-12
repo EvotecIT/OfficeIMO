@@ -13,7 +13,7 @@ namespace PSWriteOffice.Tests;
 public sealed class WordFieldUpdateWorkflowTests {
     [Fact]
     public void TableOfContentsTakesPageNumbersFromTheGivenPdfLayout() {
-        var pdf = new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        var pdf = new WordPdfExportOptions { PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
         using WordDocument document = WordDocument.Create();
         document.AddTableOfContent();
         document.AddPageBreak();

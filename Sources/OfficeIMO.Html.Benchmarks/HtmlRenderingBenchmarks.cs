@@ -92,7 +92,7 @@ public class HtmlRenderingOutputBenchmarks {
     public string ExportSvg() => OfficeDrawingSvgExporter.ToSvg(_drawing);
 
     [Benchmark]
-    public byte[] ExportRenderedPdf() => _document.ToPdf(_pdfOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+    public byte[] ExportRenderedPdf() => _document.ToPdf(_pdfOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 }
 
 /// <summary>Measures realistic paged purchase-table scaling without retaining the final PDF artifact.</summary>
@@ -245,7 +245,7 @@ public class HtmlStaticStandardsBenchmarks {
         };
 
         RequireStandardsContract(HtmlRenderEngine.Render(_document, _renderOptions));
-        byte[] pdf = _document.ToPdf(_pdfOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = _document.ToPdf(_pdfOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         OfficeIMO.Pdf.PdfDocument readDocument = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(pdf));
         string text = readDocument.ExtractText();
         if (readDocument.Pages.Count != 2

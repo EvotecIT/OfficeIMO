@@ -197,7 +197,6 @@ public sealed class RtfPdfParagraphContextTests {
     }
 
     private static RtfPdfExportOptions PortableOptions() => new RtfPdfExportOptions {
-        ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-        PdfOptions = new PdfCore.PdfCreateOptions { DefaultFont = PdfCore.PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) }
+        PdfOptions = new PdfCore.PdfCreateOptions { DefaultFont = PdfCore.PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
     };
 }

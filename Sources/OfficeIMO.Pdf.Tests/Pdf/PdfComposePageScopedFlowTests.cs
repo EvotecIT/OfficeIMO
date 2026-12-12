@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests.Pdf {
                             column.Item().Paragraph(p => p.AddText("Wide section body."))));
                 });
 
-            using var pdf = PdfPigDocument.Open(new MemoryStream(doc.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })));
+            using var pdf = PdfPigDocument.Open(new MemoryStream(doc.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
             Assert.True(pdf.NumberOfPages >= 3, "The first section should flow across multiple physical pages.");
 
             int widePageNumber = Enumerable.Range(1, pdf.NumberOfPages)

@@ -25,9 +25,9 @@ public partial class Word {
             IncludePageNumbers = false,
             PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeLength.Points(360), OfficeLength.Points(260)),
             Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeLength.Points(30)),
-            FontFamily = "Helvetica"
+            PdfOptions = { FontFamily = "Helvetica" }
         });
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(model.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(model.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
 
         Assert.True(pdf.NumberOfPages > 1);
         int count = 0;

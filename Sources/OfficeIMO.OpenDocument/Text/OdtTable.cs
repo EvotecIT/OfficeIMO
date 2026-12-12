@@ -33,6 +33,29 @@ public sealed class OdtTable {
         }
     }
 
+    // Reading does not need the edit-position resolvers on Rows and Cells. Keep one
+    // bounded prefix for consecutive copies, but validate every physical repeat.
+    internal IReadOnlyList<(IReadOnlyList<OdtTableCell> Cells, bool Truncated)> ReadRows(int maximumColumns) {
+        XElement? previous = null;
+        (IReadOnlyList<OdtTableCell> Cells, bool Truncated) cached = default;
+        return new OdfRepeatedElementCollection<(IReadOnlyList<OdtTableCell>, bool)>(
+            OdfTableRowElements.Enumerate(_element).ToList(), OdfNamespaces.Table + "number-rows-repeated",
+            (row, _) => {
+                if (ReferenceEquals(previous, row)) return cached;
+                var cells = new List<OdtTableCell>();
+                long count = 0;
+                foreach (XElement cell in row.Elements()) {
+                    if (cell.Name != OdfNamespaces.Table + "table-cell" && cell.Name != OdfNamespaces.Table + "covered-table-cell") continue;
+                    long repeat = OdsRepeatModel.Read(cell, OdfNamespaces.Table + "number-columns-repeated");
+                    count = OdfRepeatedElementCollection<OdtTableCell>.AddCount(count, repeat);
+                    for (int offset = 0; offset < repeat && cells.Count < maximumColumns; offset++)
+                        cells.Add(new OdtTableCell(_document, cell, offset));
+                }
+                previous = row;
+                return cached = (cells, count > maximumColumns);
+            });
+    }
+
     /// <summary>Gets a zero-based cell.</summary>
     public OdtTableCell Cell(int row, int column) {
         ArgumentOutOfRangeException.ThrowIfNegative(row);
@@ -214,7 +237,8 @@ public sealed class OdtTableCell {
             .Where(element => element.Name == OdfNamespaces.Text + "p" || element.Name == OdfNamespaces.Text + "h")
             .ElementAt(index);
     }
-    internal IReadOnlyList<OdtContentBlock> ReadContentBlocks() => _document.EnumerateContentBlocks(_element).ToList();
+    internal IEnumerable<OdtContentBlock> EnumerateContentBlocks() => _document.EnumerateContentBlocks(_element);
+    internal IReadOnlyList<OdtContentBlock> ReadContentBlocks() => EnumerateContentBlocks().ToList();
     internal XElement Element => _element;
 
     /// <summary>Cell text joined across paragraphs.</summary>

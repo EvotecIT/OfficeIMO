@@ -28,64 +28,75 @@ namespace OfficeIMO.Visio {
         public string? Value { get => _value; set => Assign(ref _value, value, "Value"); }
 
         /// <summary>Optional value unit.</summary>
-        public string? ValueUnit { get; set; }
+        public string? ValueUnit { get => _valueUnit; set => Assign(ref _valueUnit, value, "Value"); }
+        private string? _valueUnit;
 
         /// <summary>Optional value formula.</summary>
-        public string? ValueFormula { get; set; }
+        public string? ValueFormula { get => _valueFormula; set => Assign(ref _valueFormula, value, "Value"); }
+        private string? _valueFormula;
 
         /// <summary>Label shown in the Visio Shape Data window.</summary>
         public string? Label { get => _label; set => Assign(ref _label, value, "Label"); }
 
         /// <summary>Optional label formula.</summary>
-        public string? LabelFormula { get; set; }
+        public string? LabelFormula { get => _labelFormula; set => Assign(ref _labelFormula, value, "Label"); }
+        private string? _labelFormula;
 
         /// <summary>Prompt shown as help text in the Visio Shape Data window.</summary>
         public string? Prompt { get => _prompt; set => Assign(ref _prompt, value, "Prompt"); }
 
         /// <summary>Optional prompt formula.</summary>
-        public string? PromptFormula { get; set; }
+        public string? PromptFormula { get => _promptFormula; set => Assign(ref _promptFormula, value, "Prompt"); }
+        private string? _promptFormula;
 
         /// <summary>Shape data type.</summary>
         public VisioShapeDataType? Type { get; set; }
 
         /// <summary>Optional type formula.</summary>
-        public string? TypeFormula { get; set; }
+        public string? TypeFormula { get => _typeFormula; set => Assign(ref _typeFormula, value, "Type"); }
+        private string? _typeFormula;
 
         /// <summary>Format picture or list items, depending on the shape data type.</summary>
         public string? Format { get => _format; set => Assign(ref _format, value, "Format"); }
 
         /// <summary>Optional format formula.</summary>
-        public string? FormatFormula { get; set; }
+        public string? FormatFormula { get => _formatFormula; set => Assign(ref _formatFormula, value, "Format"); }
+        private string? _formatFormula;
 
         /// <summary>Sort key used by Visio's Shape Data window.</summary>
         public string? SortKey { get => _sortKey; set => Assign(ref _sortKey, value, "SortKey"); }
 
         /// <summary>Optional sort key formula.</summary>
-        public string? SortKeyFormula { get; set; }
+        public string? SortKeyFormula { get => _sortKeyFormula; set => Assign(ref _sortKeyFormula, value, "SortKey"); }
+        private string? _sortKeyFormula;
 
         /// <summary>Whether the data row is hidden in the Shape Data window.</summary>
         public bool? Invisible { get; set; }
 
         /// <summary>Optional invisible formula.</summary>
-        public string? InvisibleFormula { get; set; }
+        public string? InvisibleFormula { get => _invisibleFormula; set => Assign(ref _invisibleFormula, value, "Invisible"); }
+        private string? _invisibleFormula;
 
         /// <summary>Whether Visio asks for this value when the shape is created, copied, or duplicated.</summary>
         public bool? Verify { get; set; }
 
         /// <summary>Optional verify formula.</summary>
-        public string? VerifyFormula { get; set; }
+        public string? VerifyFormula { get => _verifyFormula; set => Assign(ref _verifyFormula, value, "Verify"); }
+        private string? _verifyFormula;
 
         /// <summary>Whether this row is linked to an external data recordset.</summary>
         public bool? DataLinked { get; set; }
 
         /// <summary>Optional data-linked formula.</summary>
-        public string? DataLinkedFormula { get; set; }
+        public string? DataLinkedFormula { get => _dataLinkedFormula; set => Assign(ref _dataLinkedFormula, value, "DataLinked"); }
+        private string? _dataLinkedFormula;
 
         /// <summary>Calendar type used for date values.</summary>
         public string? Calendar { get => _calendar; set => Assign(ref _calendar, value, "Calendar"); }
 
         /// <summary>Optional calendar formula.</summary>
-        public string? CalendarFormula { get; set; }
+        public string? CalendarFormula { get => _calendarFormula; set => Assign(ref _calendarFormula, value, "Calendar"); }
+        private string? _calendarFormula;
 
         /// <summary>Language identifier used for the value.</summary>
         public string? LangId { get => _langId; set => Assign(ref _langId, value, "LangID"); }
@@ -103,7 +114,25 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>Optional language identifier formula.</summary>
-        public string? LangIdFormula { get; set; }
+        public string? LangIdFormula { get => _langIdFormula; set => Assign(ref _langIdFormula, value, "LangID"); }
+        private string? _langIdFormula;
+
+        internal void MarkValueAssigned() => _assignedValues.Add("Value");
+
+        // A copy rebinds references without changing the source cell's meaning.
+        internal void RemapFormulas(IReadOnlyDictionary<string, string> ids) {
+            _valueFormula = VisioShapeFormulaReferences.Rewrite(_valueFormula, ids);
+            _labelFormula = VisioShapeFormulaReferences.Rewrite(_labelFormula, ids);
+            _promptFormula = VisioShapeFormulaReferences.Rewrite(_promptFormula, ids);
+            _typeFormula = VisioShapeFormulaReferences.Rewrite(_typeFormula, ids);
+            _formatFormula = VisioShapeFormulaReferences.Rewrite(_formatFormula, ids);
+            _sortKeyFormula = VisioShapeFormulaReferences.Rewrite(_sortKeyFormula, ids);
+            _invisibleFormula = VisioShapeFormulaReferences.Rewrite(_invisibleFormula, ids);
+            _verifyFormula = VisioShapeFormulaReferences.Rewrite(_verifyFormula, ids);
+            _dataLinkedFormula = VisioShapeFormulaReferences.Rewrite(_dataLinkedFormula, ids);
+            _calendarFormula = VisioShapeFormulaReferences.Rewrite(_calendarFormula, ids);
+            _langIdFormula = VisioShapeFormulaReferences.Rewrite(_langIdFormula, ids);
+        }
 
         internal string? LoadedValue { get; set; }
 

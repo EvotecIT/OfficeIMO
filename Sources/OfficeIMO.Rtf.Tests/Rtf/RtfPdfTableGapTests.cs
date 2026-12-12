@@ -67,6 +67,7 @@ public class RtfPdfTableGapTests {
         };
         RtfPdfExportOptions options = Options();
         options.PdfOptions = caller;
+        options.WithPortableResources();
         PdfCore.PdfDocument mapped = ReadTable(gapTwips: gapTwips).ToPdf(options);
         PdfCore.TableBlock table = Assert.Single(mapped.Blocks.OfType<PdfCore.TableBlock>());
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255), table.Style!.BorderColor);
@@ -112,11 +113,17 @@ public class RtfPdfTableGapTests {
     private static string WithoutWhiteSpace(string value) => new string(value.Where(character => !char.IsWhiteSpace(character)).ToArray());
 
     private static RtfPdfExportOptions Options(bool includePdfOptions = true) => new RtfPdfExportOptions {
-        ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-        TextFallbacks = PdfCore.PdfTextFallbackFeatures.None,
         PdfOptions = includePdfOptions ? new PdfCore.PdfCreateOptions {
             DefaultFont = PdfCore.PdfStandardFont.Helvetica,
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D)
-        } : null
-    };
+        } : new PdfCore.PdfCreateOptions()
+    }.WithPortableResources();
+}
+
+internal static class RtfPdfTestOptionsExtensions {
+    internal static RtfPdfExportOptions WithPortableResources(this RtfPdfExportOptions options) {
+        options.PdfOptions.ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic();
+        options.PdfOptions.TextFallbacks = PdfCore.PdfTextFallbackFeatures.None;
+        return options;
+    }
 }

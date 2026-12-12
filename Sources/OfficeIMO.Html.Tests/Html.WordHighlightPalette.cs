@@ -37,7 +37,7 @@ public sealed class WordHighlightPaletteTests {
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Contains("background-color:#" + expectedHex, document.ToHtml(), StringComparison.OrdinalIgnoreCase);
         using PdfPigDocument pdf = PdfPigDocument.Open((document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            IncludePageNumbers = false, PdfOptions = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         })).ToBytes());
         double red = int.Parse(expectedHex.Substring(0, 2), NumberStyles.HexNumber) / 255D;
         double green = int.Parse(expectedHex.Substring(2, 2), NumberStyles.HexNumber) / 255D;

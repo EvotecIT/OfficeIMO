@@ -44,7 +44,7 @@ public static partial class PowerPointPdfConverterExtensions {
                     global::OfficeIMO.OfficeLength.Points(margin + slideHeight + 18D), global::OfficeIMO.OfficeLength.Points(availableWidth), global::OfficeIMO.OfficeLength.Points(18D), fontSize: global::OfficeIMO.OfficeLength.Points(10D),
                     color: global::OfficeIMO.OfficeColor.FromRgb(80, 86, 96));
                 string notes = string.Empty;
-                if (options.IncludeSpeakerNotes) item.Slide.Notes.TryGetText(out notes);
+                if (options.Includes(PowerPointPdfContent.SpeakerNotes)) item.Slide.Notes.TryGetText(out notes);
                 RenderSpeakerNotes(canvas, string.IsNullOrWhiteSpace(notes) ? "No speaker notes." : notes,
                     margin, notesTop, availableWidth,
                     pageHeight - margin - notesTop, 12D,
@@ -89,7 +89,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 RenderSnapshotThumbnail(canvas, slides[index].Slide, slides[index].Number,
                     margin + (thumbColumnWidth - thumbWidth) / 2D, top, thumbWidth, thumbHeight, options);
                 string notes = string.Empty;
-                if (options.IncludeSpeakerNotes) slides[index].Slide.Notes.TryGetText(out notes);
+                if (options.Includes(PowerPointPdfContent.SpeakerNotes)) slides[index].Slide.Notes.TryGetText(out notes);
                 string noteText = string.IsNullOrWhiteSpace(notes)
                     ? "Slide " + slides[index].Number.ToString(CultureInfo.InvariantCulture) +
                       Environment.NewLine + "________________________________" + Environment.NewLine +
@@ -112,7 +112,7 @@ public static partial class PowerPointPdfConverterExtensions {
             int column = index % columns;
             double left = margin + column * (cellWidth + gutter);
             double top = margin + row * (cellHeight + gutter);
-            double notesHeight = options.IncludeSpeakerNotes ? Math.Min(36D, cellHeight * 0.22D) : 0D;
+            double notesHeight = options.Includes(PowerPointPdfContent.SpeakerNotes) ? Math.Min(36D, cellHeight * 0.22D) : 0D;
             double labelHeight = 14D;
             double thumbnailAreaHeight = cellHeight - labelHeight - notesHeight;
             double thumbHeight = Math.Min(thumbnailAreaHeight, cellWidth *
@@ -175,7 +175,7 @@ public static partial class PowerPointPdfConverterExtensions {
     }
 
     private static void RenderSlideBackground(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointSlide slide, int slideNumber, double pageWidth, double pageHeight, PowerPointPdfExportOptions options) {
-        if (!options.IncludeSlideBackgrounds) {
+        if (!options.Includes(PowerPointPdfContent.SlideBackgrounds)) {
             RenderFallbackBackground(canvas, pageWidth, pageHeight);
             return;
         }

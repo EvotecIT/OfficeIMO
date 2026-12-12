@@ -141,9 +141,9 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
         PdfDocument result;
         switch (document) {
             case PdfDocument pdf: return pdf;
-            case WordDocument word: result = word.ToPdf(new WordPdfExportOptions { FailOnLoss = true }, out evidence, _cancel.Token); break;
-            case ExcelDocument excel: result = excel.ToPdf(new ExcelPdfExportOptions { FailOnLoss = true }, out evidence, _cancel.Token); break;
-            case PowerPointDocument ppt: result = ppt.ToPdf(new PowerPointPdfExportOptions { FailOnLoss = true }, out evidence, _cancel.Token); break;
+            case WordDocument word: result = word.ToPdf(new WordPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out evidence, _cancel.Token); break;
+            case ExcelDocument excel: result = excel.ToPdf(new ExcelPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out evidence, _cancel.Token); break;
+            case PowerPointDocument ppt: result = ppt.ToPdf(new PowerPointPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out evidence, _cancel.Token); break;
             default: throw new PSNotSupportedException("Visual comparison requires a supported native document model.");
         }
         conversions.Add(evidence); owned.Add(result); return result;

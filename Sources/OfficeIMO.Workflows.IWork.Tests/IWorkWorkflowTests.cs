@@ -126,6 +126,8 @@ public sealed partial class IWorkWorkflowTests {
             IWorkDocumentKind.Numbers => coreSource.ReadNumbers().Sheets.SelectMany(sheet => sheet.Tables),
             _ => coreSource.ReadKeynote().Slides.SelectMany(slide => slide.Tables)
         };
+        Assert.Equal(tables.Sum(table => table.Cells.Count(cell => cell.NumericValueIsApproximate)),
+            int.Parse(evidence.Facts["approximateNumericCellCount"], System.Globalization.CultureInfo.InvariantCulture));
         Assert.Equal(tables.Sum(table => table.Cells.Count(cell => cell.HasDecodeError)),
             int.Parse(evidence.Facts["sourceCellIssueCount"], System.Globalization.CultureInfo.InvariantCulture));
         Assert.Contains(evidence.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Unassessed);

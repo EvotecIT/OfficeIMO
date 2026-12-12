@@ -76,19 +76,20 @@ internal static partial class HtmlPdfRenderedConverter {
         if (request.Encoder != HtmlRenderEncoder.Pdf && !allowNonPdfEncoder) {
             throw new ArgumentException("HTML-to-PDF conversion requires the Pdf render encoder.", nameof(request));
         }
-        if (options.PdfOptions.HasExplicitPageSize || options.PdfOptions.HasExplicitMargins) {
-            throw new ArgumentException("HTML-to-PDF pages use the PageSize and Margins of the HTML options; PdfOptions page size and margins are not supported.", nameof(options));
-        }
         HtmlPdfExportOptions renderOptions = new HtmlPdfExportOptions(request.Options);
         CopyAdapterOptions(options, renderOptions);
+        // PdfOptions owns the shaping provider when it sets one; layout and paint use the same provider.
+        if (options.PdfOptions.TextShapingProvider != null) renderOptions.TextShapingProvider = options.PdfOptions.TextShapingProvider;
+        renderOptions.PdfOptions.TextShapingProvider = renderOptions.TextShapingProvider;
+        renderOptions.PdfOutputByteLimit = request.Encoder == HtmlRenderEncoder.Pdf ? options.MaxOutputBytes : null;
         ApplyPrintLayoutWidth(request, renderOptions);
         renderOptions.AutoFitWidePrintRoot = renderOptions.AutoFitWidePrintContent
             && renderOptions.PrintLayoutWidthCssPixels == null
             && request.Profile == HtmlRenderIntentProfile.PrintPaged;
         PdfCore.PdfCreateOptions measurementOptions = options.PdfOptions.Clone();
         measurementOptions.TextShapingLanguageOverride = options.TextShapingLanguage;
-        measurementOptions.TextShapingMode(options.TextShapingMode).TextShapingProvider(options.TextShapingProvider);
-        if (options.FontFamily is { } fontFamily) {
+        measurementOptions.TextShapingMode(options.TextShapingMode).TextShapingProvider(renderOptions.TextShapingProvider);
+        if (options.ConfiguredFontFamily is { } fontFamily) {
             measurementOptions.RegisterFontFamily(PdfCore.PdfStandardFont.Helvetica, fontFamily);
             RegisterExplicitCssFontFamily(measurementOptions, fontFamily);
         }
@@ -225,9 +226,6 @@ internal static partial class HtmlPdfRenderedConverter {
     }
 
     private static void CopyAdapterOptions(HtmlPdfExportOptions source, HtmlPdfExportOptions target) {
-        target.TextFallbacks = source.TextFallbacks;
-        target.TextShapingMode = source.TextShapingMode;
-        target.FontFamily = source.FontFamily;
         target.LibrarySelectedDefaultFontFamily = source.LibrarySelectedDefaultFontFamily;
         target.InteractiveFormControls = source.InteractiveFormControls;
         target.MathMlSourceModificationDate = source.MathMlSourceModificationDate;
@@ -237,7 +235,6 @@ internal static partial class HtmlPdfRenderedConverter {
         target.MaxOutlinedTextPathCommands = source.MaxOutlinedTextPathCommands;
         target.PdfOptions = source.PdfOptions.Clone();
         target.TextShapingProvider = source.TextShapingProvider;
-        target.ResourcePolicy = source.ResourcePolicy.Clone();
         target.EmbeddedPackageResourceResolver = source.EmbeddedPackageResourceResolver;
         target.EmbeddedPackageHostResourceUrlPolicy = source.EmbeddedPackageHostResourceUrlPolicy?.Clone();
         target.EmbeddedPackageConfiguredResourceResolver = source.EmbeddedPackageConfiguredResourceResolver;
@@ -275,7 +272,8 @@ internal static partial class HtmlPdfRenderedConverter {
 
         var conversionReport = new PdfCore.PdfConversionReport();
         string? structurePrefix = sectionOrder == null ? null : "section-" + sectionOrder.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":";
-        PdfCore.PdfCreateOptions documentOptions = options.PdfOptions.Clone();
+        PdfCore.PdfCreateOptions documentOptions = PdfCore.PdfCreateOptions.CreateConversionSnapshot(options.PdfOptions);
+        documentOptions.MaxGeneratedOutputBytes = options.PdfOutputByteLimit;
         documentOptions.TextShapingLanguageOverride = options.TextShapingLanguage;
         documentOptions.UseContentStreamCompressionByDefault();
         // Layout and paint use the same library-selected compatibility faces. Source-selected
@@ -288,11 +286,13 @@ internal static partial class HtmlPdfRenderedConverter {
             || rendered.Metadata.Author != null
             || rendered.Metadata.Subject != null
             || rendered.Metadata.Keywords != null) {
+            // Values set on PdfOptions.Metadata already seeded the document and replace the HTML document's own.
+            PdfCore.PdfDocumentMetadata configured = documentOptions.Metadata;
             pdf.Meta(
-                title: rendered.Metadata.Title,
-                author: rendered.Metadata.Author,
-                subject: rendered.Metadata.Subject,
-                keywords: rendered.Metadata.Keywords);
+                title: configured.Title == null ? rendered.Metadata.Title : null,
+                author: configured.Author == null ? rendered.Metadata.Author : null,
+                subject: configured.Subject == null ? rendered.Metadata.Subject : null,
+                keywords: configured.Keywords == null ? rendered.Metadata.Keywords : null);
         }
         if ((string.IsNullOrWhiteSpace(documentOptions.Language)
              || string.Equals(documentOptions.Language, "und", StringComparison.OrdinalIgnoreCase))
@@ -305,7 +305,8 @@ internal static partial class HtmlPdfRenderedConverter {
                 if (rendered.Metadata.Direction == HtmlRenderTextDirection.RightToLeft) preferences.Direction = PdfCore.PdfViewerDirection.RightToLeft;
             });
         }
-        if (options.FontFamily is { } fontFamily) {
+        PdfCore.PdfEmbeddedFontFamily? configuredFontFamily = options.ConfiguredFontFamily;
+        if (configuredFontFamily is { } fontFamily) {
             pdf.UseFontFamily(fontFamily);
             RegisterExplicitCssFontFamily(pdf.Options, fontFamily);
         }
@@ -315,7 +316,7 @@ internal static partial class HtmlPdfRenderedConverter {
         var linkTargets = new LinkTargets(rendered, documentOptions, conversionReport, cancellationToken,
             allowDeferredDestinations: options.ResolveSectionLink != null);
         var reservedFontSlots = new HashSet<PdfCore.PdfStandardFont>();
-        if (options.FontFamily != null) reservedFontSlots.Add(PdfCore.PdfStandardFont.Helvetica);
+        if (configuredFontFamily != null) reservedFontSlots.Add(PdfCore.PdfStandardFont.Helvetica);
         RegisteredWebFonts webFonts = RegisterWebFonts(
             pdf,
             rendered,
@@ -337,7 +338,7 @@ internal static partial class HtmlPdfRenderedConverter {
                 RegisterUsedSystemFontFamilies(pdf, rendered, activeWebFontFamilies,
                     reservedFontSlots, cancellationToken);
             } else if ((activeTextFallbacks != PdfCore.PdfTextFallbackFeatures.None
-                    || options.LibrarySelectedDefaultFontFamily != null) && options.FontFamily == null) {
+                    || options.LibrarySelectedDefaultFontFamily != null) && configuredFontFamily == null) {
                 RegisterLibrarySelectedDefaultSystemFontFamily(
                     pdf,
                     rendered,
@@ -364,7 +365,7 @@ internal static partial class HtmlPdfRenderedConverter {
                 activeTextFallbacks,
                 reservedFontSlots,
                 options.ResourcePolicy.AllowSystemFontEmbedding,
-                preserveConfiguredFontSlots: options.FontFamily != null,
+                preserveConfiguredFontSlots: configuredFontFamily != null,
                 requiredText: requiredText);
         }
         pdf.UseTextShaping(options.TextShapingMode, options.TextShapingProvider);

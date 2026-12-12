@@ -313,11 +313,12 @@ public sealed class WordPdfTableSourceFormattingTests {
 
     private static byte[] ConvertSourceTable(WordDocument document, PdfTableStyle? configuredStyle = null) {
         var options = new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         };
         if (configuredStyle != null) options.PdfOptions = new PdfCreateOptions { DefaultTableStyle = configuredStyle };
         using var model = document.ToPdf(options);
-        byte[] bytes = model.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = model.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
         return bytes;
     }

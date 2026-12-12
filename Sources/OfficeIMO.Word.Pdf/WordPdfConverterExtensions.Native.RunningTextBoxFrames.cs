@@ -10,7 +10,7 @@ public static partial class WordPdfConverterExtensions {
     private sealed record NativePlacedTextBoxFrame(double X, double Y, double Width, double Height,
         double LeftInset, double TopInset, double RightInset, double BottomInset,
         bool ParagraphRelative, double? MarginOrigin, bool BehindDocument, long ZOrder,
-        PdfCore.PdfImageTextExclusion? Exclusion);
+        PdfCore.PdfImageTextExclusion? Exclusion, double CornerRadius = 0D);
 
     /// <summary>
     /// Lays out anchored header, footer and body text boxes as Word does: each box keeps its own position,
@@ -234,7 +234,7 @@ public static partial class WordPdfConverterExtensions {
             source.WChild("pPr").WChild("framePr").Exists) return false;
         // Boxes that must not overlap would need Word's repositioning; keep the bounded flow.
         if (defaults?.RunningStoryHasDisallowedTextBoxPeers == true) return false;
-        int pictureLimit = options?.MaxImagesPerParagraph ?? 1_000;
+        int pictureLimit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
         int pictureCount = 0;
         foreach (WordParagraph run in runs) {
             if (IsNativeHiddenTextRun(run, paragraph)) continue;
@@ -298,7 +298,7 @@ public static partial class WordPdfConverterExtensions {
             content.ModelDescendants("tbl").Any() ||
             properties.Child(WordXml.A, "custGeom").Exists ||
             properties.Child(WordXml.A, "prstGeom") is { Exists: true } geometry &&
-                !string.Equals(geometry.Attr("prst"), "rect", StringComparison.Ordinal) ||
+                (geometry.Attr("prst") is not ("rect" or "roundRect") || !HasNativePlainCornerAdjustment(geometry)) ||
             properties.Child(WordXml.A, "xfrm") is { Exists: true } transform &&
                 (transform.Int32Attr("rot") is > 0 or < 0 || WordXml.ParseBoolean(transform.Attr("flipH")) == true ||
                  WordXml.ParseBoolean(transform.Attr("flipV")) == true))
@@ -343,10 +343,18 @@ public static partial class WordPdfConverterExtensions {
         double left = Inset("lIns", 91440), right = Inset("rIns", 91440);
         double top = Inset("tIns", 45720), bottom = Inset("bIns", 45720);
         if (left < 0D || right < 0D || top < 0D || bottom < 0D) return false;
+        double corner = GetNativePlacedTextBoxCornerRadius(properties, width, height);
+        // A rounded box sets its text inside the corners: DrawingML's text rectangle for the shape
+        // is inset by 29.289% of the corner radius on every side.
+        double textRectangleInset = corner * 0.29289D;
+        left += textRectangleInset;
+        right += textRectangleInset;
+        top += textRectangleInset;
+        bottom += textRectangleInset;
         var placed = new NativePlacedTextBoxFrame(x, y, width, height, left, top, right, bottom,
             ParagraphRelative: verticalReference == "paragraph",
             MarginOrigin: horizontalReference == "margin" ? margins.Left.ToPoints() : null,
-            BehindDocument: IsNativeBehindText(layout), ZOrder: layout.RelativeHeight, Exclusion: exclusion);
+            BehindDocument: IsNativeBehindText(layout), ZOrder: layout.RelativeHeight, Exclusion: exclusion, CornerRadius: corner);
         // Qualify the paragraphs at the width rendering gives them, inside the insets and the outline.
         double outline = GetNativePlacedTextBoxOutlineInset(CreateNativePlacedTextBoxDecoration(box, placed));
         if (!CanLayOutNativePlacedTextBoxContent(box, width - left - right - 2D * outline)) return false;
@@ -441,12 +449,41 @@ public static partial class WordPdfConverterExtensions {
             outline.Attr("algn") is { } alignment && alignment != "ctr" ||
             outline.Attr("cap") is { } cap && cap != "flat" ||
             outline.Child(WordXml.A, "round").Exists || outline.Child(WordXml.A, "bevel").Exists ||
-            outline.Child(WordXml.A, "miter").Attr("lim") != null ||
+            // A rectangle's square corners keep their miter unless the limit is below sqrt(2).
+            outline.Child(WordXml.A, "miter").Attr("lim") is { } limit && !(WordXml.ParseInt32(limit) >= 141422) ||
             outline.Child(WordXml.A, "headEnd").Attr("type") is { } head && head != "none" ||
             outline.Child(WordXml.A, "tailEnd").Attr("type") is { } tail && tail != "none";
 
         static uint? StyleReferenceIndex(OfficeXmlNode style, string name) =>
             style.IsNone ? null : WordXml.ParseUInt32(style.Child(WordXml.A, name).Attr("idx"));
+    }
+
+    /// <summary>
+    /// The corner radius of a rounded box: its <c>adj</c> guide (16667 by default) in hundred-thousandths
+    /// of the shorter side, at most half of it. A plain rectangle has none.
+    /// </summary>
+    private static double GetNativePlacedTextBoxCornerRadius(OfficeXmlNode properties, double width, double height) {
+        OfficeXmlNode geometry = properties.Child(WordXml.A, "prstGeom");
+        if (geometry.Attr("prst") != "roundRect") return 0D;
+        double adjust = 16667D;
+        foreach (OfficeXmlNode guide in geometry.Child(WordXml.A, "avLst").Elements()) {
+            if (TryReadNativeCornerAdjustment(guide, out double value)) adjust = Math.Max(0D, Math.Min(50000D, value));
+        }
+        double shorter = Math.Min(width, height);
+        return Math.Min(shorter / 2D, shorter * adjust / 100000D);
+    }
+
+    /// <summary>
+    /// Whether every guide of a preset is a plain <c>val</c> value. Other guide formulas need the shape's own
+    /// guide arithmetic, so those boxes keep the bounded fallback instead of drawing a guessed radius.
+    /// </summary>
+    private static bool HasNativePlainCornerAdjustment(OfficeXmlNode geometry) =>
+        geometry.Child(WordXml.A, "avLst").Elements().All(guide => TryReadNativeCornerAdjustment(guide, out _));
+
+    private static bool TryReadNativeCornerAdjustment(OfficeXmlNode guide, out double value) {
+        value = 0D;
+        return guide.Attr("fmla") is { } formula && formula.StartsWith("val ", StringComparison.Ordinal) &&
+            double.TryParse(formula.Substring(4), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
     }
 
     /// <summary>The text of the first <c>wp14:</c> child with this name, or null when there is none.</summary>
@@ -479,7 +516,9 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode sourceParagraph = sourceRun.Ancestor(WordXml.W, "p");
         if (sourceRun.IsNone || sourceParagraph.IsNone || drawing.IsNone) return null;
         var wordShape = WordConverterNodes.CreateShape(box.Document, sourceParagraph, sourceRun, drawing);
-        var shape = OfficeShape.Rectangle(frame.Width, frame.Height);
+        var shape = frame.CornerRadius > 0D
+            ? OfficeShape.RoundedRectangle(frame.Width, frame.Height, frame.CornerRadius)
+            : OfficeShape.Rectangle(frame.Width, frame.Height);
         shape.FillColor = null; shape.StrokeColor = null; shape.StrokeWidth = 0D;
         ApplyNativeShapeStyle(shape, wordShape, GetNativeDrawingThemeColors(GetNativeShapeSourcePart(wordShape)));
         return shape.FillColor != null || shape.StrokeColor != null && shape.StrokeWidth > 0D ? shape : null;

@@ -152,7 +152,7 @@ public sealed class RtfThemeApplicationTests {
         });
     }
     private static RtfPdfExportOptions PortableOptions() => new() {
-        ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+        PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfCore.PdfTextFallbackFeatures.None }
     };
     private static OfficeTheme CustomTheme() => OfficeTheme.Classic
         .WithFonts(new OfficeThemeFonts(new OfficeThemeFont("Times New Roman", new[] { "serif" }), new OfficeThemeFont("Arial", new[] { "sans-serif" })))

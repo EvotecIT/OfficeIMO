@@ -41,4 +41,4 @@ cmp evidence/observations.json "$out/observations.json" &&
 
 The stable corpus contains **37 ZIP cases and 41 fixture hashes**. It records both actual plaintext and its SHA-256. A method-14 control and an empty stored native member are included as boundary witnesses.
 
-The mixed PowerPC-filter control verifies both payloads with the native readers. The managed verifier reports that filter as unsupported and still verifies its stored sibling.
+The mixed PowerPC-filter control verifies both payloads with the native readers. The unsupported-profile test substitutes an unknown filter ID, repairs the block header CRC and verifies the stored sibling.

@@ -160,7 +160,7 @@ internal static class PdfPrintJobComposer {
     /// soon as it is wrapped, so the working set is the encoded pages, which the byte limit bounds, rather than a document per sheet.
     /// </summary>
     internal static byte[] WrapRasterSheets(IReadOnlyList<PdfPrintSheet> sheets, Func<PdfPrintSheet, byte[]> renderPng, long maximumBytes, CancellationToken token) {
-        var save = new PdfSaveOptions { AllowLoss = true };
+        var save = new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         var pages = new List<byte[]>(sheets.Count);
         long retained = 0;
         foreach (PdfPrintSheet sheet in sheets) {

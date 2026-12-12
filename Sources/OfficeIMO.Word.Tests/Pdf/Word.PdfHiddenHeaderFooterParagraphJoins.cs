@@ -86,8 +86,10 @@ public partial class Word {
         WordHeaderFooter story = footer ? document.PageSetup.GetFooter(WordHeaderFooterType.Default) : document.PageSetup.GetHeader(WordHeaderFooterType.Default);
         WordParagraph alpha = story.AddParagraph("ALPHA"); HideJoinMark(alpha, true);
         story.AddParagraph("BETA").Bold = true;
-        var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() });
+        var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+        });
         using var pdf = PdfPigDocument.Open(result.Value.ToBytes());
         var letters = pdf.GetPage(1).Letters;
         var alphaStart = letters.First(letter => letter.Value == "A");
@@ -117,12 +119,14 @@ public partial class Word {
         alpha.Edit(p => p.ParagraphProperties!.Append(new W.Shading { Fill = "eeeeee", Val = W.ShadingPatternValues.Clear }));
         if (cell == null) story.AddParagraph("BETA");
         else cell.AddParagraph("BETA");
-        var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() });
+        var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+        });
         Assert.Contains(result.Report.Warnings, warning => warning.Code == "native-hidden-paragraph-join-unsupported" &&
             warning.Source == (tableDepth > 0 ? "table cell" : "header/footer"));
         Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
-        using var pdf = PdfPigDocument.Open(result.Value.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(result.Value.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;
         Assert.NotEqual(letters.First(letter => letter.Value == "A").StartBaseLine.Y,
             letters.First(letter => letter.Value == "B").StartBaseLine.Y);
@@ -169,8 +173,10 @@ public partial class Word {
         WordHeaderFooter story = footer ? document.PageSetup.GetFooter(WordHeaderFooterType.Default) : document.PageSetup.GetHeader(WordHeaderFooterType.Default);
         WordParagraph alpha = story.AddParagraph("ALPHA"); HideJoinMark(alpha, true);
         story.AddParagraph("BETA").FontSize = global::OfficeIMO.OfficeLength.Points(sameSize ? 12 : 14);
-        var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() });
+        var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+        });
         using var pdf = PdfPigDocument.Open(result.Value.ToBytes());
         var letters = pdf.GetPage(1).Letters;
         var alphaStart = letters.First(letter => letter.Value == "A");

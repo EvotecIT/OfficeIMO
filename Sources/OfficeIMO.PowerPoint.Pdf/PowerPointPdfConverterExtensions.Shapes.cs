@@ -7,7 +7,7 @@ namespace OfficeIMO.PowerPoint.Pdf;
 public static partial class PowerPointPdfConverterExtensions {
     private static void RenderShapes(PdfCore.PdfPageCanvas canvas, IReadOnlyList<PptCore.PowerPointShape> shapes, int slideNumber, double pageWidth, double pageHeight, PowerPointPdfExportOptions options, bool warnInvalidBounds, int groupDepth) {
         foreach (PptCore.PowerPointShape shape in shapes) {
-            if (shape.Hidden && !options.IncludeHiddenShapes) {
+            if (shape.Hidden && !options.Includes(PowerPointPdfContent.HiddenShapes)) {
                 continue;
             }
 
@@ -30,25 +30,25 @@ public static partial class PowerPointPdfConverterExtensions {
             AddWarning(options, slideNumber, "shape-hyperlink-omitted", "The PowerPoint shape hyperlink was not exported as a PDF annotation.", lossKind: OfficeConversionLossKind.Omission);
         if (shape is PptCore.PowerPointTextBox textBox) {
             bool renderedGeometry = false;
-            if (options.IncludeTextBoxes) {
+            if (options.Includes(PowerPointPdfContent.TextBoxes)) {
                 RenderTextBox(canvas, textBox, x, y, width, height, slideNumber, options);
-            } else if (options.IncludeAutoShapes) {
+            } else if (options.Includes(PowerPointPdfContent.AutoShapes)) {
                 renderedGeometry = RenderTextBoxGeometry(canvas, textBox, x, y, width, height, slideNumber, options);
             }
-            if (renderedGeometry || options.IncludeTextBoxes)
+            if (renderedGeometry || options.Includes(PowerPointPdfContent.TextBoxes))
                 RenderShapeSlideLink(canvas, shape, x, y, width, height, slideNumber, options);
             return;
         }
 
         if (shape is PptCore.PowerPointImage picture) {
-            if (options.IncludePictures) {
+            if (options.Includes(PowerPointPdfContent.Pictures)) {
                 RenderPicture(canvas, picture, x, y, width, height, slideNumber, options);
             }
             return;
         }
 
         if (shape is PptCore.PowerPointTable table) {
-            if (options.IncludeTables) {
+            if (options.Includes(PowerPointPdfContent.Tables)) {
                 // Group children retain authored coordinates under their affine;
                 // compare against page bounds only in the slide coordinate space.
                 RenderTable(canvas, table, x, y, width, height, slideNumber, options,
@@ -59,7 +59,7 @@ public static partial class PowerPointPdfConverterExtensions {
         }
 
         if (shape is PptCore.PowerPointChart chart) {
-            if (options.IncludeCharts) {
+            if (options.Includes(PowerPointPdfContent.Charts)) {
                 RenderChart(canvas, chart, x, y, width, height, slideNumber, options);
                 RenderShapeSlideLink(canvas, shape, x, y, width, height, slideNumber, options);
             }
@@ -67,7 +67,7 @@ public static partial class PowerPointPdfConverterExtensions {
         }
 
         if (shape is PptCore.PowerPointSmartArt smartArt) {
-            if (options.IncludeSmartArt) {
+            if (options.Includes(PowerPointPdfContent.SmartArt)) {
                 // Office caches the laid-out SmartArt shapes for exactly this purpose.
                 if (smartArt.TryCreateCachedDrawing(out PptCore.PowerPointGroupShape cachedDrawing, out string? cachedDrawingFailure)) {
                     RenderGroupShape(canvas, cachedDrawing, x, y, width, height, slideNumber, pageWidth, pageHeight, options, warnInvalidBounds, groupDepth);
@@ -81,7 +81,7 @@ public static partial class PowerPointPdfConverterExtensions {
         }
 
         if (shape is PptCore.PowerPointConnectionShape connection) {
-            if (options.IncludeAutoShapes) {
+            if (options.Includes(PowerPointPdfContent.AutoShapes)) {
                 RenderConnection(canvas, connection, x, y, width, height, slideNumber, options);
                 RenderShapeSlideLink(canvas, shape, x, y, width, height, slideNumber, options);
             }
@@ -89,7 +89,7 @@ public static partial class PowerPointPdfConverterExtensions {
         }
 
         if (shape is PptCore.PowerPointAutoShape autoShape) {
-            if (options.IncludeAutoShapes) {
+            if (options.Includes(PowerPointPdfContent.AutoShapes)) {
                 RenderAutoShape(canvas, autoShape, x, y, width, height, slideNumber, options);
                 RenderShapeSlideLink(canvas, shape, x, y, width, height, slideNumber, options);
             }

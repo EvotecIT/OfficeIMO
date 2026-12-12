@@ -23,10 +23,8 @@ public sealed class HtmlMeasurementReuseTests {
             + "<div style='font-size:20px;font-weight:bold'><span>AA</span><span>X</span></div>"
             + "<div style='font-size:20px'><span>AA</span><span>X</span></div>";
         var options = new HtmlPdfExportOptions {
-            FontFamily = new PdfEmbeddedFontFamily("Measured", regular, bold),
-            TextShapingMode = shaping,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        };
+            PdfOptions = { TextShapingMode = shaping, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+        }.WithEmbeddedFontFamily(new PdfEmbeddedFontFamily("Measured", regular, bold));
 
         byte[] bytes = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -43,12 +41,12 @@ public sealed class HtmlMeasurementReuseTests {
         const string html = "<p style='font:20px Measured'><span>AA</span><span style='color:red'>X</span></p>";
         var document = HtmlConversionDocument.Parse(html);
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         };
         foreach (ushort advance in new ushort[] { 400, 800, 400 }) {
-            options.FontFamily = new PdfEmbeddedFontFamily("Measured",
+            options.WithEmbeddedFontFamily(new PdfEmbeddedFontFamily("Measured",
                 ManagedTextShapingTestAssets.CreateFontWithScalarAdvances(
-                    new Dictionary<int, ushort> { ['A'] = advance, ['X'] = advance }));
+                    new Dictionary<int, ushort> { ['A'] = advance, ['X'] = advance })));
             using var pdf = UglyToad.PdfPig.PdfDocument.Open((document.ToPdf(options)).ToBytes());
             var letters = pdf.GetPage(1).Letters.Where(letter => letter.Value is "A" or "X").ToArray();
             Assert.Equal(3, letters.Length);

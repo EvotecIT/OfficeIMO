@@ -243,3 +243,17 @@ var images = workbook.ToImages(OfficeImageExportFormat.Png, new ExcelImageExport
 // After
 var images = workbook.ToImages(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, PageSelector = OfficePageSelector.Parse("Summary"), Content = ExcelImageExportContent.Default & ~ExcelImageExportContent.Charts });
 ```
+
+## Excel to PDF options
+
+- The `UseWorksheet...`, `RespectWorkbookSheetVisibility` and `RespectWorksheetHiddenRowsAndColumns` switches → `WorksheetFeatures`, an `ExcelPdfWorksheetFeatures` flags value (default `All`).
+- `UseBoundedWorksheetRead` → `WorksheetRead`; `HeaderRowCount` is `int?`.
+- Font, resource, fallback and metadata settings → `PdfOptions`, as for Word.
+
+```csharp
+// Before
+new ExcelPdfExportOptions { UseWorksheetPrintAreas = false, UseWorksheetImages = false }
+
+// After
+new ExcelPdfExportOptions { WorksheetFeatures = ExcelPdfWorksheetFeatures.All & ~(ExcelPdfWorksheetFeatures.PrintAreas | ExcelPdfWorksheetFeatures.Images) }
+```

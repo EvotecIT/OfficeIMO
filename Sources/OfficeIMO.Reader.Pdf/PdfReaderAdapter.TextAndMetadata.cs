@@ -4,7 +4,7 @@ namespace OfficeIMO.Reader.Pdf;
 
 internal static partial class PdfReaderAdapter {
     private static PdfLoadOptions GetConfiguredPdfReadOptions(ReaderPdfOptions options) =>
-        options.ReadOptions ?? options.LoadOptions ?? PdfLoadOptions.Default;
+        options.LoadOptions;
 
     private static bool ShouldAssessLeanOcr(ReaderOptions readerOptions, ReaderPdfOptions pdfOptions) =>
         readerOptions.Projection == ReaderProjection.TextAndMetadata && pdfOptions.IncludeMixedPageOcrCandidates
@@ -16,7 +16,7 @@ internal static partial class PdfReaderAdapter {
             ? Math.Min(readerOptions.MaxInputBytes.Value, source.Limits.MaxInputBytes)
             : source.Limits.MaxInputBytes;
         bool lean = readerOptions.Projection == ReaderProjection.TextAndMetadata;
-        return source.Snapshot(inputLimit, readerOptions.OpenPassword ?? pdfOptions.Password,
+        return source.Snapshot(inputLimit, readerOptions.OpenPassword,
             includeImagesOverride: lean ? false : null, includeFormWidgetsOverride: lean ? false : null);
     }
 

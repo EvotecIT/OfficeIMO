@@ -43,7 +43,7 @@ public sealed class OfficeDocumentHiddenDataTests {
             using (var document = PdfDocument.Create(new PdfCreateOptions()
                 .Encryption(new PdfStandardEncryptionOptions("synthetic-open")))) {
                 document.Compose(builder => builder.Content(content => content.Paragraph("Protected hidden data")));
-                document.Save(path, new PdfSaveOptions { AllowLoss = true });
+                document.Save(path, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             }
             var options = new OfficeInspectOptions { IncludeContent = false, IncludeSummary = true, IncludeHiddenData = true };
             options.Reader.OpenPassword = "synthetic-open";

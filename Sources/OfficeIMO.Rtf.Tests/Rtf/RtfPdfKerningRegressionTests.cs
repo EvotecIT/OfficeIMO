@@ -138,11 +138,9 @@ public sealed class RtfPdfKerningRegressionTests {
     }
 
     private static RtfPdfExportOptions PortableOptions(double fontSize) => new RtfPdfExportOptions {
-        ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
         PdfOptions = new PdfCore.PdfCreateOptions {
             DefaultFont = PdfCore.PdfStandardFont.Helvetica,
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(fontSize),
-            TextKerning = true
-        }
+            TextKerning = true, ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
     };
 }

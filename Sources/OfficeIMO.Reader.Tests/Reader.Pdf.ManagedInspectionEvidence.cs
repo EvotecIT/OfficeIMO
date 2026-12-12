@@ -16,7 +16,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
     [InlineData(true, true)]
     public void FailedSelectionsDoNotRenumberLaterRepeatedReadablePages(bool lean, bool chunksOnly) {
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(new ReaderPdfOptions {
-            ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2, 1, 1) }
+            LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2, 1, 1) }
         }).Build();
         var options = new ReaderOptions { Inspection = new ReaderInspectionOptions(),
             Projection = lean ? ReaderProjection.TextAndMetadata : ReaderProjection.Full };
@@ -64,7 +64,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
             Assert.All(result.Pages[1].Blocks, block => Assert.Equal(2, block.Location.SourceBlockIndex));
         }
         Assert.Throws<ArgumentException>(() => inspection.ReadDocument(pdfOptions: new ReaderPdfOptions {
-            ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) }
+            LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) }
         }));
     }
 
@@ -74,7 +74,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
     public void ImageOccurrencesKeepSelectionIdentityThroughTheVisualReader(bool chunkByPage) {
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(new ReaderPdfOptions {
             ChunkByPage = chunkByPage,
-            ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2, 1, 1) }
+            LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2, 1, 1) }
         }).Build();
         ReaderVisual[] visuals = reader.ReadDocument(BuildMixedPdf(decoratedReadablePage: true), "selected.pdf",
             new ReaderOptions { Inspection = new ReaderInspectionOptions() }).ExtractVisuals().ToArray();
@@ -89,7 +89,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
     public void PartiallyRecoveredPageKeepsItsReaderSelectionAndMappingWarning(bool ingestionProfile) {
         byte[] bytes = BuildMixedPdf(partialSecondPage: true);
         ReaderPdfOptions pdfOptions = ingestionProfile ? ReaderPdfOptions.CreateIngestionProfile() : new ReaderPdfOptions();
-        pdfOptions.ReadOptions = new PdfLoadOptions {
+        pdfOptions.LoadOptions = new PdfLoadOptions {
             PageSelection = PdfPageSelection.From(2, 1, 2),
             RecoverDecodableTextForInspection = !ingestionProfile
         };
@@ -129,8 +129,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
             : quota == "pages" ? new PdfReadLimits { MaxPages = 1 }
             : new PdfReadLimits { MaxContentOperations = 1 };
         ReaderPdfOptions pdfOptions = ingestionProfile ? ReaderPdfOptions.CreateIngestionProfile() : new ReaderPdfOptions();
-        pdfOptions.LoadOptions = new PdfLoadOptions { Limits = limits };
-        pdfOptions.ReadOptions = new PdfLoadOptions { Limits = limits, PageSelection = PdfPageSelection.From(1) };
+        pdfOptions.LoadOptions = new PdfLoadOptions { Limits = limits, PageSelection = PdfPageSelection.From(1) };
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(pdfOptions).Build();
         var options = new ReaderOptions { Inspection = inspection ? new ReaderInspectionOptions() : null };
         ReaderAdmissionLimitException direct = Assert.Throws<ReaderAdmissionLimitException>(() => reader.ReadDocument(bytes, "bounded.pdf", options));
@@ -216,7 +215,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
         ReaderPdfOptions clone = new ReaderPdfOptions {
             LoadOptions = new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict, Limits = new PdfReadLimits { MaxJavaScriptBytes = 713, MaxContentOperations = 241 } }
         }.Clone();
-        Assert.Equal(PdfParsingMode.Strict, clone.LoadOptions!.ParsingMode);
+        Assert.Equal(PdfParsingMode.Strict, clone.LoadOptions.ParsingMode);
         Assert.Equal(713, clone.LoadOptions.Limits.MaxJavaScriptBytes);
         Assert.Equal(241, clone.LoadOptions.Limits.MaxContentOperations);
     }

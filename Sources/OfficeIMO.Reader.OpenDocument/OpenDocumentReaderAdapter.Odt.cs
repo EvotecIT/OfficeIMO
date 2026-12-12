@@ -43,21 +43,34 @@ internal static partial class OpenDocumentReaderAdapter {
 
     private static ReaderChunk BuildTableChunk(OdtTable table, string sourceName, int blockIndex, ReaderOptions options, ProjectionBudget budget,
         CancellationToken cancellationToken) {
-        IReadOnlyList<OdtTableRow> rows = table.Rows;
+        var rows = table.ReadRows(MaximumTableColumns);
         int maximumRows = options.MaxTableRows > 0 ? options.MaxTableRows : 200;
-        OdtTableRow[] selectedRows = rows.Take(maximumRows).ToArray();
-        int columnCount = selectedRows.Length == 0
-            ? 0
-            : Math.Min(MaximumTableColumns, selectedRows.Max(row => row.Cells.Count));
-        bool rowsTruncated = rows.Count > maximumRows;
-        bool columnsTruncated = selectedRows.Any(row => row.Cells.Count > MaximumTableColumns);
-        string[] columns = Enumerable.Range(1, columnCount).Select(index => "Column " + index.ToString(CultureInfo.InvariantCulture)).ToArray();
-        var values = new List<IReadOnlyList<string>>(selectedRows.Length);
-        foreach (OdtTableRow row in selectedRows) {
+        int count = Math.Min(maximumRows, rows.Count);
+        budget.CheckTableCells(count);
+        var selectedRows = new List<IReadOnlyList<OdtTableCell>>(count);
+        int columnCount = 0;
+        bool columnsTruncated = false;
+        foreach (var row in rows.Take(count)) {
             cancellationToken.ThrowIfCancellationRequested();
-            values.Add(Enumerable.Range(0, columnCount)
-                .Select(index => index < row.Cells.Count ? budget.Read(row.Cells[index].Text) : string.Empty).ToArray());
+            columnsTruncated |= row.Truncated;
+            columnCount = Math.Max(columnCount, row.Cells.Count);
+            budget.CheckTableCells(count * columnCount);
+            selectedRows.Add(row.Cells);
         }
+        budget.ReserveTableCells(count * Math.Max(1, columnCount));
+        var projection = new OdtCellProjection(budget, maximumRows, cancellationToken);
+        string[] columns = Enumerable.Range(1, columnCount).Select(index => "Column " + index.ToString(CultureInfo.InvariantCulture)).ToArray();
+        var values = new List<IReadOnlyList<string>>(count);
+        foreach (var cells in selectedRows) {
+            cancellationToken.ThrowIfCancellationRequested();
+            var row = new string[columnCount];
+            int column = 0;
+            foreach (var cell in cells) row[column++] = projection.Read(cell);
+            while (column < columnCount) row[column++] = string.Empty;
+            values.Add(row);
+        }
+        bool rowsTruncated = rows.Count > maximumRows || projection.RowsTruncated;
+        columnsTruncated |= projection.ColumnsTruncated;
         var readerTable = new ReaderTable {
             Title = table.Name,
             Kind = "odt-table",
@@ -90,7 +103,7 @@ internal static partial class OpenDocumentReaderAdapter {
 
     private static string BuildTableMarkdown(IReadOnlyList<string> columns, IReadOnlyList<IReadOnlyList<string>> rows) {
         if (columns.Count == 0) return string.Empty;
-        string Header(IEnumerable<string> cells) => "| " + string.Join(" | ", cells.Select(value => value.Replace("|", "\\|"))) + " |";
+        string Header(IEnumerable<string> cells) => "| " + string.Join(" | ", cells.Select(value => value.Replace("|", "\\|").Replace("\r\n", "\n").Replace("\n", "<br>"))) + " |";
         var lines = new List<string> { Header(columns), Header(columns.Select(_ => "---")) };
         lines.AddRange(rows.Select(Header));
         return string.Join(Environment.NewLine, lines);

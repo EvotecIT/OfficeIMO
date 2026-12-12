@@ -122,6 +122,19 @@ Describe 'Archive authoring and editing' {
         { Compress-OfficeArchive -Path $extra -DestinationPath $archive -ErrorAction Stop } | Should -Throw
     }
 
+    It 'creates an LZX cabinet and expands its nested files' {
+        $archive = Join-Path $TestDrive 'lz.cab'
+        Compress-OfficeArchive -Path $source -DestinationPath $archive -CabCompression Lzx -ErrorAction Stop
+        [BitConverter]::ToUInt16([IO.File]::ReadAllBytes($archive), 42) | Should -Be 0x0f03
+        $output = Join-Path $TestDrive 'expanded-cab'
+        Expand-OfficeArchive -LiteralPath $archive -Destination $output -ErrorAction Stop
+        [IO.File]::ReadAllText((Join-Path $output 'source/docs/readme.md')) | Should -Be '# Readme'
+
+        $zip = Join-Path $TestDrive 'invalid.zip'
+        { Compress-OfficeArchive -Path $extra -DestinationPath $zip -CabCompression Lzx -ErrorAction Stop } | Should -Throw
+        Test-Path -LiteralPath $zip | Should -BeFalse
+    }
+
     It 'sets, renames and removes members in place' {
         $archive = Join-Path $TestDrive 'edit.tar'
         Compress-OfficeArchive -Path $source -DestinationPath $archive -ErrorAction Stop | Out-Null

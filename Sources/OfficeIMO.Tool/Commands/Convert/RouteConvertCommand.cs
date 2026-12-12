@@ -125,7 +125,7 @@ internal static class RouteConvertCommand {
                 PdfEpub = CreatePdfEpubOptions(arguments),
                 DjVu = arguments.IsDjVuInput ? new OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions() : null,
                 Draw = arguments.IsDrawInput ? new OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions {
-                    ForPrint = arguments.DiagramForPrint, LossPolicy = OfficeIMO.OpenDocument.OdfConversionLossPolicy.ReportOnly
+                    ForPrint = arguments.DiagramForPrint
                 } : null
             }
         };

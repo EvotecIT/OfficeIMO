@@ -71,7 +71,7 @@ public sealed partial class HtmlRenderingTests {
                 BaseUri = new Uri(directory + Path.DirectorySeparatorChar)
             });
 
-            var trusted = new HtmlPdfExportOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() };
+            var trusted = new HtmlPdfExportOptions { PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() } };
             byte[] pdf = document.ToPdf(trusted).ToBytes();
             Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(pdf));
 

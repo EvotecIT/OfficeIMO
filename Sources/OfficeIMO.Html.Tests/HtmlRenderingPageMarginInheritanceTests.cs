@@ -344,7 +344,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlPageMarginInheritance_SuppliedPageFaceSetsNaturalMetricsBeforeMarginPainting() {
         var options = new HtmlPdfExportOptions(PageMarginTypographyOptions()) {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.Fonts.Add("MarginFace", ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(
             800, -200, 100, 200, 'A', 'B'));
@@ -389,7 +389,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderPage automatic = Assert.Single(document.ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { AllowSystemFontFallback = true })).RenderResult.Document.Pages);
         HtmlRenderPage explicitFont = Assert.Single(document.ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
-            HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { FontFamily = family, AllowSystemFontFallback = false })).RenderResult.Document.Pages);
+            HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { AllowSystemFontFallback = false }.WithEmbeddedFontFamily(family))).RenderResult.Document.Pages);
         HtmlRenderText margin = PageMarginTypographyText(automatic, "top-center");
         HtmlRenderText control = PageMarginTypographyText(explicitFont, "top-center");
 

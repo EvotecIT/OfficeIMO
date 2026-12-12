@@ -38,7 +38,7 @@ public sealed partial class PdfTextDraftViewModel : ObservableObject {
     [ObservableProperty] private bool _isReady;
 
     internal PdfTextEditOptions CaptureOptions() => new() {
-        Font = Font.Value, FontSize = FontSize, RegionWidthPolicy = Fit.Value, MinimumFontSize = MinimumFontSize
+        Font = Font.Value, FontSize = FontSize, RegionWidthPolicy = Fit.Value, MinFontSize = MinimumFontSize
     };
 }
 

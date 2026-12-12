@@ -77,14 +77,8 @@ internal static class VisioShapeFormulaReferences {
     }
 
     private static void RemapShapeData(IEnumerable<VisioShapeDataRow> rows, IReadOnlyDictionary<string, string> ids) {
-        string? Formula(string? value) => Rewrite(value, ids);
         foreach (VisioShapeDataRow row in rows) {
-            row.ValueFormula = Formula(row.ValueFormula); row.LabelFormula = Formula(row.LabelFormula);
-            row.PromptFormula = Formula(row.PromptFormula); row.TypeFormula = Formula(row.TypeFormula);
-            row.FormatFormula = Formula(row.FormatFormula); row.SortKeyFormula = Formula(row.SortKeyFormula);
-            row.InvisibleFormula = Formula(row.InvisibleFormula); row.VerifyFormula = Formula(row.VerifyFormula);
-            row.DataLinkedFormula = Formula(row.DataLinkedFormula); row.CalendarFormula = Formula(row.CalendarFormula);
-            row.LangIdFormula = Formula(row.LangIdFormula);
+            row.RemapFormulas(ids);
             RemapElements(row.PreservedCells, ids); RemapElements(row.PreservedKnownCells.Values, ids);
         }
     }

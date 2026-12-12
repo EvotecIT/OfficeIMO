@@ -20,7 +20,7 @@ public sealed class PowerPointSpeakerNotesDiagnosticsTests {
         PowerPointSlide slide = presentation.AddSlide();
         slide.AddTextBox("Visible slide",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(250),global::OfficeIMO.OfficeLength.Points(40));
         slide.Notes.Text = "PRESENTER-NOTE";
-        var options = new PowerPointPdfExportOptions { PageLayout = layout, IncludeSpeakerNotes = includeNotes };
+        var options = new PowerPointPdfExportOptions { PageLayout = layout, Content = (includeNotes ? (PowerPointPdfContent.Default) | PowerPointPdfContent.SpeakerNotes : (PowerPointPdfContent.Default) & ~PowerPointPdfContent.SpeakerNotes) };
 
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(options);
         string text = PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText();
@@ -48,7 +48,8 @@ public sealed class PowerPointSpeakerNotesDiagnosticsTests {
         slide.AddTextBox("Visible slide",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(250),global::OfficeIMO.OfficeLength.Points(40));
         slide.Notes.Text = string.Join("\n", Enumerable.Range(1, lines).Select(index => $"PRESENTER-NOTE-{index:000}"));
         var result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions {
-            PageLayout = layout, IncludeSpeakerNotes = true, HandoutSlidesPerPage = slidesPerPage
+            PageLayout = layout,
+            HandoutSlidesPerPage = slidesPerPage
         });
 
         byte[] bytes = result.ToBytes();
@@ -77,7 +78,7 @@ public sealed class PowerPointSpeakerNotesDiagnosticsTests {
         hidden.Hidden = true;
         hidden.Notes.Text = "Hidden presenter note";
 
-        var result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions { IncludeHiddenSlides = includeHidden });
+        var result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions { Content = (includeHidden ? (PowerPointPdfContent.Default) | PowerPointPdfContent.HiddenSlides : (PowerPointPdfContent.Default) & ~PowerPointPdfContent.HiddenSlides) });
 
         if (includeHidden)
             Assert.Equal("Slide 2", Assert.Single(result.Warnings, item => item.Code == "speaker-notes-omitted").Source);

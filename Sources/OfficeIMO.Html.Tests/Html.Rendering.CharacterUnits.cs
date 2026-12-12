@@ -50,7 +50,7 @@ public sealed class HtmlCharacterUnitTests {
     [InlineData("<div style='font-size:0'><span style='font-size:2ch'>Hidden</span><span style='font-size:16px'>Visible</span></div>")]
     public void ZeroSizeCharacterMeasurementPreservesVisiblePdfDescendants(string html) {
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions {
-            ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
         })).ToBytes();
 
         string text = OfficeIMO.Pdf.PdfReadDocument.Open(pdf).ExtractText();

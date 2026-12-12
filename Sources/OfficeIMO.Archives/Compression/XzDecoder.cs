@@ -9,9 +9,6 @@ internal sealed class XzDecoder {
     internal const string FormatName = "xz";
     private static readonly byte[] HeaderMagic = { 0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00 };
     private const int FilterDelta = 0x03;
-    private const int FilterX86 = 0x04;
-    private const int FilterArm = 0x07;
-    private const int FilterArm64 = 0x0A;
     private const int FilterLzma2 = 0x21;
 
     private readonly Stream _source;
@@ -185,21 +182,15 @@ internal sealed class XzDecoder {
                 if (last) throw Corrupt(filterOffset, "an LZMA2 filter last in the chain");
                 if (propertiesSize != 1) throw Corrupt(filterOffset, "one delta filter property byte");
                 filters.Add(new XzBlockFilter(_buffer[position] + 1));
-            } else if (id is FilterX86 or FilterArm or FilterArm64) {
+            } else if (id is >= 0x04 and <= 0x0B) {
                 if (last) throw Corrupt(filterOffset, "an LZMA2 filter last in the chain");
                 if (propertiesSize is not (0 or 4))
                     throw Corrupt(filterOffset, "empty branch filter properties or a four-byte start offset");
                 uint start = propertiesSize == 0 ? 0 : ReadUInt32(_buffer, position);
-                if (id != FilterX86 && (start & 3) != 0)
-                    throw Corrupt(filterOffset, "a four-byte aligned branch filter start offset");
-                BranchFilterKind kind = id switch {
-                    FilterX86 => BranchFilterKind.X86,
-                    FilterArm => BranchFilterKind.Arm,
-                    _ => BranchFilterKind.Arm64
-                };
+                var kind = (ArchiveBranchFilter)id;
+                if (start % BranchFilter.Alignment(kind) != 0)
+                    throw Corrupt(filterOffset, "a correctly aligned branch filter start offset");
                 filters.Add(new XzBlockFilter(kind, start));
-            } else if (id is >= 0x04 and <= 0x0B) {
-                throw UnsupportedProfile($"xz branch/call/jump filter 0x{id:x2} is unsupported.");
             } else {
                 throw UnsupportedProfile($"xz filter 0x{id:x} is unsupported.");
             }

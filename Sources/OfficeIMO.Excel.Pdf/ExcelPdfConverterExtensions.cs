@@ -28,7 +28,7 @@ namespace OfficeIMO.Excel.Pdf {
             // Styled output needs the original serial, including negative sub-day durations
             // and precision that a DateTime carrier cannot preserve.
             using ExcelDocumentReader reader = document.CreateReader(new ExcelReaderOptions {
-                TreatDatesUsingNumberFormat = !options.UseWorksheetCellStyles
+                TreatDatesUsingNumberFormat = !options.Uses(ExcelPdfWorksheetFeatures.CellStyles)
             });
             bool hasExplicitSheetSelection = HasExplicitSheetSelection(options);
             IReadOnlyList<WorksheetPdfExportPlan> exportPlans = BuildWorksheetExportPlans(document, reader, sheetNames, options, hasExplicitSheetSelection, defaultFontFamily);
@@ -37,7 +37,7 @@ namespace OfficeIMO.Excel.Pdf {
             HashSet<PdfCore.PdfStandardFont> registeredFontSlots = RegisterWorksheetFonts(pdfOptions, exportPlans, options, preserveConfiguredFontSlots, document.GetWorkbookDefaultFontInfo());
             ApplyTextFallbacks(pdfOptions, options, preserveConfiguredFontSlots, registeredFontSlots, exportPlans);
             // Standard slots still without a font file take the theme fallback font, embedded, before column widths are measured.
-            if (options.ResourcePolicy.AllowSystemFontEmbedding) pdfOptions.ApplyDefaultFontEmbedding(standardMetrics: true);
+            if (options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding) pdfOptions.ApplyDefaultFontEmbedding(standardMetrics: true);
             else pdfOptions.EmbedDefaultFonts = false;
             ApplyWorksheetColumnFontMetrics(document, pdfOptions, options, exportPlans);
             ApplyWorksheetTextLayout(document, pdfOptions, options, exportPlans);
@@ -139,10 +139,15 @@ namespace OfficeIMO.Excel.Pdf {
         /// Converts an Excel workbook to a PDF document and returns conversion diagnostics with it.
         /// </summary>
         internal static PdfCore.PdfDocumentConversionResult ConvertToPdfWithEvidence(this ExcelDocument document, ExcelPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
+            cancellationToken.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(document);
+            return ConvertEffective(document, ExcelPdfExportOptions.CreateEffective(options), cancellationToken);
+        }
 
-            ExcelPdfExportOptions operation = (options ?? new ExcelPdfExportOptions()).CloneForConversion();
+        /// <summary>Converts with options already copied and validated by <see cref="ExcelPdfExportOptions.CreateEffective"/>.</summary>
+        private static PdfCore.PdfDocumentConversionResult ConvertEffective(ExcelDocument document, ExcelPdfExportOptions operation, CancellationToken cancellationToken) {
+            cancellationToken.ThrowIfCancellationRequested();
+            ArgumentNullException.ThrowIfNull(document);
             operation.CancellationToken = cancellationToken;
             PdfCore.PdfDocument pdf = ConvertToPdfDocument(document, operation);
             return new PdfCore.PdfDocumentConversionResult(pdf, operation.Report);

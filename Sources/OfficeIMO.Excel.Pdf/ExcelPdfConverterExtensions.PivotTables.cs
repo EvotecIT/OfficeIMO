@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel.Pdf {
         /// and report every pivot that cannot be rendered instead of dropping it silently.
         /// </summary>
         private static ExcelDocument? CreatePivotRenderedCopy(ExcelDocument document, ExcelPdfExportOptions options) {
-            if (options.UseBoundedWorksheetRead && options.MaxRowsPerSheet.HasValue) return null;
+            if (options.WorksheetRead == ExcelPdfWorksheetRead.Bounded) return null;
             var pending = new List<(string Sheet, string Pivot)>();
             foreach (ExcelSheet sheet in document.Sheets) {
                 foreach (string pivot in sheet.GetPivotTablesWithoutRenderedCells()) pending.Add((sheet.Name, pivot));

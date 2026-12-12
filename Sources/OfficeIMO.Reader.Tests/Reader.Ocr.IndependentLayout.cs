@@ -43,7 +43,7 @@ public sealed class ReaderOcrIndependentLayoutTests {
         AssertLayout(PdfDocument.Load(native).Read(new PdfLoadOptions { Profile = PdfReadProfile.Structured }));
         PdfDocument source = PdfDocument.Load(scan);
         PdfSearchableOcrResult searchable = await source.MakeSearchableAsync(engine,
-            new PdfOcrMergeOptions { Dpi = 150, MinimumConfidence = 0, ReconstructLayout = true });
+            new PdfOcrMergeOptions { Dpi = 150, MinConfidence = 0, ReconstructLayout = true });
         AssertLayout(searchable.Ocr.Document);
         AssertLayout(PdfDocument.Load(searchable.Document.ToBytes()).Read(new PdfLoadOptions { Profile = PdfReadProfile.Structured }));
         Assert.Equal(scan, source.ToBytes());

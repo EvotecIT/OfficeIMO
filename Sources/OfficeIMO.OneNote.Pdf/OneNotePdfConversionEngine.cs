@@ -5,17 +5,19 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.OneNote.Pdf;
 
 internal static class OneNotePdfConversionEngine {
-    internal static PdfCore.PdfDocumentConversionResult Convert(OneNoteSection section, OneNotePdfExportOptions? options, System.Threading.CancellationToken cancellationToken) {
+    internal static PdfCore.PdfDocumentConversionResult Convert(OneNoteSection section, OneNotePdfExportOptions effective, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(section);
-        OneNotePdfExportOptions operation = (options ?? new OneNotePdfExportOptions()).CloneForConversion();
+        // Tag fallback changes the projection settings between attempts, so the call works on its own copy.
+        OneNotePdfExportOptions operation = effective.Clone();
         return ConvertWithTagFallback(projection => section.ConvertToMarkdownWithEvidence(projection), operation, cancellationToken);
     }
 
-    internal static PdfCore.PdfDocumentConversionResult Convert(OneNoteNotebook notebook, OneNotePdfExportOptions? options, System.Threading.CancellationToken cancellationToken) {
+    internal static PdfCore.PdfDocumentConversionResult Convert(OneNoteNotebook notebook, OneNotePdfExportOptions effective, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(notebook);
-        OneNotePdfExportOptions operation = (options ?? new OneNotePdfExportOptions()).CloneForConversion();
+        // Tag fallback changes the projection settings between attempts, so the call works on its own copy.
+        OneNotePdfExportOptions operation = effective.Clone();
         return ConvertWithTagFallback(projection => notebook.ConvertToMarkdownWithEvidence(projection), operation, cancellationToken);
     }
 
@@ -44,11 +46,11 @@ internal static class OneNotePdfConversionEngine {
     private static PdfCore.PdfDocumentConversionResult ConvertProjection(
         OneNoteMarkdownConversionResult projection,
         MarkdownPdfExportOptions pdfOptions, System.Threading.CancellationToken cancellationToken) {
-        if (pdfOptions.TextFallbacks != PdfCore.PdfTextFallbackFeatures.None) {
-            pdfOptions.TextFallbacks |= PdfCore.PdfTextFallbackFeatures.MultilingualFonts;
+        if (pdfOptions.PdfOptions.TextFallbacks != PdfCore.PdfTextFallbackFeatures.None) {
+            pdfOptions.PdfOptions.TextFallbacks |= PdfCore.PdfTextFallbackFeatures.MultilingualFonts;
         }
 
-        PdfCore.PdfDocumentConversionResult result = projection.Value.ConvertToPdfWithEvidence(pdfOptions, cancellationToken);
+        PdfCore.PdfDocumentConversionResult result = MarkdownPdfConverterExtensions.ConvertSnapshot(projection.Value, pdfOptions, cancellationToken);
         return result.WithSourceConversionReport(projection.Report);
     }
 }

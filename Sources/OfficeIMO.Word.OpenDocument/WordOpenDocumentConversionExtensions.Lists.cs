@@ -18,6 +18,21 @@ public static partial class WordOpenDocumentConversionExtensions {
         private readonly Dictionary<(string Style, int Level), Sequence> _byStyle = new();
         private readonly HashSet<XElement> _items = new();
 
+        internal static void ReportUnsupportedItems(OdtDocument document, OdfConversionReport report) {
+            var text = OdfNamespaces.Text;
+            int overrides = 0, withoutParagraph = 0;
+            // Paragraph traversal skips parent items containing only a nested list or table.
+            foreach (var item in document.TextBody.Descendants(text + "list-item")) {
+                if (item.Ancestors(text + "tracked-changes").Any()) continue;
+                if (item.Attribute(text + "style-override") != null) overrides++;
+                if (!item.Elements(text + "p").Any() && !item.Elements(text + "h").Any()) withoutParagraph++;
+            }
+            if (overrides > 0) report.Add("list-numbering", OdfConversionMappingStatus.Approximated, overrides,
+                "Word uses the enclosing list style instead of individual item overrides.");
+            if (withoutParagraph > 0) report.Add("list-numbering", OdfConversionMappingStatus.Approximated, withoutParagraph,
+                "Items without a direct paragraph or heading may change subsequent counters.");
+        }
+
         internal WordParagraph AddParagraph(OdtContentBlock block, Func<bool, WordList> createList,
             Func<WordParagraph> createParagraph, Action<WordParagraph> appendItem,
             OdfConversionReport report, out bool createdList) {

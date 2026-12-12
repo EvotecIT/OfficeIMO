@@ -168,8 +168,9 @@ public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
                 }, token),
             ".pdf" => (stream, token) => document.SaveAsPdfAsync(stream, new JupyterPdfExportOptions {
                 IncludeCode = projection.IncludeCode, IncludeOutputs = projection.IncludeOutputs,
-                IncludeExecutionCounts = projection.IncludeExecutionCounts, Title = projection.Title,
-                Author = projection.Author, FailOnLoss = failOnLoss
+                IncludeExecutionCounts = projection.IncludeExecutionCounts,
+                MarkdownOptions = { PdfOptions = { Metadata = { Title = projection.Title, Author = projection.Author } } },
+                LossPolicy = failOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
             }, token),
             ".docx" => (stream, token) => document.SaveAsWordAsync(stream, new JupyterWordExportOptions {
                 IncludeCode = projection.IncludeCode, IncludeOutputs = projection.IncludeOutputs,

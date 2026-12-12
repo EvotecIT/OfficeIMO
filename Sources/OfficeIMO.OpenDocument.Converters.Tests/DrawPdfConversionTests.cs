@@ -41,8 +41,8 @@ public sealed class DrawPdfConversionTests {
         OdgPage page = source.AddPage();
         page.Shapes.AddTextBox(new OdfRect(OdfLength.Points(20), OdfLength.Points(20), OdfLength.Points(150), OdfLength.Points(50)), "ScreenOnly").Layer = "screen";
         page.Shapes.AddTextBox(new OdfRect(OdfLength.Points(20), OdfLength.Points(80), OdfLength.Points(150), OdfLength.Points(50)), "PrintOnly").Layer = "print";
-        string printed = PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
-        string screened = PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf(new() { ForPrint = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
+        string printed = PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
+        string screened = PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf(new() { ForPrint = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
         Assert.Contains("PrintOnly", printed); Assert.DoesNotContain("ScreenOnly", printed);
         Assert.Contains("ScreenOnly", screened); Assert.DoesNotContain("PrintOnly", screened);
     }
@@ -55,7 +55,7 @@ public sealed class DrawPdfConversionTests {
         Assert.Contains(conversionReport.Diagnostics, d => d.Location!.StartsWith("page:2:Second/") && d.LossKind == OfficeConversionLossKind.Omission);
         Assert.ThrowsAny<OfficeConversionException>(() => conversionReport.ThrowIfLoss());
         using var output = new MemoryStream(new byte[] { 1, 2, 3 }, writable: true);
-        Assert.ThrowsAny<OfficeConversionException>(() => source.SaveAsPdf(output, new() { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported }));
+        Assert.ThrowsAny<OfficeConversionException>(() => source.SaveAsPdf(output, new() { LossPolicy = OfficeLossPolicy.Fail }));
         Assert.Equal(new byte[] { 1, 2, 3 }, output.ToArray());
     }
 
@@ -63,9 +63,8 @@ public sealed class DrawPdfConversionTests {
     public void EmptyPageLimitInvalidSettingsAndCancellationFailBeforeSaving() {
         Assert.Throws<InvalidOperationException>(() => OdgDocument.Create().ToPdf(null, out _));
         OdgDocument source = CreateDrawing();
-        Assert.Throws<InvalidOperationException>(() => source.ToPdf(new() { MaximumPages = 2 }, out _));
-        Assert.Throws<ArgumentOutOfRangeException>(() => source.ToPdf(new() { MaximumPages = 0 }, out _));
-        Assert.Throws<ArgumentOutOfRangeException>(() => source.ToPdf(new() { LossPolicy = (OdfConversionLossPolicy)42 }, out _));
+        Assert.Throws<InvalidOperationException>(() => source.ToPdf(new() { PdfOptions = new PdfCreateOptions { MaxGeneratedPages = 2 } }, out _));
+        Assert.Throws<ArgumentOutOfRangeException>(() => source.ToPdf(new() { LossPolicy = (OfficeLossPolicy)42 }, out _));
         using var canceled = new CancellationTokenSource(); canceled.Cancel();
         Assert.Throws<OperationCanceledException>(() => source.ToPdf(null, out _, canceled.Token));
         Assert.Throws<OperationCanceledException>(() => source.Pages[0].ToDrawing(OdfConversionLossPolicy.ReportOnly, true, canceled.Token));
@@ -104,7 +103,7 @@ public sealed class DrawPdfConversionTests {
         Assert.Contains(projected.Report.Mappings, m => m.Feature == "document-metadata" && m.Status == OdfConversionMappingStatus.Skipped);
         Assert.Contains(projected.Report.Mappings, m => m.Feature == "page:1:First/shape:ImageCaption:text" && m.Status == OdfConversionMappingStatus.Approximated);
         var conversion = source.ToPdf(null, out OfficeConversionReport conversionReport);
-        Assert.Contains("ImageCaptionMarker", PdfDocument.Load(new System.IO.MemoryStream(conversion.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText());
+        Assert.Contains("ImageCaptionMarker", PdfDocument.Load(new System.IO.MemoryStream(conversion.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText());
         Assert.DoesNotContain(conversionReport.Diagnostics, d => d.Location == "page:1:First/shape:ImageCaption:image-text");
         Assert.Contains(conversionReport.Diagnostics, d => d.Location == "document-metadata" && d.LossKind == OfficeConversionLossKind.Omission);
     }
@@ -129,7 +128,7 @@ public sealed class DrawPdfConversionTests {
         Assert.True(loaded.Validate().IsValid);
         string before = loaded.GetXml("content.xml").ToString(SaveOptions.DisableFormatting);
         var conversion = loaded.ToPdf(null, out OfficeConversionReport conversionReport);
-        Assert.Equal(3, PdfDocument.Load(new System.IO.MemoryStream(conversion.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).Pages.Count);
+        Assert.Equal(3, PdfDocument.Load(new System.IO.MemoryStream(conversion.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).Pages.Count);
         Assert.Equal(before, loaded.GetXml("content.xml").ToString(SaveOptions.DisableFormatting));
         Assert.DoesNotContain(conversionReport.Diagnostics, d => d.Location == "document-metadata");
     }
@@ -143,7 +142,7 @@ public sealed class DrawPdfConversionTests {
         OdgDocument source = CreateDrawing();
         source.Pages[1].Shapes.AddRectangle(OdfRect.FromCentimeters(1, 4, 2, 2), "Rejected")
             .Element.Name = OdfNamespaces.Draw + "custom-shape";
-        var options = new OdgPdfExportOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported };
+        var options = new OdgPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail };
         byte[] original = { 1, 2, 3 };
         string outputPath = Path.Combine(Path.GetTempPath(), "officeimo-draw-strict-" + Guid.NewGuid().ToString("N") + ".pdf");
         using var output = new MemoryStream(original.ToArray(), writable: true);

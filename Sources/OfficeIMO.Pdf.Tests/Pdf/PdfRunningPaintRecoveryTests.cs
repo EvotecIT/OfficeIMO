@@ -139,5 +139,5 @@ public sealed class PdfRunningPaintRecoveryTests {
         } }
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests")).Compose(c => c.Page(p => {
                 p.Header(b => b.Shape(shape)); p.Content(b => b.Spacer(global::OfficeIMO.OfficeLength.Points(10)));
-            })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 }

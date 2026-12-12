@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
             PowerPointPdfExportOptions pdfOptions = CreateWideFontOptions();
             var preflight = new PowerPointDeckPreflightOptions { DetectShapeCollisions = false, IncludeVisualSnapshotDiagnostics = false };
             PowerPointDeckPreflightOptions selected = preflight.WithPdfTextMeasurement(pdfOptions);
-            pdfOptions.PdfOptions = null;
+            pdfOptions.PdfOptions = new PdfCreateOptions();
             preflight.DetectTextOverflow = false;
 
             Assert.Contains(presentation.InspectPreflight(selected).Findings, finding => finding.Code == "text-clipped");
@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
             pdf.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(WideFamily,
                 ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, Enumerable.Range(32, 95).ToArray())));
             pdf.RegisterFontFamilySubstitution(SourceFamily, WideFamily, PdfFontFamilySubstitutionImpact.Compatible);
-            return new PowerPointPdfExportOptions { PdfOptions = pdf, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+            return new PowerPointPdfExportOptions { PdfOptions = (pdf).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); }) };
         }
     }
 }

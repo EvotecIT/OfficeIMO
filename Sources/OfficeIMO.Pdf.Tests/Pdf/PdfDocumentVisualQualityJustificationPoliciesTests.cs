@@ -191,7 +191,7 @@ public partial class PdfDocumentVisualQualityTests {
     };
     private static byte[] RenderJustificationPolicyRuns(PdfCreateOptions options, PdfTextRun[] runs, bool distributed) =>
         PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddRuns(runs), distributed ? OfficeAlignment.Justify : OfficeAlignment.Left,
-            style: distributed ? CharacterJustificationPolicy() : new PdfParagraphStyle()).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            style: distributed ? CharacterJustificationPolicy() : new PdfParagraphStyle()).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     private static Letter[] ReadJustificationPolicyLetters(byte[] bytes) {
         using var pdf = PdfPigDocument.Open(bytes);
         return pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();

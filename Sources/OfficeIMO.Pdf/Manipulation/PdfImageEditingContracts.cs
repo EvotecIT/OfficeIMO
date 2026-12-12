@@ -15,7 +15,7 @@ public sealed class PdfImageEditOptions {
     private long _maximumEncodedImageBytes = PdfImageInput.DefaultMaximumEncodedBytes;
 
     /// <summary>Maximum encoded bytes accepted when adding, replacing, or restamping an image. Defaults to 128 MiB.</summary>
-    public long MaximumEncodedImageBytes {
+    public long MaxEncodedImageBytes {
         get => _maximumEncodedImageBytes;
         set {
             PdfImageInput.ValidateMaximum(value);
@@ -39,7 +39,7 @@ public sealed class PdfImageEditOptions {
 
     internal PdfImageEditOptions Snapshot() => new PdfImageEditOptions {
         Layer = Layer,
-        MaximumEncodedImageBytes = MaximumEncodedImageBytes
+        MaxEncodedImageBytes = MaxEncodedImageBytes
     };
 }
 

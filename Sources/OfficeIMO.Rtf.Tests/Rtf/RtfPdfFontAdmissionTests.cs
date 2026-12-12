@@ -33,15 +33,15 @@ public sealed class RtfPdfFontAdmissionTests {
             case "detached-excluded":
             case "detached-included":
                 document.AddNote(RtfNoteKind.Footnote).AddParagraph().AddText("NOTEONLY").FontId = excludedFont;
-                options.IncludeNotes = scenario == "detached-included";
+                options.Content = (scenario == "detached-included") ? options.Content | RtfPdfContent.Notes : options.Content & ~RtfPdfContent.Notes;
                 break;
             case "run-excluded":
                 body.AddText(" [1]").Note = note;
-                options.IncludeNotes = false;
+                options.Content &= ~RtfPdfContent.Notes;
                 break;
             case "generated-excluded":
                 body.AddNoteReference(note, " [1]");
-                options.IncludeNotes = false;
+                options.Content &= ~RtfPdfContent.Notes;
                 break;
             case "hidden-reference":
                 RtfRun hidden = body.AddText("HIDDEN");
@@ -51,7 +51,7 @@ public sealed class RtfPdfFontAdmissionTests {
                 break;
             case "disabled-table":
                 document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph().AddText("HIDDEN").FontId = excludedFont;
-                options.IncludeTables = false;
+                options.Content &= ~RtfPdfContent.Tables;
                 break;
             case "merged-cell":
                 RtfTable table = document.AddTable(1, 2);
@@ -203,8 +203,8 @@ public sealed class RtfPdfFontAdmissionTests {
             image.DesiredHeightTwips = 160;
         }
         var options = Options();
-        options.IncludeImages = scenario != "disabled-image";
-        options.IncludeHeaderFooters = scenario != "disabled-story";
+        options.Content = (scenario != "disabled-image") ? options.Content | RtfPdfContent.Images : options.Content & ~RtfPdfContent.Images;
+        options.Content = (scenario != "disabled-story") ? options.Content | RtfPdfContent.HeaderFooters : options.Content & ~RtfPdfContent.HeaderFooters;
         if (scenario == "plain-story") options.PdfOptions!.PageSetup.Header.Alignment = global::OfficeIMO.OfficeAlignment.Left;
         int calls = 0;
         options.ImageConverter = _ => { calls++; return scenario == "failed-conversion" ? null : png; };
@@ -214,7 +214,7 @@ public sealed class RtfPdfFontAdmissionTests {
         byte[] pdf = result.ToBytes();
         var read = PdfCore.PdfReadDocument.Open(pdf);
         Assert.Single(read.Pages);
-        bool painted = options.IncludeImages && options.IncludeHeaderFooters &&
+        bool painted = options.Content.HasFlag(RtfPdfContent.Images) && options.Content.HasFlag(RtfPdfContent.HeaderFooters) &&
             scenario is not ("plain-story" or "failed-conversion");
         Assert.Equal(painted ? imageCount : 0,
             read.Pages[0].GetImagePlacements().Count);
@@ -242,9 +242,7 @@ public sealed class RtfPdfFontAdmissionTests {
     }
 
     private static RtfPdfExportOptions Options() => new RtfPdfExportOptions {
-        PdfOptions = new PdfCore.PdfCreateOptions { DefaultFont = PdfCore.PdfStandardFont.Helvetica },
-        ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-        TextFallbacks = PdfCore.PdfTextFallbackFeatures.None,
-        MaximumSystemFontFamilies = 0
+        PdfOptions = new PdfCore.PdfCreateOptions { DefaultFont = PdfCore.PdfStandardFont.Helvetica, ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfCore.PdfTextFallbackFeatures.None },
+        MaxSystemFontFamilies = 0
     };
 }

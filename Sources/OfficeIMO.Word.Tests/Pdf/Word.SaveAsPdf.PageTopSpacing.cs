@@ -169,7 +169,7 @@ public partial class Word {
         for (int i = 1; i <= 30; i++) continuous.AddParagraph("Beta" + i);
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(WordFileFormat.Docx)));
         using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var first = pdf.GetPage(1).GetWords().ToList();
         var beta1 = first.Single(word => word.Text == "Beta1");
         Assert.True(beta1.Letters[0].StartBaseLine.Y > 300D, "The continuous section starts below Alpha12 on page 1.");
@@ -464,7 +464,7 @@ public partial class Word {
     private static PdfPigDocument RenderPageTopPdf(WordDocument document) {
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(WordFileFormat.Docx)));
         return PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
     }
 
     private static (int Page, double Baseline) FindPageTopBaseline(PdfPigDocument pdf, string token) {

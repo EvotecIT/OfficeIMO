@@ -52,7 +52,8 @@ public sealed class WordPdfInvalidTabStopTests {
         paragraph.Edit(p => p.ParagraphProperties = new W.ParagraphProperties(new W.ParagraphStyleId { Val = "Tabbed" }, new W.Tabs(stops)));
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         });
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         return Assert.Single(Assert.Single(pdf.GetPages()).GetWords(), word => word.Text == "SECOND").BoundingBox.Left;

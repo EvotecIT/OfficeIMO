@@ -33,7 +33,7 @@ public sealed class ConversionJobOptionsTests {
             Assert.Equal(OfficeConversionProfile.Faithful, runner.Requests[1].OutputProfile);
             Assert.Equal("2", runner.Requests[1].ConversionOptions!.PdfLoad!.PageSelection!.ToString());
             Assert.Equal(WordPdfImportMode.VisualPages, runner.Requests[1].ConversionOptions!.PdfWord!.Mode);
-            Assert.Equal(72, runner.Requests[1].ConversionOptions!.PdfWord!.Dpi);
+            Assert.Equal(0.75D, runner.Requests[1].ConversionOptions!.PdfWord!.PageImages.Scale);
             runner.Completed.SetResult([]);
             await run;
         } finally { Directory.Delete(root, true); }

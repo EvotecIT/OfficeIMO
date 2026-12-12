@@ -75,7 +75,7 @@ public sealed class PdfBookmarkTableOfContentsTests {
         };
         PdfDocument document = PdfDocument.Create()
             .TableOfContents(new PdfTableOfContentsOptions {
-                Entries = entries, MaximumLevel = 2, PageNumberFormatter = page => "page-" + page
+                Entries = entries, MaxLevel = 2, PageNumberFormatter = page => "page-" + page
             });
         entries[0] = new PdfTableOfContentsEntry("Changed after composition", "changed");
         document.PageBreak().Bookmark("intro").H1("Introduction body");

@@ -6,6 +6,40 @@ using Xunit;
 namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class WordOdtListLevelTests {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void UnsupportedItemNumberingIsReportedBeforeStrictConversionSucceeds(bool overrideStyle) {
+        var document = OdtDocument.Create();
+        var list = document.AddList(true);
+        list.AddItem("First");
+        var item = list.AddItem("Restart");
+        item.StartValue = 9;
+        var text = OdfNamespaces.Text;
+        var content = document.Package.GetXml("content.xml");
+        var restart = content.Descendants(text + "list-item").Last();
+        if (overrideStyle) {
+            var roman = document.AddList(true);
+            roman.SetNumbering(OdtNumberFormat.UpperRoman);
+            roman.AddItem("Roman");
+            restart.SetAttributeValue(text + "style-override", (string?)content.Descendants(text + "list").Last().Attribute(text + "style-name"));
+        } else {
+            restart.Element(text + "p")!.Remove();
+            item.AddList(true).AddItem("Nested");
+            var branch = document.AddList(true);
+            branch.ContinueFrom(list);
+            branch.AddItem("Continued");
+        }
+        document.Package.MarkXmlDirty("content.xml");
+
+        var conversion = document.ConvertToWordWithEvidence();
+        using var word = conversion.Value;
+        Assert.Contains(conversion.Report.Mappings, m => m.Feature == "list-numbering" && m.Status == OdfConversionMappingStatus.Approximated);
+        Assert.Throws<OdfConversionLossException>(() => document.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
+            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+        }));
+    }
+
     [Fact]
     public void RomanLabelAndRestartReachWordNumbering() {
         var document = OdtDocument.Create();

@@ -54,7 +54,7 @@ public sealed class WordPdfImageTransformTests {
         string original = WordPartXml.Document(loaded).OuterXml;
         var options = new WordPdfExportOptions { IncludePageNumbers = false };
         if (context.StartsWith("simple-", StringComparison.Ordinal))
-            options.PdfOptions = new PdfCore.PdfCreateOptions { PageSetup = { Header = { FontSize = global::OfficeIMO.OfficeLength.Points(10) }, Footer = { FontSize = global::OfficeIMO.OfficeLength.Points(10) } } };
+            options.PdfOptions = (new PdfCore.PdfCreateOptions { PageSetup = { Header = { FontSize = global::OfficeIMO.OfficeLength.Points(10) }, Footer = { FontSize = global::OfficeIMO.OfficeLength.Points(10) } } }).KeepingResourcesOf(options.PdfOptions);
         PdfCore.PdfDocumentConversionResult conversion = loaded.ConvertToPdfWithEvidence(options);
         byte[] pdf = conversion.ToBytes();
         PdfCore.PdfImagePlacement placement = Assert.Single(PdfCore.PdfImageExtractor.ExtractImagePlacements(pdf));

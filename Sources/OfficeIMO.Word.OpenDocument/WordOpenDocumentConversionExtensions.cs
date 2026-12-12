@@ -181,6 +181,7 @@ public static partial class WordOpenDocumentConversionExtensions {
             source.ContentBlocks.Where(block => block.Table != null).Sum(block => EnumerateTableParagraphs(block.Table!).Sum(paragraph => paragraph.Images.Count)) +
             sourceHeaderFooters.Where(part => part.IsDisplayed)
                 .Sum(part => part.Paragraphs.Sum(paragraph => paragraph.Images.Count));
+        OdtListConversionState.ReportUnsupportedItems(source, report);
         var listState = new OdtListConversionState();
 
         foreach (OdtContentBlock block in source.ContentBlocks) {
