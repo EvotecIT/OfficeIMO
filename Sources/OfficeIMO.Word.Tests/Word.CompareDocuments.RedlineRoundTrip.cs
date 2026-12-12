@@ -555,6 +555,41 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
+        public void CompareRedlineRestoresSeparateDrawingParagraphs(bool heading) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_drawing_paragraphs_{heading}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                if (heading) original.AddParagraph("Old form");
+                var first = original.AddParagraph();
+                first.AddTextBox("Address", WordImageTextWrapping.Square);
+                if (!heading) first.Edit(p => p.Append(new Run(new Break { Type = BreakValues.Page })));
+                original.AddParagraph().AddTextBox("Signature", WordImageTextWrapping.Square);
+                edited.AddParagraph("New report");
+                edited.AddParagraph("Details");
+                original.Save();
+                edited.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var input = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(source, false);
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var expected = input.MainDocumentPart!.Document.Body!.Elements<Paragraph>();
+            var restored = rejected.MainDocumentPart!.Document.Body!.Elements<Paragraph>();
+            Assert.Equal(expected.Select(p => p.InnerText), restored.Select(p => p.InnerText));
+            Assert.Equal(expected.SelectMany(p => p.Descendants<Break>()).Select(br => br.Type?.Value),
+                restored.SelectMany(p => p.Descendants<Break>()).Select(br => br.Type?.Value));
+            Assert.Equal(expected.Select(p => string.Join("|", p.Descendants<TextBoxContent>().Select(box => box.InnerText))),
+                restored.Select(p => string.Join("|", p.Descendants<TextBoxContent>().Select(box => box.InnerText))));
+            using var accepted = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            Assert.Equal(new[] { "New report", "Details" }, accepted.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Select(p => p.InnerText));
+            Assert.Empty(accepted.MainDocumentPart.Document.Body.Descendants<TextBoxContent>());
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
         public void CompareRedlineRestoresTextBoxesOnTheirSharedParagraph(bool replacePicture) {
             string prefix = Path.Combine(_directoryWithFiles, $"compare_replaced_text_boxes_{replacePicture}");
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";

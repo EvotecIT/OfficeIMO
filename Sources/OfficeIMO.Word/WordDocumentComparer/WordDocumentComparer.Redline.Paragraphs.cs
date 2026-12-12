@@ -307,8 +307,8 @@ namespace OfficeIMO.Word {
         private static bool IsBodyEntry(IReadOnlyList<RedlineParagraphEntry> entries, int? index) =>
             index is int slot && slot >= 0 && slot < entries.Count && entries[slot].PartKey == BodyPartKey;
 
-        // A page made entirely of drawings has one paragraph mark for all its shapes.
-        // When ordinary paragraphs replace it, their last mark belongs to both documents.
+        // A form can spread its drawings across several paragraphs after a heading.
+        // The last inserted paragraph shares its mark with the first removed paragraph.
         // Copying individual text box paragraphs would flatten the page and lose the fallback drawings.
         private static bool TrackReplacedDrawingPage(WordPackageView source, WordPackageView target,
             IReadOnlyList<RedlineParagraphEntry> targets, WordComparisonResult result, WordComparisonOptions options,
@@ -316,16 +316,39 @@ namespace OfficeIMO.Word {
             if (!options.TrackTextFindings || !RedlineStories.TracksImages(options) ||
                 !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return false;
             var body = BodyOf(source.Main);
-            var holder = body.Child(W, "p");
-            if (holder.IsNone || body.Children(W, "p").ToList().Count != 1 || !HasDescendant(holder, W, "txbxContent") ||
-                GetParagraphText(holder).Length != 0 || !HasImageContent(holder) || HasDescendant(body, W, "tbl") ||
-                HasDescendant(body, W, "sdt") || HasWrappedParagraphs(body)) return false;
+            var originals = body.Children(W, "p").ToList();
+            if (originals.Count == 0 || !HasDescendant(originals[originals.Count - 1], W, "txbxContent") ||
+                HasDescendant(body, W, "tbl") || HasDescendant(body, W, "sdt") || HasWrappedParagraphs(body)) return false;
             var edited = BodyOf(target.Main);
             var paragraphs = edited.Children(W, "p").ToList();
             if (paragraphs.Count == 0 || HasWrappedParagraphs(edited) ||
                 HasDescendant(edited, W, "txbxContent") || HasDescendant(edited, W, "sdt") ||
                 !result.Findings.Any(f => f.Scope == WordComparisonScope.Paragraph && IsBodyEntry(targets, f.TargetIndex) &&
                     IsParagraphTextRedlineFinding(f) && HasTrackedText(f))) return false;
+
+            if (originals.Count == 1) {
+                if (GetParagraphText(originals[0]).Length != 0 || !HasImageContent(originals[0])) return false;
+            } else {
+                // A single trailing shape can be part of an ordinary text edit. Only
+                // replace the whole form when the drawings occupy a separate block.
+                int firstDrawing = originals.FindIndex(HasImageContent);
+                if (firstDrawing < 0 || originals.Count - firstDrawing < 2 || HasFollowingParagraph(paragraphs[paragraphs.Count - 1]) ||
+                    originals.Any(p => p.Child(W, "pPr").Child(W, "sectPr").Exists)) return false;
+                for (int i = firstDrawing; i < originals.Count; i++) {
+                    if (!IsDrawingParagraph(originals[i])) return false;
+                }
+                if (firstDrawing > 0) {
+                    var retained = new HashSet<string>(paragraphs.Select(p => NormalizeComparisonText(GetParagraphText(p), options)), StringComparer.Ordinal);
+                    for (int i = 0; i < firstDrawing; i++) {
+                        string text = GetParagraphText(originals[i]);
+                        if (string.IsNullOrWhiteSpace(text) || retained.Contains(NormalizeComparisonText(text, options))) return false;
+                        foreach (var run in originals[i].Children()) {
+                            if (run.Is(W, "pPr")) continue;
+                            if (!run.Is(W, "r") || run.Children().ToList().Any(child => !child.Is(W, "rPr") && !child.Is(W, "t"))) return false;
+                        }
+                    }
+                }
+            }
 
             // A retained picture already has a place in the edited body. Copying its original
             // paragraph as well would restore the picture twice.
@@ -343,11 +366,33 @@ namespace OfficeIMO.Word {
             for (int i = 0; i < targets.Count; i++) {
                 if (targets[i].PartKey == BodyPartKey) rewritten.Add(i);
             }
-            foreach (var copy in CreateDeletedContent(holder, last, options, options.RevisionDate ?? DateTime.Now, keepPictures: true)) {
+            foreach (var copy in CreateDeletedContent(originals[0], last, options, options.RevisionDate ?? DateTime.Now, keepPictures: true)) {
                 last.Append(copy);
             }
-            deletedCopies.Add(holder, last);
+            deletedCopies.Add(originals[0], last);
+            for (int i = 1; i < originals.Count; i++) {
+                var paragraph = CreateDeletedParagraph(last, originals[i], string.Empty, options);
+                CopyDeletedParagraphProperties(target, paragraph, originals[i]);
+                AppendRedlineParagraph(edited, paragraph);
+                PlaceDeletedParagraphMark(paragraph, options);
+                deletedCopies.Add(originals[i], paragraph);
+            }
             return true;
+
+            static bool IsDrawingParagraph(OfficeXmlNode paragraph) {
+                if (!HasImageContent(paragraph) || !HasDescendant(paragraph, W, "txbxContent")) return false;
+                foreach (var run in paragraph.Children()) {
+                    if (run.Is(W, "pPr")) continue;
+                    if (!run.Is(W, "r")) return false;
+                    foreach (var node in run.Children()) {
+                        if (node.Is(W, "rPr") || node.Is(W, "drawing") || node.Is(W, "pict") || node.Is(Mc, "AlternateContent") ||
+                            node.Is(W, "br") || node.Is(W, "lastRenderedPageBreak") ||
+                            (node.Is(W, "t") && string.IsNullOrWhiteSpace(node.InnerText))) continue;
+                        return false;
+                    }
+                }
+                return true;
+            }
 
             // This pass replaces only direct body paragraphs. The table pass handles cells.
             static bool HasWrappedParagraphs(OfficeXmlNode container) =>
