@@ -468,15 +468,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop
             + ResolveButtonChildContentOffset(element, style, boxHeight, contentHeight);
-        if (ReferenceEquals(element, _document.DocumentElement)) {
+        if (ReferenceEquals(element, _document.DocumentElement)
+            && (_surfaceRootElement == null || !_registeredAbsoluteElements.Contains(_surfaceRootElement))) {
             if (_nestedSurfaceRight > 0D) _nestedSurfaceRight += contentX;
             if (_nestedSurfaceBottom > 0D) _nestedSurfaceBottom += contentY;
         }
         double positionedHeight = Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth);
         // Restore the consumed part of an auto-height containing block before
         // resolving bottom and percentage insets in document coordinates.
-        if (ReferenceEquals(element, _document.DocumentElement) && !style.ExplicitHeight.HasValue)
-            positionedHeight += _absoluteRootConsumedHeight;
+        if (IsAbsoluteDocumentRoot(element)) {
+            if (!continuesThisBox) _absoluteRootPositionedHeight = positionedHeight;
+            else if (style.ExplicitHeight.HasValue) positionedHeight = _absoluteRootPositionedHeight;
+            else positionedHeight += _absoluteRootConsumedHeight;
+        }
         AppendBlockPositionedVisuals(
             element,
             Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),

@@ -28,7 +28,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         reflowed = block;
         if (block.OwnerElement == null || available <= 0.0001D || pageHeight <= 0D) return false;
         IElement owner = block.OwnerElement;
-        bool absoluteRoot = ReferenceEquals(owner, _document.DocumentElement) && _registeredAbsoluteElements.Contains(owner);
+        bool absoluteRoot = IsAbsoluteDocumentRoot(owner);
         IElement? target = null;
         double targetContentStart = 0D;
         double targetStart = double.PositiveInfinity;
@@ -45,7 +45,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 start = 0D;
                 contentStart = entryStyle.MarginTop + entryStyle.BorderTopWidth + entryStyle.PaddingTop;
             } else if (TryResolveContentOrigin(entry.Key, owner, out PositionedPoint origin)) {
-                contentStart = origin.Y + (absoluteRoot ? _absoluteRootInitialY : 0D);
+                contentStart = origin.Y + (absoluteRoot ? _absoluteRootPaddingOrigin : 0D);
                 start = contentStart - entryStyle.MarginTop - entryStyle.BorderTopWidth - entryStyle.PaddingTop;
             } else continue;
             if (start < offset - 0.0001D || start >= offset + available - 0.0001D

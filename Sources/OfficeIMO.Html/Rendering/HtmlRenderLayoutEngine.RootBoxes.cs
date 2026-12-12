@@ -30,7 +30,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
-    private double _absoluteRootInitialY;
+    private double _absoluteRootPositionedHeight;
+    private bool IsAbsoluteDocumentRoot(IElement owner) =>
+        ReferenceEquals(owner, _document.DocumentElement) && _registeredAbsoluteElements.Contains(owner);
+
     private double _absoluteRootConsumedHeight;
     private double _absoluteRootPaddingOrigin;
     private double _nestedSurfaceRight;
@@ -52,7 +55,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _absoluteRootConsumedHeight = 0D;
         }
         if (continuationTarget == null) {
-            _absoluteRootInitialY = layer.Y;
             _absoluteRootPaddingOrigin = layer.Y + style.MarginTop + style.BorderTopWidth;
         }
         if (_nestedSurfaceBottom > 0D) _nestedSurfaceBottom += layer.Y;

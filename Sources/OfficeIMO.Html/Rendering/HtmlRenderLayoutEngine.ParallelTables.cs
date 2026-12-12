@@ -65,6 +65,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         reflowed = block;
         if (block.OwnerElement == null || HasInternalForcedBreak(block) || available <= 0.0001D) return false;
         IElement owner = block.OwnerElement;
+        bool absoluteRoot = IsAbsoluteDocumentRoot(owner);
         IElement? target = null;
         double targetContentStart = 0D;
         foreach (KeyValuePair<IElement, HtmlRenderFlowBlock> entry in _parallelTableRegions) {
@@ -79,7 +80,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 start = 0D;
                 contentStart = entryStyle.MarginTop + entryStyle.BorderTopWidth + entryStyle.PaddingTop;
             } else if (TryResolveContentOrigin(entry.Key, owner, out PositionedPoint origin)) {
-                contentStart = origin.Y;
+                contentStart = origin.Y + (absoluteRoot ? _absoluteRootPaddingOrigin : 0D);
                 start = contentStart - entryStyle.MarginTop - entryStyle.BorderTopWidth - entryStyle.PaddingTop;
             } else continue;
             if (start < offset - 0.0001D || start >= offset + available - 0.0001D
@@ -93,7 +94,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // that established their source-to-destination mapping.
         if (_parallelTableProjections.Any(entry => ContainsElementOrSelf(owner, entry.Key)
             && !SamePageGeometry(entry.Value.Geometry, geometry))) return false;
-        IElement root = _document.Body ?? _document.DocumentElement ?? owner;
+        IElement root = absoluteRoot ? owner : _document.Body ?? _document.DocumentElement ?? owner;
         bool isRoot = ReferenceEquals(owner, root);
         if (!isRoot && !ReferenceEquals(owner.ParentElement, root)) return false;
         HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, geometry.ContentWidth);
@@ -107,7 +108,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var attempt = new ParallelTableProjectionAttempt(target, pageNumber, geometry, pageHeight, block.PageName, targetBoundary);
         _parallelTableProjectionAttempt = attempt;
         try {
-            HtmlRenderFlowBlock candidate = isRoot
+            HtmlRenderFlowBlock candidate = absoluteRoot
+                ? LayoutAbsoluteDocumentRoot(owner, rootStyle, geometry.ContentWidth)
+                : isRoot
                 ? LayoutRootElement(root, geometry.ContentWidth, rootStyle, pageBoundary: boundary)
                 : LayoutElement(owner, geometry.ContentWidth, style, rootStyle, 1, pageBoundary: boundary)
                     .AdjustLeadingFlowSpace(leading);

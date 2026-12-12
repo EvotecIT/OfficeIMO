@@ -209,6 +209,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double requestOriginX = hasRect ? rect!.X : 0D;
         double requestOriginY = hasRect ? rect!.Y : 0D;
         PositionedLayer layer = request.Resolve(this, requestWidth, requestHeight);
+        // A positioned body uses the root padding edge, not its content
+        // origin. Propagated backgrounds leave no visual to measure later.
+        if (_options.Mode == HtmlRenderMode.Continuous && ReferenceEquals(request.Element, _surfaceRootElement)
+            && IsAbsoluteDocumentRoot(request.ContainingBlock) && _surfaceRootStyle != null
+            && HasDeclaredCanvasBackground(_surfaceRootStyle)) {
+            _nestedSurfaceRight = originX + requestOriginX + layer.X + layer.Block.Width;
+            _nestedSurfaceBottom = originY + requestOriginY + layer.Y + layer.Block.Height;
+        }
         // Inline reflow restarts the fragment at zero. Absolute offsets still
         // refer to the unfragmented root, including paint crossing a page edge.
         if (_absoluteRootConsumedHeight > 0D && ReferenceEquals(request.ContainingBlock, _document.DocumentElement)

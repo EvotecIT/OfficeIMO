@@ -111,11 +111,12 @@ public sealed class HtmlAbsoluteRootTests {
     }
 
     [Theory]
-    [InlineData(0, "F")]
-    [InlineData(20, "E")]
-    public void AbsoluteRootColumnsUseTheRemainingPageHeight(int top, string firstInSecondColumn) {
+    [InlineData(0, "F", "")]
+    [InlineData(20, "E", "")]
+    [InlineData(20, "C", "margin-top:10px;border-top:10px solid black;padding-top:10px")]
+    public void AbsoluteRootColumnsUseTheRemainingPageHeight(int top, string firstInSecondColumn, string decoration) {
         var rendered = HtmlRenderTestDriver.Render(
-            "<style>@page{size:200px 100px;margin:0}html{position:absolute;left:0;top:" + top + "px;width:200px}" +
+            "<style>@page{size:200px 100px;margin:0}html{position:absolute;left:0;top:" + top + "px;width:200px;" + decoration + "}" +
             "body{margin:0}section{column-count:2;column-fill:auto;column-gap:0}p{margin:0;height:20px}</style>" +
             "<section><p>A</p><p>B</p><p>C</p><p>D</p><p>E</p><p>F</p></section>",
             new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, Margins = HtmlRenderMargins.All(0) });
@@ -142,5 +143,51 @@ public sealed class HtmlAbsoluteRootTests {
         var second = OfficeDrawingRasterRenderer.Render(rendered.Pages[1].CreateDrawing());
         Assert.Equal(255, second.GetPixel(5, 95).B);
         Assert.Equal(0, second.GetPixel(5, 95).R);
+    }
+
+    [Theory]
+    [InlineData(100, 100, 400, 50, 520, 160)]
+    [InlineData(0, 40, 100, 300, 200, 350)]
+    public void PositionedBodyContributesItsResolvedCanvasBounds(int x, int y, int width, int height, int right, int bottom) {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<html style='position:absolute;left:20px;top:10px;width:100px;height:60px'>" +
+            $"<body style='position:absolute;left:{x}px;top:{y}px;margin:0;width:{width}px;height:{height}px;background:red'></body></html>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 200, Margins = HtmlRenderMargins.All(0) });
+        Assert.Equal(right, rendered.Pages[0].Width, 3);
+        Assert.Equal(bottom, rendered.Pages[0].Height, 3);
+    }
+
+    [Fact]
+    public void BottomAnchorRetainsOriginalBorderBoxHeight() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<style>@page{size:180px 100px;margin:0}@page:first{size:300px 100px}" +
+            "html{position:absolute;left:0;right:0;top:0;height:150px;box-sizing:border-box;border-top:10px solid black}" +
+            "body{margin:0}div{background:red}</style><div style='height:90px'></div><div style='height:50px'></div>" +
+            "<span style='position:absolute;bottom:0;left:0;width:10px;height:10px;background:blue'></span>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, Margins = HtmlRenderMargins.All(0) });
+        var second = OfficeDrawingRasterRenderer.Render(rendered.Pages[1].CreateDrawing());
+        Assert.Equal(255, second.GetPixel(5, 45).B);
+        Assert.Equal(0, second.GetPixel(5, 45).R);
+    }
+
+    [Theory]
+    [InlineData("flex")]
+    [InlineData("grid")]
+    public void AbsoluteRootKeepsParallelTableHeadersAndFooters(string display) {
+        static string Table(string name) => "<table><thead><tr><th>" + name + "Head</th></tr></thead><tbody>" +
+            string.Concat(Enumerable.Range(1, 12).Select(i => $"<tr><td>{name}{i}</td></tr>")) +
+            "</tbody><tfoot><tr><td>" + name + "Foot</td></tr></tfoot></table>";
+        var rendered = HtmlRenderTestDriver.Render(
+            "<style>@page{size:320px 220px;margin:10px}html{position:absolute;left:0;top:0;width:300px}" +
+            "body{margin:0;font:12px/20px Arial}th,td{padding:0;height:20px}table{border-collapse:collapse;width:140px}" +
+            "section{display:" + display + ";grid-template-columns:140px 140px;gap:10px;align-items:start}</style>" +
+            "<section>" + Table("Left") + Table("Right") + "</section>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        var text = rendered.Pages[1].Visuals.OfType<HtmlRenderText>().Select(run => run.Text).ToArray();
+        foreach (string name in new[] { "Left", "Right" }) {
+            Assert.Contains(name + "Head", text);
+            Assert.Contains(name + "9", text);
+            Assert.Contains(name + "Foot", text);
+        }
     }
 }
