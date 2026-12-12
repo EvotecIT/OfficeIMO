@@ -52,6 +52,7 @@ public sealed class HtmlBorderAreaTests {
             new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 120, Margins = HtmlRenderMargins.All(0) });
         var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
         Assert.Equal(0, raster.GetPixel(50, 8).R);
+        Assert.Equal(255, raster.GetPixel(50, 12).R);
         Assert.Equal(255, raster.GetPixel(50, 30).R);
     }
 
@@ -77,5 +78,19 @@ public sealed class HtmlBorderAreaTests {
         var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
         Assert.Equal(0, raster.GetPixel(5, 25).R);
         Assert.Equal(255, raster.GetPixel(25, 25).R);
+    }
+
+    [Theory]
+    [InlineData("tr")]
+    [InlineData("tbody")]
+    public void HiddenCellEdgeSuppressesTheCollapsedBackgroundBand(string selector) {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<style>table{border-collapse:collapse;width:100px}td{height:60px;padding:0;border-top:hidden}" +
+            selector + "{border:10px solid transparent;background:blue;background-clip:border-area}</style>" +
+            "<table><tbody><tr><td></td></tr></tbody></table>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 120, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(255, raster.GetPixel(50, 3).R);
+        Assert.Equal(0, raster.GetPixel(8, 30).R);
     }
 }

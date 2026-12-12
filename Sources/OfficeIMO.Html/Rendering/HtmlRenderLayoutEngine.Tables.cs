@@ -254,6 +254,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
             var rowVisuals = new List<HtmlRenderVisual>();
             double rowPaintX = contentX + horizontalSpacing;
             double rowPaintWidth = Math.Max(0.01D, contentWidth - horizontalSpacing * 2D);
+            void PaintRowBackground(List<HtmlRenderVisual> target, HtmlRenderBoxStyle paintStyle,
+                int count, double height, IElement element, string sourceDescription) {
+                // Grid bounds run between border centerlines. Expand to the
+                // outside edges, then inset to the inside edges for padding.
+                var half = fragmentBorders == null ? default : ResolveCollapsedTablePerimeterInsets(
+                    fragmentBorders.Winners, rowIndex, rowIndex + count, columnCount, style.Direction == "rtl");
+                var borders = new HtmlRenderBorderInsets(2D * half.Top, 2D * half.Right, 2D * half.Bottom, 2D * half.Left);
+                AddBoxBackground(target, paintStyle, rowPaintX - half.Left, rowY - half.Top,
+                    rowPaintWidth + half.Horizontal, height + half.Vertical, borders, element, sourceDescription, sourceDescription);
+            }
+
             bool startsRowGroup = row.GroupElement != null
                 && (rowIndex == 0 || !ReferenceEquals(rowLayouts[rowIndex - 1].GroupElement, row.GroupElement));
             if (startsRowGroup && row.GroupStyle != null) {
@@ -268,14 +279,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 groupHeight += verticalSpacing * Math.Max(0, groupRowCount - 1);
                 string groupSource = HtmlRenderStyleResolver.DescribeSource(row.GroupElement!);
                 var groupBackground = new List<HtmlRenderVisual>();
-                AddBoxBackground(groupBackground, row.GroupStyle, rowPaintX, rowY, rowPaintWidth, groupHeight, paintSeparateBorders ? default : row.GroupStyle.BorderInsets, row.GroupElement!, groupSource, groupSource);
+                PaintRowBackground(groupBackground, row.GroupStyle, groupRowCount, groupHeight, row.GroupElement!, groupSource);
                 if (groupBackground.Count > 0)
                     rowBackgroundLayers.Add(new TableRowBackgroundLayer(groupBackground, true, row.IsHeader, row.IsFooter));
                 AddElementNamedDestination(navigationDestinations, row.GroupElement!, rowPaintX, rowY, navigationDestinations.Count);
             }
             string rowSource = HtmlRenderStyleResolver.DescribeSource(row.Element);
             var rowBackground = new List<HtmlRenderVisual>();
-            AddBoxBackground(rowBackground, row.Style, rowPaintX, rowY, rowPaintWidth, row.Height, paintSeparateBorders ? default : row.Style.BorderInsets, row.Element, rowSource, rowSource);
+            PaintRowBackground(rowBackground, row.Style, 1, row.Height, row.Element, rowSource);
             if (rowBackground.Count > 0)
                 rowBackgroundLayers.Add(new TableRowBackgroundLayer(rowBackground, false, row.IsHeader, row.IsFooter));
             if (!row.Anonymous) AddElementNamedDestination(navigationDestinations, row.Element, rowPaintX, rowY, navigationDestinations.Count);
