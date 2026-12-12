@@ -375,19 +375,24 @@ public sealed partial class DocBookDocument {
 
     /// <summary>Returns DocBook XML, preserving the exact unchanged source by default.</summary>
     public string ToDocBook(DocBookSaveOptions? options = null) {
-        options ??= new DocBookSaveOptions();
+        options = DocBookSaveOptions.Snapshot(options);
         if (!HasChanges && options.PreserveUnchangedSource) {
-            if (_originalText != null) return _originalText;
-            if (_originalBytes != null) return OfficeXmlTextEncoding.Decode(_originalBytes, _xml.Declaration?.Encoding);
+            if (_originalText != null) return OfficeOutputBytes.Check(_originalText, null, options);
+            if (_originalBytes != null) return OfficeXmlTextEncoding.Decode(OfficeOutputBytes.Check(_originalBytes, options), _xml.Declaration?.Encoding);
         }
-        return Encoding.UTF8.GetString(Serialize(options));
+        return Encoding.UTF8.GetString(OfficeOutputBytes.Check(Serialize(options), options));
     }
 
     /// <summary>Writes to a caller-owned stream.</summary>
-    public void Save(Stream destination, DocBookSaveOptions? options = null) => OfficeStreamWriter.WriteAllBytes(destination, ToBytes(options));
+    public void Save(Stream destination, DocBookSaveOptions? options = null) {
+        options = DocBookSaveOptions.Snapshot(options);
+        OfficeOutputBytes.ToStream(destination, Encode(options), options);
+    }
     /// <summary>Writes asynchronously to a caller-owned stream.</summary>
-    public Task SaveAsync(Stream destination, DocBookSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeStreamWriter.WriteAllBytesAsync(destination, ToBytes(options), cancellationToken);
+    public Task SaveAsync(Stream destination, DocBookSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = DocBookSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.ToStreamAsync(destination, Encode(options), options, cancellationToken);
+    }
     /// <summary>Saves to the associated path, failing when no destination is associated.</summary>
     public void Save(DocBookSaveOptions? options = null) =>
         Save(_filePath ?? throw new InvalidOperationException("The document has no associated path."), options);
@@ -395,7 +400,8 @@ public sealed partial class DocBookDocument {
     /// <summary>Atomically saves native output and associates the successfully written path.</summary>
     public void Save(string path, DocBookSaveOptions? options = null) {
         string fullPath = Path.GetFullPath(path);
-        OfficeFileCommit.WriteAllBytes(fullPath, ToBytes(options));
+        options = DocBookSaveOptions.Snapshot(options);
+        OfficeOutputBytes.ToPath(fullPath, Encode(options), options);
         _filePath = fullPath;
     }
 
@@ -407,7 +413,8 @@ public sealed partial class DocBookDocument {
     public async Task SaveAsync(string path, DocBookSaveOptions? options = null, CancellationToken cancellationToken = default) {
         string fullPath = Path.GetFullPath(path);
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeFileCommit.WriteAllBytesAsync(fullPath, ToBytes(options), cancellationToken: cancellationToken).ConfigureAwait(false);
+        options = DocBookSaveOptions.Snapshot(options);
+        await OfficeOutputBytes.ToPathAsync(fullPath, Encode(options), options, cancellationToken).ConfigureAwait(false);
         _filePath = fullPath;
     }
 
@@ -676,10 +683,12 @@ public sealed partial class DocBookDocument {
 
     /// <summary>Serializes native bytes, preserving an unchanged source when requested.</summary>
     public byte[] ToBytes(DocBookSaveOptions? options = null) {
-        options ??= new DocBookSaveOptions();
-        if (!HasChanges && options.PreserveUnchangedSource && _originalBytes != null) return (byte[])_originalBytes.Clone();
-        return Serialize(options);
+        options = DocBookSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.Check(Encode(options), options);
     }
+
+    private byte[] Encode(DocBookSaveOptions options) =>
+        !HasChanges && options.PreserveUnchangedSource && _originalBytes != null ? (byte[])_originalBytes.Clone() : Serialize(options);
 
     private byte[] Serialize(DocBookSaveOptions options) {
         using var output = new MemoryStream();

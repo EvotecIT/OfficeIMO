@@ -38,40 +38,37 @@ public sealed partial class AsciiDocDocument {
     }
 
     /// <summary>Encodes the current document text.</summary>
-    public byte[] ToBytes(AsciiDocWriterOptions? options = null, Encoding? encoding = null) =>
-        (encoding ?? Utf8WithoutBom).GetBytes(ToAsciiDoc(options));
+    public byte[] ToBytes(AsciiDocWriterOptions? options = null) {
+        options = AsciiDocWriterOptions.Snapshot(options);
+        return OfficeOutputBytes.Check(Encode(options), options);
+    }
 
     /// <summary>Saves the current document text to a file.</summary>
-    public void Save(string path, AsciiDocWriterOptions? options = null, Encoding? encoding = null) {
+    public void Save(string path, AsciiDocWriterOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        byte[] bytes = ToBytes(options, encoding);
-        OfficeFileCommit.WriteAtomically(path, stream => stream.Write(bytes, 0, bytes.Length));
+        options = AsciiDocWriterOptions.Snapshot(options);
+        OfficeOutputBytes.ToPath(path, Encode(options), options, requireAtomicReplacement: true);
     }
 
     /// <summary>Writes the current document text to a caller-owned stream.</summary>
-    public void Save(Stream stream, AsciiDocWriterOptions? options = null, Encoding? encoding = null) {
-        OfficeStreamWriter.WriteAllBytes(stream, ToBytes(options, encoding));
+    public void Save(Stream stream, AsciiDocWriterOptions? options = null) {
+        options = AsciiDocWriterOptions.Snapshot(options);
+        OfficeOutputBytes.ToStream(stream, Encode(options), options);
     }
 
     /// <summary>Asynchronously saves the current document text to a file.</summary>
-    public async Task SaveAsync(
-        string path,
-        AsciiDocWriterOptions? options = null,
-        Encoding? encoding = null,
-        CancellationToken cancellationToken = default) {
+    public async Task SaveAsync(string path, AsciiDocWriterOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = ToBytes(options, encoding);
-        await OfficeFileCommit.WriteAtomicallyAsync(path,
-            (stream, token) => stream.WriteAsync(bytes, 0, bytes.Length, token),
-            cancellationToken).ConfigureAwait(false);
+        options = AsciiDocWriterOptions.Snapshot(options);
+        await OfficeOutputBytes.ToPathAsync(path, Encode(options), options, cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes the current document text to a caller-owned stream.</summary>
-    public Task SaveAsync(
-        Stream stream,
-        AsciiDocWriterOptions? options = null,
-        Encoding? encoding = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeStreamWriter.WriteAllBytesAsync(stream, ToBytes(options, encoding), cancellationToken);
+    public Task SaveAsync(Stream stream, AsciiDocWriterOptions? options = null, CancellationToken cancellationToken = default) {
+        options = AsciiDocWriterOptions.Snapshot(options);
+        return OfficeOutputBytes.ToStreamAsync(stream, Encode(options), options, cancellationToken);
+    }
+
+    private byte[] Encode(AsciiDocWriterOptions options) => OfficeOutputBytes.Encode(ToAsciiDoc(options), options.EffectiveEncoding, options, "AsciiDoc");
 }

@@ -47,10 +47,10 @@ public sealed class SaveOfficeLatexCommand : PSCmdlet
     private LatexWriterOptions BuildOptions() {
         var options = new LatexWriterOptions {
             Mode = LatexWriterMode.Preserve,
-            LineEnding = null
+            NewLine = null
         };
         if (Mode.HasValue) options.Mode = Mode.Value;
-        if (LineEnding.HasValue) options.LineEnding = OfficeLineEndingUtilities.ToText(LineEnding.Value);
+        if (LineEnding.HasValue) options.NewLine = OfficeLineEndingUtilities.ToText(LineEnding.Value);
         return options;
     }
 }

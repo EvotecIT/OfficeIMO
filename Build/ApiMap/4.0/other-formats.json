@@ -438,6 +438,140 @@
       "replacement": "- DjVu: `MaxPages` and `MaxPdfBytes` are removed; the 512-page limit is gone and the output limit is the shared 1 GiB `MaxOutputBytes`.\n- XPS: `PreserveLogicalStructure` → `PdfOptions.TaggedStructureMode`. The default `PdfOptions` maps the structure (`CatalogMarkers`); a `PdfCreateOptions` you assign starts at `None`, so set the mode on it to keep the structure; `MaximumSvgCharacters` and `MaximumPathCommands` → `MaxSvgCharacters` and `MaxPathCommands`.\n- Invoices: `InvoicePdfLayoutOptions.MaxGeneratedPages` and `MaxOutputBytes` are removed; set `PdfCreateOptions.MaxGeneratedPages` and `MaxGeneratedOutputBytes`, which default to 100 pages and 32 MiB for invoices. Rendering no longer forces multilingual font fallbacks.\n- `PdfEpubOptions`: `OcrLanguage` and `OcrDpi` → `OcrOptions` (`PdfOcrMergeOptions`); `MaximumPages` → `MaxPages`."
     },
     {
+      "id": "jupyter-save-options-base",
+      "title": "`JupyterSaveOptions`",
+      "action": "change",
+      "old": [
+        "JupyterSaveOptions.AllowLoss"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes",
+        "JupyterSaveOptions.Clone"
+      ],
+      "replacement": "`JupyterSaveOptions` derives from `OfficeOutputOptions`. `LossPolicy` defaults to `Fail`; `LossPolicy = OfficeLossPolicy.Report` replaces `AllowLoss = true`. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.",
+      "renames": [
+        {
+          "old": "AllowLoss = true",
+          "new": "LossPolicy = OfficeLossPolicy.Report"
+        }
+      ]
+    },
+    {
+      "id": "epub-save-options-base",
+      "title": "`EpubSaveOptions`",
+      "action": "change",
+      "old": [
+        "EpubSaveOptions"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes",
+        "EpubSaveOptions.Clone"
+      ],
+      "replacement": "`EpubSaveOptions` derives from `OfficeOutputOptions` and keeps its 128 MiB `MaxOutputBytes` default. `LossPolicy` stays at `Report` because the write report, returned with the output, records the caller's own removals; `LossPolicy = OfficeLossPolicy.Fail` makes any reported omission throw. Path saves honour `FileConflict` instead of always replacing the file, and `Culture` and `Progress` are rejected.",
+      "example": {
+        "language": "csharp",
+        "before": "book.Save(path);",
+        "after": "book.Save(path, new EpubSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, LossPolicy = OfficeLossPolicy.Fail });"
+      }
+    },
+    {
+      "id": "docbook-opml-save-options-base",
+      "title": "`DocBookSaveOptions` and `OpmlSaveOptions`",
+      "action": "change",
+      "old": [
+        "DocBookSaveOptions",
+        "OpmlSaveOptions"
+      ],
+      "new": [
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes",
+        "DocBookSaveOptions.Clone",
+        "OpmlSaveOptions.Clone"
+      ],
+      "replacement": "`DocBookSaveOptions` and `OpmlSaveOptions` derive from `OfficeOutputOptions`. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. Stream saves replace a seekable stream's previous contents and rewind it."
+    },
+    {
+      "id": "parquet-write-options-base",
+      "title": "`ParquetWriteOptions`",
+      "action": "change",
+      "old": [
+        "ParquetWriteOptions.UseDictionary",
+        "ParquetWriteOptions.UseDeltaEncoding"
+      ],
+      "new": [
+        "ParquetWriteOptions.DictionaryEncoding",
+        "ParquetWriteOptions.DeltaEncoding",
+        "ParquetDocument.Write",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes"
+      ],
+      "replacement": "`ParquetWriteOptions` derives from `OfficeOutputOptions`. `ParquetDocument.Write` gains path overloads that honour `FileConflict`; every write checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. Size and count settings are checked when the write starts instead of in their setters.",
+      "renames": [
+        {
+          "old": "UseDictionary",
+          "new": "DictionaryEncoding"
+        },
+        {
+          "old": "UseDeltaEncoding",
+          "new": "DeltaEncoding"
+        }
+      ]
+    },
+    {
+      "id": "bibliography-write-options-base",
+      "title": "`BibliographyWriteOptions`",
+      "action": "change",
+      "old": [
+        "BibliographyWriteOptions.LineEnding",
+        "BibliographyWriteOptions.FailOnLoss"
+      ],
+      "new": [
+        "BibliographyWriteOptions.NewLine",
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes",
+        "BibliographyWriteOptions.Clone"
+      ],
+      "replacement": "`BibliographyWriteOptions` derives from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `LossPolicy` keeps the `Report` default here because `Write` returns the conversion report with the output. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.",
+      "renames": [
+        {
+          "old": "LineEnding",
+          "new": "NewLine"
+        },
+        {
+          "old": "FailOnLoss = true",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
+        }
+      ]
+    },
+    {
+      "id": "fa3-invoice-write-options-base",
+      "title": "`Fa3InvoiceWriteOptions`",
+      "action": "change",
+      "old": [
+        "Fa3InvoiceWriteOptions(Fa3InvoiceKind, DateTimeOffset, Fa3InvoiceAnnotations)"
+      ],
+      "new": [
+        "Fa3InvoiceWriteOptions()",
+        "Fa3InvoiceWriteOptions.Kind",
+        "Fa3InvoiceWriteOptions.CreatedAt",
+        "Fa3InvoiceWriteOptions.Annotations",
+        "Fa3InvoiceWriter.Write",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes"
+      ],
+      "replacement": "`Fa3InvoiceWriteOptions` derives from `OfficeOutputOptions` and has a parameterless constructor: `Kind`, `CreatedAt` and `Annotations` are settable properties, and a write without `CreatedAt` fails validation. `Fa3InvoiceWriter.Write` gains path and stream overloads; path writes honour `FileConflict`, every write checks `MaxOutputBytes`, and `Culture` and `Progress` are rejected.",
+      "example": {
+        "language": "csharp",
+        "before": "var options = new Fa3InvoiceWriteOptions(Fa3InvoiceKind.TaxInvoice, createdAt, new Fa3InvoiceAnnotations());",
+        "after": "var options = new Fa3InvoiceWriteOptions { Kind = Fa3InvoiceKind.TaxInvoice, CreatedAt = createdAt };"
+      }
+    },
+    {
       "id": "djvu-render-options-clone",
       "title": "Copying DjVu render options",
       "action": "behavior",

@@ -23,7 +23,7 @@ public sealed partial class CsvDocument
     {
         string fullPath = Path.GetFullPath(path);
         CsvQuotingTextWriter.ValidateDialect(options);
-        if (options.NoClobber && File.Exists(fullPath))
+        if (options.RefusesExistingFile && File.Exists(fullPath))
         {
             throw new IOException($"The file '{fullPath}' already exists.");
         }
@@ -54,7 +54,7 @@ public sealed partial class CsvDocument
             OfficeFileCommit.CommitTemporaryFile(
                 temporaryPath,
                 fullPath,
-                options.NoClobber
+                options.RefusesExistingFile
                     ? OfficeFileCommit.ConflictPolicy.FailIfExists
                     : OfficeFileCommit.ConflictPolicy.Replace);
             temporaryPath = string.Empty;
@@ -85,7 +85,7 @@ public sealed partial class CsvDocument
         cancellationToken.ThrowIfCancellationRequested();
         string fullPath = Path.GetFullPath(path);
         CsvQuotingTextWriter.ValidateDialect(options);
-        if (options.NoClobber && File.Exists(fullPath)) throw new IOException($"The file '{fullPath}' already exists.");
+        if (options.RefusesExistingFile && File.Exists(fullPath)) throw new IOException($"The file '{fullPath}' already exists.");
         CsvCompressionType compressionType = CsvFile.ResolveCompression(options.CompressionType, fullPath);
 
         if (options.Append)
@@ -93,9 +93,9 @@ public sealed partial class CsvDocument
             if (compressionType != CsvCompressionType.None)
                 throw new NotSupportedException("Appending to compressed CSV files is not supported.");
             OfficeFileCommit.EnsureTargetDirectory(fullPath);
-            using var stream = new FileStream(fullPath, options.NoClobber ? FileMode.CreateNew : FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read,
+            using var stream = new FileStream(fullPath, options.RefusesExistingFile ? FileMode.CreateNew : FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read,
                 FileBufferSize, FileOptions.Asynchronous);
-            Encoding appendEncoding = options.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+            Encoding appendEncoding = CsvFile.OutputEncoding(options);
             bool needsSeparator = CsvFile.NeedsAppendRecordSeparator(stream, appendEncoding);
             stream.Position = stream.Length;
             await SaveToStreamAsync(stream, CopySaveOptions(options, CsvCompressionType.None), cancellationToken,
@@ -106,7 +106,7 @@ public sealed partial class CsvDocument
 
         await OfficeFileCommit.WriteAsync(fullPath,
             (stream, token) => SaveToStreamAsync(stream, CopySaveOptions(options, compressionType), token),
-            options.NoClobber ? OfficeFileCommit.ConflictPolicy.FailIfExists : OfficeFileCommit.ConflictPolicy.Replace,
+            options.RefusesExistingFile ? OfficeFileCommit.ConflictPolicy.FailIfExists : OfficeFileCommit.ConflictPolicy.Replace,
             cancellationToken).ConfigureAwait(false);
         FilePath = fullPath;
     }
@@ -121,8 +121,8 @@ public sealed partial class CsvDocument
         ArgumentNullException.ThrowIfNull(destination);
         cancellationToken.ThrowIfCancellationRequested();
         options = ResolveSaveOptions(options);
-        if (options.Append || options.NoClobber)
-            throw new ArgumentException("Append and NoClobber apply only to path saves.", nameof(options));
+        if (options.Append || options.RefusesExistingFile)
+            throw new ArgumentException("Append and FileConflict apply only to path saves.", nameof(options));
         return OfficeStreamWriter.WriteAsync(destination,
             (stream, token) => SaveToStreamAsync(stream, options, token), cancellationToken);
     }
@@ -158,8 +158,8 @@ public sealed partial class CsvDocument
     private MemoryStream SerializeToMemoryStream(CsvSaveOptions? options)
     {
         options = ResolveSaveOptions(options);
-        if (options.Append || options.NoClobber)
-            throw new ArgumentException("Append and NoClobber apply only to path saves.", nameof(options));
+        if (options.Append || options.RefusesExistingFile)
+            throw new ArgumentException("Append and FileConflict apply only to path saves.", nameof(options));
         CsvCompressionType compressionType = options.CompressionType == CsvCompressionType.Auto
             ? CsvCompressionType.None
             : options.CompressionType;
@@ -185,16 +185,29 @@ public sealed partial class CsvDocument
         CsvSaveOptions copy = source.Clone();
         copy.CompressionType = compressionType;
         copy.Append = false;
-        copy.NoClobber = false;
+        copy.FileConflict = OfficeFileConflictPolicy.Replace;
         return copy;
     }
 
     private CsvSaveOptions ResolveSaveOptions(CsvSaveOptions? options, string? path = null)
     {
-        if (options is not null) return options;
+        if (options is not null)
+        {
+            CsvSaveOptions resolved = CsvSaveOptions.Snapshot(options);
+            // Unset dialect settings keep the dialect the document was loaded or created with.
+            if (resolved.Delimiter is null && string.IsNullOrEmpty(resolved.DelimiterText))
+            {
+                resolved.Delimiter = _delimiter;
+                resolved.DelimiterText = _delimiterText;
+            }
+            resolved.Culture ??= _culture;
+            resolved.Encoding ??= _encoding;
+            return resolved;
+        }
         if (path is not null && CsvProfiles.IsTabSeparatedPath(path))
         {
             var tsv = CsvProfiles.CreateSaveOptions(CsvProfile.Tsv);
+            tsv.Validate();
             tsv.Culture = _culture;
             // Keep an encoding chosen for the document (WithEncoding or a non-default load encoding).
             if (_encoding is not UTF8Encoding || _encoding.GetPreamble().Length != 0) tsv.Encoding = _encoding;

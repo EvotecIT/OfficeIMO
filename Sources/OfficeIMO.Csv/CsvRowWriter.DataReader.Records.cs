@@ -19,13 +19,13 @@ public sealed partial class CsvRowWriter
         bool boxedValues = readerType == typeof(DataTableReader) || readerType == typeof(CsvDataTableRowReader);
         bool rowPending = false;
 #if NET8_0_OR_GREATER
-        CsvWriter.InvariantRecordLayout layout = _delimiter == ',' && ReferenceEquals(_options.Culture, CultureInfo.InvariantCulture)
+        CsvWriter.InvariantRecordLayout layout = _delimiter == ',' && ReferenceEquals(_options.ValueCulture, CultureInfo.InvariantCulture)
             ? CsvWriter.GetInvariantRecordLayout(fieldKinds)
             : CsvWriter.InvariantRecordLayout.None;
         bool invariantRows = layout != CsvWriter.InvariantRecordLayout.None;
         // Date formats, UTC conversion and a null marker are applied on the one-pass path too.
         CsvWriter.InvariantValueFormat? format = invariantRows && _useFormattedDefaultWritePath
-            ? new CsvWriter.InvariantValueFormat(_options.DateTimeFormat, _options.UseUtc, _options.NullValue)
+            ? new CsvWriter.InvariantValueFormat(_options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue)
             : null;
         // Exactly UTF8Encoding: its encoder writes ASCII as is, so the bytes match what the text path would encode.
         if (invariantRows && _writer is PooledUtf8TextWriter utf8Writer && utf8Writer.Encoding.GetType() == typeof(UTF8Encoding))
@@ -68,7 +68,7 @@ public sealed partial class CsvRowWriter
                     invariantRows = false;
 #endif
                     CsvWriter.AppendDataReaderRecord(output, scratch, reader, fieldKinds, _delimiter, _options.NewLine,
-                        _options.Culture, _useFormattedDefaultWritePath, _options.DateTimeFormat, _options.UseUtc, _options.NullValue, boxedValues);
+                        _options.ValueCulture, _useFormattedDefaultWritePath, _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue, boxedValues);
                 }
 
                 completed = output.Length;
@@ -147,8 +147,10 @@ public sealed partial class CsvRowWriter
             Deliver(writer, output, ref completed);
             return false;
         }
-        catch
+        catch (Exception exception)
         {
+            // A row its encoding refuses leaves the output incomplete; a failed read keeps the rows before it, as before.
+            if (exception is EncoderFallbackException) CsvFile.Abandon(writer);
             Deliver(writer, output, ref completed);
             throw;
         }

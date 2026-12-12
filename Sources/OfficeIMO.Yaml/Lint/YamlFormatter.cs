@@ -44,7 +44,9 @@ public static class YamlFormatter {
         options ??= new YamlFormatOptions();
         var save = new YamlSaveOptions {
             Reformat = true,
-            WriterOptions = options.ToWriterOptions(document.WriterOptions),
+            // Formatting documents that it drops comments inside flow collections.
+            LossPolicy = OfficeLossPolicy.Report,
+            Layout = options.ToWriterOptions(document.WriterOptions),
             QuoteStyle = options.QuoteStyle
         };
         string text = document.ToString(save);

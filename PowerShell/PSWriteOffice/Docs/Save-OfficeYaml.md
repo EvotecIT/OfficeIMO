@@ -29,7 +29,7 @@ Save-OfficeYaml -Document $document
 
 ### EXAMPLE 2
 ```powershell
-Save-OfficeYaml -Document $document -Path ./out/values.yaml -WriteOptions @{ Reformat = $true; WriterOptions = [OfficeIMO.Yaml.YamlWriterOptions]@{ MappingIndent = 4 } } -PassThru
+Save-OfficeYaml -Document $document -Path ./out/values.yaml -WriteOptions @{ Reformat = $true; MappingIndent = 4 } -PassThru
 ```
 
 

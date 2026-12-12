@@ -13,8 +13,8 @@ public sealed class BibliographyRichTextConversionTests {
         BibliographyWriteResult result = document.Write(new BibliographyWriteOptions { Format = target, Mode = BibliographyWriterMode.Canonical });
         Assert.True(result.Report.HasLoss);
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV252" && diagnostic.Field == "title");
-        Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographyWriteOptions { Format = target, FailOnLoss = true }));
-        Assert.False(document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, FailOnLoss = true }).Report.HasLoss);
+        Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographyWriteOptions { Format = target, LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.False(document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }).Report.HasLoss);
     }
 
     [Fact]

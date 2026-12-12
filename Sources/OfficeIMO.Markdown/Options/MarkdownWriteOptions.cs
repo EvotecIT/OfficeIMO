@@ -3,15 +3,22 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// Options controlling markdown serialization from the typed document model.
 /// </summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>, as on every save: a native save
+/// that would omit front matter or abbreviation definitions throws unless it is <see cref="OfficeLossPolicy.Report"/>.
+/// <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves and <see cref="OfficeOutputOptions.MaxOutputBytes"/>
+/// limits the encoded output. Markdown output formats no culture-dependent values and reports no progress, so
+/// <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class MarkdownSaveOptions {
-    /// <summary>Accepts native-save omissions explicitly selected by the writer options.</summary>
-    public bool AllowLoss { get; set; }
+public sealed class MarkdownSaveOptions : OfficeOutputOptions {
+    /// <summary>Creates OfficeIMO-flavored markdown writer options.</summary>
+    public MarkdownSaveOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
+    }
+
     /// <summary>Output encoding, or null for UTF-8 without a byte-order mark.</summary>
     public Encoding? Encoding { get; set; }
-
-    private string? _outputLineEnding;
-    private char _unorderedListMarker = '-';
 
     /// <summary>Creates default OfficeIMO-flavored markdown writer options.</summary>
     public static MarkdownSaveOptions CreateOfficeIMOProfile() => new MarkdownSaveOptions();
@@ -32,7 +39,7 @@ public sealed class MarkdownSaveOptions {
     /// </summary>
     public static MarkdownSaveOptions CreateCommonMarkProfile() {
         var options = CreatePortableProfile();
-        options.OutputLineEnding = "\n";
+        options.NewLine = "\n";
         options.FrontMatterRendering = MarkdownFrontMatterRenderingMode.Omit;
         options.AbbreviationDefinitionRendering = MarkdownAbbreviationDefinitionRenderingMode.Omit;
         MarkdownBlockRenderBuiltInExtensions.AddCommonMarkTableMarkdownFallback(options);
@@ -55,7 +62,7 @@ public sealed class MarkdownSaveOptions {
         var options = new MarkdownSaveOptions {
             ImageRenderingMode = MarkdownImageRenderingMode.PortableMarkdown,
             AbbreviationDefinitionRendering = MarkdownAbbreviationDefinitionRenderingMode.Omit,
-            OutputLineEnding = "\n",
+            NewLine = "\n",
             UnorderedListMarker = '-'
         };
         MarkdownBlockRenderBuiltInExtensions.AddGitHubDefinitionListMarkdownFallback(options);
@@ -107,32 +114,14 @@ public sealed class MarkdownSaveOptions {
     public MarkdownAbbreviationDefinitionRenderingMode AbbreviationDefinitionRendering { get; set; } = MarkdownAbbreviationDefinitionRenderingMode.Preserve;
 
     /// <summary>
-    /// Optional line ending to use in rendered Markdown. When unset, the platform default is used.
+    /// Optional line break to use in rendered Markdown. When unset, the platform default is used.
     /// </summary>
-    public string? OutputLineEnding {
-        get => _outputLineEnding;
-        set {
-            if (value != null && value.Length == 0) {
-                throw new ArgumentException("Output line ending cannot be empty.", nameof(value));
-            }
-
-            _outputLineEnding = value;
-        }
-    }
+    public string? NewLine { get; set; }
 
     /// <summary>
     /// Marker used when rendering unordered list items. CommonMark-compatible values are <c>-</c>, <c>*</c>, and <c>+</c>.
     /// </summary>
-    public char UnorderedListMarker {
-        get => _unorderedListMarker;
-        set {
-            if (value != '-' && value != '*' && value != '+') {
-                throw new ArgumentOutOfRangeException(nameof(value), value, "Unordered list marker must be '-', '*', or '+'.");
-            }
-
-            _unorderedListMarker = value;
-        }
-    }
+    public char UnorderedListMarker { get; set; } = '-';
 
     /// <summary>
     /// Optional markdown block render extensions. Later registrations win when block types overlap.
@@ -159,15 +148,17 @@ public sealed class MarkdownSaveOptions {
     /// <summary>
     /// Creates a shallow clone of the writer options while copying mutable collections.
     /// </summary>
-    public MarkdownSaveOptions Clone() {
+    public MarkdownSaveOptions Clone() => (MarkdownSaveOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
         var clone = new MarkdownSaveOptions {
-            AllowLoss = AllowLoss,
-            Encoding = Encoding,
+            Encoding = Encoding is { IsReadOnly: false } ? (Encoding)Encoding.Clone() : Encoding,
             ImageRenderingMode = ImageRenderingMode,
             TextEscapingMode = TextEscapingMode,
             FrontMatterRendering = FrontMatterRendering,
             AbbreviationDefinitionRendering = AbbreviationDefinitionRendering,
-            OutputLineEnding = OutputLineEnding,
+            NewLine = NewLine,
             UnorderedListMarker = UnorderedListMarker
         };
         for (int i = 0; i < BlockRenderExtensions.Count; i++) {
@@ -183,6 +174,24 @@ public sealed class MarkdownSaveOptions {
             clone.SyntaxInlineRenderExtensions.Add(SyntaxInlineRenderExtensions[i]);
         }
 
+        CopyOutputOptionsTo(clone);
         return clone;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        if (NewLine != null && NewLine.Length == 0) throw new ArgumentException("NewLine cannot be empty.", nameof(NewLine));
+        if (UnorderedListMarker != '-' && UnorderedListMarker != '*' && UnorderedListMarker != '+') {
+            throw new ArgumentException("UnorderedListMarker must be '-', '*', or '+'.", nameof(UnorderedListMarker));
+        }
+        RejectCulture("Markdown");
+        if (Progress != null) throw new ArgumentException("Markdown output reports no progress, so Progress must stay null.", nameof(Progress));
+    }
+
+    /// <summary>The validated copy one save works on.</summary>
+    internal static MarkdownSaveOptions Snapshot(MarkdownSaveOptions? options) {
+        MarkdownSaveOptions copy = options?.Clone() ?? new MarkdownSaveOptions();
+        copy.Validate();
+        return copy;
     }
 }

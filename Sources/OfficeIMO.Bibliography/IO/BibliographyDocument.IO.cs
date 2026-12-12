@@ -47,9 +47,11 @@ public sealed partial class BibliographyDocument {
     /// <summary>Atomically saves or converts to a path, preserving an existing file when writing fails or is cancelled before commit.</summary>
     public BibliographyWriteResult Save(string path, BibliographyWriteOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        options = BibliographyWriteOptions.Snapshot(options);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict));
         BibliographyWriteResult result = Write(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeFileCommit.WriteAtomically(path, stream => WriteAllBytes(stream, result.Bytes, cancellationToken), cancellationToken);
+        OfficeFileCommit.WriteAtomically(path, stream => WriteAllBytes(stream, result.Bytes, cancellationToken), cancellationToken, conflict);
         return result;
     }
 
@@ -67,11 +69,13 @@ public sealed partial class BibliographyDocument {
     /// <summary>Atomically saves or converts to a path asynchronously, preserving an existing file when writing fails or is cancelled before commit.</summary>
     public async Task<BibliographyWriteResult> SaveAsync(string path, BibliographyWriteOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        options = BibliographyWriteOptions.Snapshot(options);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict));
         BibliographyWriteResult result = Write(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         await OfficeFileCommit.WriteAtomicallyAsync(path,
             (stream, token) => WriteAllBytesAsync(stream, result.Bytes, token),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+            cancellationToken, conflict).ConfigureAwait(false);
         return result;
     }
 
