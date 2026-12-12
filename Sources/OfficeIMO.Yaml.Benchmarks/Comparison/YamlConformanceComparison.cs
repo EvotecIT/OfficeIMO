@@ -28,7 +28,8 @@ internal static class YamlConformanceComparison {
 
         YamlTestSuite suite = YamlTestSuite.Load();
         IReadOnlyList<YamlCorpusFile> corpus = YamlCorpus.Load();
-        IYamlConformanceEngine[] engines = { new OfficeIMOYamlConformanceEngine(strict: true), new OfficeIMOYamlConformanceEngine(), new YamlDotNetConformanceEngine(), new SharpYamlConformanceEngine(), new SharpYamlSyntaxConformanceEngine(), new VYamlConformanceEngine(), new OneYamlConformanceEngine() };
+        var strictEngine = new OfficeIMOYamlConformanceEngine(strict: true);
+        IYamlConformanceEngine[] engines = { strictEngine, new OfficeIMOYamlConformanceEngine(), new YamlDotNetConformanceEngine(), new SharpYamlConformanceEngine(), new SharpYamlSyntaxConformanceEngine(), new VYamlConformanceEngine(), new OneYamlConformanceEngine() };
 
         var runs = new List<EngineRun>();
         foreach (IYamlConformanceEngine engine in engines) {
@@ -48,7 +49,11 @@ internal static class YamlConformanceComparison {
             Console.Error.WriteLine("Report written to " + Path.GetFullPath(outputPath) + ".");
         }
 
-        return 0;
+        // Peer parser differences are evidence. Require every strict engine result and check that
+        // readers which agreed on an input can consume our output, allowing an explicit reformat.
+        var strict = runs.Single(r => ReferenceEquals(r.Engine, strictEngine));
+        if (strict.Suite.Concat(strict.Corpus).Any(r => r.Outcome is YamlCheckOutcome.Fail or YamlCheckOutcome.Error)) return 1;
+        return readers.Any(r => r.Applicable == 0 || r.Agreed + r.RecoveredByReformat != r.Applicable) ? 1 : 0;
     }
 
     private static string Write(YamlTestSuite suite, IReadOnlyList<YamlCorpusFile> corpus, IReadOnlyList<EngineRun> runs, bool details) {
@@ -110,7 +115,7 @@ internal static class YamlConformanceComparison {
         text.AppendLine();
         text.AppendLine("## Independent readers on OfficeIMO.Yaml output");
         text.AppendLine();
-        text.AppendLine("New documents are every valid suite case and corpus file emitted through `YamlWriter`; edited documents are the scripted-edit outputs. A reader counts for an input only when it reads the input as OfficeIMO.Yaml does.");
+        text.AppendLine("New documents are every valid suite case and corpus file emitted through `YamlWriter`; edited documents are the scripted-edit outputs. A reader counts for an input only when it reads the input as OfficeIMO.Yaml does. Counts after reformat require both readers to agree with the edited data. The original source-preserving result remains separate.");
         text.AppendLine();
         text.AppendLine("| Reader | Output | Same data |");
         text.AppendLine("|---|---|---|");
@@ -118,6 +123,7 @@ internal static class YamlConformanceComparison {
             string cell = outcome.Failures.Count > 0 && outcome.Failures[0].StartsWith("unavailable", StringComparison.Ordinal)
                 ? outcome.Failures[0]
                 : outcome.Agreed + "/" + outcome.Applicable;
+            if (outcome.RecoveredByReformat > 0) cell += " (+" + outcome.RecoveredByReformat + " after reformat)";
             text.Append("| ").Append(outcome.Reader).Append(" | ").Append(outcome.Output).Append(" | ").Append(cell).AppendLine(" |");
         }
         if (details) {

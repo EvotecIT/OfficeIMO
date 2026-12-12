@@ -5,15 +5,22 @@ namespace OfficeIMO.Toml;
 /// <c>'literal'</c>) and decodes it on first read.
 /// </summary>
 public sealed class TomlValue : TomlNode {
+    private static readonly object BoxedTrue = true;
+    private static readonly object BoxedFalse = false;
+
     internal TomlNodeKind _kind;
     internal TomlStringStyle _style;
     internal TomlIntegerBase _base;
-    /// <summary>The decoded value: string, long, double, bool or <see cref="TomlDateTime"/>. Loaded values fill it on first read.</summary>
-    internal object? _value;
+    // TOML scalars can never be documents. Keep the source owner here until the first
+    // read so decoding a leaf is independent of its depth and needs no extra field.
+    internal object _value;
 
     internal TomlValue(TomlDocument document, TomlNodeKind kind) : base(document) {
         _kind = kind;
+        _value = document;
     }
+
+    internal static object BoxBoolean(bool value) => value ? BoxedTrue : BoxedFalse;
 
     /// <inheritdoc />
     public override TomlNodeKind Kind => _kind;
@@ -25,10 +32,20 @@ public sealed class TomlValue : TomlNode {
     /// Gets the decoded value: a <see cref="string"/>, a <see cref="long"/> for integers, a <see cref="double"/> for
     /// floats, a <see cref="bool"/>, or a <see cref="TomlDateTime"/>.
     /// </summary>
-    public object Value => _value ??= Decode();
+    public object Value {
+        get {
+            object current = _value;
+            if (current is not TomlDocument source) return current;
+            // Slice the content directly. A quote alone crossing a chunk boundary
+            // should not force the entire scalar into a temporary string.
+            if (_kind == TomlNodeKind.String && (_style == TomlStringStyle.Literal || (_state & TomlNodeState.UnescapedBasic) != 0)) {
+                return _value = TomlStringCache.Get(source.SourceSlice(_start + 1, _end - _start - 2));
+            }
+            return _value = Decode(source.SourceSlice(_start, _end - _start));
+        }
+    }
 
-    private object Decode() {
-        ReadOnlySpan<char> raw = _document._source.AsSpan(_start, _end - _start);
+    private object Decode(ReadOnlySpan<char> raw) {
         switch (_kind) {
             case TomlNodeKind.String:
                 return TomlScalars.Decode(raw, _style);
@@ -38,7 +55,7 @@ public sealed class TomlValue : TomlNode {
             case TomlNodeKind.Float:
                 return TomlScalars.ParseFloat(raw);
             case TomlNodeKind.Boolean:
-                return raw[0] == 't';
+                return BoxBoolean(raw[0] == 't');
             default:
                 TomlScalars.TryParseDateTime(raw, out TomlDateTime dateTime, out _);
                 return dateTime;
@@ -77,7 +94,7 @@ public sealed class TomlValue : TomlNode {
     /// <summary>Returns the decoded text of a string, or the TOML spelling of any other value.</summary>
     internal string GetText() {
         if (_kind == TomlNodeKind.String) return (string)Value;
-        if (IsSource && (_state & TomlNodeState.Dirty) == 0) return _document._source.Substring(_start, _end - _start);
+        if (IsSource && (_state & TomlNodeState.Dirty) == 0) return _document.SourceSlice(_start, _end - _start).ToString();
         var text = new StringBuilder();
         TomlFormatter.AppendScalar(text, this);
         return text.ToString();

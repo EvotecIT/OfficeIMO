@@ -12,10 +12,10 @@ internal sealed class YamlConfigurationFileParser {
 
     private YamlConfigurationFileParser() { }
 
-    public static IDictionary<string, string?> Parse(Stream input) {
+    public static IDictionary<string, string?> Parse(Stream input, YamlLoadOptions? options) {
         YamlDocument document;
         try {
-            document = YamlDocument.Load(input);
+            document = YamlDocument.Load(input, options);
         } catch (YamlException exception) {
             throw new FormatException(string.Format(CultureInfo.InvariantCulture,
                 "Could not parse the YAML configuration at line {0}, column {1}: {2}", exception.Line, exception.Column, exception.Message), exception);

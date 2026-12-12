@@ -11,6 +11,21 @@ dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Toml.Benchmarks -
 
 `--validate-workloads` checks, for every workload, that all libraries see the same number of values when parsing and loading, that OfficeIMO and Tomlyn's syntax tree reproduce each input exactly when saved, and that the serializer lanes read and write the same models. Every benchmark class runs the same check in its setup, so no lane can win by reading less.
 
+Use `--filter "*TomlDepthBenchmarks*"` to measure OfficeIMO's load and first read of 8,192 integers at array depths 1 and 56. Setup checks the sum at each depth. Compare these results between revisions of OfficeIMO on the same host.
+
+## TOML 1.1 acceptance and UTF-8 loading
+
+Run these commands from the repository root on Windows, Linux or macOS with .NET 10.
+
+```sh
+dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Toml.Benchmarks -- --conformance
+dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Toml.Benchmarks -- --filter "*TomlUtf8Benchmarks*" --artifacts ./Artefacts/TomlUtf8
+```
+
+The CSV compares acceptance of the same text. Exception names show how each loader rejected a case. TomlynValidated enables semantic validation and CsToml110 selects TOML 1.1 explicitly. The harness skips malformed UTF-8 for all text comparisons. The engine conformance tests check those bytes and compare decoded values with the typed JSON oracle. Only unexpected OfficeIMO results fail the acceptance command.
+
+The UTF-8 benchmarks start from identical byte arrays. `OfficeIMOTomlUtf8WithValues` and `CsTomlBytes` consume each array directly. For comparison, `OfficeIMOTomlBytesWithValues` wraps each array in a read-only memory stream inside the measurement. CsToml decodes values during loading. Each OfficeIMO measurement walks every leaf to force value decoding before disposal. Setup compares every leaf and path with Tomlyn. The separate text benchmarks include a lazy load for diagnostics.
+
 ## Operations
 
 - `TomlParseBenchmarks`: one pass over the text without a model. OfficeIMO's `TomlReader` against Tomlyn's incremental `TomlParser`; both lanes read every key and string value as a string and decode every other value. Setup checks that both report the same values under the same keys in document order, and that those values are the ones Tomlet's model holds. Tomlet has no pull parser.

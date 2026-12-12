@@ -54,25 +54,48 @@ internal static class TomlScalars {
                 };
             }
         }
+        if (TrySimpleDecimal(atom, out _)) return TomlTokenType.Integer;
         int start = atom.Length > 0 && (atom[0] == '+' || atom[0] == '-') ? 1 : 0;
         ReadOnlySpan<char> body = atom.Slice(start);
         if (body.SequenceEqual("inf".AsSpan()) || body.SequenceEqual("nan".AsSpan())) return TomlTokenType.Float;
         if (body.Length >= 2 && body[0] == '0' && (body[1] == 'x' || body[1] == 'o' || body[1] == 'b')) {
-            error = TryParseInteger(atom, out _, out _, out errorIndex);
+            error = ParseFullInteger(atom, out _, out _, out errorIndex);
             return error == null ? TomlTokenType.Integer : TomlTokenType.None;
         }
         if (body.IndexOfAny('.', 'e', 'E') >= 0) {
             error = ValidateFloat(atom, out errorIndex);
             return error == null ? TomlTokenType.Float : TomlTokenType.None;
         }
-        error = TryParseInteger(atom, out _, out _, out errorIndex);
+        error = ParseFullInteger(atom, out _, out _, out errorIndex);
         return error == null ? TomlTokenType.Integer : TomlTokenType.None;
     }
 
     // ---- Integers -------------------------------------------------------------------------------------------------
 
+    // Up to 18 decimal digits always fit in Int64. Leave signs, separators, other bases
+    // and longer numbers to the full parser so it can report the exact error position.
+    private static bool TrySimpleDecimal(ReadOnlySpan<char> s, out long value) {
+        value = 0;
+        if (s.Length == 0 || s.Length > 18 || (s.Length > 1 && s[0] == '0')) return false;
+        long result = 0;
+        foreach (char ch in s) {
+            int digit = ch - '0';
+            if ((uint)digit > 9) return false;
+            result = result * 10 + digit;
+        }
+        value = result;
+        return true;
+    }
+
     /// <summary>Parses a validated or unvalidated integer. Returns null on success, otherwise an error code.</summary>
     public static string? TryParseInteger(ReadOnlySpan<char> s, out long value, out TomlIntegerBase numberBase, out int errorIndex) {
+        if (!TrySimpleDecimal(s, out value)) return ParseFullInteger(s, out value, out numberBase, out errorIndex);
+        numberBase = TomlIntegerBase.Decimal;
+        errorIndex = 0;
+        return null;
+    }
+
+    private static string? ParseFullInteger(ReadOnlySpan<char> s, out long value, out TomlIntegerBase numberBase, out int errorIndex) {
         value = 0;
         numberBase = TomlIntegerBase.Decimal;
         errorIndex = 0;

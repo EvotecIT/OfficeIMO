@@ -3,13 +3,16 @@ namespace OfficeIMO.Toml;
 /// <summary>Supplies decoded characters to the reader's sliding buffer.</summary>
 internal abstract class TomlCharSource {
     /// <summary>
-    /// Reads up to <paramref name="count"/> characters (at least two are always requested). Returns 0 only at the end of
-    /// the input and -1 when the next input bytes are not valid UTF-8; every valid character before them is returned first.
+    /// Reads up to <paramref name="count"/> characters (at least two are always requested). Returns 0 at EOF or when the byte
+    /// limit stops decoding. Returns -1 for invalid UTF-8 after returning the preceding valid characters.
     /// </summary>
     public abstract int Read(char[] buffer, int offset, int count);
 
     /// <summary>Gets the input consumed so far: bytes for a stream, characters for a text reader.</summary>
     public abstract long Consumed { get; }
+
+    // Stop before decoding excess bytes. The reader checks Consumed before interpreting EOF.
+    internal long MaxInput { get; set; } = long.MaxValue;
 
     /// <summary>Returns pooled buffers. The caller's reader or stream is never disposed.</summary>
     public virtual void Release() { }
@@ -25,7 +28,7 @@ internal sealed class TomlTextReaderSource : TomlCharSource {
     public override long Consumed => _consumed;
 
     public override int Read(char[] buffer, int offset, int count) {
-        int read = _reader.Read(buffer, offset, count);
+        int read = _reader.Read(buffer, offset, StructuredInputWindow.ReadSize(count, _consumed, MaxInput));
         if (read > 0) _consumed += read;
         return read;
     }
@@ -60,6 +63,7 @@ internal sealed class TomlStreamSource : TomlCharSource {
         byte[] bytes = _bytes ?? throw new ObjectDisposedException(nameof(TomlReader));
         if (!_started) Start(bytes);
         while (true) {
+            if (_consumed > MaxInput) return 0;
             if (_invalid) return -1;
             int written = Decode(bytes, buffer, offset, count);
             if (written > 0) return written;
@@ -78,7 +82,7 @@ internal sealed class TomlStreamSource : TomlCharSource {
 
     private void Start(byte[] bytes) {
         _started = true;
-        while (_byteCount < 3 && !_eof) Refill(bytes);
+        while (_byteCount < 3 && !_eof && _consumed <= MaxInput) Refill(bytes);
         if (_byteCount >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) {
             _bytePos = 3;
             HasByteOrderMark = true;
@@ -92,7 +96,7 @@ internal sealed class TomlStreamSource : TomlCharSource {
             _bytePos = 0;
             _byteCount = remaining;
         }
-        int read = _stream.Read(bytes, _byteCount, bytes.Length - _byteCount);
+        int read = _stream.Read(bytes, _byteCount, StructuredInputWindow.ReadSize(bytes.Length - _byteCount, _consumed, MaxInput));
         if (read <= 0) {
             _eof = true;
         } else {

@@ -25,14 +25,9 @@ public sealed partial class TomlReader : IDisposable {
         LineStart,
         HeaderKey,
         HeaderAfterKey,
-        Key,
         AfterKey,
-        Value,
         AfterValue,
-        ArrayFirst,
-        ArrayItem,
-        InlineFirst,
-        InlineKey,
+        ContainerItem,
         End
     }
 
@@ -47,7 +42,6 @@ public sealed partial class TomlReader : IDisposable {
     // to the buffer, whose first character is at absolute offset _base. Until the input ends, the visible text stops
     // after the last line feed read, so only skipping blank lines and comments and multi-line strings reach its end.
     private readonly TomlCharSource? _source;
-    private readonly long _maxInput = long.MaxValue;
     private char[]? _buffer;
     private int _length;
     private int _visible;
@@ -122,7 +116,7 @@ public sealed partial class TomlReader : IDisposable {
         _options = options ?? new TomlReaderOptions();
         _cancellationToken = cancellationToken;
         _source = source;
-        _maxInput = _options.MaxInputBytes ?? long.MaxValue;
+        source.MaxInput = _options.MaxInputBytes ?? long.MaxValue;
         _buffer = ArrayPool<char>.Shared.Rent(Math.Max(2, bufferSize));
         _final = false;
     }
@@ -172,7 +166,7 @@ public sealed partial class TomlReader : IDisposable {
     public string GetString() {
         ReadOnlySpan<char> raw = ValueSpan;
         return _tokenType switch {
-            TomlTokenType.Key or TomlTokenType.String => TomlScalars.Decode(raw, _style),
+            TomlTokenType.Key or TomlTokenType.String => TomlScalars.Decode(raw, IsUnescapedBasic ? TomlStringStyle.Literal : _style),
             TomlTokenType.Comment => raw.Slice(1).ToString(),
             _ => throw WrongToken("a key, string or comment")
         };
@@ -223,8 +217,13 @@ public sealed partial class TomlReader : IDisposable {
     /// <exception cref="ObjectDisposedException">The reader was disposed.</exception>
     public bool Read() {
         if (_disposed) throw new ObjectDisposedException(nameof(TomlReader));
+        return ReadCore(Text);
+    }
+
+    // The document builder owns a contiguous input for the entire parse. Passing
+    // its span through avoids materializing ReadOnlyMemory.Span for each token.
+    internal bool ReadCore(ReadOnlySpan<char> s) {
         if (++_tokenCount % CancellationInterval == 0) _cancellationToken.ThrowIfCancellationRequested();
-        ReadOnlySpan<char> s = Text;
         while (true) {
             switch (_state) {
                 case State.LineStart:
@@ -266,30 +265,23 @@ public sealed partial class TomlReader : IDisposable {
                         return true;
                     }
                     throw Error(TomlErrorCodes.UnexpectedToken, "Expected '.' or ']' in the table header.", _pos);
-                case State.Key:
-                    SkipSpaces(s);
-                    ScanKey(s);
-                    _state = State.AfterKey;
-                    return true;
                 case State.AfterKey:
-                    SkipSpaces(s);
+                    if (ReadAssignment(s)) return true;
                     if (_pos < s.Length && s[_pos] == '.') {
                         _pos++;
-                        _state = State.Key;
-                        continue;
-                    }
-                    if (_pos < s.Length && s[_pos] == '=') {
-                        _pos++;
-                        _state = State.Value;
-                        continue;
+                        SkipSpaces(s);
+                        ScanKey(s);
+                        return true;
                     }
                     throw Error(TomlErrorCodes.UnexpectedToken, "Expected '=' or '.' after the key.", _pos);
-                case State.Value:
-                    SkipSpaces(s);
-                    ScanValue(s);
-                    return true;
                 case State.AfterValue:
                     if (_depth == 0) {
+                        if (_pos < s.Length && s[_pos] == '\n') {
+                            _pos++;
+                            NewLine();
+                            _state = State.LineStart;
+                            continue;
+                        }
                         if (SkipTrivia(ref s, newlines: false)) return true;
                         if (_pos < s.Length && s[_pos] != '\n') {
                             throw Error(TomlErrorCodes.UnexpectedToken, "Expected a newline or the end of the input after the value.", _pos);
@@ -301,31 +293,44 @@ public sealed partial class TomlReader : IDisposable {
                     if (_pos >= s.Length) throw Error(TomlErrorCodes.UnexpectedToken, Context == ArrayContext ? "The array is not closed." : "The inline table is not closed.", _pos);
                     if (s[_pos] == ',') {
                         _pos++;
-                        _state = Context == ArrayContext ? State.ArrayItem : State.InlineKey;
-                        continue;
+                        _state = State.ContainerItem;
+                        goto case State.ContainerItem;
                     }
                     if (Close(s)) return true;
                     throw Error(TomlErrorCodes.UnexpectedToken, Context == ArrayContext ? "Expected ',' or ']' in the array." : "Expected ',' or '}' in the inline table.", _pos);
-                case State.ArrayFirst:
-                case State.ArrayItem:
+                case State.ContainerItem:
                     if (SkipTrivia(ref s, newlines: true)) return true;
-                    if (_pos >= s.Length) throw Error(TomlErrorCodes.UnexpectedToken, "The array is not closed.", _pos);
+                    if (_pos >= s.Length) throw Error(TomlErrorCodes.UnexpectedToken, Context == ArrayContext ? "The array is not closed." : "The inline table is not closed.", _pos);
                     if (Close(s)) return true;
-                    ScanValue(s);
-                    return true;
-                case State.InlineFirst:
-                case State.InlineKey:
-                    if (SkipTrivia(ref s, newlines: true)) return true;
-                    if (_pos >= s.Length) throw Error(TomlErrorCodes.UnexpectedToken, "The inline table is not closed.", _pos);
-                    if (Close(s)) return true;
-                    ScanKey(s);
-                    _state = State.AfterKey;
+                    if (Context == ArrayContext) {
+                        ScanValue(s);
+                    } else {
+                        ScanKey(s);
+                        _state = State.AfterKey;
+                    }
                     return true;
                 default:
                     _tokenType = TomlTokenType.None;
                     return false;
             }
         }
+    }
+
+    // A tree load can consume an assignment immediately after its key without
+    // dispatching through Read a second time. Dotted keys stay in the reader.
+    internal bool TryReadAssignment(ReadOnlySpan<char> input) {
+        if ((_tokenCount + 1) % CancellationInterval == 0 || !ReadAssignment(input)) return false;
+        _tokenCount++;
+        return true;
+    }
+
+    private bool ReadAssignment(ReadOnlySpan<char> s) {
+        SkipSpaces(s);
+        if (_pos >= s.Length || s[_pos] != '=') return false;
+        _pos++;
+        SkipSpaces(s);
+        ScanValue(s);
+        return true;
     }
 
     private byte Context => _contexts[_depth - 1];
@@ -369,7 +374,9 @@ public sealed partial class TomlReader : IDisposable {
     }
 
     private void SkipSpaces(ReadOnlySpan<char> s) {
-        while (_pos < s.Length && (s[_pos] == ' ' || s[_pos] == '\t')) _pos++;
+        int pos = _pos;
+        while (pos < s.Length && (s[pos] == ' ' || s[pos] == '\t')) pos++;
+        _pos = pos;
     }
 
     /// <summary>
@@ -378,6 +385,13 @@ public sealed partial class TomlReader : IDisposable {
     /// first line break, leaving it unread.
     /// </summary>
     private bool SkipTrivia(ref ReadOnlySpan<char> s, bool newlines) {
+        // Most separators are adjacent or preceded by a single space.
+        SkipSpaces(s);
+        if (_pos < s.Length && s[_pos] != '#' && s[_pos] != '\r' && s[_pos] != '\n') return false;
+        return SkipLinesAndComments(ref s, newlines);
+    }
+
+    private bool SkipLinesAndComments(ref ReadOnlySpan<char> s, bool newlines) {
         while (true) {
             if (_pos >= s.Length) {
                 // The visible text ends after a line feed, so only a skip across lines reaches it before the input ends.
@@ -403,6 +417,9 @@ public sealed partial class TomlReader : IDisposable {
                 NewLine();
             } else if (ch == '#') {
                 int start = _pos++;
+#if NET8_0_OR_GREATER
+                _pos = FindStop(s, _pos, CommentStops);
+#endif
                 while (_pos < s.Length) {
                     char c = s[_pos];
                     if (c == '\n' || (c == '\r' && _pos + 1 < s.Length && s[_pos + 1] == '\n')) break;
@@ -424,6 +441,11 @@ public sealed partial class TomlReader : IDisposable {
         _lineStart = _pos;
     }
 
+#if NET8_0_OR_GREATER
+    private static readonly System.Buffers.SearchValues<char> BareKeyCharacters =
+        System.Buffers.SearchValues.Create("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-");
+#endif
+
     private void ScanKey(ReadOnlySpan<char> s) {
         int start = _pos;
         if (start >= s.Length) throw Error(TomlErrorCodes.InvalidKey, "Expected a key.", start);
@@ -437,8 +459,13 @@ public sealed partial class TomlReader : IDisposable {
             _tokenType = TomlTokenType.Key;
             return;
         }
+#if NET8_0_OR_GREATER
+        int length = s.Slice(start).IndexOfAnyExcept(BareKeyCharacters);
+        int end = length < 0 ? s.Length : start + length;
+#else
         int end = start;
         while (end < s.Length && TomlScalars.IsBareKeyChar(s[end])) end++;
+#endif
         if (end == start) throw Error(TomlErrorCodes.InvalidKey, "Expected a key.", start);
         _style = TomlStringStyle.Bare;
         Token(TomlTokenType.Key, start, end - start);
@@ -462,14 +489,18 @@ public sealed partial class TomlReader : IDisposable {
             case '[':
                 Push(ArrayContext);
                 Token(TomlTokenType.StartArray, start, 1);
-                _state = State.ArrayFirst;
+                _state = State.ContainerItem;
                 return;
             case '{':
                 Push(InlineContext);
                 Token(TomlTokenType.StartInlineTable, start, 1);
-                _state = State.InlineFirst;
+                _state = State.ContainerItem;
                 return;
         }
+        ScanAtom(s, start);
+    }
+
+    private void ScanAtom(ReadOnlySpan<char> s, int start) {
         int end = start;
         while (end < s.Length && TomlScalars.IsAtomChar(s[end])) end++;
         if (end == start) throw Error(TomlErrorCodes.InvalidValue, "Expected a value.", start);
@@ -532,6 +563,9 @@ public sealed partial class TomlReader : IDisposable {
                 }
             }
             int read = _source!.Read(buffer, _length, buffer.Length - _length);
+            if (_source.Consumed > _source.MaxInput) {
+                throw new TomlLimitExceededException(nameof(TomlReaderOptions.MaxInputBytes), _source.MaxInput, new OfficeTextPosition(_source.MaxInput, 0, 0));
+            }
             if (read < 0) throw EncodingError();
             if (read == 0) {
                 _final = true;
@@ -539,9 +573,6 @@ public sealed partial class TomlReader : IDisposable {
                 return shift;
             }
             _length += read;
-            if (_source.Consumed > _maxInput) {
-                throw new TomlLimitExceededException(nameof(TomlReaderOptions.MaxInputBytes), _maxInput, new OfficeTextPosition(_maxInput, 0, 0));
-            }
             if ((long)_base + _length >= int.MaxValue - 1) {
                 throw new TomlLimitExceededException("MaxInputLength", int.MaxValue - 1, Position(_pos));
             }

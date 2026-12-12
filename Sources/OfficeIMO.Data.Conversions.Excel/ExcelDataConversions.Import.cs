@@ -46,7 +46,7 @@ public static partial class ExcelDataConversions {
         bool headers = !(DataFormats.IsTable(format) && options?.CsvReader is { HasHeaderRow: false } && options.CsvReader.Header is null);
         Stream? spooled = null;
         try {
-            if (!input.CanSeek) input = spooled = DataConversionEngine.Spool(input, cancellationToken);
+            if (!input.CanSeek) input = spooled = DataConversionEngine.Spool(input, cancellationToken, format, options);
             using StructuredDataReader rows = StructuredDataReader.Create(input, format, options, owned: null, text: false, cancellationToken);
             return Import(sheet, rows, startRow, startColumn, headers, DataFormats.Name(format));
         } finally {

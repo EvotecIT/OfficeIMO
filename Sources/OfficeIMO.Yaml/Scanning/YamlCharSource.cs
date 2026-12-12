@@ -66,11 +66,14 @@ internal static class YamlEncodingDetector {
 
 /// <summary>Supplies decoded characters to the scanner's sliding buffer.</summary>
 internal abstract class YamlCharSource {
-    /// <summary>Reads up to <paramref name="count"/> characters; returns 0 only at the end of input.</summary>
+    /// <summary>Reads up to <paramref name="count"/> characters; returns 0 at EOF or when the byte limit stops decoding.</summary>
     public abstract int Read(char[] buffer, int offset, int count);
 
     /// <summary>Gets the input consumed so far in the unit <see cref="YamlReaderOptions.MaxInputBytes"/> uses for this source.</summary>
     public abstract long Consumed { get; }
+
+    // Stop before decoding excess bytes. The reader checks Consumed before interpreting EOF.
+    internal long MaxInput { get; set; } = long.MaxValue;
 
     /// <summary>Returns pooled buffers. The caller's reader or stream is never disposed.</summary>
     public virtual void Release() { }
@@ -86,7 +89,7 @@ internal sealed class YamlTextReaderSource : YamlCharSource {
     public override long Consumed => _consumed;
 
     public override int Read(char[] buffer, int offset, int count) {
-        int n = _reader.Read(buffer, offset, count);
+        int n = _reader.Read(buffer, offset, StructuredInputWindow.ReadSize(count, _consumed, MaxInput));
         if (n > 0) _consumed += n;
         return n;
     }
@@ -118,6 +121,7 @@ internal sealed class YamlStreamSource : YamlCharSource {
     public override int Read(char[] buffer, int offset, int count) {
         byte[] bytes = _bytes ?? throw new ObjectDisposedException(nameof(YamlReader));
         if (_decoder is null) Initialize(bytes);
+        if (_consumed > MaxInput) return 0;
         Decoder decoder = _decoder!;
         try {
             while (true) {
@@ -140,11 +144,12 @@ internal sealed class YamlStreamSource : YamlCharSource {
                     _byteCount = remaining;
                     _bytePos = 0;
                 }
-                int read = _stream.Read(bytes, _byteCount, bytes.Length - _byteCount);
+                int read = _stream.Read(bytes, _byteCount, StructuredInputWindow.ReadSize(bytes.Length - _byteCount, _consumed, MaxInput));
                 if (read <= 0) _eof = true;
                 else {
                     _byteCount += read;
                     _consumed += read;
+                    if (_consumed > MaxInput) return 0;
                 }
             }
         } catch (DecoderFallbackException ex) {
@@ -154,10 +159,11 @@ internal sealed class YamlStreamSource : YamlCharSource {
 
     private void Initialize(byte[] bytes) {
         while (_byteCount < 4) {
-            int read = _stream.Read(bytes, _byteCount, 4 - _byteCount);
+            int read = _stream.Read(bytes, _byteCount, StructuredInputWindow.ReadSize(4 - _byteCount, _consumed, MaxInput));
             if (read <= 0) { _eof = true; break; }
             _byteCount += read;
             _consumed += read;
+            if (_consumed > MaxInput) return;
         }
         Encoding = YamlEncodingDetector.Detect(new ReadOnlySpan<byte>(bytes, 0, _byteCount), out int bomLength);
         HasByteOrderMark = bomLength > 0;

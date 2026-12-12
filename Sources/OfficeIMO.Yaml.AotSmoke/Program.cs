@@ -44,7 +44,7 @@ var untyped = (Dictionary<string, object?>)YamlSerializer.Deserialize("a: 1\nb: 
 Require(untyped["a"] is 1L && untyped["b"] is List<object?> { Count: 3 }, "Untyped values were not resolved.");
 
 // A typed section mixed into a loaded document.
-YamlDocument document = YamlDocument.Parse("# kept\nservice:\n  name: old\n  id: a\n");
+using YamlDocument document = YamlDocument.Parse("# kept\nservice:\n  name: old\n  id: a\n");
 document.Set("service", YamlSerializer.SerializeToNode(new ServiceConfig { Name = "new", Id = "b" }, context.ServiceConfig));
 Require(document.ToString().StartsWith("# kept\nservice:\n  name: new\n", StringComparison.Ordinal), "The serialized node was not inserted.");
 
@@ -62,6 +62,27 @@ using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("base: &b {Timeout: 
     IConfigurationRoot settings = new ConfigurationBuilder().AddYamlStream(stream).Build();
     Require(settings["Api:Timeout"] == "30" && settings["api:hosts:1"] == "b" && settings["Api:Enabled"] == "TRUE",
         "The configuration provider read unexpected values.");
+}
+
+using (var settings = YamlDocument.Parse("service: {port: 80}")) {
+    const string patch = """[{"op":"replace","path":"/service/port","value":8080}]""";
+    string preview = settings.PreviewJsonPatch(patch);
+    Require(preview.Contains("8080", StringComparison.Ordinal) && settings.Select("service.port")!.AsString() == "80",
+        "Preview must describe the edit without applying it.");
+    settings.ApplyJsonPatch(patch);
+    using var updated = YamlDocument.Parse(settings.ToString());
+    Require(updated.Query("service.port").Count == 1 && updated.Select("service.port")!.AsString() == "8080",
+        "The patched setting did not survive a save and reload.");
+    var schema = OfficeIMO.Json.JsonSchema.Parse("""
+        {"properties":{"service":{"properties":{"port":{"type":"integer","maximum":65535}}}}}
+        """);
+    Require(updated.Validate(schema).Findings.Count == 0, "The patched port should validate.");
+    using var overlay = YamlDocument.Parse("service: {port: 65536}");
+    updated.Merge(overlay);
+    using var combined = YamlDocument.Parse(updated.ToString());
+    var findings = combined.Validate(schema).Findings;
+    Require(findings.Count == 1 && findings[0].InstancePath == "/service/port",
+        "Validation must identify the invalid port introduced by the overlay.");
 }
 
 Console.WriteLine("OfficeIMO.Yaml NativeAOT smoke passed.");

@@ -54,12 +54,9 @@ internal sealed class TomlRendering {
     private TomlLayout Layout => _document.Layout;
 
     public static List<TomlTextSegment> Collect(TomlDocument document) {
+        if ((document._root._state & TomlNodeState.Changed) == 0) return document.SourceSegments();
         string source = document._source;
         var segments = new List<TomlTextSegment>(1);
-        if ((document._root._state & TomlNodeState.Changed) == 0) {
-            if (source.Length > 0) segments.Add(new TomlTextSegment(source, 0, source.Length));
-            return segments;
-        }
         var rendering = new TomlRendering(document);
         rendering.Visit(document._root);
         rendering.RenameKeys();

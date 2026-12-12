@@ -111,7 +111,7 @@ public static class DataConversion {
         OfficeIMO.Data.OfficeTableFormat provider = WorkbookProvider(format, options);
         Stream? spooled = null;
         try {
-            if (!input.CanSeek) input = spooled = DataConversionEngine.Spool(input, cancellationToken);
+            if (!input.CanSeek) input = spooled = DataConversionEngine.Spool(input, cancellationToken, format, options);
             return provider.ReadTableNames(input, DataFormats.Id(format), cancellationToken);
         } finally {
             spooled?.Dispose();

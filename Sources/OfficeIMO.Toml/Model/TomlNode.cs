@@ -17,7 +17,9 @@ internal enum TomlNodeState : byte {
     /// <summary>A loaded implicit or dotted table or array of tables: it has no span of its own but its contents have text.</summary>
     Loaded = 32,
     /// <summary>The node's key was renamed; saving rewrites every source spelling of it.</summary>
-    KeyRenamed = 64
+    KeyRenamed = 64,
+    /// <summary>A loaded basic string with no escapes, so decoding can skip the second scan.</summary>
+    UnescapedBasic = 128
 }
 
 /// <summary>

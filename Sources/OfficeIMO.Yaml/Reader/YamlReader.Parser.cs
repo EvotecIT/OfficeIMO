@@ -37,8 +37,8 @@ public sealed partial class YamlReader {
     }
 
     /// <summary>
-    /// Makes a scalar or alias event of a token the scanner handed over without the queue, as <see cref="ParseNode"/>
-    /// makes one of a queued scalar without properties or alias, and records it as consumed.
+    /// Makes a scalar or alias event without node properties and records it as consumed.
+    /// The caller skips the token if it came from the queue.
     /// </summary>
     private void TakeScalar(ref YamlEvent ev, in YamlToken token) {
         if (token.End >= _lastEnd) {
@@ -207,7 +207,7 @@ public sealed partial class YamlReader {
                 ref YamlToken token = ref scanner.Peek();
                 if (token.Kind == YamlTokenKind.Value) {
                     Consume(ref scanner, ref token);
-                    if (_c.TokenCount == 0 && !_c.StreamEndProduced && scanner.TryFetchBlockValue(out YamlToken value)) {
+                    if (_c.TokenCount == 0 && !_c.StreamEndProduced && scanner.TryFetchMappingValue(out YamlToken value)) {
                         TakeScalar(ref ev, in value);
                         _state = YamlParserState.BlockMappingKey;
                         return;
@@ -323,6 +323,13 @@ public sealed partial class YamlReader {
                             ev.IsKey = true;
                             return;
                         }
+                        if (next.Kind == YamlTokenKind.Scalar) {
+                            TakeScalar(ref ev, in next);
+                            scanner.Skip();
+                            ev.IsKey = true;
+                            _state = YamlParserState.FlowMappingValue;
+                            return;
+                        }
                         Push(YamlParserState.FlowMappingValue);
                         ParseNode(ref scanner, ref ev, block: false, indentless: false);
                         return;
@@ -349,6 +356,11 @@ public sealed partial class YamlReader {
                 ref YamlToken token = ref scanner.Peek();
                 if (token.Kind == YamlTokenKind.Value) {
                     Consume(ref scanner, ref token);
+                    if (_c.TokenCount == 0 && !_c.StreamEndProduced && scanner.TryFetchMappingValue(out YamlToken value)) {
+                        TakeScalar(ref ev, in value);
+                        _state = YamlParserState.FlowMappingKey;
+                        return;
+                    }
                     ref YamlToken next = ref scanner.Peek();
                     if (next.Kind is YamlTokenKind.FlowEntry or YamlTokenKind.FlowMappingEnd) {
                         _state = YamlParserState.FlowMappingKey;

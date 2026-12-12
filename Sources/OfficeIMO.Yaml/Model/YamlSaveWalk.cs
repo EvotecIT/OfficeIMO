@@ -21,20 +21,19 @@ namespace OfficeIMO.Yaml;
 /// <item><description>A collection left with none of its loaded children is written whole in place of its own span.</description></item>
 /// </list>
 /// </remarks>
-internal sealed class YamlSaveWalk {
+internal ref struct YamlSaveWalk {
     private readonly YamlDocument _document;
     private readonly string _source;
-    private readonly List<YamlTextSegment> _segments = new List<YamlTextSegment>();
-    private readonly YamlWriterOptions _options;
-    private readonly string _newLine;
-    private readonly StringWriter _text = new StringWriter(CultureInfo.InvariantCulture);
+    private readonly List<YamlTextSegment> _segments;
+    private StringWriter? _buffer;
+    private StringWriter Text => _buffer ??= new StringWriter(CultureInfo.InvariantCulture);
+    private string NewLine => _document.WriterOptions.NewLine;
     private int _cursor;
 
-    public YamlSaveWalk(YamlDocument document) {
+    public YamlSaveWalk(YamlDocument document, List<YamlTextSegment>? segments = null) {
+        _segments = segments ?? new List<YamlTextSegment>();
         _document = document;
         _source = document._source;
-        _options = document.WriterOptions;
-        _newLine = _options.NewLine;
     }
 
     public List<YamlTextSegment> Run() {
@@ -47,7 +46,8 @@ internal sealed class YamlSaveWalk {
             }
             if (part._commentBeforeSet) EmitPartComments(part, header: true);
             if (part._commentSet) EmitMarkerComment(part);
-            if (part.RootNode is not null) Visit(part.RootNode);
+            // An untouched root is still in the source range copied by the walk.
+            if (System.Threading.Volatile.Read(ref part._rootNode) is { } root) Visit(root);
             if (part._commentAfterSet) EmitPartComments(part, header: false);
         }
         Copy(_source.Length);
@@ -80,7 +80,8 @@ internal sealed class YamlSaveWalk {
                 return;
             }
             // Entries without objects are untouched source; the copy covers them.
-            for (int i = 0; i < mapping._count; i++) {
+            int count = Math.Min(mapping._count, Volatile.Read(ref mapping._entries)?.Length ?? 0);
+            for (int i = 0; i < count; i++) {
                 if (!mapping.IsLoaded(i)) continue;
                 YamlMappingEntry entry = mapping.EntryAt(i);
                 Visit(entry.Key);
@@ -91,8 +92,12 @@ internal sealed class YamlSaveWalk {
                 Restructured(sequence);
                 return;
             }
-            for (int i = 0; i < sequence._count; i++) {
-                if (sequence.IsLoaded(i)) Visit(sequence.ItemAt(i));
+            // The unindexed tail has no materialized nodes and is copied verbatim.
+            if (Volatile.Read(ref sequence._items) is { } items) {
+                int count = Math.Min(items.Length, sequence._count);
+                for (int i = 0; i < count; i++) {
+                    if (items[i] is { } item) Visit(item);
+                }
             }
         }
     }
@@ -202,7 +207,7 @@ internal sealed class YamlSaveWalk {
         Copy(point);
         bool needBreak = !inline && !OutputAtLineStart();
         YamlEmitter emitter = Emitter();
-        if (needBreak) _text.Write(_newLine);
+        if (needBreak) Text.Write(NewLine);
         emitter.BeginEntries(collection is YamlMapping, indent, inline ? indent : 0);
         WriteChildren(emitter, collection, from, to);
         if (inline) {
@@ -252,7 +257,7 @@ internal sealed class YamlSaveWalk {
             int end = spans[2 * lastKept + 1];
             Copy(end);
             bool lines = lastKept > 0 && YamlTrivia.LineStart(_source, spans[2 * lastKept]) != YamlTrivia.LineStart(_source, spans[2 * lastKept - 1]);
-            string separator = lines ? "," + _newLine + new string(' ', Column(spans[2 * lastKept])) : ", ";
+            string separator = lines ? "," + NewLine + new string(' ', Column(spans[2 * lastKept])) : ", ";
             // An empty node right after '?' needs a space, or the '?' would read as text.
             if (end > 0 && _source[end - 1] == '?') Write(" ");
             for (int n = current; n < count; n++) {
@@ -285,7 +290,7 @@ internal sealed class YamlSaveWalk {
             if (isKey) {
                 string keyText = RenderSlot(node, parent._style == YamlStyle.Flow ? YamlSlot.Flow : YamlSlot.Inline, 0, Column(start));
                 // A block scalar key ended with its line break; the ':' that followed stays on the next line.
-                if (endsAtLineStart && !keyText.EndsWith("\n", StringComparison.Ordinal)) keyText += _newLine;
+                if (endsAtLineStart && !keyText.EndsWith("\n", StringComparison.Ordinal)) keyText += NewLine;
                 Replace(start, end, keyText);
                 return false;
             }
@@ -312,7 +317,7 @@ internal sealed class YamlSaveWalk {
                 if (!hasColon) {
                     // Add the ':' line below the key, leaving the key's line and its comment as they are.
                     int point = YamlTrivia.LineContentEnd(_source, start);
-                    return EmitAfterIndicator(node, point, point, column, column + 2, endsAtLineStart: false, _newLine + new string(' ', column) + ": ");
+                    return EmitAfterIndicator(node, point, point, column, column + 2, endsAtLineStart: false, NewLine + new string(' ', column) + ": ");
                 }
                 return EmitAfterIndicator(node, start, end, Column(colonEnd - 1), Column(start) + (start == colonEnd ? 1 : 0), endsAtLineStart, start == colonEnd ? " " : string.Empty);
             }
@@ -432,7 +437,7 @@ internal sealed class YamlSaveWalk {
             Insert(ColonEnd(mapping.EntryAt(index).Key._end), " " + properties);
             return;
         }
-        Insert(start, properties + _newLine + new string(' ', Column(start)));
+        Insert(start, properties + NewLine + new string(' ', Column(start)));
     }
 
     private string PropertiesText(YamlNode node) {
@@ -467,7 +472,7 @@ internal sealed class YamlSaveWalk {
         int indent = Column(YamlTrivia.LinePosition(owner));
         if (edits.SpaceBeforeSet) {
             bool has = YamlTrivia.HasBlankLine(_source, blankStart, commentStart);
-            if (edits.SpaceBefore && !has) Insert(Math.Max(blankStart, _cursor), _newLine);
+            if (edits.SpaceBefore && !has) Insert(Math.Max(blankStart, _cursor), NewLine);
             else if (!edits.SpaceBefore && has) Skip(Math.Max(blankStart, _cursor), commentStart);
         }
         if (edits.CommentBeforeSet) Replace(Math.Max(commentStart, _cursor), lineStart, CommentLines(edits.CommentBefore, indent));
@@ -503,7 +508,7 @@ internal sealed class YamlSaveWalk {
             if (!YamlTrivia.TryHeaderRegion(part, out int start, out int end)) return;
             bool had = YamlTrivia.Comments(_source, start, end) is not null;
             string lines = CommentLines(text, 0);
-            if (!part.HasStartMarker && !had && text is not null) lines += _newLine;
+            if (!part.HasStartMarker && !had && text is not null) lines += NewLine;
             if (!part.HasStartMarker && had && text is null) {
                 // Drop the header and the blank lines that set it apart.
                 Skip(Math.Max(start, _cursor), end);
@@ -518,7 +523,7 @@ internal sealed class YamlSaveWalk {
         if (first < 0) {
             if (text is null) return;
             Copy(Math.Max(from, _cursor));
-            if (!OutputAtLineStart()) footer = _newLine + footer;
+            if (!OutputAtLineStart()) footer = NewLine + footer;
             Write(footer);
             return;
         }
@@ -575,7 +580,7 @@ internal sealed class YamlSaveWalk {
             string content = line.TrimEnd('\r');
             lines.Append(pad).Append('#');
             if (content.Length > 0) lines.Append(' ').Append(content);
-            lines.Append(_newLine);
+            lines.Append(NewLine);
         }
         return lines.ToString();
     }
@@ -587,7 +592,7 @@ internal sealed class YamlSaveWalk {
     private void WriteNewPart(YamlDocumentPart part, int index) {
         Copy(_source.Length);
         YamlEmitter emitter = Emitter();
-        if (!OutputAtLineStart()) _text.Write(_newLine);
+        if (!OutputAtLineStart()) Text.Write(NewLine);
         bool marker = part.HasStartMarker || index > 0;
         YamlModelWriter.WritePart(emitter, part, marker && (index > 0 || part.HasStartMarker));
         emitter.Finish();
@@ -683,8 +688,16 @@ internal sealed class YamlSaveWalk {
     private int Column(int position) => position - YamlTrivia.LineStart(_source, position);
 
     private string RenderSlot(YamlNode node, YamlSlot slot, int parentIndent, int column, string? comment = null, bool endLine = false) {
-        _text.GetStringBuilder().Clear();
-        var emitter = new YamlEmitter(_text, _options);
+        // A plain scalar with no properties already has its complete spelling. Only a
+        // mapping-value slot needs the emitter to insert whitespace after the colon.
+        if (slot != YamlSlot.MappingValue && comment is null && !endLine &&
+            node is YamlScalar { _style: YamlStyle.Plain, Anchor: null, Tag: null } scalar &&
+            YamlScalarFormat.CanBePlain(scalar.Value.AsSpan(), slot == YamlSlot.Flow)) {
+            return scalar.Value;
+        }
+
+        Text.GetStringBuilder().Clear();
+        var emitter = new YamlEmitter(Text, _document.WriterOptions);
         emitter.BeginSlot(slot, parentIndent, column);
         if (comment is not null && slot != YamlSlot.Flow && IsBlockScalar(node)) emitter.SetTrailingComment(comment);
         YamlModelWriter.WriteNode(emitter, node, ownComments: false);
@@ -694,8 +707,8 @@ internal sealed class YamlSaveWalk {
         }
         emitter.EndFragment(endLine);
         emitter.Release();
-        string text = _text.ToString();
-        _text.GetStringBuilder().Clear();
+        string text = Text.ToString();
+        Text.GetStringBuilder().Clear();
         if (comment is not null && node is YamlMapping or YamlSequence && node._style == YamlStyle.Block && ChildCount(node) > 0) {
             text = PlaceOnFirstLine(text, comment);
         }
@@ -713,14 +726,14 @@ internal sealed class YamlSaveWalk {
     }
 
     private YamlEmitter Emitter() {
-        _text.GetStringBuilder().Clear();
-        return new YamlEmitter(_text, _options);
+        Text.GetStringBuilder().Clear();
+        return new YamlEmitter(Text, _document.WriterOptions);
     }
 
     /// <summary>Adds the emitter's buffered text as a segment.</summary>
     private void Flush() {
-        string text = _text.ToString();
-        _text.GetStringBuilder().Clear();
+        string text = Text.ToString();
+        Text.GetStringBuilder().Clear();
         if (text.Length > 0) _segments.Add(new YamlTextSegment(text, 0, text.Length));
     }
 
@@ -729,7 +742,7 @@ internal sealed class YamlSaveWalk {
     /// source position alone does not show, as when the last entry of a text without a final line break goes.
     /// </summary>
     private bool OutputAtLineStart() {
-        StringBuilder pending = _text.GetStringBuilder();
+        StringBuilder pending = Text.GetStringBuilder();
         if (pending.Length > 0) return YamlTrivia.IsBreak(pending[pending.Length - 1]);
         for (int i = _segments.Count - 1; i >= 0; i--) {
             YamlTextSegment segment = _segments[i];

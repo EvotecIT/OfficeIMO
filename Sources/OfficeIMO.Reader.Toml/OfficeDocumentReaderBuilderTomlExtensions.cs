@@ -18,7 +18,10 @@ public static class OfficeDocumentReaderBuilderTomlExtensions {
         bool replaceExisting = true) {
         ArgumentNullException.ThrowIfNull(builder);
         TomlReadOptions? registered = Clone(tomlOptions);
+        long? limit = (registered?.LoadOptions ?? OfficeIMO.Toml.TomlLoadOptions.UntrustedDefaults).MaxInputBytes;
         return builder.AddHandler(new ReaderHandlerRegistration {
+            MaxInputBytesCeiling = limit,
+            DefaultMaxInputBytes = limit,
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,
             DisplayName = "TOML Reader Adapter",

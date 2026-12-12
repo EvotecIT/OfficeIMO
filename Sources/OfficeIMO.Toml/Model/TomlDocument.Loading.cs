@@ -25,24 +25,29 @@ public sealed partial class TomlDocument {
     /// <exception cref="TomlException">The input is not valid UTF-8 or TOML, or exceeds a limit.</exception>
     public static TomlDocument Load(Stream stream, TomlLoadOptions? options = null) {
         options ??= TomlLoadOptions.Default;
-        string text = ReadText(stream, options, out bool bom);
-        return Build(text, bom, options, CancellationToken.None);
+        return ReadStream(stream, options, static (bytes, settings) => FromBytes(bytes, settings, CancellationToken.None));
     }
 
     /// <summary>Reads a stream to its end and decodes it as <see cref="Load(Stream, TomlLoadOptions?)"/> does, without parsing it.</summary>
     internal static string ReadText(Stream stream, TomlLoadOptions options, out bool byteOrderMark) {
+        var result = ReadStream(stream, options, static (bytes, _) => (Text: Decode(bytes, out bool bom), Bom: bom));
+        byteOrderMark = result.Bom;
+        return result.Text;
+    }
+
+    private static T ReadStream<T>(Stream stream, TomlLoadOptions options, Func<ReadOnlyMemory<byte>, TomlLoadOptions, T> consume) {
         RequireReadable(stream);
-        byte[] buffer = ArrayPool<byte>.Shared.Rent(InitialCapacity(stream));
+        byte[] buffer = ArrayPool<byte>.Shared.Rent(InitialCapacity(stream, options.MaxInputBytes));
         try {
             int count = 0;
             while (true) {
                 if (count == buffer.Length) buffer = Grow(buffer, count);
-                int read = stream.Read(buffer, count, buffer.Length - count);
+                int read = stream.Read(buffer, count, StructuredInputWindow.ReadSize(buffer.Length - count, count, options.MaxInputBytes));
                 if (read <= 0) break;
                 count += read;
                 CheckInputSize(count, options);
             }
-            return Decode(buffer, count, out byteOrderMark);
+            return consume(buffer.AsMemory(0, count), options);
         } finally {
             ArrayPool<byte>.Shared.Return(buffer);
         }
@@ -69,17 +74,18 @@ public sealed partial class TomlDocument {
     public static async Task<TomlDocument> LoadAsync(Stream stream, TomlLoadOptions? options = null, CancellationToken cancellationToken = default) {
         RequireReadable(stream);
         options ??= TomlLoadOptions.Default;
-        byte[] buffer = ArrayPool<byte>.Shared.Rent(InitialCapacity(stream));
+        byte[] buffer = ArrayPool<byte>.Shared.Rent(InitialCapacity(stream, options.MaxInputBytes));
         try {
             int count = 0;
             while (true) {
                 if (count == buffer.Length) buffer = Grow(buffer, count);
-                int read = await stream.ReadAsync(buffer, count, buffer.Length - count, cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                int read = await stream.ReadAsync(buffer, count, StructuredInputWindow.ReadSize(buffer.Length - count, count, options.MaxInputBytes), cancellationToken).ConfigureAwait(false);
                 if (read <= 0) break;
                 count += read;
                 CheckInputSize(count, options);
             }
-            return FromBytes(buffer, count, options, null, cancellationToken);
+            return FromBytes(buffer.AsMemory(0, count), options, cancellationToken);
         } finally {
             ArrayPool<byte>.Shared.Return(buffer);
         }
@@ -101,27 +107,55 @@ public sealed partial class TomlDocument {
         return Build(toml, byteOrderMark: false, options, CancellationToken.None);
     }
 
-    private static TomlDocument FromBytes(byte[] buffer, int count, TomlLoadOptions options, string? path, CancellationToken cancellationToken) {
+    /// <summary>Parses UTF-8 bytes and preserves an optional byte-order mark when saving. The input memory is not retained.</summary>
+    /// <param name="utf8">The bytes of one TOML document.</param>
+    /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
+    /// <exception cref="TomlException">The input is not valid UTF-8 or TOML, or exceeds a limit.</exception>
+    public static TomlDocument ParseUtf8(ReadOnlyMemory<byte> utf8, TomlLoadOptions? options = null) {
+        options ??= TomlLoadOptions.Default;
+        CheckInputSize(utf8.Length, options);
+        return FromBytes(utf8, options, CancellationToken.None);
+    }
+
+    private static TomlDocument FromBytes(ReadOnlyMemory<byte> utf8, TomlLoadOptions options, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        string text = Decode(buffer, count, out bool bom);
+#if NET8_0_OR_GREATER
+        if (utf8.Length >= ChunkedInputThreshold && utf8.Length <= MaxChunkedInput) {
+            return BuildChunked(utf8.Span, options, cancellationToken);
+        }
+#endif
+        string text = Decode(utf8, out bool bom);
         return Build(text, bom, options, cancellationToken);
     }
 
-    private static string Decode(byte[] buffer, int count, out bool byteOrderMark) {
+    private static string Decode(ReadOnlyMemory<byte> utf8, out bool byteOrderMark) {
+        ReadOnlySpan<byte> buffer = utf8.Span;
+        int count = buffer.Length;
         byteOrderMark = count >= 3 && buffer[0] == 0xEF && buffer[1] == 0xBB && buffer[2] == 0xBF;
         int offset = byteOrderMark ? 3 : 0;
         try {
-            return StrictUtf8.GetString(buffer, offset, count - offset);
+#if NET8_0_OR_GREATER
+            return StrictUtf8.GetString(buffer.Slice(offset));
+#else
+            if (count == offset) return string.Empty;
+            if (System.Runtime.InteropServices.MemoryMarshal.TryGetArray(utf8, out ArraySegment<byte> segment)) {
+                return StrictUtf8.GetString(segment.Array!, segment.Offset + offset, count - offset);
+            }
+            return StrictUtf8.GetString(buffer.Slice(offset).ToArray());
+#endif
         } catch (DecoderFallbackException ex) {
-            // DecoderFallbackException.Index is not comparable across runtimes, so locate the first invalid byte with
-            // the same rules the stream reader applies.
-            int index = FirstInvalidUtf8(buffer, offset, count);
-            throw new TomlException(TomlErrorCodes.InvalidEncoding, "The input is not valid UTF-8.", BytePosition(buffer, offset, index), ex);
+            throw InvalidUtf8(buffer, offset, ex);
         }
     }
 
+    private static TomlException InvalidUtf8(ReadOnlySpan<byte> buffer, int offset, DecoderFallbackException ex) {
+        // DecoderFallbackException.Index is not comparable across runtimes.
+        int index = FirstInvalidUtf8(buffer, offset, buffer.Length);
+        return new TomlException(TomlErrorCodes.InvalidEncoding, "The input is not valid UTF-8.", BytePosition(buffer, offset, index), ex);
+    }
+
     /// <summary>Returns the index of the first byte that starts an invalid or truncated UTF-8 sequence.</summary>
-    private static int FirstInvalidUtf8(byte[] buffer, int start, int end) {
+    private static int FirstInvalidUtf8(ReadOnlySpan<byte> buffer, int start, int end) {
         int i = start;
         while (i < end) {
             byte lead = buffer[i];
@@ -155,7 +189,7 @@ public sealed partial class TomlDocument {
     }
 
     /// <summary>Finds the line and column of an invalid byte, counting the UTF-16 code units decoded before it.</summary>
-    private static OfficeTextPosition BytePosition(byte[] buffer, int start, int index) {
+    private static OfficeTextPosition BytePosition(ReadOnlySpan<byte> buffer, int start, int index) {
         int line = 1, column = 1, offset = 0;
         for (int i = start; i < index && i < buffer.Length; i++) {
             byte b = buffer[i];
@@ -174,8 +208,12 @@ public sealed partial class TomlDocument {
 
     private static TomlDocument Build(string text, bool byteOrderMark, TomlLoadOptions options, CancellationToken cancellationToken) {
         var document = new TomlDocument(text, byteOrderMark, filePath: null);
-        var reader = new TomlReader(text.AsMemory(), options.ReaderOptions, cancellationToken);
-        new TomlTreeBuilder(document, options).Run(reader);
+        return Populate(document, text.AsMemory(), options, cancellationToken);
+    }
+
+    private static TomlDocument Populate(TomlDocument document, ReadOnlyMemory<char> text, TomlLoadOptions options, CancellationToken cancellationToken) {
+        var reader = new TomlReader(text, options.ReaderOptions, cancellationToken);
+        new TomlTreeBuilder(document, options).Run(reader, text.Span);
         return document;
     }
 
@@ -184,10 +222,10 @@ public sealed partial class TomlDocument {
         if (!stream.CanRead) throw new ArgumentException("The stream must be readable.", nameof(stream));
     }
 
-    private static int InitialCapacity(Stream stream) {
-        if (!stream.CanSeek) return FileBufferSize;
-        long remaining = stream.Length - stream.Position;
-        return remaining <= 0 ? 256 : remaining >= int.MaxValue - 64 ? FileBufferSize : (int)remaining + 1;
+    private static int InitialCapacity(Stream stream, long? limit) {
+        long remaining = stream.CanSeek ? stream.Length - stream.Position : FileBufferSize - 1;
+        int capacity = remaining <= 0 ? 256 : remaining >= int.MaxValue - 64 ? FileBufferSize : (int)remaining + 1;
+        return StructuredInputWindow.ReadSize(capacity, 0, limit);
     }
 
     private static byte[] Grow(byte[] buffer, int count) {

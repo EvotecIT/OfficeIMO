@@ -72,7 +72,7 @@ if ($apiFiles.Count -eq 0) {
 # a *REMOVED* line that was not there before.
 $breaking = [System.Collections.Generic.List[string]]::new()
 $apiChanged = [System.Collections.Generic.List[string]]::new()
-foreach ($project in @($apiFiles | ForEach-Object { Split-Path $_ -Parent } | Sort-Object -Unique)) {
+foreach ($project in @($apiFiles | ForEach-Object { $_.Substring(0, $_.LastIndexOf('/')) } | Sort-Object -Unique)) {
     $shipped = "$project/PublicAPI.Shipped.txt"
     $unshipped = "$project/PublicAPI.Unshipped.txt"
     $shippedBefore = Get-Lines $Base $shipped

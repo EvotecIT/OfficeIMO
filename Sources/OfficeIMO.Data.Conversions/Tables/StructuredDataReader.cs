@@ -127,8 +127,7 @@ public sealed partial class StructuredDataReader : DbDataReader {
         long start = stream.Position;
         long? documents = format == DataFormat.JsonLines ? null : 1;
         if (format == DataFormat.Yaml) {
-            documents = YamlDocumentCounter.Count(stream);
-            stream.Position = start;
+            documents = DataConversionEngine.CountDocuments(stream, format, context);
         }
 
         DataEventReader Open(DataConversionContext c) {

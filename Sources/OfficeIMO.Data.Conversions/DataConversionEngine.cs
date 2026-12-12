@@ -17,7 +17,7 @@ internal static class DataConversionEngine {
 
             if (DataFormats.IsTable(target) || DataFormats.IsTable(source) || source == DataFormat.Xml) {
                 if (!input.CanSeek) {
-                    spooled = Spool(input, cancellationToken);
+                    spooled = Spool(input, cancellationToken, source, effective);
                     input = spooled;
                 }
             }
@@ -30,7 +30,7 @@ internal static class DataConversionEngine {
             long? documents = DocumentCount(source);
             if (NeedsDocumentCount(source, target)) {
                 if (!input.CanSeek) {
-                    spooled = Spool(input, cancellationToken);
+                    spooled = Spool(input, cancellationToken, source, effective);
                     input = spooled;
                 }
 
@@ -105,11 +105,11 @@ internal static class DataConversionEngine {
         _ => 1
     };
 
-    private static long CountDocuments(Stream input, DataFormat source, DataConversionContext context) {
+    internal static long CountDocuments(Stream input, DataFormat source, DataConversionContext context) {
         long start = input.Position;
         try {
             if (source != DataFormat.Yaml) return 1;
-            if (!LooksUtf8(input)) {
+            if (context.Options.YamlReader?.MaxInputBytes != null || !LooksUtf8(input, out int preamble)) {
                 input.Position = start;
                 using var counting = new YamlEventReader(input, new DataConversionContext(context.Options, context.CancellationToken));
                 long count = 0;
@@ -120,17 +120,23 @@ internal static class DataConversionEngine {
                 return count;
             }
 
-            input.Position = start;
-            return YamlDocumentCounter.Count(input);
+            input.Position = start + preamble;
+            return YamlDocumentCounter.Count(input, context.CancellationToken);
         } finally {
             input.Position = start;
         }
     }
 
     // UTF-16 and UTF-32 YAML have a zero byte among the first four (YAML 1.2.2, section 5.2).
-    private static bool LooksUtf8(Stream input) {
+    private static bool LooksUtf8(Stream input, out int preamble) {
         var head = new byte[4];
-        int read = input.Read(head, 0, 4);
+        int read = 0;
+        while (read < head.Length) {
+            int n = input.Read(head, read, head.Length - read);
+            if (n == 0) break;
+            read += n;
+        }
+        preamble = read >= 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF ? 3 : 0;
         for (int i = 0; i < read; i++) {
             if (head[i] == 0) return false;
         }
@@ -138,15 +144,23 @@ internal static class DataConversionEngine {
         return !(read >= 2 && ((head[0] == 0xFE && head[1] == 0xFF) || (head[0] == 0xFF && head[1] == 0xFE)));
     }
 
-    internal static Stream Spool(Stream input, CancellationToken cancellationToken) {
+    internal static Stream Spool(Stream input, CancellationToken cancellationToken, DataFormat source, DataConversionOptions? options) {
+        long? maxBytes = source switch {
+            DataFormat.Yaml => options?.YamlReader?.MaxInputBytes,
+            DataFormat.Toml => options?.TomlReader?.MaxInputBytes,
+            _ => null
+        };
         string path = Path.Combine(Path.GetTempPath(), "officeimo-data-" + Guid.NewGuid().ToString("N") + ".tmp");
         var file = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.DeleteOnClose);
         try {
             byte[] buffer = ArrayPool<byte>.Shared.Rent(81920);
             try {
-                int read;
-                while ((read = input.Read(buffer, 0, buffer.Length)) > 0) {
+                while (true) {
                     cancellationToken.ThrowIfCancellationRequested();
+                    long remaining = (maxBytes ?? long.MaxValue) - file.Position;
+                    int read = input.Read(buffer, 0, remaining < buffer.Length ? (int)remaining + 1 : buffer.Length);
+                    if (read == 0) break;
+                    if (read > remaining) throw new InvalidDataException(source + " input exceeds MaxInputBytes (" + maxBytes + ").");
                     file.Write(buffer, 0, read);
                 }
             } finally {

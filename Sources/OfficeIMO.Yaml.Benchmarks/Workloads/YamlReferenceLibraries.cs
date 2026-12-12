@@ -77,27 +77,30 @@ internal static class YamlReferenceLibraries {
         // The model decodes scalar values on first use, so loading the tree leaves them undecoded; LoadTreeAndValues
         // measures the work of also reading every value as a string.
         public int LoadTree(string yaml) {
-            global::OfficeIMO.Yaml.YamlDocument document = global::OfficeIMO.Yaml.YamlDocument.Parse(yaml);
+            using var document = global::OfficeIMO.Yaml.YamlDocument.Parse(yaml);
             int count = 0;
             foreach (global::OfficeIMO.Yaml.YamlDocumentPart part in document.Documents) count += Count(part.Root, values: false);
             return count;
         }
 
         public int LoadTreeAndValues(string yaml) {
-            global::OfficeIMO.Yaml.YamlDocument document = global::OfficeIMO.Yaml.YamlDocument.Parse(yaml);
+            using var document = global::OfficeIMO.Yaml.YamlDocument.Parse(yaml);
             int count = 0;
             foreach (global::OfficeIMO.Yaml.YamlDocumentPart part in document.Documents) count += Count(part.Root, values: true);
             return count;
         }
 
         // Saving an unchanged document copies its retained source, so the saved text is the input string itself.
-        public string LoadAndSave(string yaml) => global::OfficeIMO.Yaml.YamlDocument.Parse(yaml).ToString();
+        public string LoadAndSave(string yaml) {
+            using var document = global::OfficeIMO.Yaml.YamlDocument.Parse(yaml);
+            return document.ToString();
+        }
 
         // Only the edited value's text changes; the rest of the output is copied from the source.
         public string EditAndSave(string yaml) {
-            global::OfficeIMO.Yaml.YamlDocument document = global::OfficeIMO.Yaml.YamlDocument.Parse(yaml);
-            foreach (global::OfficeIMO.Yaml.YamlNode node in document.Documents[0].Root.Descendants()) {
-                if (node is global::OfficeIMO.Yaml.YamlMapping mapping && FirstScalarValue(mapping) is int index) {
+            using var document = global::OfficeIMO.Yaml.YamlDocument.Parse(yaml);
+            foreach (var mapping in document.Documents[0].Root.Descendants<global::OfficeIMO.Yaml.YamlMapping>()) {
+                if (FirstScalarValue(mapping) is int index) {
                     ((global::OfficeIMO.Yaml.YamlScalar)mapping[index].Value).Value("edited");
                     break;
                 }

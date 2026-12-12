@@ -45,6 +45,9 @@ internal static class YamlEdit {
             style = YamlStyle.Plain;
         } else if (requested != YamlStyle.None) {
             style = YamlScalarFormat.Choose(text, requested, flow, key, QuoteFor(scalar, key));
+        } else if (flow && !key && text.Length != 0 && text[0] == ':' && scalar._style == YamlStyle.Plain) {
+            // A plain leading colon after an existing separator confuses several flow readers.
+            style = YamlScalarFormat.Choose(text, YamlStyle.SingleQuoted, flow, key, QuoteFor(scalar, key));
         } else if (CanRepresent(scalar._style, text, flow, key)) {
             style = scalar._style;
         } else {
@@ -199,7 +202,8 @@ internal static class YamlEdit {
             // Removed nodes keep their values and comments, so they can be inspected or added elsewhere.
             if (entry.Value.HasSourceSpan) Materialize(entry.Value);
             if (entry.Key.HasSourceSpan) Materialize(entry.Key);
-            Array.Copy(mapping._entries!, index + 1, mapping._entries!, index, mapping._count - index - 1);
+            YamlMappingEntry[] entries = mapping.Slots;
+            Array.Copy(entries, index + 1, entries, index, mapping._count - index - 1);
             if (mapping._slots is { } slots) Array.Copy(slots, index + 1, slots, index, mapping._count - index - 1);
             mapping._entries![--mapping._count] = default;
             mapping.Renumber(index);
@@ -212,9 +216,10 @@ internal static class YamlEdit {
             CheckRemovable(item);
             Snapshot(sequence);
             if (item.HasSourceSpan) Materialize(item);
-            Array.Copy(sequence._items!, index + 1, sequence._items!, index, sequence._count - index - 1);
+            YamlNode?[] items = sequence.Slots;
+            Array.Copy(items, index + 1, items, index, sequence._count - index - 1);
             if (sequence._slots is { } slots) Array.Copy(slots, index + 1, slots, index, sequence._count - index - 1);
-            sequence._items![--sequence._count] = null;
+            items[--sequence._count] = null;
             sequence.Renumber(index);
             item._parent = null;
         }
@@ -446,8 +451,15 @@ internal static class YamlEdit {
             if (!node.HasSourceSpan) continue;
             node._state = (node._state & YamlNodeState.Aliased) | YamlNodeState.New;
             node._start = node._end = -1;
-            if (node is YamlMapping mapping) mapping._original = null;
-            else if (node is YamlSequence sequence) sequence._original = null;
+            // The first pass reached every child. Drop the lazy slot indexes as well as the
+            // original ordering before the subtree can move to another document's node table.
+            if (node is YamlMapping mapping) {
+                mapping._slots = null;
+                mapping._original = null;
+            } else if (node is YamlSequence sequence) {
+                sequence._slots = null;
+                sequence._original = null;
+            }
         }
     }
 
@@ -645,12 +657,7 @@ internal static class YamlEdit {
     public static void NoteShared(YamlNode node) {
         for (YamlNode? current = node; current is not null; current = current._parent) {
             if ((current._state & YamlNodeState.Aliased) == 0) continue;
-            YamlDocument? document = current.Document;
-            if (document is null || !document.NoteSharedEdit(current)) return;
-            string message = "The edit changes the node anchored as &" + current.Anchor + current.Where()
-                + ", which aliases share; every alias sees the change.";
-            string? location = current.HasSourceSpan ? current.Start.ToString() : null;
-            document.AddDiagnostic(new OfficeDiagnostic(OfficeDiagnosticCodes.YamlAliasedNodeEdited, OfficeDiagnosticSeverity.Information, message, location, "YAML"));
+            current.Document?.NoteSharedEdit(current);
             return;
         }
     }

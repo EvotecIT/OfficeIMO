@@ -66,6 +66,7 @@ public sealed partial class TomlDocument {
     /// <see cref="Parse"/>, or the decoded file or stream without its byte-order mark.
     /// </summary>
     public override string ToString() {
+        if ((_root._state & TomlNodeState.Changed) == 0) return _source;
         List<TomlTextSegment> segments = TomlRendering.Collect(this);
         if (segments.Count == 1 && segments[0].Start == 0 && segments[0].Length == segments[0].Text.Length) return segments[0].Text;
         var text = new StringBuilder(_source.Length + 64);

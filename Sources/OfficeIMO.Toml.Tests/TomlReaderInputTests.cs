@@ -68,6 +68,30 @@ public class TomlReaderInputTests {
         TomlException error = Assert.ThrowsAny<TomlException>(() => { while (reader.Read()) { } });
         Assert.Equal(TomlErrorCodes.InvalidEncoding, error.Code);
         Assert.Equal((line, column), (error.Line, error.Column));
+
+        // Surround the slice with bytes that could change the position or complete a truncated sequence.
+        var packet = new byte[bytes.Length + 2];
+        packet[0] = 0xff;
+        bytes.CopyTo(packet, 1);
+        packet[packet.Length - 1] = 0xac;
+        var direct = Assert.Throws<TomlException>(() => TomlDocument.ParseUtf8(new ReadOnlyMemory<byte>(packet, 1, bytes.Length)));
+        Assert.Equal(TomlErrorCodes.InvalidEncoding, direct.Code);
+        Assert.Equal((line, column), (direct.Line, direct.Column));
+    }
+
+    [Theory]
+    [InlineData("key = \"", "\"")]
+    [InlineData("key = '", "'")]
+    [InlineData("#", "\n")]
+    public void LongLinesPreserveTabsAndReportTheFirstControl(string prefix, string suffix) {
+        string start = prefix + new string('x', 257) + "\té界";
+        using var valid = TomlDocument.Parse(start + suffix);
+        Assert.Equal(start + suffix, valid.ToString());
+        foreach (char invalid in new[] { '\0', '\u000B', '\u001F', '\u007F' }) {
+            var error = Assert.Throws<TomlException>(() => TomlDocument.Parse(start + invalid + suffix));
+            Assert.Equal(TomlErrorCodes.InvalidCharacter, error.Code);
+            Assert.Equal(start.Length + 1, error.Column);
+        }
     }
 
     [Fact]

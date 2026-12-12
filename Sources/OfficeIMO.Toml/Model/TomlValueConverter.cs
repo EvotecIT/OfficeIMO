@@ -15,7 +15,7 @@ internal static class TomlValueConverter {
                 return true;
             case bool flag:
                 kind = TomlNodeKind.Boolean;
-                normalized = flag;
+                normalized = TomlValue.BoxBoolean(flag);
                 return true;
             case int or long or short or sbyte or byte or ushort or uint:
                 kind = TomlNodeKind.Integer;

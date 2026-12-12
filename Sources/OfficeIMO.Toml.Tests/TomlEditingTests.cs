@@ -5,6 +5,20 @@ namespace OfficeIMO.Toml.Tests;
 // Edit rules the oracle cannot check: what text a save writes for each kind of change.
 public class TomlEditingTests {
 
+    [Fact]
+    public void ReadingAndEditingNestedScalarsKeepsTypedAndRawReadsInSync() {
+        const string input = "[[package]]\nconfig = { ports = [0x50, 8_080] } # keep\n";
+        using var document = TomlDocument.Parse(input);
+        TomlArray ports = document.Select("package[0].config.ports")!.AsArray();
+        Assert.Equal(80L, ports[0].AsValue().Value);
+        Assert.Equal(new[] { 80, 8080 }, TomlSerializer.Deserialize<int[]>(ports));
+        Assert.Equal(input, document.ToString());
+
+        ports[1].AsValue().Value(443);
+        Assert.Equal(new[] { 80, 443 }, TomlSerializer.Deserialize<int[]>(ports));
+        Assert.Equal(input.Replace("8_080", "443"), document.ToString());
+    }
+
     [Theory]
     [InlineData("2000-01-01T00:00:00+15:00")]
     [InlineData("0001-01-01T00:00:00+01:00")]
