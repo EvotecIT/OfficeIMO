@@ -107,7 +107,7 @@ namespace OfficeIMO.Access.Verification {
             foreach (string extension in new[] { "mdb", "accdb" }) {
                 foreach (string kind in new[] { "native", "application" }) {
                     using var database = AccessDocument.Load(Path.Combine(directory, $"{kind}.{extension}"));
-                    if (database.Queries.Count != 7 || database.Tables.Count != 2 ||
+                    if (database.Queries.Count != 8 || database.Tables.Count != 2 ||
                         !database.Queries["ByPosition"].Sql.EndsWith("ORDER BY 2 DESC, 1;", StringComparison.Ordinal) ||
                         !database.Queries["ByTitle"].Sql.EndsWith("ORDER BY [Item label] DESC, [Code];", StringComparison.Ordinal) ||
                         !database.Queries["AddedByDao"].Sql.EndsWith("ORDER BY [Item label], [Code] DESC;", StringComparison.Ordinal))
@@ -174,11 +174,15 @@ namespace OfficeIMO.Access.Verification {
                 var union = new AccessUnion(new AccessSelect(item, code),
                     new AccessSelect(title, document.Tables["Archive"].Columns["RefId"]), all: !replace);
                 if (replace) {
+                    document.Queries["AllItems"].Replace(new AccessSelect(item));
+                    document.Queries["BracketedItems"].Replace(AccessSelect.All(item.Table).OrderBy(code, true));
+                    document.Queries["QualifiedItems"].Replace(AccessSelect.All(title.Table));
                     document.Queries["ByPosition"].Replace(union.OrderBy(item).ThenByOrdinal(2, descending: true));
                     document.Queries["NativeOrder"].Replace(union.Union(new AccessSelect(item, code), all: true).OrderBy(code).ThenBy(item, descending: true));
                     document.Queries["ByTitle"].Replace(union.OrderBy(item));
                 } else {
                     SetScalarOrdering(document, replace: false);
+                    document.Queries.Add("AllItems", AccessSelect.All(item.Table).OrderBy(code));
                     document.Queries.Add("ByPosition", union.OrderByOrdinal(2, descending: true).ThenByOrdinal(1));
                     document.Queries.Add("ByTitle", union.Union(new AccessSelect(item, code)).OrderBy(item, descending: true).ThenBy(code));
                     using var application = document.BuildApplication();

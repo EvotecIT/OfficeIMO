@@ -3,6 +3,37 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void WildcardSelectFollowsAddedFieldsAndRetainsFilterAndOrdering(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var table = model.Tables.Add("Stock");
+            Assert.Throws<ArgumentException>(() => AccessSelect.All(table));
+            var id = table.Columns.Add("Id", AccessDataType.Int32);
+            var all = AccessSelect.All(table);
+            Assert.Throws<ArgumentException>(() => new AccessUnion(all, new AccessSelect(id)));
+            var query = model.Queries.Add("Listing", all.WhereEqual(id, "WhichId").OrderBy(id, true));
+            table.Columns.Add("Weight", AccessDataType.Double);
+            Assert.Throws<NotSupportedException>(() => table.Columns.Remove("Weight"));
+            Assert.Throws<ArgumentException>(() => table.Columns.Add("WhichId", AccessDataType.Int32));
+            table.Rename("Inventory");
+            id.Rename("ItemId");
+            Assert.Contains("SELECT *\nFROM [Inventory]\nWHERE [Inventory].[ItemId] = [WhichId]", query.Sql);
+            Assert.EndsWith("ORDER BY [Inventory].[ItemId] DESC;", query.Sql);
+            using var output = new MemoryStream();
+            model.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var listing = copy.Queries["Listing"];
+            Assert.Equal(query.Sql, listing.Sql);
+            var inventory = copy.Tables["Inventory"];
+            listing.Replace(new AccessSelect(inventory.Columns["Weight"]));
+            Assert.Equal("SELECT [Inventory].[Weight]\nFROM [Inventory];", listing.Sql);
+            listing.Replace(AccessSelect.All(inventory));
+            Assert.Equal("SELECT *\nFROM [Inventory];", listing.Sql);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void TypedQueryPreservesParameterAndProjectionOrder(AccessFileFormat format) {
             using var document = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var table = document.Tables.Add("Customers");

@@ -17,9 +17,19 @@ namespace OfficeIMO.Access {
             if (table == null || table.IsLinked || table.IsSystem) throw Unsupported();
             var fields = table.Columns.ToDictionary(c => $"[{table.Name}].[{c.Name}]", StringComparer.Ordinal);
             AccessColumn Field(string? text) => text != null && fields.TryGetValue(text, out var field) ? field : throw Unsupported();
-            var columns = records.Where(r => r.Attribute == 6).Select(r => Field(r.Expression)).ToArray();
-            if (columns.Length == 0 || columns.Distinct().Count() != columns.Length) throw Unsupported();
-            var select = new AccessSelect(columns);
+            var outputs = records.Where(r => r.Attribute == 6).Select(r => r.Expression).ToArray();
+            AccessSelect select;
+            if (outputs.Length == 0 && records.Any(r => r.Attribute == 3 && r.Flag == 1)) {
+                select = AccessSelect.All(table);
+            } else if (outputs.Length == 1 && (outputs[0] == $"[{table.Name}].*" ||
+                (outputs[0] == table.Name + ".*" && table.Name.All(c => char.IsLetterOrDigit(c) || c == '_')))) {
+                select = new AccessSelect(table, outputs[0] == $"[{table.Name}].*"
+                    ? AccessSelect.WildcardStyle.BracketedTable : AccessSelect.WildcardStyle.PlainTable);
+            } else {
+                var columns = outputs.Select(Field).ToArray();
+                if (columns.Length == 0 || columns.Distinct().Count() != columns.Length) throw Unsupported();
+                select = new AccessSelect(columns);
+            }
             string? predicate = records.FirstOrDefault(r => r.Attribute == 8)?.Expression;
             int offset = 0;
             foreach (var parameter in query.Parameters) {

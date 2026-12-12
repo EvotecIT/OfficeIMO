@@ -52,8 +52,13 @@ namespace OfficeIMO.Access {
             }
             var select = (AccessSelect)model;
             yield return Row(5, name: select.Source.Name);
-            for (int i = 0; i < select.Columns.Length; i++)
-                yield return Row(6, i + 1, expression: select.Field(select.Columns[i]), flag: 0);
+            if (select.IsWildcard) {
+                if (select.QualifiedWildcard == null) yield return Row(3, flag: 1);
+                else yield return Row(6, expression: select.QualifiedWildcard, flag: 0);
+            } else {
+                for (int i = 0; i < select.Columns.Length; i++)
+                    yield return Row(6, i + 1, expression: select.Field(select.Columns[i]), flag: 0);
+            }
             if (select.Filters.Length != 0) yield return Row(8, expression: select.Predicate);
             foreach (var row in Ordering(select.Order)) yield return row;
             yield return Row(255);

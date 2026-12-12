@@ -57,8 +57,8 @@ namespace OfficeIMO.Access {
         private void CheckColumns() {
             foreach (var branch in _branches) {
                 var projection = branch.Projection;
-                if (projection.Order.Keys.Count != 0 || projection.Filters.Length != 0)
-                    throw new ArgumentException("Union branches require unordered projections without parameters.");
+                if (projection.IsWildcard || projection.Order.Keys.Count != 0 || projection.Filters.Length != 0)
+                    throw new ArgumentException("Union branches require explicit, unordered projections without parameters.");
                 if (!First.Columns.Select(c => c.DataType).SequenceEqual(projection.Columns.Select(c => c.DataType)) ||
                     projection.Columns.Any(c => c.DataType is AccessDataType.Binary or AccessDataType.LongText))
                     throw new ArgumentException("Union branches require matching scalar fields in the same order.");

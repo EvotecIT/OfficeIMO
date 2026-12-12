@@ -15,14 +15,15 @@ if ($LASTEXITCODE) { throw 'The verification consumer build failed.' }
 $probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.Access.Verification.dll'
 
 # Inspect definitions only. The saved queries are never opened as recordsets.
-function Test-QueryDefinition($Database, $Name, $Expected, $Type = 128) {
+function Test-QueryDefinition($Database, $Name, $Expected, $Type = 128, $FieldCount = 2) {
     $query = $Database.QueryDefs.Item($Name)
     try {
         $sql = ($query.SQL -replace '\s+', ' ' -replace ' DESC ,', ' DESC,').Trim()
-        if ($query.Type -ne $Type -or $query.Parameters.Count -ne 0 -or $sql -cne $Expected) {
+        $query.Fields.Refresh()
+        if ($query.Fields.Count -ne $FieldCount -or $query.Type -ne $Type -or $query.Parameters.Count -ne 0 -or $sql -cne $Expected) {
             throw "Unexpected query definition for $Name ($sql)."
         }
-        return [ordered]@{ file = [IO.Path]::GetFileName($Database.Name); name = $Name; sql = $sql }
+        return [ordered]@{ file = [IO.Path]::GetFileName($Database.Name); name = $Name; fields = $query.Fields.Count; sql = $sql }
     } finally { $query.Close() }
 }
 
@@ -40,8 +41,8 @@ function Get-ScalarOrdering($Direction) {
 
 function Test-ScalarOrdering($Database, $Direction, $Prefix = '') {
     $expected = Get-ScalarOrdering $Direction
-    Test-QueryDefinition $Database "${Prefix}ScalarSelect" $expected.ScalarSelect 0
-    Test-QueryDefinition $Database "${Prefix}ScalarUnion" $expected.ScalarUnion
+    Test-QueryDefinition $Database "${Prefix}ScalarSelect" $expected.ScalarSelect 0 9
+    Test-QueryDefinition $Database "${Prefix}ScalarUnion" $expected.ScalarUnion 128 9
 }
 
 dotnet $probe --ordered-union $root
@@ -70,7 +71,8 @@ try {
             } finally { $db.Close() }
             $db = Open-AccessFixture $dao $path
             try {
-                if ($db.QueryDefs.Count -ne 7) { throw 'DAO did not persist all definitions.' }
+                if ($db.QueryDefs.Count -ne 8) { throw 'DAO did not persist all definitions.' }
+                Test-QueryDefinition $db 'AllItems' 'SELECT * FROM Items ORDER BY [Items].[Code];' 0 11
                 Test-ScalarOrdering $db ''
                 Test-ScalarOrdering $db '' 'Dao'
                 Test-QueryDefinition $db 'ByPosition' "$first UNION ALL $second ORDER BY 2 DESC, 1;"
@@ -86,6 +88,10 @@ try {
             $db.Execute('CREATE TABLE [Items] ([Item label] TEXT(40), [Code] LONG)', 128)
             $db.Execute('CREATE TABLE [Archive] ([Title] TEXT(40), [RefId] LONG)', 128)
             $sql = "$first UNION ALL $second ORDER BY [Item label]" -replace ' FROM ', "`nFROM "
+            foreach ($entry in @{AllItems='*'; BracketedItems='[Items].*'; QualifiedItems='Items.*'}.GetEnumerator()) {
+                $query = $db.CreateQueryDef($entry.Key, "SELECT $($entry.Value) FROM [Items] ORDER BY [Items].[Code];")
+                $query.Close()
+            }
             $query = $db.CreateQueryDef('ByPosition', "$first UNION ALL $second ORDER BY 2 DESC, [Item label];")
             $query.Close()
             $query = $db.CreateQueryDef('NativeOrder', "$first`nUNION ALL`n$second`nUNION`n$first`nUNION ALL`n$second ORDER BY [Item label], [Code] DESC;")
@@ -117,7 +123,10 @@ try {
         } finally { $db.Close() }
         $db = Open-AccessFixture $dao (Join-Path $root "replaced.$extension")
         try {
-            if ($db.QueryDefs.Count -ne 3) { throw 'Unexpected query catalog size.' }
+            if ($db.QueryDefs.Count -ne 6) { throw 'Unexpected query catalog size.' }
+            Test-QueryDefinition $db 'AllItems' 'SELECT [Items].[Item label] FROM Items;' 0 1
+            Test-QueryDefinition $db 'BracketedItems' 'SELECT * FROM Items ORDER BY [Items].[Code] DESC;' 0
+            Test-QueryDefinition $db 'QualifiedItems' 'SELECT * FROM Archive;' 0
             Test-QueryDefinition $db 'ByPosition' "$first UNION $second ORDER BY [Item label], 2 DESC;"
             Test-QueryDefinition $db 'ByTitle' "$first UNION $second ORDER BY [Item label];"
             Test-QueryDefinition $db 'NativeOrder' "$first UNION $second UNION ALL $first ORDER BY [Code], [Item label] DESC;"

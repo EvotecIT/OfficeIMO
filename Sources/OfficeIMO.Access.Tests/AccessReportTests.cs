@@ -325,6 +325,33 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void WildcardSourcesExposeLateFieldsToFormsAndReportsWithoutExecutingFilters(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var stock = model.Tables.Add("Stock");
+            var id = stock.Columns.Add("Id", AccessDataType.Int32);
+            model.Queries.Add("AllStock", AccessSelect.All(stock).WhereEqual(id, "WhichId").OrderBy(id));
+            stock.Columns.Add("Price", AccessDataType.Currency);
+            using var app = model.BuildApplication();
+            var design = new AccessDesign("Items").Bind(app.Queries["AllStock"])
+                .TextBox("Amount", app.Tables["Stock"].Columns["Price"], 0, 0, 1800, 360);
+            app.Forms.Add("Entry", design);
+            app.Reports.Add("Listing", design);
+            using var buffer = new MemoryStream();
+            app.Save(buffer);
+            buffer.Position = 0;
+            using var copy = AccessDocument.Load(buffer);
+            var plan = copy.Reports["Listing"].PrepareReport();
+            Assert.Equal("AllStock", plan.RecordSource);
+            Assert.Equal(AccessDataType.Currency, plan.RequiredFields["Price"]);
+            var row = new AccessRowValues { ["Price"] = 1.2345m };
+            var detail = Assert.Single(plan.Evaluate("AllStock", new[] { row }, Culture, Clock));
+            Assert.Equal(1.2345m, detail.Values["Amount"]);
+            Assert.NotNull(copy.Forms["Entry"].CreateFormPreview("AllStock", row, Culture, Clock));
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void SavedSelectBindsOnlyProjectedFieldsAndConsumesSuppliedResults(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var table = schema.Tables.Add("Stock");

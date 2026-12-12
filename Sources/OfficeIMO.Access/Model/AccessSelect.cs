@@ -1,22 +1,46 @@
 namespace OfficeIMO.Access {
     /// <summary>An immutable, single-table projection. Saving writes a query definition and never executes it.</summary>
     public sealed class AccessSelect : AccessQuery {
-        internal readonly AccessColumn[] Columns;
+        private readonly AccessColumn[]? _columns;
+        internal AccessColumn[] Columns => _columns ?? Source.Columns.ToArray();
+        internal bool IsWildcard => _columns == null;
+        internal enum WildcardStyle { Bare, BracketedTable, PlainTable }
+        private readonly WildcardStyle _style;
+        internal string? QualifiedWildcard => _style switch {
+            WildcardStyle.BracketedTable => $"[{Source.Name}].*",
+            WildcardStyle.PlainTable => Source.Name + ".*",
+            _ => null
+        };
         internal readonly (AccessColumn Column, AccessQueryParameter Parameter)[] Filters;
         internal readonly AccessQueryOrder Order = AccessQueryOrder.Empty;
-        internal AccessTable Source => Columns[0].Table;
+        internal AccessTable Source { get; }
 
         /// <summary>Projects distinct fields from one table in the supplied order.</summary>
         public AccessSelect(params AccessColumn[] columns) {
             if (columns == null) throw new ArgumentNullException(nameof(columns));
             if (columns.Length == 0 || columns.Any(c => c == null || c.Table != columns[0].Table) || columns.Distinct().Count() != columns.Length)
                 throw new ArgumentException("Select distinct fields from one table.", nameof(columns));
-            Columns = columns.ToArray();
+            _columns = columns.ToArray();
+            Source = columns[0].Table;
             Filters = Array.Empty<(AccessColumn, AccessQueryParameter)>();
         }
 
-        private AccessSelect(AccessColumn[] columns, (AccessColumn, AccessQueryParameter)[] filters, AccessQueryOrder order) {
-            Columns = columns;
+        /// <summary>Projects every column, including fields added to the table before saving.</summary>
+        public static AccessSelect All(AccessTable table) => new AccessSelect(table, WildcardStyle.Bare);
+
+        internal AccessSelect(AccessTable table, WildcardStyle style) {
+            Source = table ?? throw new ArgumentNullException(nameof(table));
+            table.EnsureAttached();
+            if (table.IsLinked || table.IsSystem || table.Columns.Count == 0)
+                throw new ArgumentException("Choose a local table with at least one column.", nameof(table));
+            _style = style;
+            Filters = Array.Empty<(AccessColumn, AccessQueryParameter)>();
+        }
+
+        private AccessSelect(AccessSelect projection, (AccessColumn, AccessQueryParameter)[] filters, AccessQueryOrder order) {
+            _columns = projection._columns;
+            Source = projection.Source;
+            _style = projection._style;
             Filters = filters;
             Order = order;
         }
@@ -27,16 +51,16 @@ namespace OfficeIMO.Access {
             if (HasParameter(parameterName)) throw new ArgumentException("Use distinct parameter names.", nameof(parameterName));
             if (Filters.Length >= 255) throw new InvalidOperationException("A select can declare at most 255 parameters.");
             var parameter = AccessQueryParameter.ForField(field, parameterName);
-            return new AccessSelect(Columns, Filters.Concat(new[] { (field, parameter) }).ToArray(), Order);
+            return new AccessSelect(this, Filters.Concat(new[] { (field, parameter) }).ToArray(), Order);
         }
 
         /// <summary>Sets the first ordering field and replaces any prior ordering.</summary>
         public AccessSelect OrderBy(AccessColumn field, bool descending = false) =>
-            new AccessSelect(Columns, Filters, Order.Add(this, field, descending, projected: false, append: false));
+            new AccessSelect(this, Filters, Order.Add(this, field, descending, projected: false, append: false));
 
         /// <summary>Appends a distinct field to break ties in the existing ordering.</summary>
         public AccessSelect ThenBy(AccessColumn field, bool descending = false) =>
-            new AccessSelect(Columns, Filters, Order.Add(this, field, descending, projected: false, append: true));
+            new AccessSelect(this, Filters, Order.Add(this, field, descending, projected: false, append: true));
 
         internal void CheckSort(AccessColumn field) {
             CheckField(field);
@@ -57,6 +81,7 @@ namespace OfficeIMO.Access {
             Source.EnsureAttached();
             if (Source.Document != document || !document.Tables.Contains(Source))
                 throw new ArgumentException("Select from a table in this document.");
+            if (Source.Columns.Count == 0) throw new InvalidOperationException("The query source has no columns.");
             foreach (var column in Columns) CheckField(column);
             foreach (var key in Order.Keys) CheckSort(key.Field);
             foreach (var filter in Filters) filter.Parameter.Validate(filter.Column);
@@ -66,7 +91,7 @@ namespace OfficeIMO.Access {
         internal override bool Shadows(AccessTable table, string name) => Source == table && HasParameter(name);
         internal override IEnumerable<AccessQueryParameter> Parameters => Filters.Select(f => f.Parameter);
         internal override bool References(AccessColumn field) =>
-            Columns.Contains(field) || Order.Keys.Any(key => key.Field == field) || Filters.Any(f => f.Column == field);
+            (IsWildcard ? field.Table == Source : Columns.Contains(field)) || Order.Keys.Any(key => key.Field == field) || Filters.Any(f => f.Column == field);
 
         internal bool HasParameter(string name) =>
             Filters.Any(f => StringComparer.OrdinalIgnoreCase.Equals(f.Parameter.Name, name));
@@ -76,7 +101,7 @@ namespace OfficeIMO.Access {
         internal override string Sql {
             get {
                 return AccessQueryParameter.Declare(Parameters) +
-                    "SELECT " + string.Join(", ", Columns.Select(Field)) + $"\nFROM [{Source.Name}]" +
+                    "SELECT " + (IsWildcard ? QualifiedWildcard ?? "*" : string.Join(", ", Columns.Select(Field))) + $"\nFROM [{Source.Name}]" +
                     (Filters.Length == 0 ? "" : "\nWHERE " + Predicate) +
                     Order.Sql + ";";
             }
