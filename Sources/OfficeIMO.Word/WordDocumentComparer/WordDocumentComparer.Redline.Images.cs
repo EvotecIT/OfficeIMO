@@ -100,13 +100,11 @@ namespace OfficeIMO.Word {
                     insertedSourceImages.Add(deletedSourceIndex);
                 }
             }
-
-            TrackAddedTextBoxes(sourceDocument, targetDocument, options);
         }
 
         // A text box can contain no image relationship. Tracking just the paragraphs
         // inside its drawing leaves the shape and the fallback text on rejection.
-        private static void TrackAddedTextBoxes(WordPackageView source, WordPackageView target, WordComparisonOptions options) {
+        private static void TrackAddedTextBoxes(WordPackageView source, WordPackageView target, WordComparisonOptions options, HashSet<OfficeXmlNode> insertedParagraphs) {
             if (!RedlineStories.TracksImages(options) || !options.TrackTextFindings ||
                 !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return;
             OfficeXmlNode body = BodyOf(target.Main);
@@ -119,6 +117,9 @@ namespace OfficeIMO.Word {
                     foreach (OfficeXmlNode alternate in run.Children(Mc, "AlternateContent").ToList()) {
                         if (!alternate.DescendantElements(W, "txbxContent").Any() ||
                             alternate.DescendantElements(W, "del").Any() || alternate.DescendantElements(W, "moveFrom").Any()) continue;
+                        foreach (OfficeXmlNode box in alternate.DescendantElements(W, "txbxContent")) {
+                            foreach (OfficeXmlNode inner in box.Children(W, "p")) insertedParagraphs.Add(inner);
+                        }
                         OfficeXmlNode inserted = IsolateDrawingRun(alternate.Parent, alternate);
                         WrapUntrackedRuns(paragraph, "ins", options, options.RevisionDate ?? DateTime.Now, candidate => candidate == inserted);
                         // No paragraph in a table-only body can retain the shape's mark.

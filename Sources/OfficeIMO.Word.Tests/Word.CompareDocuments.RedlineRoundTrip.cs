@@ -652,16 +652,29 @@ namespace OfficeIMO.Tests {
             if (replacePicture) Assert.Single(accepted.MainDocumentPart.Document.Body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
         }
 
-        [Fact]
-        public void CompareRedlineRejectsBothRepresentationsOfAnAddedTextBox() {
-            string prefix = Path.Combine(_directoryWithFiles, "compare_added_box");
+        [Theory]
+        [InlineData(true, true)]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public void CompareRedlineRejectsBothRepresentationsOfAnAddedTextBox(bool moved, bool heading) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_added_box_{moved}_{heading}");
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
-                original.AddParagraph("Report");
-                edited.AddParagraph("Report").AddTextBox("Address", WordImageTextWrapping.Square);
+                if (heading) original.AddParagraph("Report");
+                if (moved) original.AddParagraph("Address");
+                edited.AddParagraph(heading ? "Report" : "").AddTextBox("Address", WordImageTextWrapping.Square);
                 original.Save();
                 edited.Save();
+            }
+
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(target, true)) {
+                var alternate = package.MainDocumentPart!.Document.Descendants<DocumentFormat.OpenXml.AlternateContent>().Single();
+                var content = new TextBoxContent(new Paragraph(new Run(new Text("Address"))));
+                var shape = new DocumentFormat.OpenXml.Vml.Shape(new DocumentFormat.OpenXml.Vml.TextBox(content)) {
+                    Id = "AddressBox", Style = "width:120pt;height:72pt"
+                };
+                alternate.Append(new DocumentFormat.OpenXml.AlternateContentFallback(new Picture(shape)));
             }
 
             WordDocumentComparer.Compare(source, target, output);
@@ -669,9 +682,11 @@ namespace OfficeIMO.Tests {
             using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
             var body = rejected.MainDocumentPart!.Document.Body!;
             Assert.Empty(body.Descendants<TextBoxContent>());
-            Assert.Equal("Report", body.InnerText);
+            Assert.Equal(!heading ? new[] { "Address" } : moved ? new[] { "Report", "Address" } : new[] { "Report" },
+                body.Elements<Paragraph>().Select(paragraph => paragraph.InnerText));
             using var input = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(target, false);
             using var accepted = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            Assert.Equal(new[] { "Address", "Address" }, input.MainDocumentPart!.Document.Body!.Descendants<TextBoxContent>().Select(box => box.InnerText));
             Assert.Equal(input.MainDocumentPart!.Document.Body!.Descendants<TextBoxContent>().Select(box => box.InnerText),
                 accepted.MainDocumentPart!.Document.Body!.Descendants<TextBoxContent>().Select(box => box.InnerText));
         }
