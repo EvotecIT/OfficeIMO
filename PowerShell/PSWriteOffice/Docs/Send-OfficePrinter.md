@@ -11,12 +11,12 @@ Prints a document of any format OfficeIMO converts to PDF on an explicitly named
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Send-OfficePrinter [-Path] <string[]> -PrinterName <string> [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-PaperSize <OfficePageSize>] [-Finishing <string[]>] [-Quality <string>] [-MediaTypeId <string>] [-Borderless] [-UsePrintQueue] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [-Password <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Send-OfficePrinter [-Path] <string[]> -PrinterName <string> [-RequireExactSettings] [-RequireEncryptedIpp] [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-PaperSize <OfficePageSize>] [-Finishing <string[]>] [-Quality <string>] [-MediaTypeId <string>] [-Borderless] [-UsePrintQueue] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [-Password <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Send-OfficePrinter -LiteralPath <string[]> -PrinterName <string> [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-PaperSize <OfficePageSize>] [-Finishing <string[]>] [-Quality <string>] [-MediaTypeId <string>] [-Borderless] [-UsePrintQueue] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [-Password <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Send-OfficePrinter -LiteralPath <string[]> -PrinterName <string> [-RequireExactSettings] [-RequireEncryptedIpp] [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-PaperSize <OfficePageSize>] [-Finishing <string[]>] [-Quality <string>] [-MediaTypeId <string>] [-Borderless] [-UsePrintQueue] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [-Password <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -404,6 +404,38 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -RequireEncryptedIpp
+Reject explicit unencrypted IPP addresses.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -RequireExactSettings
+Reject unsupported settings instead of accepting substitutions.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -ScaleMode
 Scaling of source pages.
 
@@ -461,7 +493,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Workflows.PdfPrintSubmission`
+- `OfficeIMO.Workflows.PrintSubmission`
 
 ## RELATED LINKS
 

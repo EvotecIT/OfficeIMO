@@ -1600,7 +1600,15 @@ Describe 'PDF native physical and pipeline contracts' {
     }
 }
 
-Describe 'PDF printer submission' -Skip:($PSVersionTable.PSVersion -lt [version]'7.4') {
+Describe 'PDF printer submission' -Skip:($PSVersionTable.PSVersion -lt [version]'7.6') {
+    It 'rejects a plain IPP destination before preflight or submission when encryption is required' {
+        $pdf = Join-Path $TestDrive 'transport.pdf'
+        New-OfficePdf -Path $pdf { PdfParagraph 'Check printer' } | Out-Null
+        $parameters = @{ Path = $pdf; PrinterName = 'ipp://127.0.0.1:1/ipp/print'; RequireEncryptedIpp = $true; ErrorAction = 'Stop' }
+        { Test-OfficePrintJob @parameters } | Should -Throw '*requires an ipps://*'
+        { Send-OfficePrinter @parameters -Confirm:$false } | Should -Throw '*requires an ipps://*'
+    }
+
     It 'rejects a password for non-PDF input before submitting any document' {
         $pdf = Join-Path $TestDrive 'first.pdf'
         New-OfficePdf -Path $pdf { PdfParagraph 'First' } | Out-Null
