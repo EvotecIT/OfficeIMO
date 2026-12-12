@@ -138,32 +138,40 @@ namespace OfficeIMO.Word {
                 : sourceByParagraph.TryGetValue(sourceParagraph, out RedlineParagraphEntry? entry) && MatchedTarget(entry) is { } matched ? matched.Paragraph
                 : default;
             ApplyContentControlFindings(source, target, result, options, targetOwnControls, TargetForSourceParagraph);
-            var rowObjects = new List<(OfficeXmlNode Row, Func<bool> Insert)>();
-            ApplyImageFindings(source, target, result, options, targetOwnRemovals, deletedParagraphCopies, rowObjects);
-
+            // Restore moved paragraphs first so the image pass knows which pictures they carry.
             var insertedBoxParagraphs = new HashSet<OfficeXmlNode>();
             TrackAddedTextBoxes(source, target, options, insertedBoxParagraphs);
             if (insertedBoxParagraphs.Count != 0) {
-                // A paragraph moved into the shape can match by text. Rejection removes
-                // the entire shape, so preserve the original at its body position.
+                var moves = new List<(RedlineParagraphEntry Source, OfficeXmlNode Holder)>();
                 foreach (var entry in sourceParagraphs) {
-                    if (!entry.Paragraph.Parent.Is(W, "body") || deletedParagraphCopies.ContainsKey(entry.Paragraph) ||
-                        MatchedTarget(entry) is not { } match || !insertedBoxParagraphs.Contains(match.Paragraph)) continue;
-                    string text = GetParagraphText(entry.Paragraph);
-                    if (text.Length == 0) continue;
-                    OfficeXmlNode holder = OutsideTextBoxesOf(match.Paragraph, default);
-                    if (GetParagraphText(holder).Length == 0 && !deletedParagraphCopies.ContainsValue(holder) &&
-                        !targetParagraphs.Any(candidate => candidate.Paragraph == holder)) {
-                        // An otherwise empty drawing paragraph supplies the original mark.
-                        foreach (var child in CreateDeletedContent(entry.Paragraph, holder, options, options.RevisionDate ?? DateTime.Now,
-                            keepPictures: HasPictures(entry.Paragraph))) holder.Append(child);
-                        deletedParagraphCopies[entry.Paragraph] = holder;
-                        continue;
+                    if (entry.Paragraph.Parent.Is(W, "body") && !deletedParagraphCopies.ContainsKey(entry.Paragraph) &&
+                        MatchedTarget(entry) is { } match && insertedBoxParagraphs.Contains(match.Paragraph) &&
+                        GetParagraphText(entry.Paragraph).Length != 0) {
+                        moves.Add((entry, OutsideTextBoxesOf(match.Paragraph, default)));
                     }
-                    deletedParagraphCopies[entry.Paragraph] = InsertDeletedParagraph(target, targetParagraphs, entry,
-                        paragraphPlaces.Find(entry), text, options, beforeTable: paragraphPlaces.FindTable(entry));
+                }
+                foreach (var group in moves.GroupBy(move => move.Holder)) {
+                    var holder = group.Key;
+                    var last = group.Last().Source;
+                    bool reuseMark = GetParagraphText(holder).Length == 0 && !deletedParagraphCopies.ContainsValue(holder) &&
+                        !targetParagraphs.Any(candidate => candidate.Paragraph == holder);
+                    // The last paragraph can share the empty anchor's mark. All earlier
+                    // paragraphs must precede it, even when the next match is inside the box.
+                    foreach (var (entry, _) in group) {
+                        if (reuseMark && entry == last) {
+                            RestoreTextBoxAnchor(entry.Paragraph, holder, options);
+                            deletedParagraphCopies[entry.Paragraph] = holder;
+                        } else {
+                            deletedParagraphCopies[entry.Paragraph] = InsertDeletedParagraph(target, targetParagraphs, entry,
+                                paragraphPlaces.Find(last), GetParagraphText(entry.Paragraph), options,
+                                beforeTable: reuseMark ? holder : paragraphPlaces.FindTable(last));
+                        }
+                    }
                 }
             }
+
+            var rowObjects = new List<(OfficeXmlNode Row, Func<bool> Insert)>();
+            ApplyImageFindings(source, target, result, options, targetOwnRemovals, deletedParagraphCopies, rowObjects);
 
             ApplyTableCellFindings(source, target, result, options);
             // Row copies can introduce nested tables. Keep the table indices from before placement.

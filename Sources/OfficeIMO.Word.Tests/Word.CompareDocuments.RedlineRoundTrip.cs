@@ -691,6 +691,53 @@ namespace OfficeIMO.Tests {
                 accepted.MainDocumentPart!.Document.Body!.Descendants<TextBoxContent>().Select(box => box.InnerText));
         }
 
+        [Theory]
+        [InlineData("centered")]
+        [InlineData("picture")]
+        [InlineData("several")]
+        public void CompareRedlineRestoresBodyParagraphsMovedIntoTextBox(string scenario) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_box_move_{scenario}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            string[] lines = scenario == "several" ? new[] { "One", "Two", "Three" } : new[] { "Address" };
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                foreach (string line in lines) {
+                    var paragraph = original.AddParagraph(line);
+                    if (scenario == "picture") paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"),
+                        OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                }
+                edited.AddParagraph().AddTextBox(lines[0], WordImageTextWrapping.Square);
+                original.Save();
+                edited.Save();
+            }
+            if (scenario == "centered") {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(source, true);
+                package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Single().ParagraphProperties =
+                    new ParagraphProperties(new Justification { Val = JustificationValues.Center });
+            }
+            if (scenario == "several") {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(target, true);
+                var box = package.MainDocumentPart!.Document.Descendants<TextBoxContent>().Single();
+                box.RemoveAllChildren();
+                foreach (string line in lines) box.Append(new Paragraph(new Run(new Text(line))));
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var body = rejected.MainDocumentPart!.Document.Body!;
+            Assert.Empty(body.Descendants<TextBoxContent>());
+            Assert.Equal(lines, body.Elements<Paragraph>().Select(p => p.InnerText));
+            if (scenario == "centered") Assert.Equal(JustificationValues.Center,
+                body.Elements<Paragraph>().Single().ParagraphProperties?.Justification?.Val?.Value);
+            if (scenario == "picture") Assert.Single(body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+            using var accepted = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            var editedBody = accepted.MainDocumentPart!.Document.Body!;
+            Assert.Equal(string.Concat(lines), editedBody.Descendants<TextBoxContent>().Single().InnerText);
+            Assert.Null(editedBody.Elements<Paragraph>().Single().ParagraphProperties?.Justification);
+            Assert.Empty(editedBody.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+        }
+
         [Fact]
         public void CompareRedlineRestoresWrappedParagraphBesideTextBox() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_wrapped_paragraph_beside_box");

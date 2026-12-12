@@ -102,6 +102,16 @@ namespace OfficeIMO.Word {
             }
         }
 
+        private static void RestoreTextBoxAnchor(OfficeXmlNode source, OfficeXmlNode holder, WordComparisonOptions options) {
+            foreach (var child in CreateDeletedContent(source, holder, options, options.RevisionDate ?? DateTime.Now,
+                keepPictures: HasPictures(source))) holder.Append(child);
+            if (!options.TrackFormattingFindings) return;
+            if (!SameParagraphProperties(source, holder, options)) ApplyParagraphFormattingFinding(source, holder, options);
+            if (options.CompareEffectiveFormatting && !SameProperties(MarkProperties(source), MarkProperties(holder))) {
+                ApplyParagraphMarkFormattingChange(source, holder, options);
+            }
+        }
+
         // A text box can contain no image relationship. Tracking just the paragraphs
         // inside its drawing leaves the shape and the fallback text on rejection.
         private static void TrackAddedTextBoxes(WordPackageView source, WordPackageView target, WordComparisonOptions options, HashSet<OfficeXmlNode> insertedParagraphs) {
