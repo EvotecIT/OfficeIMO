@@ -46,7 +46,7 @@ public sealed class PublisherNonuniformTextReplacementWritingTests {
             }
         } else document.ReplaceStoryParagraphs(story.Id, requested);
 
-        byte[] output = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] output = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument saved = PublisherDocument.Load(output);
         Assert.Equal(document.TextStories.Select(s => (s.Id, s.Text)), saved.TextStories.Select(s => (s.Id, s.Text)));
         Assert.Equal(originals.Where(s => s.Id != story.Id).Select(s => (s.Id, s.Text)),
@@ -96,7 +96,7 @@ public sealed class PublisherNonuniformTextReplacementWritingTests {
         var requested = finalOnly ? new[] { replacement } : new[] { replacement, values[2] };
         if (cells) document.ReplaceTableCellParagraphs(table!.Id, 0, 0, requested);
         else document.ReplaceStoryParagraphs(story.Id, requested);
-        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(Assert.IsType<PublisherSaveReport>(error.Report).HasErrors);
     }
 

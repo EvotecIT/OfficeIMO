@@ -110,7 +110,7 @@ public sealed class IWorkPagesNumberedListWritingTests {
         string path = Path.Combine(Path.GetTempPath(), "iwork-list-bound-" + Guid.NewGuid().ToString("N") + ".pages");
         try {
             File.WriteAllBytes(path, new byte[] { 37 }); options.MaxNumberedLists = 1;
-            Assert.Throws<InvalidDataException>(() => document.Save(path, overwrite: true, options: options)); Assert.Equal(new byte[] { 37 }, File.ReadAllBytes(path));
+            Assert.Throws<InvalidDataException>(() => document.Save(path, options: options)); Assert.Equal(new byte[] { 37 }, File.ReadAllBytes(path));
         } finally { File.Delete(path); }
     }
 

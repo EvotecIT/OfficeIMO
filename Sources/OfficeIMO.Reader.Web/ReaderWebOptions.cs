@@ -55,6 +55,13 @@ public sealed class ReaderWebOptions {
     /// </summary>
     public Func<Uri, string>? SourceKeySelector { get; set; }
 
+    // An unchecked copy for options clones; CloneValidated checks the values when a read starts.
+    internal ReaderWebOptions Clone() {
+        var copy = (ReaderWebOptions)MemberwiseClone();
+        copy.AllowedHosts = AllowedHosts?.ToArray()!;
+        return copy;
+    }
+
     internal ReaderWebOptions CloneValidated() {
         if (MaxResponseBytes < 1 || MaxResponseBytes > MaximumResponseBytes) {
             throw new ArgumentOutOfRangeException(nameof(MaxResponseBytes));

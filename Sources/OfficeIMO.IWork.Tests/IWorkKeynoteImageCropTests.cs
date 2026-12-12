@@ -66,7 +66,7 @@ public sealed class IWorkKeynoteImageCropTests {
             BitConverter.SingleToInt32Bits(80));
         byte[] modifiedPackage = IWorkPreservationPackageWriter.Write(source,
             new Dictionary<IWorkArchiveRecord, byte[]> { [mask] = payload },
-            new IWorkNativeSaveOptions { AllowUnassessedVisualCaches = true }, default).Bytes;
+            new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report }, default).Bytes;
 
         using var result = IWorkSourceDocument.Load(modifiedPackage, IWorkDocumentKind.Keynote).ToPowerPoint(
             new IWorkConversionOptions { AllowPartialEditableReconstruction = true });

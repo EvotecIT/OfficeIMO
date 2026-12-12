@@ -80,7 +80,7 @@ internal static partial class OfficeProvenanceGif {
                 if (isXmp && TryReadXmpApplicationData(
                     data, payloadStart, options.MaxAssetBytes, ref entryCount, options.MaxContainerEntries,
                     options.CancellationToken, ref nextRawTrailer,
-                    out byte[] packet, out int extensionEnd, out int trailerStart, out bool usesSubBlocks)) {
+                    out byte[] packet, out int extensionEnd, out int trailerStart)) {
                     string location = $"GIF/XMP@{blockStart}";
                     bool carrierValid = xmpApplicationCount == 1 && validStructure;
                     if (context != null) OfficeProvenanceXmp.Inspect(packet, options, context, location, carrierValid);
@@ -88,8 +88,8 @@ internal static partial class OfficeProvenanceGif {
                         (carrierValid || !removalOptions.RequireStructurallyValidCarrier) &&
                         OfficeProvenanceXmp.TryRemoveAiDeclarations(packet, removalOptions, location, changes, out byte[] cleaned)) {
                         output.Write(data, blockStart, payloadStart - blockStart);
-                        if (usesSubBlocks) WriteSubBlocks(output, cleaned);
-                        else output.Write(cleaned, 0, cleaned.Length);
+                        // Re-serialized packets use the standard raw layout, even when the source used sub-blocks.
+                        output.Write(cleaned, 0, cleaned.Length);
                         output.Write(data, trailerStart, extensionEnd - trailerStart);
                         reserialized = true;
                     } else {
@@ -175,7 +175,7 @@ internal static partial class OfficeProvenanceGif {
                 if (isXmp && TryReadXmpApplicationData(
                     data, offset, options.MaxAssetBytes, ref entryCount, options.MaxContainerEntries,
                     options.CancellationToken, ref nextRawTrailer,
-                    out _, out int extensionEnd, out _, out _)) {
+                    out _, out int extensionEnd, out _)) {
                     offset = extensionEnd;
                     continue;
                 }
@@ -258,13 +258,11 @@ internal static partial class OfficeProvenanceGif {
         out byte[] packet,
         out int extensionEnd,
         out int trailerStart,
-        out bool usesSubBlocks,
         int maximumRetainedPacketBytes = int.MaxValue,
         Action<int>? omittedPacket = null) {
         packet = Array.Empty<byte>();
         extensionEnd = payloadOffset;
         trailerStart = payloadOffset;
-        usesSubBlocks = false;
         int cursor = payloadOffset;
         if (cursor >= data.Length || HasXmpMagicTrailer(data, cursor)) return false;
         int candidateEntryCount = entryCount;
@@ -290,7 +288,6 @@ internal static partial class OfficeProvenanceGif {
                     else packet = collected.ToArray();
                     extensionEnd = cursor + 258;
                     trailerStart = cursor;
-                    usesSubBlocks = true;
                     entryCount = candidateEntryCount;
                     return true;
                 }
@@ -325,9 +322,29 @@ internal static partial class OfficeProvenanceGif {
             }
         }
         if (!couldBeRawXmp) return false;
-        return TryReadRawXmpApplicationData(
-            data, payloadOffset, maximumPacketBytes, ref entryCount, maximumEntries, cancellationToken, ref nextRawTrailer,
-            out packet, out extensionEnd, out trailerStart, maximumRetainedPacketBytes, omittedPacket);
+        // Accept the raw fallback only for a well-formed packet, and leave the walker's state unchanged otherwise.
+        int fallbackEntryCount = entryCount;
+        int fallbackTrailer = nextRawTrailer;
+        // Retain nothing until the packet is known to be valid, so rejected candidates cost no copy.
+        if (!TryReadRawXmpApplicationData(
+                data, payloadOffset, maximumPacketBytes, ref fallbackEntryCount, maximumEntries, cancellationToken, ref fallbackTrailer,
+                out _, out int fallbackEnd, out int fallbackStart, maximumRetainedPacketBytes: -1) ||
+            !IsWellFormedRawXmp(data, payloadOffset, fallbackStart - payloadOffset, maximumPacketBytes, maximumEntries, cancellationToken)) {
+            // The trailer position depends only on the data, so keep it even when the candidate is rejected.
+            nextRawTrailer = fallbackTrailer;
+            return false;
+        }
+        int fallbackLength = fallbackStart - payloadOffset;
+        if (fallbackLength > maximumRetainedPacketBytes) omittedPacket?.Invoke(fallbackLength);
+        else {
+            packet = new byte[fallbackLength];
+            Buffer.BlockCopy(data, payloadOffset, packet, 0, fallbackLength);
+        }
+        entryCount = fallbackEntryCount;
+        nextRawTrailer = fallbackTrailer;
+        extensionEnd = fallbackEnd;
+        trailerStart = fallbackStart;
+        return true;
     }
 
     private static bool LooksLikeRawXmpPacket(byte[] data, int offset, CancellationToken cancellationToken) {
@@ -340,7 +357,8 @@ internal static partial class OfficeProvenanceGif {
         }
         if (offset >= data.Length || data[offset++] != (byte)'<' || offset >= data.Length) return false;
         byte next = data[offset];
-        return next is (byte)'?' or (byte)'!' or (byte)'_' or (>= (byte)'A' and <= (byte)'Z') or (>= (byte)'a' and <= (byte)'z');
+        // A UTF-8 lead byte can start a non-ASCII element name; the well-formedness check decides.
+        return next is (byte)'?' or (byte)'!' or (byte)'_' or (byte)':' or (>= (byte)'A' and <= (byte)'Z') or (>= (byte)'a' and <= (byte)'z') or >= 0xC2;
     }
 
     private static bool IsWellFormedRawXmp(

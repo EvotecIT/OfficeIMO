@@ -249,7 +249,7 @@ public sealed partial class HtmlRenderingTests {
             Margins = HtmlRenderMargins.All(0D),
             HonorCssPageRules = false,
             UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser,
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             BackgroundColor = OfficeColor.White
         };
         options.Fonts.Add("Arial", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(

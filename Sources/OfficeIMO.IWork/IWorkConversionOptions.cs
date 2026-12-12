@@ -29,14 +29,17 @@ public sealed class IWorkConversionOptions {
         }
     }
 
-    /// <summary>Validates these options and returns an independent copy for one conversion.</summary>
-    public IWorkConversionOptions Clone() {
+    /// <summary>Copies these options without checking them. The conversion checks them when it starts.</summary>
+    public IWorkConversionOptions Clone() => (IWorkConversionOptions)MemberwiseClone();
+
+    /// <summary>The checked copy one conversion works on.</summary>
+    internal IWorkConversionOptions Snapshot() {
         if (Mode is not (IWorkConversionMode.Auto
                 or IWorkConversionMode.EditableOnly
                 or IWorkConversionMode.VisualOnly)) {
             throw new ArgumentOutOfRangeException(nameof(Mode),
                 "The conversion mode is not defined.");
         }
-        return (IWorkConversionOptions)MemberwiseClone();
+        return Clone();
     }
 }

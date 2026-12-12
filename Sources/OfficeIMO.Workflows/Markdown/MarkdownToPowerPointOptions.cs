@@ -48,11 +48,8 @@ public sealed class MarkdownToPowerPointOptions {
     /// <summary>Markdown syntax, dialect, normalization and input limits used by source conversion routes.</summary>
     public MarkdownLoadOptions? ReaderOptions { get; set; }
 
-    /// <summary>Captures independent mutable parser, directory and network settings.</summary>
+    /// <summary>Copies the parser, directory and network settings without checking them. The conversion checks them when it starts.</summary>
     public MarkdownToPowerPointOptions Clone() {
-        if (TitleHeadingLevel < 1 || TitleHeadingLevel > 6) throw new ArgumentOutOfRangeException(nameof(TitleHeadingLevel));
-        if (!Enum.IsDefined(typeof(MarkdownSlideBreak), SlideBreak)) throw new ArgumentOutOfRangeException(nameof(SlideBreak));
-        if (MaximumDataUriImageBytes < 0) throw new ArgumentOutOfRangeException(nameof(MaximumDataUriImageBytes));
         var copy = (MarkdownToPowerPointOptions)MemberwiseClone();
         copy.ReaderOptions = ReaderOptions?.Clone();
         copy.AllowedImageDirectories = new HashSet<string>(AllowedImageDirectories, StringComparer.OrdinalIgnoreCase);
@@ -62,5 +59,13 @@ public sealed class MarkdownToPowerPointOptions {
             foreach (string host in load.AllowedHosts) copy.RemoteImageLoadOptions.AllowedHosts.Add(host);
         }
         return copy;
+    }
+
+    /// <summary>The checked copy one conversion works on.</summary>
+    internal MarkdownToPowerPointOptions Snapshot() {
+        if (TitleHeadingLevel < 1 || TitleHeadingLevel > 6) throw new ArgumentOutOfRangeException(nameof(TitleHeadingLevel));
+        if (!Enum.IsDefined(typeof(MarkdownSlideBreak), SlideBreak)) throw new ArgumentOutOfRangeException(nameof(SlideBreak));
+        if (MaximumDataUriImageBytes < 0) throw new ArgumentOutOfRangeException(nameof(MaximumDataUriImageBytes));
+        return Clone();
     }
 }

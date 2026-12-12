@@ -6,8 +6,32 @@ namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOpenDocumentConversionExtensions {
     private sealed class OdtListConversionState {
-        private readonly Dictionary<XElement, WordList> _lists = new();
+        private sealed class Sequence(WordList list, long next, string? style, int level) {
+            internal WordList List { get; } = list;
+            internal long Next { get; set; } = next;
+            internal string? Style { get; } = style;
+            internal int Level { get; } = level;
+        }
+
+        private readonly Dictionary<XElement, Sequence> _lists = new();
+        private readonly Dictionary<string, Sequence> _byId = new();
+        private Sequence? _previous;
         private readonly HashSet<XElement> _items = new();
+
+        internal static void ReportUnsupportedItems(OdtDocument document, OdfConversionReport report) {
+            var text = OdfNamespaces.Text;
+            int overrides = 0, withoutParagraph = 0;
+            // Paragraph traversal skips parent items containing only a nested list or table.
+            foreach (var item in document.TextBody.Descendants(text + "list-item")) {
+                if (item.Ancestors(text + "tracked-changes").Any()) continue;
+                if (item.Attribute(text + "style-override") != null) overrides++;
+                if (!item.Elements(text + "p").Any() && !item.Elements(text + "h").Any()) withoutParagraph++;
+            }
+            if (overrides > 0) report.Add("list-numbering", OdfConversionMappingStatus.Approximated, overrides,
+                "Word uses the enclosing list style instead of individual item overrides.");
+            if (withoutParagraph > 0) report.Add("list-numbering", OdfConversionMappingStatus.Approximated, withoutParagraph,
+                "Items without a direct paragraph or heading may change subsequent counters.");
+        }
 
         internal WordParagraph AddParagraph(OdtContentBlock block, Func<bool, WordList> createList,
             Func<WordParagraph> createParagraph, Action<WordParagraph> appendItem,
@@ -20,21 +44,11 @@ public static partial class WordOpenDocumentConversionExtensions {
                 .FirstOrDefault(element => element.Name == OdfNamespaces.Text + "list-item");
             createdList = false;
             if (item == null) return createParagraph();
-            if (!_lists.TryGetValue(list, out WordList? targetList)) {
-                targetList = createList(block.IsOrderedList == true);
-                _lists.Add(list, targetList);
-                createdList = true;
-                if (list.Attribute(OdfNamespaces.Text + "continue-list") != null ||
-                    (string?)list.Attribute(OdfNamespaces.Text + "continue-numbering") is "true" or "1") {
-                    report.Add("list-numbering", OdfConversionMappingStatus.Approximated, 1,
-                        "Explicit continuation between separate ODT lists is not retained.");
-                }
-            }
             int level = Math.Max(0, Math.Min(8, block.ListLevel));
             if (block.ListLevel > 8) report.Add("list-levels", OdfConversionMappingStatus.Approximated, 1);
             if (!_items.Add(item)) {
                 WordParagraph continuation = createParagraph();
-                WordListLevel? definition = targetList.Numbering.Levels
+                WordListLevel? definition = _lists[list].List.Numbering.Levels
                     .FirstOrDefault(value => value.LevelIndex == level);
                 if (definition != null) {
                     continuation.IndentationBefore = global::OfficeIMO.OfficeLength.Points((checked((int)(definition.IndentationLeft.ToTwips()))) / 20D);
@@ -42,15 +56,104 @@ public static partial class WordOpenDocumentConversionExtensions {
                 }
                 return continuation;
             }
-            if (item.Attribute(OdfNamespaces.Text + "start-value") != null) {
-                report.Add("list-numbering", OdfConversionMappingStatus.Approximated, 1,
-                    "Per-item ODT numbering restarts are not retained.");
+            string? restart = (string?)item.Attribute(OdfNamespaces.Text + "start-value");
+            bool ordered = block.IsOrderedList == true;
+            _lists.TryGetValue(list, out var sequence);
+            if (ordered && restart == null && sequence != null && sequence.Next > int.MaxValue) {
+                ReportLoss(report, "The list counter exceeded the Word numbering range and restarted at one.");
+                restart = "1";
+            } else if (ordered && restart == null && sequence != null) {
+                // Start a separate sequence so the fallback cannot change earlier labels.
+                var current = sequence.List.Numbering.Levels.FirstOrDefault(value => value.LevelIndex == level);
+                if (current != null && !FitsMarker(current, (int)sequence.Next))
+                    restart = sequence.Next.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
-            WordParagraph paragraph = targetList.AddItem(null, level);
+            if (sequence == null || restart != null) {
+                var native = new OdtList(block.Paragraph.Document, list);
+                string? id = (string?)list.Attribute(XNamespace.Xml + "id");
+                string? prior = native.ContinuedListId;
+                if (sequence == null && (prior != null || native.ContinueNumbering)) {
+                    Sequence? previous = null;
+                    if (prior != null) _byId.TryGetValue(prior, out previous);
+                    else previous = _previous;
+                    if (previous == null) ReportLoss(report, "The preceding list could not be resolved.");
+                    else if (previous.Style != native.StyleName || previous.Level != level) {
+                        // Only an explicit reference can resume a nonadjacent list.
+                        if (prior != null && restart == null) ReportLoss(report, "Continuation changes style or depth.");
+                    }
+                    else if (ordered && restart == null) restart = previous.Next.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+                // Independent continuations can reference the same list, each starting at its next counter.
+                WordList targetList = createList(ordered);
+                createdList = true;
+                if (ordered) Configure(native, targetList, level, restart, report);
+                else if (restart != null) ReportLoss(report, "A bullet cannot display a counter restart.");
+                int start = targetList.Numbering.Levels.FirstOrDefault(value => value.LevelIndex == level)?.StartNumberingValue ?? 1;
+                sequence = new Sequence(targetList, start, native.StyleName, level);
+                _lists[list] = sequence;
+                if (id != null) _byId[id] = sequence;
+                _previous = sequence;
+            }
+            WordParagraph paragraph = sequence.List.AddItem(null, level);
+            sequence.Next++;
             // AddItem normally follows the prior numbered item, which may precede
             // continuation paragraphs or an intervening nested table/list.
             appendItem(paragraph);
             return paragraph;
+        }
+
+        private static void ReportLoss(OdfConversionReport report, string message) =>
+            report.Add("list-numbering", OdfConversionMappingStatus.Approximated, 1, message);
+
+        // Each supported Word level has one two-character placeholder (%1 through %9).
+        private static bool FitsMarker(WordListLevel definition, int index) =>
+            WordDocumentTraversal.FitsSingleCounter(index, definition.NumberFormat, definition.LevelText, 2);
+
+        private static void Configure(OdtList native, WordList list, int level, string? restart, OdfConversionReport report) {
+            var definition = list.Numbering.Levels.FirstOrDefault(value => value.LevelIndex == level);
+            var source = native.Level;
+            if (definition == null || source == null || native.NumberFormat == null) {
+                ReportLoss(report, "The list level or counter format has no matching Word definition.");
+                return;
+            }
+            definition.NumberFormat = native.NumberFormat switch {
+                OdtNumberFormat.UpperLetter => WordNumberFormat.UpperLetter,
+                OdtNumberFormat.LowerLetter => WordNumberFormat.LowerLetter,
+                OdtNumberFormat.UpperRoman => WordNumberFormat.UpperRoman,
+                OdtNumberFormat.LowerRoman => WordNumberFormat.LowerRoman,
+                _ => WordNumberFormat.Decimal
+            };
+            string prefix = native.Prefix, suffix = native.Suffix;
+            string marker = "%" + (level + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string pattern = prefix + marker + suffix;
+            string? displayLevels = (string?)source.Attribute(OdfNamespaces.Text + "display-levels");
+            bool singleLevel = displayLevels == null || (int.TryParse(displayLevels, System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture, out int levels) && levels == 1);
+            bool singleCounter = SingleCounter(pattern, level) != null;
+            if (!singleCounter || !singleLevel ||
+                (string?)source.Attribute(OdfNamespaces.Style + "num-letter-sync") is "true" or "1") {
+                ReportLoss(report, "Compound counters, synchronized letters and ambiguous counter references may change the label.");
+            }
+            definition.LevelText = singleCounter ? pattern : marker + ".";
+            definition.LevelSuffix = native.LabelSpacing switch {
+                OdtLabelSpacing.Space => WordListLevelSuffix.Space,
+                OdtLabelSpacing.Nothing => WordListLevelSuffix.Nothing,
+                _ => WordListLevelSuffix.Tab
+            };
+            if (native.LabelSpacing == null && source.Descendants(OdfNamespaces.Style + "list-level-label-alignment").Any())
+                ReportLoss(report, "The label separator was replaced with a tab.");
+            string? start = restart ?? (string?)source.Attribute(OdfNamespaces.Text + "start-value");
+            if (start != null) {
+                if (int.TryParse(start, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int number) && number >= 0)
+                    definition.StartNumberingValue = number;
+                else ReportLoss(report, "The counter start is outside the Word numbering range.");
+            }
+            if (!FitsMarker(definition, definition.StartNumberingValue)) {
+                ReportLoss(report, "The formatted list marker exceeded the Word length limit and was replaced with decimal numbering.");
+                definition.NumberFormat = WordNumberFormat.Decimal;
+                definition.LevelText = marker + ".";
+            }
+            report.Add("list-levels", OdfConversionMappingStatus.Converted, 1);
         }
     }
 }

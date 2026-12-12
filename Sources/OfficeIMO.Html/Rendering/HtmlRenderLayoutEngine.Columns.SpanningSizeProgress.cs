@@ -102,17 +102,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private sealed class ColumnSourceFlowScope : IDisposable {
         private readonly HtmlRenderLayoutEngine _owner;
         private readonly ColumnSourceFlowContext? _previous;
+        private readonly bool _previousEmptyBreaks;
         private bool _disposed;
 
         internal ColumnSourceFlowScope(HtmlRenderLayoutEngine owner) {
             _owner = owner;
             _previous = owner._columnSourceFlowContext;
+            _previousEmptyBreaks = owner._allowEmptyColumnBreaks;
+            owner._allowEmptyColumnBreaks = false;
             owner._columnSourceFlowContext = new ColumnSourceFlowContext();
         }
 
         public void Dispose() {
             if (_disposed) return;
             _owner._columnSourceFlowContext = _previous;
+            _owner._allowEmptyColumnBreaks = _previousEmptyBreaks;
             _disposed = true;
         }
     }

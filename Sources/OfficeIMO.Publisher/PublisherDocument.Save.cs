@@ -10,26 +10,26 @@ public sealed partial class PublisherDocument {
         ToBytes(options, out _, cancellationToken);
 
     /// <summary>Prepares caller-owned native PUB bytes and returns the save report.</summary>
-    /// <remarks>Supports exact source copying and the documented source-edit profiles. Source-free publications and unsupported edits always refuse native saving. Unassessed output requires <see cref="PublisherSaveOptions.AllowLoss"/>. Preparing bytes leaves the original source baseline intact.</remarks>
+    /// <remarks>Supports exact source copying and the documented source-edit profiles. Source-free publications and unsupported edits always refuse native saving. Unassessed output requires <see cref="OfficeOutputOptions.LossPolicy"/> set to <see cref="OfficeLossPolicy.Report"/>. Preparing bytes leaves the original source baseline intact.</remarks>
     public byte[] ToBytes(PublisherSaveOptions? options, out PublisherSaveReport report, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
-        byte[] bytes = PrepareSave((options ?? new PublisherSaveOptions()).Clone(), timer, cancellationToken, out var prepared);
+        byte[] bytes = PrepareSave(PublisherSaveOptions.Snapshot(options), timer, cancellationToken, out var prepared);
         report = new PublisherSaveReport(SourceReadReport, prepared, timer.Elapsed, itemsWritten: 1);
         return bytes;
     }
 
-    /// <summary>Atomically saves to the associated native path, replacing that file by default. Explicit settings retain their selected conflict policy.</summary>
+    /// <summary>Atomically saves to the associated native path, replacing that file unless <see cref="OfficeOutputOptions.FileConflict"/> says otherwise.</summary>
     /// <remarks>A successful path load or native path save establishes the destination. Source-free publications still refuse native saving. The original source baseline remains unchanged.</remarks>
     public PublisherSaveReport Save(PublisherSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         Save(FilePath ?? throw new InvalidOperationException("The publication has no associated native path. Use Save(string) or Save(Stream)."),
-            options ?? new PublisherSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, cancellationToken);
+            options, cancellationToken);
 
     /// <summary>Prepares a complete native PUB and atomically publishes it to an explicit .pub path.</summary>
     /// <remarks>Preparation, policy and pre-publication cancellation failures preserve an existing destination and the associated path. Atomic replacement must be supported when Replace is selected. Success associates the destination without changing the original source baseline.</remarks>
     public PublisherSaveReport Save(string path, PublisherSaveOptions? options = null, CancellationToken cancellationToken = default) {
         string target = NativeSavePath(path);
         var timer = Stopwatch.StartNew();
-        PublisherSaveOptions settings = (options ?? new PublisherSaveOptions()).Clone();
+        PublisherSaveOptions settings = PublisherSaveOptions.Snapshot(options);
         byte[] bytes = PrepareSave(settings, timer, cancellationToken, out var prepared);
         OfficeFileCommit.WriteAtomically(target, destination => destination.Write(bytes, 0, bytes.Length),
             cancellationToken, FileConflict(settings));
@@ -42,24 +42,24 @@ public sealed partial class PublisherDocument {
     public PublisherSaveReport Save(Stream stream, PublisherSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RequireNativeDestination(stream);
         var timer = Stopwatch.StartNew();
-        byte[] bytes = PrepareSave((options ?? new PublisherSaveOptions()).Clone(), timer, cancellationToken, out var prepared);
+        byte[] bytes = PrepareSave(PublisherSaveOptions.Snapshot(options), timer, cancellationToken, out var prepared);
         cancellationToken.ThrowIfCancellationRequested();
         OfficeStreamWriter.WriteAllBytes(stream, bytes);
         return new PublisherSaveReport(SourceReadReport, prepared, timer.Elapsed, itemsWritten: 1);
     }
 
-    /// <summary>Asynchronously stages and atomically saves to the associated native path, replacing that file by default. Explicit settings retain their selected conflict policy.</summary>
+    /// <summary>Asynchronously stages and atomically saves to the associated native path, replacing that file unless <see cref="OfficeOutputOptions.FileConflict"/> says otherwise.</summary>
     /// <remarks>The destination must come from a successful path load or save. Native source and loss-policy requirements remain unchanged.</remarks>
     public Task<PublisherSaveReport> SaveAsync(PublisherSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         SaveAsync(FilePath ?? throw new InvalidOperationException("The publication has no associated native path. Use SaveAsync(string) or SaveAsync(Stream)."),
-            options ?? new PublisherSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, cancellationToken);
+            options, cancellationToken);
 
     /// <summary>Asynchronously stages and atomically publishes a complete native PUB to an explicit .pub path.</summary>
     /// <remarks>Preparation is performed in process before asynchronous I/O. Existing destinations and the associated path survive pre-publication failures. Success associates the destination without changing the original source baseline.</remarks>
     public async Task<PublisherSaveReport> SaveAsync(string path, PublisherSaveOptions? options = null, CancellationToken cancellationToken = default) {
         string target = NativeSavePath(path);
         var timer = Stopwatch.StartNew();
-        PublisherSaveOptions settings = (options ?? new PublisherSaveOptions()).Clone();
+        PublisherSaveOptions settings = PublisherSaveOptions.Snapshot(options);
         byte[] bytes = PrepareSave(settings, timer, cancellationToken, out var prepared);
         await OfficeFileCommit.WriteAtomicallyAsync(target, (destination, token) => destination.WriteAsync(bytes, 0, bytes.Length, token),
             cancellationToken, FileConflict(settings)).ConfigureAwait(false);
@@ -72,7 +72,7 @@ public sealed partial class PublisherDocument {
     public async Task<PublisherSaveReport> SaveAsync(Stream stream, PublisherSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RequireNativeDestination(stream);
         var timer = Stopwatch.StartNew();
-        byte[] bytes = PrepareSave((options ?? new PublisherSaveOptions()).Clone(), timer, cancellationToken, out var prepared);
+        byte[] bytes = PrepareSave(PublisherSaveOptions.Snapshot(options), timer, cancellationToken, out var prepared);
         await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
         return new PublisherSaveReport(SourceReadReport, prepared, timer.Elapsed, itemsWritten: 1);
     }
@@ -83,7 +83,7 @@ public sealed partial class PublisherDocument {
         if (!prepared.IsPrepared || prepared.HasErrors)
             throw new OfficeConversionException("The current publication cannot be saved through the supported native source profiles. Inspect the save report.",
                 new PublisherSaveReport(SourceReadReport, prepared, timer.Elapsed));
-        if (!settings.AllowLoss && prepared.HasLoss)
+        if (settings.LossPolicy == OfficeLossPolicy.Fail && prepared.HasLoss)
             new PublisherSaveReport(SourceReadReport, prepared, timer.Elapsed).ThrowIfLoss();
         byte[] bytes = prepared.CopyBytes();
         token.ThrowIfCancellationRequested();
