@@ -814,8 +814,8 @@ namespace OfficeIMO.Access.Tests {
             var edited = reopened.DataMacros.Single(x => x.CatalogEntry == reopened.Catalog["Contacts"]);
             Assert.Equal("AfterInsert", edited.Event);
             Assert.Contains("One &amp; two\r\n&lt; three", edited.Xml);
-            Assert.Equal("One & two\n< three", Assert.Single(edited.Body!).CommentText);
-            var assignment = Assert.Single(reopened.DataMacros.Single(x => x.CatalogEntry == reopened.Catalog["Groups"]).Body!);
+            Assert.Equal("One & two\n< three", Assert.IsType<AccessDataMacroComment>(Assert.Single(edited.Body!)).Text);
+            var assignment = Assert.IsType<AccessDataMacroAssignment>(Assert.Single(reopened.DataMacros.Single(x => x.CatalogEntry == reopened.Catalog["Groups"]).Body!));
             Assert.Equal("BatchSize", assignment.VariableName);
             Assert.Equal(15, assignment.Value);
             Assert.Equal(document.Catalog["Groups"].NativePayloads["LvExtra"].GetBytes(),
@@ -843,13 +843,56 @@ namespace OfficeIMO.Access.Tests {
                 saved.Select(m => m.Event));
             Assert.Equal(AccessDataMacroEvent.BeforeChange, saved[3].EventKind);
             Assert.Equal("ValidateUpdate", saved[3].NativePropertyName);
-            Assert.Equal(3, Assert.Single(saved[3].Body!).Value);
+            Assert.Equal(3, Assert.IsType<AccessDataMacroAssignment>(Assert.Single(saved[3].Body!)).Value);
             Assert.Equal(AccessDataMacroEvent.BeforeDelete, saved[4].EventKind);
             Assert.Equal("ValidateDelete", saved[4].NativePropertyName);
-            Assert.Equal(comment.CommentText, Assert.Single(saved[4].Body!).CommentText);
+            Assert.Equal(comment.Text, Assert.IsType<AccessDataMacroComment>(Assert.Single(saved[4].Body!)).Text);
             Assert.Equal(events[0].Xml, saved[0].Xml);
             Assert.Equal(events[2].Xml, saved[2].Xml);
-            Assert.Equal(24, Assert.Single(saved[1].Body!).Value);
+            Assert.Equal(24, Assert.IsType<AccessDataMacroAssignment>(Assert.Single(saved[1].Body!)).Value);
+        }
+
+        [Fact]
+        public void ConditionalErrorsRoundTripAsInertStatementsWithBoundedBodies() {
+            using var source = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
+            var table = source.Tables["Groups"];
+            var error = AccessDataMacroStatement.RaiseError(5101, "A & B < C");
+            var actions = new AccessDataMacroStatement[] { AccessDataMacroStatement.Comment("Check"), error };
+            var rule = AccessDataMacroStatement.IfEqual("Id", -7, actions);
+            actions[1] = AccessDataMacroStatement.RaiseError(999);
+            Assert.Throws<ArgumentException>(() => AccessDataMacroStatement.RaiseError(1, " =Now()"));
+            Assert.Throws<ArgumentException>(() => AccessDataMacroStatement.IfEqual("Id", 0, rule));
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.AfterInsert, rule));
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                AccessDataMacroStatement.IfEqual("Label", 1, error)));
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                AccessDataMacroStatement.IfEqual("Missing", 1, error)));
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                Enumerable.Repeat<AccessDataMacroStatement>(rule, 11).ToArray()));
+            table.SetDataMacro(AccessDataMacroEvent.BeforeChange, rule);
+            using var stream = new MemoryStream();
+            source.Save(stream);
+            stream.Position = 0;
+            using var reopened = AccessDocument.Load(stream);
+            var definition = reopened.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange);
+            var condition = Assert.IsType<AccessDataMacroCondition>(Assert.Single(definition.Body!));
+            Assert.Equal("Id", condition.FieldName);
+            Assert.Equal(-7, condition.Value);
+            Assert.Equal("Check", Assert.IsType<AccessDataMacroComment>(condition.Statements[0]).Text);
+            var actual = Assert.IsType<AccessDataMacroError>(condition.Statements[1]);
+            Assert.Equal(5101, actual.Number);
+            Assert.Equal("A & B < C", actual.Description);
+
+            // An unsupported comparison must not be silently rewritten as equality.
+            var bytes = stream.ToArray();
+            int start = FindUniquePayload(bytes, System.Text.Encoding.Unicode.GetBytes("[Id]=-7"));
+            bytes[start + 8] = (byte)'!';
+            using var unknown = AccessDocument.Load(new MemoryStream(bytes));
+            Assert.Null(unknown.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange).Body);
+            Assert.Throws<NotSupportedException>(() => unknown.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange, error));
+            using var preserved = new MemoryStream();
+            unknown.Save(preserved);
+            Assert.Equal(bytes, preserved.ToArray());
         }
 
         [Fact]

@@ -354,7 +354,8 @@ In an ACE 14 application, set a BeforeChange, BeforeDelete, AfterInsert, AfterUp
 ```csharp
 using var database = AccessDocument.Load("inventory.accdb");
 database.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
-    AccessDataMacroStatement.Comment("Review incoming group values"));
+    AccessDataMacroStatement.IfEqual("Id", 7,
+        AccessDataMacroStatement.RaiseError(5101, "Group 7 is reserved.")));
 database.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
     AccessDataMacroStatement.Comment("Initialize the batch size"),
     AccessDataMacroStatement.SetLocalVariable("BatchSize", 12));
@@ -363,7 +364,7 @@ database.Save("groups.accdb");
 
 Read `database.DataMacros` to inspect definitions. `EventKind` identifies the table event and `NativePropertyName` preserves its storage key. An unrecognized key has no typed event. A missing `Body` means the statements or XML could not be qualified for editing.
 
-Read `database.DataMacros` for the event, table and exact XML. `Body` exposes typed statements for the supported layout. Other definitions remain opaque to editing.
+Use `IfEqual` with a local Int32 or AutoNumber field. `RaiseError` stores an integer error number and an optional literal description. When Access runs this example, a matching record cancels the change. To inspect the definition, match each statement in `Body` against `AccessDataMacroCondition`, `AccessDataMacroError`, `AccessDataMacroAssignment` or `AccessDataMacroComment`. A condition exposes its ordered child statements through `Statements`.
 
 ## Edit an existing form or report
 

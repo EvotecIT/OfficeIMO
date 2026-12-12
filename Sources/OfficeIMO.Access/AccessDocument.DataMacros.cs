@@ -18,6 +18,11 @@ namespace OfficeIMO.Access {
             var definitions = existing.Select(m => (m.NativePropertyName, m.Xml)).ToList();
             byte[]? expected = definitions.Count == 0 ? null : AccessNativeDataMacro.Map(definitions, native.MaxMetadataBytes);
             string xml = AccessNativeDataMacro.Write(tableEvent.ToString(), statements);
+            foreach (var condition in statements.OfType<AccessDataMacroCondition>()) {
+                var column = table.Columns.SingleOrDefault(c => c.Name.Equals(condition.FieldName, StringComparison.OrdinalIgnoreCase));
+                if (column?.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber))
+                    throw new ArgumentException("Choose a local Int32 or AutoNumber field for the condition.", nameof(statements));
+            }
             if (prior == null) definitions.Add((propertyName, xml));
             else definitions[Array.IndexOf(existing, prior)] = (propertyName, xml);
             byte[] payload = AccessNativeDataMacro.Map(definitions, native.MaxMetadataBytes);

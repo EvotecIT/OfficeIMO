@@ -9,23 +9,37 @@ namespace OfficeIMO.Access {
 
         internal static string Write(string eventName, AccessDataMacroStatement[] statements) {
             if (statements == null) throw new ArgumentNullException(nameof(statements));
-            if (statements.Length is < 1 or > 32 || statements.Any(s => s == null))
-                throw new ArgumentException("Supply one to 32 data macro statements.", nameof(statements));
-            var body = new XElement(Schema + "Statements");
-            foreach (var statement in statements) {
-                if (statement.Value is int value)
-                    body.Add(new XElement(Schema + "Action", new XAttribute("Name", "SetLocalVar"),
-                        new XElement(Schema + "Argument", new XAttribute("Name", "Name"), statement.VariableName),
-                        new XElement(Schema + "Argument", new XAttribute("Name", "Value"), value.ToString(CultureInfo.InvariantCulture))));
-                else body.Add(new XElement(Schema + "Comment", statement.CommentText));
-            }
-            var root = new XElement(Schema + "DataMacro", new XAttribute("Event", eventName), body);
+            if (statements.Length is < 1 or > 32 || statements.Any(s => s == null) ||
+                statements.Length + statements.OfType<AccessDataMacroCondition>().Sum(c => c.Statements.Count) > 32)
+                throw new ArgumentException("Supply one to 32 data macro statements including conditional bodies.", nameof(statements));
+            if (eventName is not ("BeforeChange" or "BeforeDelete") &&
+                statements.Any(s => s is AccessDataMacroCondition or AccessDataMacroError))
+                throw new ArgumentException("Validation rules require BeforeChange or BeforeDelete.", nameof(statements));
+            var root = new XElement(Schema + "DataMacro", new XAttribute("Event", eventName), Body(statements));
             // The canonical comparison on load must also work across operating systems.
             var xml = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-16\" standalone=\"no\"?>\r\n");
             using (var writer = XmlWriter.Create(xml, new XmlWriterSettings { OmitXmlDeclaration = true, NewLineChars = "\r\n" }))
                 root.WriteTo(writer);
             return xml.ToString();
         }
+
+        private static XElement Body(IEnumerable<AccessDataMacroStatement> statements) =>
+            new XElement(Schema + "Statements", statements.Select(WriteStatement));
+
+        private static XElement Argument(string name, object value) =>
+            new XElement(Schema + "Argument", new XAttribute("Name", name), value);
+
+        private static XElement WriteStatement(AccessDataMacroStatement statement) => statement switch {
+            AccessDataMacroComment comment => new XElement(Schema + "Comment", comment.Text),
+            AccessDataMacroAssignment assignment => new XElement(Schema + "Action", new XAttribute("Name", "SetLocalVar"),
+                Argument("Name", assignment.VariableName), Argument("Value", assignment.Value)),
+            AccessDataMacroError error => new XElement(Schema + "Action", new XAttribute("Name", "RaiseError"),
+                Argument("Number", error.Number), error.Description == null ? null : Argument("Description", error.Description)),
+            AccessDataMacroCondition condition => new XElement(Schema + "ConditionalBlock", new XElement(Schema + "If",
+                new XElement(Schema + "Condition", "[" + condition.FieldName + "]=" + condition.Value.ToString(CultureInfo.InvariantCulture)),
+                Body(condition.Statements))),
+            _ => throw new ArgumentException("Unsupported data macro statement.", nameof(statement))
+        };
 
         // The pre-write events use different names in the MR2 property map and XML.
         internal static AccessDataMacroEvent? EventKind(string property) => property switch {
@@ -47,26 +61,46 @@ namespace OfficeIMO.Access {
         internal static AccessDataMacroStatement[]? Read(string propertyName, XElement root, string xml) {
             if (EventKind(propertyName) is not AccessDataMacroEvent kind) return null;
             string eventName = kind.ToString();
-            var statements = new List<AccessDataMacroStatement>();
-            var body = root.Element(Schema + "Statements");
-            if (body == null) return null;
             try {
-                foreach (var node in body.Elements()) {
-                    if (statements.Count == 32) return null;
-                    if (node.Name == Schema + "Comment") statements.Add(AccessDataMacroStatement.Comment(node.Value));
-                    else {
-                        var arguments = node.Elements(Schema + "Argument").Take(3).ToArray();
-                        if (arguments.Length != 2 || !int.TryParse(arguments[1].Value, NumberStyles.Integer,
-                            CultureInfo.InvariantCulture, out int number)) return null;
-                        statements.Add(AccessDataMacroStatement.SetLocalVariable(arguments[0].Value, number));
-                    }
-                }
-                var result = statements.ToArray();
-                return result.Length != 0 && Write(eventName, result) == xml ? result : null;
+                int remaining = 32;
+                var result = ReadBody(root.Element(Schema + "Statements"), true, ref remaining);
+                return result != null && Write(eventName, result) == xml ? result : null;
             } catch (ArgumentException) { return null; }
         }
 
-        // A wide MR2 property map refers to names by ordinal. Keep the producer's order.
+        private static AccessDataMacroStatement[]? ReadBody(XElement? body, bool allowCondition, ref int remaining) {
+            if (body == null) return null;
+            var statements = new List<AccessDataMacroStatement>();
+            foreach (var node in body.Elements()) {
+                if (--remaining < 0) return null;
+                if (node.Name == Schema + "Comment") {
+                    statements.Add(AccessDataMacroStatement.Comment(node.Value));
+                } else if (allowCondition && node.Name == Schema + "ConditionalBlock") {
+                    var branch = node.Element(Schema + "If");
+                    string? test = branch?.Element(Schema + "Condition")?.Value;
+                    if (test == null || !test.StartsWith("[", StringComparison.Ordinal)) return null;
+                    int end = test.IndexOf("]=", StringComparison.Ordinal);
+                    if (end < 2 || !Integer(test.Substring(end + 2), out int value)) return null;
+                    var children = ReadBody(branch!.Element(Schema + "Statements"), false, ref remaining);
+                    if (children == null) return null;
+                    statements.Add(AccessDataMacroStatement.IfEqual(test.Substring(1, end - 1), value, children));
+                } else if (node.Name == Schema + "Action") {
+                    var args = node.Elements(Schema + "Argument").Take(3).ToArray();
+                    string? action = (string?)node.Attribute("Name");
+                    if (action == "SetLocalVar" && args.Length == 2 && Integer(args[1].Value, out int number))
+                        statements.Add(AccessDataMacroStatement.SetLocalVariable(args[0].Value, number));
+                    else if (action == "RaiseError" && args.Length is 1 or 2 && Integer(args[0].Value, out int error))
+                        statements.Add(AccessDataMacroStatement.RaiseError(error, args.Length == 2 ? args[1].Value : null));
+                    else return null;
+                } else return null;
+            }
+            return statements.Count == 0 ? null : statements.ToArray();
+        }
+
+        private static bool Integer(string text, out int value) =>
+            int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
+
+        // A wide MR2        // A wide MR2 property map refers to names by ordinal. Keep the producer's order.
         internal static byte[] Map(IReadOnlyList<(string Property, string Xml)> definitions, int maximumBytes) {
             int names = 6, values = 16;
             foreach (var item in definitions) {
