@@ -99,6 +99,16 @@ predecessors, incoming structural changes and unsupported fields require manual
 reconciliation. Inputs must share a UID space. Preserve opaque content separately
 when it differs between copies.
 
+### Schedule health and variance
+
+Pass a current assignment schedule to `AnalyzeSchedule` to report critical tasks,
+missed deadlines, resource overloads and the selected baseline slot (0–10).
+The report uses the supplied dates, criticality threshold and assignment intervals
+without recalculation. A later model edit invalidates the input schedule. Already
+returned reports retain their original results. Only tasks with a baseline in
+that slot have variance rows. Date differences include nonworking time, work
+uses minutes and missing amounts remain unknown. Summary rows include children.
+
 ### Advanced calculation profile
 
 Set `ProjectScheduleOptions.ExplainDates` to capture the selected pass in
@@ -112,7 +122,9 @@ that supply each boundary. The containing result carries the calculation revisio
 This trace covers date selection, excluding separate float and cost calculations.
 
 `PreviewScenario` calculates both passes on one temporary clone using the same options.
-It matches tasks by UID, rejects UID reuse, and reports changes to dates, duration,
+Its `Edits` list uses the same typed field paths as `Compare`. A rename can appear
+there without changing any dates or costs in `Changes`. The impact comparison
+matches tasks by UID, rejects UID reuse, and reports changes to dates, duration,
 summary status, float, criticality, work and cost. Additions and deletions have one
 missing side. Summary costs already include children. The source must support
 strict cloning except for the reversible XML remaining-duration default for new

@@ -45,6 +45,7 @@ public sealed partial class ProjectDocument {
         using var scenario = CreateAnalysisCopy(cancellationToken);
         var before = scenario.CalculateSchedule(settings, cancellationToken);
         before.Report.ThrowIfErrors();
+        var initial = new ProjectComparisonIndex(scenario, cancellationToken);
         var identities = scenario.AllTasks.ToDictionary(t => t.Uid);
         cancellationToken.ThrowIfCancellationRequested();
         edit(scenario);
@@ -61,6 +62,8 @@ public sealed partial class ProjectDocument {
         EnsureNotDisposed();
         if (Revision != revision || HasActiveUpdate || HasPendingReferences)
             throw new InvalidOperationException("The source project changed during the scenario.");
-        return new ProjectScenarioResult(revision, before, after, cancellationToken);
+        var edited = new ProjectComparisonIndex(scenario, cancellationToken);
+        var edits = initial.ChangesTo(edited, cancellationToken).ToList().AsReadOnly();
+        return new ProjectScenarioResult(revision, before, after, edits, cancellationToken);
     }
 }

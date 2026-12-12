@@ -82,6 +82,41 @@ public sealed class ProjectScenarioTests {
     }
 
     [Fact]
+    public void HealthReportUsesOneRevisionAndTheSelectedBaseline() {
+        using var project = Create();
+        var options = new ProjectScheduleOptions { CalculateAssignments = true };
+        project.CaptureBaseline(project.CalculateSchedule(options), 3);
+        var task = project.Tasks[0];
+        task.Duration = ProjectDuration.WorkingDays(2);
+        task.Deadline = Monday.AddHours(9);
+        project.Assignments.Add(project.Tasks[2], project.Resources[0], ProjectUnits.Percent(100));
+        var schedule = project.CalculateSchedule(options);
+        var report = project.AnalyzeSchedule(schedule, baselineNumber: 3);
+        Assert.Equal(task.Uid, Assert.Single(report.MissedDeadlines).TaskUid);
+        Assert.Contains(report.CriticalTasks, t => t.TaskUid == task.Uid);
+        Assert.Contains(report.Capacity.Overallocations, i => i.Start == Monday && i.ExcessUnits == 1m);
+        var variance = report.BaselineVariances.Single(v => v.TaskUid == task.Uid);
+        Assert.Equal(TimeSpan.FromDays(1), variance.FinishChange);
+        Assert.Equal(480m, variance.WorkChangeMinutes);
+        Assert.Equal(800m, variance.CostChange);
+        Assert.Empty(project.AnalyzeSchedule(schedule).BaselineVariances);
+        task.Deadline = null;
+        Assert.Throws<InvalidOperationException>(() => project.AnalyzeSchedule(schedule));
+        Assert.Single(report.MissedDeadlines);
+    }
+
+    [Fact]
+    public void ScenarioDistinguishesModelEditsFromCalculatedImpact() {
+        using var project = Create();
+        var result = project.PreviewScenario(copy => copy.Tasks[0].Name = "Design");
+        Assert.Empty(result.Changes);
+        var rename = Assert.Single(result.Edits);
+        Assert.Equal("Review", rename.Before);
+        Assert.Equal("Design", rename.After);
+        Assert.Empty(project.PreviewScenario(_ => { }).Edits);
+    }
+
+    [Fact]
     public void ErrorsAndCancellationDiscardTheWorkingCopy() {
         using var project = Create();
         string original = project.ToXml(new ProjectSaveOptions { AllowLoss = true });

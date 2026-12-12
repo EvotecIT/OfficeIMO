@@ -2,8 +2,10 @@ namespace OfficeIMO.Project;
 
 /// <summary>Calculated impact of an isolated change to one project revision.</summary>
 public sealed class ProjectScenarioResult {
-    internal ProjectScenarioResult(long revision, ProjectScheduleResult before, ProjectScheduleResult after, CancellationToken token) {
+    internal ProjectScenarioResult(long revision, ProjectScheduleResult before, ProjectScheduleResult after,
+        IReadOnlyList<ProjectChange> edits, CancellationToken token) {
         ModelRevision = revision;
+        Edits = edits;
         Before = new ProjectScheduleSnapshot(before);
         After = new ProjectScheduleSnapshot(after);
         var remaining = after.Tasks.ToDictionary(t => t.TaskUid);
@@ -43,6 +45,8 @@ public sealed class ProjectScenarioResult {
     public ProjectScheduleSnapshot After { get; }
     /// <summary>Changed dates, duration, summary status, slack, criticality, progress, work or cost in original outline order, followed by additions.</summary>
     public IReadOnlyList<ProjectTaskImpact> Changes { get; }
+    /// <summary>Typed model changes made by the callback, including edits that did not affect the schedule.</summary>
+    public IReadOnlyList<ProjectChange> Edits { get; }
 }
 
 /// <summary>One task matched by stable UID within a scenario.</summary>

@@ -124,3 +124,17 @@ static OfficeIMO.Project.ProjectScheduleOptionsFluent.ExplainDates(this OfficeIM
 OfficeIMO.Project.ProjectLoadOptions.SourceName.get -> string?
 OfficeIMO.Project.ProjectLoadOptions.SourceName.set -> void
 static OfficeIMO.Project.ProjectLoadOptionsFluent.SourceName(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, string? value) -> OfficeIMO.Project.ProjectLoadOptions!
+OfficeIMO.Project.ProjectBaselineVariance
+OfficeIMO.Project.ProjectBaselineVariance.CostChange.get -> decimal?
+OfficeIMO.Project.ProjectBaselineVariance.FinishChange.get -> System.TimeSpan?
+OfficeIMO.Project.ProjectBaselineVariance.StartChange.get -> System.TimeSpan?
+OfficeIMO.Project.ProjectBaselineVariance.TaskUid.get -> int
+OfficeIMO.Project.ProjectBaselineVariance.WorkChangeMinutes.get -> decimal?
+OfficeIMO.Project.ProjectDocument.AnalyzeSchedule(OfficeIMO.Project.ProjectScheduleResult! schedule, int baselineNumber = 0, int maxIntervals = 1000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectScheduleAnalysis!
+OfficeIMO.Project.ProjectScenarioResult.Edits.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectChange!>!
+OfficeIMO.Project.ProjectScheduleAnalysis
+OfficeIMO.Project.ProjectScheduleAnalysis.BaselineNumber.get -> int
+OfficeIMO.Project.ProjectScheduleAnalysis.BaselineVariances.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectBaselineVariance!>!
+OfficeIMO.Project.ProjectScheduleAnalysis.Capacity.get -> OfficeIMO.Project.ProjectResourceAllocationResult!
+OfficeIMO.Project.ProjectScheduleAnalysis.CriticalTasks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskSchedule!>!
+OfficeIMO.Project.ProjectScheduleAnalysis.MissedDeadlines.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskSchedule!>!

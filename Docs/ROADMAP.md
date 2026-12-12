@@ -877,7 +877,6 @@ Acceptance: every claimed generation/operation has independent-producer and reop
 ### P09 — Explainable analysis, scenarios, comparison, and merge
 
 - [ ] Project fixed and variable material consumption onto changed task durations in mixed work/material schedules, with producer fixtures for actual consumption, stored curves, calendars, and backward scheduling.
-- [ ] Generate reusable analysis reports for schedule health, resource bottlenecks, baseline variance, and change impact from the same calculation and diff results.
 
 Acceptance: scenario isolation, explanation accuracy, repeatable diffs, and conflict-preserving merge pass realistic fixtures. Evaluate product improvements using named executable workflows and evidence, not feature counts or unmeasured superiority claims.
 
