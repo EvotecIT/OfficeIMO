@@ -117,7 +117,9 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(100, frame.ClipPath.Width);
             XNamespace ns = "http://www.w3.org/2000/svg";
             var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing));
-            Assert.Equal("One & two", Assert.Single(svg.Descendants(ns + "text")).Value);
+            var label = Assert.Single(svg.Descendants(ns + "text"));
+            Assert.Equal("One & two", label.Value);
+            Assert.Contains("font-feature-settings:\"kern\" 0", (string?)label.Attribute("style") ?? "");
             Assert.Throws<OperationCanceledException>(() => page.CreateDrawing(cancellationToken: new CancellationToken(true)));
         }
 

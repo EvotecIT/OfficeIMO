@@ -2,6 +2,10 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessReportPage {
+        // Access uses nominal advances for the fixed report controls. Preserve that
+        // choice on each run so downstream exporters need no document-wide override.
+        private static readonly OfficeTextFeatureSettings ReportFeatures = OfficeTextFeatureSettings.Default.With("kern", 0);
+
         /// <summary>Draws the supplied-data page in points, with clipped text and inert check boxes. Defaults to Arial 8.</summary>
         public OfficeDrawing CreateDrawing(OfficeFontInfo? font = null, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -48,9 +52,16 @@ namespace OfficeIMO.Access {
                     double rightInset = bound && value is decimal
                         ? Math.Min(inset + 105 / twips, width / 2)
                         : inset;
-                    drawing.AddClippedText(text, x, y, width, height, x, y, OfficeClipPath.Rectangle(width, height),
-                        font, OfficeColor.FromRgb(0, 0, 0), alignRight ? OfficeTextAlignment.Right : OfficeTextAlignment.Left,
-                        verticalAlignment: OfficeTextVerticalAlignment.Top, padding: new OfficeTextPadding(inset, Math.Min(1, height / 4), rightInset, 0));
+                    var content = new OfficeDrawing(width, height);
+                    content.AddStyledText(text, 0, 0, width, height, font, OfficeColor.FromRgb(0, 0, 0),
+                        alignRight ? OfficeTextAlignment.Right : OfficeTextAlignment.Left, null, OfficeTextVerticalAlignment.Top,
+                        rotationDegrees: 0, rotationCenterX: null, rotationCenterY: null, wrapText: false, shrinkToFit: false,
+                        stackedText: false, flipHorizontal: false, flipVertical: false,
+                        padding: new OfficeTextPadding(inset, Math.Min(1, height / 4), rightInset, 0), paragraphIndent: null,
+                        underlineStyle: OfficeTextDecorationStyle.None, strikethroughStyle: OfficeTextDecorationStyle.None,
+                        baseline: OfficeTextBaseline.Normal, baselineLevel: 0, baselineScale: 1, baselineOffset: 0,
+                        featureSettings: ReportFeatures);
+                    drawing.AddClippedDrawing(content, x, y, OfficeClipPath.Rectangle(width, height));
                 }
             }
             return drawing;
