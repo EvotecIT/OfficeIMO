@@ -113,15 +113,63 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("REPORT_SUM_TYPE", Assert.Throws<ReportException>(() => plan.Prepare(options).Run()).Code);
     }
 
+    [Fact]
+    public void IntegerGroupsUseNumericOrderAndCountNonNullCurrencyAfterSelection() {
+        var definition = XiIntegerReport();
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add(10, 4, 20.25m);
+        rows.Rows.Add(1, 4, 100m);
+        rows.Rows.Add(2, 15, DBNull.Value);
+        rows.Rows.Add(2, 4, 2.0001m);
+        rows.Rows.Add(2, 4, 4.0003m);
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        var run = definition.Compile(ReportOutputs.DataXml).Prepare(options).Run();
+        using var xml = new MemoryStream();
+        run.SaveAsDataXml(xml);
+        xml.Position = 0;
+        var groups = XDocument.Load(xml).Descendants("Group").ToArray();
+        Assert.Equal(new[] { "2", "4", "15", "10", "4" }, groups.Select(item => (string?)item.Attribute("key")));
+        Assert.Equal(new[] { 2m, 3.0002m }, groups[0].Element("Summaries")!.Elements("Summary").Select(item => (decimal)item));
+        Assert.Equal(new[] { 1m, 20.25m }, groups[3].Element("Summaries")!.Elements("Summary").Select(item => (decimal)item));
+        using var selected = run.CopyData("Records");
+        Assert.Equal(new[] { 4, 4, 15, 4 }, selected.Rows.Cast<DataRow>().Select(row => (int)row[1]));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);
+        rows.Rows[0][2] = 0.00001m;
+        Assert.Equal("REPORT_SUMMARY_TYPE", Assert.Throws<ReportException>(() =>
+            definition.Compile(ReportOutputs.DataXml).Prepare(options).Run()).Code);
+    }
+
+    private static ReportDefinition XiIntegerReport() {
+        byte[] teamOrder = Formula("Group #2 Order", 5, "if IsNull ({Accounts.Team})\r\nthen 2\r\nelse 2",
+            [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8], Reference("Accounts.Team", 0, 1), [0, 0, 1, .. new byte[16]]);
+        byte[] selection = Formula("Record Selection", 1, "{Accounts.Region} > 1",
+            dependency: Reference(GroupField, 0, 0), flags: [0, 0, 1, .. new byte[16]]);
+        byte[] contents = [
+            .. Definition(Record(0x0064, Word(11), new byte[3]), groupLayout: [], groupName: [.. DeferredLabel(0), .. DeferredLabel(1)],
+                regionType: CrystalSavedFieldType.Int32, recordSelection: selection),
+            .. Field("Team", CrystalSavedFieldType.Int32), .. Field("Price", CrystalSavedFieldType.Currency), .. teamOrder,
+            .. Formula("Section_Visibility", 6, "InRepeatedGroupHeader", flags: [22, .. new byte[5], 1, .. new byte[12]]),
+            .. Formula("Selection text", 0, "GroupSelection", [11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254]),
+            .. NativeRecordSummary(6, "Accounts.Price", 2, 4, 4, 1), .. NativeRecordSummary(1, "Accounts.Price", 2, 7, 8, 1),
+            .. Group(1, compact: true), .. Record(0x00e6),
+            .. Group(6, field: "Accounts.Team", fieldOrdinal: 1, groupLabel: ("Group #2 Name", 1),
+                orderName: "@Group #2 Order", compact: true), .. Record(0x00e6)
+        ];
+        using var native = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(contents))]));
+        return CrystalReportImport.Load(native);
+    }
+
+    private static byte[] DeferredLabel(byte level) => Record(0x0079,
+        Record(0x0071, Dword(1), Word(11), Word(255), Dword(1), [0], Dword(0x1fffe)), Word(0), [level, 0, 0, 0, 1, 0]);
+
     private static ReportDefinition NestedCurrencyReport() {
         byte[] settings = Record(0x0160, [0, 1, 2, 0, 0, 0, 1, 0, 1, 0, 2, .. new byte[5],
             1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, .. new byte[9], 1, 0, 1]);
         byte[] teamOrder = Formula("Group #2 Order", 5, "if IsNull ({Accounts.Team})\r\nthen 2\r\nelse 2",
             [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8], Reference("Accounts.Team", 0, 1), [0, 0, 1, .. new byte[16]]);
-        byte[] Label(byte level) => Record(0x0079, Record(0x0071, Dword(1), Word(11), Word(255), Dword(1), [0], Dword(0x1fffe)),
-            Word(0), [level, 0, 0, 0, 1, 0]);
         byte[] contents = [
-            .. Definition(Record(0x0064, Word(11), new byte[3]), groupLayout: [], groupName: [.. Label(0), .. Label(1)], reportOptions: settings),
+            .. Definition(Record(0x0064, Word(11), new byte[3]), groupLayout: [], groupName: [.. DeferredLabel(0), .. DeferredLabel(1)], reportOptions: settings),
             .. Field("Team", CrystalSavedFieldType.String), .. Field("Price", CrystalSavedFieldType.Currency),
             .. Field("Units", CrystalSavedFieldType.Int32), .. teamOrder,
             .. Calculated("Extended", "{Accounts.Price} * {Accounts.Units}", CrystalSavedFieldType.Currency, false, true,

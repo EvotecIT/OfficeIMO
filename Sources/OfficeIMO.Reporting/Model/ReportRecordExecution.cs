@@ -26,6 +26,7 @@ internal enum ReportSummaryOperation { Sum, Average, SampleStandardDeviation, Ma
 
 internal sealed record ReportRecordSummary(int Index, string Field, bool InGroup, ReportSummaryOperation Operation = ReportSummaryOperation.Sum) {
     internal int GroupLevel { get; init; } = InGroup ? 1 : 0;
+    internal bool CurrencyAggregate { get; init; }
     internal bool SumCalculatedCurrency { get; init; }
     internal bool SumIntegerAsNumber { get; init; }
     internal ReportExpression? Calculation { get; init; }
@@ -159,11 +160,15 @@ internal sealed class ReportRecordExecution {
                     children = new List<ReportGroupResult>();
                     var childSums = _nestedSummaries!.TryGetValue(level + 1, out var found)
                         ? found : Array.Empty<ReportRecordSummary>();
-                    // Only text groups without ranking can be nested. Keep equal keys in different parents separate.
+                    // Only groups without ranking can be nested. Keep equal keys in different parents separate.
                     var members = display.Rows as IReadOnlyList<DataRow> ?? display.Rows.ToArray();
-                    foreach (var subgroup in OrderGroupsByText(members, child, scope, token, out _)) {
+                    var subgroups = child.NumericKey is { } key
+                        ? OrderNumericGroups(members, key, scope, token)
+                        : OrderGroupsByText(members, child, scope, token, out _)
+                            .Select(subgroup => new OrderedGroup(subgroup.Key, subgroup));
+                    foreach (var subgroup in subgroups) {
                         token.ThrowIfCancellationRequested();
-                        var evaluated = EvaluateGroup(new OrderedGroup(subgroup.Key, subgroup), child, level + 1, childSums);
+                        var evaluated = EvaluateGroup(subgroup, child, level + 1, childSums);
                         scope.SpendWork(evaluated.Rows.Count);
                         rows.AddRange(evaluated.Rows);
                         children.Add(evaluated);

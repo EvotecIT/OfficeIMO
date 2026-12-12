@@ -8,11 +8,16 @@ internal sealed partial class CrystalReportProgram {
     private int _nestedNameCount;
     private bool _compactRootGroup;
 
+    private static ReportRecordGroup IntegerGroup(string field) => new(field, StringComparer.Ordinal) {
+        NumericKey = new CrystalStaticExpression(field, scope => scope.CurrentRecordField(field) is int value ? (double?)value : null)
+    };
+
     private void ReadNestedGroup(CrystalRecordReader record, bool isVersionEleven, bool isVersionFourteen) {
         int level = _nestedGroups.Count + 2;
         Require((isVersionFourteen && level <= 3) || (isVersionEleven && level == 2), "Multiple groups");
         var key = Resolve(ReadReference(record));
-        Require(key.Type == CrystalSavedFieldType.String && record.Consume([0, 0, 0]), "Nested group key or direction");
+        bool integer = isVersionEleven && key.Type == CrystalSavedFieldType.Int32;
+        Require((key.Type == CrystalSavedFieldType.String || integer) && record.Consume([0, 0, 0]), "Nested group key or direction");
         ReadString(record);
         Require(record.ReadUInt16() == 0 && record.ReadUInt16() == 1, "Nested group Top N");
         ReadString(record);
@@ -21,7 +26,7 @@ internal sealed partial class CrystalReportProgram {
         var direction = ReadReference(record);
         Require(direction.Pool == 1 && direction.Name == "@" + prefix + " Order", "Nested group direction reference");
         ReadGroupOptions(record, compactAxis: isVersionEleven);
-        _nestedGroups.Add((new ReportRecordGroup(key.Name, GroupComparer, WordOrderKey) {
+        _nestedGroups.Add((integer ? IntegerGroup(key.Name) : new ReportRecordGroup(key.Name, GroupComparer, WordOrderKey) {
             IgnoresSortPunctuation = true
         }, direction.Index));
     }
@@ -35,7 +40,7 @@ internal sealed partial class CrystalReportProgram {
             Require(count == 1 && tabularOnly, "XI nested sum options");
         }
         if (count == 0) {
-            Require(!_compactRootGroup, "Missing nested group");
+            Require(!_compactRootGroup || _group?.NumericKey is not null, "Missing nested group");
             return;
         }
         Require(_group is { IsCalendarMonth: false, NamedCurrency: null } && _numericGroupSource is null

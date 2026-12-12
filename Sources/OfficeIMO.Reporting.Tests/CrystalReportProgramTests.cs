@@ -143,10 +143,11 @@ public sealed partial class CrystalReportProgramTests {
 
     private static byte[] Definition(byte[] printer, int orderOrdinal = 1, string text = "'Account''s \"name\"'",
         byte[]? selectionAttributes = null, byte[]? recordSelection = null, int topGroupCount = 0, byte[]? groupLayout = null,
-        byte[]? groupSelection = null, byte[]? groupOrder = null, byte[]? groupName = null, byte[]? reportOptions = null) => [
+        byte[]? groupSelection = null, byte[]? groupOrder = null, byte[]? groupName = null, byte[]? reportOptions = null,
+        CrystalSavedFieldType regionType = CrystalSavedFieldType.String) => [
         .. printer,
         .. Record(0x016d, new byte[32]),
-        .. Record(0x0073, Record(0x0072, Record(0x0071, Name("Region"), [(byte)CrystalSavedFieldType.String]))),
+        .. Field("Region", regionType),
         .. TextFormula("Title", "\"Regional register\"", "Regional register".Length),
         .. groupOrder ?? Formula("Group #1 Order", 5, "if IsNull ({" + GroupField + "})\r\nthen 2\r\nelse 2",
             [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8], Reference(GroupField, 0, 0), [0, 0, 1, .. new byte[16]]),

@@ -222,7 +222,9 @@ internal sealed partial class CrystalReportProgram {
         Require(_parameterLinks is null || _parameters.Count == _parameterLinks.Count, "Unmatched subreport parameter links");
         Require(!HasReportVariables || _declaredVariables is not null, "Unmatched report variable directory");
         BindNestedGroups(isVersionEleven, rootInvocations is not null, tabularOnlyOptions);
-        Require(groupName == (_group is not null) && (!_deferredReportGroupName || _group?.NamedCurrency is not null || _nestedGroups.Count != 0),
+        Require(!_sums.Any(s => s.CurrencyAggregate) || _group?.NumericKey is not null, "XI currency aggregate group");
+        Require(groupName == (_group is not null) && (!_deferredReportGroupName || _group?.NamedCurrency is not null
+            || _compactRootGroup),
             "Unmatched group name metadata");
         Require(_group is null ? _orderGuard is null && !_sums.Any(sum => sum.InGroup)
                 && !_calculatedSummaries.Any(item => item.Summary.InGroup)
@@ -278,7 +280,8 @@ internal sealed partial class CrystalReportProgram {
         if (field?.Type == CrystalSavedFieldType.Currency) return ReadNamedCurrencyGroup(field.Name, record, records, token);
         int interval = record.ReadNarrow();
         bool calendarMonth = isVersionFourteen && field?.Type == CrystalSavedFieldType.Date && interval == 4;
-        Require(calendarMonth || ((calculated || field?.Type == CrystalSavedFieldType.String) && interval == 0),
+        bool integer = isVersionEleven && !_isChild && field?.Type == CrystalSavedFieldType.Int32;
+        Require(calendarMonth || ((calculated || integer || field?.Type == CrystalSavedFieldType.String) && interval == 0),
             "Unqualified group key type or group intervals");
         int direction = record.ReadNarrow();
         Require(direction == 0 && record.ReadNarrow() == 0, "Non-ascending group order");
@@ -287,12 +290,14 @@ internal sealed partial class CrystalReportProgram {
         Require(record.ReadUInt16() == 1 && (!(calendarMonth || calculated) || _topGroupCount == 0), "Top N group selection");
         ReadString(record);
         ReadReportGroupReferences(record);
-        _compactRootGroup = isVersionEleven && _deferredReportGroupName && _nestedNameCount == 1 && _topGroupCount == 0;
+        _compactRootGroup = isVersionEleven && _deferredReportGroupName && (_nestedNameCount == 1 || integer) && _topGroupCount == 0;
+        Require(!integer || _compactRootGroup, "XI integer group options");
         ReadGroupOptions(record, _topGroupCount, compactAxis: _compactRootGroup);
         if (calculated) {
             _numericGroupSource = source;
             return new ReportRecordGroup(source.Name, StringComparer.Ordinal);
         }
+        if (integer) return IntegerGroup(source.Name);
         if (calendarMonth) return new ReportRecordGroup(source.Name, StringComparer.Ordinal) { IsCalendarMonth = true };
         // The observed Crystal word order ignores apostrophes and hyphens in the primary sort key.
         // Group identity continues to use the original text.
@@ -380,6 +385,14 @@ internal sealed partial class CrystalReportProgram {
         }
         source = source.Trim();
         if (kind == 0) {
+            if (isVersionEleven && !_isChild && source == "GroupSelection" && references == 0) {
+                Require(name.Length != 0 && _computedNames.Add(name)
+                    && metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
+                    && formula.Matches(new byte[19]) && wrapper.Matches(new byte[4]), "GroupSelection display slot");
+                _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.String, null,
+                    "GroupSelection requires the print context."));
+                return;
+            }
             try {
                 ReadCalculatedField(ordinal, name, originalSource, source, dependencies, metadata, formula, wrapper, isVersionFourteen);
             } catch (ReportException ex) when (ex.Code == "CRYSTAL_DATA_UNSUPPORTED" && ex.Location == "Contents") {
@@ -438,7 +451,9 @@ internal sealed partial class CrystalReportProgram {
         bool selectsPresentDate = isVersionFourteen && kind == 1 && references == 1 && dependencies[0].Pool == 0
             && Resolve(dependencies[0]) is { Type: CrystalSavedFieldType.Date } date
             && SelectionMatches(source, @"not\s+IsNull\s*\(\s*" + Regex.Escape("{" + date.Name + "}") + @"\s*\)");
-        Require((selectionFlag == expectedSelectionFlag || (kind == 1 && references == 2 && selectionFlag == 0)
+        bool integerSelection = isVersionEleven && !_isChild && kind == 1 && references == 1 && dependencies[0].Pool == 0
+            && Resolve(dependencies[0]).Type == CrystalSavedFieldType.Int32 && selectionFlag == 0;
+        Require((integerSelection || selectionFlag == expectedSelectionFlag || (kind == 1 && references == 2 && selectionFlag == 0)
                 || (selectsPresentDate && selectionFlag == 0))
             && validTail
             && wrapper.Matches([0, 0, 0, 0]), "Formula attributes");
@@ -451,7 +466,7 @@ internal sealed partial class CrystalReportProgram {
             ReadOptionalSelection(source, dependencies);
             return;
         }
-        if (kind == 1 && isVersionFourteen && dependencies.Length >= 2 && dependencies.All(reference => reference.Pool == 0)) {
+        if (integerSelection || (kind == 1 && isVersionFourteen && dependencies.Length >= 2 && dependencies.All(reference => reference.Pool == 0))) {
             ReadFieldSelection(source, dependencies);
             return;
         }
@@ -465,7 +480,8 @@ internal sealed partial class CrystalReportProgram {
         if (nestedOrder) {
             var key = Resolve(operand);
             int level = name == "Group #2 Order" ? 2 : 3;
-            Require(key.Type == CrystalSavedFieldType.String && IsAscendingNullGuard(source, key.Name)
+            Require((key.Type == CrystalSavedFieldType.String || (isVersionEleven && key.Type == CrystalSavedFieldType.Int32))
+                && IsAscendingNullGuard(source, key.Name)
                 && !_nestedOrders.ContainsKey(level), "Unqualified nested group order");
             _nestedOrders.Add(level, (key.Name, ordinal));
             return;
@@ -636,7 +652,7 @@ internal sealed partial class CrystalReportProgram {
             3 when isVersionFourteen => ReportSummaryOperation.SampleStandardDeviation,
             4 when isVersionFourteen => ReportSummaryOperation.Maximum,
             5 when isVersionFourteen => ReportSummaryOperation.Minimum,
-            6 when isVersionFourteen => ReportSummaryOperation.Count,
+            6 when isVersionFourteen || isVersionEleven => ReportSummaryOperation.Count,
             9 when isVersionFourteen => ReportSummaryOperation.DistinctCount,
             _ => throw Unsupported("Summary operation")
         };
@@ -644,6 +660,8 @@ internal sealed partial class CrystalReportProgram {
         bool xiCurrencySum = isVersionEleven && kind == 1 && level <= 2 && operation == 0 && field is null
             && metadata.Remaining == 17 && metadata.PeekByte(5) == (byte)CrystalSavedFieldType.Currency;
         var type = field?.Type ?? (xiCurrencySum ? CrystalSavedFieldType.Currency : CrystalSavedFieldType.Number);
+        bool xiCurrencyAggregate = isVersionEleven && kind == 1 && level == 1 && type == CrystalSavedFieldType.Currency
+            && operationKind is ReportSummaryOperation.Count or ReportSummaryOperation.Average;
         bool isCrossTab = kind == 0 && level is > 0 and <= byte.MaxValue;
         bool nestedSum = isVersionFourteen && kind == 1 && level is 2 or 3 && operation == 0
             && field?.Type == CrystalSavedFieldType.Number;
@@ -653,7 +671,9 @@ internal sealed partial class CrystalReportProgram {
         bool isCount = operationKind is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount;
         Require(operationKind switch {
             ReportSummaryOperation.Sum => type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency or CrystalSavedFieldType.Int32,
-            ReportSummaryOperation.Average when isVersionEleven => field is not null && type == CrystalSavedFieldType.Currency && isCrossTab,
+            ReportSummaryOperation.Average when isVersionEleven =>
+                xiCurrencyAggregate || (field is not null && type == CrystalSavedFieldType.Currency && isCrossTab),
+            ReportSummaryOperation.Count when isVersionEleven => xiCurrencyAggregate,
             ReportSummaryOperation.Average => type == CrystalSavedFieldType.Number && isRecordScope,
             ReportSummaryOperation.Count =>
                 field is not null && type is CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Number && isRecordScope,
@@ -669,7 +689,8 @@ internal sealed partial class CrystalReportProgram {
         byte resultWidth = isCount ? (byte)4 : (byte)8;
         ReadSummaryType(metadata, resultType, resultWidth);
         var definition = new ReportRecordSummary(ordinal, reference.Name, level != 0, operationKind) {
-            SumCalculatedCurrency = xiCurrencySum, GroupLevel = level, AsPercentageOfReport = asPercentage, SumIntegerAsNumber = sumIntegerAsNumber
+            SumCalculatedCurrency = xiCurrencySum, GroupLevel = level, AsPercentageOfReport = asPercentage,
+            SumIntegerAsNumber = sumIntegerAsNumber, CurrencyAggregate = xiCurrencyAggregate
         };
         if (field is null) {
             Require(isRecordScope && (xiCurrencySum || operationKind == ReportSummaryOperation.Average || level == 0
