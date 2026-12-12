@@ -252,14 +252,17 @@ public sealed class ZstandardSeekableTests {
     }
 
     [Fact]
-    public void PlanAndBatchReportTheBytesASeekableFileDecodes() {
+    public void PlanAndBatchReportTheBytesAndWorkASeekableFileDecodes() {
         byte[] input = Input();
         using var reader = ArchiveReader.Open(new MemoryStream(Compress(input, threads: 1)));
 
         Assert.Equal(input.Length, reader.PlanRead(new[] { 0 }).DecodedBytes);
         foreach (ArchiveMemberStorage storage in new[] { ArchiveMemberStorage.Memory, ArchiveMemberStorage.TemporaryFile }) {
+            long workBefore = reader.DecompressionWorkBytes;
             using ArchiveReadBatch batch = reader.ReadMembers(new[] { 0 }, input.Length, storage);
             Assert.Equal(input.Length, batch.DecodedBytes);
+            // The batch reports the frame work its read charged, not the planned lower bound.
+            Assert.Equal(reader.DecompressionWorkBytes - workBefore, batch.DecompressionWorkBytes);
         }
     }
 

@@ -128,14 +128,16 @@ public sealed partial class ArchiveReader {
         _limits.Operation.CheckRead(plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
 
         var members = new List<ArchiveReadMember>(plan.Entries.Count);
-        long legacyWorkBefore = _rarLegacy?.Work ?? 0;
+        long legacyWorkBefore = _rarLegacy?.Work ?? 0, workBefore = DecompressionWorkBytes;
         try {
             foreach (ArchiveEntry entry in plan.Entries) {
                 token.ThrowIfCancellationRequested();
                 members.Add(new ArchiveReadMember(entry, OpenMember(entry.Ordinal, token, allowSpill: false)));
             }
             token.ThrowIfCancellationRequested();
-            long work = _rarLegacy is { } legacy ? legacy.Work - legacyWorkBefore : plan.DecompressionWorkBytes;
+            // Members are decoded before this returns, so the work their frames charged is measured rather than planned.
+            long work = _rarLegacy is { } legacy ? legacy.Work - legacyWorkBefore
+                : _tar != null ? DecompressionWorkBytes - workBefore : plan.DecompressionWorkBytes;
             return new ArchiveReadBatch(members, plan.SelectedBytes, plan.DecodedBytes, work);
         } catch {
             foreach (ArchiveReadMember member in members) member.Content.Dispose();
