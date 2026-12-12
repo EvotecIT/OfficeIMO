@@ -1,0 +1,66 @@
+param(
+    [Parameter(Mandatory)][string] $OutputDirectory,
+    [Parameter(Mandatory)][string] $ArtifactsDirectory
+)
+
+$ErrorActionPreference = 'Stop'
+if ($env:OS -ne 'Windows_NT') { throw 'Independent designer verification needs Windows Access and DAO.' }
+$root = [IO.Path]::GetFullPath($OutputDirectory)
+if (Test-Path -LiteralPath $root) { throw 'Use a fresh directory for synthetic designer evidence.' }
+New-Item -ItemType Directory -Path $root | Out-Null
+$build = [IO.Path]::GetFullPath($ArtifactsDirectory)
+dotnet build (Join-Path $PSScriptRoot 'OfficeIMO.Access.Verification.csproj') -c Release --artifacts-path $build
+if ($LASTEXITCODE) { throw 'The verification consumer build failed.' }
+$probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.Access.Verification.dll'
+$inputPath = Join-Path $PSScriptRoot '../OfficeIMO.Access.Tests/Fixtures/Designer/designer-ace12.accdb'
+$path = Join-Path $root 'native.accdb'
+$copy = Join-Path $root 'import.accdb'
+Copy-Item -LiteralPath $inputPath -Destination $copy
+dotnet $probe --data-macros $inputPath $path
+if ($LASTEXITCODE) { throw 'Creating the synthetic table data macros failed.' }
+$hash = (Get-FileHash -LiteralPath $path).Hash
+$groups = Join-Path $root 'groups.xml'
+$contacts = Join-Path $root 'contacts.xml'
+$reopened = Join-Path $root 'reopened.xml'
+$app = New-Object -ComObject Access.Application
+try {
+    $app.AutomationSecurity = 3
+    if ([int]$app.AutomationSecurity -ne 3) { throw 'Access did not disable active content.' }
+    $app.OpenCurrentDatabase($path, $true)
+    try {
+        $app.SaveAsText(12, 'Contacts', $contacts)
+        $app.SaveAsText(12, 'Groups', $groups)
+    } finally { $app.CloseCurrentDatabase() }
+
+    $prefix = '<DataMacros xmlns="http://schemas.microsoft.com/office/accessservices/2009/11/application"><DataMacro Event="AfterInsert"><Statements>'
+    $suffix = '</Statements></DataMacro></DataMacros>'
+    $edited = $prefix + '<Comment>Edited synthetic definition</Comment>' + $suffix
+    $created = $prefix + '<Comment>Synthetic group</Comment><Action Name="SetLocalVar"><Argument Name="Name">BatchSize</Argument><Argument Name="Value">12</Argument></Action>' + $suffix
+    if (!(Get-Content -LiteralPath $contacts -Raw).Contains($edited) -or
+        !(Get-Content -LiteralPath $groups -Raw).Contains($created)) {
+        throw 'Access did not export the expected table, event, statement order and action arguments.'
+    }
+
+    # Import the exported definition into an existing named table with no macro. Never insert a row.
+    $app.OpenCurrentDatabase($copy, $true)
+    try { $app.LoadFromText(12, 'Groups', $groups) }
+    finally { $app.CloseCurrentDatabase() }
+    $app.OpenCurrentDatabase($copy, $true)
+    try { $app.SaveAsText(12, 'Groups', $reopened) }
+    finally { $app.CloseCurrentDatabase() }
+    if (!(Get-Content -LiteralPath $reopened -Raw).Contains($created)) {
+        throw 'The reimported group macro changed after the Access save and reopen.'
+    }
+    dotnet $probe --verify-data-macros $copy
+    if ($LASTEXITCODE) { throw 'Reading the Access-imported definition failed.' }
+    [ordered]@{
+        accessVersion = $app.Version
+        macroAutomationSecurity = $app.AutomationSecurity
+        nativeSha256 = $hash
+        writerSha256 = (Get-FileHash -LiteralPath (Join-Path (Split-Path $probe) 'OfficeIMO.Access.dll')).Hash
+        importedSha256 = (Get-FileHash -LiteralPath $copy).Hash
+    } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'data-macros.json') -Encoding utf8
+} finally {
+    $app.Quit(2)
+    [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($app)
+}

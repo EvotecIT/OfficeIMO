@@ -122,6 +122,20 @@ database.Reports.Add("GroupedItems", grouped);
 
 Each addition takes a snapshot of the layout. Later changes to the layout leave the saved report definition unchanged.
 
+## Define a table data macro
+
+In an ACE 14 application, set an AfterInsert definition on a local table. The definition stays inert. Access can execute it later when someone inserts a record with active content enabled. OfficeIMO refuses offline row edits to tables with data macros.
+
+```csharp
+using var database = AccessDocument.Load("inventory.accdb");
+database.Tables["Groups"].SetAfterInsertMacro(
+    AccessDataMacroStatement.Comment("Initialize the batch size"),
+    AccessDataMacroStatement.SetLocalVariable("BatchSize", 12));
+database.Save("groups.accdb");
+```
+
+Read `database.DataMacros` for the event, table and exact XML. `Body` exposes typed statements for the supported layout. Other definitions remain opaque to editing.
+
 ## Edit an existing form or report
 
 With the designer sample (ACE 14 after Access saved the embedded macro), change the heading and bind the existing text box to another local field. Saving leaves the embedded Click macro inert.

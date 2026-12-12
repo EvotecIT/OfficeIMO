@@ -1,9 +1,12 @@
 namespace OfficeIMO.Access {
     /// <summary>An inert table data-macro definition with native provenance and exact XML source.</summary>
     public sealed class AccessDataMacroInfo {
-        internal AccessDataMacroInfo(AccessCatalogEntry source, string eventName, string xml, string[] statements) {
+        internal AccessDataMacroInfo(AccessCatalogEntry source, string eventName, string xml, string[] statements, AccessDataMacroStatement[]? body) {
+            Body = body == null ? null : Array.AsReadOnly(body);
             CatalogEntry = source; Event = eventName; Xml = xml; Statements = Array.AsReadOnly(statements);
         }
+        /// <summary>Typed statements for a qualified AfterInsert definition. Other layouts retain their original XML.</summary>
+        public IReadOnlyList<AccessDataMacroStatement>? Body { get; }
         /// <summary>Source table catalog entry; its NativePayloads retain the exact MR2 macro map.</summary>
         public AccessCatalogEntry CatalogEntry { get; }
         /// <summary>Stored event/property name. Named/event macros are never invoked.</summary>

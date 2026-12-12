@@ -490,6 +490,60 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void TableDataMacrosFollowTheTableThroughEditsRollbackAndReopen() {
+            using var document = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
+            var contacts = document.Tables["Contacts"];
+            var groups = document.Tables["Groups"];
+            var original = Assert.Single(document.DataMacros);
+            var prior = original.CatalogEntry.NativePayloads["LvExtra"];
+            using (document.BeginUpdate()) {
+                contacts.SetAfterInsertMacro(AccessDataMacroStatement.Comment("Discard"));
+                groups.SetAfterInsertMacro(AccessDataMacroStatement.SetLocalVariable("BatchSize", 2));
+                Assert.Equal(2, document.DataMacros.Count);
+            }
+            Assert.Same(original, Assert.Single(document.DataMacros));
+            Assert.Same(prior, original.CatalogEntry.NativePayloads["LvExtra"]);
+            Assert.False(document.Catalog["Groups"].NativePayloads.ContainsKey("LvExtra"));
+            contacts.SetAfterInsertMacro(AccessDataMacroStatement.Comment("One & two < three"));
+            groups.SetAfterInsertMacro(AccessDataMacroStatement.SetLocalVariable("BatchSize", 12));
+            groups.SetAfterInsertMacro(AccessDataMacroStatement.SetLocalVariable("BatchSize", 15));
+            Assert.Throws<NotSupportedException>(() => contacts.EditRows(new[] {
+                AccessRowEdit.Update(1, new AccessRowValues { ["DisplayName"] = "Unsafe" })
+            }));
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            using var reopened = AccessDocument.Load(stream);
+            Assert.Equal(2, reopened.DataMacros.Count);
+            var edited = reopened.DataMacros.Single(x => x.CatalogEntry == reopened.Catalog["Contacts"]);
+            Assert.Equal("AfterInsert", edited.Event);
+            Assert.Equal("One & two < three", Assert.Single(edited.Body!).CommentText);
+            var assignment = Assert.Single(reopened.DataMacros.Single(x => x.CatalogEntry == reopened.Catalog["Groups"]).Body!);
+            Assert.Equal("BatchSize", assignment.VariableName);
+            Assert.Equal(15, assignment.Value);
+            Assert.Equal(document.Catalog["Groups"].NativePayloads["LvExtra"].GetBytes(),
+                reopened.Catalog["Groups"].NativePayloads["LvExtra"].GetBytes());
+        }
+
+        [Fact]
+        public void AnUnrecognizedTableActionBlocksReplacementAndPreservesTheOriginal() {
+            byte[] bytes = File.ReadAllBytes(Fixture("Designer/designer-ace12.accdb"));
+            var opening = System.Text.Encoding.Unicode.GetBytes("<Comment>");
+            var closing = System.Text.Encoding.Unicode.GetBytes("</Comment>");
+            int start = FindUniquePayload(bytes, opening);
+            int end = FindUniquePayload(bytes, closing);
+            bytes[start + 2] = bytes[end + 4] = (byte)'X';
+            using var document = AccessDocument.Load(new MemoryStream(bytes));
+            var original = Assert.Single(document.DataMacros);
+            Assert.Null(original.Body);
+            Assert.Contains("<Xomment>", original.Xml);
+            Assert.Throws<NotSupportedException>(() => document.Tables["Contacts"].SetAfterInsertMacro(
+                AccessDataMacroStatement.Comment("Cannot replace an unknown statement")));
+            using var output = new MemoryStream();
+            document.Save(output);
+            Assert.Equal(bytes, output.ToArray());
+        }
+
+        [Fact]
         public void InvalidDataMacroTextKeepsTheDatabaseReadableAndNativePayloadExact() {
             byte[] bytes = File.ReadAllBytes(Fixture("Designer/designer-ace12.accdb"));
             byte[] marker = System.Text.Encoding.Unicode.GetBytes("Inert synthetic data macro");
@@ -504,6 +558,8 @@ namespace OfficeIMO.Access.Tests {
             using MemoryStream input = new MemoryStream(bytes);
             using AccessDocument document = AccessDocument.Load(input);
             Assert.Empty(document.DataMacros);
+            Assert.Throws<NotSupportedException>(() => document.Tables["Contacts"].SetAfterInsertMacro(
+                AccessDataMacroStatement.Comment("Cannot replace unrecognized content")));
             Assert.Contains(document.Diagnostics, x => x.Code == "access.data-macro.opaque");
             Assert.Equal(macroPayload, document.Catalog["Contacts"].NativePayloads["LvExtra"].GetBytes());
             Assert.True(document.Tables["Contacts"].RowCount > 0);

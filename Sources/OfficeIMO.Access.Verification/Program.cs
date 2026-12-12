@@ -193,6 +193,24 @@ if (args.Length == 3 && args[0] == "--edit-captions") {
     return;
 }
 
+if (args.Length == 2 && args[0] == "--verify-data-macros") {
+    using var document = AccessDocument.Load(args[1]);
+    var macro = document.DataMacros.Single(m => m.CatalogEntry == document.Catalog["Groups"]);
+    if (macro.Event != "AfterInsert" || macro.Body?.Count != 2 || macro.Body[0].CommentText != "Synthetic group" ||
+        macro.Body[1].VariableName != "BatchSize" || macro.Body[1].Value != 12)
+        throw new InvalidDataException("The Access-imported macro changed its event or actions.");
+    return;
+}
+
+if (args.Length == 3 && args[0] == "--data-macros") {
+    using var document = AccessDocument.Load(args[1]);
+    document.Tables["Contacts"].SetAfterInsertMacro(AccessDataMacroStatement.Comment("Edited synthetic definition"));
+    document.Tables["Groups"].SetAfterInsertMacro(AccessDataMacroStatement.Comment("Synthetic group"),
+        AccessDataMacroStatement.SetLocalVariable("BatchSize", 12));
+    document.Save(args[2]);
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--edit-designer") {
     using var document = AccessDocument.Load(args[1]);
     var form = document.Forms["BoundForm1"];

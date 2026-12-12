@@ -980,7 +980,7 @@ Acceptance: Access opens changed/generated files without repair, independently o
 
 - [ ] Extend the qualified native application-object codecs to typed create/edit/delete of sections, labels/text boxes/buttons/images, bound controls, common form/report properties and stable object/event references. Preserve unsupported controls and block unsafe interactions with them.
 - [ ] Author saved select/action/crosstab/union/pass-through query definitions and typed parameters without executing them. Preserve original SQL for unsupported grammar, qualify dependency-aware structural edits against Access's query design and reopened state, and block unproven rename/reference rewrites rather than replacing text across arbitrary SQL/VBA.
-- [ ] Create/edit standalone and embedded macro actions and the qualified table-data-macro subset, retaining action arguments and event associations. Saving their definitions never invokes them.
+- [ ] Extend the [qualified macro profiles](../Sources/OfficeIMO.Access/SUPPORT.md#native-vba-persistence) to standalone and embedded actions with arguments, additional control bindings and table events beyond AfterInsert. Retain argument order and event associations without executing definitions.
 - [ ] Extend the [qualified VBA and event authoring contract](../Sources/OfficeIMO.Access/SUPPORT.md#native-vba-persistence) to Jet compact version-19 event designers, remaining control/event layouts and incremental designer deltas without losing unknown native records.
 - [ ] Extend the [small application profile](../Sources/OfficeIMO.Access/SUPPORT.md#native-vba-persistence) to distinguish modern-only object features and their conversion losses.
 
