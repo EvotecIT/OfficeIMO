@@ -219,6 +219,19 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void GroupNameInASectionHonorsTheFormulaTextLimit() {
+        var definition = ReadGroupCaption(inHeader: true, producerMajor: 14, visibilityKey: GroupField);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add(new string('x', CrystalFormulaTokens.MaximumStringCharacters + 1));
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        options.Parameters.Set("Region", "East");
+        var plan = definition.Compile(ReportOutputs.Pdf);
+        var failure = Assert.Throws<ReportException>(() => plan.Prepare(options).Run());
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", failure.Code);
+    }
+
+    [Fact]
     public void GroupNameInASectionMustUseTheDeclaredKey() {
         var definition = ReadGroupCaption(inHeader: true, producerMajor: 14, visibilityKey: "Accounts.City");
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);

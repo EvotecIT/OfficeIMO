@@ -223,7 +223,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 Expect(TokenKind.Symbol, "(");
                 string key = Read(TokenKind.Field);
                 Expect(TokenKind.Symbol, ")");
-                return _resolve(key, ReferenceKind.GroupName);
+                return ResolveReference(key, ReferenceKind.GroupName);
             }
             if (_printProperty == CrystalPrintProperty.SectionVisibility && _current.Kind == TokenKind.Word
                 && _current.Text.Equals("PageNumber", StringComparison.OrdinalIgnoreCase)) return ReadPageCounter();
@@ -654,8 +654,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         private Operand ReadReference() => ResolveReference(Read(TokenKind.Field));
 
-        private Operand ResolveReference(string symbol) {
-            var reference = _resolve(symbol, ReferenceKind.Field);
+        private Operand ResolveReference(string symbol, ReferenceKind kind = ReferenceKind.Field) {
+            var reference = _resolve(symbol, kind);
             if (reference.Type is not (CrystalSavedFieldType.String or CrystalSavedFieldType.Number)) return reference;
             string name = _name;
             return reference with { Value = (scope, token) => CheckedScalar(reference.Value(scope, token), name) };
