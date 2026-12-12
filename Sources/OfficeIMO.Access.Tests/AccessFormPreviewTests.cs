@@ -9,8 +9,25 @@ namespace OfficeIMO.Access.Tests {
         private static readonly DateTime Clock = new(2025, 1, 23);
 
         [Fact]
-        public void DesktopPreviewUsesOnlyCallerValuesAndChecksLookupIdentity() {
-            using var document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", "designer-jet4.mdb"));
+        public void UnknownExpandedComboMetadataBlocksPreview() {
+            var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", "designer-ace12.accdb"));
+            byte[] marker = { 0x32, 1, 0, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 255, 255, 255, 255 };
+            for (int i = 0; i <= bytes.Length - marker.Length; i++)
+                if (bytes[i] == marker[0] && bytes.Skip(i).Take(marker.Length).SequenceEqual(marker))
+                    bytes[i + marker.Length - 1] = 0;
+            using var document = AccessDocument.Load(new MemoryStream(bytes));
+            var form = document.Forms["BoundForm2"];
+            Assert.False(document.Capabilities.Single(c => c.Operation == "form.preview").IsSupported);
+            Assert.Throws<NotSupportedException>(() => form.CreateFormPreview("Contacts",
+                new AccessRowValues { ["DisplayName"] = "Example", ["GroupId"] = 42 }, CultureInfo.InvariantCulture, Clock));
+        }
+
+        [Theory]
+        [InlineData("designer-jet4.mdb", AccessFormatProfile.Jet4)]
+        [InlineData("designer-ace12.accdb", AccessFormatProfile.Ace14)]
+        public void DesktopPreviewUsesOnlyCallerValuesAndChecksLookupIdentity(string fixture, AccessFormatProfile profile) {
+            using var document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", fixture));
+            Assert.Equal(profile, document.Profile);
             var form = document.Forms["BoundForm2"];
             var groups = document.Tables["Groups"].Columns;
             var row = new AccessRowValues { ["DisplayName"] = "Example", ["GroupId"] = 42 };
@@ -33,6 +50,12 @@ namespace OfficeIMO.Access.Tests {
             row["GroupId"] = null;
             Assert.Equal(new[] { "Caption 1", "Example" }, Preview(lookup));
             Assert.False(document.IsModified);
+            Assert.True(document.Capabilities.Single(c => c.Operation == "form.preview").IsSupported);
+            if (profile == AccessFormatProfile.Ace14) {
+                Assert.Throws<NotSupportedException>(() => document.Forms["BoundForm1"].CreateFormPreview(
+                    "Contacts", row, CultureInfo.InvariantCulture, Clock, lookup: lookup));
+                return;
+            }
             var contacts = document.Tables["Contacts"].Columns;
             form.SetComboBoxRowSource("GroupChoice2", contacts["Id"], contacts["DisplayName"]);
             Assert.Throws<ArgumentException>(() => Preview(lookup));

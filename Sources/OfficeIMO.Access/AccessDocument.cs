@@ -137,7 +137,7 @@ namespace OfficeIMO.Access {
                                 (host.Definition is { ExtendedCompact: false } && !host.HasPendingDelta) ||
                                 (operation.Operation == "application.designer.edit" ? host.CanEditCompactProperties || host.CanEditAdditiveBaseProperties : host.CanEditCompactEvents));
                     if (operation.Operation == "form.preview") enabled &= Forms.CatalogStatus == AccessCatalogStatus.Decoded &&
-                        (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) && Forms.Any(f => f.HasPreviewLayout(report: false));
+                        (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14) && Forms.Any(f => f.HasPreviewLayout(report: false));
                     if (operation.Operation is "report.evaluate" or "report.render") {
                         reportAvailable ??= Reports.CatalogStatus == AccessCatalogStatus.Decoded &&
                             (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) && Reports.Any(r => r.HasPreviewLayout(report: true));

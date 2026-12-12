@@ -66,8 +66,8 @@ namespace OfficeIMO.Access {
             EnsureAttached();
             cancellation.ThrowIfCancellationRequested();
             if (!Document.Forms.Contains(this)) throw new InvalidOperationException("Select a form.");
-            if (Document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
-                throw new NotSupportedException("Static form previews require Jet 4 or ACE 12.");
+            if (Document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14))
+                throw new NotSupportedException("Static form previews require Jet 4, ACE 12 or a supported ACE 14 desktop form.");
             return AccessDesignReader.ReadForPreview(this, lookup);
         }
 

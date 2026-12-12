@@ -3,7 +3,7 @@ namespace OfficeIMO.Access {
         private enum Purpose { Edit, Report, Form, UnboundReport }
 
         internal static AccessDesign ReadForPreview(AccessDesigner host, AccessComboBoxLookup? lookup = null) {
-            if (host.Definition is { ExtendedCompact: true })
+            if (host.Definition is { ExtendedCompact: true } || host.Document.Profile == AccessFormatProfile.Ace14)
                 return AccessNativeDesigner.ReadDesktopPreview(host, lookup);
             if (lookup != null) throw new ArgumentException("The form has no supported combo box.", nameof(lookup));
             return Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Form);

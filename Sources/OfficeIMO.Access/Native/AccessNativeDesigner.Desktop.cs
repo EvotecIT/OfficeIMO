@@ -5,9 +5,11 @@ namespace OfficeIMO.Access {
         // Desktop Jet stores control templates before the sections. Only the section
         // child lists change. The printer settings, templates and retained controls
         // retain their original bytes, including class and event identities, except for a shifted tab index.
-        internal static AccessDesign ReadDesktopLayout(AccessDesigner host) {
+        internal static AccessDesign ReadDesktopLayout(AccessDesigner host) => ReadDesktopLayout(host, expandedPreview: false);
+
+        private static AccessDesign ReadDesktopLayout(AccessDesigner host, bool expandedPreview) {
             var root = host.Definition!;
-            var sections = GeometrySections(root);
+            var sections = expandedPreview ? DesktopSections(root) : GeometrySections(root);
             var table = host.Document.Tables.SingleOrDefault(t => t.Name == root.RecordSource);
             if (table == null || table.IsSystem || table.IsLinked || root.Width is not int width ||
                 sections.Single(s => s.NativeKind == 152).Height is not int height ||
@@ -23,7 +25,8 @@ namespace OfficeIMO.Access {
             foreach (var section in sections) {
                 var slot = DesktopSection(section);
                 foreach (var control in section.Children) {
-                    var first = GeometryId(control, true);
+                    var first = expandedPreview
+                        ? ExpandedPreviewGeometryId(control) : GeometryId(control, true);
                     int left = Coordinate(control, first, 54), top = Coordinate(control, first + 1, 141);
                     int w = Coordinate(control, first + 2, 150), h = Coordinate(control, first + 3, 44);
                     AccessDesign.ValidateBounds(width, section.Height!.Value, left, top, w, h);
@@ -99,11 +102,11 @@ namespace OfficeIMO.Access {
         }
 
         internal static AccessDesign ReadDesktopPreview(AccessDesigner host, AccessComboBoxLookup? lookup) {
-            if (!host.CanEditCompactProperties || host.CompactHasModule != false ||
-                host.Definition is not { NativeKind: 150 } root)
-                throw new NotSupportedException("Preview requires a classless Jet form without events or pending changes.");
+            if (host.Definition is not { NativeKind: 150 } root || host.CompactHasModule != false ||
+                !(host.Document.Profile == AccessFormatProfile.Ace14 ? IsExpandedPreviewForm(host, root) : host.CanEditCompactProperties))
+                throw new NotSupportedException("Preview requires a supported classless desktop form without events or pending changes.");
             RequireDesktopTextSource(root);
-            var layout = ReadDesktopLayout(host);
+            var layout = ReadDesktopLayout(host, expandedPreview: host.Document.Profile == AccessFormatProfile.Ace14);
             var combos = root.Children.Single(n => n.NativeKind == 152).Children.Where(n => n.NativeKind == 111).ToArray();
             if (combos.Length == 0) {
                 if (lookup != null) throw new ArgumentException("The form has no combo box.", nameof(lookup));

@@ -252,7 +252,7 @@ var svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
 File.WriteAllText("stock.svg", svg);
 ```
 
-For a classless, event-free compact Jet form with one supported combo box, the preview shows the bound key by default. To show labels instead, supply the saved lookup columns and a map of keys to labels. The preview never runs the lookup query.
+For a classless, event-free compact Jet 4 form or expanded ACE 14 single form with one supported combo box, the preview shows the bound key by default. To show labels instead, supply the saved lookup columns and a map of keys to labels. The preview never runs the lookup query.
 
 ```csharp
 var groups = document.Tables["Groups"].Columns;
