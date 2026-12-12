@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void FailedSave_KeepsSignaturesAndAPropertiesPartThatTookTheirRelationshipId() {
             // The origin gets the id the package hands out next once the origin is removed.
-            using WordDocument document = WordDocument.Load(new MemoryStream(RenumberSignatureOrigin(CreateSignedDocument())));
+            using WordDocument document = WordDocument.Load(new MemoryStream(CreateSignedDocument(originTakesLastId: true)));
             document.CustomProperties["Stage"] = new WordCustomProperty("Draft");
             var remove = new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures };
             Assert.Throws<IOException>(() => document.Save(new RejectingStream(new IOException("Full")), remove));
@@ -61,30 +61,20 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Draft", reopened.CustomProperties["Stage"].Text);
         }
 
-        private static byte[] RenumberSignatureOrigin(byte[] package) {
-            var stream = new MemoryStream();
-            stream.Write(package, 0, package.Length);
-            using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
-                ZipArchiveEntry entry = archive.GetEntry("_rels/.rels")!;
-                System.Xml.Linq.XDocument relationships;
-                using (Stream source = entry.Open()) relationships = System.Xml.Linq.XDocument.Load(source);
-                System.Xml.Linq.XElement[] all = relationships.Root!.Elements().ToArray();
-                all.Single(element => element.Attribute("Type")!.Value.EndsWith("digital-signature/origin", StringComparison.Ordinal))
-                    .SetAttributeValue("Id", "rId" + all.Length);
-                entry.Delete();
-                using Stream target = archive.CreateEntry("_rels/.rels").Open();
-                relationships.Save(target);
-            }
-            return stream.ToArray();
-        }
-
-        private byte[] CreateSignedDocument() {
+        private byte[] CreateSignedDocument(bool originTakesLastId = false) {
             string path = Path.Combine(_directoryWithFiles, Guid.NewGuid() + ".docx");
             using (WordDocument document = WordDocument.Create(path)) {
                 document.AddParagraph("Signed");
                 document.Save();
             }
-            AddDigitalSignatureMetadata(path, CreateSignatureXml(), signatureCount: 2);
+            if (originTakesLastId) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                package.ChangeIdOfPart(package.AddDigitalSignatureOriginPart(), "rId" + package.Parts.Count());
+                using var signature = new MemoryStream(CreateSignatureXml());
+                package.DigitalSignatureOriginPart!.AddNewPart<XmlSignaturePart>().FeedData(signature);
+            } else {
+                AddDigitalSignatureMetadata(path, CreateSignatureXml(), signatureCount: 2);
+            }
             return File.ReadAllBytes(path);
         }
 
