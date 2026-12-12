@@ -35,6 +35,13 @@ public interface IOfficeTextShapingProviderMetadata {
     OfficeTextShapingBackend Backend { get; }
 }
 
+/// <summary>
+/// Marks a provider whose result depends only on the request, so a renderer may keep a shaped run and reuse it
+/// instead of calling the provider again. Internal because a host provider may observe or vary its own calls.
+/// </summary>
+internal interface IOfficeDeterministicTextShapingProvider : IOfficeTextShapingProvider {
+}
+
 /// <summary>Describes a Unicode text run and font passed to a shared shaping provider.</summary>
 public sealed class OfficeTextShapingRequest {
     private static readonly IReadOnlyDictionary<string, float> EmptyVariationCoordinates =

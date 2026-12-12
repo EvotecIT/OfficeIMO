@@ -11,13 +11,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_ModernChart_UpdateDataAllocatesAwayFromSharedChartPartRange() {
             using var created = ExcelDocument.Create(new MemoryStream());
-            ExcelModernChart authored = created.AddSheet("Dashboard").AddModernChart(
-                new ExcelChartData(
+            ExcelModernChart authored = created.AddSheet("Dashboard").AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
                     new[] { "A", "B" },
-                    new[] { new ExcelChartSeries("Value", new[] { 1d, 2d }) }),
-                1,
-                1,
-                ExcelModernChartType.Funnel);
+                    new[] { new ExcelChartSeries("Value", new[] { 1d, 2d }) }));
             ExcelChartDataRange sharedRange = authored.DataRange!;
             using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Dashboard", worksheet => {
                 DrawingsPart drawingsPart = worksheet.WorksheetPart!.DrawingsPart!;
@@ -63,13 +59,9 @@ namespace OfficeIMO.Tests {
                 worksheet.Append(new DocumentFormat.OpenXml.Spreadsheet.Drawing { Id = "rIdMissing" }));
             ExcelSheet sheet = document.GetSheet("Dashboard");
 
-            Assert.ThrowsAny<Exception>(() => sheet.AddModernChart(
-                new ExcelChartData(
+            Assert.ThrowsAny<Exception>(() => sheet.AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
                     new[] { "A" },
-                    new[] { new ExcelChartSeries("Value", new[] { 1d }) }),
-                1,
-                1,
-                ExcelModernChartType.Funnel));
+                    new[] { new ExcelChartSeries("Value", new[] { 1d }) })));
 
             Assert.Single(document.Sheets);
             Assert.Null(sheet.SdkWorksheetPart().DrawingsPart);

@@ -2469,7 +2469,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_chart_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Kept before");
-                WordChart chart = document.AddChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
+                WordChart chart = document.AddEmptyChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
                 chart.AddPie("Passed", 42);
                 chart.AddPie("Failed", 30);
                 document.AddParagraph("Kept after");
@@ -2503,7 +2503,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Kept before");
                 document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
-                WordChart chart = document.AddChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
+                WordChart chart = document.AddEmptyChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
                 chart.AddPie("Passed", 42);
                 document.AddParagraph("Kept after");
                 document.Save();
@@ -3129,6 +3129,35 @@ namespace OfficeIMO.Tests {
 
             var errors = redline.ValidateDocument();
             Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+        }
+
+        [Fact]
+        public void CompareRedlineKeepsCommentAfterLastRenderedPageBreak() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_comment_on_page_boundary");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph("Appendix").AddComment("Alice", "A", "Verify references.");
+                edited.AddParagraph("Appendix");
+                original.Save();
+                edited.Save();
+            }
+            using (var package = WordprocessingDocument.Open(source, true)) {
+                var reference = package.MainDocumentPart!.Document.Body!.Descendants<CommentReference>().Single();
+                reference.InsertBeforeSelf(new LastRenderedPageBreak());
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var result = WordprocessingDocument.Open(output, false);
+            var main = result.MainDocumentPart!;
+            var paragraph = Assert.Single(main.Document.Body!.Elements<Paragraph>());
+            Assert.Equal("Appendix", paragraph.InnerText);
+            var comment = Assert.Single(main.WordprocessingCommentsPart!.Comments!.Elements<Comment>());
+            Assert.Equal("Verify references.", comment.InnerText);
+            Assert.Equal(comment.Id!.Value, Assert.Single(paragraph.Descendants<CommentReference>()).Id!.Value);
+            Assert.Equal(comment.Id.Value, Assert.Single(paragraph.Descendants<CommentRangeStart>()).Id!.Value);
+            Assert.Equal(comment.Id.Value, Assert.Single(paragraph.Descendants<CommentRangeEnd>()).Id!.Value);
         }
 
         [Fact]

@@ -1189,7 +1189,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.AddParagraph("Chart section").Style(WordParagraphStyles.Heading1);
-            WordChart chart = document.AddChart("Word PDF Chart",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Chart",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddPie("Passed", 3);
             chart.AddPie("Failed", 1);
             document.AddParagraph("After chart");
@@ -1222,7 +1222,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeWordChart" + suffix + "Extent.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Untrusted Word chart extent",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Untrusted Word chart extent",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddPie("Passed", 3);
             chart.AddPie("Failed", 1);
             EditChartDrawing(document, chart, drawing => {
@@ -1244,7 +1244,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeWordChartWiderThanColumn.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Wide Word chart",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Wide Word chart",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddPie("Passed", 3);
             chart.AddPie("Failed", 1);
             EditChartDrawing(document, chart, drawing => {
@@ -1332,7 +1332,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Word PDF Pie Labels",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Pie Labels",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddPie("Passed", 1);
             chart.AddPie("Failed", 0);
             chart.AddPie("Skipped", 0);
@@ -1395,7 +1395,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Word PDF Bar Labels",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Bar Labels",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2" }.ToList());
             chart.AddBar("Actual", new[] { 10, 20 }, OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After bar labels");
@@ -1438,7 +1438,7 @@ public partial class Word {
         string docPath = Path.Combine(_directoryWithFiles, "PdfNativeWordScatterAxisMetadata.docx");
 
         using WordDocument document = WordDocument.Create(docPath);
-        WordChart chart = document.AddChart("Word PDF Scatter Axis Metadata",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+        WordChart chart = document.AddEmptyChart("Word PDF Scatter Axis Metadata",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
         chart.AddScatter("Points", new List<double> { 1, 2 }, new List<double> { 10, 20 }, OfficeColor.Parse("#4472c4"));
 
         WordChartXml.Edit(document, chart, chartSpace => {
@@ -1469,7 +1469,7 @@ public partial class Word {
         string docPath = Path.Combine(_directoryWithFiles, "PdfNativeWordHiddenAxesLegend.docx");
 
         using WordDocument document = WordDocument.Create(docPath);
-        WordChart chart = document.AddChart("Word PDF Hidden Axes Legend",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+        WordChart chart = document.AddEmptyChart("Word PDF Hidden Axes Legend",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
         chart.AddCategories(new[] { "Q1", "Q2" }.ToList());
         chart.AddBar("HiddenLegend", new[] { 10, 20 }, OfficeColor.Parse("#4472c4"));
         chart.AddBar("VisibleLegend", new[] { 12, 24 }, OfficeColor.Parse("#70ad47"));
@@ -1521,7 +1521,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Word PDF Mixed Chart",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Mixed Chart",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2" }.ToList());
             chart.AddBar("Actual", new[] { 10, 20 }, OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After mixed chart");
@@ -1565,7 +1565,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Word PDF Axis Titles",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Axis Titles",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2" }.ToList());
             chart.AddBar("Actual", new[] { 10, 20 }, OfficeColor.Parse("#4472c4"));
             chart.XAxisTitle("Quarter Axis");
@@ -1598,7 +1598,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Word PDF Line No Markers",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Line No Markers",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
             chart.AddLine("Trend", new List<int> { 10, 15, 20 }, OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After line no markers");
@@ -1631,7 +1631,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Word PDF Bar Colors",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Bar Colors",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
             chart.AddBar("EMEA", new[] { 10, 12, 14 }, OfficeColor.Black);
             chart.AddBar("APAC", new[] { 9, 11, 15 }, OfficeColor.Black);
@@ -1665,7 +1665,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Word PDF Chart Area Colors",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Chart Area Colors",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
             chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After chart area colors");
@@ -1708,7 +1708,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Word PDF Axis Grid Colors",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Axis Grid Colors",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
             chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After axis grid colors");
@@ -1749,7 +1749,7 @@ public partial class Word {
         string docPath = Path.Combine(_directoryWithFiles, "PdfNativeWordChartNoGridlines.docx");
 
         using WordDocument document = WordDocument.Create(docPath);
-        WordChart chart = document.AddChart("Word PDF No Gridlines",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+        WordChart chart = document.AddEmptyChart("Word PDF No Gridlines",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
         chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
         chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.Parse("#4472c4"));
 
@@ -1774,7 +1774,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Word PDF Styled Title",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Styled Title",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
             chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After chart title color");
@@ -1815,7 +1815,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Word PDF Label Skip",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Label Skip",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(Enumerable.Range(1, 12).Select(index => "Q" + index.ToString()).ToList());
             chart.AddBar("Volume", Enumerable.Range(1, 12).Select(index => index * 2).ToArray(), OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After label skip chart");
@@ -1848,7 +1848,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Word PDF No Legend",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF No Legend",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
             chart.AddBar("NoLegendSeries", new[] { 10, 12, 14 }, OfficeColor.Parse("#4472c4"));
             document.AddParagraph("After no legend chart");
@@ -1882,7 +1882,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Word PDF Bottom Legend",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Bottom Legend",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
             chart.AddBar("BottomLegendSeries", new[] { 10, 12, 14 }, OfficeColor.Parse("#4472c4"));
             WordChartXml.Edit(document, chart, chartSpace => {
@@ -1916,7 +1916,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Word PDF Left Legend",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Left Legend",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
             chart.AddBar("LeftLegendSeries", new[] { 10, 12, 14 }, OfficeColor.Parse("#4472c4"));
             WordChartXml.Edit(document, chart, chartSpace => {
@@ -1950,7 +1950,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath, new WordCreateOptions { Theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(accent1: OfficeColor.FromRgb(68, 114, 196))) })) {
-            WordChart chart = document.AddChart("Word PDF Scheme Colors",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Scheme Colors",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
             chart.AddBar("EMEA", new[] { 10, 12, 14 }, OfficeColor.Black);
             document.AddParagraph("After scheme chart colors");
@@ -1993,7 +1993,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Word PDF Pie Colors",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Pie Colors",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddPie("Passed", 4);
             chart.AddPie("Failed", 1);
             chart.AddPie("Skipped", 1);
@@ -2029,7 +2029,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            WordChart chart = document.AddChart("Word PDF Title Band",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
+            WordChart chart = document.AddEmptyChart("Word PDF Title Band",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddPie("Passed", 4);
             chart.AddPie("Failed", 2);
             document.AddParagraph("After chart title band");

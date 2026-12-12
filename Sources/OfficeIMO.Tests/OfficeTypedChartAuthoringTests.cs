@@ -67,8 +67,6 @@ public sealed class OfficeTypedChartAuthoringTests {
     }
 
     [Theory]
-    [InlineData(OfficeChartType.Funnel)]
-    [InlineData(OfficeChartType.Waterfall)]
     [InlineData(OfficeChartType.BoxWhisker)]
     [InlineData(OfficeChartType.Treemap)]
     [InlineData(OfficeChartType.Sunburst)]

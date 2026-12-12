@@ -51,6 +51,13 @@ namespace OfficeIMO.Word {
                 HasTrailingBlank(targetEnd, bodyEnd) &&
                 bodyReplacements.Any(pair => targetEntries[pair.TargetIndex!.Value] == targetEnd) &&
                 bodyReplacements.Any(pair => targetEntries[pair.TargetIndex!.Value].Paragraph.Child(W, "pPr").Child(W, "numPr").Exists);
+            // The final mark can stay on the last removed paragraph when several paragraphs
+            // are replaced together. Pairing the last two would split the inserted text.
+            replacedTail |= bodyEnd != null && targetEnd != null && bodyReplacements.Any(pair =>
+                sourceEntries[pair.SourceIndex!.Value] == bodyEnd && targetEntries[pair.TargetIndex!.Value] == targetEnd &&
+                pair.SourceIndex.Value > 0 && pair.TargetIndex.Value > 0 &&
+                deletedParagraphPlaces!.Matched(sourceEntries[pair.SourceIndex.Value - 1]) < 0 &&
+                !deletedParagraphPlaces.IsMatched(targetEntries[pair.TargetIndex.Value - 1]));
             bool replacedBlock = firstReplacement is > 0 && bodyEnd != null && bodyEnd.Paragraph.Parent.Is(W, "body") &&
                 IsEmptyBodyParagraph(bodyEnd) && !HasFollowingParagraph(bodyEnd.Paragraph) &&
                 sourceEntries[firstReplacement.Value].Paragraph.PreviousSibling.Is(W, "p") &&
@@ -74,6 +81,8 @@ namespace OfficeIMO.Word {
             PairMovedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces, pairedInsertions, pairedDeletions,
                 out Dictionary<int, string> movedTo, out Dictionary<int, string> movedFrom);
 
+            bool replacedDrawingPage = TrackReplacedDrawingPage(sourceDocument, targetDocument, targetEntries, result, options,
+                rewrittenParagraphs, deletedCopies);
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (!ShouldTrackFinding(finding, options) ||
                     finding.Scope != WordComparisonScope.Paragraph ||
@@ -81,6 +90,9 @@ namespace OfficeIMO.Word {
                     (!HasTrackedText(finding) && (!options.TrackTextFindings || !IsInsertedEquation(finding, targetEntries)))) {
                     continue;
                 }
+
+                if (replacedDrawingPage && (IsBodyEntry(targetEntries, finding.TargetIndex) ||
+                    IsBodyEntry(sourceEntries, finding.SourceIndex))) continue;
 
                 switch (finding.ChangeKind) {
                     case WordComparisonChangeKind.Modified:
@@ -201,7 +213,7 @@ namespace OfficeIMO.Word {
             // A new empty paragraph takes an inserted mark. Preserve existing section breaks,
             // but track the new ones when the original body had no internal breaks.
             foreach (RedlineParagraphEntry targetEntry in targetParagraphs) {
-                if (!tracksDeletedParagraphs || deletedParagraphPlaces == null || !IsEmptyBodyParagraph(targetEntry) ||
+                if (replacedDrawingPage || !tracksDeletedParagraphs || deletedParagraphPlaces == null || !IsEmptyBodyParagraph(targetEntry) ||
                     deletedParagraphPlaces.IsMatched(targetEntry) ||
                     (!insertedSections && targetEntry.Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists)) {
                     continue;
@@ -290,6 +302,56 @@ namespace OfficeIMO.Word {
                 }
             }
             return pairs;
+        }
+
+        private static bool IsBodyEntry(IReadOnlyList<RedlineParagraphEntry> entries, int? index) =>
+            index is int slot && slot >= 0 && slot < entries.Count && entries[slot].PartKey == BodyPartKey;
+
+        // A page made entirely of drawings has one paragraph mark for all its shapes.
+        // When ordinary paragraphs replace it, their last mark belongs to both documents.
+        // Copying individual text box paragraphs would flatten the page and lose the fallback drawings.
+        private static bool TrackReplacedDrawingPage(WordPackageView source, WordPackageView target,
+            IReadOnlyList<RedlineParagraphEntry> targets, WordComparisonResult result, WordComparisonOptions options,
+            HashSet<int> rewritten, Dictionary<OfficeXmlNode, OfficeXmlNode> deletedCopies) {
+            if (!options.TrackTextFindings || !RedlineStories.TracksImages(options) ||
+                !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return false;
+            var body = BodyOf(source.Main);
+            var holder = body.Child(W, "p");
+            if (holder.IsNone || body.Children(W, "p").ToList().Count != 1 || !HasDescendant(holder, W, "txbxContent") ||
+                GetParagraphText(holder).Length != 0 || !HasImageContent(holder) || HasDescendant(body, W, "tbl") ||
+                HasDescendant(body, W, "sdt") || HasWrappedParagraphs(body)) return false;
+            var edited = BodyOf(target.Main);
+            var paragraphs = edited.Children(W, "p").ToList();
+            if (paragraphs.Count == 0 || HasWrappedParagraphs(edited) ||
+                HasDescendant(edited, W, "txbxContent") || HasDescendant(edited, W, "sdt") ||
+                !result.Findings.Any(f => f.Scope == WordComparisonScope.Paragraph && IsBodyEntry(targets, f.TargetIndex) &&
+                    IsParagraphTextRedlineFinding(f) && HasTrackedText(f))) return false;
+
+            // A retained picture already has a place in the edited body. Copying its original
+            // paragraph as well would restore the picture twice.
+            if (HasImageContent(edited)) {
+                var removed = new HashSet<int>(result.Findings.Where(f => f.Scope == WordComparisonScope.Image &&
+                    f.ChangeKind is WordComparisonChangeKind.Deleted or WordComparisonChangeKind.Modified).Select(GetSourceImageIndex));
+                if (GetRedlineImageEntries(source).Any(image => image.PartKey == BodyPartKey && !removed.Contains(image.Index))) return false;
+            }
+
+            var last = paragraphs[paragraphs.Count - 1];
+            foreach (var paragraph in paragraphs) {
+                TrackInsertedParagraphContent(paragraph, options);
+                if (paragraph != last) TrackParagraphMark(paragraph, "ins", options);
+            }
+            for (int i = 0; i < targets.Count; i++) {
+                if (targets[i].PartKey == BodyPartKey) rewritten.Add(i);
+            }
+            foreach (var copy in CreateDeletedContent(holder, last, options, options.RevisionDate ?? DateTime.Now, keepPictures: true)) {
+                last.Append(copy);
+            }
+            deletedCopies.Add(holder, last);
+            return true;
+
+            // This pass replaces only direct body paragraphs. The table pass handles cells.
+            static bool HasWrappedParagraphs(OfficeXmlNode container) =>
+                container.Children().ToList().Any(child => !child.Is(W, "p") && !child.Is(W, "tbl") && HasDescendant(child, W, "p"));
         }
 
         // A one-paragraph text box compared with body text belongs to its drawing run.
@@ -400,10 +462,8 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// The changed paragraphs whose old and new text share few words, so they are shown as a new paragraph and a removed
-        /// one. Read before any paragraph is rewritten. The last paragraph of a story or cell stays one edited paragraph when
-        /// it was paired with the source's last paragraph: its mark can't be tracked, so a new paragraph and a removed one
-        /// there wouldn't give either document back. Paired with an earlier source paragraph, its text goes into the
-        /// removed paragraph that follows instead, as in Word's compare.
+        /// one. Read before any paragraph is rewritten. A paired final paragraph normally stays together because its mark
+        /// cannot be tracked. When a whole block is replaced, the last removed paragraph can keep that final mark.
         /// </summary>
         private static HashSet<WordComparisonFinding> FindUnrelatedParagraphPairs(
             IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
@@ -412,6 +472,7 @@ namespace OfficeIMO.Word {
             WordComparisonOptions options,
             ParagraphGapSimilarity gaps) {
             var pairs = new HashSet<WordComparisonFinding>();
+            WordComparisonFinding? lastPair = null;
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (!ShouldTrackFinding(finding, options) || finding.Scope != WordComparisonScope.Paragraph ||
                     finding.ChangeKind != WordComparisonChangeKind.Modified || !IsParagraphTextRedlineFinding(finding) ||
@@ -432,12 +493,24 @@ namespace OfficeIMO.Word {
                     (HasPicture(sourceParagraphs[sourceIndex].Paragraph) && HasPicture(targetParagraphs[targetIndex].Paragraph)) ||
                     ((HasPicture(sourceParagraphs[sourceIndex].Paragraph) || HasPicture(targetParagraphs[targetIndex].Paragraph)) &&
                      (string.IsNullOrWhiteSpace(finding.SourceText) || string.IsNullOrWhiteSpace(finding.TargetText))) ||
-                    (!HasFollowingParagraph(targetParagraphs[targetIndex].Paragraph) && !HasFollowingParagraph(sourceParagraphs[sourceIndex].Paragraph)) ||
                     gaps.PairsParagraphs(sourceIndex) ||
                     GetWordOnlySimilarity(finding.SourceText, finding.TargetText) >= UnrelatedParagraphSimilarity) {
                     continue;
                 }
-                pairs.Add(finding);
+                if (!HasFollowingParagraph(sourceParagraphs[sourceIndex].Paragraph) &&
+                    !HasFollowingParagraph(targetParagraphs[targetIndex].Paragraph)) {
+                    if (gaps.EndsReplacedTextBlock(sourceIndex, targetIndex)) lastPair = finding;
+                } else {
+                    pairs.Add(finding);
+                }
+            }
+
+            // When the preceding target paragraph is an edit rather than a replacement,
+            // it already uses its own mark. Leave the final pair together in that case.
+            if (lastPair != null && result.Findings.Any(f => f.Scope == WordComparisonScope.Paragraph &&
+                f.TargetIndex == lastPair.TargetIndex - 1 && IsParagraphTextRedlineFinding(f) &&
+                (pairs.Contains(f) || f.ChangeKind == WordComparisonChangeKind.Inserted))) {
+                pairs.Add(lastPair);
             }
             return pairs;
         }
@@ -469,6 +542,25 @@ namespace OfficeIMO.Word {
                 for (int gap = 0; gap < _gaps.Count; gap++) {
                     for (int index = _gaps[gap].SourceStart; index < _gaps[gap].SourceEnd; index++) _gapBySource[index] = gap;
                 }
+            }
+
+            // Keep a single edited last paragraph unless the replacement spans several
+            // paragraphs on both sides. A section break or table needs its own anchor.
+            internal bool EndsReplacedTextBlock(int sourceIndex, int targetIndex) {
+                if (!_gapBySource.TryGetValue(sourceIndex, out int gap)) return false;
+                var (sourceStart, sourceEnd, targetStart, targetEnd) = _gaps[gap];
+                return sourceIndex == sourceEnd - 1 && targetIndex == targetEnd - 1 &&
+                    sourceIndex > sourceStart && targetIndex > targetStart &&
+                    _source[sourceIndex].Paragraph.Parent.Is(W, "body") && _target[targetIndex].Paragraph.Parent.Is(W, "body") &&
+                    PlainText(_source, sourceStart, sourceEnd, _sourceLists) && PlainText(_target, targetStart, targetEnd, _targetLists) &&
+                    CanMoveMark(_source[sourceIndex - 1]) && CanMoveMark(_source[sourceIndex]) &&
+                    CanMoveMark(_target[targetIndex - 1]) && CanMoveMark(_target[targetIndex]);
+
+                // Leave blanks, hyperlinks and equations to their own placement rules.
+                static bool CanMoveMark(RedlineParagraphEntry entry) =>
+                    !string.IsNullOrWhiteSpace(GetParagraphText(entry.Paragraph)) &&
+                    !HasDescendant(entry.Paragraph, W, "hyperlink") &&
+                    !HasDescendant(entry.Paragraph, OfficeXmlNamespaces.Math, "oMath");
             }
 
             /// <summary>Whether the place a source paragraph belongs to pairs its paragraphs.</summary>

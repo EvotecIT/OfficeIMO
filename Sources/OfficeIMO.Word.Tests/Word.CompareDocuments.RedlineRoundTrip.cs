@@ -12,6 +12,7 @@ namespace OfficeIMO.Tests {
         /// </summary>
         [Theory]
         [InlineData("replace_body_ending_in_blank")]
+        [InlineData("replace_entire_text")]
         [InlineData("replace_with_sections")]
         [InlineData("replace_with_pages")]
         [InlineData("remove_opening_picture")]
@@ -147,6 +148,13 @@ namespace OfficeIMO.Tests {
                         target.AddParagraph("");
                         target.AddParagraph().Edit(p => p.Append(CreateRunContentControl("End", "end", "Closing")));
                         break;
+                    case "replace_entire_text":
+                        source.AddParagraph("Product list");
+                        source.AddParagraph("Engine temperature");
+                        source.AddParagraph("Brake pressure");
+                        target.AddParagraph("Library collection");
+                        target.AddParagraph("The publisher has provided copies for review by students.");
+                        break;
                     case "replace_body_ending_in_blank":
                         source.AddParagraph("");
                         source.AddParagraph("One");
@@ -198,6 +206,14 @@ namespace OfficeIMO.Tests {
 
             string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_roundtrip_{scenario}_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            if (scenario == "replace_entire_text") {
+                using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
+                var paragraphs = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ToList();
+                Assert.Equal("Library collection", paragraphs[0].InnerText);
+                Assert.Equal("The publisher has provided copies for review by students.",
+                    string.Concat(paragraphs[1].Descendants<InsertedRun>().Select(run => run.InnerText)));
+                Assert.Equal("Product list", string.Concat(paragraphs[1].Descendants<DeletedText>().Select(text => text.Text)));
+            }
             if (scenario == "shared_heading") {
                 using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
                 var unchanged = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>().SelectMany(p => p.Elements<Run>());
@@ -534,6 +550,104 @@ namespace OfficeIMO.Tests {
                 if (insert == accept) Assert.Contains("Nested value", text);
                 else Assert.DoesNotContain("Nested value", text);
             }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CompareRedlineRestoresTextBoxesOnTheirSharedParagraph(bool replacePicture) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_replaced_text_boxes_{replacePicture}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                var holder = original.AddParagraph();
+                holder.AddTextBox("Address", WordImageTextWrapping.Square);
+                holder.AddTextBox("Signature", WordImageTextWrapping.Square);
+                var heading = edited.AddParagraph("New heading");
+                if (replacePicture) {
+                    holder.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                    heading.AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                }
+                edited.AddParagraph("Details");
+                original.Save();
+                edited.Save();
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(source, true)) {
+                var boxes = package.MainDocumentPart!.Document.Body!.Descendants<TextBoxContent>();
+                foreach (var box in boxes.Where(box => box.InnerText == "Address").ToList()) {
+                    box.Append(new Paragraph(new Run(new Text("City"))));
+                }
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var restored = Assert.Single(rejected.MainDocumentPart!.Document.Body!.Elements<Paragraph>());
+            using var input = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(source, false);
+            Assert.Equal(input.MainDocumentPart!.Document.Body!.Descendants<TextBoxContent>().Select(box => box.InnerText),
+                restored.Descendants<TextBoxContent>().Select(box => box.InnerText));
+            if (replacePicture) Assert.Single(restored.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+            using var accepted = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            Assert.Equal(new[] { "New heading", "Details" }, accepted.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Select(p => p.InnerText));
+            Assert.Empty(accepted.MainDocumentPart.Document.Body.Descendants<TextBoxContent>());
+            if (replacePicture) Assert.Single(accepted.MainDocumentPart.Document.Body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+        }
+
+        [Fact]
+        public void CompareRedlineRestoresWrappedParagraphBesideTextBox() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_wrapped_paragraph_beside_box");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph().AddTextBox("Address", WordImageTextWrapping.Square);
+                edited.AddParagraph("New heading");
+                original.Save();
+                edited.Save();
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(source, true)) {
+                var holder = package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Single();
+                holder.InsertAfterSelf(new CustomXmlBlock(new Paragraph(new Run(new Text("Delivery instructions")))) { Element = "item" });
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            static string ReadParagraphText(string path) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
+                return string.Concat(package.MainDocumentPart!.Document.Body!.Descendants<Text>().Select(text => text.Text));
+            }
+
+            Assert.Equal(ReadParagraphText(source), ReadParagraphText(ResolveRedline(output, prefix, false)));
+            Assert.Equal(ReadParagraphText(target), ReadParagraphText(ResolveRedline(output, prefix, true)));
+        }
+
+        [Fact]
+        public void CompareRedlineRestoresPictureInsideDeletedTextBoxOnce() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_picture_in_removed_box");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"),
+                    OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                edited.AddParagraph("New heading");
+                original.Save();
+                edited.Save();
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(source, true)) {
+                var holder = package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Single();
+                var picture = holder.Elements<Run>().Single(run => run.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Any());
+                picture.Remove();
+                var content = new TextBoxContent(new Paragraph(new Run(new Text("Logo"))), new Paragraph(picture));
+                var shape = new DocumentFormat.OpenXml.Vml.Shape(new DocumentFormat.OpenXml.Vml.TextBox(content)) {
+                    Id = "LogoBox", Style = "width:120pt;height:72pt"
+                };
+                holder.Append(new Run(new Picture(shape)));
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var image = Assert.Single(rejected.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+            Assert.NotEmpty(image.Ancestors<TextBoxContent>());
         }
 
         [Fact]

@@ -8,9 +8,9 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Area3DChart.docx");
             using WordDocument document = WordDocument.Create(filePath);
             List<string> categories = new() { "Food", "Housing", "Mix", "Data" };
-            var area3d = document.AddChart("Area3D chart");
-            area3d.AddCategories(categories);
-            area3d.AddArea3D("USA", new List<int> { 5, 2, 3, 4 }, Color.DarkBlue);
+            var area3d = document.AddChart(OfficeChartType.Area3D,
+                new OfficeChartData(categories, new[] { new OfficeSeries("USA", new double[] { 5, 2, 3, 4 }, null, Color.DarkBlue) }),
+                new OfficeChartOptions { Title = "Area3D chart" });
             document.Save();
 
             if (openWord) document.OpenInApplication();

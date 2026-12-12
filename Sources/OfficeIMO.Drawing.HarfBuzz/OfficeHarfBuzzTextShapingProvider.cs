@@ -12,7 +12,7 @@ namespace OfficeIMO.Drawing.HarfBuzz;
 /// <see cref="IOfficeTextShapingProvider"/> contract. Core Drawing and PDF
 /// packages remain independent of HarfBuzz and its native assets.
 /// </remarks>
-public sealed class OfficeHarfBuzzTextShapingProvider : IOfficeTextShapingProvider, IOfficeTextShapingProviderMetadata {
+public sealed class OfficeHarfBuzzTextShapingProvider : IOfficeTextShapingProvider, IOfficeDeterministicTextShapingProvider, IOfficeTextShapingProviderMetadata {
     private readonly ConditionalWeakTable<object, CachedFontCollection> _fontCache = new();
     private static readonly object LanguageSync = new();
     private static readonly Dictionary<string, Language> Languages = new(StringComparer.Ordinal);

@@ -14,8 +14,10 @@ namespace OfficeIMO.Word {
 
         /// <summary>Adds a ChartEx chart to the paragraph <paramref name="addParagraph"/> creates and returns it.</summary>
         internal static WordChart CreateChartEx(WordDocument document, Func<WordParagraph> addParagraph, OfficeChartType kind,
-            OfficeChartData data, string? title, OfficeLength width, OfficeLength height) {
+            OfficeChartData data, string? title, OfficeLength width, OfficeLength height, bool roundedCorners) {
             ValidateChartExData(kind, data);
+            if (roundedCorners)
+                throw new NotSupportedException("A " + kind + " chart cannot have rounded corners: the Office 2016 chart format has no such setting.");
             // Everything that can reject the data runs before the document changes.
             if (title != null) {
                 try {
