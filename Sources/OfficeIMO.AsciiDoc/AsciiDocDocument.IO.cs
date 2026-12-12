@@ -70,5 +70,5 @@ public sealed partial class AsciiDocDocument {
         return OfficeOutputBytes.ToStreamAsync(stream, Encode(options), options, cancellationToken);
     }
 
-    private byte[] Encode(AsciiDocWriterOptions options) => options.EffectiveEncoding.GetBytes(ToAsciiDoc(options));
+    private byte[] Encode(AsciiDocWriterOptions options) => OfficeOutputBytes.Encode(ToAsciiDoc(options), options.EffectiveEncoding, options, "AsciiDoc");
 }

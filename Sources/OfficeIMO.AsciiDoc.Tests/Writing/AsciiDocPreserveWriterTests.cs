@@ -2,6 +2,19 @@ namespace OfficeIMO.AsciiDoc.Tests;
 
 public sealed class AsciiDocPreserveWriterTests {
     [Fact]
+    public void Save_RefusesTextTheEncodingCannotRepresentUnlessLossIsReported() {
+        AsciiDocDocument document = AsciiDocDocument.Parse("Zażółć\n").Document;
+        var options = new AsciiDocWriterOptions { Encoding = System.Text.Encoding.ASCII };
+
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(options));
+        options.LossPolicy = OfficeLossPolicy.Report;
+        Assert.Contains((byte)'?', document.ToBytes(options));
+
+        options.Mode = (AsciiDocWriterMode)99;
+        Assert.Throws<ArgumentOutOfRangeException>(() => options.Validate());
+    }
+
+    [Fact]
     public void EditingHeading_RewritesOnlyThatSourceBlock() {
         const string source = "= Original\r\n:toc: left\n\nParagraph\r\n";
         AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;

@@ -260,8 +260,8 @@
       ],
       "example": {
         "language": "csharp",
-        "before": "CsvFile.Write(path, rows, new CsvSaveOptions { NoClobber = true, UseUtc = true });",
-        "after": "CsvFile.Write(path, rows, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, ConvertToUtc = true });"
+        "before": "CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { NoClobber = true, UseUtc = true });",
+        "after": "CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, ConvertToUtc = true });"
       }
     }
   ]

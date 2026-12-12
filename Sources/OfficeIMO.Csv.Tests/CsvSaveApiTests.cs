@@ -7,6 +7,34 @@ namespace OfficeIMO.Csv.Tests;
 
 public class CsvSaveApiTests
 {
+    [Theory]
+    [InlineData(CsvCompressionType.None, false)]
+    [InlineData(CsvCompressionType.GZip, false)]
+    [InlineData(CsvCompressionType.None, true)]
+    public void RowWriter_KeepsTheExistingFileWhenTheTextCannotBeEncoded(CsvCompressionType compression, bool utf16)
+    {
+        string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "OfficeIMO.Csv.Encoding." + Guid.NewGuid().ToString("N"))).FullName;
+        string path = Path.Combine(directory, "rows.csv");
+        try
+        {
+            File.WriteAllText(path, "earlier export");
+            Encoding strict = utf16 ? new UnicodeEncoding(false, false, true) : new UTF8Encoding(false, true);
+            var options = new CsvSaveOptions { Encoding = strict, CompressionType = compression };
+            Assert.ThrowsAny<EncoderFallbackException>(() => CsvDocument.SaveObjects(path, new[] { new { Name = "\ud800" } }, options));
+
+            Assert.Equal("earlier export", File.ReadAllText(path));
+            Assert.Equal(path, Assert.Single(Directory.GetFiles(directory)));
+
+            options.Encoding = utf16 ? new UnicodeEncoding(false, false) : new UTF8Encoding(false);
+            CsvDocument.SaveObjects(path, new[] { new { Name = "Ada" } }, options);
+            Assert.NotEqual("earlier export", File.ReadAllText(path));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public void Save_Stream_And_ToBytes_Produce_Equivalent_Output()
     {

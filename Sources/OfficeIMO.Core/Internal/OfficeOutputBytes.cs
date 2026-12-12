@@ -13,6 +13,24 @@ internal static class OfficeOutputBytes {
         return bytes;
     }
 
+    /// <summary>
+    /// Encodes <paramref name="text"/>. Under <see cref="OfficeLossPolicy.Fail"/> a character the encoding cannot represent
+    /// throws instead of becoming a replacement character.
+    /// </summary>
+    internal static byte[] Encode(string text, System.Text.Encoding encoding, OfficeOutputOptions options, string format) {
+        if (options.LossPolicy != OfficeLossPolicy.Fail) return encoding.GetBytes(text);
+        var strict = (System.Text.Encoding)encoding.Clone();
+        strict.EncoderFallback = System.Text.EncoderFallback.ExceptionFallback;
+        try {
+            return strict.GetBytes(text);
+        } catch (System.Text.EncoderFallbackException) {
+            var diagnostic = new OfficeDiagnostic(OfficeDiagnosticCodes.ContentOmitted, OfficeDiagnosticSeverity.Warning,
+                "The " + encoding.WebName + " encoding cannot represent every character of the document.", "Encoding", format, OfficeConversionLossKind.Omission);
+            new OfficeConversionReport(format, format, diagnostics: new List<OfficeDiagnostic> { diagnostic }).ThrowIfLoss();
+            throw;
+        }
+    }
+
     /// <summary>Commits <paramref name="bytes"/> to <paramref name="path"/>. With <paramref name="requireAtomicReplacement"/> an
     /// existing destination is never moved aside; a file system without atomic replacement fails the save instead.</summary>
     internal static void ToPath(string path, byte[] bytes, OfficeOutputOptions options, CancellationToken cancellationToken = default,

@@ -133,5 +133,5 @@ public sealed partial class LatexDocument {
         return OfficeOutputBytes.ToStreamAsync(stream, Encode(options), options, cancellationToken);
     }
 
-    private byte[] Encode(LatexWriterOptions options) => options.EffectiveEncoding.GetBytes(ToLatex(options));
+    private byte[] Encode(LatexWriterOptions options) => OfficeOutputBytes.Encode(ToLatex(options), options.EffectiveEncoding, options, "LaTeX");
 }

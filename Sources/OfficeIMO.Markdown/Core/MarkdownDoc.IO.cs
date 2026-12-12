@@ -130,7 +130,7 @@ public partial class MarkdownDocument : IDisposable {
 
     private byte[] Encode(MarkdownSaveOptions options, CancellationToken cancellationToken) {
         if (options.LossPolicy == OfficeLossPolicy.Fail) AssessNativeSave(options).ThrowIfLoss();
-        return (options.Encoding ?? Utf8WithoutBom).GetBytes(ToMarkdown(options, cancellationToken));
+        return OfficeOutputBytes.Encode(ToMarkdown(options, cancellationToken), options.Encoding ?? Utf8WithoutBom, options, "Markdown");
     }
 
     internal OfficeConversionReport AssessNativeSave(MarkdownSaveOptions? options) {

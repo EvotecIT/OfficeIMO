@@ -13,7 +13,8 @@ public enum AsciiDocWriterMode {
 /// <remarks>
 /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>, as on every save.
 /// <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves and <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the encoded output.
-/// The writer drops nothing, so <see cref="OfficeOutputOptions.LossPolicy"/> has nothing to block.
+/// The only loss a save can cause is a character that <see cref="Encoding"/> cannot represent: <see cref="OfficeLossPolicy.Fail"/> throws,
+/// and <see cref="OfficeLossPolicy.Report"/> writes the encoding's replacement character.
 /// AsciiDoc saves format no culture-dependent values and report no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 public sealed class AsciiDocWriterOptions : OfficeOutputOptions {
@@ -54,6 +55,7 @@ public sealed class AsciiDocWriterOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         RejectCulture("AsciiDoc");
         if (Progress != null) throw new ArgumentException("AsciiDoc saves report no progress, so Progress must stay null.", nameof(Progress));
+        if (!Enum.IsDefined(typeof(AsciiDocWriterMode), Mode)) throw new ArgumentOutOfRangeException(nameof(Mode));
         if (NewLine is not (null or "\n" or "\r\n" or "\r")) throw new ArgumentException("NewLine must be LF, CR, or CRLF.", nameof(NewLine));
     }
 

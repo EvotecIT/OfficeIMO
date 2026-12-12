@@ -41,6 +41,9 @@ namespace OfficeIMO.SharedSource.IO {
 
         public override Encoding Encoding => _encoding;
 
+        /// <summary>Called once all text is encoded and flushed, before the stream closes. A failed close never calls it.</summary>
+        internal Action? Completed { get; set; }
+
         public override void Write(char value) {
             char[] characters = GetCharacters();
             if (_characterCount == characters.Length) {
@@ -160,6 +163,7 @@ namespace OfficeIMO.SharedSource.IO {
                 EncodeBufferedCharacters(flushEncoder: true);
                 FlushBytes();
                 _stream.Flush();
+                Completed?.Invoke();
             } finally {
                 _characters = null;
                 _bytes = null;

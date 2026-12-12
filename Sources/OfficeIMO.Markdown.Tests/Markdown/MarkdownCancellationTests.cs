@@ -6,6 +6,16 @@ using Xunit;
 namespace OfficeIMO.Tests.MarkdownSuite;
 
 public sealed class MarkdownCancellationTests {
+    [Fact]
+    public void RendererThatChangesTheCallersOptionsDoesNotChangeTheOutput() {
+        var document = MarkdownReader.Parse("One\n\nTwo");
+        var options = new MarkdownSaveOptions { NewLine = "\n" };
+        options.BlockRenderExtensions.Add(MarkdownBlockMarkdownRenderExtension.CreateContextual(
+            "change", typeof(ParagraphBlock), (_, _) => { options.NewLine = "\r\n"; return null; }));
+
+        Assert.DoesNotContain("\r\n", document.ToMarkdown(options));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

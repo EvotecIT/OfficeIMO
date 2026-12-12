@@ -10,7 +10,8 @@ public partial class MarkdownDocument {
     /// <summary>Renders Markdown with cooperative cancellation between blocks, inline nodes and writer extensions.</summary>
     public string ToMarkdown(MarkdownSaveOptions? options, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        options ??= MarkdownSaveOptions.CreateOfficeIMOProfile();
+        // Writer extensions receive the options, so they work on a copy.
+        options = options?.Clone() ?? MarkdownSaveOptions.CreateOfficeIMOProfile();
         options.Validate();
         var (blocks, headingCatalog) = GetBlocksAndHeadingSlugs(cancellationToken: cancellationToken);
         var context = new MarkdownWriteContext(this, blocks, options, headingCatalog, cancellationToken);

@@ -3,6 +3,18 @@ using OfficeIMO.Invoicing.Tests;
 namespace OfficeIMO.Invoicing.Validation.Tests;
 
 public class Fa3InvoiceAuthoringTests {
+    [Fact]
+    public void CloningOptionsCopiesAnOrderOnlyWithinTheModelLimits() {
+        var line = Fa3InvoiceFixture.Create().Lines[0];
+        var options = Fa3InvoiceFixture.Options(Fa3InvoiceKind.Advance);
+        options.Order = new Fa3Order(123, new[] { line });
+        Assert.NotSame(line, options.Clone().Order!.Lines[0]);
+
+        for (int index = 0; index < 100; index++) line.Attributes.Add(new InvoiceItemAttribute { Name = "Size", Value = "1" });
+        options.Order = new Fa3Order(123, Enumerable.Repeat(line, 10_000));
+        Assert.Same(options.Order, options.Clone().Order);
+    }
+
     [Theory]
     [InlineData("CreatedAt")]
     [InlineData("IssueDate")]

@@ -23,13 +23,14 @@ public static class AccessDataWorkflow {
         CancellationToken cancellationToken = default) =>
         AccessExtraction.ExportAttachments(document, tableName, columnName, outputDirectory, maxRows, maxAttachmentBytes, cancellationToken);
 
-    /// <summary>Writes one scalar table to a new CSV or XLSX file. Existing output is never replaced.</summary>
+    /// <summary>Writes one scalar table to a new CSV or XLSX file. Existing output is never replaced, and a CSV export fails past <paramref name="maxCsvBytes"/>.</summary>
     public static AccessTableExportReport ExportTable(AccessDocument document, string tableName, string destination,
-        long maxRows = 1_000_000, CancellationToken cancellationToken = default) {
+        long maxRows = 1_000_000, long maxCsvBytes = OfficeOutputOptions.DefaultMaxOutputBytes, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentException.ThrowIfNullOrWhiteSpace(tableName);
         ArgumentException.ThrowIfNullOrWhiteSpace(destination);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxRows);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxCsvBytes);
         cancellationToken.ThrowIfCancellationRequested();
         string extension = Path.GetExtension(destination);
         bool csv = extension.Equals(".csv", StringComparison.OrdinalIgnoreCase);
@@ -52,7 +53,8 @@ public static class AccessDataWorkflow {
             CsvDocument.WriteDataReader(destination, reader, new CsvSaveOptions {
                 DateTimeFormat = "O",
                 FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape,
-                FileConflict = OfficeFileConflictPolicy.Fail
+                FileConflict = OfficeFileConflictPolicy.Fail,
+                MaxOutputBytes = maxCsvBytes
             }, cancellationToken);
         } else {
             using var workbook = ExcelDocument.CreateWriter(destination, new ExcelWriterOptions { NoClobber = true });

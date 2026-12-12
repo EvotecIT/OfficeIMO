@@ -94,8 +94,8 @@ CSV writers now throw `ArgumentException` before writing when the delimiter, quo
 
 ```csharp
 // Before
-CsvFile.Write(path, rows, new CsvSaveOptions { NoClobber = true, UseUtc = true });
+CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { NoClobber = true, UseUtc = true });
 
 // After
-CsvFile.Write(path, rows, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, ConvertToUtc = true });
+CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, ConvertToUtc = true });
 ```

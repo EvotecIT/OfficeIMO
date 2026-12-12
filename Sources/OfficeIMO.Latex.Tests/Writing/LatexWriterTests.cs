@@ -2,6 +2,19 @@ namespace OfficeIMO.Latex.Tests;
 
 public sealed class LatexWriterTests {
     [Fact]
+    public void Save_RefusesTextTheEncodingCannotRepresentUnlessLossIsReported() {
+        LatexDocument document = LatexDocument.Parse("Zażółć\n").Document;
+        var options = new LatexWriterOptions { Encoding = System.Text.Encoding.ASCII };
+
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(options));
+        options.LossPolicy = OfficeLossPolicy.Report;
+        Assert.Contains((byte)'?', document.ToBytes(options));
+
+        options.Mode = (LatexWriterMode)99;
+        Assert.Throws<ArgumentOutOfRangeException>(() => options.Validate());
+    }
+
+    [Fact]
     public void SemanticEdits_ReplaceOnlyArgumentAndMathContentSpans() {
         const string source = "\\documentclass{article}\r\n\\begin{document}\r\n\\section[Old]{Old title}\r\nValue $x+1$.\r\n\\end{document}\r\n";
         LatexDocument document = LatexDocument.Parse(source).Document;

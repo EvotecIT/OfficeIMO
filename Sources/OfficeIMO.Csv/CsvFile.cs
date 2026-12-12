@@ -108,8 +108,12 @@ internal static partial class CsvFile
             return CreateAppendTextWriter(path, options, bufferSize);
         }
         var encoding = options.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-        var stream = CreateWriteStream(path, options, append, bufferSize);
-        return CreateBufferedTextWriter(stream, encoding, bufferSize, leaveOpen: false);
+        CsvCompressionType compressionType = ResolveCompression(options.CompressionType, path);
+        EnsureCompressionSupported(compressionType);
+        EnsureCompressionLevelSupported(compressionType, options.CompressionLevel);
+        var staged = new CsvStagedFileStream(path, options, bufferSize);
+        Stream stream = WrapWriteStream(staged, compressionType, options.CompressionLevel);
+        return CreateBufferedTextWriter(stream, encoding, bufferSize, leaveOpen: false, staged.TextCompleted);
     }
 
     internal static TextWriter CreateTextWriterForCompressionPath(
@@ -146,14 +150,47 @@ internal static partial class CsvFile
         return CreateBufferedTextWriter(output, encoding, bufferSize, leaveOpen: false);
     }
 
-    private static TextWriter CreateBufferedTextWriter(Stream stream, Encoding encoding, int bufferSize, bool leaveOpen)
+    private static TextWriter CreateBufferedTextWriter(Stream stream, Encoding encoding, int bufferSize, bool leaveOpen, Action? completed = null)
     {
         if (encoding is UTF8Encoding && encoding.GetPreamble().Length == 0)
         {
-            return new PooledUtf8TextWriter(stream, encoding, bufferSize, leaveOpen);
+            return new PooledUtf8TextWriter(stream, encoding, bufferSize, leaveOpen) { Completed = completed };
         }
 
-        return new StreamWriter(stream, encoding, bufferSize, leaveOpen);
+        return completed == null
+            ? new StreamWriter(stream, encoding, bufferSize, leaveOpen)
+            : new CompletingStreamWriter(stream, encoding, bufferSize) { Completed = completed };
+    }
+
+    /// <summary>Keeps a writer that closes after a failure from publishing its file.</summary>
+    internal static void Abandon(TextWriter writer)
+    {
+        if (writer is PooledUtf8TextWriter pooled) pooled.Completed = null;
+        else if (writer is CompletingStreamWriter completing) completing.Completed = null;
+    }
+
+    /// <summary>Reports when all text is encoded and flushed, before it closes the stream it owns.</summary>
+    private sealed class CompletingStreamWriter : StreamWriter
+    {
+        private readonly Stream _stream;
+
+        internal CompletingStreamWriter(Stream stream, Encoding encoding, int bufferSize)
+            : base(stream, encoding, bufferSize, leaveOpen: true) => _stream = stream;
+
+        internal Action? Completed { get; set; }
+
+        protected override void Dispose(bool disposing)
+        {
+            try
+            {
+                base.Dispose(disposing);
+                if (disposing) Completed?.Invoke();
+            }
+            finally
+            {
+                if (disposing) _stream.Dispose();
+            }
+        }
     }
 
     /// <summary>
@@ -219,21 +256,6 @@ internal static partial class CsvFile
     private static void ValidateMaxInputBytes(CsvParsingSettings options)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxInputBytes, nameof(options.MaxInputBytes));
-    }
-
-    private static Stream CreateWriteStream(string path, CsvSaveOptions options, bool append, int bufferSize)
-    {
-        CsvCompressionType compressionType = ResolveCompression(options.CompressionType, path);
-        EnsureCompressionSupported(compressionType);
-        EnsureCompressionLevelSupported(compressionType, options.CompressionLevel);
-        if (append && compressionType != CsvCompressionType.None)
-        {
-            throw new NotSupportedException("Appending to compressed CSV files is not supported.");
-        }
-
-        return append
-            ? CreateWriteStream(path, compressionType, options.CompressionLevel, append, bufferSize, options.MaxOutputBytes)
-            : WrapWriteStream(new CsvStagedFileStream(path, options, bufferSize), compressionType, options.CompressionLevel);
     }
 
     private static Stream CreateWriteStream(string path, CsvCompressionType compressionType, CompressionLevel compressionLevel, bool append, int bufferSize, long maxOutputBytes)

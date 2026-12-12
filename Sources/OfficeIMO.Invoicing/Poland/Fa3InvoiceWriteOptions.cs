@@ -1,3 +1,5 @@
+using System.Xml;
+
 namespace OfficeIMO.Invoicing;
 
 /// <summary>Legal-basis field selected explicitly for a Polish VAT exemption.</summary>
@@ -95,7 +97,19 @@ public sealed class Fa3Order {
     /// <remarks>The differences must reconcile those totals. An unchanged order needs before/after rows and is rejected by this bounded contract.</remarks>
     public static Fa3Order CorrectionDifferences(decimal previousTotal, decimal revisedTotal, IEnumerable<InvoiceLine> differences, IEnumerable<decimal?> differenceTaxAmounts) =>
         new Fa3Order(revisedTotal, differences, previousTotal, differenceTaxAmounts ?? throw new ArgumentNullException(nameof(differenceTaxAmounts)));
-    internal Fa3Order Copy() => new Fa3Order(Total, Lines.Select(line => line.Copy()), PreviousTotal, DifferenceTaxAmounts);
+    /// <summary>An independent copy. An order past the model limits is returned as it is, because the writer rejects it before use.</summary>
+    internal Fa3Order Copy() {
+        try { new InvoiceModelLimits().Check(ToInvoice(string.Empty)); }
+        catch (Exception exception) when (exception is InvalidDataException or XmlException) { return this; }
+        return new Fa3Order(Total, Lines.Select(line => line.Copy()), PreviousTotal, DifferenceTaxAmounts);
+    }
+
+    /// <summary>The order rows as an invoice, which the shared model limits and the calculator work on.</summary>
+    internal Invoice ToInvoice(string currency) {
+        var invoice = new Invoice { Currency = currency };
+        foreach (InvoiceLine line in Lines) invoice.Lines.Add(line);
+        return invoice;
+    }
 
     /// <summary>WartoscZamowienia: explicit gross value of the full order.</summary>
     public decimal Total { get; }
