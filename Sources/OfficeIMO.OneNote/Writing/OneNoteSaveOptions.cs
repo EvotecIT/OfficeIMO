@@ -1,8 +1,22 @@
 namespace OfficeIMO.OneNote;
 
 /// <summary>Controls native offline OneNote serialization.</summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits each serialized section, table of contents or package and defaults to
+/// 512 MiB. <see cref="OfficeOutputOptions.FileConflict"/> applies to section, table-of-contents and package file saves; a notebook
+/// directory is always published to an absent or empty directory and never overwrites files. The writer either writes the content
+/// or throws, so <see cref="OfficeOutputOptions.LossPolicy"/> (default <see cref="OfficeLossPolicy.Fail"/>) has no partial output to
+/// report. OneNote saves report no progress and format no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/> and
+/// <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class OneNoteSaveOptions {
+public sealed class OneNoteSaveOptions : OfficeOutputOptions {
+    /// <summary>Creates save options with the OneNote output limit.</summary>
+    public OneNoteSaveOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
+        MaxOutputBytes = OneNoteLoadOptions.DefaultMaxInputBytes;
+    }
+
     /// <summary>
     /// Optional namespace for reproducible generated identifiers. Use the same seed for the same logical artifact;
     /// caller-supplied and preserved identities remain unchanged. Null keeps normal random identity generation.
@@ -30,9 +44,6 @@ public sealed class OneNoteSaveOptions {
     /// and defaults new artifacts to <see cref="OneNoteStorageFormat.RevisionStore"/>.
     /// </summary>
     public OneNoteStorageFormat StorageFormat { get; set; } = OneNoteStorageFormat.Unknown;
-
-    /// <summary>Maximum serialized output size. The default is 512 MiB.</summary>
-    public long MaxOutputBytes { get; set; } = OneNoteLoadOptions.DefaultMaxInputBytes;
 
     /// <summary>Maximum coordinate and pressure values written for one native ink path.</summary>
     public int MaxInkPathValues { get; set; } = OneNoteLoadOptions.DefaultMaxInkPathValues;
@@ -82,6 +93,35 @@ public sealed class OneNoteSaveOptions {
     /// files as they are; <see cref="OneNotePackageCompression.MsZip"/> compresses them as OneNote does.
     /// </summary>
     public OneNotePackageCompression PackageCompression { get; set; }
+
+    /// <summary>Creates an independent copy.</summary>
+    public OneNoteSaveOptions Clone() => (OneNoteSaveOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = (OneNoteSaveOptions)MemberwiseClone();
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("OneNote");
+        if (Progress != null) throw new ArgumentException("OneNote saves report no progress, so Progress must stay null.", nameof(Progress));
+        if (!Enum.IsDefined(typeof(OneNoteStorageFormat), StorageFormat)) throw new ArgumentOutOfRangeException(nameof(StorageFormat));
+        if (!Enum.IsDefined(typeof(OneNotePackageCompression), PackageCompression)) throw new ArgumentOutOfRangeException(nameof(PackageCompression));
+        OneNoteWriterValidation.ValidateSectionOptions(this);
+    }
+
+    /// <summary>The validated copy one save works on.</summary>
+    internal static OneNoteSaveOptions Snapshot(OneNoteSaveOptions? options) {
+        OneNoteSaveOptions copy = options?.Clone() ?? new OneNoteSaveOptions();
+        copy.Validate();
+        return copy;
+    }
+
+    internal Core.Internal.OfficeFileCommit.ConflictPolicy ConflictPolicy() =>
+        Core.Internal.OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
 }
 
 /// <summary>Compression of the Cabinet data in a <c>.onepkg</c> package.</summary>

@@ -26,25 +26,26 @@ public sealed partial class IWorkNumbersDocument {
 
     /// <summary>Encodes a deterministic native Numbers package without a template or native application.</summary>
     public byte[] ToBytes(IWorkNumbersSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        IWorkNumbersPackageWriter.Write(this, (options ?? new IWorkNumbersSaveOptions()).Snapshot(), cancellationToken);
+        IWorkNumbersPackageWriter.Write(this, IWorkNumbersSaveOptions.Snapshot(options), cancellationToken);
 
-    /// <summary>Writes a completed package at the stream's current position and leaves the stream open.</summary>
+    /// <summary>Writes a completed package and leaves the stream open; a seekable stream's previous contents are replaced.</summary>
     /// <remarks>Encoding finishes before copying. A copy failure can leave partial stream data.</remarks>
     public void Save(Stream destination, IWorkNumbersSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(destination));
-        IWorkNativePackageWriter.Copy(ToBytes(options, cancellationToken), destination, cancellationToken);
+        OfficeStreamWriter.WriteAllBytesWithCancellation(destination, ToBytes(options, cancellationToken), cancellationToken);
     }
 
-    /// <summary>Atomically saves a native package, rejecting an existing file unless overwrite is enabled.</summary>
+    /// <summary>Atomically saves a native package; an existing file is handled by <see cref="OfficeOutputOptions.FileConflict"/>.</summary>
     /// <remarks>Validation and encoding finish before staging; failed staging preserves the existing destination.</remarks>
-    public void Save(string path, bool overwrite = false, IWorkNumbersSaveOptions? options = null,
+    public void Save(string path, IWorkNumbersSaveOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        byte[] bytes = ToBytes(options, cancellationToken);
+        IWorkNumbersSaveOptions settings = IWorkNumbersSaveOptions.Snapshot(options);
+        byte[] bytes = ToBytes(settings, cancellationToken);
         OfficeFileCommit.WriteAtomically(path, stream => IWorkNativePackageWriter.Copy(bytes, stream, cancellationToken),
-            cancellationToken, overwrite ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists);
+            cancellationToken, settings.ConflictPolicy());
         FilePath = Path.GetFullPath(path);
     }
 }

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.IWork;
@@ -19,7 +20,7 @@ internal static class NativeImageResizeSmoke {
                 edit.ResizeKeynoteImage(image.SourceIdentity!, width, height);
             }
         }
-        var options = new IWorkNativeSaveOptions { AllowUnassessedVisualCaches = true };
+        var options = new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         byte[] bytes = edit.ToBytes(options);
         Require(Convert.ToHexString(SHA256.HashData(bytes)) == "49D1293B65A1AA6EAB6FD9A15FF0A1D482EF76760344F61A5D48F0D5E1F5A851"
             && bytes.SequenceEqual(edit.ToBytes(options)), "Image resizing differs from the independently decoded Apple-accepted package.");

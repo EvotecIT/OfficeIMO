@@ -26,7 +26,7 @@ public sealed class PublisherPictureCropTests {
         }
         var current = document.Pages[0].Pictures.Single(picture => picture.Id == original.Id);
         Assert.Equal(crop, current.Crop);
-        PublisherDocument reopened = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        PublisherDocument reopened = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         PublisherPicture actual = reopened.Pages[0].Pictures.Single(picture => picture.Id == original.Id);
         Assert.Equal(crop, actual.Crop);
         Assert.Equal((current.Id, current.PageId, current.X, current.Y, current.Width, current.Height),
@@ -78,7 +78,7 @@ public sealed class PublisherPictureCropTests {
         var requested = new OfficeImageSourceCrop(0.1, 0.2, 0.15, 0.05);
         document.SetPictureCrop(id, requested);
         Assert.Throws<OfficeConversionException>(() => document.ToBytes());
-        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true }, out PublisherSaveReport saveReport);
+        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
         Assert.Contains(saveReport.Diagnostics, diagnostic => diagnostic.Code == "PUB_NATIVE_PICTURE_CROP_QUANTIZED"
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
         PublisherDocument reopened = PublisherDocument.Load(savedBytes);
@@ -90,7 +90,7 @@ public sealed class PublisherPictureCropTests {
     public void Native_crop_rounding_that_collapses_the_visible_area_refuses_output() {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/Image/native-image.pub"));
         document.SetPictureCrop(document.Pages[0].Pictures.Single().Id, new OfficeImageSourceCrop(0.4999999, 0, 0.4999999, 0));
-        var exception = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        var exception = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(exception.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure
             && diagnostic.Message.Contains("16.16"));
     }

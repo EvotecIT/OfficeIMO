@@ -176,7 +176,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         continue;
                     }
                     ReportPagedFragmentLoss(block, plan);
-                    if (plan.AuthoredBreak != null) ConsumePagedForcedBreak(block, plan.AuthoredBreak, consumedBoundaries);
                     HtmlRenderContinuationGroup? continuationGroup = plan.Header;
                     HtmlRenderTrailingGroup? trailingGroup = plan.Footer;
                     bool repeatContinuation = continuationGroup != null;
@@ -224,7 +223,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         pageGeometry.Margins.Left, 0D, block);
 
                     if (blockOffset < block.Height - 0.0001D) {
+                        // An end-of-block marker is consumed only if the
+                        // fragment actually advances to a following page.
                         HtmlRenderForcedBreak? authoredBreak = plan.AuthoredBreak;
+                        if (authoredBreak != null) ConsumePagedForcedBreak(block, authoredBreak, consumedBoundaries);
                         if (finishedTableFooter && authoredBreak == null) {
                             // A final footer advances from its body end to its
                             // source end. A following boundary skipped by that
@@ -277,13 +279,31 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
             }
 
-            HtmlPageBreakTarget breakAfter = ResolveRootBreakAfter(block);
-            if (breakAfter != HtmlPageBreakTarget.None && index < blocks.Count - 1) {
+            // An empty final sibling can start at the exact end of the root.
+            // Its entry still needs a page. An exit alone has no following box.
+            bool lastBlock = index == blocks.Count - 1;
+            HtmlRenderForcedBreak? finalEntry = lastBlock && block.Height > 0.0001D
+                ? block.ForcedBreaks.LastOrDefault(item => item.Edge == HtmlRenderBreakEdge.Interior
+                    && !item.IsAfter && !item.Projected && IsForcedPageBreak(item.Target)
+                    && !consumedBoundaries.Contains(item.Boundary)
+                    && Math.Abs(item.Offset - block.Height) <= 0.0001D)
+                : null;
+            HtmlPageBreakTarget breakAfter = lastBlock ? HtmlPageBreakTarget.None : ResolveRootBreakAfter(block);
+            if (finalEntry != null) {
+                // A sibling exit can require a side on this same boundary.
+                // The empty box's own exit has a different identity.
+                var entries = HtmlRenderForcedBreakBoundaryIndex.Of(block.ForcedBreaks, finalEntry.Boundary, out int inspected);
+                finalEntry = FoldForcedPageBoundary(block.ForcedBreaks, entries[0], block.ForcedBreaks.Count, out int folded);
+                ChargeLayoutOperations((long)inspected + folded, "terminal page boundary");
+                breakAfter = finalEntry.Target;
+            }
+            if (breakAfter != HtmlPageBreakTarget.None) {
                 // Resolve both sides of this sibling boundary before inserting
                 // parity pages. A following Left must not inherit blank pages
                 // already inserted for the preceding sibling's Right.
-                breakAfter = CombineForcedPageTargets(breakAfter, ResolveRootBreakBefore(blocks[index + 1]));
+                if (!lastBlock) breakAfter = CombineForcedPageTargets(breakAfter, ResolveRootBreakBefore(blocks[index + 1]));
                 CommitPage(pages, visuals, pageGeometry, currentPageName);
+                if (finalEntry is { ChangesPageName: true }) currentPageName = finalEntry.PageName;
                 BeginPage(currentPageName);
                 EnsurePageSide(breakAfter, pages, ref visuals, ref y, ref pageGeometry, currentPageName);
                 pageWidth = pageGeometry.Width;
