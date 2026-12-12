@@ -11,6 +11,7 @@ public static class TomlWorkloadCheck {
                 Validate(workload);
                 RecordParse(workload);
                 RecordLoad(workload);
+                TomlUtf8Benchmarks.Validate(TomlWorkloads.Get(workload));
                 RecordLoadAndSave(workload);
                 Console.WriteLine(workload + ": ok");
             } catch (Exception ex) {

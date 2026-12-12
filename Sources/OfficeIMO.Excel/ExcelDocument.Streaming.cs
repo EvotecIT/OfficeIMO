@@ -11,14 +11,15 @@ public partial class ExcelDocument {
         CreateWriter(ExcelFileFormat.Xlsx, path, options, theme);
 
     /// <summary>Creates a row writer for the selected Excel format. Dispose publishes the file atomically.</summary>
-    /// <remarks>XLSX and XLSB stream rows. XLS stages native BIFF records; text uses inline labels unless UseSharedStrings is set or it exceeds 255 characters.</remarks>
+    /// <remarks>XLSX and XLSB stream rows. XLS stages native BIFF records; text uses inline labels unless SharedStrings is set or it exceeds 255 characters.</remarks>
     public static ExcelWorkbookWriter CreateWriter(ExcelFileFormat format, string path, ExcelWriterOptions? options = null, OfficeTheme? theme = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string fullPath = Path.GetFullPath(path);
         var snapshot = CreateStreamingOptions(options, format);
-        if (snapshot.NoClobber && File.Exists(fullPath)) throw new IOException("The destination file already exists.");
+        var conflict = OfficeFileCommit.ForSave(snapshot.FileConflict, nameof(ExcelWriterOptions.FileConflict));
+        if (conflict == OfficeFileCommit.ConflictPolicy.FailIfExists && File.Exists(fullPath)) throw new IOException("The destination file already exists.");
         var output = OfficeFileCommit.CreateTemporaryFile(fullPath, FileOptions.SequentialScan, out string temporaryPath);
-        try { return new ExcelWorkbookWriter(new StreamingWorkbook(output, snapshot, theme ?? OfficeTheme.Modern, false, fullPath, temporaryPath, format)); }
+        try { return new ExcelWorkbookWriter(new StreamingWorkbook(output, snapshot, theme ?? OfficeTheme.Modern, false, fullPath, temporaryPath, format, conflict)); }
         catch { output.Dispose(); File.Delete(temporaryPath); throw; }
     }
 
@@ -32,20 +33,23 @@ public partial class ExcelDocument {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(stream));
         var snapshot = CreateStreamingOptions(options, format);
-        if (snapshot.NoClobber) throw new ArgumentException("NoClobber requires a file destination.", nameof(options));
         return new ExcelWorkbookWriter(new StreamingWorkbook(stream, snapshot, theme ?? OfficeTheme.Modern, leaveOpen, format: format));
     }
 
     private static ExcelWriterOptions CreateStreamingOptions(ExcelWriterOptions? options, ExcelFileFormat format) {
         if (format is not ExcelFileFormat.Xlsx and not ExcelFileFormat.Xlsb and not ExcelFileFormat.Xls)
             throw new ArgumentOutOfRangeException(nameof(format));
-        var snapshot = CreateRowWriteOptions(options ?? new ExcelWriterOptions { CreateTable = format == ExcelFileFormat.Xlsx, UseSharedStrings = false });
-        if (snapshot.UseSharedStrings && format != ExcelFileFormat.Xls)
-            throw new ArgumentException("The streaming writer requires UseSharedStrings=false.", nameof(options));
+        var snapshot = CreateRowWriteOptions(options ?? new ExcelWriterOptions { CreateTable = format == ExcelFileFormat.Xlsx });
+        // The writer and its nested save settings each set an output limit; the smaller one bounds the output.
+        snapshot.MaxOutputBytes = Math.Min(snapshot.MaxOutputBytes, snapshot.SaveOptions.MaxOutputBytes);
+        // Likewise either one can ask to keep an existing file.
+        if (snapshot.FileConflict == OfficeFileConflictPolicy.Replace) snapshot.FileConflict = snapshot.SaveOptions.FileConflict;
+        if (snapshot.SharedStrings && format != ExcelFileFormat.Xls)
+            throw new ArgumentException("The streaming writer requires SharedStrings=false.", nameof(options));
+        if (snapshot.SaveOptions.XlsbUseSharedStrings is bool shared && (shared || format != ExcelFileFormat.Xlsb))
+            throw new NotSupportedException("Row writers store XLSB text inline, and XlsbUseSharedStrings applies to XLSB output only.");
         snapshot.Title = string.IsNullOrWhiteSpace(snapshot.Title) ? null : snapshot.Title;
         var (firstRow, firstColumn) = ExcelA1.ParseCellRef(snapshot.Address);
-        if (firstRow < 1 || firstRow > ExcelA1.MaxRows || firstColumn < 1 || firstColumn > ExcelA1.MaxColumns)
-            throw new ArgumentOutOfRangeException(nameof(options.Address));
         if (!snapshot.IncludeCellReferences && firstColumn != 1)
             throw new ArgumentException("Column offsets require explicit cell references.", nameof(options));
         if (snapshot.ColumnFormat != null) {
@@ -56,12 +60,10 @@ public partial class ExcelDocument {
         }
         snapshot.DocumentProperties = snapshot.DocumentProperties?.ToDictionary(item => item.Key, item => item.Value, StringComparer.OrdinalIgnoreCase);
         ValidateStreamingDocumentProperties(snapshot.DocumentProperties);
-        if (snapshot.SaveOptions?.MaxInMemoryPackageBytes <= 0 || snapshot.SaveOptions?.MaxTemporaryPackageBytes <= 0)
-            throw new ArgumentOutOfRangeException(nameof(options), "Save resource limits must be positive or null.");
         if (format != ExcelFileFormat.Xlsx && (snapshot.CreateTable || snapshot.AutoFit || snapshot.BoldHeaders ||
             snapshot.FreezeHeader || snapshot.FreezeFirstColumn ||
             snapshot.Title != null || firstRow != 1 || firstColumn != 1 || snapshot.ColumnFormat != null ||
-            snapshot.DocumentProperties?.Count > 0 || snapshot.SaveOptions != null || snapshot.Styles?.Count > 0 ||
+            snapshot.DocumentProperties?.Count > 0 || RequiresStreamingSavePass(snapshot.SaveOptions) || snapshot.Styles?.Count > 0 ||
             snapshot.DefaultRowStyle != null || snapshot.ColumnStyles?.Count > 0))
             throw new NotSupportedException("Binary row writers support plain worksheets at A1 without tables, sizing, titles, freeze panes, declared or column styles, document properties or final save policies.");
         if (format == ExcelFileFormat.Xls && snapshot.RequireStreaming)
@@ -98,6 +100,7 @@ public partial class ExcelDocument {
         private readonly bool _leaveOpen;
         private readonly string? _path;
         private readonly string? _temporaryPath;
+        private readonly OfficeFileCommit.ConflictPolicy _conflict;
         private readonly List<DirectDataSetSheetModel> _sheets = new();
         private readonly HashSet<string> _names = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _tableNames = new(StringComparer.OrdinalIgnoreCase);
@@ -111,21 +114,24 @@ public partial class ExcelDocument {
                 if (_disposed) throw new ObjectDisposedException(nameof(ExcelWorkbookWriter));
                 if (_failed) throw new InvalidOperationException("A failed streaming workbook cannot accept more tables.");
                 if (Volatile.Read(ref _busy) != 0) throw new InvalidOperationException("Complete the current table before beginning another table.");
-                return _options.SaveOptions == null ? ExcelSaveOptions.DefaultMaxTemporaryPackageBytes : _options.SaveOptions.MaxTemporaryPackageBytes;
+                return _options.SaveOptions.MaxTemporaryPackageBytes;
             }
         }
 
         internal StreamingWorkbook(Stream output, ExcelWriterOptions options, OfficeTheme theme, bool leaveOpen,
-            string? path = null, string? temporaryPath = null, ExcelFileFormat format = ExcelFileFormat.Xlsx) {
+            string? path = null, string? temporaryPath = null, ExcelFileFormat format = ExcelFileFormat.Xlsx,
+            OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ConflictPolicy.Replace) {
             _options = options; _theme = theme; _leaveOpen = leaveOpen;
-            _path = path; _temporaryPath = temporaryPath; _format = format;
+            _path = path; _temporaryPath = temporaryPath; _format = format; _conflict = conflict;
+            // MaxOutputBytes bounds what reaches the caller's stream; path saves check the completed file before it is published.
+            if (path == null) output = new OfficeLimitedWriteStream(output, options.MaxOutputBytes, leaveOpen, seekable: true);
             _documentProperties = WriteStreamingDocumentProperties(options.DocumentProperties);
-            if (format == ExcelFileFormat.Xlsx && options.SaveOptions?.ResolvePassword(null) != null) {
+            if (format == ExcelFileFormat.Xlsx && options.SaveOptions.ResolvePassword(null) != null) {
                 _encryptedDestination = output;
                 // Bounding the staging buffer makes an oversized export fail while rows are written, not at finalization.
                 _output = _plainPackage = options.SaveOptions.MaxInMemoryPackageBytes is long memoryLimit
                     ? new StreamingPackageBuffer(memoryLimit) : new MemoryStream();
-            } else if (path == null && options.SaveOptions != null) {
+            } else if (path == null && ChecksStreamingTemporaryBudget(options.SaveOptions)) {
                 _stagedDestination = output;
                 _stagedPath = Path.Combine(Path.GetTempPath(), "OfficeIMO-Excel-Package-" + Guid.NewGuid().ToString("N") + ".xlsx");
                 _output = OfficeTemporaryFile.CreateAtPath(_stagedPath, 4096, FileOptions.None);
@@ -167,7 +173,7 @@ public partial class ExcelDocument {
                 }
                 var sheet = new DirectDataSetSheetModel(_sheets.Count + 1, sheetName, tableName, "", table,
                     _options.TableStyle, _options.IncludeHeaders, _options.IncludeAutoFilter, _options.CreateTable,
-                    false, false, null, _options.UseCellValueNumberFormats,
+                    false, false, null, _options.CellValueNumberFormats,
                     showFirstColumn: _options.ShowFirstColumn, showLastColumn: _options.ShowLastColumn,
                     showRowStripes: _options.ShowRowStripes, showColumnStripes: _options.ShowColumnStripes,
                     includeCellReferences: _options.IncludeCellReferences) { StreamingLayout = layout };
@@ -220,16 +226,20 @@ public partial class ExcelDocument {
                     if (_path != null) _encryptedDestination!.Dispose();
                 }
                 if (!_failed && (!_leaveOpen || _stagedPath != null)) _output.Dispose();
-                if (!_failed && _plainPackage == null && _format == ExcelFileFormat.Xlsx && (_temporaryPath ?? _stagedPath) is string packagePath)
-                    FinalizeStreamingFile(packagePath, _options);
+                if (!_failed && _plainPackage == null && (_temporaryPath ?? _stagedPath) is string packagePath) {
+                    if (_format == ExcelFileFormat.Xlsx) FinalizeStreamingFile(packagePath, _options);
+                    else if (ChecksStreamingTemporaryBudget(_options.SaveOptions)) CheckStreamingTemporaryBudget(packagePath, _options.SaveOptions);
+                }
                 if (!_failed && _stagedDestination != null) {
+                    EnsureWithinWriterLimit(new FileInfo(_stagedPath!).Length, _options);
                     if (_stagedDestination.CanSeek) PrepareDestinationStreamForWrite(_stagedDestination);
                     using var completed = File.OpenRead(_stagedPath!);
                     completed.CopyTo(_stagedDestination);
                 }
-                if (!_failed && _path != null)
-                    OfficeFileCommit.CommitTemporaryFileAtomically(_temporaryPath!, _path,
-                        _options.NoClobber ? OfficeFileCommit.ConflictPolicy.FailIfExists : OfficeFileCommit.ConflictPolicy.Replace);
+                if (!_failed && _path != null) {
+                    EnsureWithinWriterLimit(new FileInfo(_temporaryPath!).Length, _options);
+                    OfficeFileCommit.CommitTemporaryFileAtomically(_temporaryPath!, _path, _conflict);
+                }
             } catch when (_failed) {
                 // A failed table has already reported its error. Closing the unfinished package is best effort.
             } finally {

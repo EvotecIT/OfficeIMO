@@ -165,7 +165,7 @@ public partial class Word {
         Assert.Throws<NotSupportedException>(() => document.Save(strict));
         Assert.Equal(0, strict.Length);
         using var allowed = new MemoryStream();
-        document.Save(allowed, new WordSaveOptions { AllowLoss = true });
+        document.Save(allowed, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         allowed.Position = 0;
         using WordDocument reopened = WordDocument.Load(allowed);
         Assert.Single(reopened.EndNotes);

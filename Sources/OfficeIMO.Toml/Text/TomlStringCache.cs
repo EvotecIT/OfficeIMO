@@ -17,7 +17,12 @@ internal static class TomlStringCache {
         if (text.Length == 0) return string.Empty;
         string?[] entries = t_entries ??= new string?[Size];
         uint hash = (uint)text.Length;
-        for (int i = 0; i < text.Length; i++) hash = unchecked(hash * 31 + text[i]);
+        int i = 0;
+        // Group the same polynomial in fours to shorten the dependency chain.
+        for (; i <= text.Length - 4; i += 4) {
+            hash = unchecked(hash * 923521u + text[i] * 29791u + text[i + 1] * 961u + text[i + 2] * 31u + text[i + 3]);
+        }
+        for (; i < text.Length; i++) hash = unchecked(hash * 31 + text[i]);
         int slot = (int)((hash ^ (hash >> 15)) & (Size - 1));
         string? cached = entries[slot];
         if (cached != null && text.SequenceEqual(cached.AsSpan())) return cached;

@@ -442,6 +442,41 @@
         "before": "document.SaveAsPdf(path, new WordPdfExportOptions { FontFamily = \"Arial\", Title = \"Report\" });",
         "after": "document.SaveAsPdf(path, new WordPdfExportOptions { PdfOptions = { FontFamily = \"Arial\", Metadata = { Title = \"Report\" } } });"
       }
+    },
+    {
+      "id": "word-save-options-base",
+      "title": "`WordSaveOptions` and `WordWriterOptions`",
+      "action": "change",
+      "old": [
+        "WordSaveOptions.AllowLoss",
+        "WordSaveOptions.Default",
+        "WordWriterOptions.NoClobber",
+        "WordWriterOptions.MaximumResources"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes",
+        "WordWriterOptions.MaxResources"
+      ],
+      "replacement": "- `WordSaveOptions` derives from `OfficeOutputOptions` and defaults to `LossPolicy = Fail`, as `AllowLoss = false` did: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`. `WordSaveOptions.Default` is gone; pass `null` or `new WordSaveOptions()`.\n- Path saves honour `FileConflict` (`Fail` refuses an existing file), and every save checks `MaxOutputBytes`. `Culture` and `Progress` are rejected.\n- `WordWriterOptions` derives from `OfficeOutputOptions`: `NoClobber = true` → `FileConflict = OfficeFileConflictPolicy.Fail`, `MaximumResources` → `MaxResources`. The writer stops once the package passes `MaxOutputBytes`.\n- Both types have a public `Clone()`.",
+      "example": {
+        "language": "csharp",
+        "before": "document.Save(path, new WordSaveOptions { AllowLoss = true });\nusing var writer = WordDocument.CreateWriter(path, new WordWriterOptions { NoClobber = true });",
+        "after": "document.Save(path, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });\nusing var writer = WordDocument.CreateWriter(path, new WordWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail });"
+      }
+    },
+    {
+      "id": "google-docs-save-options-base",
+      "title": "`GoogleDocsSaveOptions`",
+      "action": "change",
+      "old": [
+        "GoogleDocsSaveOptions"
+      ],
+      "new": [
+        "OfficeOutputOptions"
+      ],
+      "replacement": "`GoogleDocsSaveOptions` derives from `OfficeOutputOptions`. `Location` and `Replace` still pick the target and `FidelityPolicy` still decides what happens to unsupported content, so the export rejects a non-default `FileConflict`, `MaxOutputBytes`, `LossPolicy`, `Culture` or `Progress`. Exports work on a validated copy of the options."
     }
   ]
 }

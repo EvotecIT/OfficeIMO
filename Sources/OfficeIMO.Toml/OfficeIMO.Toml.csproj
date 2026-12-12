@@ -77,6 +77,7 @@
   <ItemGroup>
     <!-- The reflection shape rules YamlSerializer applies too. -->
     <!-- RFC 6901 pointers and RFC 6902 operation names, shared by the YAML and TOML patch support. -->
+    <Compile Include="..\OfficeIMO.SharedSource\IO\StructuredInputWindow.cs" Link="SharedSource\IO\StructuredInputWindow.cs" />
     <Compile Include="..\OfficeIMO.SharedSource\Patching\*.cs" Link="SharedSource\Patching\%(Filename)%(Extension)" />
     <Compile Include="..\OfficeIMO.SharedSource\Serialization\*.cs" Link="SharedSource\Serialization\%(Filename)%(Extension)" />
     <!-- The query engine YamlDocument.Query uses too. -->

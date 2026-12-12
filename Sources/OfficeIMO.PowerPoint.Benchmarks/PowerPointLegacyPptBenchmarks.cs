@@ -12,7 +12,7 @@ public class PowerPointLegacyPptBenchmarks {
     // The corpus decks carry content the native writer reports as lossy (notes drawings, connectors).
     private static readonly PowerPointSaveOptions WriteOptions = new() {
         Format = PowerPointFileFormat.Ppt,
-        LossPolicy = OfficeConversionLossPolicy.Allow
+        LossPolicy = OfficeLossPolicy.Report
     };
 
     private byte[] _ppt = Array.Empty<byte>();

@@ -34,7 +34,7 @@ public partial class Word {
                     Assert.Contains(instruction, finding.Description);
                     Assert.Throws<NotSupportedException>(() => loaded.Save(output));
                     Assert.Equal(0, output.Length);
-                    loaded.Save(output, new WordSaveOptions { AllowLoss = true });
+                    loaded.Save(output, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
                 } else {
                     Assert.Empty(findings);
                     loaded.Save(output);
@@ -242,7 +242,7 @@ public partial class Word {
                 else {
                     Assert.Throws<NotSupportedException>(() => loaded.Save(strict));
                     Assert.Equal(0, strict.Length);
-                    loaded.Save(strict, new WordSaveOptions { AllowLoss = true });
+                    loaded.Save(strict, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
                 }
                 Assert.True(strict.Length > 0);
             }

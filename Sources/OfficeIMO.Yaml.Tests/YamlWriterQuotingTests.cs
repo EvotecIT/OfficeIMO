@@ -146,6 +146,21 @@ public class YamlWriterQuotingTests {
         }
     }
 
+    [Theory]
+    [InlineData("key", YamlStyle.DoubleQuoted, YamlStyle.None)]
+    [InlineData("key", YamlStyle.DoubleQuoted, YamlStyle.Plain)]
+    [InlineData("true", YamlStyle.None, YamlStyle.Plain)]
+    public void ColonLeadingFlowValueSurvivesAnIndependentReader(string key, YamlStyle keyStyle, YamlStyle style) {
+        string text = Write(writer => {
+            writer.WriteStartMapping(YamlStyle.Flow);
+            writer.WriteScalar(key, keyStyle);
+            writer.WriteScalar(":value", style);
+            writer.WriteEndMapping();
+        });
+        var reader = new YamlDotNet.Serialization.DeserializerBuilder().Build();
+        Assert.Equal(":value", reader.Deserialize<Dictionary<string, string>>(text)[key]);
+    }
+
     private static string Write(Action<YamlWriter> write) {
         var text = new StringWriter();
         using (var writer = new YamlWriter(text)) write(writer);

@@ -1,0 +1,6 @@
+{
+  "pr": 4459,
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Yaml", "OfficeIMO.Toml", "OfficeIMO.Reader.Yaml", "OfficeIMO.Reader.Toml", "OfficeIMO.Yaml.Configuration", "OfficeIMO.Toml.Configuration", "OfficeIMO.Data.Conversions", "PSWriteOffice"],
+  "description": "YAML and TOML readers enforce input limits during buffering and configuration sources accept load settings. YAML edits handle leading colons in flow values, and PowerShell reports keys that need `-AsHashtable` to preserve their spelling."
+}

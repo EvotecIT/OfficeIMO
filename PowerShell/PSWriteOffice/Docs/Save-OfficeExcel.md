@@ -21,7 +21,7 @@ Omitted Password preserves loaded encryption; an explicit null removes it. SaveO
 
 ### EXAMPLE 1
 ```powershell
-Save-OfficeExcel -Document $workbook -Path ./Reviewed.xlsx -SaveOptions @{ Preflight = $true; Validate = $true } -PassThru
+Save-OfficeExcel -Document $workbook -Path ./Reviewed.xlsx -SaveOptions @{ Preflight = $true; ValidatePackage = $true } -PassThru
             Close-OfficeExcel -Document $workbook
 ```
 
@@ -42,7 +42,7 @@ Add-OfficeExcelSheet -Document $book -Name 'Changes' {
     ExcelTable (Import-OfficeCsv -Path .\Data\Changes-Week43.csv)
 }
 $book |
-    Save-OfficeExcel -Path .\Reports\Changes-Week43.xlsx -SaveOptions @{ Validate = $true } -PassThru
+    Save-OfficeExcel -Path .\Reports\Changes-Week43.xlsx -SaveOptions @{ ValidatePackage = $true } -PassThru
 Close-OfficeExcel -Document $book
 ```
 

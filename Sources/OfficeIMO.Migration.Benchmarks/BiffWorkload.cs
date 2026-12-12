@@ -24,7 +24,7 @@ internal sealed class BiffWorkload : MigrationWorkload {
         if (operation == "LoadInspect") _inspection = _document.Inspect();
         else if (operation == "ConvertSave") {
             using var output = new MemoryStream();
-            _document.Save(output, new ExcelSaveOptions { AllowLoss = true });
+            _document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             Output = output.ToArray();
         } else throw new ArgumentOutOfRangeException(nameof(operation));
     }

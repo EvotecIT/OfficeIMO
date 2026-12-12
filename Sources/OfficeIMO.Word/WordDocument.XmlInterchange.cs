@@ -36,8 +36,11 @@ public partial class WordDocument {
 
     /// <summary>Exports a Word Open XML package as a standalone Flat OPC XML document.</summary>
     /// <remarks>Does not change the associated destination. Signed packages are blocked by default.
-    /// To export a password-protected source as clear XML, explicitly set the save password to null.</remarks>
+    /// To export a password-protected source as clear XML, explicitly set the save password to null.
+    /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the returned XML.</remarks>
     public byte[] ExportFlatOpc(WordSaveOptions? options = null) {
+        using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+        options = WordSaveOptions.CreateEffective(options);
         if (ResolveSavePassword(options) != null) {
             throw new NotSupportedException("Flat OPC cannot carry password protection.");
         }
@@ -49,10 +52,13 @@ public partial class WordDocument {
         });
         using var package = new MemoryStream(bytes, writable: false);
         using var xml = new OfficeBoundedMemoryStream(WordXmlInterchange.MaximumXmlBytes);
-        using (XmlWriter writer = XmlWriter.Create(xml, new XmlWriterSettings { Encoding = new UTF8Encoding(false) })) {
+        using (var limited = new OfficeLimitedWriteStream(xml, options.MaxOutputBytes, leaveOpen: true))
+        using (XmlWriter writer = XmlWriter.Create(limited, new XmlWriterSettings { Encoding = new UTF8Encoding(false) })) {
             WordFlatOpc.Export(package).Save(writer);
         }
-        return xml.ToArray();
+        byte[] output = xml.ToArray();
+        signatures.Complete();
+        return output;
     }
 
     private OfficeFormatDescriptor GetXmlSourceFormatDescriptor() {
