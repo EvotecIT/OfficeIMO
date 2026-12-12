@@ -40,6 +40,8 @@ public sealed partial class OfficeWorkflowRunner {
         long maximum = request.Limits.MaximumOutputBytes;
         bool strict = nativeTarget || request.UnifiedConversionOptions?.FailOnLoss == true;
         var target = ProjectTarget(request.Route.Id, request.UnifiedConversionOptions);
+        if (request.Route.Id is "project-pdf" or "project-html" or "project-docx" or "project-pptx")
+            return ExportStoredReport(project, request.Route.Id, strict, maximum, token);
         if (request.Route.Id == "project-xlsx") {
             var tables = project.ExportTables(allowLossyProjection: true, cancellationToken: token);
             var report = new OfficeConversionReport("Project", "Excel", diagnostics: project.ReadDiagnostics.Concat(
@@ -63,6 +65,40 @@ public sealed partial class OfficeWorkflowRunner {
             assessment.ThrowIfErrors();
             if (strict) evidence.ThrowIfLoss();
             project.Save(output, options, token);
+        }, maximum, token);
+    }
+
+    private static (byte[], OfficeWorkflowConversionEvidence) ExportStoredReport(ProjectDocument project, string route,
+        bool strict, long maximum, CancellationToken token) {
+        var view = project.CreateStoredView(new ProjectViewOptions {
+            Columns = new[] { ProjectViewColumn.Uid, ProjectViewColumn.Name, ProjectViewColumn.Start, ProjectViewColumn.Finish },
+            MaxPages = 200
+        }, token);
+        var notice = new OfficeDiagnostic("PROJECT_STORED_REPORT", OfficeDiagnosticSeverity.Warning,
+            "This Gantt report uses stored dates without recalculation. It omits assignment detail, native layouts and custom fields. Tasks without both dates have no bar.",
+            "/Project", "OfficeIMO.Project", OfficeConversionLossKind.Omission);
+        var report = new OfficeConversionReport("Project", route.Substring("project-".Length).ToUpperInvariant(),
+            diagnostics: project.ReadDiagnostics.Concat(view.Report.Diagnostics).Append(notice));
+        return SerializeEditableConversion(report, output => {
+            if (strict) report.ThrowIfLoss();
+            switch (route) {
+                case "project-pdf":
+                    var bytes = ProjectReportWorkflow.ToPdf(view, cancellationToken: token);
+                    output.Write(bytes, 0, bytes.Length);
+                    break;
+                case "project-html":
+                    var markup = System.Text.Encoding.UTF8.GetBytes(ProjectReportWorkflow.ToHtml(view, cancellationToken: token));
+                    output.Write(markup, 0, markup.Length);
+                    break;
+                case "project-docx":
+                    using (var document = ProjectReportWorkflow.CreateWord(view, token)) document.Save(output);
+                    break;
+                case "project-pptx":
+                    using (var slides = ProjectReportWorkflow.CreatePowerPoint(view, token)) slides.Save(output);
+                    break;
+                default:
+                    throw new InvalidOperationException("Unknown Project report format.");
+            }
         }, maximum, token);
     }
 }

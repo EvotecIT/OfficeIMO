@@ -260,6 +260,39 @@ async (page) => {
   await projectVerdict.filter({ hasText: 'Task UID not found' }).waitFor({ timeout: 10000 });
   if (await projectDownload.count()) throw new Error('A missing task retained an earlier download.');
 
+  await page.locator('input[name="uid"]').fill('');
+  await page.locator('input[name="name"]').fill('');
+  const chooseProjectOutput = async format => {
+    await page.locator('label').filter({ has: page.locator('input[name="output"][value="' + format + '"]') }).click();
+  };
+  await chooseProjectOutput('gantt');
+  await page.locator('[data-bt-run]').click();
+  await projectVerdict.filter({ hasText: 'Gantt report ready' }).waitFor({ timeout: 30000 });
+  if (await projectDownload.getAttribute('download') !== 'schedule.svg' ||
+      !(await projectDownload.evaluate(async link => {
+        const document = new DOMParser().parseFromString(await (await fetch(link.href)).text(), 'image/svg+xml');
+        return document.documentElement.localName === 'svg' && document.documentElement.textContent.includes('Build');
+      }))) throw new Error('Gantt download did not contain the stored task.');
+  await chooseProjectOutput('xml');
+  await page.locator('[data-bt-run]').click();
+  await projectVerdict.filter({ hasText: 'Project XML ready' }).waitFor({ timeout: 30000 });
+  if (!(await projectDownload.evaluate(async link => {
+    const document = new DOMParser().parseFromString(await (await fetch(link.href)).text(), 'application/xml');
+    return Array.from(document.querySelectorAll('Task > Name')).some(node => node.textContent === 'Build');
+  }))) throw new Error('Project XML download did not contain the stored task.');
+  await chooseProjectOutput('mpp');
+  await page.locator('[data-bt-run]').click();
+  await projectVerdict.filter({ hasText: 'Check the source format' }).waitFor({ timeout: 10000 });
+  if (await projectDownload.count()) throw new Error('A rejected conversion retained an earlier download.');
+  const projectXml = '<Project xmlns="http://schemas.microsoft.com/project"><StartDate>2026-10-05T08:00:00</StartDate>' +
+    '<CalendarUID>1</CalendarUID><Calendars><Calendar><UID>1</UID><Name>Standard</Name><IsBaseCalendar>1</IsBaseCalendar></Calendar></Calendars>' +
+    '<Tasks><Task><UID>1</UID><ID>1</ID><Name>Install</Name><OutlineLevel>1</OutlineLevel><Manual>0</Manual><Active>1</Active>' +
+    '<IsNull>0</IsNull><Milestone>0</Milestone><EffortDriven>0</EffortDriven><Critical>1</Critical></Task></Tasks></Project>';
+  await chooseFile('install.xml', Array.from(projectXml, c => c.charCodeAt(0)));
+  await projectVerdict.filter({ hasText: 'MPP14 copy ready' }).waitFor({ timeout: 30000 });
+  if (await projectDownload.getAttribute('download') !== 'schedule.mpp' || !(await projectPreview.innerText()).includes('Install'))
+    throw new Error('Project XML did not produce the requested MPP14 copy.');
+
   return JSON.stringify({
     directoryMilliseconds,
     interactiveMilliseconds,

@@ -224,6 +224,10 @@ public sealed class WorkflowViewModelTests {
             Assert.Equal("Review", restored.Tasks.GetByUid(task.Uid).Name);
             var report = await Run("project-xlsx", created.OutputPath!, "report");
             Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_TABLE_PROJECTION");
+            foreach (var format in new[] { "pdf", "html", "docx", "pptx" }) {
+                var gantt = await Run("project-" + format, created.OutputPath!, format);
+                Assert.Contains(gantt.Diagnostics, d => d.Code == "PROJECT_STORED_REPORT");
+            }
             return true;
         }, CancellationToken.None);
     }

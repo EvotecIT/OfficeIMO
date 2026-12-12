@@ -6,6 +6,18 @@ public sealed partial class ProjectDocument {
         EnsureNotDisposed();
         ArgumentNullException.ThrowIfNull(schedule);
         CheckViewSchedule(schedule);
+        return CaptureView(schedule, options, cancellationToken);
+    }
+
+    /// <summary>Capture stored task dates and totals without scheduling. Usage and resource filters need a calculated schedule.</summary>
+    public ProjectView CreateStoredView(ProjectViewOptions? options = null, CancellationToken cancellationToken = default) {
+        EnsureNotDisposed();
+        return CaptureView(null, options, cancellationToken);
+    }
+
+    private ProjectView CaptureView(ProjectScheduleResult? schedule, ProjectViewOptions? options, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        long revision = Revision;
         var input = options ?? new ProjectViewOptions();
         var layout = ProjectViewBuilder.CopyOptions(input);
         var taskSelection = input.TaskUids; var resourceSelection = input.ResourceUids; var columnSelection = input.Columns;
@@ -17,7 +29,12 @@ public sealed partial class ProjectDocument {
         var columns = (columnSelection ?? defaultColumns).Take(17).ToArray();
         if (columns.Length == 0 || columns.Length > 16 || columns.Distinct().Count() != columns.Length || columns.Any(c => !Enum.IsDefined(typeof(ProjectViewColumn), c)))
             throw new ArgumentException("Select between one and sixteen distinct valid columns.", nameof(options));
-        CheckViewSchedule(schedule); // Caller-owned collections can execute code while enumerated.
+        // Caller-owned collections can execute code while enumerated.
+        EnsureNotDisposed();
+        if (revision != Revision || HasActiveUpdate || HasPendingReferences)
+            throw new InvalidOperationException("Complete all project edits before capturing a report.");
+        if (schedule == null) return StoredTaskView(layout, taskIds, resourceIds, columns, cancellationToken);
+        CheckViewSchedule(schedule);
         bool resourceView = layout.Kind == ProjectViewKind.ResourceUsage || layout.Kind == ProjectViewKind.ResourceHistogram;
         if (resourceView) resourceIds = new HashSet<int>(Resources.Where(r =>
             (resourceIds == null || resourceIds.Contains(r.Uid)) && ProjectViewBuilder.Matches(r.Name, layout.NameContains)).Select(r => r.Uid));
@@ -103,13 +120,45 @@ public sealed partial class ProjectDocument {
                     ProjectViewBuilder.WorkBuckets(labor, buckets, cancellationToken, ref intervalVisits, layout.MaxIntervalVisits)));
             }
         }
+        CheckViewSchedule(schedule);
+        return FinishView(layout, columns, rows, buckets, resourceView, cancellationToken);
+    }
+
+    private ProjectView StoredTaskView(ProjectViewOptions layout, HashSet<int>? taskIds, HashSet<int>? resourceIds,
+        ProjectViewColumn[] columns, CancellationToken cancellationToken) {
+        if (resourceIds != null || layout.Kind is ProjectViewKind.ResourceHistogram or ProjectViewKind.ResourceUsage or ProjectViewKind.TaskUsage)
+            throw new ArgumentException("Usage and resource selections require a calculated assignment schedule.");
+        var rows = new List<ProjectViewRow>();
+        var spans = new List<(DateTime Start, DateTime Finish)>();
+        foreach (var task in AllTasks) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (task.IsNull == true || (taskIds != null && !taskIds.Contains(task.Uid)) ||
+                (!layout.IncludeSummaries && task.IsSummary) || (layout.CriticalOnly && task.IsCritical != true) ||
+                !ProjectViewBuilder.Matches(task.Name, layout.NameContains)) continue;
+            ProjectViewBuilder.CheckCells(rows.Count + 1, 0, layout);
+            if (task.Start is DateTime start && task.Finish is DateTime finish) {
+                if (finish < start) throw new InvalidDataException($"Task {task.Uid} finishes before its stored start.");
+                spans.Add((start, finish));
+            }
+            var baseline = layout.BaselineNumber.HasValue ? task.Baselines.FirstOrDefault(b => b.Number == layout.BaselineNumber) : null;
+            rows.Add(new ProjectViewRow(task.Uid, task.Name ?? "", layout.Grouping == ProjectViewGrouping.ParentTask ? task.Parent?.Name ?? "Root tasks" : "",
+                task.Start, task.Finish, task.Work?.Minutes / 60m, task.Cost, task.PercentComplete, task.IsCritical == true, task.IsSummary,
+                baseline?.Start, baseline?.Finish, Array.Empty<decimal>()));
+        }
+        var buckets = ProjectViewBuilder.Buckets(layout, spans.ToArray());
+        ProjectViewBuilder.CheckCells(rows.Count, buckets.Length, layout);
+        return FinishView(layout, columns, rows, buckets, false, cancellationToken);
+    }
+
+    private ProjectView FinishView(ProjectViewOptions layout, ProjectViewColumn[] columns, List<ProjectViewRow> rows,
+        ProjectViewBucket[] buckets, bool resourceView, CancellationToken cancellationToken) {
         if (layout.Grouping != ProjectViewGrouping.None) rows = rows.OrderBy(r => r.Group, StringComparer.Ordinal).ToList();
         var included = new HashSet<int>(rows.Select(r => r.Uid));
         var links = resourceView ? Array.Empty<ProjectViewLink>() : Dependencies.Where(d => d.Predecessor != null && d.CrossProject != true
             && included.Contains(d.Predecessor.Uid) && included.Contains(d.Successor.Uid))
             .Select(d => new ProjectViewLink(d.Predecessor!.Uid, d.Successor.Uid, d.Type ?? ProjectDependencyType.FinishToStart,
                 d.Lag, d.LagPercent, d.LagPercentIsElapsed, d.LagPercentIsEstimated)).ToArray();
-        CheckViewSchedule(schedule); cancellationToken.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         var diagnostics = NativeSource == null ? Array.Empty<OfficeDiagnostic>() : new[] {
             ProjectDiagnostics.Create("PROJECT_VIEW_NATIVE_PRESENTATION", OfficeDiagnosticSeverity.Warning,
                 "Native saved view tables, filters, formatting and graphical indicator tables are not interpreted. This report uses the explicit portable layout options.", "/Project/Views", true)

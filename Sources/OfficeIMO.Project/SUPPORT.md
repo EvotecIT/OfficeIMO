@@ -182,6 +182,15 @@ Recurrence expands finite daily, weekly, monthly, and yearly Gregorian patterns 
 
 ## Portable reports and mapped data exchange
 
+`CreateStoredView()` captures task dates, work and costs without invoking the scheduler.
+Undated tasks retain their labels without a bar. Usage views and resource filters
+require a calculated schedule. Workflows, CLI, MCP and the Windows and Linux
+Studio conversion workbench export MPP, MPT and MPX to PDF, HTML, DOCX and
+PPTX Gantt reports. These routes select stored dates and issue
+`PROJECT_STORED_REPORT` for the omitted schedule data. Strict loss policy
+rejects this projection. The desktop workbench uses the default MPP14 generation
+for Project XML input.
+
 | Operation | Contract | Evidence and boundary |
 | --- | --- | --- |
 | View creation | Immutable Gantt, task/resource usage, resource histogram, network, timeline, and table snapshots from a current calculation | Task/resource selection, name/critical filters, summary inclusion, parent grouping, columns, baseline dates, day/week/month buckets, and bounded page dimensions. Critical-only summary work, cost, and usage exclude noncritical descendants; hidden critical children still contribute |
@@ -296,7 +305,7 @@ after a native save and second open. MPP8 has managed readback only in this chec
 
 The package targets `netstandard2.0`, `net10.0`, and Windows `net472`. Contract tests run on Windows for .NET 8/10/.NET Framework 4.7.2 and on Ubuntu WSL for .NET 8/10. Local packed-package consumption and Linux x64 .NET 8 NativeAOT executables exercise the fluent/XML/stream lifecycle and native creation, repeated edits, baselines, templates, and XML conversion. The AOT checks are bounded smoke tests, not coverage of every field or input. Windows x64 trimmed and NativeAOT consumers also exercise strict calculated MPP14 creation, inspection and task edits. macOS and full application integration on other producer builds remain unqualified.
 
-The browser [Project inspector](../../Website/content/browser/inspect-project.md) uses the trimmed .NET worker and the 16 MiB untrusted input limit. It displays stored dates and exports a text task list. Only MPP14 supports renaming an existing task by UID in a separate copy. The worker applies strict save policy and reopens the bytes before offering the download. Chromium checks the Project 2024 delivery sample, a renamed copy and invalid input. Microsoft Project 2024 opened, saved and reopened the downloaded copy with the new name and unchanged assignment work.
+The browser [Project inspector](../../Website/content/browser/inspect-project.md) uses the trimmed .NET worker and the 16 MiB untrusted input limit. It displays stored dates, exports a text task list or Gantt chart (SVG, ZIP for multiple pages), and converts MPP, MPT and MPX to Project XML with omission warnings. Project XML to MPP14 requires a lossless mapping. Output schedules are reopened before download. Charts are bounded to 1,000 rows, 260 weeks, 30 pages and 16 MiB of SVG. Only MPP14 supports renaming an existing task by UID in a separate copy. The worker applies strict save policy and reopens the bytes before offering the download. Chromium checks the Project 2024 delivery sample, a renamed copy, SVG labels, XML task names, strict MPP14 creation and invalid input. Microsoft Project 2024 opened, saved and reopened the downloaded copy with the new name and unchanged assignment work.
 
 The shared PowerForge benchmark runner measures process startup, load, validation, scalar edit, save, and independent streaming XML readback. Cases contain 1,000/10,000/100,000 tasks; a 10,000-level hierarchy; up to four predecessors per task; 100,000 timephased intervals; a 10,000-calendar inheritance chain; and 10,000 mirrored calendar exceptions. Calendar binding, cycle detection, and mirror matching use linear traversals with cancellation checkpoints. Explicit larger outline/element budgets are used where needed. Inputs are synthetic, so these measurements are not guarantees for arbitrary files with large opaque XML payloads.
 

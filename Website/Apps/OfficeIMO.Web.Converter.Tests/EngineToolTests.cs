@@ -7,6 +7,42 @@ namespace OfficeIMO.Web.Converter.Tests;
 /// <summary>Runs the engine's tool handlers in-process, the same way engine-worker.js calls them in the browser.</summary>
 public sealed class EngineToolTests {
     [Fact]
+    public void ScheduleExportsReopenAndRejectAnIncompatibleTargetWithoutReusingAnArtifact() {
+        var session = new ToolSession();
+        byte[] source = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "wwwroot", "samples", "delivery.mpp"));
+        session.Stage(0, source, "delivery.mpp");
+        var gantt = ProjectTool.Run(session, Options(("output", "gantt")));
+        Assert.True(gantt.Ok, gantt.Verdict.Title);
+        var svg = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(session.Artifact(0)));
+        Assert.Equal("svg", svg.Root!.Name.LocalName);
+        Assert.Contains("Build", svg.Root.Value);
+        var xml = ProjectTool.Run(session, Options(("output", "xml")));
+        Assert.True(xml.Ok, xml.Verdict.Title);
+        using var schedule = Project.ProjectDocument.Load(new MemoryStream(session.Artifact(0)));
+        Assert.Equal(Project.ProjectFileFormat.Xml, schedule.Inspect().DefaultSaveFormat);
+        Assert.Equal("Build", schedule.Tasks.GetByUid(3).Name);
+        Assert.False(ProjectTool.Run(session, Options(("output", "mpp"))).Ok);
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.Artifact(0));
+
+        using var plan = Project.ProjectDocument.Create();
+        plan.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        plan.Calendar = plan.Calendars.AddStandardWorkingWeek();
+        var task = plan.Tasks.Add("Install");
+        task.Duration = Project.ProjectDuration.WorkingDays(2);
+        plan.Recalculate(new Project.ProjectScheduleOptions { CalculateAssignments = true });
+        session.Stage(0, System.Text.Encoding.UTF8.GetBytes(plan.ToXml()), "source.xml");
+        var created = ProjectTool.Run(session, Options(("output", "mpp")));
+        Assert.True(created.Ok, created.Verdict.Title);
+        using var native = Project.ProjectDocument.Load(new MemoryStream(session.Artifact(0)));
+        Assert.Equal(Project.ProjectFileFormat.Mpp14, native.Inspect().DefaultSaveFormat);
+        Assert.Equal(task.Finish, native.Tasks.GetByUid(task.Uid).Finish);
+        plan.Settings.ExternallyEdited = true;
+        session.Stage(0, System.Text.Encoding.UTF8.GetBytes(plan.ToXml()), "source.xml");
+        Assert.False(ProjectTool.Run(session, Options(("output", "mpp"))).Ok);
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.Artifact(0));
+    }
+
+    [Fact]
     public void ScheduleInspectionAndRenameKeepTheSourceAndDiscardStaleDownloads() {
         var session = new ToolSession();
         byte[] source = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "wwwroot", "samples", "delivery.mpp"));

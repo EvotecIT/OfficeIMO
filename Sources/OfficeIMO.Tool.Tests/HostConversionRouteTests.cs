@@ -87,6 +87,25 @@ public sealed class HostConversionRouteTests {
             Assert.True(result.Workflow?.Succeeded, result.Workflow?.Summary);
             using var workbook = ExcelDocument.Load(report);
             Assert.Contains(workbook.Sheets, s => s.Name == "Transfer notes");
+            string pdf = Path.ChangeExtension(report, ".pdf");
+            string html = Path.ChangeExtension(report, ".html");
+            string word = Path.ChangeExtension(report, ".docx");
+            string slides = Path.ChangeExtension(report, ".pptx");
+            var warning = await ConvertAsync(native, pdf);
+            Assert.Contains("PROJECT_STORED_REPORT", warning);
+            AssertPdfText(pdf, Marker);
+            await ConvertAsync(native, html);
+            Assert.Contains(Marker, File.ReadAllText(html));
+            Assert.Contains("<svg", File.ReadAllText(html));
+            foreach (var target in new[] { word, slides }) {
+                var exported = await service.ConvertAsync(native, target, Path.GetExtension(target).Substring(1));
+                Assert.True(exported.Workflow?.Succeeded, exported.Workflow?.Summary);
+            }
+            using var document = WordDocument.Load(word);
+            Assert.Contains(document.Tables.SelectMany(t => t.Rows).SelectMany(r => r.Cells).SelectMany(c => c.Paragraphs),
+                paragraph => paragraph.Text.Contains(Marker));
+            using var deck = PowerPointDocument.Load(slides);
+            Assert.Contains(deck.Slides, slide => slide.Shapes.Any(shape => shape is PowerPointTable));
         } finally { Directory.Delete(directory, true); }
     }
 

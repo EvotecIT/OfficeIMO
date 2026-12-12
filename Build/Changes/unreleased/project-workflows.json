@@ -1,5 +1,5 @@
 {
   "kind": "changed",
   "packages": ["OfficeIMO.Workflows", "OfficeIMO.Tool"],
-  "description": "Choose MPP8, MPP9, MPP12 or MPP14 for representable Project XML in Workflows, CLI and MCP. Create MPP14 by default and export MPP, MPT and MPX schedules to Project XML or Excel through Workflows, the CLI, MCP and the Studio desktop conversion workbench."
+  "description": "Choose MPP8, MPP9, MPP12 or MPP14 for representable Project XML in Workflows, CLI and MCP. Create MPP14 by default and export MPP, MPT and MPX schedules to Project XML, Excel or Gantt reports in PDF, HTML, Word and PowerPoint through Workflows, the CLI, MCP and the Studio desktop conversion workbench."
 }

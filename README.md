@@ -91,7 +91,7 @@ Word, Excel and PowerPoint share one shape: `{Format}Document.Create`, `Load` an
 ## Formats
 
 <!-- officeimo-format-map:start -->
-99 formats and 364 conversion routes. Every route runs from .NET; 96 run from the `officeimo` CLI, 96 in Studio, 102 from PSWriteOffice and 14 in the browser tools on officeimo.com.
+99 formats and 368 conversion routes. Every route runs from .NET; 100 run from the `officeimo` CLI, 100 in Studio, 102 from PSWriteOffice and 14 in the browser tools on officeimo.com.
 
 | Family | Formats | Routes from |
 | --- | --- | ---: |
@@ -100,7 +100,7 @@ Word, Excel and PowerPoint share one shape: `{Format}Document.Create`, `Load` an
 | Presentations | PPTX, ODP, Keynote, Google Slides, POT, POTM, POTX, PowerPoint, PPAM, PPS, PPSM, PPSX, PPT, PPTM | 30 |
 | PDF and fixed layout | PDF, XPS/OpenXPS, MHTML, DjVu | 33 |
 | Diagrams | Visio, ODG/FODG, Binary Visio, Binary Visio stencil, Binary Visio template, VSDX, VSSX, VSTX | 18 |
-| Project and Publisher | Project, Publisher | 13 |
+| Project and Publisher | Project, Publisher | 17 |
 | Images | PNG, SVG, JPEG, TIFF, WebP, HEIC | 1 |
 | Notes and books | OneNote, EPUB, AZW3, Comic book ZIP, Comic book 7z, Comic book RAR 5, Comic book TAR, FictionBook 2, Mobipocket and Kindle, Book project, Compiled HTML Help | 49 |
 | Notebooks | Jupyter Notebook, Notebook source | 6 |

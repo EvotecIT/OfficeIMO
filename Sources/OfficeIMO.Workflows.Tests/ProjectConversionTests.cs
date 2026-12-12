@@ -60,7 +60,11 @@ public sealed class ProjectConversionTests {
             Assert.Empty(workbook.ValidateDocument());
             foreach (var (route, extension, code) in new[] {
                 ("project-xml", ".xml", "PROJECT_NATIVE_PRESENTATION_LOSS"),
-                ("project-xlsx", ".xlsx", "PROJECT_TABLE_PROJECTION")
+                ("project-xlsx", ".xlsx", "PROJECT_TABLE_PROJECTION"),
+                ("project-pdf", ".pdf", "PROJECT_STORED_REPORT"),
+                ("project-html", ".html", "PROJECT_STORED_REPORT"),
+                ("project-docx", ".docx", "PROJECT_STORED_REPORT"),
+                ("project-pptx", ".pptx", "PROJECT_STORED_REPORT")
             }) {
                 string target = Path.Combine(root.FullName, "strict" + extension);
                 File.WriteAllText(target, "original");

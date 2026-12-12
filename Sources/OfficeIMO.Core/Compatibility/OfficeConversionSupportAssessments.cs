@@ -236,6 +236,9 @@ internal static class OfficeConversionSupportAssessments {
         "project-xml" or "project-xml-mpp" => Targeted(
             "Project schedule fixtures exercise the typed model, pre-write assessment and staged output reopen.",
             "Only Project XML is supported. Native creation requires lossless mapping to the selected MPP generation. XML exports report opaque data and field omissions. No recalculation is performed."),
+        "project-pdf" or "project-html" or "project-docx" or "project-pptx" => Targeted(
+            "Portable Gantt reports capture stored task dates without recalculating the schedule.",
+            "Reports omit native presentation settings, detailed assignments, custom fields and undated bars. They cannot reconstruct a schedule."),
         "project-xlsx" => Targeted(
             "Stored schedule tables and transfer notes are written by ProjectDataWorkflow and reopened as Excel.",
             "The workbook omits dependencies, advanced scheduling inputs, custom fields and native payloads. It is a report and cannot reconstruct the source file."),

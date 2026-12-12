@@ -268,17 +268,23 @@
     {
       "id": "inspect-project", "group": "inspect", "category": "Understand",
       "title": "Inspect Microsoft Project files",
-      "summary": "Check task dates, milestones and assignments. Download a task list or rename a task in a supported MPP14 copy.",
+      "summary": "Check task dates, milestones and assignments. Export a Gantt chart, convert between Project XML and MPP14 or rename a task in a supported copy.",
       "seoTitle": "Inspect MPP files in your browser | OfficeIMO",
       "seoDescription": "Read Microsoft Project schedules locally, check stored dates and unique task IDs, and download a task list without uploading your file.",
       "input": { "kind": "file", "accept": ".mpp,.mpt,.mpx,.xml", "label": "Microsoft Project", "sample": "samples/delivery.mpp", "sampleName": "Delivery.mpp", "auto": true },
       "options": [
+        { "id": "output", "type": "choice", "label": "Download", "default": "tasks", "choices": [
+          { "value": "tasks", "label": "Task list", "hint": "Optionally rename a task in a new MPP14 copy." },
+          { "value": "gantt", "label": "Gantt chart", "hint": "Get an SVG or a ZIP of up to 30 pages." },
+          { "value": "xml", "label": "Project XML", "hint": "Export MPP, MPT or MPX. Review the warnings for omitted content." },
+          { "value": "mpp", "label": "MPP14", "hint": "Create a schedule from Project XML. Any fidelity loss stops conversion." }
+        ] },
         { "id": "uid", "type": "text", "label": "Task UID", "placeholder": "Optional", "maxLength": 10 },
         { "id": "name", "type": "text", "label": "New task name", "placeholder": "Optional", "maxLength": 255 }
       ],
       "engine": { "kind": "project", "target": "schedule", "action": "run", "assemblies": ["OfficeIMO.Rtf.wasm", "OfficeIMO.Project.wasm"] },
       "run": { "label": "Check schedule and prepare download", "busy": ["Reading the schedule", "Checking task identities"] },
-      "expect": "Stored dates are shown without recalculation. Leave both fields blank for a task list. To rename a task in MPP14, enter its UID and new name. The original stays unchanged. Maximum file size is 16 MiB.",
+      "expect": "Stored dates are shown without recalculation. For a chart or conversion, leave both fields blank. To rename a task in MPP14, select Task list and enter its UID and new name. The original stays unchanged. Maximum file size is 16 MiB.",
       "next": [], "legacy": [], "guide": "/convert/", "package": "OfficeIMO.Project"
     },
     {

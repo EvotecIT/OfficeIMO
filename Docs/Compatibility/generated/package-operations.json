@@ -22711,6 +22711,62 @@
       "limitation":"TXT detects Unicode BOMs, uses UTF-8 by default and infers paragraphs and chapter headings. RTF and ODT use their native editable projections and report layout and feature loss."
     },
     {
+      "id":"conversion:project-docx",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Project",
+      "targetFormatId":"DOCX",
+      "capabilityId":"project-docx",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ProjectReportWorkflow.CreateWord(project.CreateStoredView())",
+      "evidence":"Portable Gantt reports capture stored task dates without recalculating the schedule.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".mpp",".mpt",".mpx"],
+      "limitation":"Reports omit native presentation settings, detailed assignments, custom fields and undated bars. They cannot reconstruct a schedule."
+    },
+    {
+      "id":"conversion:project-html",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Project",
+      "targetFormatId":"HTML",
+      "capabilityId":"project-html",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ProjectReportWorkflow.ToHtml(project.CreateStoredView())",
+      "evidence":"Portable Gantt reports capture stored task dates without recalculating the schedule.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".mpp",".mpt",".mpx"],
+      "limitation":"Reports omit native presentation settings, detailed assignments, custom fields and undated bars. They cannot reconstruct a schedule."
+    },
+    {
+      "id":"conversion:project-pdf",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Project",
+      "targetFormatId":"PDF",
+      "capabilityId":"project-pdf",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ProjectReportWorkflow.ToPdf(project.CreateStoredView())",
+      "evidence":"Portable Gantt reports capture stored task dates without recalculating the schedule.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".mpp",".mpt",".mpx"],
+      "limitation":"Reports omit native presentation settings, detailed assignments, custom fields and undated bars. They cannot reconstruct a schedule."
+    },
+    {
+      "id":"conversion:project-pptx",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Project",
+      "targetFormatId":"PPTX",
+      "capabilityId":"project-pptx",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ProjectReportWorkflow.CreatePowerPoint(project.CreateStoredView())",
+      "evidence":"Portable Gantt reports capture stored task dates without recalculating the schedule.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".mpp",".mpt",".mpx"],
+      "limitation":"Reports omit native presentation settings, detailed assignments, custom fields and undated bars. They cannot reconstruct a schedule."
+    },
+    {
       "id":"conversion:project-xlsx",
       "packageId":"OfficeIMO.Workflows",
       "formatId":"Project",
@@ -22736,7 +22792,7 @@
       "evidence":"Project schedule fixtures exercise the typed model, pre-write assessment and staged output reopen.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".mpp",".mpt",".mpx"],
-      "limitation":"Only Project XML is supported. Native creation requires lossless MPP14 inputs. XML exports report opaque data and field omissions. No recalculation is performed."
+      "limitation":"Only Project XML is supported. Native creation requires lossless mapping to the selected MPP generation. XML exports report opaque data and field omissions. No recalculation is performed."
     },
     {
       "id":"conversion:project-jpeg",
@@ -22820,7 +22876,7 @@
       "evidence":"Project schedule fixtures exercise the typed model, pre-write assessment and staged output reopen.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".xml"],
-      "limitation":"Only Project XML is supported. Native creation requires lossless MPP14 inputs. XML exports report opaque data and field omissions. No recalculation is performed."
+      "limitation":"Only Project XML is supported. Native creation requires lossless mapping to the selected MPP generation. XML exports report opaque data and field omissions. No recalculation is performed."
     },
     {
       "id":"conversion:rtf-epub",

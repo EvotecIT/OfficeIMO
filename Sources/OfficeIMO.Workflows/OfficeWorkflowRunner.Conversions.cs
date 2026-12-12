@@ -103,6 +103,10 @@ public sealed partial class OfficeWorkflowRunner {
             }
             case "project-xml":
             case "project-xml-mpp":
+            case "project-pdf":
+            case "project-html":
+            case "project-docx":
+            case "project-pptx":
             case "project-xlsx": {
                 (bytes, evidence) = ConvertProject(request, input, cancellationToken);
                 break;

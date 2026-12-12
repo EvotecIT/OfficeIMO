@@ -4118,6 +4118,34 @@
       "example": "Export-OfficeDocumentImage -Path ./in.pptx -OutputDirectory ./Slides -Format Webp"
     },
     {
+      "id": "project-docx",
+      "source": "Project",
+      "target": "DOCX",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "ProjectReportWorkflow.CreateWord(project.CreateStoredView())",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
+      "id": "project-html",
+      "source": "Project",
+      "target": "HTML",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "ProjectReportWorkflow.ToHtml(project.CreateStoredView())",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
       "id": "project-jpeg",
       "source": "Project",
       "target": "JPEG",
@@ -4130,6 +4158,20 @@
       ]
     },
     {
+      "id": "project-pdf",
+      "source": "Project",
+      "target": "PDF",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "FixedLayout",
+      "api": "ProjectReportWorkflow.ToPdf(project.CreateStoredView())",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
       "id": "project-png",
       "source": "Project",
       "target": "PNG",
@@ -4139,6 +4181,20 @@
       "api": "project.CreateView(schedule, viewOptions).ToImages(new ProjectImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
+      ]
+    },
+    {
+      "id": "project-pptx",
+      "source": "Project",
+      "target": "PPTX",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "ProjectReportWorkflow.CreatePowerPoint(project.CreateStoredView())",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
       ]
     },
     {
