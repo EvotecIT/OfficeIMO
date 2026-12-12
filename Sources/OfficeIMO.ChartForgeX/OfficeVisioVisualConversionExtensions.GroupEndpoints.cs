@@ -49,22 +49,28 @@ public static partial class OfficeVisioVisualConversionExtensions {
         foreach (var connector in page.Connectors) {
             // Keep the graph builder's lane spacing when moving a terminal to its real group.
             double offset = (routeIndex++ % 7) * 0.05D;
-            bool moved = false;
-            if (connector.From != null && replacements.TryGetValue(connector.From, out var from)) {
-                moved = true;
-                var point = connector.FromConnectionPoint;
-                page.ReconnectConnectorStart(connector, from);
-                if (preserve) connector.FromConnectionPoint = point;
+            if (connector.From == null || connector.To == null) continue;
+            bool moveStart = replacements.TryGetValue(connector.From, out var from);
+            bool moveEnd = replacements.TryGetValue(connector.To, out var to);
+            if (!moveStart && !moveEnd) continue;
+            from ??= connector.From;
+            to ??= connector.To;
+            if (preserve) {
+                var start = connector.FromConnectionPoint;
+                var end = connector.ToConnectionPoint;
+                if (moveStart) page.ReconnectConnectorStart(connector, from);
+                if (moveEnd) page.ReconnectConnectorEnd(connector, to);
+                connector.FromConnectionPoint = start;
+                connector.ToConnectionPoint = end;
+            } else if (ReferenceEquals(from, to)) {
+                // RouteSelfLoop sets the bends only. Match the builder's right exit and top return.
+                page.ReconnectConnector(connector, from, to, VisioSide.Right, VisioSide.Top);
+                connector.RouteSelfLoop(clearance: 0.35D + offset);
+            } else {
+                // Both attachment sides were chosen relative to the temporary anchor.
+                page.ReconnectConnector(connector, from, to);
+                if (connector.Kind == ConnectorKind.RightAngle) connector.RouteOrthogonal(offset: offset);
             }
-            if (connector.To != null && replacements.TryGetValue(connector.To, out var to)) {
-                moved = true;
-                var point = connector.ToConnectionPoint;
-                page.ReconnectConnectorEnd(connector, to);
-                if (preserve) connector.ToConnectionPoint = point;
-            }
-            if (!moved || preserve) continue;
-            if (ReferenceEquals(connector.From, connector.To)) connector.RouteSelfLoop(clearance: 0.35D + offset);
-            else if (connector.Kind == ConnectorKind.RightAngle) connector.RouteOrthogonal(offset: offset);
         }
         foreach (var anchor in replacements.Keys) page.Shapes.Remove(anchor);
     }

@@ -11,19 +11,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
     [InlineData(false, false, false)]
     [InlineData(true, false, false, true)]
     public void ConnectorsStayGluedToGroupShellsOnReload(bool includeGroups, bool nativeGroups, bool resolved, bool reflow = false) {
-        var envelope = PlacementEnvelope();
-        foreach (var node in envelope.Nodes) {
-            node.GroupId = node.Id + "-container";
-            envelope.Groups.Add(new VisualArtifactInterchangeGroup {
-                Id = node.GroupId, Kind = "TopologyGroup", Role = VisualArtifactInterchangeGroupRole.TopologyGroup,
-                X = node.X - 20, Y = node.Y - 20, Width = node.Width + 40, Height = node.Height + 40,
-                Topology = new VisualArtifactInterchangeTopologyGroup()
-            });
-        }
+        var envelope = GroupEndpointEnvelope();
         var edge = envelope.Edges[0];
-        edge.SourceId = "api-container";
-        edge.SourcePortId = null;
-        edge.TargetId = "database-container";
         if (resolved) {
             edge.ResolvedRoute.Add(new VisualArtifactInterchangePoint { X = 320, Y = 125 });
             edge.ResolvedRoute.Add(new VisualArtifactInterchangePoint { X = 400, Y = 125 });
@@ -53,6 +42,44 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             }
         }
         if (!includeGroups) Assert.Equal(0, connector.From!.LinePattern);
+    }
+
+    [Fact]
+    public void ReflowedGroupSelfLoopLeavesTheRightSideAndReturnsToTheTopAfterReload() {
+        var envelope = GroupEndpointEnvelope();
+        var edge = envelope.Edges[0];
+        edge.TargetId = edge.SourceId;
+        edge.Topology!.Waypoints.Clear();
+        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Reflow });
+        var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
+        var group = page.GetShape("api-container");
+        var loop = Assert.Single(page.Connectors);
+        Assert.Same(group, loop.From);
+        Assert.Same(group, loop.To);
+        Assert.Equal(group.Width.ToInches(), loop.FromConnectionPoint!.X, 6);
+        Assert.Equal(group.Height.ToInches() / 2, loop.FromConnectionPoint.Y, 6);
+        Assert.Equal(group.Width.ToInches() / 2, loop.ToConnectionPoint!.X, 6);
+        Assert.Equal(group.Height.ToInches(), loop.ToConnectionPoint.Y, 6);
+        Assert.Equal(3, loop.Waypoints.Count);
+        Assert.Equal(group.PinY.ToInches(), loop.Waypoints[0].Y, 6);
+        Assert.Equal(group.PinX.ToInches(), loop.Waypoints[2].X, 6);
+    }
+
+    private static VisualArtifactInterchangeEnvelope GroupEndpointEnvelope() {
+        var envelope = PlacementEnvelope();
+        foreach (var node in envelope.Nodes) {
+            node.GroupId = node.Id + "-container";
+            envelope.Groups.Add(new VisualArtifactInterchangeGroup {
+                Id = node.GroupId, Kind = "TopologyGroup", Role = VisualArtifactInterchangeGroupRole.TopologyGroup,
+                X = node.X - 20, Y = node.Y - 20, Width = node.Width + 40, Height = node.Height + 40,
+                Topology = new VisualArtifactInterchangeTopologyGroup()
+            });
+        }
+        var edge = envelope.Edges[0];
+        edge.SourceId = "api-container";
+        edge.SourcePortId = null;
+        edge.TargetId = "database-container";
+        return envelope;
     }
 
     [Fact]
