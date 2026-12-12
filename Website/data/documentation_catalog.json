@@ -9,7 +9,7 @@
     "validationProjectCount": 106,
     "apiReferenceCount": 180,
     "conceptualPageCount": 247,
-    "conceptualWordCount": 157942
+    "conceptualWordCount": 158080
   },
   "categories": [
     {
@@ -621,7 +621,7 @@
       "description": "Shared document, security, drawing, color, image, and font primitives for OfficeIMO projects.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Core/OfficeIMO.Core.csproj",
-      "sourceFileCount": 1574,
+      "sourceFileCount": 1575,
       "referencingTestProjectCount": 14,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/core/",
@@ -3352,7 +3352,7 @@
       "description": "An Open Source cross-platform .NET library providing an easy way to create\n            Microsoft Visio documents.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Visio/OfficeIMO.Visio.csproj",
-      "sourceFileCount": 464,
+      "sourceFileCount": 465,
       "referencingTestProjectCount": 6,
       "docsUrl": "/docs/visio/",
       "apiUrl": "/api/visio/",
@@ -3674,7 +3674,7 @@
       "description": "PSWriteOffice is a focused component in the OfficeIMO managed document platform.",
       "kind": "library",
       "projectPath": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/PSWriteOffice.csproj",
-      "sourceFileCount": 837,
+      "sourceFileCount": 842,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/pswriteoffice/",
       "apiUrl": null,

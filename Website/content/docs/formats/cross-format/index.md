@@ -99,7 +99,7 @@ Start with these types: [`OfficeConverter`](/api/officeimo/officeimo-officeconve
 
 ## PowerShell cmdlets
 
-46 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+50 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 ### Cross-format operations
 
@@ -126,8 +126,12 @@ Start with these types: [`OfficeConverter`](/api/officeimo/officeimo-officeconve
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
+| Read and inspect | [`Find-OfficeEntity`](/api/powershell/find-officeentity/) | Finds identifiers in text or the extracted text of a supported document. |
 | Read and inspect | [`Get-OfficeDocumentProvenance`](/api/powershell/get-officedocumentprovenance/) | Collects structural, text-integrity, and optional provider verification evidence for a file. |
+| Read and inspect | [`Get-OfficeEntityScheme`](/api/powershell/get-officeentityscheme/) | Lists registered identifier schemes and their validation rules. |
 | Edit and organize | [`Remove-OfficeHiddenData`](/api/powershell/remove-officehiddendata/) | Writes a copy of a file without its metadata and hidden data, and reports what happened to each item. |
+| Validate, protect and compare | [`Protect-OfficeText`](/api/powershell/protect-officetext/) | Masks recognized identifiers in each input string. |
+| Validate, protect and compare | [`Test-OfficeEntity`](/api/powershell/test-officeentity/) | Checks an identifier against a local scheme and reports its validation status. |
 | Settings for other commands | [`New-OfficeDocumentProvenanceOptions`](/api/powershell/new-officedocumentprovenanceoptions/) | Creates structural, Unicode integrity and optional content-credential verification policy. |
 | Settings for other commands | [`New-OfficeHiddenDataOptions`](/api/powershell/new-officehiddendataoptions/) | Chooses which hidden data Remove-OfficeHiddenData and Optimize-OfficePdf -Sanitize remove. |
 
