@@ -32,4 +32,27 @@ public sealed class HtmlAbsoluteRootTests {
         Assert.Equal(255, raster.GetPixel(25, 15).B);
         Assert.Equal(raster.GetPixel(5, 25), raster.GetPixel(50, 25));
     }
+
+    [Fact]
+    public void AbsoluteChildOfStaticBodyUsesDocumentRootOrigin() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<html style='position:absolute;left:20px;top:10px;width:100px;height:60px'><body style='margin:0'>" +
+            "<div style='position:absolute;left:0;top:0;width:10px;height:10px;background:blue'></div></body></html>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 200, ViewportHeight = 150, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(0, raster.GetPixel(25, 15).R);
+        Assert.Equal(255, raster.GetPixel(5, 5).R);
+    }
+
+    [Fact]
+    public void AbsoluteRootMovesThePageBreakWithTheFollowingBlock() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<style>@page{size:100px;margin:0}html{position:absolute;left:0;top:30px;width:100px}" +
+            "body{margin:0}div{height:40px;background:red}div+div{break-before:page;background:blue}</style><div></div><div></div>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, Margins = HtmlRenderMargins.All(0) });
+        var first = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        var second = OfficeDrawingRasterRenderer.Render(rendered.Pages[1].CreateDrawing());
+        Assert.Equal(0, first.GetPixel(5, 65).B);
+        Assert.Equal(0, second.GetPixel(5, 5).R);
+    }
 }

@@ -105,6 +105,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private IElement ResolveAbsoluteContainingBlock(IElement element, IElement directParent, HtmlRenderBoxStyle directParentStyle) {
         IElement root = _document.Body ?? _document.DocumentElement ?? directParent;
+        if (_document.DocumentElement is IElement html && _registeredAbsoluteElements.Contains(html)) root = html;
         if (ReferenceEquals(directParent, root)) return root;
         if (_registeredAbsoluteElements.Contains(directParent) || _registeredFixedElements.Contains(directParent)) return directParent;
         if (EstablishesSupportedAbsoluteContainingBlock(directParentStyle)) return directParent;

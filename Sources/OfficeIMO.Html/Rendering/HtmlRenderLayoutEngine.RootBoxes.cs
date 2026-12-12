@@ -35,9 +35,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var request = new PositionedElementRequest(html, html, html, RootBoxStyle(html, style), style,
             0, 0, 0, null, Array.Empty<PositionedArtifactBoundary>(), Array.Empty<FlattenedSemanticBoundary>());
         PositionedLayer layer = LayoutPositionedElement(request, width, _activePageGeometry.ContentHeight);
-        return layer.Block.WithVisuals(layer.Block.Visuals.Select((visual, index) =>
-            visual.Translate(layer.X, layer.Y, index)),
-            width: Math.Max(width, layer.X + layer.Block.Width), height: Math.Max(0D, layer.Y + layer.Block.Height))
+        // Shift fragment boundaries, repeated groups and breaks with the paint.
+        HtmlRenderFlowBlock block = layer.Block.AdjustLeadingFlowSpace(-layer.Y);
+        return block.WithVisuals(block.Visuals.Select((visual, index) => visual.Translate(layer.X, 0D, index)),
+            continuationGroups: block.ContinuationGroups.Select(group => group.Translate(layer.X, 0D)),
+            trailingGroups: block.TrailingGroups.Select(group => group.Translate(layer.X, 0D)),
+            width: Math.Max(width, layer.X + block.Width))
             .WithLayoutViewport(_activePageGeometry.Width, _activePageGeometry.Height);
     }
 
