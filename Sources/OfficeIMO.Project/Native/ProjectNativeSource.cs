@@ -45,6 +45,7 @@ public sealed class ProjectNativeInfo {
         StorageClassIds = new ReadOnlyDictionary<string, Guid>(classes);
         HasMacroStorage = (content & ProjectNativeContent.Macro) != 0;
         MacroProjects = ProjectNativeMacroInfo.Read(compound, session, token);
+        PresentationRecords = ProjectNativePresentationInfo.Read(this, compound, session, token);
         HasSignatureStorage = (content & ProjectNativeContent.Signature) != 0;
         HasEmbeddedContent = (content & ProjectNativeContent.Embedded) != 0;
     }
@@ -61,6 +62,8 @@ public sealed class ProjectNativeInfo {
     public IReadOnlyDictionary<string, Guid> StorageClassIds { get; }
     /// <summary>Inert metadata for each VBA directory, including unreadable directories and embedded projects.</summary>
     public IReadOnlyList<ProjectNativeMacroInfo> MacroProjects { get; }
+    /// <summary>Names and local identifiers from recognized MPP14 presentation layouts. Unsupported families remain in Streams.</summary>
+    public IReadOnlyList<ProjectNativePresentationInfo> PresentationRecords { get; }
     /// <summary>Whether conventional VBA storage names were found; macros are never executed.</summary>
     public bool HasMacroStorage { get; }
     /// <summary>Whether conventional signature stream names were found; signatures are not cryptographically verified.</summary>

@@ -253,6 +253,24 @@ public sealed class ProjectNativeTests {
     }
 
     [Fact]
+    public void AmbiguousPresentationOffsetsLeaveTheFamilyOpaqueAndPreserveSourceBytes() {
+        var bytes = File.ReadAllBytes(Fixture("delivery.mpp"));
+        Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? file, out var error), error);
+        const string key = "   214/CV_iew/FixedMeta";
+        var index = (byte[])file!.Streams[key].Clone();
+        Array.Clear(index, 30, 4); // Second view points at the first one.
+        var changed = OfficeCompoundFileWriter.Rewrite(file, new Dictionary<string, byte[]> { [key] = index });
+        using var input = new MemoryStream(changed);
+        var inventory = ProjectNativeInfo.Read(input);
+        Assert.DoesNotContain(inventory.PresentationRecords, item => item.Kind == ProjectPresentationKind.View);
+        Assert.Contains(inventory.PresentationRecords, item => item.Kind == ProjectPresentationKind.Table);
+        using var document = ProjectDocument.Load(input);
+        using var output = new MemoryStream();
+        document.Save(output);
+        Assert.Equal(changed, output.ToArray());
+    }
+
+    [Fact]
     public void ContainerInventorySkipsScheduleRowsAndKeepsInputLimitsAndOwnership() {
         using var stream = File.OpenRead(Fixture("delivery.mpp"));
         stream.Position = 13;
@@ -266,6 +284,11 @@ public sealed class ProjectNativeTests {
         Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(stream, options));
         using var complete = ProjectDocument.Load(stream);
         Assert.Equal(complete.NativeInfo!.ProducerVersion, info.ProducerVersion);
+        Assert.Equal(new[] { (1, "Gantt &with Timeline"), (2, "&Gantt Chart"), (3, "Time&line") },
+            info.PresentationRecords.Where(item => item.Kind == ProjectPresentationKind.View).Select(item => (item.Id, item.Name)));
+        Assert.Equal("&Entry", Assert.Single(info.PresentationRecords, item => item.Kind == ProjectPresentationKind.Table).Name);
+        Assert.Equal(complete.NativeInfo.PresentationRecords.Select(item => (item.Kind, item.Id, item.Name)),
+            info.PresentationRecords.Select(item => (item.Kind, item.Id, item.Name)));
         Assert.Equal(complete.NativeInfo.Streams.Select(s => (s.Path, s.Length)), info.Streams.Select(s => (s.Path, s.Length)));
         options.MaxInputBytes = stream.Length - 1;
         Assert.Throws<InvalidDataException>(() => ProjectNativeInfo.Read(stream, options));

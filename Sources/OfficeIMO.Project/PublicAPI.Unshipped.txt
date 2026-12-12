@@ -162,3 +162,8 @@ OfficeIMO.Project.ProjectNativeMacroInfo.DirectoryPath.get -> string!
 OfficeIMO.Project.ProjectNativeMacroInfo.Limitation.get -> string?
 OfficeIMO.Project.ProjectNativeMacroInfo.ModuleNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Project.ProjectNativeMacroInfo.Name.get -> string?
+OfficeIMO.Project.ProjectNativeInfo.PresentationRecords.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectNativePresentationInfo!>!
+OfficeIMO.Project.ProjectNativePresentationInfo
+OfficeIMO.Project.ProjectNativePresentationInfo.Id.get -> int
+OfficeIMO.Project.ProjectNativePresentationInfo.Kind.get -> OfficeIMO.Project.ProjectPresentationKind
+OfficeIMO.Project.ProjectNativePresentationInfo.Name.get -> string!
