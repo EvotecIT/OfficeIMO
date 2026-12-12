@@ -151,6 +151,20 @@ internal sealed class YamlNodeTable {
     /// <summary>The record after a node's subtree: its next sibling, when it has one.</summary>
     public int Next(int record) => record + Records[record].Size;
 
+    /// <summary>Checks an unmaterialized item or entry. Bound lookahead so deep trees stay linear.</summary>
+    internal bool MayContain(int record, YamlRecordKind kind, bool pair) {
+        lock (this) {
+            ThrowIfReleased();
+            int end = Next(record);
+            if (pair) end = Next(end);
+            if (end - record > 32) return true;
+            for (int i = record; i < end; i++) {
+                if (Records[i].Kind == kind) return true;
+            }
+            return false;
+        }
+    }
+
     /// <summary>The node object for the root of a part, created on first use.</summary>
     public YamlNode MaterializeRoot(YamlDocumentPart part, int record) {
         lock (this) {

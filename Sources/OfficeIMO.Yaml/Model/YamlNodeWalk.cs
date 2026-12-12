@@ -3,7 +3,7 @@ using System.Collections;
 namespace OfficeIMO.Yaml;
 
 /// <summary>
-/// A depth-first, document-order walk over a node and everything below it, returned by <see cref="YamlNode.Descendants"/>.
+/// A depth-first, document-order walk over a node and everything below it, returned by <see cref="YamlNode.Descendants()"/>.
 /// <c>foreach</c> over it allocates nothing per node: the pending nodes live on one pooled stack that the enumerator
 /// returns when it is disposed.
 /// </summary>
@@ -44,7 +44,9 @@ public readonly struct YamlNodeWalk : IEnumerable<YamlNode> {
         object IEnumerator.Current => Current;
 
         /// <inheritdoc />
-        public bool MoveNext() {
+        public bool MoveNext() => MoveNext(null);
+
+        internal bool MoveNext(YamlRecordKind? kind) {
             if (_count < 0) {
                 _count = 0;
                 _current = _root;
@@ -61,11 +63,20 @@ public readonly struct YamlNodeWalk : IEnumerable<YamlNode> {
                 ref Frame frame = ref _stack![_count - 1];
                 int index = frame.Next++;
                 if (frame.Parent is YamlMapping mapping && index / 2 < mapping._count) {
+                    if (kind.HasValue && (index & 1) == 0 && !mapping.IsLoaded(index / 2) &&
+                        System.Threading.Volatile.Read(ref mapping._slots) is { } keys &&
+                        !mapping._part!._table!.MayContain(keys[index / 2], kind.Value, pair: true)) {
+                        frame.Next++; // Skip the key and its value together.
+                        continue;
+                    }
                     var entry = mapping.EntryAt(index / 2);
                     _current = (index & 1) == 0 ? entry.Key : entry.Value;
                     return true;
                 }
                 if (frame.Parent is YamlSequence sequence && index < sequence._count) {
+                    if (kind.HasValue && !sequence.IsLoaded(index) &&
+                        System.Threading.Volatile.Read(ref sequence._slots) is { } items &&
+                        !sequence._part!._table!.MayContain(items[index], kind.Value, pair: false)) continue;
                     _current = sequence.ItemAt(index);
                     return true;
                 }

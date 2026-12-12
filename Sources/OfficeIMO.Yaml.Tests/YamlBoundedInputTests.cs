@@ -4,6 +4,40 @@ using Xunit;
 namespace OfficeIMO.Yaml.Tests;
 
 public class YamlBoundedInputTests {
+    [Fact]
+    public void TypedWalkPreservesComplexKeysAliasesAndEdits() {
+        const string input = "skip: [a, b, c]\n? {key: first}\n: &target {value: {deep: 1}}\nref: *target\n";
+        using var document = YamlDocument.Parse(input);
+        var root = document.Documents[0].Root.AsMapping();
+        var mappings = root.Descendants<YamlMapping>().ToArray();
+        Assert.Equal(4, mappings.Length);
+        Assert.Same(root, mappings[0]);
+        Assert.Same(root[1].Key, mappings[1]);
+        Assert.Same(root[1].Value, mappings[2]);
+        Assert.Equal("1", mappings[3]["deep"]!.AsString());
+        Assert.Same(root["ref"], Assert.Single(root.Descendants<YamlAlias>()));
+        Assert.Equal(input, document.ToString());
+
+        root.Remove("skip");
+        var added = new YamlMapping();
+        added.Add("flag", true);
+        root.Add("extra", added);
+        Assert.Equal(root.Descendants().OfType<YamlMapping>(), root.Descendants<YamlMapping>());
+        Assert.Equal(root.Descendants().OfType<YamlScalar>(), root.Descendants<YamlScalar>());
+        Assert.Equal(root.Descendants(), root.Descendants<YamlNode>());
+    }
+
+    [Fact]
+    public void TypedWalkFindsSequenceItemsAfterEarlyExit() {
+        using var doc = YamlDocument.Parse("[1, [a, b], {x: 2}, [c, {y: 3}]]");
+        var root = doc.Documents[0].Root;
+        var first = root.Descendants<YamlMapping>().First();
+        first["x"] = 4;
+        Assert.Equal(3, root.Descendants<YamlSequence>().Count());
+        Assert.Equal(new[] { "4", "3" }, root.Descendants<YamlMapping>().Select(m => m[0].Value.AsString()));
+        Assert.Equal("[1, [a, b], {x: 4}, [c, {y: 3}]]", doc.ToString());
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(4)]

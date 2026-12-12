@@ -99,8 +99,8 @@ internal static class YamlReferenceLibraries {
         // Only the edited value's text changes; the rest of the output is copied from the source.
         public string EditAndSave(string yaml) {
             using var document = global::OfficeIMO.Yaml.YamlDocument.Parse(yaml);
-            foreach (global::OfficeIMO.Yaml.YamlNode node in document.Documents[0].Root.Descendants()) {
-                if (node is global::OfficeIMO.Yaml.YamlMapping mapping && FirstScalarValue(mapping) is int index) {
+            foreach (var mapping in document.Documents[0].Root.Descendants<global::OfficeIMO.Yaml.YamlMapping>()) {
+                if (FirstScalarValue(mapping) is int index) {
                     ((global::OfficeIMO.Yaml.YamlScalar)mapping[index].Value).Value("edited");
                     break;
                 }
