@@ -24,6 +24,7 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
     private const int ShortFields = 0xff1f;
     private const int Letter = 1;
     private const int A4 = 9;
+    private const int A4Small = 10;
     private const ushort Schema = 0x0700;
 
     internal int RightMarginOverlapTwips => FormName == DefaultFormName ? 8 : 0;
@@ -92,8 +93,10 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         // The observed portrait A4 record also occurs without its final zero word.
         var (alternate, shortLength) = (Orientation, PaperSize, FormName) switch {
             (1, A4, "") => (CompactPageSetupTail, 101),
+            (2, A4Small, "") => (CompactPageSetupTail, 0),
+            (2, Letter, "") when setup.Remaining == 101 => (LandscapePageSetupTail, 101),
             (2, A4, "A4") => (CompactPageSetupTail, 0),
-            (2, A4, NamedA4Form) => (NamedLandscapeA4PageSetupTail, 0),
+            (2, A4, NamedA4Form) => (LandscapePageSetupTail, 0),
             _ => ((byte[]?)null, 0)
         };
         if (alternate is null) return setup.Matches(PageSetupTail);
@@ -168,10 +171,10 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
     private static readonly byte[] MailingLabelPrefix = CreateMailingLabelPrefix();
     private static readonly byte[] VersionElevenDefaultPaperPrefix = CreateVersionElevenDefaultPaperPrefix();
     private static readonly byte[] LegacyEmbeddedPaperPrefix = CreateLegacyEmbeddedPaperPrefix();
-    private static readonly byte[] CompactPageSetupTail = CreateA4PageSetupTail(landscape: false);
-    private static readonly byte[] NamedLandscapeA4PageSetupTail = CreateA4PageSetupTail(landscape: true);
+    private static readonly byte[] CompactPageSetupTail = CreateCompactPageSetupTail(landscape: false);
+    private static readonly byte[] LandscapePageSetupTail = CreateCompactPageSetupTail(landscape: true);
 
-    private static byte[] CreateA4PageSetupTail(bool landscape) {
+    private static byte[] CreateCompactPageSetupTail(bool landscape) {
         var tail = (byte[])PageSetupTail.Clone();
         tail[19] = 0;
         tail[79] = landscape ? (byte)1 : (byte)0;
@@ -210,6 +213,7 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         if (!HasCompatibleDeviceOptions || Orientation is not (1 or 2)) return false;
         var (shortEdge, longEdge) = PaperSize switch {
             Letter when FormName is "" or "Letter" or "8.5x11'' (Letter)" => (12240, 15840),
+            A4Small when FormName == "" && Orientation == 2 => (11906, 16838),
             A4 when FormName is "" or "A4" or NamedA4Form or DefaultFormName => (11906, 16838),
             _ => (0, 0)
         };

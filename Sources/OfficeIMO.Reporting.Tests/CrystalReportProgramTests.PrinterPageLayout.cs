@@ -51,6 +51,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(1, 9, "", 11904, 16836, 4)]
     [InlineData(1, 9, "", 11904, 16836, 4, true)]
     [InlineData(2, 1, "Letter", 15840, 12240, 0)]
+    [InlineData(2, 10, "", 16834, 11904, 0)]
     public void CrystalPrinterLayoutKeepsTheVerifiedPaperRectangleAndMargins(
         int orientation, int paperSize, string formName, int width, int height, int extensionLength, bool named = false) {
         var definition = ReadPrinterPageLayout(orientation, paperSize, formName, width, height,
@@ -105,6 +106,22 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Printer page setup options", error.Message);
     }
 
+    [Theory]
+    [InlineData(1, 15840, 12240, 0, 1)]
+    [InlineData(10, 16834, 11904, 2, 0)]
+    public void CompactLandscapePrinterRetainsTheDeviceRectangle(int paper, int width, int height, int padding, byte option) {
+        byte[] extension = CompactPortraitPageSetup(padding);
+        extension[79] = option;
+        var definition = ReadPrinterPageLayout(2, paper, "", width, height, setupExtension: extension);
+        using var rows = PrinterRows();
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable> { ["Records"] = rows } };
+        var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
+        Assert.Equal((width / 20d, height / 20d), (page.Width, page.Height));
+        extension[79] ^= 1;
+        var error = Assert.Throws<ReportException>(() => ReadPrinterPageLayout(2, paper, "", width, height, setupExtension: extension));
+        Assert.Contains("Printer page setup options", error.Message);
+    }
+
     [Fact]
     public void CrystalNamedLandscapeA4PageSetupKeepsAuthoredGeometry() {
         const string formName = "A4 (210x297mm)";
@@ -147,6 +164,8 @@ public sealed partial class CrystalReportProgramTests {
 
     [Theory]
     [InlineData(2, 9, "", 11904, 16836, 100, 2, false, "Device-specific printer layout")]
+    [InlineData(2, 10, "", 15840, 12240, 100, 2, false, "Device-specific printer layout")]
+    [InlineData(2, 10, "", 11904, 16834, 100, 2, false, "Device-specific printer layout")]
     [InlineData(1, 1, "", 11904, 16836, 100, 2, false, "Device-specific printer layout")]
     [InlineData(1, 9, "Letter", 11904, 16836, 100, 2, false, "Device-specific printer layout")]
     [InlineData(1, 9, "", 11904, 16836, 90, 2, false, "Device-specific printer layout")]

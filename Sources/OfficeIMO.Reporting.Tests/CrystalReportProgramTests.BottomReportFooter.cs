@@ -1,6 +1,8 @@
 using System.Data;
 using System.Xml.Linq;
 using OfficeIMO.Core;
+using OfficeIMO.Pdf;
+using OfficeIMO.Reporting.Pdf;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
@@ -163,6 +165,58 @@ public sealed partial class CrystalReportProgramTests {
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Equal(new[] { "Page caption", "Row 1", "Page footer" },
             Assert.Single(output.Pages).Items.OfType<PlacedReportText>().Select(item => item.Value));
+    }
+
+    [Fact]
+    public void InBandFooterRuleIsCenteredAndDrawnOnlyOnTheFinalPage() {
+        var definition = FooterRule(section: 1, x: 400, bottom: 240);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        for (short i = 1; i <= 4; i++) rows.Rows.Add(i, $"Row {i}");
+        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable> { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        using var pdf = new MemoryStream();
+        result.SaveAsPdf(pdf);
+        using var rendered = PdfDocument.Load(pdf.ToArray());
+        var blue = OfficeColor.FromRgb(0, 64, 128);
+        Assert.Equal(2, result.PageCount);
+        Assert.DoesNotContain(rendered.Render.Drawing(1).Shapes, shape => shape.Shape.FillColor == blue);
+        var stroke = Assert.Single(rendered.Render.Drawing(2).Shapes, shape => shape.Shape.FillColor == blue);
+        Assert.Equal(29.5, stroke.X, 2);
+        Assert.Equal(37d, stroke.Y, 2);
+        Assert.Equal(1d, stroke.Shape.Width, 2);
+        Assert.Equal(10d, stroke.Shape.Height, 2);
+    }
+
+    [Theory]
+    [InlineData(0, 400, 240)]
+    [InlineData(1, 5, 240)]
+    [InlineData(1, 8600, 240)]
+    [InlineData(1, 400, 245)]
+    public void InvalidInBandFooterRuleRefusesPrint(int section, int x, int bottom) {
+        var definition = FooterRule(section, x, bottom);
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);
+        definition.Compile(ReportOutputs.TabularXlsx);
+    }
+
+    private static ReportDefinition FooterRule(int section, int x, int bottom) {
+        byte[] line = [
+            .. Record(0x00aa, Record(0x00a9, Record(0x009e, Dword(0), Dword(200), new byte[8], Name("Detail edge"),
+                Dword(-1), Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0], Enumerable.Repeat(byte.MaxValue, 8).ToArray()),
+                Word(section), Word(x), Word(bottom), Word(0)), Word(0)),
+            .. Record(0x00be, Word(x), Word(40)),
+            .. Record(0x00fd, Record(0x00fc, Word(1), [0, 6], Word(1), Word(0), Word(0), Name(string.Empty), Name(string.Empty),
+                Word(0), Name(string.Empty), [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(14)),
+            .. Record(0x00ed, Record(0x00ec, [1, 0, 0, 0], new byte[6], Dword(0x804000), Dword(-1), Dword(20),
+                [1, 0, 0, 2], new byte[8]), UnsetTextReferences(11)),
+            .. Record(0x00ab)
+        ];
+        byte[] contents = [.. Record(0x0064, Word(14), new byte[3]), .. DeclarativeDefinition(),
+            .. RecordScopedPageLayout(includePageHeader: false, reportFooterObject: line)];
+        using var input = BlankSectionReport(contents);
+        return CrystalReportImport.LoadReport(input, [], useSavedData: false, 360).Definition;
     }
 
     [Fact]
