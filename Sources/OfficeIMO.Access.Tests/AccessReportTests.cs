@@ -55,6 +55,55 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(1, empty["Known"]);
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void ReportKeysKeepDateAndCurrencyPrecisionAndResetDetailOrdering(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var stock = model.Tables.Add("Stock");
+            stock.Columns.Add("RecordedAt", AccessDataType.DateTime);
+            stock.Columns.Add("Price", AccessDataType.Currency);
+            stock.Columns.Add("Units", AccessDataType.Int32);
+            using var app = model.BuildApplication();
+            var fields = app.Tables["Stock"].Columns;
+            AccessDesign Layout(string group, string order) => new AccessDesign("Items", 3600, 420)
+                .GroupBy(fields[group], 420, 420)
+                .OrderBy(fields[order])
+                .Label("Heading", "Batch", 0, 0, 1800, 360, AccessSection.GroupHeader)
+                .TextBox("Quantity", fields["Units"], 0, 0, 1200, 360)
+                .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Units])"), 0, 0, 1800, 360, AccessSection.GroupFooter);
+            app.Reports.Add("ByTime", Layout("RecordedAt", "Price"));
+            app.Reports.Add("ByPrice", Layout("Price", "RecordedAt"));
+            using var buffer = new MemoryStream();
+            app.Save(buffer);
+            buffer.Position = 0;
+            using var loaded = AccessDocument.Load(buffer);
+            var byTime = loaded.Reports["ByTime"].PrepareReport();
+            var byPrice = loaded.Reports["ByPrice"].PrepareReport();
+            var time = new DateTime(2024, 2, 29, 13, 30, 45);
+            var later = time.AddSeconds(1);
+            AccessRowValues Row(DateTime? date, decimal? amount, int units) =>
+                new() { ["RecordedAt"] = date, ["Price"] = amount, ["Units"] = units };
+            var a = Row(null, null, 1);
+            var b = Row(time, 1.0001m, 2);
+            var c = Row(time, 1.0002m, 3);
+            var d = Row(later, 1.0001m, 4);
+            var e = Row(later, null, 5);
+            AccessReportSection[] Footers(AccessReportPlan plan, params AccessRowValues[] rows) =>
+                plan.Evaluate("Stock", rows, Culture, Clock).Where(s => s.Section == AccessSection.GroupFooter).ToArray();
+            var times = Footers(byTime, a, b, c, e, d);
+            Assert.Equal(new object?[] { null, time, later }, times.Select(s => s.GroupKey));
+            Assert.Equal(new object?[] { 1d, 5d, 9d }, times.Select(s => s.Values["Total"]));
+            var prices = Footers(byPrice, a, e, b, d, c);
+            Assert.Equal(new object?[] { null, 1.0001m, 1.0002m }, prices.Select(s => s.GroupKey));
+            Assert.Equal(new object?[] { 6d, 6d, 3d }, prices.Select(s => s.Values["Total"]));
+            Assert.Throws<ArgumentException>(() => Footers(byTime, c, b));
+            Assert.Throws<ArgumentException>(() => Footers(byTime, d, e));
+            Assert.Throws<ArgumentException>(() => Footers(byTime, d, b));
+            Assert.Throws<ArgumentException>(() => Footers(byPrice, d, b));
+            Assert.Throws<ArgumentException>(() => Footers(byPrice, b, a));
+        }
+
         [Fact]
         public void CurrencyReportKeepsFourPlacesAcrossDetailsAndGrandTotal() {
             using var model = AccessDocument.Create();

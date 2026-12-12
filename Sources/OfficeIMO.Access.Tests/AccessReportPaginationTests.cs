@@ -46,7 +46,7 @@ namespace OfficeIMO.Access.Tests {
             var paper = new AccessReportPageSettings(2800, height + 240, 200, 120, 200, 120);
             var pages = plan.Paginate("Items", new[] { Row(1), Row(2), Row(2) }, Culture, Clock, paper).ToArray();
             Assert.Equal(firstCount, pages[0].Sections.Count);
-            Assert.Equal(new int?[] { 1, 1, 2, 2, 2 }, pages.SelectMany(p => p.Sections).Select(s => s.Content.GroupKey));
+            Assert.Equal(new object?[] { 1, 1, 2, 2, 2 }, pages.SelectMany(p => p.Sections).Select(s => s.Content.GroupKey));
         }
 
         [Fact]

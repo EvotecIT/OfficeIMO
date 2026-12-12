@@ -116,6 +116,40 @@ try {
         } finally { $database.Close() }
     }
     $observations | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'dao.json') -Encoding utf8
+
+    # Compare detail IDs and group boundaries (zero markers) with fixed DAO projections.
+    $orders = foreach ($name in 'order.mdb','order.accdb') {
+        $database = $dao.OpenDatabase((Join-Path $root $name), $false, $true)
+        try {
+            foreach ($report in 'ByTime','ByPrice','ByNumber') {
+                $sql = if ($report -eq 'ByTime') {
+                    'SELECT RecordedAt, LineId FROM Samples ORDER BY RecordedAt, Price'
+                } elseif ($report -eq 'ByPrice') {
+                    'SELECT Price, LineId FROM Samples ORDER BY Price, RecordedAt'
+                } else {
+                    'SELECT Price, LineId FROM Samples ORDER BY Price, LineId'
+                }
+                $cursor = $database.OpenRecordset($sql, 4)
+                try {
+                    $first = $true
+                    $lines = while (!$cursor.EOF) {
+                        $key = $cursor.Fields.Item(0).Value
+                        if ($first -or ![object]::Equals($key, $previous)) { 0 }
+                        $previous = $key
+                        $first = $false
+                        $cursor.Fields.Item(1).Value
+                        $cursor.MoveNext()
+                    }
+                    $expected = Get-Content -LiteralPath (Join-Path $root "$name.$report.json") -Raw | ConvertFrom-Json
+                    if (!$lines -or ($lines -join ',') -ne ($expected -join ',')) {
+                        throw "Unexpected group or detail order in $name $report ($lines)."
+                    }
+                    [ordered]@{ file = $name; report = $report; lines = $lines }
+                } finally { $cursor.Close() }
+            }
+        } finally { $database.Close() }
+    }
+    $orders | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'order.json') -Encoding utf8
 } finally {
     [Runtime.InteropServices.Marshal]::FinalReleaseComObject($dao) | Out-Null
 }

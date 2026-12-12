@@ -273,6 +273,8 @@ When `listing.IsQuery` is true, supply the results for `listing.RecordSource`. T
 
 For the grouped report above, supply rows ordered by `GroupId`, then `Units`, with nulls first. `OrderBy` stores a native detail sort level. Without it, Access can rearrange rows with the same group key. The streaming evaluator checks the supplied order and leaves sorting to the caller. The plan checks the report before reading any data. Each section exposes its layout in twips and values keyed by control name.
 
+Group and detail sort keys can be Int32, AutoNumber, Date/Time or Currency. For example, `.GroupBy(fields["RecordedAt"], 420).OrderBy(fields["Price"])` groups by exact timestamp and sorts prices within each group. `section.GroupKey` returns the original `int`, `DateTime` or `decimal` value, or null. Use `plan.RequiredFields` to check the declared types.
+
 ```csharp
 var plan = database.Reports["GroupedItems"].PrepareReport();
 var records = new[] {
