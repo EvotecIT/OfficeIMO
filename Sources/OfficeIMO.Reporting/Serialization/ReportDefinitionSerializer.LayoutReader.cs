@@ -17,7 +17,7 @@ internal static partial class ReportDefinitionSerializer {
             _scopeNames = new HashSet<string>(datasets.Keys, StringComparer.Ordinal);
         }
 
-        internal ReportSection ReadSection(JsonData value) {
+        internal ReportSection ReadSection(JsonData value, bool useRdlTextMetrics) {
             double width = Measure(value, "width"), height = Measure(value, "height");
             double left = Measure(value, "leftMargin"), right = Measure(value, "rightMargin");
             double top = Measure(value, "topMargin"), bottom = Measure(value, "bottomMargin");
@@ -29,6 +29,7 @@ internal static partial class ReportDefinitionSerializer {
                 System.Array.Empty<string>(), AllowField: false, AllowAggregate: true);
             return new ReportSection(width, height, left, top, right, bottom, Measure(value, "bodyHeight"),
                 Property(value, "items").Items.Select(item => ReadItem(item, scope, nested: false)).ToArray()) {
+                UseRdlTextMetrics = useRdlTextMetrics,
                 DeclaredBodyWidth = value.TryGetProperty("bodyWidth", out _) ? OptionalNumber(value, "bodyWidth") : null,
                 ConsumeContainerWhitespace = value.TryGetProperty("consumeContainerWhitespace", out var consume) && consume.GetBoolean()
             };

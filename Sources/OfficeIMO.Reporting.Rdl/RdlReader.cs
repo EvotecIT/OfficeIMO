@@ -210,6 +210,7 @@ internal sealed partial class RdlReader {
             .Select(item => ReadItem(item, null, null, inheritedDataset, Array.Empty<string>(), nested: false)).ToArray()
             ?? Array.Empty<ReportItem>();
         return new ReportSection(width, height, left, top, right, bottom, bodyHeight, items) {
+            UseRdlTextMetrics = true,
             DeclaredBodyWidth = bodyWidth,
             ConsumeContainerWhitespace = consumeWhitespace
         };

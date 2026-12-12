@@ -38,7 +38,7 @@ public static partial class ReportPdfExtensions {
         report.Require(ReportOutputs.Pdf);
         var timer = Stopwatch.StartNew();
         var titleFitDiagnostics = lossPolicy == OfficeConversionLossPolicy.Allow ? new List<OfficeDiagnostic>() : null;
-        using var pdf = CreateDocument(report.Pages, UsesStandardFonts(report), cancellationToken, titleFitDiagnostics, report.WorkLimit);
+        using var pdf = CreateDocument(report.Pages, UsesStandardFonts(report, cancellationToken), cancellationToken, titleFitDiagnostics, report.WorkLimit);
         pdf.Save(destination, cancellationToken: cancellationToken);
         // Differences accepted when the report was compiled also apply to this output.
         var diagnostics = report.LossesFor(ReportOutputs.Pdf)
@@ -46,7 +46,25 @@ public static partial class ReportPdfExtensions {
         return new OfficeConversionReport("Prepared report", "PDF", path, report.PageCount, timer.Elapsed, diagnostics);
     }
 
-    private static bool UsesStandardFonts(ReportResult report) => report.Pages.Any(page => page.UseStandardFontMetrics);
+    private static bool UsesStandardFonts(ReportResult report, CancellationToken token) {
+        if (report.Pages.Any(page => page.UseStandardFontMetrics)) return true;
+        // ReportViewer uses Helvetica for the default Arial run. Keep the document font
+        // for the whole report if any run needs Unicode, wrapping or a tighter box.
+        foreach (var page in report.Pages) {
+            token.ThrowIfCancellationRequested();
+            if (!page.UseRdlTextMetrics) return false;
+            foreach (var item in page.Items.OfType<PlacedReportText>()) {
+                token.ThrowIfCancellationRequested();
+                if (item.Value.Length == 0) continue;
+                if (item.WrappedText is not null || item.StyledRuns is not null || item.ContentPadding != 0
+                    || item.Bold || item.Appearance.Italic || item.Value.Any(ch => ch is < ' ' or > '~')
+                    || item.Rectangle.Height < 1.4 * item.FontSize
+                    || PdfStandardFontMetrics.MeasureWidth(item.Value, PdfStandardFont.Helvetica, item.FontSize)
+                        > item.Rectangle.Width - .02) return false;
+            }
+        }
+        return report.Pages.Count != 0;
+    }
 
     private static PdfDocument CreateDocument(IReadOnlyList<ReportPage> pages, bool useStandardFonts, CancellationToken cancellationToken,
         List<OfficeDiagnostic>? titleFitDiagnostics = null, long remainingTitleFitWork = 0) {
@@ -111,7 +129,7 @@ public static partial class ReportPdfExtensions {
                             var style = new PdfCanvasTextBoxStyle {
                                 Background = null,
                                 BorderColor = null,
-                                TextColor = Color(item.Appearance.TextRgb ?? (page.UseStandardFontMetrics ? 0 : null)),
+                                TextColor = Color(item.Appearance.TextRgb ?? (page.UseStandardFontMetrics || page.UseRdlTextMetrics ? 0 : null)),
                                 PaddingX = OfficeLength.Points(0),
                                 PaddingY = OfficeLength.Points(0),
                                 Align = item.Alignment switch {
@@ -123,6 +141,8 @@ public static partial class ReportPdfExtensions {
                                 Font = PdfStandardFont.Helvetica,
                                 FontSize = OfficeLength.Points(item.FontSize),
                                 TextLeftInset = OfficeLength.Points(textLeftInset),
+                                // The standard PDF face starts at .74 em. The default RDL baseline is .907 em.
+                                TextTopInset = OfficeLength.Points(page.UseRdlTextMetrics && useStandardFonts ? .167 * item.FontSize : 0),
                                 FitRightAlignedInk = item.IsFixedRightAlignedTitle || useSubstituteMetrics && (item.Appearance.Italic || item.IsFieldHeading),
                                 TruncateWrappedLines = item.TruncateWrappedLines,
                                 LineHeight = item.LineHeight is double lineHeight

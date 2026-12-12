@@ -10,6 +10,7 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
     double RightMargin, double BottomMargin, double BodyHeight, IReadOnlyList<ReportItem> Items,
     ReportPageBands? PageBands = null, bool UseStandardFontMetrics = false,
     IReadOnlyList<ReportSpanningBox>? SpanningBoxes = null) {
+    internal bool UseRdlTextMetrics { get; init; }
     internal double? DeclaredBodyWidth { get; init; }
     internal double RightMarginOverlap { get; init; }
     internal double PrintableWidth => Width - LeftMargin - RightMargin;
@@ -33,6 +34,7 @@ internal sealed record ReportPageBands(IReadOnlyList<ReportItem> FirstPageHeader
 }
 
 internal sealed record ReportPage(double Width, double Height, IReadOnlyList<PlacedReportItem> Items, bool UseStandardFontMetrics) {
+    internal bool UseRdlTextMetrics { get; init; }
     internal int LeadingAnchoredDrawings { get; init; }
 }
 

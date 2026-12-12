@@ -61,9 +61,15 @@ public static partial class ReportPdfExtensions {
             RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw,
             MaxOutputs = OfficeImageExportOptions.DefaultMaxOutputs
         };
-        bool useStandardFonts = UsesStandardFonts(report);
-        if (useStandardFonts && pages.Any(page => page.Items.Any(item => item is PlacedReportText { Value.Length: > 0 }))) {
-            ConfigureStandardSans(options, pages, location, token);
+        bool useStandardFonts = UsesStandardFonts(report, token);
+        if (useStandardFonts && pages.Any(page => page.Items.Any(item => item is PlacedReportText { Value.Length: > 0 }))
+            && !TryConfigureStandardSans(options, pages, token)) {
+            if (pages.Any(page => !page.UseRdlTextMetrics)) {
+                throw new ReportException("REPORT_PAGE_RENDER_FONT", location,
+                    "Rendering this page requires Arial, Liberation Sans or Arimo with the styles used in the report.");
+            }
+            // RDL can still render through the document font on a host without a standard face.
+            useStandardFonts = false;
         }
         using var pdf = CreateDocument(pages, useStandardFonts, token);
         try {
@@ -79,8 +85,8 @@ public static partial class ReportPdfExtensions {
         }
     }
 
-    private static void ConfigureStandardSans(PdfImageExportOptions options, IReadOnlyList<ReportPage> pages,
-        string location, CancellationToken token) {
+    private static bool TryConfigureStandardSans(PdfImageExportOptions options, IReadOnlyList<ReportPage> pages,
+        CancellationToken token) {
         var text = pages.SelectMany(page => page.Items).OfType<PlacedReportText>().Where(item => item.Value.Length > 0).ToArray();
         bool needsBold = text.Any(item => item.Bold && !item.Appearance.Italic);
         bool needsItalic = text.Any(item => !item.Bold && item.Appearance.Italic);
@@ -94,9 +100,8 @@ public static partial class ReportPdfExtensions {
 
             // Draw with the substitute faces after PDF positioning, so widths and fixed-field clipping stay identical.
             options.UseStandardFontFaces(PdfStandardFont.Helvetica, family);
-            return;
+            return true;
         }
-        throw new ReportException("REPORT_PAGE_RENDER_FONT", location,
-            "Rendering this page requires Arial, Liberation Sans or Arimo with the styles used in the report.");
+        return false;
     }
 }

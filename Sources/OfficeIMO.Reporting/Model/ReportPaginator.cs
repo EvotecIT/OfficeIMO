@@ -114,6 +114,7 @@ internal static partial class ReportPaginator {
             int itemCount = items.Count;
             pageLines?.EndPage(items, section, headerBottom, footer.Height > 0 ? bodyBottom : null, scope, cancellationToken);
             pages.Add(new ReportPage(section.Width, section.Height, items.ToArray(), section.UseStandardFontMetrics) {
+                UseRdlTextMetrics = section.UseRdlTextMetrics,
                 LeadingAnchoredDrawings = items.Count - itemCount
             });
             boxes?.EndPage(headerBottom, bodyBottom);

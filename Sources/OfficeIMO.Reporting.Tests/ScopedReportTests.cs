@@ -83,6 +83,12 @@ public sealed class ScopedReportTests {
         Assert.Equal(1, result.PageCount);
         string text = Regex.Replace(document.ExtractText(), @"\s+", " ").Trim();
         Assert.Equal("Regional sales North 37.5 South 7.5 Grand total 45.0", text);
+        // ReportViewer paints this ten-point heading at 72 pt from the left and
+        // places its baseline 81.07 pt below the top of the Letter page.
+        var heading = Assert.Single(document.Pages[0].GetTextSpans(), span => span.Text.Contains("Regional"));
+        Assert.InRange(heading.X, 71.9, 72.1);
+        Assert.InRange(heading.Y, 710.8, 711.1);
+        Assert.Equal("Helvetica", heading.BaseFont);
     }
 
     [Theory]
@@ -106,6 +112,25 @@ public sealed class ScopedReportTests {
         using var pdf = PdfDocument.Load(rendered);
         string text = Regex.Replace(pdf.ExtractText(), @"\s+", " ").Trim();
         Assert.Equal("Regional sales Wide 1 Grand total 1", text);
+    }
+
+    [Theory]
+    [InlineData("Regional sales", true)]
+    [InlineData("Łódź sales", false)]
+    public void ExchangedRdlPreservesTextAndPagePreviewWithBothFontProfiles(string title, bool standard) {
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(GetFixture().Replace("Regional sales", title)));
+        var definition = RdlReport.ReadExchange(RdlReport.WriteExchange(RdlReport.Load(source)));
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.Png).Prepare(CreateBindings()).Run();
+        using var output = new MemoryStream();
+        result.SaveAsPdf(output);
+        using var pdf = PdfDocument.Load(output.ToArray());
+        Assert.Contains(title, pdf.ExtractText());
+        var heading = Assert.Single(pdf.Pages[0].GetTextSpans(), span => span.Text.Contains("sales"));
+        Assert.Equal(standard, heading.BaseFont == "Helvetica");
+        var image = Assert.Single(result.ToPagePngs(dpi: 72d));
+        using var page = new MemoryStream();
+        result.SavePageAsPng(1, page, dpi: 72d);
+        Assert.Equal(image.Bytes, page.ToArray());
     }
 
     [Fact]
