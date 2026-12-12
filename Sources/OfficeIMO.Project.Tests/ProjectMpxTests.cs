@@ -17,6 +17,36 @@ public sealed class ProjectMpxTests {
     [InlineData("it")]
     [InlineData("pt")]
     [InlineData("es")]
+    public void LocalizedPrioritiesConstraintsAndSignedSlackSurviveAnEdit(string language) {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "MpxLocalized", "Constraints", language + ".mpx");
+        using var project = ProjectDocument.Load(path);
+        Check(project);
+        project.Tasks.GetByUid(2).Name = "Review";
+        using var output = new MemoryStream();
+        project.Save(output, Options());
+        using var reopened = ProjectDocument.Load(output);
+        Assert.Equal("Review", reopened.Tasks.GetByUid(2).Name);
+        Check(reopened);
+
+        static void Check(ProjectDocument plan) {
+            for (int uid = 1; uid <= 10; uid++)
+                Assert.Equal(uid * 100, plan.Tasks.GetByUid(uid).Priority);
+            for (int index = 0; index < 8; index++) {
+                var task = plan.Tasks.GetByUid(index + 5);
+                Assert.Equal((ProjectConstraintType)index, task.ConstraintType);
+                if (index >= 2) Assert.Equal(new DateTime(2026, 10, 9), task.ConstraintDate);
+            }
+            Assert.Equal(-480, plan.Tasks.GetByUid(3).TotalSlackMinutes);
+            Assert.Equal(960, plan.Tasks.GetByUid(9).FreeSlackMinutes);
+        }
+    }
+
+    [Theory]
+    [InlineData("de")]
+    [InlineData("fr")]
+    [InlineData("it")]
+    [InlineData("pt")]
+    [InlineData("es")]
     public void LocalizedNumericTablesKeepDurationsFlagsAndRelationships(string language) {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "MpxLocalized", language + ".mpx");
         using var project = ProjectDocument.Load(path);

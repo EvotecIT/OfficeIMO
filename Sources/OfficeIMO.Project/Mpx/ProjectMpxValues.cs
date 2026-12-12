@@ -49,7 +49,7 @@ internal sealed class ProjectMpxValues {
         if (number != decimal.Truncate(number)) OnLoss?.Invoke("Fractional progress is rounded to the model's whole percentage; the original lexical value remains in the MPX source bytes.");
         return (int)decimal.Round(number, 0, MidpointRounding.AwayFromZero);
     }
-    private (string Yes, string No, string Asap, string Day, string Hour)? _terms;
+    private (string Yes, string No, string Day, string Hour, string Minute, string[] Constraints, string[] Priorities)? _terms;
 
     // Header dates precede field tables. Resolve the language from paired text and numeric
     // task definitions before reading any values. The separator alone is ambiguous.
@@ -62,19 +62,31 @@ internal sealed class ProjectMpxValues {
             int name = Array.IndexOf(ids, "1"), outline = Array.IndexOf(ids, "3");
             if (name < 1 || outline < 1) return;
             _terms = (fields[name], fields[outline]) switch {
-                ("Name", "Gliederungsebene") => ("Ja", "Nein", "So früh wie möglich", "t", "h"),
-                ("Nom", "Niveau hiérarchique") => ("Oui", "Non", "Dès Que Possible", "j", "h"),
-                ("Nome", "Livello Esterno") => ("Si", "No", "Appena Possibile", "g", "o"),
-                ("Nome", "Nível Externo") => ("Sim", "Não", "O Mais Breve Possível", "d", "h"),
-                ("Nombre", "Nivel de Esquema") => ("Sí", "No", "Lo antes posible", "d", "h"),
+                ("Name", "Gliederungsebene") => ("Ja", "Nein", "t", "h", "m",
+                    new[] { "So früh wie möglich", "So spät wie möglich", "Muss anfangen am", "Muss enden am", "Anfang nicht früher als", "Anfang nicht später als", "Ende nicht früher als", "Ende nicht später als" },
+                    new[] { "Am niedrigsten", "Sehr niedrig", "Niedriger", "Niedrig", "Mittel", "Hoch", "Höher", "Sehr hoch", "Am höchsten", "Nicht abgleichen" }),
+                ("Nom", "Niveau hiérarchique") => ("Oui", "Non", "j", "h", "m",
+                    new[] { "Dès Que Possible", "Le Plus Tard Possible", "Doit Commencer Le", "Doit Finir Le", "Début Au Plus Tôt Le", "Début Au Plus Tard Le", "Fin Au Plus Tôt Le", "Fin Au Plus Tard Le" },
+                    new[] { "Le Plus Bas", "Très Bas", "Plus Bas", "Bas", "Moyen", "Elevé", "Plus Elevé", "Très Elevé", "Le Plus Elevé", "Ne Pas Niveler" }),
+                ("Nome", "Livello Esterno") => ("Si", "No", "g", "o", "r",
+                    new[] { "Appena Possibile", "Piu' Tardi Possibile", "Deve Cominciare il", "Deve Finire il", "Non iniziare prima di", "Non iniziare piu' tardi di", "Finire non prima", "Finire entro" },
+                    new[] { "Il minimo", "Molto Basso", "Piu' Basso", "Basso", "Medio", "Alto", "Piu' Alto", "Molto Alto", "Il maggiore", "Non livellare" }),
+                ("Nome", "Nível Externo") => ("Sim", "Não", "d", "h", "m",
+                    new[] { "O Mais Breve Possível", "O Mais Tarde Possível", "Deve Iniciar Em", "Deve Terminar Em", "Não Iniciar Antes De", "Não Iniciar Depois De", "Não Terminar Antes De", "Não Terminar Depois De" },
+                    new[] { "Muito Baixa", "Muito Baixo", "Lower", "Baixo", "Média", "Alta", "Higher", "Muito Alta", "Altíssimo", "Não Nivelar" }),
+                ("Nombre", "Nivel de Esquema") => ("Sí", "No", "d", "h", "m",
+                    new[] { "Lo antes posible", "Lo más tarde posible", "Debe comenzar el", "Debe finalizar el", "No comenzar antes del", "No comenzar después del", "No finalizar antes del", "No finalizar después del" },
+                    new[] { "Mí\u00adnima", "Muy Baja", "Más Baja", "Baja", "Media", "Alta", "Más Alta", "Muy Alta", "Máxima", "No Redistribuir" }),
                 _ => null
             };
             return;
         }
     }
 
-    internal string ConstraintName(string value) => _terms is { } terms && value.Equals(terms.Asap, StringComparison.OrdinalIgnoreCase)
-        ? "ASAP" : value;
+    internal int ConstraintIndex(string value) => LocalIndex(_terms?.Constraints, value);
+    internal int PriorityIndex(string value) => LocalIndex(_terms?.Priorities, value);
+    private static int LocalIndex(string[]? terms, string value) => terms == null ? -1 :
+        Array.FindIndex(terms, term => term.Equals(value, StringComparison.OrdinalIgnoreCase));
 
     internal bool Flag(string value) {
         if (_terms is { } terms) {
@@ -91,8 +103,8 @@ internal sealed class ProjectMpxValues {
         if (_terms is { } terms && value.Length > 1) {
             int length = value.EndsWith("?", StringComparison.Ordinal) ? value.Length - 1 : value.Length;
             string suffix = value.Substring(length - 1, 1).ToLowerInvariant();
-            if (length > 1 && char.IsDigit(value[length - 2]) && (suffix == terms.Day || suffix == terms.Hour))
-                value = value.Substring(0, length - 1) + (suffix == terms.Day ? "d" : "h") + value.Substring(length);
+            if (length > 1 && char.IsDigit(value[length - 2]) && (suffix == terms.Day || suffix == terms.Hour || suffix == terms.Minute))
+                value = value.Substring(0, length - 1) + (suffix == terms.Day ? "d" : suffix == terms.Hour ? "h" : "m") + value.Substring(length);
         }
         var match = Regex.Match(value, @"^\s*([+-]?[\d.,]+)\s*(e?)(min(?:ute)?s?|m|h(?:our)?s?|d(?:ay)?s?|w(?:eek)?s?|mo(?:nth)?s?)?\s*(\?)?\s*$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));

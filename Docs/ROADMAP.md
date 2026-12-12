@@ -864,7 +864,7 @@ Acceptance: Microsoft Project opens edited and newly created files without repai
 ### P06 — Legacy MPP and MPX lifecycle and conversion
 
 - [ ] Broaden the qualified native profiles with additional producer builds, Project 98 external variable-storage layouts, and generation-specific timephased records.
-- [ ] Add legacy-application readback for MPP8/MPT8 and MPX; extend [localized MPX](../Sources/OfficeIMO.Project.Tests/Fixtures/MpxLocalized/README.md) to additional constraints, units and dialects with independent files.
+- [ ] Add legacy-application readback for MPP8/MPT8 and MPX; extend [localized MPX](../Sources/OfficeIMO.Project.Tests/Fixtures/MpxLocalized/README.md) to additional units and dialects with independent files.
 - [ ] Extend conversion fidelity as native notes, rates, formulas, lookups, and curves gain typed ownership. Preserve explicit pre-write loss reports until independent reopen evidence proves each target mapping.
 
 Acceptance: every claimed generation/operation has independent-producer and reopen evidence. Unsupported profiles remain visible in the matrix. Narrowing native legacy writing requires an explicit scope decision; it cannot disappear during implementation.

@@ -43,8 +43,8 @@ internal static partial class ProjectMpxFields {
         new Field<ProjectTask>(68, "Constraint Date", "ConstraintDate", (t, s, v) => t.ConstraintDate = v.Date(s), t => ProjectMpxValues.Text(t.ConstraintDate)),
         new Field<ProjectTask>(81, "Milestone", "IsMilestone", (t, s, v) => t.IsMilestone = v.Flag(s), t => ProjectMpxValues.Text(t.IsMilestone)),
         new Field<ProjectTask>(82, "Critical", "IsCritical", (t, s, v) => t.IsCritical = v.Flag(s), t => ProjectMpxValues.Text(t.IsCritical)),
-        new Field<ProjectTask>(91, "Constraint Type", "ConstraintType", (t, s, v) => t.ConstraintType = Constraint(v.ConstraintName(s)), t => ConstraintText(t.ConstraintType)),
-        new Field<ProjectTask>(95, "Priority", "Priority", (t, s, v) => t.Priority = Priority(s), t => PriorityText(t.Priority)),
+        new Field<ProjectTask>(91, "Constraint Type", "ConstraintType", (t, s, v) => t.ConstraintType = Constraint(s, v), t => ConstraintText(t.ConstraintType)),
+        new Field<ProjectTask>(95, "Priority", "Priority", (t, s, v) => t.Priority = Priority(s, v), t => PriorityText(t.Priority)),
         new Field<ProjectTask>(80, "Fixed", "Type", (t, s, v) => t.Type = v.Flag(s) ? ProjectTaskType.FixedDuration : ProjectTaskType.FixedUnits, t => t.Type == null ? "" : ProjectMpxValues.Text(t.Type == ProjectTaskType.FixedDuration)),
         new Field<ProjectTask>(93, "Free Slack", "FreeSlackMinutes", (t, s, v) => t.FreeSlackMinutes = v.Minutes(v.Duration(s)), t => t.FreeSlackMinutes == null ? "" : ProjectMpxValues.Text(t.FreeSlackMinutes) + "m"),
         new Field<ProjectTask>(94, "Total Slack", "TotalSlackMinutes", (t, s, v) => t.TotalSlackMinutes = v.Minutes(v.Duration(s)), t => t.TotalSlackMinutes == null ? "" : ProjectMpxValues.Text(t.TotalSlackMinutes) + "m"),
@@ -68,16 +68,18 @@ internal static partial class ProjectMpxFields {
         new Field<ProjectResource>(44, "Cost Per Use", "CostPerUse", (t, s, v) => t.CostPerUse = v.Money(s), t => ProjectMpxValues.Text(t.CostPerUse)),
     };
     private static readonly string[] Priorities = { "Lowest", "Very Low", "Lower", "Low", "Medium", "High", "Higher", "Very High", "Highest", "Do Not Level" };
-    private static int Priority(string text) {
-        int index = Array.FindIndex(Priorities, v => string.Equals(v, text, StringComparison.OrdinalIgnoreCase));
+    private static int Priority(string text, ProjectMpxValues values) {
+        int index = values.PriorityIndex(text);
+        if (index < 0) index = Array.FindIndex(Priorities, v => string.Equals(v, text, StringComparison.OrdinalIgnoreCase));
         if (index < 0) throw new InvalidDataException("Unknown MPX priority class: " + text);
         return (index + 1) * 100;
     }
     internal static string PriorityText(int? value) => value == null ? "" : Priorities[Math.Max(0, Math.Min(9, (int)decimal.Round(value.Value / 100m, 0, MidpointRounding.AwayFromZero) - 1))];
     private static readonly string[] Constraints = { "As Soon As Possible", "As Late As Possible", "Must Start On", "Must Finish On", "Start No Earlier Than", "Start No Later Than", "Finish No Earlier Than", "Finish No Later Than" };
     private static readonly string[] ConstraintAbbreviations = { "ASAP", "ALAP", "MSO", "MFO", "SNET", "SNLT", "FNET", "FNLT" };
-    private static ProjectConstraintType Constraint(string text) {
-        int index = Array.FindIndex(Constraints, v => string.Equals(v, text, StringComparison.OrdinalIgnoreCase));
+    private static ProjectConstraintType Constraint(string text, ProjectMpxValues values) {
+        int index = values.ConstraintIndex(text);
+        if (index < 0) index = Array.FindIndex(Constraints, v => string.Equals(v, text, StringComparison.OrdinalIgnoreCase));
         if (index < 0) index = Array.FindIndex(ConstraintAbbreviations, v => string.Equals(v, text, StringComparison.OrdinalIgnoreCase));
         if (index < 0 && int.TryParse(text, out int raw) && raw >= 0 && raw < 8) index = raw;
         if (index < 0) throw new InvalidDataException("Unknown MPX constraint: " + text);
