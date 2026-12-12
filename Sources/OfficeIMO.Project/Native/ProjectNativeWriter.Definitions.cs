@@ -3,6 +3,10 @@ namespace OfficeIMO.Project;
 internal sealed partial class ProjectNativeWriter {
     private void WriteDefinitions() {
         bool definitionsChanged = ChangedTree("/Definition");
+        if (!_new && _profile == ProjectNativeProfile.Mpp14 && definitionsChanged &&
+            _changes.Where(k => k.StartsWith("/Definition[", StringComparison.Ordinal))
+                .All(k => k.EndsWith("/Formula", StringComparison.Ordinal)) && !Changed("/Definition/Count"))
+            return; // Formula records live in the project properties, separate from aliases.
         bool customValuesChanged = _changes.Any(key =>
             (key.StartsWith("/Task[", StringComparison.Ordinal) || key.StartsWith("/Resource[", StringComparison.Ordinal))
             && key.IndexOf("/Custom[", StringComparison.Ordinal) >= 0);
@@ -98,6 +102,7 @@ internal sealed partial class ProjectNativeWriter {
             bool task = ProjectCustomFieldIdentity.TaskFields.Any(field => field.Id == id);
             var catalog = task ? ProjectCustomFieldIdentity.TaskFields : ProjectCustomFieldIdentity.ResourceFields;
             var field = catalog.FirstOrDefault(item => item.Id == id); if (field == null) continue;
+            if (_document.NativeSource?.LookupFields.Contains(id) == true) continue;
             string? restoredName = HasCustomValue(task, definition.FieldId) ? field.Name : null;
             if ((definition.FieldName == null || definition.FieldName == field.Name) && definition.FieldName != restoredName)
                 Loss("PROJECT_NATIVE_DEFINITION_NAME_DEFAULT", restoredName == null

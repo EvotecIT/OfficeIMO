@@ -33,7 +33,13 @@ internal sealed partial class ProjectNativeWriter {
             if (!uint.TryParse(value.FieldId, NumberStyles.None, CultureInfo.InvariantCulture, out uint id)) continue;
             var field = catalog.FirstOrDefault(f => f.Id == id); if (field == null) continue;
             if (!written.Add(id)) { AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CUSTOM_DUPLICATE", OfficeDiagnosticSeverity.Error, "A native scalar custom field can have only one value per entity.", path)); continue; }
-            // Lookup-backed fields must retain their representation until the lookup owner is implemented.
+            if (!_new && _document.NativeSource!.LookupFields.Contains(id)) {
+                if (ChangedTree(path) && editor is ProjectNativeTableEditor modern)
+                    WriteLookupSelection(modern, uid, id, path, value);
+                continue;
+            }
+            if (!_new && ChangedTree(path) && _document.CustomFields.Any(d => d.FieldId == value.FieldId && d.Formula != null))
+                continue;
             if (value.ValueId != null || value.ValueGuid != null) continue;
             Handle(path + "/FieldId"); Handle(path + "/Value");
             if (!ChangedTree(path)) continue;
@@ -63,5 +69,27 @@ internal sealed partial class ProjectNativeWriter {
             }
         }
         foreach (var old in Original(prefix).Where(p => !_current.ContainsKey(p.Key))) Handle(old.Key);
+    }
+
+    private void WriteLookupSelection(ProjectNativeTableEditor editor, int uid, uint id, string path, ProjectCustomFieldValue value) {
+        if (Changed(path + "/FieldId") || ChangedTree("/OutlineCode") || ChangedTree("/Definition") ||
+            !Guid.TryParse(value.ValueGuid, out var guid) ||
+            !int.TryParse(value.ValueId, NumberStyles.None, CultureInfo.InvariantCulture, out int index) ||
+            editor.SourceValue(uid, id) is not ProjectNativeValue source || source.Length != 26 || source.UInt16() != 0x701 ||
+            !_original.TryGetValue(path + "/ValueGuid", out var previous) ||
+            !Guid.TryParse(previous as string, out var oldGuid) || oldGuid != new Guid(source.Slice(6, 16).Copy())) return;
+        var definition = _document.CustomFields.SingleOrDefault(f => f.FieldId == value.FieldId);
+        if (definition?.LookupTableGuid == null) return;
+        var table = _document.GetCustomFieldLookupTable(definition);
+        if (table == null || !table.Values.Any(v => v.ValueId == index && v.Value == value.Value &&
+            Guid.TryParse(v.Guid, out var key) && key == guid)) return;
+
+        var bytes = source.Copy();
+        BitConverter.GetBytes(index).CopyTo(bytes, 2);
+        guid.ToByteArray().CopyTo(bytes, 6);
+        editor.Set(uid, id, bytes);
+        Handle(path + "/Value");
+        Handle(path + "/ValueId");
+        Handle(path + "/ValueGuid");
     }
 }

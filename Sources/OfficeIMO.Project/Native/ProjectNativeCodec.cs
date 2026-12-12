@@ -45,6 +45,7 @@ internal static partial class ProjectNativeCodec {
             ReadMetadata(document, file, token);
             ReadCustomAliases(document, file, profile, token);
             var nativeBudget = new ProjectNativeReadBudget(options.MaxNativeValues);
+            if (profile == ProjectNativeProfile.Mpp14) ReadFieldMetadata(document, file, properties, options, nativeBudget, token);
             var calendarTable = Table(file, profile, properties, "Cal", 0x16, options, nativeBudget, token);
             ReadCalendars(document, calendarTable, properties, options, token);
             ReadTasks(document, Table(file, profile, properties, "Task", 0x14, options, nativeBudget, token), options, token);

@@ -204,6 +204,8 @@ public sealed partial class ProjectDocument {
                         !assessment.HasLoss && !plan.Report.HasLoss,
                     UnrepresentedValues = RetainedLosses(assessment, plan.Report)
                 };
+                if (NativeSource != null && NativeSource.Info.Profile == preparedProfile)
+                    native.LookupFields.UnionWith(NativeSource.LookupFields);
             }
         } else {
             try { bytes = ProjectXmlCodec.Write(this, WithFormat(options, format, NativeSource != null || MpxSource != null ? false : (bool?)null), token); }

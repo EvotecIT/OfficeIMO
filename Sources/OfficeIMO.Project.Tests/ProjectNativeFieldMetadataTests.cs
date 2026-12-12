@@ -1,0 +1,76 @@
+namespace OfficeIMO.Project.Tests;
+
+public sealed class ProjectNativeFieldMetadataTests {
+    [Fact]
+    public void LocalFormulasAndLookupSelectionsMatchDesktopExport() {
+        string path = ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas");
+        using var native = ProjectDocument.Load(path);
+        using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture("Formulas.xml", "Project2024Formulas"));
+        var formulas = xml.CustomFields.Where(f => f.Formula != null).ToArray();
+        Assert.Equal(9, formulas.Length);
+        foreach (var expected in formulas) {
+            var field = native.CustomFields.Single(f => f.FieldId == expected.FieldId);
+            Assert.Equal(expected.Formula, field.Formula);
+            Assert.Equal(expected.SummaryCalculation, field.SummaryCalculation);
+        }
+        var task = native.Tasks.GetByUid(1);
+        Assert.Throws<InvalidOperationException>(() => native.SetCustomFieldValue(task, native.CustomFields.Single(f => f.FieldName == "Text1"), "Override"));
+        var definition = native.CustomFields.Single(f => f.FieldName == "Text2");
+        var table = native.GetCustomFieldLookupTable(definition)!;
+        Assert.Equal(xml.OutlineCodes.Single().Guid, table.Guid);
+        Assert.Equal(xml.OutlineCodes.Single().Values.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)),
+            table.Values.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)));
+        var selected = task.CustomFields.Single(v => v.FieldId == definition.FieldId);
+        Assert.Equal("Ready", selected.Value);
+        Assert.Equal(xml.Tasks.GetByUid(1).CustomFields.Single(v => v.FieldId == definition.FieldId).ValueGuid, selected.ValueGuid);
+        using var saved = new MemoryStream();
+        native.Save(saved);
+        Assert.Equal(File.ReadAllBytes(path), saved.ToArray());
+    }
+
+    [Fact]
+    public void NativeLookupCanSwitchTwiceWithoutLosingFormulaOrTableIdentity() {
+        using var input = File.OpenRead(ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas"));
+        using var copy = new MemoryStream();
+        input.CopyTo(copy);
+        using var native = ProjectDocument.Load(copy);
+        var task = native.Tasks.GetByUid(1);
+        var definition = native.CustomFields.Single(f => f.FieldName == "Text2");
+        var table = native.GetCustomFieldLookupTable(definition)!;
+        foreach (var name in new[] { "Waiting", "Ready" }) {
+            var target = table.Values.Single(v => v.Value == name);
+            native.SetCustomFieldLookupValue(task, definition, target);
+            Assert.Contains(native.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_STORED_TOTALS");
+            native.Save(new ProjectSaveOptions { AllowLoss = true });
+            using var restored = ProjectDocument.Load(new MemoryStream(copy.ToArray()));
+            var selected = restored.Tasks.GetByUid(1).CustomFields.Single(v => v.FieldId == definition.FieldId);
+            Assert.Equal(name, selected.Value);
+            Assert.Equal(target.Guid, selected.ValueGuid);
+            Assert.Equal(9, restored.CustomFields.Count(f => f.Formula != null));
+        }
+    }
+
+    [Fact]
+    public void FormulaGrowthPreservesLaterRulesAndCalculatesTheDesktopResult() {
+        using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas"));
+        var number = native.CustomFields.Single(f => f.FieldId == "188743767");
+        var text = native.CustomFields.Single(f => f.FieldId == "188743731");
+        number.Formula = number.Formula!.Replace("*2", "*3+12");
+        text.Formula = text.Formula!.Replace("UCase", "LCase");
+        Assert.Equal(2, native.AssessSave().Diagnostics.Count(d => d.Code == "PROJECT_NATIVE_FORMULA_CACHE"));
+        using var saved = new MemoryStream();
+        Assert.ThrowsAny<InvalidOperationException>(() => native.Save(saved));
+        Assert.Equal(0, saved.Length);
+        native.Save(saved, new ProjectSaveOptions { AllowLoss = true });
+        saved.Position = 0;
+        using var restored = ProjectDocument.Load(saved);
+        Assert.Equal(native.CustomFields.Select(f => f.Formula), restored.CustomFields.Select(f => f.Formula));
+        var calculated = restored.CalculateCustomFields();
+        Assert.False(calculated.Report.HasErrors);
+        Assert.Equal("41", calculated.Values.Single(v => v.EntityUid == 1 && v.FieldId == number.FieldId).Value);
+        Assert.Equal("design:41", calculated.Values.Single(v => v.EntityUid == 1 && v.FieldId == text.FieldId).Value);
+        var task = restored.Tasks.GetByUid(1);
+        Assert.Equal("Ready", task.CustomFields.Single(v => v.FieldId == "188743734").Value);
+        Assert.Equal("DESIGN:26", task.CustomFields.Single(v => v.FieldId == text.FieldId).Value);
+    }
+}

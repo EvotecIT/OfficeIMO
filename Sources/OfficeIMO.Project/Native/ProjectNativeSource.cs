@@ -84,6 +84,7 @@ internal sealed class ProjectNativeSource {
     internal bool CanRebuildFromModel;
     internal bool ReproducedFromDisk;
     internal bool CanRecalculate => CanRebuildFromModel || ReproducedFromDisk;
+    internal readonly HashSet<uint> LookupFields = new();
     internal bool HasSyntheticSummary;
     internal bool CreatedByOfficeIMO;
     internal Guid? GeneratedIdentitySeed;
