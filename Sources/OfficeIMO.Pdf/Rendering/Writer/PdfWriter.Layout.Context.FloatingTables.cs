@@ -138,11 +138,21 @@ internal static partial class PdfWriter {
             return left + alignment + position.HorizontalOffset.ToPoints();
         }
 
+        /// <summary>The room a footer took from the bottom of the body frame, which margin-anchored floats may still use.</summary>
+        private double GetRunningFooterRoom() {
+            PdfCreateOptions anchorOptions = PageAnchorOptions;
+            return anchorOptions.PageMarginsBeforeRunningContent is { } margins
+                ? Math.Max(0D, anchorOptions.MarginBottom.ToPoints() - margins.Bottom.ToPoints()) : 0D;
+        }
+
         private double PositionTableY(PdfTablePosition position, double tableHeight) {
+            // Word anchors to the section margins, not to the body frame a tall header or footer leaves.
+            PdfCreateOptions anchorOptions = PageAnchorOptions;
+            PdfPageMargins margins = anchorOptions.PageMarginsBeforeRunningContent ?? anchorOptions.Margins;
             double top = position.VerticalAnchor == PdfTableAnchor.Page ? currentOpts.PageHeight.ToPoints()
-                : position.VerticalAnchor == PdfTableAnchor.Margin ? PageAnchorOptions.PageHeight.ToPoints() - PageAnchorOptions.MarginTop.ToPoints() : y;
+                : position.VerticalAnchor == PdfTableAnchor.Margin ? anchorOptions.PageHeight.ToPoints() - margins.Top.ToPoints() : y;
             double bottom = position.VerticalAnchor == PdfTableAnchor.Page ? 0
-                : position.VerticalAnchor == PdfTableAnchor.Margin ? PageAnchorOptions.MarginBottom.ToPoints() : currentOpts.MarginBottom.ToPoints();
+                : position.VerticalAnchor == PdfTableAnchor.Margin ? margins.Bottom.ToPoints() : currentOpts.MarginBottom.ToPoints();
             PdfTableVerticalAlignment vertical = position.VerticalAlignment;
             bool evenPage = PhysicalPageNumberForPosition % 2 == 0;
             if (vertical == PdfTableVerticalAlignment.Inside) vertical = evenPage ? PdfTableVerticalAlignment.Bottom : PdfTableVerticalAlignment.Top;

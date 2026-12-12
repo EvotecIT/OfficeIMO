@@ -49,7 +49,7 @@ namespace OfficeIMO.Word.Pdf {
                 pdfOptions.Language = defaults.Language;
             }
 
-            pdfOptions.PageSetup.Size = firstSection == null ? PdfCore.PdfPageSizes.A4 : GetNativePageSize(firstSection, options);
+            pdfOptions.PageSetup.Size = firstSection == null ? PdfCore.PdfPageSizes.Letter : GetNativePageSize(firstSection, options);
             pdfOptions.PageSetup.Margins(firstSection == null
                 ? PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72))
                 : GetNativeMargins(firstSection, options, GetNativeHeaderFooterMarginExpansion(firstSection, options, listMarkers)));
