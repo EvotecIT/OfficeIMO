@@ -418,8 +418,9 @@ public sealed partial class CrystalReportProgramTests {
             [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(11))
     ];
 
-    private static byte[] NativeTextFont() => [
-        .. Record(0x0101, Record(0x0100, Dword(0)), UnsetTextReferences(6)),
+    private static byte[] NativeTextFont(int? colorSlot = null) => [
+        .. Record(0x0101, Record(0x0100, Dword(0)), colorSlot is int slot
+            ? [.. Reference("@Font_Color", 1, slot), .. UnsetTextReferences(5)] : UnsetTextReferences(6)),
         .. Record(0x0008, Name("Arial"), new byte[11], Word(400), Dword(200)),
         .. Record(0x0102)
     ];

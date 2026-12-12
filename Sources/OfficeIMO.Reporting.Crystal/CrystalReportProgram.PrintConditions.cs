@@ -199,7 +199,7 @@ internal sealed partial class CrystalReportProgram {
             if (kind == CrystalDeclarativeFormula.ReferenceKind.ReportSummary) {
                 var sum = declared && reference.Pool == 2 && summaries.TryGetValue(reference.Index, out var bound) ? bound : null;
                 if (condition.UsesGroupSummary) {
-                    Require(sum is { Operation: ReportSummaryOperation.Sum, InGroup: true, AsPercentageOfReport: false, Calculation: null }
+                    Require(sum is { Operation: ReportSummaryOperation.Sum, InGroup: true, GroupLevel: 1, AsPercentageOfReport: false, Calculation: null }
                         && reference.Name == "Sum of " + sum.Field
                         && _fields.Any(field => field.Name == sum.Field && field.Type == CrystalSavedFieldType.Currency),
                         "Conditional font requires a grouped Currency summary");

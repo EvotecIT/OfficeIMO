@@ -223,7 +223,8 @@ internal sealed partial class CrystalLayoutReader {
             or CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32, "Current-field suppression on a non-numeric field");
         Require(suppress?.Formula?.DependsOnCurrentField != true || fieldType == CrystalSavedFieldType.Number,
             "Conditional current-field visibility requires a Number field");
-        Require(color?.UsesGroupSummary != true || bandType is 0x0097 or 0x0099, "Conditional font group scope");
+        Require(color?.UsesGroupSummary != true || (_groupAreaCount == 0 && bandType is 0x0097 or 0x0099),
+            "Conditional font group scope");
         Require((suppress?.Formula?.RequiresDetailRows != true && color?.Formula?.RequiresDetailRows != true) || BindRecordScope(bandType),
             "Conditional formatting record scope");
         return new ReportTextConditions(suppress?.Formula, color?.Formula, visibility.Suppressed, suppressIfZero);

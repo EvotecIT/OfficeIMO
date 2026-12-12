@@ -241,8 +241,31 @@ public sealed partial class CrystalReportProgramTests {
         definition.Compile(ReportOutputs.TabularXlsx);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void NestedFontConditionsRequireTheMatchingRootSummaryAndRootBand(int headerIndex) {
+        var definition = NestedGroups(print: true, colorHeader: headerIndex);
+        definition.Compile(ReportOutputs.TabularXlsx);
+        if (headerIndex != 0) {
+            var issue = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+            Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", issue.Code);
+            Assert.Contains("Conditional font", issue.Message);
+            return;
+        }
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add("East", "Alpha", "C", 41d, 999m);
+        rows.Rows.Add("West", "Alpha", "C", 14d, 1000m);
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        Assert.Equal(new int?[] { 0xff0000, 0 }, result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>()
+            .Where(item => item.Value is "East" or "West").Select(item => item.Appearance.TextRgb));
+    }
+
     private static ReportDefinition NestedGroups(int orderOrdinal = 3, int summaryLevel = 3, int labelOrdinal = 2,
-        string team = "Accounts.Team", bool print = false, bool badIndex = false, bool badSummary = false) {
+        string team = "Accounts.Team", bool print = false, bool badIndex = false, bool badSummary = false,
+        int? colorHeader = null) {
         string[] fields = [GroupField, team, "Accounts.Agent"];
         var orders = fields.SelectMany((field, i) => Formula($"Group #{i + 1} Order", 5,
             "if IsNull ({" + field + "})\r\nthen 2\r\nelse 2", [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8],
@@ -255,14 +278,21 @@ public sealed partial class CrystalReportProgramTests {
             .Concat(Record(0x00e6)).ToArray()).ToArray();
         byte[] number = Record(0x00f8, Word(0), [1], Word(1), Word(1), Word(2), [9, 0], Word(0),
             [0], Name(","), Name("."), Name(string.Empty), Word(0), new byte[4], Name("<Default Format>"));
+        byte[] color = colorHeader is null ? [] : [
+            .. Field("Price", CrystalSavedFieldType.Currency),
+            .. CurrencySummary("Accounts.Price", 4, inGroup: true),
+            .. PrintCondition("Font_Color", 1, "If Sum ({Accounts.Price}, {" + GroupField + "}) < 1000 Then crRed Else crBlack",
+                [Reference("Sum of Accounts.Price", 2, 4)], 1, 3)
+        ];
         var bands = fields.Select((field, i) => (badIndex && i == 1 ? 0 : i,
-            i == 1 ? StandaloneGroupName("Group #2 Name", 4, i) : StandaloneGroupName(field, 0, i),
+            i == 1 ? StandaloneGroupName("Group #2 Name", 4, i, colorSlot: colorHeader == i ? 8 : null)
+                : StandaloneGroupName(field, 0, i, colorSlot: colorHeader == i ? 8 : null),
             StandaloneGroupName("Sum of Accounts.Amount", 2, badSummary && i == 1 ? 0 : 2 - i, number),
             definitions[i])).ToArray();
         return ReadGroupCaption(inHeader: true, producerMajor: 14, groupOrder: orders, groupName: labels,
             groupRecords: definitions.SelectMany(data => data).ToArray(), nestedBands: print ? bands : null,
             extraProgram: [.. Field(team.Substring("Accounts.".Length), CrystalSavedFieldType.String), .. Field("Agent", CrystalSavedFieldType.String),
                 .. Field("Amount", CrystalSavedFieldType.Number),
-                .. new[] { summaryLevel, 2, 1, 0 }.SelectMany(level => NativeRecordSummary(0, "Accounts.Amount", 3, 6, 8, level))]);
+                .. new[] { summaryLevel, 2, 1, 0 }.SelectMany(level => NativeRecordSummary(0, "Accounts.Amount", 3, 6, 8, level)), .. color]);
     }
 }
