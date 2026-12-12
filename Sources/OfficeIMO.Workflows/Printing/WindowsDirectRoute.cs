@@ -33,6 +33,7 @@ internal sealed class WindowsDirectRoute {
             return known.PrinterUri is null ? null : IppPrinterEndpoint.ForUri(known.PrinterUri.AbsoluteUri, known.PrinterUri, _createHandler, security);
         IReadOnlyList<Uri> candidates = await Task.Run(() => _findUris(queue, token), token).ConfigureAwait(false);
         foreach (Uri candidate in candidates) {
+            if (candidate.Scheme != "ipps") continue;
             var probe = IppPrinterEndpoint.ForUri(candidate.AbsoluteUri, candidate, _createHandler, security);
             IppPrinterCapabilities printer;
             try {
@@ -41,7 +42,7 @@ internal sealed class WindowsDirectRoute {
                 printer = await client.GetCapabilitiesAsync(token).ConfigureAwait(false);
                 probe.RequestTimeout = null;
             } catch (Exception error) when (error is not OperationCanceledException || !token.IsCancellationRequested) {
-                continue; // Not reachable, not IPP, an untrusted certificate or a refused password: try the next address, then the queue.
+                continue; // Not reachable, not IPP, an untrusted certificate or a refused password: keep the installed queue.
             }
             if (printer.IsAcceptingJobs == false || !printer.DocumentFormats.Contains(Pdf, StringComparer.OrdinalIgnoreCase)) continue;
             capabilities.Set(probe.PrinterName, printer);

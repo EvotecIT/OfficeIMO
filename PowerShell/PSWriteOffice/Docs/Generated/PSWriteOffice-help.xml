@@ -71598,6 +71598,19 @@ to -DestinationPath.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ZstandardDictionary</maml:name>
+          <maml:description>
+            <maml:para>The Zstandard dictionary the data was compressed with, from New-OfficeZstandardDictionary or a dictionary
+file. It takes precedence over the one in -Options.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ZstandardDictionary</command:parameterValue>
+          <dev:type>
+            <maml:name>ZstandardDictionary</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="File">
         <maml:name>ConvertFrom-OfficeCompressedData</maml:name>
@@ -71679,6 +71692,19 @@ to -DestinationPath.</maml:para>
           <command:parameterValue required="false" variableLength="false">ArchiveDecompressionOptions</command:parameterValue>
           <dev:type>
             <maml:name>ArchiveDecompressionOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ZstandardDictionary</maml:name>
+          <maml:description>
+            <maml:para>The Zstandard dictionary the data was compressed with, from New-OfficeZstandardDictionary or a dictionary
+file. It takes precedence over the one in -Options.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ZstandardDictionary</command:parameterValue>
+          <dev:type>
+            <maml:name>ZstandardDictionary</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -71804,6 +71830,19 @@ to -DestinationPath.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ZstandardDictionary</maml:name>
+        <maml:description>
+          <maml:para>The Zstandard dictionary the data was compressed with, from New-OfficeZstandardDictionary or a dictionary
+file. It takes precedence over the one in -Options.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ZstandardDictionary</command:parameterValue>
+        <dev:type>
+          <maml:name>ZstandardDictionary</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -71839,6 +71878,13 @@ to -DestinationPath.</maml:para>
         <maml:title>Decompress bytes to text and a file to a file.</maml:title>
         <dev:code>ConvertFrom-OfficeCompressedData -InputObject $bytes -AsString
             ConvertFrom-OfficeCompressedData -LiteralPath ./data.json.zst -DestinationPath ./data.json</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Decompress a record compressed against a saved dictionary.</maml:title>
+        <dev:code>ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.json -ZstandardDictionary ./records.dict</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -74105,6 +74151,20 @@ frame returns just the first part.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ZstandardDictionary</maml:name>
+          <maml:description>
+            <maml:para>For Zstandard: compresses against this dictionary, from New-OfficeZstandardDictionary or a dictionary file
+such as one zstd --train wrote, so small inputs like its samples compress far smaller. Reading the result needs the
+same dictionary. It can't be combined with -PartSize.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ZstandardDictionary</command:parameterValue>
+          <dev:type>
+            <maml:name>ZstandardDictionary</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="File">
         <maml:name>ConvertTo-OfficeCompressedData</maml:name>
@@ -74234,6 +74294,20 @@ frame returns just the first part.</maml:para>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
             <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ZstandardDictionary</maml:name>
+          <maml:description>
+            <maml:para>For Zstandard: compresses against this dictionary, from New-OfficeZstandardDictionary or a dictionary file
+such as one zstd --train wrote, so small inputs like its samples compress far smaller. Reading the result needs the
+same dictionary. It can't be combined with -PartSize.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ZstandardDictionary</command:parameterValue>
+          <dev:type>
+            <maml:name>ZstandardDictionary</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -74395,6 +74469,20 @@ frame returns just the first part.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ZstandardDictionary</maml:name>
+        <maml:description>
+          <maml:para>For Zstandard: compresses against this dictionary, from New-OfficeZstandardDictionary or a dictionary file
+such as one zstd --train wrote, so small inputs like its samples compress far smaller. Reading the result needs the
+same dictionary. It can't be combined with -PartSize.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ZstandardDictionary</command:parameterValue>
+        <dev:type>
+          <maml:name>ZstandardDictionary</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -74425,6 +74513,14 @@ frame returns just the first part.</maml:para>
         <maml:title>Compress text to gzip bytes and a file to Zstandard.</maml:title>
         <dev:code>$bytes = ConvertTo-OfficeCompressedData -InputObject 'hello' -Method GZip
             ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.json.zst -Method Zstandard</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Compress a small record against a trained dictionary.</maml:title>
+        <dev:code>$dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json
+            $bytes = ConvertTo-OfficeCompressedData -InputObject $json -Method Zstandard -ZstandardDictionary $dictionary</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -164723,6 +164819,181 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
             Set-OfficeYamlNode -Document $document -Select 'image' -Value 'nginx:1.27'
             Save-OfficeYaml -Document $document -Path ./values.yaml
             Close-OfficeYaml -Document $document</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>New-OfficeZstandardDictionary</command:name>
+      <command:verb>New</command:verb>
+      <command:noun>OfficeZstandardDictionary</command:noun>
+      <maml:description>
+        <maml:para>Trains a Zstandard dictionary from sample files, for compressing many small, similar inputs.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Each file is one sample, such as a JSON record, log message or small document, as it will be compressed later. The
+dictionary keeps content that several samples share, with entropy tables for them, so later inputs like them compress
+far smaller. Pass it to -ZstandardDictionary of ConvertTo-OfficeCompressedData, and of ConvertFrom-OfficeCompressedData to
+read the result. With -DestinationPath it is also saved, in the format zstd -D reads, and both cmdlets take that file's
+path in place of the dictionary.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>New-OfficeZstandardDictionary</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>DestinationPath</maml:name>
+          <maml:description>
+            <maml:para>Also saves the dictionary to this file. It must not exist unless -Force is given.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Replaces an existing -DestinationPath file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Id</maml:name>
+          <maml:description>
+            <maml:para>The dictionary ID that compressed data records. Defaults to one derived from the dictionary content.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">UInt32</command:parameterValue>
+          <dev:type>
+            <maml:name>UInt32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxSize</maml:name>
+          <maml:description>
+            <maml:para>The largest dictionary to write, from 1 KB to 4 MB. Defaults to 110 KB.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="FullName">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>The sample files. Wildcards are expanded.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>DestinationPath</maml:name>
+        <maml:description>
+          <maml:para>Also saves the dictionary to this file. It must not exist unless -Force is given.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Force</maml:name>
+        <maml:description>
+          <maml:para>Replaces an existing -DestinationPath file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Id</maml:name>
+        <maml:description>
+          <maml:para>The dictionary ID that compressed data records. Defaults to one derived from the dictionary content.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">UInt32</command:parameterValue>
+        <dev:type>
+          <maml:name>UInt32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MaxSize</maml:name>
+        <maml:description>
+          <maml:para>The largest dictionary to write, from 1 KB to 4 MB. Defaults to 110 KB.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="FullName">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>The sample files. Wildcards are expanded.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Archives.ZstandardDictionary</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Train on sample records, then compress and decompress a record with the dictionary.</maml:title>
+        <dev:code>$dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json -DestinationPath ./records.dict
+            $bytes = ConvertTo-OfficeCompressedData -LiteralPath ./record.json -DestinationPath ./record.json.zst -Method Zstandard -ZstandardDictionary $dictionary
+            ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.restored.json -ZstandardDictionary ./records.dict</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

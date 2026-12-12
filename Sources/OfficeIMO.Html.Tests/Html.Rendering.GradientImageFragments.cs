@@ -118,7 +118,7 @@ public sealed partial class HtmlRenderingTests {
             HonorCssPageRules = false,
             ViewportWidth = 200D,
             ViewportHeight = 240D,
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             DefaultFontFamily = family,
             UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser,
             BackgroundColor = OfficeColor.White

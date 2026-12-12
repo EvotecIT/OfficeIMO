@@ -17,7 +17,9 @@ public enum PdfPrintJobState {
     /// <summary>Finished; the printer or spooler considers the job delivered. Terminal.</summary>
     Completed,
     /// <summary>The queue no longer reports the job: it finished and was purged, was deleted, or never existed. Terminal.</summary>
-    Removed
+    Removed,
+    /// <summary>The device did not report a recognized state.</summary>
+    Unknown
 }
 
 /// <summary>A job's state as reported by its queue or printer.</summary>

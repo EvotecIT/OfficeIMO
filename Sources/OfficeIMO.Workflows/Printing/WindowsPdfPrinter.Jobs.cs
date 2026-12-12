@@ -100,13 +100,15 @@ internal static class WindowsJobStatus {
         Reason(Printing, "printing"); Reason(Offline, "offline"); Reason(PaperOut, "paper-out"); Reason(Printed, "printed");
         Reason(Deleted, "deleted"); Reason(BlockedDevQueue, "blocked"); Reason(UserIntervention, "user-intervention");
         Reason(Restart, "restart"); Reason(Complete, "sent-to-printer"); Reason(Retained, "retained"); Reason(RenderingLocally, "rendering-locally");
+        for (uint bit = 0x8000; bit != 0; bit <<= 1)
+            if ((status & bit) != 0) reasons.Add($"unknown-0x{bit:X8}");
         PdfPrintJobState state =
             (status & (Deleted | Deleting)) != 0 ? PdfPrintJobState.Canceled
             : (status & (Printed | Complete)) != 0 ? PdfPrintJobState.Completed
             : (status & (Error | Offline | PaperOut | UserIntervention | BlockedDevQueue)) != 0 ? PdfPrintJobState.Stopped
             : (status & Paused) != 0 ? PdfPrintJobState.Held
             : (status & (Printing | Spooling | RenderingLocally | Restart)) != 0 ? PdfPrintJobState.Processing
-            : PdfPrintJobState.Pending;
+            : (status & ~0x7fffu) != 0 ? PdfPrintJobState.Unknown : PdfPrintJobState.Pending;
         return (state, reasons);
     }
 }
@@ -134,7 +136,7 @@ internal static class WindowsPrinterStatus {
             | OutOfMemory | DoorOpen | PendingDeletion;
         PdfPrinterState state = (status & Blocking) != 0 || (attributes & AttributeWorkOffline) != 0 ? PdfPrinterState.Stopped
             : (status & (Busy | Printing | Processing | Initializing | WarmingUp)) != 0 ? PdfPrinterState.Processing
-            : PdfPrinterState.Idle;
+            : (status & ~0x1ffffffu) != 0 ? PdfPrinterState.Unknown : PdfPrinterState.Idle;
         return (state, reasons.Distinct().ToArray(), (status & PendingDeletion) == 0);
     }
 }

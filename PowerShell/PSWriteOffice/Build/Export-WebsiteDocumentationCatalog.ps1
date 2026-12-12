@@ -78,7 +78,7 @@ $familyDefinitions = @(
         id = 'archives'; title = 'Archives'; description = 'Create, list, read, verify, edit and extract ZIP, TAR, 7z and other archives, and compress or decompress single gzip, Zstandard, xz and other streams.'
         docs = '/docs/pswriteoffice/automation-patterns/#inspect-and-extract-archives'; docsTitle = 'Inspect and extract archives'; examples = "$examplesRoot/Workflows"
         samples = @('Compress-OfficeArchive', 'Get-OfficeArchiveEntry', 'Expand-OfficeArchive', 'ConvertTo-OfficeCompressedData')
-        nouns = @('OfficeArchive', 'OfficeCompressedData')
+        nouns = @('OfficeArchive', 'OfficeCompressedData', 'OfficeZstandardDictionary')
     }
     [ordered]@{
         id = 'before-sharing'; title = 'Before sharing'; description = 'Find and remove comments, authors, hidden content and image metadata, and check Content Credentials and AI labels before a file leaves your team.'

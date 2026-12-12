@@ -48,7 +48,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode tableColumns = table.Child(Spreadsheet, "tableColumns");
             _ = ReadTableCount(tableColumns, "count"); // The editing model also rejects an invalid declared count.
             foreach (OfficeXmlNode column in tableColumns.Children(Spreadsheet, "tableColumn")) {
-                columns.Add(new ExcelTableColumnInfo(columns.Count + 1, column.Attribute("name") ?? string.Empty,
+                columns.Add(new ExcelTableColumnInfo(columns.Count + 1, Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty),
                     GetTotalsRowFunction(column), column.ChildText(Spreadsheet, "calculatedColumnFormula")));
             }
             tables.Add(new ExcelTableInfo(name, table.Attribute("displayName") ?? name, table.Attribute("ref") ?? string.Empty,

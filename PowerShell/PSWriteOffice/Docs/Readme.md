@@ -1207,6 +1207,9 @@ Creates a plain or recorded rich Word cell for explicit table rows.
 ### [New-OfficeYaml](New-OfficeYaml.md)
 Creates a live YAML document, or atomically publishes a completed content block.
 
+### [New-OfficeZstandardDictionary](New-OfficeZstandardDictionary.md)
+Trains a Zstandard dictionary from sample files, for compressing many small, similar inputs.
+
 ### [Open-OfficeAccess](Open-OfficeAccess.md)
 Reads a native database without running queries, macros, or linked connections.
 

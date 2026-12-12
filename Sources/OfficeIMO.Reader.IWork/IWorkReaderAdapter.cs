@@ -21,7 +21,7 @@ internal static class IWorkReaderAdapter {
         ReaderIWorkOptions options, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         IWorkDocumentKind? expected = ExpectedKind(path);
-        IWorkLoadOptions bounded = (options.ReadOptions ?? new IWorkLoadOptions()).Clone();
+        IWorkLoadOptions bounded = (options.ReadOptions ?? new IWorkLoadOptions()).Snapshot();
         if (readerOptions.MaxInputBytes is long maximumBytes) {
             bounded.MaxPackageBytes = Math.Min(bounded.MaxPackageBytes, maximumBytes);
         }
@@ -51,7 +51,7 @@ internal static class IWorkReaderAdapter {
         string logicalName = string.IsNullOrWhiteSpace(sourceName)
             ? "document.pages" : sourceName!.Trim();
         IWorkDocumentKind? expected = ExpectedKind(logicalName);
-        IWorkLoadOptions bounded = (options.ReadOptions ?? new IWorkLoadOptions()).Clone();
+        IWorkLoadOptions bounded = (options.ReadOptions ?? new IWorkLoadOptions()).Snapshot();
         ReaderAdapterInputSnapshot input = DocumentReaderEngine.ReadAdapterInput(stream, logicalName,
             readerOptions, cancellationToken, bounded.MaxPackageBytes);
         using IWorkSourceDocument source = expected.HasValue

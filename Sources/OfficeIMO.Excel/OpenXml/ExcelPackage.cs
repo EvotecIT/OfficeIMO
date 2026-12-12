@@ -88,6 +88,16 @@ namespace OfficeIMO.Excel.OpenXml {
             }
         }
 
+        /// <summary>Edits relationships in a deferred package without taking ownership of the package stream.</summary>
+        internal static void DeleteRelatedParts(OfficeOpcEditablePackage package, string source, ExcelPartKind kind) {
+            var graph = new ExcelPackage(package, null, ownsSource: false, readOnly: false, settings: null);
+            string type = ExcelPackagePartTypes.Get(kind).RelationshipType;
+            foreach (ExcelRelationship relationship in graph.Relationships(source).ToList()) {
+                if (!relationship.IsExternal && relationship.NormalizedType == type)
+                    graph.DeleteRelatedPart(source, relationship.Id);
+            }
+        }
+
         internal OfficeOpcEditablePackage Opc => _package;
         internal bool IsReadOnly { get; }
         internal long MaxCharactersInPart { get; }

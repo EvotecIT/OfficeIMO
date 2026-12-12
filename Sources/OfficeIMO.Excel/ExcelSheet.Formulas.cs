@@ -943,6 +943,7 @@ namespace OfficeIMO.Excel {
 
                         double value = Math.Pow(numbers[0], numbers[1]);
                         if (double.IsNaN(value) || double.IsInfinity(value)) {
+                            error = FormulaArgumentValue.Error("#NUM!");
                             return false;
                         }
 

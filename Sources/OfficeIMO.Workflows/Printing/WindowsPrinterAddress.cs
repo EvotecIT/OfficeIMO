@@ -9,9 +9,9 @@ internal static class WindowsPrinterAddress {
     private const string PrintPath = "/ipp/print";
 
     /// <summary>
-    /// Printer URIs to ask, most secure first. An IPP port already names its printer URI. A WSD port names only the device's WSD address,
+    /// Printer URIs to ask, encrypted endpoints only. An IPP port already names its printer URI. A WSD port names only the device's WSD address,
     /// which Windows keeps as the queue's location, and a Standard TCP/IP port names its host; those devices are asked at the IPP Everywhere
-    /// path, over TLS first.
+    /// path, over TLS.
     /// </summary>
     /// <param name="portName">The queue's port list, comma-separated as the spooler reports it.</param>
     /// <param name="location">The queue's location text.</param>
@@ -30,18 +30,16 @@ internal static class WindowsPrinterAddress {
             host = tcpHost.Trim();
         }
         if (host is null || Uri.CheckHostName(host.Trim('[', ']')) is UriHostNameType.Unknown or UriHostNameType.Basic) return [];
-        return [Build("ipps", host), Build("ipp", host)];
+        return [Build("ipps", host)];
     }
 
-    /// <summary>An IPP port's URI as a printer URI: http becomes ipp and https becomes ipps, keeping the port and path.</summary>
+    /// <summary>An IPP port's URI as a printer URI: https becomes ipps, keeping the port and path.</summary>
     private static Uri? PrinterUri(Uri port) {
         string? scheme = port.Scheme switch {
-            "ipp" or "http" => "ipp",
             "ipps" or "https" => "ipps",
             _ => null
         };
         if (scheme is null || port.Host.Length == 0 || port.UserInfo.Length > 0) return null;
-        // An http port keeps its port number explicitly, since ipp:// alone means 631.
         return new UriBuilder(scheme, port.Host, port.Port > 0 ? port.Port : -1, port.AbsolutePath).Uri;
     }
 

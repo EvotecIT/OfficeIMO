@@ -229,7 +229,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                             pendingRevision = null;
                         }
                         column.SetUInt32Attribute("id", columnId);
-                        column.SetAttribute("name", caption);
+                        column.SetAttribute("name", Utilities.ExcelSanitizer.EncodeTableColumnName(caption!));
                         if (ilta != 0U) column.SetAttribute("totalsRowFunction", XlsbWorksheetTableWriter.TotalsFunctionTokens[(int)ilta]);
                         if (total != null) column.SetAttribute("totalsRowLabel", total);
                         captions.Add(caption!);

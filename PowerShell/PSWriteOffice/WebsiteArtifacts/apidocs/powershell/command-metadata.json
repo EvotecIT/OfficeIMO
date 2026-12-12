@@ -1823,8 +1823,8 @@
       "synopsis": "Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or LZMA-alone stream.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs",
-      "sourceLine": 112,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L112"
+      "sourceLine": 124,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L124"
     },
     {
       "name": "ConvertFrom-OfficeCsv",
@@ -1859,8 +1859,8 @@
       "synopsis": "Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4, lzip or Brotli stream.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs",
-      "sourceLine": 22,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L22"
+      "sourceLine": 25,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L25"
     },
     {
       "name": "ConvertTo-OfficeCsv",
@@ -2124,15 +2124,6 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/ExportOfficeYamlCommand.cs#L19"
     },
     {
-      "name": "Find-OfficeEntity",
-      "kind": "Cmdlet",
-      "synopsis": "Finds identifiers in text or the extracted text of a supported document.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Entities/FindOfficeEntityCommand.cs",
-      "sourceLine": 14,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Entities/FindOfficeEntityCommand.cs#L14"
-    },
-    {
       "name": "Find-OfficeExcel",
       "kind": "Cmdlet",
       "synopsis": "Finds cells whose values match a pattern in a workbook, sheet or range.",
@@ -2248,15 +2239,6 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Email/GetOfficeEmailMigrationPlanCommand.cs",
       "sourceLine": 14,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/GetOfficeEmailMigrationPlanCommand.cs#L14"
-    },
-    {
-      "name": "Get-OfficeEntityScheme",
-      "kind": "Cmdlet",
-      "synopsis": "Lists registered identifier schemes and their validation rules.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Entities/GetOfficeEntitySchemeCommand.cs",
-      "sourceLine": 10,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Entities/GetOfficeEntitySchemeCommand.cs#L10"
     },
     {
       "name": "Get-OfficeEpubChapter",
@@ -3879,6 +3861,15 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/NewOfficeYamlCommand.cs#L22"
     },
     {
+      "name": "New-OfficeZstandardDictionary",
+      "kind": "Cmdlet",
+      "synopsis": "Trains a Zstandard dictionary from sample files, for compressing many small, similar inputs.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/NewOfficeZstandardDictionaryCommand.cs",
+      "sourceLine": 20,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/NewOfficeZstandardDictionaryCommand.cs#L20"
+    },
+    {
       "name": "Open-OfficeAccess",
       "kind": "Cmdlet",
       "synopsis": "Reads a native database without running queries, macros, or linked connections.",
@@ -4084,15 +4075,6 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/ProtectOfficeExcelSheetCommand.cs",
       "sourceLine": 39,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/ProtectOfficeExcelSheetCommand.cs#L39"
-    },
-    {
-      "name": "Protect-OfficeText",
-      "kind": "Cmdlet",
-      "synopsis": "Masks recognized identifiers in each input string.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Entities/ProtectOfficeTextCommand.cs",
-      "sourceLine": 10,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Entities/ProtectOfficeTextCommand.cs#L10"
     },
     {
       "name": "Publish-OfficeConfluencePage",
@@ -5101,15 +5083,6 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Email/TestOfficeEmailMigrationCommand.cs",
       "sourceLine": 14,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/TestOfficeEmailMigrationCommand.cs#L14"
-    },
-    {
-      "name": "Test-OfficeEntity",
-      "kind": "Cmdlet",
-      "synopsis": "Checks an identifier against a local scheme and reports its validation status.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Entities/TestOfficeEntityCommand.cs",
-      "sourceLine": 10,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Entities/TestOfficeEntityCommand.cs#L10"
     },
     {
       "name": "Test-OfficeExcelTemplate",

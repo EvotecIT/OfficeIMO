@@ -19,7 +19,7 @@ public sealed class HtmlOutlinePaintTests {
                 ViewportWidth = 240D, ViewportHeight = 180D,
                 Margins = HtmlRenderMargins.All(0D),
                 UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser,
-                AllowSystemFontFallback = false
+                SystemFontFallback = false
             }).Pages);
         HtmlRenderShape outlined = Assert.Single(page.Visuals.OfType<HtmlRenderShape>(), shape =>
             shape.Source == "div#outlined" && shape.Shape.FillColor.HasValue);

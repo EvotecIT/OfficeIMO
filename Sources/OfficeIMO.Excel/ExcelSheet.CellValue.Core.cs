@@ -25,7 +25,13 @@ namespace OfficeIMO.Excel {
             if (!_materializingPendingCellValueDirectSaveBuffer && !_excelDocument.IsMaterializingDeferredDataSetImport
                 && TrySetTableHeaderValue(row, column, value)) return;
             if (value == null || value == DBNull.Value) {
-                CellEmptyStringValueCore(row, column);
+                var blank = GetWritableValueCell(row, column);
+                ClearCellValueMetadata(blank);
+                blank.CellFormula = null;
+                blank.ValueText = null;
+                blank.ValueType = null;
+                ExcelWorksheetScan.RemoveInlineString(blank);
+                CompleteCellValueMutation(row, column);
                 return;
             }
 
@@ -344,7 +350,7 @@ namespace OfficeIMO.Excel {
 #endif
 
         private void CellFormulaCore(int row, int column, string formula) {
-            var safe = Utilities.ExcelSanitizer.SanitizeFormula(formula, document: _excelDocument);
+            var safe = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true, document: _excelDocument);
             bool retainsCachedValue = false;
             if (!TryStoreFormula(row, column, safe)) {
                 ExcelGridCell cell = GetWritableValueCell(row, column);
@@ -462,21 +468,46 @@ namespace OfficeIMO.Excel {
             SetArrayFormulaCore(anchor + ":" + anchor, formula, dynamic: true);
         }
 
-        private void SetArrayFormulaCore(string a1Range, string formula, bool dynamic) {
+        private void SetArrayFormulaCore(string a1Range, string formula, bool dynamic, bool replaceAnchor = false) {
             if (string.IsNullOrWhiteSpace(formula)) throw new ArgumentNullException(nameof(formula));
             string safeFormula = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true, document: _excelDocument);
             var (r1, c1, r2, c2) = ExcelA1.ParseRange(a1Range);
             WriteLock(() => {
+                MaterializePendingDirectCellValues();
+                MaterializeDeferredDataSetImportIfNeeded();
                 EnsureTableHeaderFormulaRangeWritable(r1, c1, r2, c2);
+                bool replace = false;
                 foreach (var cell in ExcelWorksheetScan.FormulaCells(GetOrCreateSheetData()).Where(c => ExcelWorksheetScan.FindFormula(c)?.FormulaType == ExcelFormulaKind.Array).ToList()) {
                     string? reference = ExcelWorksheetScan.FindFormula(cell)?.Reference;
                     if (!string.IsNullOrWhiteSpace(reference)
                         && TryFixedArrayBounds(reference!, out int existingR1, out int existingC1, out int existingR2, out int existingC2)
                         && RangesOverlapInclusive((r1, c1, r2, c2), (existingR1, existingC1, existingR2, existingC2))) {
+                        if (replaceAnchor && !replace && existingR1 == r1 && existingC1 == c1 && cell.CellMetadataIndex != null
+                            && string.Equals(cell.Reference, ExcelA1.CellReference(r1, c1), StringComparison.OrdinalIgnoreCase)) {
+                            EnsureDynamicArrayWriteIndex();
+                            if (SpillOwnership.WriteRanges.Contains((r1, c1, existingR2, existingC2))) {
+                                replace = true;
+                                continue;
+                            }
+                        }
                         throw new InvalidOperationException($"Array formula range '{a1Range}' overlaps existing array formula range '{reference}'.");
                     }
                 }
 
+                if (replace) {
+                    // A loaded anchor can claim a range containing independently edited cells.
+                    // Never erase a child unless its value belongs to the previous spill.
+                    FixedArraySheetIndex index = BuildFixedArraySheetIndex();
+                    TryCaptureOriginalDynamicSpillCaches(index);
+                    var owner = index.DynamicOwners.FirstOrDefault(item => item.Top == r1 && item.Left == c1);
+                    if (owner == null || index.Cells.Values.Any(child =>
+                        TryParseCellReference(child.Reference ?? "", out int row, out int column)
+                        && row >= r1 && row <= owner.Bottom && column >= c1 && column <= owner.Right
+                        && (row != r1 || column != c1)
+                        && !IsOwnedDynamicSpillCachedCell(child, DynamicCellKey(row, column))))
+                        throw new InvalidOperationException("Clear the existing array formula before replacing an unverified spill.");
+                    ClearArrayFormula(a1Range);
+                }
                 var topLeft = GetCell(r1, c1);
                 bool retainsCachedValue = topLeft.ValueText != null;
                 ClearCellValueMetadata(topLeft);

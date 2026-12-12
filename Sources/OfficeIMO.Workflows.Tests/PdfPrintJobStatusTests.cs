@@ -3,6 +3,7 @@ namespace OfficeIMO.Workflows.Tests;
 /// <summary>Job states read from each transport map onto the same shared states.</summary>
 public sealed class PdfPrintJobStatusTests {
     [Theory]
+    [InlineData(0x80000000u, PdfPrintJobState.Unknown)]
     [InlineData(0u, PdfPrintJobState.Pending)]
     [InlineData(0x8u, PdfPrintJobState.Processing)]                 // spooling
     [InlineData(0x10u | 0x4000u, PdfPrintJobState.Processing)]      // printing, rendering locally
@@ -19,6 +20,7 @@ public sealed class PdfPrintJobStatusTests {
     }
 
     [Theory]
+    [InlineData(77, PdfPrintJobState.Unknown, false)]
     [InlineData(3, PdfPrintJobState.Pending, false)]
     [InlineData(4, PdfPrintJobState.Held, false)]
     [InlineData(5, PdfPrintJobState.Processing, false)]

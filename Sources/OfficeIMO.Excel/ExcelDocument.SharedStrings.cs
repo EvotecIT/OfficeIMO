@@ -216,7 +216,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            if (_sharedStringPart.Exists && _sharedStringTableCount >= 0 && _sharedStringCache.Count > 0) {
+            if (_sharedStringPart.Exists && _sharedStringTableCount >= 0) {
                 index = -1;
                 containsLineBreak = false;
                 sharedStringCount = _sharedStringTableCount;
@@ -400,7 +400,8 @@ namespace OfficeIMO.Excel {
         }
 
         private int EnsureSharedStringCacheAndCount(OfficeXmlNode sharedStringTable) {
-            if (_sharedStringCache.Count == 0) {
+            // A table containing only runs or phonetics has a complete, empty plain-text index.
+            if (_sharedStringTableCount < 0) {
 #if NET
                 // Sized once from the table's declared unique count, bounded by the items it holds, so a large table
                 // is not rehashed as it loads and a wrong declaration cannot reserve more than the table needs.
@@ -413,13 +414,13 @@ namespace OfficeIMO.Excel {
                 int idx = 0;
                 foreach (OfficeXmlNode item in sharedStringTable.Children(SpreadsheetML, "si")) {
                     OfficeXmlNode text = item.Child(SpreadsheetML, "t");
-                    _sharedStringCache[text.Exists ? ExcelSanitizer.DecodeXString(text.InnerText) : SharedStringCache.GetRunText(item)] = idx;
+                    if (text.Exists && item.Child(SpreadsheetML, "r").IsNone && item.Child(SpreadsheetML, "rPh").IsNone) {
+                        _sharedStringCache[ExcelSanitizer.DecodeXString(text.InnerText)] = idx;
+                    }
                     idx++;
                 }
 
                 _sharedStringTableCount = idx;
-            } else if (_sharedStringTableCount < 0) {
-                _sharedStringTableCount = sharedStringTable.Children(SpreadsheetML, "si").Count;
             }
 
             return _sharedStringTableCount;
