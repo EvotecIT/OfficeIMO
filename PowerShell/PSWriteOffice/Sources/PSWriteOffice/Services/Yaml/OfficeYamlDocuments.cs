@@ -37,6 +37,7 @@ internal static class OfficeYamlDocuments {
     internal static ErrorRecord Error(Exception exception, object? input) => exception switch {
         YamlException yaml => OfficeError.Create(yaml, yaml.ToDiagnostic().Code, input, ErrorCategory.InvalidData),
         OfficePatchException => OfficeError.Create(exception, "yaml-patch-failed", input, ErrorCategory.InvalidOperation),
+        YamlKeyConversionException => OfficeError.Create(exception, "yaml-key-conversion", input, ErrorCategory.InvalidData),
         InvalidDataException => OfficeError.Create(exception, "yaml-multiple-documents", input, ErrorCategory.InvalidData),
         ItemNotFoundException => OfficeError.Create(exception, "yaml-node-not-found", input, ErrorCategory.ObjectNotFound),
         _ => OfficeError.Create(exception, "yaml-failed", input)

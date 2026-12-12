@@ -144,7 +144,7 @@ internal static class DataConversionEngine {
         return !(read >= 2 && ((head[0] == 0xFE && head[1] == 0xFF) || (head[0] == 0xFF && head[1] == 0xFE)));
     }
 
-    internal static Stream Spool(Stream input, CancellationToken cancellationToken, DataFormat? source = null, DataConversionOptions? options = null) {
+    internal static Stream Spool(Stream input, CancellationToken cancellationToken, DataFormat source, DataConversionOptions? options) {
         long? maxBytes = source switch {
             DataFormat.Yaml => options?.YamlReader?.MaxInputBytes,
             DataFormat.Toml => options?.TomlReader?.MaxInputBytes,

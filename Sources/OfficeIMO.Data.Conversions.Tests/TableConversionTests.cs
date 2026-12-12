@@ -2,6 +2,7 @@ using System.Text;
 using System.Data;
 using System.Text.Json;
 using OfficeIMO.Data.Conversions;
+using OfficeIMO.Excel;
 using Xunit;
 
 namespace OfficeIMO.Data.Conversions.Tests;
@@ -39,6 +40,13 @@ public class TableConversionTests {
         var error = Assert.Throws<InvalidDataException>(() => DataConversion.Convert(input, format, Stream.Null, DataFormat.Csv, options));
         Assert.Contains("MaxInputBytes", error.Message);
         Assert.Equal(11, input.Position);
+
+        using var workbook = ExcelDocument.Create();
+        var sheet = workbook.AddSheet("Import");
+        using var excelInput = new NonSeekableInput();
+        var importError = Assert.Throws<InvalidDataException>(() => sheet.ImportData(excelInput, format, options: options));
+        Assert.Contains("MaxInputBytes", importError.Message);
+        Assert.Equal(11, excelInput.Position);
     }
 
     private sealed class NonSeekableInput : MemoryStream {

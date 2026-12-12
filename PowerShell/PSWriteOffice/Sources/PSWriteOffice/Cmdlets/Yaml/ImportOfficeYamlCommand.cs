@@ -57,7 +57,7 @@ public sealed class ImportOfficeYamlCommand : OfficeCmdlet {
                 using YamlDocument document = YamlDocument.Load(source, options);
                 OfficeYamlDocuments.WriteData(this, document, AllDocuments.IsPresent, AsHashtable.IsPresent, NoEnumerate.IsPresent);
             } catch (PipelineStoppedException) { throw; }
-            catch (Exception error) when (error is YamlException or InvalidDataException or IOException or UnauthorizedAccessException) {
+            catch (Exception error) when (error is YamlException or YamlKeyConversionException or InvalidDataException or IOException or UnauthorizedAccessException) {
                 WriteError(OfficeYamlDocuments.Error(error, source));
             }
         }

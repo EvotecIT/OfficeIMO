@@ -23,7 +23,10 @@
 Describe 'YAML document commands' {
     It 'reports case collisions and preserves both keys as a dictionary' {
         $text = "Foo: 1`nfoo: 2"
-        { $text | ConvertFrom-OfficeYaml -ErrorAction Stop } | Should -Throw '*AsHashtable*'
+        { $text | ConvertFrom-OfficeYaml -ErrorAction Stop } | Should -Throw -ExpectedMessage '*AsHashtable*' -ErrorId 'yaml-key-conversion*'
+        $path = Join-Path $TestDrive 'case.yml'
+        [IO.File]::WriteAllText($path, $text)
+        { Import-OfficeYaml -Path $path -ErrorAction Stop } | Should -Throw -ErrorId 'yaml-key-conversion*'
         $map = $text | ConvertFrom-OfficeYaml -AsHashtable
         $map['Foo'] | Should -Be 1
         $map['foo'] | Should -Be 2
