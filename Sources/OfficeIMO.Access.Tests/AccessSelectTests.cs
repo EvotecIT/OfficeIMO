@@ -60,6 +60,37 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => reopened.Tables["Other"].Columns.Add("Extra", AccessDataType.Int32));
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void SavingActionAndRemoteDefinitionsDoesNotApplyThem(AccessFileFormat format) {
+            using var document = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var table = document.Tables.Add("Items");
+            var id = table.Columns.Add("Id", AccessDataType.Int32);
+            var label = table.Columns.Add("Name", AccessDataType.ShortText);
+            table.AppendRow(new AccessRowValues { ["Id"] = 1, ["Name"] = "untouched" });
+            document.Queries.Add("Change", AccessAction.UpdateWhereEqual(id, "MatchId", label, "NewLabel"));
+            document.Queries.Add("Remove", AccessAction.DeleteWhereEqual(id, "MatchId"));
+            document.Queries.Add("Totals", new AccessCrosstab(label, id, id));
+            const string text = "SELECT  1 AS Example\r\n-- preserve this text";
+            document.Queries.Add("Remote", new AccessPassThrough(text));
+            label.Rename("Label");
+            Assert.Throws<ArgumentException>(() => AccessAction.UpdateWhereEqual(id, "P", label, "p"));
+            Assert.Throws<NotSupportedException>(() => table.Columns.Remove("Label"));
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            stream.Position = 0;
+            using var reopened = AccessDocument.Load(stream);
+            foreach (var query in document.Queries)
+                Assert.Equal(query.Sql, reopened.Queries[query.Name].Sql);
+            Assert.Equal(text, reopened.Queries["Remote"].Sql);
+            Assert.Contains("SET [Label] = [NewLabel]", reopened.Queries["Change"].Sql);
+            using var rows = reopened.Tables["Items"].OpenDataReader();
+            Assert.True(rows.Read());
+            Assert.Equal("untouched", rows["Label"]);
+            Assert.False(rows.Read());
+        }
+
         [Fact]
         public void InvalidBindingsLeaveNoQuery() {
             using var document = AccessDocument.Create();

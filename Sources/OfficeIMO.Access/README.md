@@ -68,6 +68,18 @@ database.Save("Customers.accdb");
 
 Use `new AccessUnion(first, second, all: true)` to combine two unordered projections and retain duplicate rows. Both projections must have matching scalar types and no parameters. Omit `all` for distinct rows.
 
+Use these definitions with the same table to save actions and a count crosstab. Saving an action leaves the records untouched.
+
+```csharp
+database.Queries.Add("RenameCustomer", AccessAction.UpdateWhereEqual(id, "MatchId", name, "NewName"));
+database.Queries.Add("RemoveCustomer", AccessAction.DeleteWhereEqual(id, "MatchId"));
+database.Queries.Add("CustomerCounts", new AccessCrosstab(name, id, id));
+database.Queries.Add("RemoteExample", new AccessPassThrough("SELECT 1 AS Example"));
+database.Save("CustomersWithQueries.accdb");
+```
+
+The pass-through definition stores SQL with an unconfigured ODBC connection. Keep credentials out of query text.
+
 ## Limits
 
 File operations keep SQL, VBA, macros, and linked tables inert. The roadmap tracks an optional Access provider for DbaClientX. Reading, preservation, editing, creation and conversion are qualified separately in the [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md), and the [Access design](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.access-design.md) explains the model.

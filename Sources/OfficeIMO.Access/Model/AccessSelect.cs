@@ -26,19 +26,9 @@ namespace OfficeIMO.Access {
         /// <summary>Requires equality to a new parameter of the field's type. Multiple conditions are combined with AND.</summary>
         public AccessSelect WhereEqual(AccessColumn field, string parameterName) {
             CheckField(field);
-            AccessNamedObject.ValidateName(parameterName);
-            if (parameterName.Any(c => !char.IsLetterOrDigit(c) && c != '_') || !char.IsLetter(parameterName[0]) ||
-                Source.Columns.Any(c => StringComparer.OrdinalIgnoreCase.Equals(c.Name, parameterName)) ||
-                HasParameter(parameterName))
-                throw new ArgumentException("Use a unique parameter identifier distinct from field names.", nameof(parameterName));
+            if (HasParameter(parameterName)) throw new ArgumentException("Use distinct parameter names.", nameof(parameterName));
             if (Filters.Length >= 255) throw new InvalidOperationException("A select can declare at most 255 parameters.");
-            var type = field.DataType == AccessDataType.AutoNumber ? AccessDataType.Int32 : field.DataType;
-            int code = type switch {
-                AccessDataType.Int32 => 4, AccessDataType.ShortText => 10,
-                AccessDataType.DateTime => 8, AccessDataType.Currency => 5,
-                _ => throw new NotSupportedException("Unsupported query parameter type.")
-            };
-            var parameter = new AccessQueryParameter(parameterName, code, type);
+            var parameter = AccessQueryParameter.ForField(field, parameterName);
             return new AccessSelect(Columns, Filters.Concat(new[] { (field, parameter) }).ToArray(), Sort, Descending);
         }
 
@@ -66,13 +56,7 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Select from a table in this document.");
             foreach (var column in Columns) CheckField(column);
             if (Sort != null) CheckSort(Sort);
-            foreach (var filter in Filters) {
-                CheckField(filter.Column);
-                if (Source.Columns.Any(c => StringComparer.OrdinalIgnoreCase.Equals(c.Name, filter.Parameter.Name)))
-                    throw new InvalidOperationException("A field shadows a query parameter.");
-                if (filter.Column.DataType != filter.Parameter.DataType && filter.Column.DataType != AccessDataType.AutoNumber)
-                    throw new InvalidOperationException("The filtered field type has changed.");
-            }
+            foreach (var filter in Filters) filter.Parameter.Validate(filter.Column);
         }
 
         internal override bool References(AccessTable table) => Source == table;
@@ -88,9 +72,7 @@ namespace OfficeIMO.Access {
         internal string Predicate => string.Join(" AND ", Filters.Select(f => $"{Field(f.Column)} = [{f.Parameter.Name}]"));
         internal override string Sql {
             get {
-                string declarations = string.Join(", ", Filters.Select(f =>
-                    $"[{f.Parameter.Name}] {AccessNativeDatabase.ParameterType(f.Parameter.NativeType)}"));
-                return (Filters.Length == 0 ? "" : $"PARAMETERS {declarations};\n") +
+                return AccessQueryParameter.Declare(Parameters) +
                     "SELECT " + string.Join(", ", Columns.Select(Field)) + $"\nFROM [{Source.Name}]" +
                     (Filters.Length == 0 ? "" : "\nWHERE " + Predicate) +
                     (Sort == null ? "" : "\nORDER BY " + Field(Sort) + (Descending ? " DESC" : "")) + ";";

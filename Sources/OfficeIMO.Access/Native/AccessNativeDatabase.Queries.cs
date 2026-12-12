@@ -26,7 +26,7 @@ namespace OfficeIMO.Access {
                 cancellation.ThrowIfCancellationRequested(); records.TryGetValue(record.Id, out List<AccessQueryRecord>? definitions); definitions ??= new List<AccessQueryRecord>();
                 AccessQueryRecord[] ordered = definitions.OrderBy(x => x.GetOrderBytes(), QueryOrderComparer.Instance).ToArray();
                 bool opaqueText = opaqueTextQueries.Contains(record.Id);
-                string? sql = opaqueText ? null : SelectSql(record.Flags, ordered);
+                string? sql = opaqueText ? null : QuerySql(record.Flags, ordered);
                 AccessQueryDefinition query = new AccessQueryDefinition(_document, record.Name, sql, ordered) { NativeFlags = record.Flags };
                 query.Parameters = Array.AsReadOnly((opaqueParameterQueries.Contains(record.Id) ? Array.Empty<AccessQueryRecord>() : ordered.Where(x => x.Attribute == 2)).Select(x => new AccessQueryParameter(x.Name1 ?? throw new InvalidDataException("Native Access query parameter has no name."), x.Flag ?? 0,
                     x.Flag < 0 || x.Flag > 255 ? AccessDataType.Unknown : DataType(new AccessNativeColumn { Type = (byte)(x.Flag ?? 0) }))).ToArray());
@@ -37,8 +37,10 @@ namespace OfficeIMO.Access {
             }
             _document.Queries.CatalogStatus = AccessCatalogStatus.Decoded;
         }
-        private static string? SelectSql(int flags, AccessQueryRecord[] records) {
+        private string? QuerySql(int flags, AccessQueryRecord[] records) {
             int kind = flags & 0xf0;
+            if (!Layout.IsJet3 && kind is 0x10 or 0x20 or 0x30 or 0x70)
+                return ApplicationQuerySql(kind, records);
             if (kind == 0x80) {
                 if (records.Any(x => x.Attribute != 0 && x.Attribute != 255 && x.Attribute != 1 && x.Attribute != 3 && x.Attribute != 5 && x.Attribute != 11)) return null;
                 AccessQueryRecord[] unionTypes = records.Where(x => x.Attribute == 1).ToArray(); if (unionTypes.Length != 1 || unionTypes[0].Flag != 9) return null;
@@ -53,6 +55,22 @@ namespace OfficeIMO.Access {
             if (kind != 0 || records.Any(x => x.Attribute == 4 || x.Attribute == 7 || x.Attribute == 9 || x.Attribute == 10 || x.Attribute == 1 || x.Attribute != 0 && x.Attribute != 255 && x.Attribute != 2 && x.Attribute != 3 && x.Attribute != 5 && x.Attribute != 6 && x.Attribute != 8 && x.Attribute != 11)) return null;
             AccessQueryRecord[] flagRows = records.Where(x => x.Attribute == 3).ToArray(); if (flagRows.Length > 1 || flagRows.Length == 1 && (flagRows[0].Flag.GetValueOrDefault() & ~1) != 0) return null;
             AccessQueryRecord[] tables = records.Where(x => x.Attribute == 5).ToArray(); if (tables.Length != 1 || tables[0].Name1 == null || tables[0].Expression != null) return null;
+            StringBuilder? sql = ParameterDeclarations(records);
+            if (sql == null) return null;
+            AccessQueryRecord[] columns = records.Where(x => x.Attribute == 6).ToArray();
+            if (columns.Any(x => x.Expression == null || x.Flag.GetValueOrDefault() != 0)) return null;
+            string[] expressions = columns.Select(x => x.Expression! + (x.Name1 == null ? "" : " AS " + Identifier(x.Name1))).ToArray();
+            bool selectStar = ((flagRows.FirstOrDefault()?.Flag ?? 0) & 1) != 0;
+            if (expressions.Length == 0 && !selectStar) return null;
+            sql.Append("SELECT ").Append(string.Join(", ", expressions.Concat(selectStar ? new[] { "*" } : Array.Empty<string>()))).Append("\nFROM ").Append(Identifier(tables[0].Name1!));
+            if (tables[0].Name2 != null) sql.Append(" AS ").Append(Identifier(tables[0].Name2!));
+            AccessQueryRecord[] where = records.Where(x => x.Attribute == 8).ToArray(); if (where.Length > 1 || where.Length == 1 && where[0].Expression == null) return null;
+            if (where.Length == 1) sql.Append("\nWHERE ").Append(where[0].Expression);
+            AccessQueryRecord[] order = records.Where(x => x.Attribute == 11).ToArray(); if (order.Any(x => x.Expression == null || x.Name1 is not (null or "D" or "A" or "d" or "a"))) return null;
+            if (order.Length != 0) sql.Append("\nORDER BY ").Append(string.Join(", ", order.Select(x => x.Expression + (x.Name1 is "D" or "d" ? " DESC" : ""))));
+            return sql.Append(';').ToString();
+        }
+        private static StringBuilder? ParameterDeclarations(AccessQueryRecord[] records) {
             AccessQueryRecord[] parameters = records.Where(x => x.Attribute == 2).ToArray(); StringBuilder sql = new StringBuilder();
             if (parameters.Length != 0) {
                 List<string> declarations = new List<string>();
@@ -67,19 +85,9 @@ namespace OfficeIMO.Access {
                 }
                 sql.Append("PARAMETERS ").Append(string.Join(", ", declarations)).Append(";\n");
             }
-            AccessQueryRecord[] columns = records.Where(x => x.Attribute == 6).ToArray();
-            if (columns.Any(x => x.Expression == null || x.Flag.GetValueOrDefault() != 0)) return null;
-            string[] expressions = columns.Select(x => x.Expression! + (x.Name1 == null ? "" : " AS " + Identifier(x.Name1))).ToArray();
-            bool selectStar = ((flagRows.FirstOrDefault()?.Flag ?? 0) & 1) != 0;
-            if (expressions.Length == 0 && !selectStar) return null;
-            sql.Append("SELECT ").Append(string.Join(", ", expressions.Concat(selectStar ? new[] { "*" } : Array.Empty<string>()))).Append("\nFROM ").Append(Identifier(tables[0].Name1!));
-            if (tables[0].Name2 != null) sql.Append(" AS ").Append(Identifier(tables[0].Name2!));
-            AccessQueryRecord[] where = records.Where(x => x.Attribute == 8).ToArray(); if (where.Length > 1 || where.Length == 1 && where[0].Expression == null) return null;
-            if (where.Length == 1) sql.Append("\nWHERE ").Append(where[0].Expression);
-            AccessQueryRecord[] order = records.Where(x => x.Attribute == 11).ToArray(); if (order.Any(x => x.Expression == null || x.Name1 is not (null or "D" or "A" or "d" or "a"))) return null;
-            if (order.Length != 0) sql.Append("\nORDER BY ").Append(string.Join(", ", order.Select(x => x.Expression + (x.Name1 is "D" or "d" ? " DESC" : ""))));
-            return sql.Append(';').ToString();
+            return sql;
         }
+
         private static string Identifier(string name) => "[" + name.Replace("]", "]]") + "]";
         internal static string? ParameterType(int type) => type switch { 1 => "Bit", 2 => "Byte", 3 => "Short", 4 => "Long", 5 => "Currency", 6 => "IEEESingle", 7 => "IEEEDouble", 8 => "DateTime", 9 => "Binary", 10 => "Text", 11 => "LongBinary", 15 => "Guid", _ => null };
         private sealed class QueryOrderComparer : IComparer<byte[]?> {

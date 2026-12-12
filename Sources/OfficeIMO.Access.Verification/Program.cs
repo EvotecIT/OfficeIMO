@@ -134,7 +134,11 @@ if (args.Length == 3 && args[0] == "--edit-rows") {
 if (args.Length == 2 && args[0] == "--check-queries") {
     using var document = AccessDocument.Load(args[1]);
     var query = document.Queries["MatchCustomer"];
-    if (!document.Queries["Combined"].Sql.Contains("\nUNION ALL\n", StringComparison.Ordinal) ||
+    if (!document.Queries["ChangeById"].Sql.Contains("SET [Last Name] = [NewName]", StringComparison.Ordinal) ||
+        !document.Queries["RemoveById"].Sql.Contains("DELETE FROM [Customers]", StringComparison.Ordinal) ||
+        !document.Queries["ByName"].Sql.Contains("GROUP BY [Last Name]\nPIVOT [CustomerId]", StringComparison.Ordinal) ||
+        document.Queries["RemoteQuery"].Sql != "SELECT 1 AS Example" ||
+        !document.Queries["Combined"].Sql.Contains("\nUNION ALL\n", StringComparison.Ordinal) ||
         !document.Queries["UniqueIds"].Sql.Contains("\nUNION\n", StringComparison.Ordinal) ||
         !query.Sql.EndsWith("ORDER BY [Customers].[Last Name] DESC;", StringComparison.Ordinal) ||
         !query.Sql.Contains("[FilterName] Text(255)", StringComparison.Ordinal) ||
@@ -158,6 +162,10 @@ if (args.Length == 2 && args[0] == "--create-queries") {
         var other = document.Tables.Add("Other").Columns.Add("ItemId", AccessDataType.Int32);
         document.Queries.Add("Combined", new AccessUnion(new AccessSelect(id), new AccessSelect(other), all: true));
         document.Queries.Add("UniqueIds", new AccessUnion(new AccessSelect(id), new AccessSelect(other)));
+        document.Queries.Add("RemoveById", AccessAction.DeleteWhereEqual(id, "MatchId"));
+        document.Queries.Add("ChangeById", AccessAction.UpdateWhereEqual(id, "MatchId", name, "NewName"));
+        document.Queries.Add("ByName", new AccessCrosstab(name, id, id));
+        document.Queries.Add("RemoteQuery", new AccessPassThrough("SELECT 1 AS Example"));
         name.Rename("Last Name");
         table.Rename("Customers");
         document.Save(Path.Combine(args[1], format == AccessFileFormat.Mdb ? "queries.mdb" : "queries.accdb"));

@@ -16,6 +16,24 @@ dotnet $probe --create-queries $root
 if ($LASTEXITCODE) { throw 'Synthetic query creation failed.' }
 
 function Test-QueryDefinitions($Database) {
+    $definitions = @{
+        RemoveById = @(32, 'DELETE * FROM Customers WHERE [Customers].[CustomerId] = [MatchId];')
+        ChangeById = @(48, 'UPDATE Customers SET [Last Name] = [NewName] WHERE [Customers].[CustomerId] = [MatchId];')
+        ByName = @(16, 'TRANSFORM Count([CustomerId]) SELECT [Last Name] FROM Customers GROUP BY [Last Name] PIVOT [CustomerId];')
+        RemoteQuery = @(112, 'SELECT 1 AS Example')
+    }
+    foreach ($key in $definitions.Keys) {
+        $definition = $Database.QueryDefs.Item($key)
+        try {
+            $sql = ($definition.SQL -replace '\s+', ' ').Trim()
+            if ($definition.Type -ne $definitions[$key][0] -or !$sql.EndsWith($definitions[$key][1])) {
+                throw "Unexpected saved definition for $key $sql"
+            }
+            if ($key -eq 'RemoteQuery' -and ($definition.Connect -cne 'ODBC;' -or !$definition.ReturnsRecords)) {
+                throw 'Expected an unconfigured record-returning ODBC query.'
+            }
+        } finally { $definition.Close() }
+    }
     foreach ($key in 'Combined','UniqueIds') {
         $union = $Database.QueryDefs.Item($key)
         try {
@@ -50,7 +68,7 @@ try {
             $app.SaveAsText(1, 'MatchCustomer', "$path.txt")
             $db = $app.CurrentDb()
             try {
-                foreach ($key in 'MatchCustomer','Combined','UniqueIds') {
+                foreach ($key in 'MatchCustomer','Combined','UniqueIds','RemoveById','ChangeById','ByName','RemoteQuery') {
                     $query = $db.QueryDefs.Item($key)
                     try { $query.SQL = $query.SQL } finally { $query.Close() }
                 }
