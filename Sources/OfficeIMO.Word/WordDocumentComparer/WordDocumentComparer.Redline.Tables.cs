@@ -2,34 +2,38 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public static partial class WordDocumentComparer {
-        private static void ApplyTableFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options,
-            Func<OfficeXmlNode, OfficeXmlNode>? targetForSourceParagraph = null) {
-            List<RedlineTableEntry> sourceTables = GetRedlineTableEntries(sourceDocument);
-            List<RedlineTableEntry> targetTables = GetRedlineTableEntries(targetDocument);
+        private static void ApplyTableFindings(IReadOnlyList<RedlineTableEntry> sourceTables, IReadOnlyList<RedlineTableEntry> targetTables,
+            HashSet<OfficeXmlNode> trackedRows, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options,
+            Func<OfficeXmlNode, OfficeXmlNode>? targetForSourceParagraph) {
+            var allDeletedTables = new HashSet<OfficeXmlNode>();
             var deletedSourceTables = new HashSet<OfficeXmlNode>();
             var insertedTables = new HashSet<OfficeXmlNode>();
             var changes = new List<(WordComparisonChangeKind Kind, int Index)>();
             foreach (WordComparisonFinding finding in result.Findings) {
-                if (finding.Scope != WordComparisonScope.Table || !ShouldTrackFinding(finding, options) ||
+                if (finding.Scope != WordComparisonScope.Table ||
                     finding.ChangeKind is not (WordComparisonChangeKind.Inserted or WordComparisonChangeKind.Deleted) ||
                     !TryParseTableLocation(finding.Location, out int index) || index < 0) continue;
                 bool inserted = finding.ChangeKind == WordComparisonChangeKind.Inserted;
                 var tables = inserted ? targetTables : sourceTables;
                 if (index >= tables.Count) continue;
                 OfficeXmlNode table = tables[index].Table;
+                // Even an untracked deletion is absent from the target and cannot anchor a paragraph.
+                if (!inserted) allDeletedTables.Add(table);
+                if (!ShouldTrackFinding(finding, options)) continue;
                 // The outer table's text excludes its nested tables.
                 if (!HasTrackedText(finding) && (!options.TrackTextFindings || !HasDescendant(table, W, "tbl"))) continue;
                 if ((inserted ? insertedTables : deletedSourceTables).Add(table)) changes.Add((finding.ChangeKind, index));
             }
             // A whole outer table carries its nested tables in their original cells.
-            static bool CoveredByOuterTable(OfficeXmlNode table, HashSet<OfficeXmlNode> changed, bool inserted = false) {
+            bool CoveredByAncestor(OfficeXmlNode table, HashSet<OfficeXmlNode> changed, bool inserted = false) {
                 for (OfficeXmlNode node = table.Parent; node.Exists; node = node.Parent) {
+                    if (node.Is(W, "tr") && trackedRows.Contains(node)) return true;
                     if (node.Is(W, "tbl") && changed.Contains(node) && !IsNestedTable(node) && (inserted || CanRebuildDeletedRows(node))) return true;
                 }
                 return false;
             }
 
-            var paragraphAnchors = new DeletedTableParagraphAnchors(targetForSourceParagraph, deletedSourceTables);
+            var paragraphAnchors = new DeletedTableParagraphAnchors(targetForSourceParagraph, allDeletedTables);
             var insertedBeforeTableAnchors = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             var insertedAfterTableAnchors = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             var appendedDeletedTables = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
@@ -37,7 +41,7 @@ namespace OfficeIMO.Word {
             foreach (var (kind, tableIndex) in changes) {
                 if (kind == WordComparisonChangeKind.Inserted) {
                     OfficeXmlNode table = targetTables[tableIndex].Table;
-                    if (CoveredByOuterTable(table, insertedTables, inserted: true)) continue;
+                    if (CoveredByAncestor(table, insertedTables, inserted: true)) continue;
                     // Tracking rows in place keeps nested tables even beside unsupported cell content.
                     if (!IsNestedTable(table) && (CanRebuildDeletedRows(table) || HasDescendant(table, W, "tbl"))) {
                         TrackInsertedRows(TableRows(table), options);
@@ -47,7 +51,7 @@ namespace OfficeIMO.Word {
                     RemoveEmptyWordColorAttributes(table);
                 } else {
                     OfficeXmlNode table = sourceTables[tableIndex].Table;
-                    if (CoveredByOuterTable(table, deletedSourceTables) || RedlineStories.Active?.IsInDeletedBlockControl(table) == true) continue;
+                    if (CoveredByAncestor(table, deletedSourceTables) || RedlineStories.Active?.IsInDeletedBlockControl(table) == true) continue;
                     InsertDeletedTable(targetDocument, sourceTables, targetTables, sourceTables[tableIndex], options,
                         insertedBeforeTableAnchors, insertedAfterTableAnchors, appendedDeletedTables, paragraphAnchors);
                 }
@@ -55,7 +59,7 @@ namespace OfficeIMO.Word {
         }
 
         private static void RewriteTableWithTrackedText(OfficeXmlNode table, bool trackInserted, WordComparisonOptions options, WordPartView? sourceCopyPart = null) {
-            foreach (OfficeXmlNode row in ChildrenW(table, "tr")) {
+            foreach (OfficeXmlNode row in TableRows(table)) {
                 RewriteRowWithTrackedText(row, trackInserted, options, sourceCopyPart);
             }
         }
@@ -172,12 +176,12 @@ namespace OfficeIMO.Word {
         // Leave unsupported cell blocks to the fallback instead of dropping them.
         private static bool CanRebuildDeletedRows(OfficeXmlNode table) =>
             table.Children().ToList().All(child => child.NamespaceId == W && child.LocalName is "tblPr" or "tblGrid" or "tr" or "customXml" or "sdt") &&
-            TableRows(table).All(row => CanRebuildDeletedRow(row, allowTables: true));
+            TableRows(table).All(CanRebuildDeletedRow);
 
-        private static bool CanRebuildDeletedRow(OfficeXmlNode row, bool allowTables = false) =>
+        private static bool CanRebuildDeletedRow(OfficeXmlNode row) =>
             row.Children().ToList().All(child => child.NamespaceId == W && child.LocalName is "tblPrEx" or "trPr" or "tc" or "customXml" or "sdt") &&
             RowCells(row).All(cell => cell.Children().ToList().All(content => (content.NamespaceId == W && content.LocalName is "tcPr" or "p") ||
-                (allowTables && content.Is(W, "tbl") && CanRebuildDeletedRows(content))));
+                (content.Is(W, "tbl") && CanRebuildDeletedRows(content))));
 
         /// <summary>
         /// Fills placed copies of deleted source rows as Word's compare writes them: each row is marked deleted, and each
@@ -284,13 +288,13 @@ namespace OfficeIMO.Word {
         }
 
         private static string GetRedlineTableIdentity(OfficeXmlNode table) {
-            return string.Join("\u001e", ChildrenW(table, "tr").Select(row =>
-                string.Join("\u001f", ChildrenW(row, "tc").Select(InnerText).ToArray())).ToArray());
+            return string.Join("\u001e", TableRows(table).Select(row =>
+                string.Join("\u001f", RowCells(row).Select(InnerText).ToArray())).ToArray());
         }
 
         private static string GetRedlineTableSurfaceIdentity(OfficeXmlNode table) {
-            return string.Join("\u001e", ChildrenW(table, "tr").Select(row =>
-                string.Join("\u001f", ChildrenW(row, "tc").Select(cell => GetCellSurfaceText(table, cell)).ToArray())).ToArray());
+            return string.Join("\u001e", TableRows(table).Select(row =>
+                string.Join("\u001f", RowCells(row).Select(cell => GetCellSurfaceText(table, cell)).ToArray())).ToArray());
         }
 
         private static string GetCellSurfaceText(OfficeXmlNode ownerTable, OfficeXmlNode cell) {
@@ -388,16 +392,16 @@ namespace OfficeIMO.Word {
             }
 
             OfficeXmlNode targetParentTable = targetParentEntry.Table;
-            List<OfficeXmlNode> targetRows = ChildrenW(targetParentTable, "tr");
+            List<OfficeXmlNode> targetRows = TableRows(targetParentTable);
             RedlineTableEntry sourceParentEntry = sourceTables[placement.ParentTableIndex];
-            List<OfficeXmlNode> sourceRows = ChildrenW(sourceParentEntry.Table, "tr");
+            List<OfficeXmlNode> sourceRows = TableRows(sourceParentEntry.Table);
             int targetRowIndex = FindBestTargetBySimilarity(sourceRows, targetRows, placement.RowIndex, GetOpenXmlRowText, GetOpenXmlRowText);
             if (targetRowIndex < 0 || targetRowIndex >= targetRows.Count || placement.RowIndex < 0 || placement.RowIndex >= sourceRows.Count) {
                 return false;
             }
 
-            List<OfficeXmlNode> sourceCells = ChildrenW(sourceRows[placement.RowIndex], "tc");
-            List<OfficeXmlNode> targetCells = ChildrenW(targetRows[targetRowIndex], "tc");
+            List<OfficeXmlNode> sourceCells = RowCells(sourceRows[placement.RowIndex]);
+            List<OfficeXmlNode> targetCells = RowCells(targetRows[targetRowIndex]);
             int targetCellIndex = FindBestTargetBySimilarity(sourceCells, targetCells, placement.CellIndex, GetOpenXmlCellText, GetOpenXmlCellText);
             if (targetCellIndex < 0 || targetCellIndex >= targetCells.Count) {
                 return false;
@@ -478,13 +482,13 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            List<OfficeXmlNode> rows = ChildrenW(parentTable, "tr");
+            List<OfficeXmlNode> rows = TableRows(parentTable);
             int rowIndex = rows.FindIndex(row => row == parentRow);
             if (rowIndex < 0) {
                 return false;
             }
 
-            List<OfficeXmlNode> cells = ChildrenW(parentRow, "tc");
+            List<OfficeXmlNode> cells = RowCells(parentRow);
             int cellIndex = cells.FindIndex(cell => cell == parentCell);
             if (cellIndex < 0) {
                 return false;

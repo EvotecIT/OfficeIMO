@@ -141,8 +141,11 @@ namespace OfficeIMO.Word {
             ApplyImageFindings(source, target, result, options, targetOwnRemovals, deletedParagraphCopies);
 
             ApplyTableCellFindings(source, target, result, options);
-            ApplyTableRowFindings(source, target, result, options);
-            ApplyTableFindings(source, target, result, options, TargetForSourceParagraph);
+            // Row copies can introduce nested tables. Keep the table indices from before placement.
+            var sourceTables = GetRedlineTableEntries(source);
+            var targetTables = GetRedlineTableEntries(target);
+            var trackedRows = ApplyTableRowFindings(sourceTables, targetTables, result, options);
+            ApplyTableFindings(sourceTables, targetTables, trackedRows, target, result, options, TargetForSourceParagraph);
             // After the table passes, so the tables a removed control brings back don't shift the tables they pair.
             stories.FillDeletedBlockControls();
             HashSet<WordComparisonFinding> trackedHyperlinks = ApplyHyperlinkFindings(target, sourceHyperlinks, targetHyperlinks, result, options);
@@ -269,13 +272,13 @@ namespace OfficeIMO.Word {
                     case WordComparisonChangeKind.Modified:
                     case WordComparisonChangeKind.Inserted:
                         OfficeXmlNode table = targetTables[tableIndex].Table;
-                        List<OfficeXmlNode> rows = ChildrenW(table, "tr");
+                        List<OfficeXmlNode> rows = TableRows(table);
                         if (rowIndex >= rows.Count) {
                             continue;
                         }
 
                         OfficeXmlNode row = rows[rowIndex];
-                        List<OfficeXmlNode> cells = ChildrenW(row, "tc");
+                        List<OfficeXmlNode> cells = RowCells(row);
                         string cellKey = CreateTableCellKey(tableIndex, rowIndex, cellIndex);
                         if (rewrittenCells.Contains(cellKey) || nestedTableParentCellKeys.Contains(cellKey)) {
                             continue;
@@ -296,21 +299,21 @@ namespace OfficeIMO.Word {
                                 break;
                             }
 
-                            List<OfficeXmlNode> sourceRows = ChildrenW(sourceTable.Table, "tr");
+                            List<OfficeXmlNode> sourceRows = TableRows(sourceTable.Table);
                             if (rowIndex < 0 || rowIndex >= sourceRows.Count) {
                                 break;
                             }
 
-                            List<OfficeXmlNode> targetRows = ChildrenW(targetTable.Table, "tr");
+                            List<OfficeXmlNode> targetRows = TableRows(targetTable.Table);
                             int targetRowIndex = finding.DeletedCellTargetRow ?? rowIndex;
                             if (targetRowIndex < 0 || targetRowIndex >= targetRows.Count) {
                                 break;
                             }
 
                             OfficeXmlNode targetRow = targetRows[targetRowIndex];
-                            List<OfficeXmlNode> targetCells = ChildrenW(targetRow, "tc");
+                            List<OfficeXmlNode> targetCells = RowCells(targetRow);
                             int targetCellIndex = cellIndex;
-                            List<OfficeXmlNode> sourceCells = ChildrenW(sourceRows[rowIndex], "tc");
+                            List<OfficeXmlNode> sourceCells = RowCells(sourceRows[rowIndex]);
                             if (cellIndex >= 0 && cellIndex < sourceCells.Count) {
                                 targetCellIndex = FindTargetGapByNeighborIdentity(sourceCells, targetCells, cellIndex, GetOpenXmlCellText, GetOpenXmlCellText);
                             }
@@ -344,12 +347,12 @@ namespace OfficeIMO.Word {
             RedlineTableEntry? textMatch = sourceTables
                 .Where(table => string.Equals(table.PartKey, targetTable.PartKey, StringComparison.Ordinal))
                 .Where(table => {
-                    List<OfficeXmlNode> rows = ChildrenW(table.Table, "tr");
+                    List<OfficeXmlNode> rows = TableRows(table.Table);
                     if (rowIndex < 0 || rowIndex >= rows.Count) {
                         return false;
                     }
 
-                    List<OfficeXmlNode> cells = ChildrenW(rows[rowIndex], "tc");
+                    List<OfficeXmlNode> cells = RowCells(rows[rowIndex]);
                     return cellIndex >= 0 &&
                         cellIndex < cells.Count &&
                         string.Equals(GetOpenXmlCellText(cells[cellIndex]), sourceCellText ?? string.Empty, StringComparison.Ordinal);
@@ -382,14 +385,15 @@ namespace OfficeIMO.Word {
             return cellKeys;
         }
 
-        private static void ApplyTableRowFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options) {
-            List<RedlineTableEntry> sourceTables = GetRedlineTableEntries(sourceDocument);
-            List<RedlineTableEntry> targetTables = GetRedlineTableEntries(targetDocument);
+        private static HashSet<OfficeXmlNode> ApplyTableRowFindings(IReadOnlyList<RedlineTableEntry> sourceTables,
+            IReadOnlyList<RedlineTableEntry> targetTables, WordComparisonResult result, WordComparisonOptions options) {
+            var trackedRows = new HashSet<OfficeXmlNode>();
+            var placedDeletions = new Dictionary<int, int>();
             var rewrittenRows = new HashSet<(int Table, int Row, WordComparisonChangeKind Kind)>();
 
             // Insertions use target indices. Mark them before placing any deleted rows, which shift those indices.
             foreach (WordComparisonFinding finding in OrderedTableFindings(result, WordComparisonScope.TableRow)) {
-                if (!ShouldTrackFinding(finding, options) ||
+                if (!ShouldTrackFinding(finding, options) || (!options.TrackTextFindings && !HasTrackedText(finding)) ||
                     !TryParseTableRowLocation(finding.Location, out int tableIndex, out int rowIndex) ||
                     tableIndex < 0) {
                     continue;
@@ -403,9 +407,10 @@ namespace OfficeIMO.Word {
                 switch (finding.ChangeKind) {
                     case WordComparisonChangeKind.Inserted:
                         if (tableIndex < targetTables.Count) {
-                            List<OfficeXmlNode> targetRows = ChildrenW(targetTables[tableIndex].Table, "tr");
+                            List<OfficeXmlNode> targetRows = TableRows(targetTables[tableIndex].Table);
                             if (rowIndex >= 0 && rowIndex < targetRows.Count) {
-                                if (CanRebuildDeletedRow(targetRows[rowIndex])) {
+                                if (CanRebuildDeletedRow(targetRows[rowIndex]) || HasDescendant(targetRows[rowIndex], W, "tbl")) {
+                                    trackedRows.Add(targetRows[rowIndex]);
                                     TrackInsertedRows(new[] { targetRows[rowIndex] }, options);
                                 } else {
                                     RewriteRowWithTrackedText(targetRows[rowIndex], trackInserted: true, options);
@@ -424,17 +429,14 @@ namespace OfficeIMO.Word {
                                 break;
                             }
 
-                            List<OfficeXmlNode> sourceRows = ChildrenW(sourceTable.Table, "tr");
+                            List<OfficeXmlNode> sourceRows = TableRows(sourceTable.Table);
                             if (rowIndex >= 0 && rowIndex < sourceRows.Count) {
-                                List<OfficeXmlNode> targetRows = ChildrenW(targetTables[tableIndex].Table, "tr");
-                                // Earlier deletions are already in source order. New rows don't occupy a source slot.
-                                int targetRowIndex = 0;
-                                int remaining = rowIndex;
-                                while (targetRowIndex < targetRows.Count && remaining > 0) {
-                                    if (!targetRows[targetRowIndex].Child(W, "trPr").Child(W, "ins").Exists) remaining--;
-                                    targetRowIndex++;
-                                }
-                                InsertDeletedRow(targetTables[tableIndex].Table, sourceRows[rowIndex], targetRowIndex, options);
+                                // Alignment includes filtered insertions. Only earlier deleted copies shift its target slot.
+                                placedDeletions.TryGetValue(tableIndex, out int placed);
+                                int targetRowIndex = (finding.DeletedRowTargetIndex ?? rowIndex) + placed;
+                                if (InsertDeletedRow(targetTables[tableIndex].Table, sourceRows[rowIndex], targetRowIndex, options))
+                                    trackedRows.Add(sourceRows[rowIndex]);
+                                placedDeletions[tableIndex] = placed + 1;
                                 rewrittenRows.Add(rowKey);
                             }
                         }
@@ -442,6 +444,7 @@ namespace OfficeIMO.Word {
                         break;
                 }
             }
+            return trackedRows;
         }
 
         private static RedlineTableEntry? FindSourceTableForDeletedRow(
@@ -456,7 +459,7 @@ namespace OfficeIMO.Word {
             RedlineTableEntry? textMatch = sourceTables
                 .Where(table => string.Equals(table.PartKey, targetTable.PartKey, StringComparison.Ordinal))
                 .Where(table => {
-                    List<OfficeXmlNode> rows = ChildrenW(table.Table, "tr");
+                    List<OfficeXmlNode> rows = TableRows(table.Table);
                     return rowIndex >= 0 &&
                         rowIndex < rows.Count &&
                         string.Equals(GetOpenXmlRowText(rows[rowIndex]), sourceRowText ?? string.Empty, StringComparison.Ordinal);
@@ -529,11 +532,11 @@ namespace OfficeIMO.Word {
         }
 
         private static string GetOpenXmlTableText(OfficeXmlNode table) {
-            return string.Join(TableRowSeparator, ChildrenW(table, "tr").Select(GetOpenXmlRowText).ToArray());
+            return string.Join(TableRowSeparator, TableRows(table).Select(GetOpenXmlRowText).ToArray());
         }
 
         private static string GetOpenXmlRowText(OfficeXmlNode row) {
-            return string.Join(" | ", ChildrenW(row, "tc").Select(GetOpenXmlCellText).ToArray());
+            return string.Join(" | ", RowCells(row).Select(GetOpenXmlCellText).ToArray());
         }
 
         private static List<RedlineTableEntry> GetRedlineTableEntries(WordPackageView document) {
@@ -695,7 +698,7 @@ namespace OfficeIMO.Word {
         }
 
         private static void RewriteRowWithTrackedText(OfficeXmlNode row, bool trackInserted, WordComparisonOptions options, WordPartView? sourceCopyPart = null) {
-            foreach (OfficeXmlNode cell in ChildrenW(row, "tc")) {
+            foreach (OfficeXmlNode cell in RowCells(row)) {
                 string cellText = GetOpenXmlCellText(cell);
                 if (trackInserted) {
                     RewriteCellWithTrackedText(cell, null, cellText, options);
@@ -705,7 +708,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static void InsertDeletedRow(OfficeXmlNode targetTable, OfficeXmlNode sourceRow, int rowIndex, WordComparisonOptions options) {
+        private static bool InsertDeletedRow(OfficeXmlNode targetTable, OfficeXmlNode sourceRow, int rowIndex, WordComparisonOptions options) {
             OfficeXmlNode deletedRow = sourceRow.Clone(preserveMarkup: true);
             WordPackageView.CopyGridNormalizationState(sourceRow, deletedRow);
             WordPartView? targetPart = WordPackageView.OwnedPartContaining(targetTable);
@@ -721,11 +724,12 @@ namespace OfficeIMO.Word {
                 RewriteRowWithTrackedText(deletedRow, trackInserted: false, options, targetPart);
             }
 
-            List<OfficeXmlNode> targetRows = ChildrenW(targetTable, "tr");
+            List<OfficeXmlNode> targetRows = TableRows(targetTable);
             OfficeXmlNode placed = rowIndex >= 0 && rowIndex < targetRows.Count
                 ? InsertRedlineCopy(targetRows[rowIndex].Parent, deletedRow, targetRows[rowIndex])
                 : InsertRedlineCopy(targetTable, deletedRow);
             if (rebuild) RebuildDeletedRows(targetPart!.Package, new[] { placed }, new[] { sourceRow }, options);
+            return rebuild;
         }
 
         private static void AppendCellTrackedParagraphs(OfficeXmlNode cell, string? sourceText, string? targetText, WordComparisonOptions options) {
