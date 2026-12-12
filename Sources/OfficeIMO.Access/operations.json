@@ -163,8 +163,8 @@
     },
     {
       "operation": "report.render",
-      "supported": false,
-      "boundary": "Static layout, pagination and report output are not qualified."
+      "supported": true,
+      "boundary": "Paginate simple fixed-height Jet 4 and ACE 12 reports on explicit paper geometry and create OfficeDrawing pages. Requires supplied rows. No printer settings, interactive controls or direct PDF export."
     }
   ]
 }

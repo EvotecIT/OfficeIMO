@@ -46,7 +46,7 @@ namespace OfficeIMO.Access {
             new AccessOperationCapability("expression.evaluate", true, "Explicit evaluation of bounded control expressions with numeric comparisons, supplied fields, parameters, culture, clock and optional group or report summaries over fields or checked integer expressions. No SQL, VBA, host calls or automatic document evaluation."),
             new AccessOperationCapability("form.preview", true, "Static form preview in points for simple inert Jet 4 and ACE 12 forms with labels, buttons, two-state check boxes, bound text and calculated values. Supply one record or a bounded list of records for a continuous form. Form headers and footers appear once and can show the current record and totals across supplied rows."),
             new AccessOperationCapability("report.evaluate", true, "Stream report, group and detail sections with separate group and grand totals from explicit caller rows for simple table or saved SELECT reports, including Boolean check box values and ascending group and detail keys. No event or query execution or pagination."),
-            new AccessOperationCapability("report.render", false, "Static layout, pagination and report output are not qualified.")
+            new AccessOperationCapability("report.render", true, "Paginate simple fixed-height Jet 4 and ACE 12 reports on explicit paper geometry and create OfficeDrawing pages. Requires supplied rows. No printer settings, interactive controls or direct PDF export.")
         });
     }
 }

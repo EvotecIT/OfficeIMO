@@ -1,4 +1,6 @@
+using OfficeIMO.Drawing;
 using System.Globalization;
+using System.Xml.Linq;
 using System.Text.Json;
 
 namespace OfficeIMO.Access.Verification {
@@ -20,6 +22,37 @@ namespace OfficeIMO.Access.Verification {
                         loaded.DataMacros.Count != 0 || loaded.Queries.Count != 0 || loaded.Reports.Count != 1)
                         throw new InvalidDataException("Expected a single, inert report.");
                     var plan = loaded.Reports["Inventory"].PrepareReport();
+                    var paper = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360);
+                    var pages = plan.Paginate("Stock", rows, CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), paper).ToArray();
+                    foreach (var page in pages) {
+                        var drawing = page.CreateDrawing();
+                        var frames = drawing.Elements.OfType<OfficeDrawingGroup>().ToArray();
+                        var controls = page.Sections.SelectMany(p => p.Content.Layout.Children.Select(c => (p.Top, Control: c))).ToArray();
+                        if (frames.Length != controls.Length) throw new InvalidDataException("Missing report text frames.");
+                        for (int i = 0; i < frames.Length; i++) {
+                            var (top, control) = controls[i];
+                            var frame = frames[i];
+                            if (frame.X * 20 != paper.LeftMargin + control.Left || frame.Y * 20 != top + control.Top ||
+                                frame.ClipPath.Width * 20 != control.Width || frame.ClipPath.Height * 20 != control.Height)
+                                throw new InvalidDataException($"Unexpected drawing bounds for {control.Name}.");
+                        }
+                        string svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
+                        var expected = page.Sections.SelectMany(p => p.Content.Layout.Children.Select(c =>
+                            Convert.ToString(p.Content.Values[c.Name!], CultureInfo.InvariantCulture)));
+                        var actual = XDocument.Parse(svg).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value);
+                        if (!actual.SequenceEqual(expected)) throw new InvalidDataException($"Unexpected SVG text on page {page.Number}.");
+                        File.WriteAllText($"{path}-page-{page.Number}.svg", svg);
+                    }
+                    var placements = pages.Select(page => new {
+                        page.Number,
+                        sections = page.Sections.Select(p => new {
+                            role = p.Content.Section.ToString(), p.Top, p.Height,
+                            controls = p.Content.Layout.Children.Select(control => new {
+                                control.Name, left = paper.LeftMargin + control.Left, top = p.Top + control.Top,
+                                control.Width, control.Height, value = p.Content.Values[control.Name!]
+                            })
+                        })
+                    });
                     var sections = plan.Evaluate("Stock", rows, CultureInfo.InvariantCulture, new DateTime(2025, 1, 23))
                         .Select(section => new {
                             section = section.Section.ToString(), section.Layout.Height,
@@ -28,7 +61,7 @@ namespace OfficeIMO.Access.Verification {
                             })
                         });
                     File.WriteAllText(path + ".json", JsonSerializer.Serialize(new {
-                        plan.Definition.Width, plan.GroupField, plan.OrderField, rows, sections,
+                        plan.Definition.Width, plan.GroupField, plan.OrderField, rows, sections, paper, pages = placements,
                         headerHeight = plan.PageHeader!.Height,
                         footerHeight = plan.PageFooter!.Height
                     }));

@@ -283,7 +283,27 @@ foreach (var section in plan.Evaluate("Batches", records,
 }
 ```
 
-The plan snapshots the layout and does not open a database or execute saved queries. Evaluation streams results, so an invalid later row can fail after earlier sections have been returned. Finish enumeration before publishing output. Use `plan.RequiredFields` to project the input columns, including fields used only in expressions, grouping or ordering. A paginator can repeat `plan.PageHeader` and `plan.PageFooter` when present. Their heights and control bounds are in twips.
+The plan snapshots the layout and does not open a database or execute saved queries. Evaluation streams results, so an invalid later row can fail after earlier sections have been returned. Finish enumeration before publishing output. Use `plan.RequiredFields` to project the input columns, including fields used only in expressions, grouping or ordering. Use `plan.PageHeader` and `plan.PageFooter` to inspect the repeating sections.
+
+### Draw report pages
+
+Use the plan and records above. Specify paper dimensions and margins in twips (1,440 per inch). This example uses A4 with quarter-inch margins and returns one SVG string per page. Complete enumeration before saving the output so that a later invalid row cannot leave a partial report.
+
+```csharp
+var paper = new AccessReportPageSettings(
+    width: 11908, height: 16840,
+    leftMargin: 360, topMargin: 360, rightMargin: 360, bottomMargin: 360);
+var pages = plan.Paginate("Batches", records,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), paper);
+var drawings = new System.Collections.Generic.List<string>();
+foreach (var page in pages) {
+    var drawing = page.CreateDrawing();
+    drawings.Add(OfficeIMO.Drawing.OfficeDrawingSvgExporter.ToSvg(
+        drawing, 1, OfficeIMO.Drawing.OfficeSvgSizeUnit.Point));
+}
+```
+
+Each `page.Sections` entry supplies the top and visible height in twips and the evaluated `Content`. The report header precedes the first page header. The report footer follows the last group. See the [fixed-height layout limits](SUPPORT.md#fixed-height-report-pages).
 
 ## Evaluate a control expression
 

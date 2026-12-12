@@ -1,0 +1,135 @@
+using OfficeIMO.Drawing;
+using System.Xml.Linq;
+using System.Globalization;
+using System.Threading;
+
+namespace OfficeIMO.Access.Tests {
+    [Collection("Shared Access application fixtures")]
+    public sealed class AccessReportPaginationTests {
+        private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
+        private static readonly DateTime Clock = new(2025, 1, 23);
+
+        private static AccessReportPlan Plan(bool headings, bool totals, int controlHeight = 360) {
+            using var schema = AccessDocument.Create();
+            schema.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);
+            using var app = schema.BuildApplication();
+            var design = new AccessDesign("Items", 2400, 420)
+                .TextBox("Quantity", app.Tables["Items"].Columns["Units"], 0, 0, 1200, controlHeight);
+            if (headings) design.PageSections(240, 240)
+                .Label("Title", "Stock", 0, 0, 1200, 240, AccessSection.PageHeader)
+                .Label("Note", "Warehouse", 0, 0, 1200, 240, AccessSection.PageFooter);
+            if (totals) design.ReportSections(300, 360)
+                .Label("Cover", "Summary", 0, 0, 1200, 300, AccessSection.ReportHeader)
+                .CalculatedTextBox("Grand", AccessExpression.Parse("=Sum([Units])"), 0, 0, 1200, 360, AccessSection.ReportFooter);
+            return app.Reports.Add("Inventory", design).PrepareReport();
+        }
+
+        private static AccessRowValues Row(int units) => new AccessRowValues { ["Units"] = units };
+
+        [Fact]
+        public void PlacesReportHeadingBeforePageHeadingAndKeepsTotalOnLastPage() {
+            var plan = Plan(true, true);
+            var paper = new AccessReportPageSettings(2800, 1560, 200, 120, 200, 120);
+            var pages = plan.Paginate("Items", new[] { Row(2), Row(3), Row(5) }, Culture, Clock, paper).ToArray();
+            Assert.Equal(new[] { 1, 2, 3 }, pages.Select(p => p.Number));
+            Assert.Equal(new[] { 120, 420, 660, 1200 }, pages[0].Sections.Select(p => p.Top));
+            Assert.Equal("Summary", pages[0].Sections[0].Content.Values["Cover"]);
+            Assert.Equal(new[] { 120, 360, 780, 1200 }, pages[1].Sections.Select(p => p.Top));
+            Assert.Equal(10d, pages[2].Sections[1].Content.Values["Grand"]);
+            Assert.All(pages, page => {
+                Assert.Equal("Stock", page.Sections.Single(s => s.Content.Section == AccessSection.PageHeader).Content.Values["Title"]);
+                var bottom = page.Sections.Last();
+                Assert.Equal("Warehouse", bottom.Content.Values["Note"]);
+                Assert.Equal(1200, bottom.Top);
+            });
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void OnlyBlankSpaceCanCrossThePageBoundary(bool headings) {
+            var paper = new AccessReportPageSettings(2400, headings ? 1280 : 800, 0, 0, 0, 0);
+            var plan = Plan(headings, false);
+            var pages = plan.Paginate("Items", new[] { Row(1), Row(2), Row(3) }, Culture, Clock, paper).ToArray();
+            Assert.Equal(2, pages.Length);
+            var details = pages.SelectMany(p => p.Sections).Where(p => p.Content.Section == AccessSection.Detail).ToArray();
+            Assert.Equal(new[] { 1, 2, 3 }, details.Select(p => (int)p.Content.Values["Quantity"]!));
+            Assert.Equal(380, details[1].Height);
+            Assert.Equal((headings ? 240 : 0) + 40, details[2].Top);
+            Assert.Single(plan.Paginate("Items", new[] { Row(1), Row(2) }, Culture, Clock, paper));
+            var tall = Plan(headings, false, 400);
+            Assert.Equal(2, tall.Paginate("Items", new[] { Row(1), Row(2) }, Culture, Clock, paper).Count());
+            Assert.Empty(plan.Paginate("Items", Array.Empty<AccessRowValues>(), Culture, Clock, paper));
+        }
+
+        [Fact]
+        public void DrawingsUsePhysicalMarginsAndSuppliedValuesWithoutRunningEvents() {
+            using var schema = AccessDocument.Create();
+            var items = schema.Tables.Add("Items");
+            items.Columns.Add("Item", AccessDataType.ShortText);
+            items.Columns.Add("Ready", AccessDataType.Boolean);
+            using var app = schema.BuildApplication();
+            var fields = app.Tables["Items"].Columns;
+            var report = app.Reports.Add("Stock", new AccessDesign("Items", 3600, 600)
+                .TextBox("Product", fields["Item"], 120, 60, 2000, 360)
+                .CheckBox("Available", fields["Ready"], 2600, 60, 300, 300));
+            Assert.True(app.Capabilities.Single(c => c.Operation == "report.render").IsSupported);
+            var plan = report.PrepareReport();
+            var paper = new AccessReportPageSettings(4200, 1600, 300, 180, 300, 180);
+            var rows = new[] {
+                new AccessRowValues { ["Item"] = "One & two", ["Ready"] = true },
+                new AccessRowValues { ["Item"] = null, ["Ready"] = false }
+            };
+            var page = Assert.Single(plan.Paginate("Items", rows, Culture, Clock, paper));
+            rows[0]["Item"] = "Changed";
+            report.SetEventBinding(AccessEventKind.Open, "=Len(1)");
+            Assert.False(app.Capabilities.Single(c => c.Operation == "report.render").IsSupported);
+            Assert.Throws<NotSupportedException>(() => report.PrepareReport());
+            var drawing = page.CreateDrawing(new OfficeFontInfo("Calibri", 10));
+            Assert.Equal(210, drawing.Width);
+            Assert.Equal(80, drawing.Height);
+            var frame = Assert.Single(drawing.Elements.OfType<OfficeDrawingGroup>());
+            Assert.Equal(21, frame.X);
+            Assert.Equal(12, frame.Y);
+            Assert.Equal(100, frame.ClipPath.Width);
+            XNamespace ns = "http://www.w3.org/2000/svg";
+            var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing));
+            Assert.Equal("One & two", Assert.Single(svg.Descendants(ns + "text")).Value);
+            Assert.Throws<OperationCanceledException>(() => page.CreateDrawing(cancellationToken: new CancellationToken(true)));
+        }
+
+        [Fact]
+        public void RejectsExcessivePageContentBeforeReturningThePage() {
+            var plan = Plan(false, false);
+            var sheet = new AccessReportPageSettings(2400, 420 * 5001, 0, 0, 0, 0);
+            Assert.Throws<InvalidOperationException>(() => plan.Paginate("Items", Enumerable.Repeat(Row(1), 5001),
+                Culture, Clock, sheet).ToArray());
+        }
+
+        [Fact]
+        public void InvalidPaperFailsBeforeReadingAndCancellationStopsFurtherPages() {
+            var plan = Plan(true, false);
+            var paper = new AccessReportPageSettings(2400, 900, 0, 0, 0, 0);
+            int reads = 0;
+            IEnumerable<AccessRowValues> Rows() {
+                for (int i = 1; i <= 10; i++) {
+                    reads++;
+                    yield return Row(i);
+                }
+            }
+            Assert.Throws<ArgumentOutOfRangeException>(() => new AccessReportPageSettings(2400, 900, 1, 0, int.MaxValue, 0));
+            Assert.Throws<ArgumentException>(() => plan.Paginate("Items", Rows(), Culture, Clock,
+                new AccessReportPageSettings(2400, 900, 1, 0, 0, 0)).ToArray());
+            Assert.Throws<ArgumentException>(() => plan.Paginate("Items", Rows(), Culture, Clock,
+                new AccessReportPageSettings(2400, 900, 0, 0, 0, 1)).ToArray());
+            Assert.Equal(0, reads);
+            using var stop = new CancellationTokenSource();
+            using var pages = plan.Paginate("Items", Rows(), Culture, Clock, paper, stop.Token).GetEnumerator();
+            Assert.True(pages.MoveNext());
+            Assert.Equal(2, reads);
+            stop.Cancel();
+            Assert.Throws<OperationCanceledException>(() => pages.MoveNext());
+            Assert.Equal(2, reads);
+        }
+    }
+}

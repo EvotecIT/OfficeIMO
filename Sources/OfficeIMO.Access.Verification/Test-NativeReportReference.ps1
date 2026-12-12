@@ -78,6 +78,7 @@ function Test-InventoryPages([string] $Path, [int] $Count) {
     [xml] $xml = Get-Content -LiteralPath "$Path.xml" -Raw -Encoding UTF8
     $pages = @($xml.GetElementsByTagName('page'))
     if (!$pages.Count -or ($Count -ge 72 -and $pages.Count -lt 2)) { throw "Missing pages for $Path." }
+    if ($expected.pages.Count -ne $pages.Count) { throw "Managed page count differs for $Path." }
     $sectionIndex = 0
     $number = 0
     $details = 0
@@ -85,6 +86,31 @@ function Test-InventoryPages([string] $Path, [int] $Count) {
     $observations = foreach ($page in $pages) {
         $number++
         $words = @($page.GetElementsByTagName('word'))
+        $managed = $expected.pages[$number - 1]
+        if ($managed.Number -ne $number -or
+            [Math]::Abs($expected.paper.Width / 20 - [double]$page.width) -gt 0.5 -or
+            [Math]::Abs($expected.paper.Height / 20 - [double]$page.height) -gt 0.5) {
+            throw "Unexpected paper geometry for page $number of $Path."
+        }
+        $index = 0
+        $placementDelta = 0.0
+        # The first label establishes the PDF text inset relative to the paper margin.
+        $inset = [double]$words[0].yMin - ($expected.paper.TopMargin + 60) / 20
+        foreach ($placed in $managed.sections) {
+            foreach ($control in $placed.controls) {
+                if ($index -ge $words.Count) { throw "Missing $($control.Name) on page $number of $Path." }
+                $token = $words[$index++]
+                $delta = [Math]::Abs([double]$token.yMin - $inset - $control.top / 20)
+                $placementDelta = [Math]::Max($placementDelta, $delta)
+                if ($token.InnerText -cne [string]$control.value -or $delta -gt 0.5 -or
+                    [double]$token.xMin -lt ($control.left / 20 - 0.5) -or
+                    [double]$token.xMax -gt (($control.left + $control.Width) / 20 + 0.5) -or
+                    [double]$token.yMax -gt (($control.top + $control.Height) / 20 + 0.5)) {
+                    throw "Managed placement differs at $($control.Name) on page $number of $Path."
+                }
+            }
+        }
+        if ($index -ne $words.Count) { throw "Missing managed controls on page $number of $Path." }
         $heading = 0
         if ($number -eq 1 -and $Count -eq 73) {
             $cover = $expected.sections[$sectionIndex++]
@@ -152,6 +178,7 @@ function Test-InventoryPages([string] $Path, [int] $Count) {
             continuedPoints = $continued
             words = $words.Count
             maximumVerticalDeltaPoints = $maxDelta
+            maximumPlacementDeltaPoints = $placementDelta
         }
     }
     if ($sectionIndex -ne $expected.sections.Count -or $details -ne $Count) { throw "Missing sections for $Path." }

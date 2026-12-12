@@ -93,6 +93,7 @@ namespace OfficeIMO.Access {
         public IReadOnlyList<AccessOperationCapability> Capabilities {
             get {
                 EnsureNotDisposed();
+                bool? reportAvailable = null;
                 return Array.AsReadOnly(AccessCapabilities.Operations.Select(operation => {
                     bool enabled = operation.IsSupported;
                     if (operation.Operation == "model.edit") enabled &= CatalogStatus == AccessCatalogStatus.Modeled && AccessMode == DocumentAccessMode.ReadWrite;
@@ -136,7 +137,12 @@ namespace OfficeIMO.Access {
                                 (stream.Path.EndsWith("/BlobDelta", StringComparison.OrdinalIgnoreCase) ||
                                  stream.Path.EndsWith("/DeltaBytes", StringComparison.OrdinalIgnoreCase)) && stream.Payload.Length != 0));
                     if (operation.Operation == "form.preview") enabled &= Forms.CatalogStatus == AccessCatalogStatus.Decoded &&
-                        (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) && Forms.Any(f => f.HasPreviewLayout());
+                        (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) && Forms.Any(f => f.HasPreviewLayout(report: false));
+                    if (operation.Operation is "report.evaluate" or "report.render") {
+                        reportAvailable ??= Reports.CatalogStatus == AccessCatalogStatus.Decoded &&
+                            (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) && Reports.Any(r => r.HasPreviewLayout(report: true));
+                        enabled &= reportAvailable.Value;
+                    }
                     if (operation.Operation == "vba.inspect") enabled &= VbaProject.CatalogStatus == AccessCatalogStatus.Decoded;
                     if (operation.Operation == "vba.edit") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && VbaProject.CatalogStatus == AccessCatalogStatus.Decoded

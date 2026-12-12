@@ -12,6 +12,8 @@ namespace OfficeIMO.Access {
         public AccessReportPlan PrepareReport() {
             EnsureAttached();
             if (!Document.Reports.Contains(this)) throw new InvalidOperationException("Select a report.");
+            if (Document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
+                throw new NotSupportedException("Report preparation requires Jet 4 or ACE 12.");
             return new AccessReportPlan(this);
         }
 

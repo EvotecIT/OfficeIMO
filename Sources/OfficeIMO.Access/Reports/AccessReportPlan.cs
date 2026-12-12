@@ -2,7 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 
 namespace OfficeIMO.Access {
-    /// <summary>A snapshot of a validated report. Evaluates logical sections without pagination or database access.</summary>
+    /// <summary>A snapshot of a validated report. Evaluates and paginates supplied records without database access.</summary>
     public sealed partial class AccessReportPlan {
         /// <summary>The native layout, including static page headers and footers for a paginator.</summary>
         public AccessDesignerNode Definition { get; }
