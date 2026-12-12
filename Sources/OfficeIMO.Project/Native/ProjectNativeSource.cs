@@ -24,12 +24,12 @@ public sealed class ProjectNativeInfo {
         return ProjectNativeCodec.InspectContainer(buffered, options, cancellationToken);
     }
 
-    internal ProjectNativeInfo(string? producer, OfficeCompoundFile compound, bool inventoryOnly = false) {
+    internal ProjectNativeInfo(string? producer, OfficeCompoundFile compound, OfficeCompoundFileReader.ReadSession? session = null, CancellationToken token = default) {
         ProducerVersion = producer;
         Profile = ProjectNativeProfile.Detect(compound);
         IsTemplate = compound.Streams.TryGetValue("\u0001CompObj", out var identifier)
             && OfficeOleCompoundObjectReader.ClipboardFormat(identifier) == "MSProject.MPT" + Profile.Version;
-        var streams = inventoryOnly
+        var streams = session != null
             ? compound.Entries.Where(e => e.IsStream && !e.IsFallback).Select(e => (e.Path, Length: checked((int)e.Size)))
             : compound.Streams.Select(s => (Path: s.Key, s.Value.Length));
         Streams = new ReadOnlyCollection<ProjectNativeStreamInfo>(streams.OrderBy(e => e.Path, StringComparer.Ordinal)
@@ -44,6 +44,7 @@ public sealed class ProjectNativeInfo {
         }
         StorageClassIds = new ReadOnlyDictionary<string, Guid>(classes);
         HasMacroStorage = (content & ProjectNativeContent.Macro) != 0;
+        MacroProjects = ProjectNativeMacroInfo.Read(compound, session, token);
         HasSignatureStorage = (content & ProjectNativeContent.Signature) != 0;
         HasEmbeddedContent = (content & ProjectNativeContent.Embedded) != 0;
     }
@@ -58,6 +59,8 @@ public sealed class ProjectNativeInfo {
     public IReadOnlyList<ProjectNativeStreamInfo> Streams { get; }
     /// <summary>Nonempty CLSIDs by nested storage path, as declared by the file. No class is resolved or activated.</summary>
     public IReadOnlyDictionary<string, Guid> StorageClassIds { get; }
+    /// <summary>Inert metadata for each VBA directory, including unreadable directories and embedded projects.</summary>
+    public IReadOnlyList<ProjectNativeMacroInfo> MacroProjects { get; }
     /// <summary>Whether conventional VBA storage names were found; macros are never executed.</summary>
     public bool HasMacroStorage { get; }
     /// <summary>Whether conventional signature stream names were found; signatures are not cryptographically verified.</summary>

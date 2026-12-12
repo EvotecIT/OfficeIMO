@@ -36,11 +36,11 @@ internal static partial class ProjectNativeCodec {
             using var stream = session.OpenStream(exact);
             metadata.Add(path, OfficeStreamReader.ReadAllBytes(stream, token, options.MaxInputBytes));
         }
-        return ReadMetadata(new OfficeCompoundFile(metadata, session.Entries, session.RootEntry), token, inventoryOnly: true).Info;
+        return ReadMetadata(new OfficeCompoundFile(metadata, session.Entries, session.RootEntry), token, session).Info;
     }
 
     private static (OfficeCompoundFile File, ProjectNativeInfo Info, Dictionary<uint, ProjectNativeValue> Properties)
-        ReadMetadata(OfficeCompoundFile file, CancellationToken token, bool inventoryOnly = false) {
+        ReadMetadata(OfficeCompoundFile file, CancellationToken token, OfficeCompoundFileReader.ReadSession? session = null) {
         var profile = ProjectNativeProfile.Detect(file);
         var headerBytes = file.Streams[profile.Header];
         var propertyBytes = file.Streams[profile.Properties];
@@ -56,7 +56,7 @@ internal static partial class ProjectNativeCodec {
         if (!hasGeneration && profile == ProjectNativeProfile.Mpp14 || hasGeneration &&
             generation.Int32() != profile.Version && !(profile == ProjectNativeProfile.Mpp12 && generation.Int32() == 14))
             throw new NotSupportedException("The native project property generation does not match its container.");
-        var info = new ProjectNativeInfo(header.TryGetValue(0x35400010, out var producer) ? producer.Unicode() : null, file, inventoryOnly);
+        var info = new ProjectNativeInfo(header.TryGetValue(0x35400010, out var producer) ? producer.Unicode() : null, file, session, token);
         return (file, info, properties);
     }
 

@@ -164,6 +164,42 @@ public sealed class ProjectNativeTests {
     }
 
     [Fact]
+    public void MacroInventoryReadsOnlyBoundedDirectoryDeclarationsAndPreservesOpaqueBytes() {
+        var project = OfficeVbaProject.Create("Planning");
+        project.AddModule("ScheduleNotes", "'inert");
+        Assert.True(OfficeCompoundFileReader.TryRead(project.Write().GetBytes(), out OfficeCompoundFile? vba, out var error), error);
+        Assert.True(OfficeCompoundFileReader.TryRead(File.ReadAllBytes(Fixture("delivery.mpp")), out OfficeCompoundFile? file, out error), error);
+        var streams = new Dictionary<string, byte[]> {
+            ["Macros/VBA/dir"] = vba!.Streams["VBA/dir"],
+            ["Macros/VBA/ScheduleNotes"] = new byte[] { 0xff },
+            ["ObjectPool/Item/VBA/dir"] = new byte[] { 2, 1 },
+            ["Attachments/Huge/VBA/dir"] = new byte[512 * 1024 + 1]
+        };
+        var bytes = OfficeCompoundFileWriter.Rewrite(file!, streams);
+        using var source = new MemoryStream(bytes, writable: false);
+        var inventory = ProjectNativeInfo.Read(source);
+        using var document = ProjectDocument.Load(source);
+        foreach (var info in new[] { inventory, document.NativeInfo! }) {
+            Assert.True(info.HasMacroStorage);
+            Assert.Equal(3, info.MacroProjects.Count);
+            var readable = Assert.Single(info.MacroProjects, x => x.Limitation == null);
+            Assert.Equal("Macros/VBA/dir", readable.DirectoryPath);
+            Assert.Equal("Planning", readable.Name);
+            Assert.Equal("ScheduleNotes", Assert.Single(readable.ModuleNames));
+            Assert.All(info.MacroProjects.Where(x => x.Limitation != null), x => Assert.Empty(x.ModuleNames));
+        }
+        using var copy = new MemoryStream();
+        document.Save(copy);
+        Assert.Equal(bytes, copy.ToArray());
+
+        var directories = Enumerable.Range(1, 9).ToDictionary(i => $"ObjectPool/Item{i}/VBA/dir", _ => vba!.Streams["VBA/dir"]);
+        using var many = new MemoryStream(OfficeCompoundFileWriter.Rewrite(file!, directories));
+        var entries = ProjectNativeInfo.Read(many).MacroProjects;
+        Assert.Equal(8, entries.Count(x => x.Name == "Planning"));
+        Assert.Single(entries, x => x.Limitation != null);
+    }
+
+    [Fact]
     public void NestedContentIsInertPreservedAndReportedBeforeSignedEdits() {
         Assert.True(OfficeCompoundFileReader.TryRead(File.ReadAllBytes(Fixture("delivery.mpp")), out OfficeCompoundFile? file, out var error), error);
         const string embedded = "ObjectPool/Item/VBA/Module1";

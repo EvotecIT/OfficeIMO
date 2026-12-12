@@ -849,7 +849,7 @@ Acceptance: independently prepared schedule fixtures agree with Microsoft Projec
 
 - [ ] Extend the [MPP14 remaining-work profile](../Sources/OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates) to additional native timephased layouts, and decode other rate layouts, enterprise/custom lookup and formula metadata, and remaining fields outside the scalar reader profile.
 - [ ] Broaden producer/build and malformed-input fixtures beyond Project 2024, retaining explicit source-versus-export observations and whole-file preservation tests.
-- [ ] Extend the [inert inventory](../Sources/OfficeIMO.Project/SUPPORT.md) beyond storage names to presentation records, additional producer-specific embedded object layouts, macro project metadata and signature envelopes. Qualify protection variants beyond the read-password/write-reservation rejection fixtures without executing content.
+- [ ] Extend the [inert inventory](../Sources/OfficeIMO.Project/SUPPORT.md) beyond storage names to presentation records, additional producer-specific embedded object layouts, Project-authored VBA directories and signature envelopes. Qualify protection variants beyond the read-password/write-reservation rejection fixtures without executing content.
 - [ ] Keep timephased series compact and bounded as new native layouts are decoded.
 
 Acceptance: producer-specific read comparisons and unchanged-save tests pass for the declared operation matrix. Distinguish whole-file identity, stream-content preservation, and semantic fidelity. All unsupported records and protection states have actionable diagnostics.
