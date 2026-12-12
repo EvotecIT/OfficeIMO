@@ -3,6 +3,37 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectMpxTests {
+    [Theory]
+    [InlineData("de")]
+    [InlineData("fr")]
+    [InlineData("it")]
+    [InlineData("pt")]
+    [InlineData("es")]
+    public void LocalizedWorkingAndElapsedDurationsRetainUnitAndDecimalValue(string language) {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "MpxLocalized", "Units", language + ".mpx");
+        using var plan = ProjectDocument.Load(path);
+        Check(plan);
+        plan.Tasks.GetByUid(3).Name = "Revised";
+        using var copy = new MemoryStream();
+        plan.Save(copy, Options());
+        using var saved = ProjectDocument.Load(copy);
+        Assert.Equal("Revised", saved.Tasks.GetByUid(3).Name);
+        Check(saved);
+
+        static void Check(ProjectDocument document) {
+            var amounts = new[] { 2400m, 2400m, 40m, 40m, 5m, 1.67m, 1m, .24m, .25m, .06m };
+            var units = new[] { ProjectDurationUnit.Minute, ProjectDurationUnit.Hour, ProjectDurationUnit.Day,
+                ProjectDurationUnit.Week, ProjectDurationUnit.Month };
+            for (int i = 0; i < amounts.Length; i++) {
+                var duration = document.Tasks.GetByUid(i + 3).Duration!.Value;
+                Assert.Equal(units[i / 2], duration.Unit);
+                Assert.Equal(i % 2 == 1, duration.IsElapsed);
+                Assert.Equal(amounts[i], duration.Value);
+            }
+        }
+    }
+
+
     private static ProjectDocument Read(string text) => ProjectDocument.Load(new MemoryStream(Encoding.ASCII.GetBytes(text)));
     private static ProjectSaveOptions Options(bool allow = true) => new ProjectSaveOptions { Format = ProjectFileFormat.Mpx4, AllowLoss = allow };
 
