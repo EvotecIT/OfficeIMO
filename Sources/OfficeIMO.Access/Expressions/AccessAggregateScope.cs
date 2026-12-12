@@ -115,6 +115,17 @@ namespace OfficeIMO.Access {
                 _ => throw new NotSupportedException("Date/Time fields support Count, Min and Max.")
             };
             if (!summary.Numeric) throw new NotSupportedException("Use numeric values for Sum and Avg, and numeric or Date/Time values for Min and Max.");
+            if (summary.DoubleCount != 0) {
+                if (summary.DoubleCount != summary.Count)
+                    throw new NotSupportedException("Supply consistent Double values for a floating-point aggregate.");
+                return function switch {
+                    "SUM" => AccessExpression.Finite(summary.DoubleTotal),
+                    "AVG" => AccessExpression.Finite(summary.DoubleTotal / summary.Count),
+                    "MIN" => summary.DoubleMinimum,
+                    "MAX" => summary.DoubleMaximum,
+                    _ => throw new NotSupportedException()
+                };
+            }
             if (summary.Currency) return function switch {
                 "SUM" => AccessCurrency.Require(summary.Total),
                 "AVG" => AccessCurrency.Average(summary.Total, summary.Count),
@@ -138,6 +149,10 @@ namespace OfficeIMO.Access {
             internal DateTime Earliest = DateTime.MaxValue;
             internal DateTime Latest = DateTime.MinValue;
             internal bool Currency;
+            internal int DoubleCount;
+            internal double DoubleTotal;
+            internal double DoubleMinimum = double.MaxValue;
+            internal double DoubleMaximum = double.MinValue;
             internal decimal Total;
             internal decimal Minimum = decimal.MaxValue;
             internal decimal Maximum = decimal.MinValue;
@@ -145,6 +160,15 @@ namespace OfficeIMO.Access {
             internal void Add(object? value) {
                 if (value is null or DBNull) return;
                 Count++;
+                if (value is double real) {
+                    AccessExpression.Finite(real);
+                    DoubleCount++;
+                    // Sum can overflow without invalidating Count, Min or Max.
+                    DoubleTotal += real;
+                    DoubleMinimum = Math.Min(DoubleMinimum, real);
+                    DoubleMaximum = Math.Max(DoubleMaximum, real);
+                    return;
+                }
                 value = AccessExpression.NumericOperand(value);
                 if (value is not (int or byte or short or decimal)) {
                     Numeric = false;

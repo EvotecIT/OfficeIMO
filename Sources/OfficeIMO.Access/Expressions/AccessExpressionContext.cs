@@ -53,10 +53,11 @@ namespace OfficeIMO.Access {
                     byte number => (int)number,
                     short number => (int)number,
                     int or bool => pair.Value,
+                    double number => AccessExpression.Finite(number),
                     decimal amount => AccessCurrency.Require(amount),
                     string text when text.Length <= MaximumText => text,
                     DateTime date when date.Kind == DateTimeKind.Unspecified => date,
-                    _ => throw new NotSupportedException("Supply null, Boolean, byte, Int16, Int32, Currency (Decimal), bounded text or an unspecified DateTime.")
+                    _ => throw new NotSupportedException("Supply null, Boolean, byte, Int16, Int32, Double, Currency (Decimal), bounded text or an unspecified DateTime.")
                 });
             }
         }
@@ -72,6 +73,7 @@ namespace OfficeIMO.Access {
                     AccessDataType.ShortText => value is string,
                     AccessDataType.DateTime => value is DateTime,
                     AccessDataType.Int32 or AccessDataType.AutoNumber => value is int,
+                    AccessDataType.Double => value is double,
                     AccessDataType.Currency => value is decimal,
                     _ => false
                 }))

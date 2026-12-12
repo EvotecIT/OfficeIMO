@@ -13,7 +13,7 @@ namespace OfficeIMO.Access {
         internal bool HasAggregate { get; }
 
         internal bool AcceptsField(string name, AccessDataType type) => type switch {
-            AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.Currency or AccessDataType.Boolean => true,
+            AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.Currency or AccessDataType.Double or AccessDataType.Boolean => true,
             AccessDataType.DateTime => !_numericFields.Contains(name),
             AccessDataType.ShortText => !Fields.Contains(name, StringComparer.OrdinalIgnoreCase)
                 && !_numericFields.Contains(name) && !_orderedFields.Contains(name),
@@ -114,8 +114,8 @@ namespace OfficeIMO.Access {
             };
         }
 
-        private static double Finite(double value) => double.IsInfinity(value) || double.IsNaN(value)
-            ? throw new OverflowException("The aggregate calculation exceeded the numeric range.") : value;
+        internal static double Finite(double value) => double.IsInfinity(value) || double.IsNaN(value)
+            ? throw new OverflowException("A Double value or calculation exceeded the finite numeric range.") : value;
 
         internal static string Text(object? value, CultureInfo culture) => value switch {
             null => "",

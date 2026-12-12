@@ -415,7 +415,7 @@ var inputs = new AccessExpressionContext(
 var invoiceTotal = amount.Evaluate(inputs); // 90.2503m
 ```
 
-Use the same parsed expressions when evaluating the scope. Aggregate arguments accept checked integer and Currency arithmetic. Supply Currency as decimal values with up to four fractional digits. A missing field or overflow fails the operation. Null results are skipped.
+Use the same parsed expressions when evaluating the scope. Aggregate arguments accept checked integer, finite Double and Currency arithmetic. For example, `=Sum([Distance]*[Units])` accepts a Double measurement and an integer quantity. Supply Double values consistently for a floating-point column. Mixing Double and Currency in a calculation is unsupported. Supply Currency as decimal values with up to four fractional digits. A missing field or overflow fails the operation. Null results are skipped.
 
 ## Define a table data macro
 

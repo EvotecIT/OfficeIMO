@@ -11,6 +11,36 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void DoubleCalculationsKeepFractionalDetailsAndSkipNullsInReportTotals(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var stock = model.Tables.Add("Stock");
+            stock.Columns.Add("Distance", AccessDataType.Double);
+            stock.Columns.Add("Units", AccessDataType.Int32);
+            using var app = model.BuildApplication();
+            var design = new AccessDesign("Items", 7200, 420).Bind(app.Tables["Stock"])
+                .CalculatedTextBox("Travel", AccessExpression.Parse("=[Distance]*[Units]"), 0, 0, 2000, 360)
+                .ReportSections(420, 420)
+                .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Distance]*[Units])"), 0, 0, 2100, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("Mean", AccessExpression.Parse("=Avg([Distance])"), 2200, 0, 2100, 360, AccessSection.ReportFooter);
+            app.Reports.Add("Trips", design);
+            using var buffer = new MemoryStream();
+            app.Save(buffer);
+            buffer.Position = 0;
+            using var loaded = AccessDocument.Load(buffer);
+            var plan = loaded.Reports["Trips"].PrepareReport();
+            AccessRowValues Row(object? value) => new() { ["Distance"] = value, ["Units"] = 3 };
+            var sections = plan.Evaluate("Stock", new[] { Row(1.125d), Row(null), Row(-0.25d) }, Culture, Clock).ToArray();
+            Assert.Equal(new object?[] { 3.375d, null, -0.75d },
+                sections.Where(s => s.Section == AccessSection.Detail).Select(s => s.Values["Travel"]));
+            var totals = sections.Single(s => s.Section == AccessSection.ReportFooter).Values;
+            Assert.Equal(2.625d, totals["Total"]);
+            Assert.Equal(0.4375d, totals["Mean"]);
+            Assert.Throws<ArgumentException>(() => plan.Evaluate("Stock", new[] { Row(1.125m) }, Culture, Clock).ToArray());
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void YesNoFieldsRemainConditionsAndUseSignedValuesForTotals(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var stock = model.Tables.Add("Stock");

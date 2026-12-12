@@ -6,6 +6,24 @@ namespace OfficeIMO.Access.Tests {
         private static readonly AccessExpressionContext Context = new(CultureInfo.InvariantCulture, Clock);
 
         [Fact]
+        public void DoubleOverflowDoesNotCorruptIndependentCountsOrExtrema() {
+            AccessRowValues Row(object value) => new() { ["Value"] = value };
+            AccessExpressionContext Summarize(params AccessRowValues[] rows) =>
+                new(CultureInfo.InvariantCulture, Clock, scope: new AccessAggregateScope(new[] { "Value" }, rows));
+            var high = Row(double.MaxValue);
+            var context = Summarize(high, high);
+            Assert.Equal(2, AccessExpression.Parse("=Count([Value])").Evaluate(context));
+            Assert.Equal(double.MaxValue, AccessExpression.Parse("=Max([Value])").Evaluate(context));
+            var sum = AccessExpression.Parse("=Sum([Value])");
+            Assert.Throws<OverflowException>(() => sum.Evaluate(context));
+            Assert.Throws<NotSupportedException>(() => sum.Evaluate(Summarize(Row(1.25d), Row(1.25m))));
+            Assert.Throws<OverflowException>(() => Summarize(Row(double.NaN)));
+            Assert.Throws<OverflowException>(() => new AccessExpressionContext(CultureInfo.InvariantCulture, Clock, Row(double.PositiveInfinity)));
+            Assert.Throws<OverflowException>(() => AccessExpression.Parse("=[Value]*2")
+                .Evaluate(new AccessExpressionContext(CultureInfo.InvariantCulture, Clock, high)));
+        }
+
+        [Fact]
         public void ReusableControlExpressionReadsOnlyCapturedFieldsParametersAndCulture() {
             const string source = @"=IIf([Units] > [Limit], Trim([Item Name]) & "" : "" & Format([Units] * 2, ""0.00""), ""OK"")";
             var expression = AccessExpression.Parse(source);
