@@ -232,8 +232,9 @@ internal sealed partial class CrystalReportProgram {
         tabularOnlyOptions |= _mapAxes.Count != 0 || _monthGridLabels.Count != 0;
         BindNestedGroups(isVersionEleven, rootInvocations is not null, tabularOnlyOptions);
         Require(!_sums.Any(s => s.CurrencyAggregate) || _group?.NumericKey is not null, "XI currency aggregate group");
+        bool textRegister = isVersionFourteen && tabularOnlyOptions && !monthOptions && IsSingleTextGroup(rootInvocations is not null);
         Require(groupName == (_group is not null) && (!_deferredReportGroupName || _group?.NamedCurrency is not null
-            || _compactRootGroup),
+            || _compactRootGroup || textRegister),
             "Unmatched group name metadata");
         Require(_group is null ? _orderGuard is null && !_sums.Any(sum => sum.InGroup)
                 && !_calculatedSummaries.Any(item => item.Summary.InGroup)
@@ -254,7 +255,7 @@ internal sealed partial class CrystalReportProgram {
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
             _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, runningSums,
             BindCrossTabs(), _chartGrids) {
-                HasTabularOnlyOptions = tabularOnlyOptions,
+                HasTabularOnlyOptions = tabularOnlyOptions && !textRegister,
                 VariableCount = _declaredVariables?.Count ?? 0, IsVersionTen = isLegacyTen,
                 IsVersionEleven = isVersionEleven, IsVersionTwelve = isVersionTwelve, IsVersionFourteen = isVersionFourteen
             };
@@ -282,6 +283,17 @@ internal sealed partial class CrystalReportProgram {
         Func<string, string>? orderKey = field.Type == CrystalSavedFieldType.String && !field.IsSingleCharacter ? WordOrderKey : null;
         _sorts.Add(new ReportRecordSort(field.Name, direction == 1, comparison, orderKey, IsCalendarDate: field.Type == CrystalSavedFieldType.Date));
     }
+
+    // The version 14 deferred label uses the full text key. Qualify page output only
+    // for the plain, unfiltered register with no dependent calculations or summaries.
+    private bool IsSingleTextGroup(bool hasInvocations) =>
+        !_isChild && !hasInvocations && _deferredReportGroupName && _groupNameOrdinal == 1
+        && _fields.Count == 1 && _fields[0].Type == CrystalSavedFieldType.String && _group?.Field == _fields[0].Name
+        && _numericGroupSource is null && _nestedGroups.Count == 0 && _sorts.Count == 0 && _parameters.Count == 0
+        && _sums.Count == 0 && _calculatedSummaries.Count == 0 && _runningSumSources.Count == 0
+        && _printConditions.Count == 0 && _declarativeFormulas.Count == 0 && !HasReportVariables
+        && _formulaOrdinal == 4 && _computedFields.Count == 0 && _crossTabAxes.Count == 0
+        && _chartGridSources.Count == 0 && _mapAxes.Count == 0 && _monthGridLabels.Count == 0;
 
     private ReportRecordGroup ReadGroup(CrystalRecordReader record, CrystalRecordReader records, CancellationToken token,
         bool isVersionFourteen, bool isVersionEleven) {

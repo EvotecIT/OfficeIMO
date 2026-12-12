@@ -173,12 +173,31 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("REPORT_BAND_OVERFLOW", issue.Code);
     }
 
+    [Fact]
+    public void DeferredTextGroupUsesTheBoundKeyOncePerGroupAndKeepsAllDetailRows() {
+        var definition = ReadGroupCaption(inHeader: true, producerMajor: 14, textRegister: true);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add("West");
+        rows.Rows.Add("East");
+        rows.Rows.Add("East");
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        using var table = result.CopyData("Records");
+        Assert.Equal(new[] { "East", "East", "West" }, table.Rows.Cast<DataRow>().Select(row => row[GroupField]));
+        using var pdf = new MemoryStream();
+        result.SaveAsPdf(pdf);
+        using var rendered = PdfDocument.Load(pdf.ToArray());
+        var lines = rendered.ExtractText().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(new[] { "Totals for East:", "Totals for West:" }, lines.Select(line => line.TrimEnd()));
+    }
+
     private static ReportDefinition ReadGroupCaption(bool inHeader, int ordinal = 0, bool inDetail = false,
         bool printGroupDetails = false, bool keepTogether = false, int groupHeaderHeight = 400, int detailHeight = 500,
         byte[]? footerObject = null, byte[]? extraProgram = null, int repeatGroupHeader = 0, bool includeFooterCaption = false,
         byte[]? groupRecords = null, byte[]? groupOrder = null, byte[]? groupName = null,
         bool compactGroupBands = false, bool groupAreaBreak = false, int? producerMajor = null, byte[]? recordSelection = null,
-        byte[][]? footerObjects = null, byte[][]? reportFooterObjects = null, byte[]? reportHeaderExtra = null) {
+        byte[][]? footerObjects = null, byte[][]? reportFooterObjects = null, byte[]? reportHeaderExtra = null, bool textRegister = false) {
         byte[] font = [
             .. Record(0x0101, Record(0x0100, Dword(0x00800000)), UnsetTextReferences(6)),
             .. Record(0x0008, Name("Arial"), new byte[11], Word(700), Dword(280)), .. Record(0x0102)
@@ -201,17 +220,25 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x009b, [3], Word(0)), .. Area(true, inHeader && !inDetail ? [caption] : []),
             .. Area(false, footerObjects ?? (footerObject is not null ? [footerObject]
                 : includeFooterCaption || (!inHeader && !inDetail) ? [caption] : [])),
-            .. groupRecords ?? [.. Group(1), .. Record(0x00e6)], .. Record(0x0089)
+            .. groupRecords ?? [.. Group(textRegister ? 0 : 1), .. Record(0x00e6)], .. Record(0x0089)
         ];
         int? major = compactGroupBands ? 11 : producerMajor;
         byte[] version = major is int value ? Record(0x0064, Word(value), Word(0), [0, 0, 0]) : [];
+        byte[] program = textRegister ? [
+            .. Record(0x016d, new byte[32]), .. Field("Region", CrystalSavedFieldType.String),
+            .. Formula("Group #1 Order", 5, "if IsNull ({" + GroupField + "})\r\nthen 2\r\nelse 2",
+                [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8], Reference(GroupField, 0, 0), [0, 0, 1, .. new byte[16]]),
+            .. DeferredLabel(0), .. groupLayout,
+            .. Formula("Record Selection", 1), .. Formula("Group Selection", 2), .. Formula("Saved Data Selection", 23),
+            .. Record(0x0160, [0, 1, 2, 0, 0], Word(1), Word(1),
+                [0, 1, .. new byte[5], 1, .. new byte[7], 1, .. new byte[11], 1, 0, 1, .. new byte[6]])
+        ] : Definition([], groupLayout: groupLayout, groupOrder: groupOrder, groupName: groupName, recordSelection: recordSelection);
         byte[] contents = [.. version, .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
                 includeReportHeader: reportHeaderExtra is not null, reportHeaderExtra: reportHeaderExtra,
                 reportFooterObjects: reportFooterObjects,
                 detailObject: printGroupDetails ? null : inDetail ? caption : [], pageHeight: printGroupDetails ? 2500 : 4500,
                 displayedDetail: printGroupDetails ? ("@Title", 0, false, null) : null, detailHeight: detailHeight),
-            .. Definition([], groupLayout: groupLayout, groupOrder: groupOrder, groupName: groupName,
-                recordSelection: recordSelection), .. extraProgram ?? []];
+            .. program, .. extraProgram ?? []];
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(contents))]));
         return CrystalReportImport.LoadReport(native, [], useSavedData: false, 360).Definition;
 
