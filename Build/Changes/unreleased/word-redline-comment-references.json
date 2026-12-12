@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4481,
   "packages": ["OfficeIMO.Word"],
   "description": "Word comparisons keep comments whose references share a run with a saved page break marker."
 }
