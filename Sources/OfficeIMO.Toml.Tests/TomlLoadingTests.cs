@@ -79,6 +79,8 @@ public class TomlLoadingTests {
     [InlineData("a = 1\n[[a]]\n", TomlErrorCodes.InvalidArrayOfTables, 2, 3)]
     [InlineData("a = { b = 1 }\na.c = 2\n", TomlErrorCodes.InvalidTable, 2, 1)]
     [InlineData("a = 01\n", TomlErrorCodes.InvalidInteger, 1, 5)]
+    [InlineData("a = 9223372036854775808\n", TomlErrorCodes.InvalidInteger, 1, 23)]
+    [InlineData("a = 12345678901234567_\n", TomlErrorCodes.InvalidInteger, 1, 22)]
     [InlineData("s = \"\\q\"\n", TomlErrorCodes.InvalidEscape, 1, 6)]
     [InlineData("d = 2021-02-30\n", TomlErrorCodes.InvalidDateTime, 1, 10)]
     [InlineData("a = 1 b = 2\n", TomlErrorCodes.UnexpectedToken, 1, 7)]
