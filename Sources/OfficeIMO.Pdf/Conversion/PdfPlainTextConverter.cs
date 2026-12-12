@@ -17,7 +17,7 @@ internal static class PdfPlainTextConverter {
     internal static PdfDocumentConversionResult ToPdfDocumentResult(byte[] bytes,
         PdfTextImportOptions? options = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(bytes, nameof(bytes));
-        PdfTextImportOptions settings = (options ?? new PdfTextImportOptions()).Clone();
+        PdfTextImportOptions settings = (options ?? new PdfTextImportOptions()).Snapshot();
         cancellationToken.ThrowIfCancellationRequested();
         Encoding encoding = ResolveEncoding(bytes, settings.EncodingName, out int offset);
         int characters = encoding.GetCharCount(bytes, offset, bytes.Length - offset);
@@ -29,7 +29,7 @@ internal static class PdfPlainTextConverter {
     internal static PdfDocumentConversionResult ToPdfDocumentResult(string text,
         PdfTextImportOptions? options = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(text, nameof(text));
-        PdfTextImportOptions settings = (options ?? new PdfTextImportOptions()).Clone();
+        PdfTextImportOptions settings = (options ?? new PdfTextImportOptions()).Snapshot();
         if (text.Length > settings.MaxCharacters) throw new InvalidDataException("Plain text exceeds the decoded character limit.");
         cancellationToken.ThrowIfCancellationRequested();
         var normalized = new StringBuilder(Math.Min(text.Length, settings.MaxCharacters));

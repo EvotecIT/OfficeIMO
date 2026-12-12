@@ -1,0 +1,15 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4473,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Every chart is added with `AddChart(type, source, options)`, including Excel waterfall, Pareto, histogram, funnel, Office 2016, scatter, bubble and pivot charts and Word combo charts. Word and PowerPoint `AddChart` also write 3-D column, bar, line, area and pie charts.",
+  "breaking": [
+    "excel/excel-one-chart-method",
+    "word/word-one-chart-method"
+  ]
+}

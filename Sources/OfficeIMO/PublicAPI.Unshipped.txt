@@ -2,6 +2,7 @@
 OfficeIMO.OfficeDocumentValidationOptions.AccessibilityProfile.get -> OfficeIMO.OfficeAccessibilityPolicyProfile
 OfficeIMO.OfficeDocumentValidationOptions.AccessibilityProfile.set -> void
 OfficeIMO.IOfficeConversionRouteOptions
+OfficeIMO.IOfficeConversionRouteOptions.Clone() -> OfficeIMO.IOfficeConversionRouteOptions!
 OfficeIMO.IOfficeConversionRouteOptions.Snapshot() -> OfficeIMO.IOfficeConversionRouteOptions!
 *REMOVED*OfficeIMO.IOfficeConversionSettings
 *REMOVED*OfficeIMO.IOfficeConversionSettings.Snapshot() -> OfficeIMO.IOfficeConversionSettings!

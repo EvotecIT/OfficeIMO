@@ -75,7 +75,7 @@ Columns:
 | Structured references | Yes | Yes | Yes | Yes | In formulas; the calculation engine evaluates the common forms. |
 | AutoFilter | Yes | Yes | Yes | Yes | Value lists, custom criteria, top 10, blanks and dynamic filters. Filter state is written; rows aren't hidden until Excel applies the filter. |
 | Pivot tables | Yes | Yes | Yes | Yes | Worksheet-range sources with rows, columns, values, filters, calculated fields, date and number grouping and styles; read back, materialize, update the source and refresh on open. OLAP and data-model sources aren't supported. |
-| Pivot charts | Yes | Partial | Partial | Yes | `AddPivotChartFromRange`. |
+| Pivot charts | Yes | Partial | Partial | Yes | `AddChart` with `ExcelChartOptions.PivotTableName`. |
 | Slicers and timelines | Yes | Yes | Yes | Yes | `AddSlicer` adds a slicer for a pivot table or an Excel table field, `AddPivotTimeline` a timeline; both can be read and removed. A table slicer goes with its table's worksheet when that sheet is removed. |
 | Query tables and connections | Partial | Yes | Partial | Yes | Connection and query-table chains can be authored, inspected and refreshed through a caller-provided host. Power Query definitions are kept as metadata and never executed. |
 

@@ -194,9 +194,10 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
 
     /// <summary>Adds the bubble chart whose series <see cref="ReloadBubbleConversion"/> replaces with literal values.</summary>
     private static void AddBubbleChart(ExcelDocument document) =>
-        document.AddSheet("Bubble data").AddBubbleChartFromRanges(new[] {
+        document.AddSheet("Bubble data").AddChart(OfficeChartType.Bubble, new[] {
             new ExcelChartSeriesRange("Unused", "A2:A3", "B2:B3", "C2:C3")
-        }, 8, 4, OfficeLength.Pixels(480), OfficeLength.Pixels(320), "Bubble snapshot");
+        },
+            new ExcelChartOptions { Row = 8, Column = 4, Title = "Bubble snapshot", Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320) });
 
     /// <summary>
     /// Saves the workbook, gives its only bubble chart literal series, applies <paramref name="edit"/> with the SDK and

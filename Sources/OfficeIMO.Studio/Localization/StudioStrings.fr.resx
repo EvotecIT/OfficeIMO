@@ -7467,4 +7467,13 @@ Option 2</value>
   <data name="Conversion.Route.accdb-mdb.KnownLimitations" xml:space="preserve">
     <value>Fermez d’abord la base de données. Seules les tables prises en charge peuvent être converties. Les objets d’application, la protection et tout risque de perte de données empêchent la conversion. Choisissez un nouveau fichier.</value>
   </data>
+  <data name="PrintPreview.Partial" xml:space="preserve">
+    <value>L’aperçu affiche les {0} premières faces sur {1}. Les {1} faces seront imprimées.</value>
+  </data>
+  <data name="PrintPreview.Ignored" xml:space="preserve">
+    <value>L’imprimante a ignoré ou modifié ces paramètres : {0}.</value>
+  </data>
+  <data name="PrintPreview.Submitted" xml:space="preserve">
+    <value>Accepté par l’imprimante</value>
+  </data>
 </root>

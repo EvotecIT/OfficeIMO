@@ -612,6 +612,35 @@ namespace OfficeIMO.Tests {
             });
         }
 
+        [Theory]
+        [InlineData(OfficeChartType.Column3DStacked, "bar3DChart")]
+        [InlineData(OfficeChartType.Line3D, "line3DChart")]
+        [InlineData(OfficeChartType.Area3D, "area3DChart")]
+        [InlineData(OfficeChartType.Pie3D, "pie3DChart")]
+        public void ThreeDimensionalChart_IsValidAndAcceptsNewDataAfterReload(OfficeChartType kind, string groupName) {
+            string[] names = kind == OfficeChartType.Pie3D ? new[] { "Share" } : new[] { "Actual", "Target" };
+            OfficeChartData Data(double offset) => new(new[] { "Q1", "Q2" },
+                names.Select((name, index) => new OfficeSeries(name, new[] { offset + index + 1D, offset + index + 2D })));
+            byte[] saved;
+            using (PowerPointDocument presentation = PowerPointDocument.Create()) {
+                presentation.AddSlide().AddChart(kind, Data(0));
+                saved = presentation.ToBytes();
+            }
+            using (PowerPointDocument loaded = PowerPointDocument.Load(new MemoryStream(saved))) {
+                loaded.Slides[0].Charts.Single().UpdateData(Data(10));
+                saved = loaded.ToBytes();
+            }
+
+            using PresentationDocument package = PresentationDocument.Open(new MemoryStream(saved), false);
+            Chart chart = package.PresentationPart!.SlideParts.Single().ChartParts.Single().ChartSpace!.Descendants<Chart>().Single();
+            Assert.Single(chart.Elements<View3D>());
+            var group = chart.PlotArea!.ChildElements.Single(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal));
+            Assert.Equal(groupName, group.LocalName);
+            Assert.Equal(new[] { "11", "12" }, group.ChildElements.First(element => element.LocalName == "ser")
+                .Descendants<Values>().Single().Descendants<NumericValue>().Select(value => value.Text));
+            Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365).Validate(package));
+        }
+
         private static C.DateAxis ReplaceWithDateAxis(C.PlotArea plotArea, C.CategoryAxis categoryAxis) {
             var dateAxis = new C.DateAxis();
             foreach (var child in categoryAxis.ChildElements) {

@@ -590,6 +590,40 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineRestoresAnEmbeddedObjectOnlyInsideItsDeletedRow(bool bookmark) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_removed_row_object_" + bookmark);
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument document = WordDocument.Create(source)) {
+                document.AddParagraph("Intro");
+                document.AddEmbeddedObject(Path.Combine(_directoryDocuments, "SampleFileExcel.xlsx"), Path.Combine(_directoryDocuments, "SampleExcelIcon.png"));
+                document.Save();
+            }
+            using (var original = WordprocessingDocument.Open(source, true)) {
+                var body = original.MainDocumentPart!.Document.Body!;
+                var paragraph = body.Elements<Paragraph>().Single(p => p.Descendants<EmbeddedObject>().Any());
+                var table = CreateComparisonTable(new[] { "Terms" }, new[] { "Attachment" });
+                if (bookmark) {
+                    var row = table.Elements<TableRow>().Last();
+                    var cell = row.GetFirstChild<TableCell>()!;
+                    row.InsertBefore(new BookmarkStart { Name = "Attachment", Id = "37" }, cell);
+                    row.InsertBefore(new BookmarkEnd { Id = "37" }, cell);
+                }
+                paragraph.Remove();
+                table.Descendants<TableCell>().Last().Append(paragraph);
+                body.InsertAfter(table, body.GetFirstChild<Paragraph>());
+            }
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "Terms" }));
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var restored = Assert.Single(rejected.MainDocumentPart!.Document.Body!.Descendants<EmbeddedObject>());
+            Assert.Equal("Attachment", restored.Ancestors<TableCell>().Single().InnerText);
+        }
+
         [Fact]
         public void CompareStructureRedlineKeepsARemovedEmbeddedObjectWhole() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_object_source.docx");
@@ -971,6 +1005,53 @@ namespace OfficeIMO.Tests {
                 Assert.Single(body.Descendants<Table>());
                 Assert.Equal("Intro", body.InnerText);
             }
+        }
+
+        [Fact]
+        public void CompareStructureRedlinePreservesSpacingOfInsertedListItems() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_inserted_list_spacing");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    document.AddParagraph("Introduction");
+                    if (path == target) {
+                        var list = document.AddList(WordListStyle.Bulleted);
+                        list.AddItem("First");
+                        list.AddItem("Second");
+                        document.AddParagraph("Ordinary").Edit(p => p.ParagraphProperties =
+                            new ParagraphProperties(new NumberingProperties(new NumberingId { Val = 0 })));
+                    }
+                    document.AddParagraph("Conclusion");
+                    document.Save();
+                }
+                using var package = WordprocessingDocument.Open(path, true);
+                var main = package.MainDocumentPart!;
+                var styles = main.StyleDefinitionsPart!.Styles!;
+                styles.RemoveAllChildren<DocDefaults>();
+                if (path == source) {
+                    styles.PrependChild(new DocDefaults(new ParagraphPropertiesDefault(new ParagraphPropertiesBaseStyle(
+                        new SpacingBetweenLines { After = "160", Line = "278", LineRule = LineSpacingRuleValues.Auto }))));
+                } else {
+                    var second = main.Document.Body!.Elements<Paragraph>().Single(p => p.InnerText == "Second");
+                    second.ParagraphProperties!.SpacingBetweenLines = new SpacingBetweenLines { After = "80", Line = "300" };
+                }
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+            using (var redline = WordprocessingDocument.Open(output, false)) {
+                var main = redline.MainDocumentPart!;
+                SpacingBetweenLines Spacing(string text) => Assert.IsType<SpacingBetweenLines>(
+                    main.Document.Body!.Elements<Paragraph>().Single(p => p.InnerText == text).ParagraphProperties?.SpacingBetweenLines);
+                Assert.Null(main.Document.Body!.Elements<Paragraph>().Single(p => p.InnerText == "Ordinary")
+                    .ParagraphProperties?.SpacingBetweenLines);
+                Assert.Equal(("0", "240", LineSpacingRuleValues.Auto), (Spacing("First").After!.Value, Spacing("First").Line!.Value, Spacing("First").LineRule!.Value));
+                Assert.Equal(("80", "300"), (Spacing("Second").After!.Value, Spacing("Second").Line!.Value));
+                Assert.Equal("160", main.StyleDefinitionsPart!.Styles!.GetFirstChild<DocDefaults>()!
+                    .ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!.SpacingBetweenLines!.After!.Value);
+            }
+            AssertValidRedline(output);
+            Assert.Equal(BodyBlocks(source), BodyBlocks(ResolveRedline(output, prefix, false)));
+            Assert.Equal(BodyBlocks(target), BodyBlocks(ResolveRedline(output, prefix, true)));
         }
 
         [Theory]
@@ -2388,7 +2469,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_chart_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Kept before");
-                WordChart chart = document.AddChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
+                WordChart chart = document.AddEmptyChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
                 chart.AddPie("Passed", 42);
                 chart.AddPie("Failed", 30);
                 document.AddParagraph("Kept after");
@@ -2422,7 +2503,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Kept before");
                 document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
-                WordChart chart = document.AddChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
+                WordChart chart = document.AddEmptyChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
                 chart.AddPie("Passed", 42);
                 document.AddParagraph("Kept after");
                 document.Save();
@@ -3048,6 +3129,35 @@ namespace OfficeIMO.Tests {
 
             var errors = redline.ValidateDocument();
             Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+        }
+
+        [Fact]
+        public void CompareRedlineKeepsCommentAfterLastRenderedPageBreak() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_comment_on_page_boundary");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph("Appendix").AddComment("Alice", "A", "Verify references.");
+                edited.AddParagraph("Appendix");
+                original.Save();
+                edited.Save();
+            }
+            using (var package = WordprocessingDocument.Open(source, true)) {
+                var reference = package.MainDocumentPart!.Document.Body!.Descendants<CommentReference>().Single();
+                reference.InsertBeforeSelf(new LastRenderedPageBreak());
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var result = WordprocessingDocument.Open(output, false);
+            var main = result.MainDocumentPart!;
+            var paragraph = Assert.Single(main.Document.Body!.Elements<Paragraph>());
+            Assert.Equal("Appendix", paragraph.InnerText);
+            var comment = Assert.Single(main.WordprocessingCommentsPart!.Comments!.Elements<Comment>());
+            Assert.Equal("Verify references.", comment.InnerText);
+            Assert.Equal(comment.Id!.Value, Assert.Single(paragraph.Descendants<CommentReference>()).Id!.Value);
+            Assert.Equal(comment.Id.Value, Assert.Single(paragraph.Descendants<CommentRangeStart>()).Id!.Value);
+            Assert.Equal(comment.Id.Value, Assert.Single(paragraph.Descendants<CommentRangeEnd>()).Id!.Value);
         }
 
         [Fact]

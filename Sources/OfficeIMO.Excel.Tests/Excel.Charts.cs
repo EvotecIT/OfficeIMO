@@ -1481,14 +1481,16 @@ namespace OfficeIMO.Tests
                 };
                 sheet.SetValues(rangeCells, null);
 
-                sheet.AddScatterChartFromRanges(new[] {
+                sheet.AddChart(OfficeChartType.Scatter, new[] {
                     new ExcelChartSeriesRange("Series 1", "A31:A33", "B31:B33"),
                     new ExcelChartSeriesRange("Series 2", "A31:A33", "C31:C33")
-                }, row: 38, column: 6, width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(360), title: "Scatter (Ranges)");
+                },
+                    new ExcelChartOptions { Row = 38, Column = 6, Title = "Scatter (Ranges)", Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360) });
 
-                sheet.AddBubbleChartFromRanges(new[] {
+                sheet.AddChart(OfficeChartType.Bubble, new[] {
                     new ExcelChartSeriesRange("Bubbles", "A31:A33", "B31:B33", "D31:D33")
-                }, row: 54, column: 6, width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(360), title: "Bubble");
+                },
+                    new ExcelChartOptions { Row = 54, Column = 6, Title = "Bubble", Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360) });
 
                 document.Save();
             }
@@ -1532,7 +1534,7 @@ namespace OfficeIMO.Tests
                     (4, 1, (object)3d), (4, 2, (object)3d)
                 }, null);
 
-                sheet.AddScatterChartFromRanges(ranges, row: 1, column: 4, width: OfficeLength.Pixels(480), height: OfficeLength.Pixels(320), title: "Scatter");
+                sheet.AddChart(OfficeChartType.Scatter, ranges, new ExcelChartOptions { Column = 4, Title = "Scatter", Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320) });
                 document.Save();
             }
 
@@ -1660,9 +1662,10 @@ namespace OfficeIMO.Tests
                     (4, 1, 3d), (4, 2, 6d)
                 }, null);
 
-                sheet.AddScatterChartFromRanges(new[] {
+                sheet.AddChart(OfficeChartType.Scatter, new[] {
                     new ExcelChartSeriesRange("Series 1", "A2:A4", "B2:B4")
-                }, row: 1, column: 4, width: OfficeLength.Pixels(480), height: OfficeLength.Pixels(320), title: "Scatter Ranges");
+                },
+                    new ExcelChartOptions { Column = 4, Title = "Scatter Ranges", Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320) });
 
                 document.Save();
             }
@@ -1700,9 +1703,10 @@ namespace OfficeIMO.Tests
                     (4, 1, 3d), (4, 2, 4d), (4, 3, 6d)
                 }, null);
 
-                sheet.AddBubbleChartFromRanges(new[] {
+                sheet.AddChart(OfficeChartType.Bubble, new[] {
                     new ExcelChartSeriesRange("Bubbles", "A2:A4", "B2:B4", "C2:C4")
-                }, row: 8, column: 4, width: OfficeLength.Pixels(480), height: OfficeLength.Pixels(320), title: "Bubble Ranges");
+                },
+                    new ExcelChartOptions { Row = 8, Column = 4, Title = "Bubble Ranges", Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320) });
 
                 document.Save();
             }

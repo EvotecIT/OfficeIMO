@@ -18,7 +18,7 @@ internal static partial class PublisherNativeCreationCodec {
         ArgumentNullException.ThrowIfNull(options);
         if (maxOutputBytes < 1 || maxOutputBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(maxOutputBytes));
         token.ThrowIfCancellationRequested();
-        var context = new PublisherParseContext(options.Clone(), token);
+        var context = new PublisherParseContext(options.Snapshot(), token);
         ValidateResources(plan, context, maxOutputBytes);
         PublisherNativeCreationGraph.Graph graph = PublisherNativeCreationGraph.Create(plan, DocumentId, context);
         IReadOnlyList<PublisherNativeCreationArtwork.ImageBinding> images = PublisherNativeCreationArtwork.BindImages(graph, context);

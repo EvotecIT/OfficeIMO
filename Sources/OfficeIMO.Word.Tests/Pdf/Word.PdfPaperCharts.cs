@@ -18,7 +18,7 @@ public sealed class WordPdfPaperChartsTests {
     [InlineData(2000, 200D)]
     public void SetCountAxis_PdfProjection_PreservesZeroAndReadableIntegerTicks(int count, double interval) {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddChart("Outcome counts");
+        WordChart chart = document.AddEmptyChart("Outcome counts");
         chart.AddCategories(new[] { "Passed", "Failed" }.ToList());
         chart.AddBar("Checks", new[] { count, 1 }, OfficeColor.Parse("276749"));
         chart.CountAxis().CountAxis().PaperStyle();
@@ -38,7 +38,7 @@ public sealed class WordPdfPaperChartsTests {
     [InlineData(true)]
     public void DataTable_WithPaperFrameOrCountAxisRetainsNativeSeries(bool countAxis) {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddChart("Evidence counts");
+        WordChart chart = document.AddEmptyChart("Evidence counts");
         chart.AddCategories(new[] { "Passed", "Failed" }.ToList());
         chart.AddBar("Checks", new[] { 4, 1 }, OfficeColor.Blue);
         WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.Chart>()!.PlotArea!.AddChild(new C.DataTable(), true));
@@ -60,7 +60,7 @@ public sealed class WordPdfPaperChartsTests {
     [InlineData("pie", true)]
     public void PaperCountLabels_OnlyRequestOutsideEndForSupportedGroups(string kind, bool outsideEnd) {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddChart("Counts");
+        WordChart chart = document.AddEmptyChart("Counts");
         chart.AddCategories(new[] { "Passed", "Failed" }.ToList());
         if (kind == "pie") chart.AddPie("Passed", 4).AddPie("Failed", 1);
         else if (kind == "doughnut") chart.AddDoughnut("Passed", 4).AddDoughnut("Failed", 1);
@@ -87,7 +87,7 @@ public sealed class WordPdfPaperChartsTests {
     [Fact]
     public void SetPaperStyle_PiePdfProjection_RemovesChartSpaceBorder() {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddChart("Outcomes");
+        WordChart chart = document.AddEmptyChart("Outcomes");
         chart.AddPie("Passed", 2);
         chart.AddPie("Failed", 1);
         chart.PaperStyle(percentageLabels: true);

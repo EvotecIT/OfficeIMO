@@ -9,7 +9,7 @@ namespace OfficeIMO.Drawing;
 /// bounded managed core. Callers then retain their normal scalar fallback and diagnostics. This
 /// keeps <see cref="IOfficeTextShapingProvider"/> as the single shaping contract used by Drawing and PDF.
 /// </remarks>
-public sealed partial class OfficeManagedTextShapingProvider : IOfficeTextShapingProvider, IOfficeTextShapingProviderMetadata {
+public sealed partial class OfficeManagedTextShapingProvider : IOfficeTextShapingProvider, IOfficeDeterministicTextShapingProvider, IOfficeTextShapingProviderMetadata {
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, LatinFont> LatinFonts = new();
     /// <summary>Shared stateless provider instance.</summary>
     public static OfficeManagedTextShapingProvider Instance { get; } = new OfficeManagedTextShapingProvider();

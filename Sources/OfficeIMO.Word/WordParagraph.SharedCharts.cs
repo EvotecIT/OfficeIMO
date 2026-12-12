@@ -23,8 +23,8 @@ public partial class WordParagraph {
         if ((height ?? OfficeLength.Pixels(600)).ToEmus() <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Chart height must be positive.");
         if (OfficeOpenXmlChartExWriter.IsChartExKind(chartKind))
             return WordChart.CreateChartEx(_document, () => AddParagraph(),chartKind, data, options?.Title,
-                width ?? OfficeLength.Pixels(600), height ?? OfficeLength.Pixels(600));
+                width ?? OfficeLength.Pixels(600), height ?? OfficeLength.Pixels(600), (options as WordChartOptions)?.RoundedCorners ?? false);
         byte[] workbook = OfficeOpenXmlChartWriter.BuildWorkbook(data, chartKind);
-        return AddChart(options?.Title ?? "", (options as WordChartOptions)?.RoundedCorners ?? false, width, height).ConfigureSharedData(chartKind, data, workbook);
+        return AddEmptyChart(options?.Title ?? "", (options as WordChartOptions)?.RoundedCorners ?? false, width, height).ConfigureSharedData(chartKind, data, workbook);
     }
 }

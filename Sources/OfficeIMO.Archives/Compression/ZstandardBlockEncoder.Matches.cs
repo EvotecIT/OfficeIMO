@@ -78,6 +78,29 @@ internal sealed partial class ZstandardBlockEncoder {
 #endif
     }
 
+    /// <summary>Adds the first <paramref name="length"/> bytes of history to the tables the level searches. Positions
+    /// whose hash would read past the history are left out.</summary>
+    private void IndexHistory(int length) {
+        byte[] source = _source;
+        int origin = _base;
+        switch (_search) {
+            case Search.Single:
+                for (int position = 0; position + sizeof(ulong) <= length; position++)
+                    Slot(_short, Hash6(Load64(source, position), _shortBits)) = position + origin;
+                break;
+            case Search.Double:
+                for (int position = 0; position + sizeof(ulong) <= length; position++) {
+                    ulong word = Load64(source, position);
+                    Slot(_long, Hash8(word, _longBits)) = position + origin;
+                    Slot(_short, Hash5(word, _shortBits)) = position + origin;
+                }
+                break;
+            default:
+                for (int position = 0; position + sizeof(uint) <= length; position++) Insert(position);
+                break;
+        }
+    }
+
     private void Advance(int shift) {
         _base += shift;
         if (_base < RebaseThreshold) return;
@@ -131,7 +154,8 @@ internal sealed partial class ZstandardBlockEncoder {
                 candidate = slot - origin;
                 slot = input + origin;
                 int repeated = input + 1 - rep;
-                if (repeated >= 0 && Load32(source, repeated) == (uint)(word >> 8)) {
+                // A dictionary's repeat offset can reach past the window, which the decoder allows only before output fills it.
+                if (rep < window && repeated >= 0 && Load32(source, repeated) == (uint)(word >> 8)) {
                     matchStart = input + 1;
                     candidate = repeated;
                     break;
@@ -186,7 +210,8 @@ internal sealed partial class ZstandardBlockEncoder {
                 int shortCandidate = shortSlot - origin;
                 longSlot = shortSlot = input + origin;
                 int repeated = input + 1 - rep;
-                if (repeated >= 0 && Load32(source, repeated) == (uint)(word >> 8)) {
+                // A dictionary's repeat offset can reach past the window, which the decoder allows only before output fills it.
+                if (rep < window && repeated >= 0 && Load32(source, repeated) == (uint)(word >> 8)) {
                     matchStart = input + 1;
                     candidate = repeated;
                     known = MinimumMatch;
@@ -291,7 +316,7 @@ internal sealed partial class ZstandardBlockEncoder {
         uint prefix = Load32(source, input);
         distance = 0;
         int repeated = input - rep;
-        if (repeated >= 0 && Load32(source, repeated) == prefix) {
+        if (rep < _window && repeated >= 0 && Load32(source, repeated) == prefix) {
             best = MinimumMatch + CommonLength(source, repeated + MinimumMatch, input + MinimumMatch, end);
             distance = rep;
             if (best >= nice) return best;

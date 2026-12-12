@@ -337,7 +337,7 @@ namespace OfficeIMO.Excel {
                     schemaChanged = true;
                     int offset = firstColumn - c1;
                     uint nextId = existing.Select(item => ReadLayoutUInt32(item, "id") ?? 0U).DefaultIfEmpty().Max() + 1U;
-                    var used = new HashSet<string>(existing.Select(item => item.Attribute("name") ?? string.Empty), StringComparer.OrdinalIgnoreCase);
+                    var used = new HashSet<string>(existing.Select(item => Utilities.ExcelSanitizer.DecodeXString(item.Attribute("name") ?? string.Empty)), StringComparer.OrdinalIgnoreCase);
                     OfficeXmlNode before = offset < existing.Count ? existing[offset] : columns.LastChild;
                     if (offset >= existing.Count && !before.Is(spreadsheet, "extLst")) before = default;
                     bool hasHeader = (ReadLayoutUInt32(table, "headerRowCount") ?? 1U) > 0U;
@@ -345,7 +345,7 @@ namespace OfficeIMO.Excel {
                         string name = CreateUnusedTableColumnName(used, offset + index + 1);
                         OfficeXmlNode added = columns.CreateElement(spreadsheet, "tableColumn");
                         added.SetUInt32Attribute("id", nextId++);
-                        added.SetAttribute("name", name);
+                        added.SetAttribute("name", Utilities.ExcelSanitizer.EncodeTableColumnName(name));
                         columns.InsertBefore(added, before);
                         if (hasHeader) pendingHeaders.Add((r1, firstColumn + index, name));
                     }
@@ -359,7 +359,7 @@ namespace OfficeIMO.Excel {
                     int removeEnd = Math.Min(lastColumn, c2) - c1;
                     int removed = removeEnd - removeStart + 1;
                     string[] removedNames = existing.Skip(removeStart).Take(removed)
-                        .Select(item => item.Attribute("name") ?? string.Empty).Where(name => name.Length > 0).ToArray();
+                        .Select(item => Utilities.ExcelSanitizer.DecodeXString(item.Attribute("name") ?? string.Empty)).Where(name => name.Length > 0).ToArray();
                     for (int index = removeEnd; index >= removeStart; index--) existing[index].Remove();
                     OfficeXmlNode column = filter.Child(spreadsheet, "filterColumn");
                     while (column.Exists) {
@@ -375,7 +375,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
                 var names = new List<string>();
-                foreach (OfficeXmlNode column in TableColumnsOf(table)) names.Add(column.Attribute("name") ?? string.Empty);
+                foreach (OfficeXmlNode column in TableColumnsOf(table)) names.Add(Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty));
                 columns.SetUInt32Attribute("count", (uint)names.Count);
                 if (schemaChanged) SynchronizeQueryTableSchema(part, columns, names);
             }

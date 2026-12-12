@@ -21,7 +21,7 @@ public sealed class ReaderIWorkOptions {
         ArgumentOutOfRangeException.ThrowIfGreaterThan(MaxTableColumns, 16_384);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxProjectedTableCells, 1);
         return new ReaderIWorkOptions {
-            ReadOptions = ReadOptions?.Clone(),
+            ReadOptions = ReadOptions?.Snapshot(),
             MaxTableColumns = MaxTableColumns,
             MaxProjectedTableCells = MaxProjectedTableCells,
             IncludeImagePayloads = IncludeImagePayloads

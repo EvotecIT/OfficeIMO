@@ -140,7 +140,12 @@ internal static class IppPdfPrinter {
         if (plan.Kind == IppDocumentKind.VectorPdf || plan.Kind == IppDocumentKind.RasterPdf && job.ContentKind == PdfPrintContentKind.Raster && job.Plan.ColorMode != PdfPrintColorMode.Grayscale) {
             openDocument = job.OpenContent;
         } else if (plan.Kind == IppDocumentKind.RasterPdf) {
-            byte[] rasterPdf = job.RasterizeToPdf(options.MaximumRasterDpi, token);
+            byte[] rasterPdf;
+            try {
+                rasterPdf = job.RasterizeToPdf(options.MaximumRasterDpi, token);
+            } catch (InvalidOperationException error) {
+                throw new NotSupportedException("The raster PDF could not be prepared for this printer.", error);
+            }
             openDocument = () => new MemoryStream(rasterPdf, writable: false);
         } else {
             openDocument = () => new RasterJobStream(job, plan, token);
@@ -158,7 +163,7 @@ internal static class IppPdfPrinter {
 
     internal static PdfPrinterStatus MapPrinterStatus(string printerName, IppPrinterCapabilities printer) =>
         new(printerName, printer.State switch {
-            IppPrinterState.Processing => PdfPrinterState.Processing, IppPrinterState.Stopped => PdfPrinterState.Stopped, _ => PdfPrinterState.Idle
+            IppPrinterState.Processing => PdfPrinterState.Processing, IppPrinterState.Stopped => PdfPrinterState.Stopped, IppPrinterState.Idle => PdfPrinterState.Idle, _ => PdfPrinterState.Unknown
         }) { StateReasons = printer.StateReasons, StateMessage = printer.StateMessage, IsAcceptingJobs = printer.IsAcceptingJobs };
 
     internal static async Task<PdfPrintJobStatus> GetJobAsync(IppPrinterEndpoint endpoint, string jobId, CancellationToken token) {
@@ -201,7 +206,8 @@ internal static class IppPdfPrinter {
             IppJobState.Stopped => PdfPrintJobState.Stopped,
             IppJobState.Canceled => PdfPrintJobState.Canceled,
             IppJobState.Aborted => PdfPrintJobState.Aborted,
-            _ => PdfPrintJobState.Completed
+            IppJobState.Completed => PdfPrintJobState.Completed,
+            _ => PdfPrintJobState.Unknown
         }) { StateReasons = job.StateReasons, StateMessage = job.StateMessage };
 
     /// <summary>Chooses the document format and job attributes for a printer, refusing options the printer does not report.</summary>
@@ -214,10 +220,18 @@ internal static class IppPdfPrinter {
         double budget = Math.Floor(Math.Sqrt(maximumPixels / largest));
         // The preferred raster format that keeps the job's colors and renders within the pixel budget and the caller's resolution limit.
         // A printer that also takes PDF gets raster PDF rather than a format that would drop color or exceed either; one that does not gets
-        // the best format it can render, above the limit if it lists nothing lower.
-        bool Renders(RasterFormat format, bool withinLimit) => RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi, withinLimit) is not null;
-        RasterFormat? raster = rasterFormats.FirstOrDefault(format => (grayscale || format.Rgb) && Renders(format, withinLimit: true))
-            ?? (acceptsPdf ? null : rasterFormats.FirstOrDefault(format => Renders(format, withinLimit: false)) ?? rasterFormats.FirstOrDefault());
+        // a compatible raster format or a failure before submission.
+        bool Fits(int device, int scale) {
+            double dpi = (double)device / scale;
+            return sheets.Sheets.All(sheet => {
+                double width = Math.Ceiling(sheet.PaperSize.Width.ToPoints() * dpi / 72) * scale;
+                double height = Math.Ceiling(sheet.PaperSize.Height.ToPoints() * dpi / 72) * scale;
+                return width <= RasterPage.MaximumDimension && height <= RasterPage.MaximumDimension && width * height <= maximumPixels;
+            });
+        }
+        bool Renders(RasterFormat format) => RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi, Fits) is not null;
+        RasterFormat? raster = rasterFormats.FirstOrDefault(format => (grayscale || format.Rgb) && Renders(format))
+            ?? (acceptsPdf ? null : rasterFormats.FirstOrDefault(Renders) ?? rasterFormats.FirstOrDefault());
 
         int maximumCopies = Math.Max(1, printer.MaxCopies);
         // A printer that converts PDF to monochrome itself, and can make the requested copies, is sent the vector PDF;
@@ -306,7 +320,7 @@ internal static class IppPdfPrinter {
 
         if (plan.IsRaster) {
             RasterFormat format = raster!;
-            (plan.RasterDpi, plan.RasterScale) = RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi)
+            (plan.RasterDpi, plan.RasterScale) = RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi, Fits)
                 ?? throw new InvalidOperationException("The printer's raster resolutions cannot be rendered within the job's pixel budget and resolution limit.");
             plan.ColorSpace = (grayscale && format.Gray) || !format.Rgb ? RasterColorSpace.Gray8 : RasterColorSpace.Rgb8;
             plan.SheetBack = format.SheetBack;
@@ -327,20 +341,19 @@ internal static class IppPdfPrinter {
     /// the largest resolution within the caller's limit and the pixel budget, otherwise the lowest one rendered at the largest whole fraction
     /// within the limit. A printer that lists only resolutions above the caller's limit, such as many lasers and CUPS queues at 600 dpi only,
     /// gets sheets rendered at that fraction with each pixel repeated, because four times the pixels would cost four times the time without
-    /// the detail the caller asked for. Sheets render at 36 to 600 dpi. With <paramref name="withinLimit"/>, a resolution no whole fraction brings
-    /// within the limit is refused instead of rendered directly.
+    /// the detail the caller asked for. Sheets render at 36 to 600 dpi. The device pixel budget applies before scaling.
     /// </summary>
-    internal static (int Dpi, int Scale)? RenderResolution(int[] resolutions, double budget, double maximumDpi, bool withinLimit = false) {
-        int[] fitting = resolutions.Where(dpi => dpi <= maximumDpi && dpi <= budget).ToArray();
-        if (fitting.Length > 0) return (fitting[fitting.Length - 1], 1);
-        int device = resolutions[0];
-        if (device > budget) return null;
-        int scale = Math.Max(1, Enumerable.Range(2, 7).FirstOrDefault(candidate => device % candidate == 0 && device / candidate <= maximumDpi && device / candidate >= 36));
-        if (withinLimit && device / scale > maximumDpi) return null;
-        return device / scale <= MaximumRenderDpi ? (device, scale) : null;
+    private static (int Dpi, int Scale)? RenderResolution(int[] resolutions, double budget, double maximumDpi, Func<int, int, bool> fits) {
+        foreach (int dpi in Enumerable.Reverse(resolutions))
+            if (dpi <= maximumDpi && dpi <= budget && fits(dpi, 1)) return (dpi, 1);
+        foreach (int device in resolutions) {
+            if (device > budget) continue;
+            for (int scale = 2; scale <= device / 36; scale++)
+                if (device % scale == 0 && device / scale <= maximumDpi && fits(device, scale)) return (device, scale);
+        }
+        return null;
     }
 
-    private const int MaximumRenderDpi = 600;
 
     /// <summary>A raster format the printer accepts, with what it reports for that format.</summary>
     internal sealed record RasterFormat(IppDocumentKind Kind, int[] Resolutions, bool Gray, bool Rgb, string? SheetBack, int StripHeight);

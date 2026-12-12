@@ -25,9 +25,12 @@ internal static class ExcelFormulaStorage {
         "IMSINH", "IMTAN", "ARABIC", "BASE", "DECIMAL", "COMBINA", "MUNIT", "PERMUTATIONA", "BINOM.DIST.RANGE",
         "BINOM.INV", "CHISQ.TEST", "F.TEST", "T.TEST", "Z.TEST", "HYPGEOM.DIST", "NEGBINOM.DIST", "SKEW.P",
         "ARRAYTOTEXT", "VALUETOTEXT", "PERCENTOF", "GROUPBY", "PIVOTBY", "FORECAST.ETS", "FORECAST.ETS.CONFINT",
-        "FORECAST.ETS.SEASONALITY", "FORECAST.ETS.STAT", "VSTACK", "HSTACK", "TEXTSPLIT", "SORTBY"
+        "FORECAST.ETS.SEASONALITY", "FORECAST.ETS.STAT", "VSTACK", "HSTACK", "TEXTSPLIT", "SORTBY",
+        "CHISQ.DIST", "CHISQ.DIST.RT", "CHISQ.INV", "CHISQ.INV.RT", "FIELDVALUE", "FILTERXML",
+        "NORM.DIST", "NORM.INV", "NORM.S.DIST", "NORM.S.INV", "PQSOURCE", "PYTHON_STR", "PYTHON_TYPE",
+        "PYTHON_TYPENAME", "QUERYSTRING", "T.DIST", "T.DIST.2T", "T.DIST.RT", "T.INV", "T.INV.2T", "WEBSERVICE"
     };
-    private static readonly string[] QualifiedArrayFunctions = { "SEQUENCE", "UNIQUE", "SORT", "FILTER" };
+    private static readonly string[] QualifiedArrayFunctions = { "SEQUENCE", "UNIQUE", "SORT", "FILTER", "PY" };
 
     /// <summary>Prefixes qualified future-function calls while preserving literals, references, and authored prefixes.</summary>
     internal static string PrepareForXlsx(string formula, bool qualifyArrayFunctions = false) {
@@ -149,7 +152,7 @@ internal static class ExcelFormulaStorage {
         if (qualifyArrayFunctions) {
             foreach (string name in QualifiedArrayFunctions) {
                 if (function.Equals(name, StringComparison.OrdinalIgnoreCase))
-                    return name == "SORT" || name == "FILTER" ? "_xlfn._xlws." : "_xlfn.";
+                    return name is "SORT" or "FILTER" or "PY" ? "_xlfn._xlws." : "_xlfn.";
             }
         }
         return null;

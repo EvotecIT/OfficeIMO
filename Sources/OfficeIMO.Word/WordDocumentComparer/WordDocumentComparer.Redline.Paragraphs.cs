@@ -30,8 +30,34 @@ namespace OfficeIMO.Word {
             IReadOnlyList<RedlineParagraphEntry> targetEntries = targetParagraphs;
             IReadOnlyList<RedlineParagraphEntry> sourceEntries = sourceParagraphs;
             RedlineParagraphEntry? bodyEnd = sourceEntries.LastOrDefault(entry => entry.PartKey == BodyPartKey);
-            int? firstReplacement = unrelated.Where(pair => sourceEntries[pair.SourceIndex!.Value].PartKey == BodyPartKey)
-                .Min(pair => pair.SourceIndex);
+            var bodyReplacements = unrelated.Where(pair => sourceEntries[pair.SourceIndex!.Value].PartKey == BodyPartKey).ToList();
+            int? firstReplacement = bodyReplacements.Min(pair => pair.SourceIndex);
+            RedlineParagraphEntry? targetEnd = targetEntries.LastOrDefault(entry => entry.PartKey == BodyPartKey);
+            bool sectionedText = bodyReplacements.Count > 0 && targetEnd != null && IsSectionedText(targetEnd.Paragraph.Parent);
+            bool insertedSections = sectionedText && !sourceEntries.Any(entry => entry.PartKey == BodyPartKey &&
+                entry.Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists);
+            // Keep a replacement together when inserted sections or a final blank separate
+            // the two blocks. An equation paragraph also needs its own deleted copy.
+            bool replacedTail = bodyEnd != null && targetEnd != null && bodyEnd.Paragraph.Parent.Is(W, "body") &&
+                !HasFollowingParagraph(bodyEnd.Paragraph) && firstReplacement.HasValue &&
+                (bodyEnd.Paragraph.Child(OfficeXmlNamespaces.Math, "oMathPara").Exists ||
+                 (bodyReplacements.Any(pair => sourceEntries[pair.SourceIndex!.Value] == bodyEnd &&
+                     targetEntries[pair.TargetIndex!.Value] != targetEnd &&
+                     (HasTrailingBlank(targetEnd, bodyEnd) || (bodyReplacements.Count > 1 && sectionedText) ||
+                      targetEntries[pair.TargetIndex.Value].Paragraph.DescendantElements(W, "br").Any(br => GetBreakType(br) == "page")))));
+            // A new list followed by blank paragraphs has a place for the removed
+            // text, even when a floating picture follows the last source text.
+            replacedTail |= bodyEnd != null && targetEnd != null && bodyEnd.Paragraph.Parent.Is(W, "body") &&
+                HasTrailingBlank(targetEnd, bodyEnd) &&
+                bodyReplacements.Any(pair => targetEntries[pair.TargetIndex!.Value] == targetEnd) &&
+                bodyReplacements.Any(pair => targetEntries[pair.TargetIndex!.Value].Paragraph.Child(W, "pPr").Child(W, "numPr").Exists);
+            // The final mark can stay on the last removed paragraph when several paragraphs
+            // are replaced together. Pairing the last two would split the inserted text.
+            replacedTail |= bodyEnd != null && targetEnd != null && bodyReplacements.Any(pair =>
+                sourceEntries[pair.SourceIndex!.Value] == bodyEnd && targetEntries[pair.TargetIndex!.Value] == targetEnd &&
+                pair.SourceIndex.Value > 0 && pair.TargetIndex.Value > 0 &&
+                deletedParagraphPlaces!.Matched(sourceEntries[pair.SourceIndex.Value - 1]) < 0 &&
+                !deletedParagraphPlaces.IsMatched(targetEntries[pair.TargetIndex.Value - 1]));
             bool replacedBlock = firstReplacement is > 0 && bodyEnd != null && bodyEnd.Paragraph.Parent.Is(W, "body") &&
                 IsEmptyBodyParagraph(bodyEnd) && !HasFollowingParagraph(bodyEnd.Paragraph) &&
                 sourceEntries[firstReplacement.Value].Paragraph.PreviousSibling.Is(W, "p") &&
@@ -48,13 +74,15 @@ namespace OfficeIMO.Word {
                 if (lastEntry == null || deletedParagraphPlaces.IsMatched(lastEntry)) return true;
                 // When a removed block ends with an empty paragraph, its final mark can survive.
                 // Keep the new text ahead of the block instead of pairing it with a paragraph inside it.
-                return replacedBlock && sourceEntry.Paragraph.Parent.Is(W, "body") && deletedParagraphPlaces.Matched(bodyEnd!) < 0;
+                return (replacedBlock || replacedTail) && sourceEntry.Paragraph.Parent.Is(W, "body") && deletedParagraphPlaces.Matched(bodyEnd!) < 0;
             }
             PairReplacedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces, gaps,
                 out Dictionary<int, RedlineParagraphEntry> pairedInsertions, out HashSet<int> pairedDeletions);
             PairMovedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces, pairedInsertions, pairedDeletions,
                 out Dictionary<int, string> movedTo, out Dictionary<int, string> movedFrom);
 
+            bool replacedDrawingPage = TrackReplacedDrawingPage(sourceDocument, targetDocument, targetEntries, result, options,
+                rewrittenParagraphs, deletedCopies);
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (!ShouldTrackFinding(finding, options) ||
                     finding.Scope != WordComparisonScope.Paragraph ||
@@ -62,6 +90,9 @@ namespace OfficeIMO.Word {
                     (!HasTrackedText(finding) && (!options.TrackTextFindings || !IsInsertedEquation(finding, targetEntries)))) {
                     continue;
                 }
+
+                if (replacedDrawingPage && (IsBodyEntry(targetEntries, finding.TargetIndex) ||
+                    IsBodyEntry(sourceEntries, finding.SourceIndex))) continue;
 
                 switch (finding.ChangeKind) {
                     case WordComparisonChangeKind.Modified:
@@ -73,7 +104,7 @@ namespace OfficeIMO.Word {
                                 ? sourceParagraphs[original].Paragraph : default;
                             if (IsContentControlParagraph(target) &&
                                 (!IsNewParagraphHoldingControls(target) || source.IsNone || IsContentControlParagraph(source))) {
-                                TrackRemovedRunsBesideControl(source, target, options);
+                                TrackRunsBesideControl(source, target, options);
                                 break;
                             }
                             if (TrackReplacedTextBox(source, target, options, trackedTextBoxNodes)) {
@@ -101,7 +132,13 @@ namespace OfficeIMO.Word {
                                 // Paragraphs that share no words are a new paragraph and a removed one, as in Word's
                                 // compare, not one paragraph rewritten word by word.
                                 RedlineParagraphEntry unrelatedSource = sourceParagraphs[unrelatedSourceIndex];
-                                TrackInsertedParagraph(modifiedParagraph, finding.TargetText, options);
+                                // A paired heading already carries the break before the final replacement.
+                                if (replacedBlock && pairedInsertions.Any(pair => pair.Value.PartKey == BodyPartKey) &&
+                                    targetEnd?.Paragraph == modifiedParagraph && !HasFollowingParagraph(modifiedParagraph)) {
+                                    TrackInsertedParagraphContent(modifiedParagraph, options);
+                                } else {
+                                    TrackInsertedParagraph(modifiedParagraph, finding.TargetText, options);
+                                }
                                 OfficeXmlNode removed = InsertDeletedParagraph(targetDocument, targetParagraphs, unrelatedSource,
                                     deletedParagraphPlaces!.Find(unrelatedSource), finding.SourceText!, options,
                                     beforeTable: deletedParagraphPlaces.FindTable(unrelatedSource));
@@ -173,20 +210,28 @@ namespace OfficeIMO.Word {
                 if (!copy.IsNone) deletedCopies[sourceEntry.Paragraph] = copy;
             }
 
-            // A target empty paragraph that no source paragraph stands for is new, as the source's own went in deleted.
-            // A section break or a list number would go with its mark, so those paragraphs stay as they are.
+            // A new empty paragraph takes an inserted mark. Preserve existing section breaks,
+            // but track the new ones when the original body had no internal breaks.
             foreach (RedlineParagraphEntry targetEntry in targetParagraphs) {
-                if (!tracksDeletedParagraphs || deletedParagraphPlaces == null || !IsEmptyBodyParagraph(targetEntry) ||
+                if (replacedDrawingPage || !tracksDeletedParagraphs || deletedParagraphPlaces == null || !IsEmptyBodyParagraph(targetEntry) ||
                     deletedParagraphPlaces.IsMatched(targetEntry) ||
-                    targetEntry.Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists) {
+                    (!insertedSections && targetEntry.Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists)) {
                     continue;
                 }
                 OfficeXmlNode markParagraph = TrackedMarkParagraph(targetEntry.Paragraph);
-                if (markParagraph.Child(W, "pPr").Child(W, "sectPr").Exists) continue;
+                if (!insertedSections && markParagraph.Child(W, "pPr").Child(W, "sectPr").Exists) continue;
                 TrackParagraphMark(markParagraph, "ins", options);
             }
 
-            OrderDeletedCopies(sourceParagraphs, deletedCopies, replacedBlock ? bodyEnd : null, options);
+            bool endsWithControl = bodyEnd != null && IsNewParagraphHoldingControls(bodyEnd.Paragraph);
+            OrderDeletedCopies(sourceParagraphs, deletedCopies, replacedBlock || replacedTail || endsWithControl ? bodyEnd : null, options);
+            // The deleted block already supplies the last mark. Leaving the placeholder
+            // after a table would restore an extra blank on rejection.
+            if (replacedTail && targetEnd != null &&
+                deletedCopies.Values.Contains(targetEnd.Paragraph.NextSibling) &&
+                IsDeletedPlaceholder(targetEnd.Paragraph)) {
+                targetEnd.Paragraph.Remove();
+            }
             ApplyParagraphFormattingFindings(sourceParagraphs, targetParagraphs, result, options,
                 new HashSet<(int, int)>(unrelated.Select(finding => (finding.SourceIndex!.Value, finding.TargetIndex!.Value))), deletedParagraphPlaces);
             TrackPairedMarkFormatting(sourceParagraphs, targetParagraphs, result, options, gaps, pairedInsertions);
@@ -259,6 +304,56 @@ namespace OfficeIMO.Word {
             return pairs;
         }
 
+        private static bool IsBodyEntry(IReadOnlyList<RedlineParagraphEntry> entries, int? index) =>
+            index is int slot && slot >= 0 && slot < entries.Count && entries[slot].PartKey == BodyPartKey;
+
+        // A page made entirely of drawings has one paragraph mark for all its shapes.
+        // When ordinary paragraphs replace it, their last mark belongs to both documents.
+        // Copying individual text box paragraphs would flatten the page and lose the fallback drawings.
+        private static bool TrackReplacedDrawingPage(WordPackageView source, WordPackageView target,
+            IReadOnlyList<RedlineParagraphEntry> targets, WordComparisonResult result, WordComparisonOptions options,
+            HashSet<int> rewritten, Dictionary<OfficeXmlNode, OfficeXmlNode> deletedCopies) {
+            if (!options.TrackTextFindings || !RedlineStories.TracksImages(options) ||
+                !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return false;
+            var body = BodyOf(source.Main);
+            var holder = body.Child(W, "p");
+            if (holder.IsNone || body.Children(W, "p").ToList().Count != 1 || !HasDescendant(holder, W, "txbxContent") ||
+                GetParagraphText(holder).Length != 0 || !HasImageContent(holder) || HasDescendant(body, W, "tbl") ||
+                HasDescendant(body, W, "sdt") || HasWrappedParagraphs(body)) return false;
+            var edited = BodyOf(target.Main);
+            var paragraphs = edited.Children(W, "p").ToList();
+            if (paragraphs.Count == 0 || HasWrappedParagraphs(edited) ||
+                HasDescendant(edited, W, "txbxContent") || HasDescendant(edited, W, "sdt") ||
+                !result.Findings.Any(f => f.Scope == WordComparisonScope.Paragraph && IsBodyEntry(targets, f.TargetIndex) &&
+                    IsParagraphTextRedlineFinding(f) && HasTrackedText(f))) return false;
+
+            // A retained picture already has a place in the edited body. Copying its original
+            // paragraph as well would restore the picture twice.
+            if (HasImageContent(edited)) {
+                var removed = new HashSet<int>(result.Findings.Where(f => f.Scope == WordComparisonScope.Image &&
+                    f.ChangeKind is WordComparisonChangeKind.Deleted or WordComparisonChangeKind.Modified).Select(GetSourceImageIndex));
+                if (GetRedlineImageEntries(source).Any(image => image.PartKey == BodyPartKey && !removed.Contains(image.Index))) return false;
+            }
+
+            var last = paragraphs[paragraphs.Count - 1];
+            foreach (var paragraph in paragraphs) {
+                TrackInsertedParagraphContent(paragraph, options);
+                if (paragraph != last) TrackParagraphMark(paragraph, "ins", options);
+            }
+            for (int i = 0; i < targets.Count; i++) {
+                if (targets[i].PartKey == BodyPartKey) rewritten.Add(i);
+            }
+            foreach (var copy in CreateDeletedContent(holder, last, options, options.RevisionDate ?? DateTime.Now, keepPictures: true)) {
+                last.Append(copy);
+            }
+            deletedCopies.Add(holder, last);
+            return true;
+
+            // This pass replaces only direct body paragraphs. The table pass handles cells.
+            static bool HasWrappedParagraphs(OfficeXmlNode container) =>
+                container.Children().ToList().Any(child => !child.Is(W, "p") && !child.Is(W, "tbl") && HasDescendant(child, W, "p"));
+        }
+
         // A one-paragraph text box compared with body text belongs to its drawing run.
         // Tracking the inner paragraph alone would leave the fallback behind or repeat the text.
         private static bool TrackReplacedTextBox(OfficeXmlNode source, OfficeXmlNode target, WordComparisonOptions options,
@@ -329,16 +424,46 @@ namespace OfficeIMO.Word {
             finding.ChangeKind == WordComparisonChangeKind.Inserted && finding.TargetIndex is int index &&
             index >= 0 && index < targets.Count && HasDescendant(targets[index].Paragraph, OfficeXmlNamespaces.Math, "oMath");
 
+        private static bool IsDeletedPlaceholder(OfficeXmlNode paragraph) {
+            OfficeXmlNode properties = paragraph.Child(W, "pPr");
+            if (!properties.Child(W, "rPr").Child(W, "del").Exists ||
+                !properties.Children().ToList().All(child => child.Is(W, "rPr"))) return false;
+            foreach (OfficeXmlNode child in paragraph.Children()) {
+                if (child.Is(W, "pPr")) continue;
+                if (!child.Is(W, "r") || GetRunText(child).Length != 0 ||
+                    !child.Children().ToList().All(node => node.Is(W, "t"))) return false;
+            }
+            return true;
+        }
+
+        private static bool HasTrailingBlank(RedlineParagraphEntry end, RedlineParagraphEntry sourceEnd) {
+            OfficeXmlNode last = end.Paragraph;
+            if (!IsEmptyBodyParagraph(end)) return false;
+            if (last.PreviousSibling.Is(W, "tbl")) {
+                return sourceEnd.LocalIndex > 0 &&
+                    !last.Parent.Children().ToList().Any(p => p.Child(W, "pPr").Child(W, "sectPr").Exists);
+            }
+            return last.PreviousSibling.Is(W, "p") && !last.PreviousSibling.FirstChild.Exists && !last.FirstChild.Exists;
+        }
+
+        private static bool IsSectionedText(OfficeXmlNode body) {
+            if (!body.Is(W, "body")) return false;
+            bool sections = false;
+            foreach (OfficeXmlNode block in body.Children()) {
+                if (block.Is(W, "tbl") || block.Is(W, "sdt")) return false;
+                if (block.Child(W, "pPr").Child(W, "sectPr").Exists) sections = true;
+            }
+            return sections;
+        }
+
         private static bool IsEmptyBodyParagraph(RedlineParagraphEntry entry) =>
             string.Equals(entry.PartKey, BodyPartKey, StringComparison.Ordinal) && GetParagraphText(entry.Paragraph).Length == 0 &&
             !IsContentControlParagraph(entry.Paragraph) && !HasAncestorW(entry.Paragraph, "txbxContent");
 
         /// <summary>
         /// The changed paragraphs whose old and new text share few words, so they are shown as a new paragraph and a removed
-        /// one. Read before any paragraph is rewritten. The last paragraph of a story or cell stays one edited paragraph when
-        /// it was paired with the source's last paragraph: its mark can't be tracked, so a new paragraph and a removed one
-        /// there wouldn't give either document back. Paired with an earlier source paragraph, its text goes into the
-        /// removed paragraph that follows instead, as in Word's compare.
+        /// one. Read before any paragraph is rewritten. A paired final paragraph normally stays together because its mark
+        /// cannot be tracked. When a whole block is replaced, the last removed paragraph can keep that final mark.
         /// </summary>
         private static HashSet<WordComparisonFinding> FindUnrelatedParagraphPairs(
             IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
@@ -347,6 +472,7 @@ namespace OfficeIMO.Word {
             WordComparisonOptions options,
             ParagraphGapSimilarity gaps) {
             var pairs = new HashSet<WordComparisonFinding>();
+            WordComparisonFinding? lastPair = null;
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (!ShouldTrackFinding(finding, options) || finding.Scope != WordComparisonScope.Paragraph ||
                     finding.ChangeKind != WordComparisonChangeKind.Modified || !IsParagraphTextRedlineFinding(finding) ||
@@ -358,19 +484,33 @@ namespace OfficeIMO.Word {
                     string.Equals(finding.SourceText, finding.TargetText, StringComparison.Ordinal) ||
                     !string.Equals(sourceParagraphs[sourceIndex].PartKey, targetParagraphs[targetIndex].PartKey, StringComparison.Ordinal) ||
                     IsContentControlParagraph(sourceParagraphs[sourceIndex].Paragraph) ||
-                    IsContentControlParagraph(targetParagraphs[targetIndex].Paragraph) ||
+                    HasAncestorW(targetParagraphs[targetIndex].Paragraph, "sdt") ||
+                    (string.IsNullOrEmpty(finding.SourceText) && IsNewParagraphHoldingControls(targetParagraphs[targetIndex].Paragraph) &&
+                     !HasDescendant(sourceParagraphs[sourceIndex].Paragraph, OfficeXmlNamespaces.Math, "oMath")) ||
                     // A picture both paragraphs hold stays where it is, in one edited paragraph: it isn't part of the text
                     // that changed. So does a picture in a paragraph that has or gets no text. A picture that only one of
                     // two paragraphs of text holds comes and goes with its paragraph.
                     (HasPicture(sourceParagraphs[sourceIndex].Paragraph) && HasPicture(targetParagraphs[targetIndex].Paragraph)) ||
                     ((HasPicture(sourceParagraphs[sourceIndex].Paragraph) || HasPicture(targetParagraphs[targetIndex].Paragraph)) &&
                      (string.IsNullOrWhiteSpace(finding.SourceText) || string.IsNullOrWhiteSpace(finding.TargetText))) ||
-                    (!HasFollowingParagraph(targetParagraphs[targetIndex].Paragraph) && !HasFollowingParagraph(sourceParagraphs[sourceIndex].Paragraph)) ||
                     gaps.PairsParagraphs(sourceIndex) ||
                     GetWordOnlySimilarity(finding.SourceText, finding.TargetText) >= UnrelatedParagraphSimilarity) {
                     continue;
                 }
-                pairs.Add(finding);
+                if (!HasFollowingParagraph(sourceParagraphs[sourceIndex].Paragraph) &&
+                    !HasFollowingParagraph(targetParagraphs[targetIndex].Paragraph)) {
+                    if (gaps.EndsReplacedTextBlock(sourceIndex, targetIndex)) lastPair = finding;
+                } else {
+                    pairs.Add(finding);
+                }
+            }
+
+            // When the preceding target paragraph is an edit rather than a replacement,
+            // it already uses its own mark. Leave the final pair together in that case.
+            if (lastPair != null && result.Findings.Any(f => f.Scope == WordComparisonScope.Paragraph &&
+                f.TargetIndex == lastPair.TargetIndex - 1 && IsParagraphTextRedlineFinding(f) &&
+                (pairs.Contains(f) || f.ChangeKind == WordComparisonChangeKind.Inserted))) {
+                pairs.Add(lastPair);
             }
             return pairs;
         }
@@ -402,6 +542,25 @@ namespace OfficeIMO.Word {
                 for (int gap = 0; gap < _gaps.Count; gap++) {
                     for (int index = _gaps[gap].SourceStart; index < _gaps[gap].SourceEnd; index++) _gapBySource[index] = gap;
                 }
+            }
+
+            // Keep a single edited last paragraph unless the replacement spans several
+            // paragraphs on both sides. A section break or table needs its own anchor.
+            internal bool EndsReplacedTextBlock(int sourceIndex, int targetIndex) {
+                if (!_gapBySource.TryGetValue(sourceIndex, out int gap)) return false;
+                var (sourceStart, sourceEnd, targetStart, targetEnd) = _gaps[gap];
+                return sourceIndex == sourceEnd - 1 && targetIndex == targetEnd - 1 &&
+                    sourceIndex > sourceStart && targetIndex > targetStart &&
+                    _source[sourceIndex].Paragraph.Parent.Is(W, "body") && _target[targetIndex].Paragraph.Parent.Is(W, "body") &&
+                    PlainText(_source, sourceStart, sourceEnd, _sourceLists) && PlainText(_target, targetStart, targetEnd, _targetLists) &&
+                    CanMoveMark(_source[sourceIndex - 1]) && CanMoveMark(_source[sourceIndex]) &&
+                    CanMoveMark(_target[targetIndex - 1]) && CanMoveMark(_target[targetIndex]);
+
+                // Leave blanks, hyperlinks and equations to their own placement rules.
+                static bool CanMoveMark(RedlineParagraphEntry entry) =>
+                    !string.IsNullOrWhiteSpace(GetParagraphText(entry.Paragraph)) &&
+                    !HasDescendant(entry.Paragraph, W, "hyperlink") &&
+                    !HasDescendant(entry.Paragraph, OfficeXmlNamespaces.Math, "oMath");
             }
 
             /// <summary>Whether the place a source paragraph belongs to pairs its paragraphs.</summary>
@@ -464,29 +623,147 @@ namespace OfficeIMO.Word {
             return 2.0 * OfficeDiff.Compare(sourceWords, targetWords, StringComparer.Ordinal).EqualCount / (sourceWords.Length + targetWords.Length);
         }
 
+        // A display equation has no ordinary paragraph text. It can end up paired with the
+        // final inserted equation, leaving the rest of the deleted section after the story end.
+        private static void AlignDeletedEquationBlock(OfficeXmlNode container, IReadOnlyDictionary<OfficeXmlNode, OfficeXmlNode> mergedParagraphs, WordComparisonOptions options) {
+            if (!container.Is(W, "body")) return;
+            var tail = container.LastChild;
+            if (tail.Is(W, "sectPr")) tail = tail.PreviousSibling;
+            if (!tail.Is(W, "p") || !Mark(tail, "del").Exists) return;
+            var first = tail;
+            OfficeXmlNode unmarked = default;
+            while (first.Is(W, "p") && first.Child(W, "del").Exists && first.Child(W, "ins").IsNone) {
+                if (!OnlyRevisions(first, "del")) return;
+                if (!Mark(first, "del").Exists) {
+                    var properties = first.Child(W, "pPr").Child(W, "rPr");
+                    if (unmarked.Exists || properties.IsNone || HasParagraphMarkRevision(properties)) return;
+                    unmarked = first;
+                }
+                first = first.PreviousSibling;
+            }
+            if (!unmarked.Exists || !first.Is(W, "p") || !Mark(first, "del").Exists ||
+                !Display(first, "del") || !Display(first, "ins") ||
+                first.Child(W, "pPr").Child(W, "sectPr").Exists || first.Children().ToList().Count != 3) return;
+
+            // Find the first new example whose caption ends with the old caption's last word.
+            // Keep the example together through the blank line following its equation.
+            var caption = first.PreviousSibling;
+            while (caption.Is(W, "p") && Mark(caption, "ins").Exists) {
+                if (!OnlyRevisions(caption, "ins")) return;
+                caption = caption.PreviousSibling;
+            }
+            if (!caption.Is(W, "p")) return;
+            string? label = LastWord(caption.Child(W, "del"));
+            if (string.IsNullOrEmpty(label)) return;
+            var anchor = caption.NextSibling;
+            while (anchor != first && LastWord(anchor.Child(W, "ins")) != label) anchor = anchor.NextSibling;
+            while (anchor != first && !Display(anchor, "ins")) anchor = anchor.NextSibling;
+            if (anchor == first || anchor.NextSibling == first || anchor.NextSibling.Child(W, "ins").Exists) return;
+            anchor = anchor.NextSibling.NextSibling;
+            if (anchor == first || !anchor.Child(W, "ins").Exists) return;
+
+            // A display that was matched as a blank has only an inserted paragraph mark.
+            // Its equation must disappear with the rest of the new section on rejection.
+            for (var node = caption.NextSibling; node != first; node = node.NextSibling) {
+                if (node.Child(OfficeXmlNamespaces.Math, "oMathPara").Exists) TrackInsertedParagraphContent(node, options);
+            }
+
+            // Rejection restores the original equation at the caption. Carry its previous
+            // paragraph properties there while keeping both inserted paragraphs formatted as edited.
+            var equationProperties = first.Child(W, "pPr");
+            var change = equationProperties.Child(W, "pPrChange");
+            var previous = change.Exists ? change.Child(W, "pPr") : equationProperties;
+            var captionProperties = anchor.Child(W, "pPr");
+            captionProperties.RemoveChildren(W, "pPrChange");
+            if (!SameProperties(Without(previous, "rPr", "sectPr"), Without(captionProperties, "rPr", "sectPr"))) {
+                SetPropertyChild(captionProperties, CreatePropertiesChange(captionProperties, "pPrChange", previous, options), order: null);
+            }
+            if (change.Exists) change.Remove();
+
+            // The inserted equation keeps the final, untracked
+            // paragraph mark, and the deleted block ends with the inserted paragraph break.
+            var deletion = first.Child(W, "del");
+            deletion.Remove();
+            anchor.Append(deletion);
+            var insertedMark = Mark(anchor, "ins");
+            insertedMark.Remove();
+            MoveMark(first, anchor);
+            if (mergedParagraphs.TryGetValue(first, out var insertedEquation)) {
+                var editedProperties = Without(insertedEquation.Child(W, "pPr"), "pPrChange");
+                editedProperties.Child(W, "rPr").RemoveChildren(W, "del");
+                equationProperties.Remove();
+                first.InsertBefore(editedProperties, first.FirstChild);
+            }
+            MoveMark(tail, unmarked);
+            tail.Child(W, "pPr").Child(W, "rPr").Append(insertedMark);
+            var before = anchor.NextSibling;
+            while (first.NextSibling.Is(W, "p")) {
+                var next = first.NextSibling;
+                next.Remove();
+                container.InsertBefore(next, before);
+            }
+
+            static bool OnlyRevisions(OfficeXmlNode node, string revision) =>
+                node.Child(W, "pPr").Child(W, "sectPr").IsNone && node.Children().ToList().All(child =>
+                    child.Is(W, "pPr") || child.Is(W, revision) || (revision == "ins" && child.Is(OfficeXmlNamespaces.Math, "oMathPara")));
+            static string? LastWord(OfficeXmlNode node) => node.Exists ? OfficeTextTokenizer.Words(node.InnerText)
+                .Where(token => token.Kind == OfficeTextTokenKind.Word).Select(token => token.Text).LastOrDefault() : null;
+            static bool Display(OfficeXmlNode node, string revision) =>
+                node.Child(W, revision).Child(OfficeXmlNamespaces.Math, "oMathPara").Exists;
+            static OfficeXmlNode Mark(OfficeXmlNode node, string revision) => node.Child(W, "pPr").Child(W, "rPr").Child(W, revision);
+            static void MoveMark(OfficeXmlNode from, OfficeXmlNode to) {
+                var mark = Mark(from, "del");
+                mark.Remove();
+                to.Child(W, "pPr").Child(W, "rPr").Append(mark);
+            }
+        }
+
         /// <summary>
         /// Moves the content of a paragraph that holds only inserted text and whose mark is deleted into the start of the
         /// deleted paragraph after it, as Word's compare writes it. Accepting gives the same text, and rejecting gives the
         /// original back without the empty paragraph the deleted mark would otherwise leave.
         /// </summary>
-        private static void MergeInsertedTextIntoFollowingDeletedParagraphs(OfficeXmlNode container) {
-            if (container.IsNone) return;
-            // A paragraph that took the text keeps it: the text moves once, into the paragraph right after it.
-            var merged = new HashSet<OfficeXmlNode>();
+        private static Dictionary<OfficeXmlNode, OfficeXmlNode> MergeInsertedTextIntoFollowingDeletedParagraphs(OfficeXmlNode container, WordComparisonOptions options) {
+            // Remember the inserted paragraph so its formatting survives a later split.
+            var merged = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
+            if (container.IsNone) return merged;
             foreach (OfficeXmlNode paragraph in container.Children(W, "p").ToList()) {
-                if (!paragraph.IsAttached || merged.Contains(paragraph) || !HasDeletedMark(paragraph)) continue;
+                if (!paragraph.IsAttached || merged.ContainsKey(paragraph) || !HasDeletedMark(paragraph)) continue;
                 // Markers that hold no content (bookmarks, comment ranges and references, proofing marks) move with the inserted text.
                 List<OfficeXmlNode> content = paragraph.Children().ToList().Where(child => !child.Is(W, "pPr")).ToList();
-                if (!content.Any(child => child.Is(W, "ins")) || !content.All(child => child.Is(W, "ins") || IsEmptyMarker(child))) continue;
+                if (!content.Any(IsInserted) || !content.All(child => IsInserted(child) || IsEmptyMarker(child))) continue;
                 OfficeXmlNode next = paragraph.NextSibling;
                 if (!next.Is(W, "p") || !HasDeletedMark(next) || next.Children(W, "ins").ToList().Count > 0) continue;
+                if (content.Any(child => child.Is(W, "sdt"))) {
+                    // The control keeps the edited paragraph's formatting. Rejection needs
+                    // the original properties, including when a change was already tracked.
+                    var original = next.Child(W, "pPr");
+                    var edited = paragraph.Child(W, "pPr");
+                    if (original.Child(W, "sectPr").Exists || edited.Child(W, "sectPr").Exists) continue;
+                    var previous = original.Child(W, "pPrChange").Child(W, "pPr");
+                    if (previous.IsNone) previous = original;
+                    var replacement = Without(edited, "pPrChange");
+                    if (!SameProperties(Without(previous, "rPr"), Without(replacement, "rPr"))) {
+                        replacement.Append(CreatePropertiesChange(replacement, "pPrChange", previous, options));
+                    }
+                    original.Remove();
+                    next.InsertBefore(replacement, next.FirstChild);
+                }
                 OfficeXmlNode reference = next.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
                 foreach (OfficeXmlNode child in content) {
                     child.Remove();
                     next.InsertBefore(child, reference);
                 }
                 paragraph.Remove();
-                merged.Add(next);
+                merged.Add(next, paragraph);
+            }
+            return merged;
+
+            static bool IsInserted(OfficeXmlNode child) {
+                if (child.Is(W, "ins")) return true;
+                if (!child.Is(W, "sdt")) return false;
+                OfficeXmlNode content = child.Child(W, "sdtContent");
+                return content.Child(W, "ins").Exists && content.Children().ToList().All(node => node.Is(W, "ins"));
             }
 
             static bool HasDeletedMark(OfficeXmlNode paragraph) => paragraph.Child(W, "pPr").Child(W, "rPr").Child(W, "del").Exists;
@@ -500,6 +777,57 @@ namespace OfficeIMO.Word {
 
         // How alike a deleted and an inserted paragraph must be for the pair to be shown as one edited paragraph.
         private const double ReplacedParagraphSimilarity = 0.5;
+
+        private static int? FindSharedHeadingPhrase(WordComparisonFinding heading,
+            List<(int SourceIndex, WordComparisonFinding Finding)> deletions) {
+            var phrases = new HashSet<(string, string)>(TitlePhrases(heading.TargetText));
+            if (phrases.Count == 0) return null;
+            int? match = null;
+            foreach (var deletion in deletions) {
+                if (!TitlePhrases(deletion.Finding.SourceText).Any(phrases.Contains)) continue;
+                if (match.HasValue) return null;
+                match = deletion.SourceIndex;
+            }
+            return match;
+
+            static IEnumerable<(string, string)> TitlePhrases(string? text) {
+                string? previous = null;
+                foreach (var token in OfficeTextTokenizer.Words(text)) {
+                    if (token.Kind == OfficeTextTokenKind.Whitespace) continue;
+                    string? current = token.Kind == OfficeTextTokenKind.Word && token.Text.Length > 1 &&
+                        char.IsUpper(token.Text[0]) ? token.Text : null;
+                    if (previous != null && current != null) yield return (previous, current);
+                    previous = current;
+                }
+            }
+        }
+
+        // A new heading can combine terms from successive removed paragraphs. Anchor it to the
+        // latter paragraph only when both title words occur once and in the same order.
+        private static int? FindHeadingSource(WordComparisonFinding heading,
+            List<(int SourceIndex, WordComparisonFinding Finding)> deletions) {
+            var words = OfficeTextTokenizer.Words(heading.TargetText)
+                .Where(token => token.Kind == OfficeTextTokenKind.Word).Select(token => token.Text).ToList();
+            var positions = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (string word in words) {
+                if (word.Length > 1 && char.IsUpper(word[0])) positions[word] = -1;
+            }
+            if (positions.Count < 2) return null;
+            foreach (var deletion in deletions) {
+                foreach (var token in OfficeTextTokenizer.Words(deletion.Finding.SourceText)) {
+                    if (token.Kind == OfficeTextTokenKind.Word && positions.TryGetValue(token.Text, out int index)) {
+                        positions[token.Text] = index == -1 ? deletion.SourceIndex : -2;
+                    }
+                }
+            }
+            int previous = -1;
+            foreach (string word in words) {
+                int current = positions.TryGetValue(word, out int index) ? index : -1;
+                if (previous >= 0 && current > previous) return current;
+                previous = current;
+            }
+            return null;
+        }
 
         /// <summary>
         /// Pairs deleted source paragraphs with inserted target paragraphs that stand in their place (the inserted
@@ -557,6 +885,35 @@ namespace OfficeIMO.Word {
                 }
 
                 List<(int SourceIndex, WordComparisonFinding Finding)> deletions = gap.Value.OrderBy(deletion => deletion.SourceIndex).ToList();
+                if (partKey == BodyPartKey && first == gap.Key.Gap && deletions.Count > 1 &&
+                    first <= targetParagraphs.Count && first > 0 && targetParagraphs[first - 1].PartKey == partKey) {
+                    int start = first;
+                    while (start > 0 && targetParagraphs[start - 1].PartKey == partKey && !places.IsMatched(targetParagraphs[start - 1])) start--;
+                    if (start < first && start > 0 && insertions.TryGetValue(start, out WordComparisonFinding? heading) &&
+                        !HasPicture(targetParagraphs[start].Paragraph) &&
+                        !targetParagraphs[start].Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists &&
+                        FindHeadingSource(heading, deletions) is int index &&
+                        places.SameTableGap(sourceParagraphs[index], targetParagraphs[start]) && !HasPicture(sourceParagraphs[index].Paragraph) &&
+                        !sourceParagraphs[index].Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists) {
+                        pairedInsertions.Add(start, sourceParagraphs[index]);
+                        pairedDeletions.Add(index);
+                        places.Match(sourceParagraphs[index], targetParagraphs[start]);
+                    }
+                }
+                // A single replacement heading can retain a phrase from a later deleted
+                // paragraph. Only pair it when the same title phrase identifies one source.
+                if (partKey == BodyPartKey && first > 0 && first + 1 == gap.Key.Gap && deletions.Count > 1 &&
+                    places.IsMatched(targetParagraphs[first - 1]) &&
+                    FindSharedHeadingPhrase(insertions[first], deletions) is int source &&
+                    places.SameTableGap(sourceParagraphs[source], targetParagraphs[first]) &&
+                    !HasPicture(sourceParagraphs[source].Paragraph) && !HasPicture(targetParagraphs[first].Paragraph) &&
+                    !sourceParagraphs[source].Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists &&
+                    !targetParagraphs[first].Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists) {
+                    pairedInsertions.Add(first, sourceParagraphs[source]);
+                    pairedDeletions.Add(source);
+                    places.Match(sourceParagraphs[source], targetParagraphs[first]);
+                    continue;
+                }
                 for (int offset = 0; offset < deletions.Count && first + offset < gap.Key.Gap; offset++) {
                     int insertedIndex = first + offset;
                     if (!gaps.PairsParagraphs(deletions[offset].SourceIndex) &&
@@ -1274,6 +1631,10 @@ namespace OfficeIMO.Word {
                 }
             }
 
+            internal bool SameTableGap(RedlineParagraphEntry source, RedlineParagraphEntry target) =>
+                source.PartKey == target.PartKey && _parts.TryGetValue(source.PartKey, out PartPlaces? part) &&
+                part.SameTableGap(source.LocalIndex, target.LocalIndex);
+
             internal int Find(RedlineParagraphEntry sourceEntry) =>
                 _parts.TryGetValue(sourceEntry.PartKey, out PartPlaces? part) ? part.Find(sourceEntry.LocalIndex) : Math.Max(0, sourceEntry.LocalIndex);
 
@@ -1454,6 +1815,9 @@ namespace OfficeIMO.Word {
                     }
                     return -1;
                 }
+
+                internal bool SameTableGap(int sourceIndex, int targetIndex) =>
+                    _tables.All(table => (table.Source <= sourceIndex) == (table.Target <= targetIndex));
 
                 internal OfficeXmlNode FindTable(int sourceIndex) {
                     if (sourceIndex < 0 || sourceIndex >= _matchedTarget.Length || _tables.Count == 0) return default;

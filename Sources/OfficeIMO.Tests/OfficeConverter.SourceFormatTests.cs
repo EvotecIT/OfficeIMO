@@ -57,8 +57,20 @@ public sealed class OfficeConverterSourceFormatTests {
     }
 
     [Fact]
-    public void ContradictorySourceFamilyAndCodecAreRejectedBeforeConversion() {
+    public async Task ContradictorySourceFamilyAndCodecAreRejectedBeforeConversion() {
         var options = new OfficeConversionOptions { SourceFormat = OfficeDocumentFormat.Markdown, SourceExtension = ".html" };
-        Assert.Throws<ArgumentException>(() => options.Clone());
+        string missing = Path.Combine(Path.GetTempPath(), "officeimo-source-family-" + Guid.NewGuid().ToString("N"));
+        Assert.Equal(".html", options.Clone().SourceExtension);
+        await Assert.ThrowsAsync<ArgumentException>(() => OfficeConverter.ConvertAsync(missing + ".md", missing + ".pdf", options));
+    }
+
+    [Fact]
+    public async Task InvalidReaderLimitsAreCopiedAndRejectedWhenTheConversionStarts() {
+        var options = new OfficeConversionOptions { Reader = new OfficeIMO.Reader.ReaderOptions { OpenXmlMaxPartUncompressedBytes = 0 } };
+        string missing = Path.Combine(Path.GetTempPath(), "officeimo-reader-limits-" + Guid.NewGuid().ToString("N"));
+        OfficeConversionOptions copy = options.Clone();
+        Assert.NotSame(options.Reader, copy.Reader);
+        Assert.Equal(0, copy.Reader!.OpenXmlMaxPartUncompressedBytes);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => OfficeConverter.ConvertAsync(missing + ".docx", missing + ".pdf", options));
     }
 }

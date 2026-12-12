@@ -745,21 +745,9 @@ internal sealed partial class OfficeMarkupExcelExporter {
         return Enum.TryParse<ExcelTableStyle>(normalized, true, out var parsed) ? parsed : ExcelTableStyle.TableStyleMedium2;
     }
 
-    private static OfficeChartType ParseChartType(string value) {
-        var normalized = (value ?? string.Empty).Trim().Replace("-", string.Empty).Replace("_", string.Empty).ToLowerInvariant();
-        return normalized switch {
-            "bar" or "barclustered" => OfficeChartType.BarClustered,
-            "barstacked" or "stackedbar" => OfficeChartType.BarStacked,
-            "columnstacked" or "stackedcolumn" => OfficeChartType.ColumnStacked,
-            "line" => OfficeChartType.Line,
-            "area" => OfficeChartType.Area,
-            "pie" => OfficeChartType.Pie,
-            "doughnut" or "donut" => OfficeChartType.Doughnut,
-            "scatter" or "xy" => OfficeChartType.Scatter,
-            "bubble" => OfficeChartType.Bubble,
-            _ => OfficeChartType.ColumnClustered
-        };
-    }
+    // A worksheet range can carry the bubble sizes that inline chart data in the other formats cannot.
+    private static OfficeChartType ParseChartType(string value) =>
+        string.Equals(value?.Trim(), "bubble", StringComparison.OrdinalIgnoreCase) ? OfficeChartType.Bubble : OfficeMarkupChartKindResolver.Resolve(value ?? string.Empty);
 
     private sealed class WorkbookExportContext {
         private readonly ExcelDocument _workbook;

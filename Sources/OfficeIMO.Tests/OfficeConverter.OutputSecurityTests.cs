@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Jupyter.Pdf;
 using OfficeIMO.Pdf;
@@ -119,9 +120,9 @@ public sealed class OfficeConverterOutputSecurityTests {
             string assets = Path.Combine(directory, "assets"); Directory.CreateDirectory(assets);
             string sidecar = Path.Combine(assets, "01-chart.svg");
             using (var source = WordDocument.Create(input)) {
-                var chart = source.AddChart("Chart",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-                chart.AddCategories(new List<string> { "Q1", "Q2" });
-                chart.AddBar("Series", new List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+                var chart = source.AddChart(OfficeChartType.Bar,
+                    new OfficeChartData(new List<string> { "Q1", "Q2" }, new[] { new OfficeSeries("Series", new double[] { 10, 20 }, null, OfficeColor.CornflowerBlue) }),
+                    new OfficeChartOptions { Title = "Chart", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
                 source.Save();
             }
             File.WriteAllText(sidecar, "original sidecar"); File.WriteAllText(output, "original markdown");

@@ -14,7 +14,7 @@ public class WordChartSeriesQualificationTests {
     [InlineData(WordChartBarGrouping.PercentStacked)]
     public void AuthoredStackedBarsKeepOverlapAndRemainProjectable(WordChartBarGrouping grouping) {
         using var document = WordDocument.Create();
-        WordChart chart = document.AddChart();
+        WordChart chart = document.AddEmptyChart();
         chart.AddCategories(new System.Collections.Generic.List<string> { "A", "B" });
         chart.AddBar("Results", new[] { 1, 2 }, OfficeColor.Blue);
         chart.BarGrouping = grouping;

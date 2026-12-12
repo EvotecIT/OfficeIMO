@@ -173,7 +173,7 @@ namespace OfficeIMO.Excel {
         internal static ExcelFormulaTable ToFormulaTable(OfficeXmlNode table) {
             OfficeXmlNode columns = table.Child(OfficeXmlNamespaces.SpreadsheetML, "tableColumns");
             var names = new List<string?>();
-            foreach (OfficeXmlNode column in columns.Children(OfficeXmlNamespaces.SpreadsheetML, "tableColumn")) names.Add(column.Attribute("name"));
+            foreach (OfficeXmlNode column in columns.Children(OfficeXmlNamespaces.SpreadsheetML, "tableColumn")) names.Add(Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty));
             return new ExcelFormulaTable(
                 table.Attribute("name"),
                 table.Attribute("displayName"),

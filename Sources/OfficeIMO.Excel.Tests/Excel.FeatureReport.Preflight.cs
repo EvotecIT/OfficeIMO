@@ -193,7 +193,7 @@ namespace OfficeIMO.Tests
                 ExcelSheet sheet = document.AddSheet("Calc");
                 sheet.Cell(1, 1).Value("A");
                 sheet.Cell(2, 1).Value("B");
-                sheet.Cell(1, 2).Formula("UNIQUE(A1:A2)");
+                sheet.Cell(1, 2).Formula("TRANSPOSE(A1:A2)");
                 sheet.Cell(2, 2).Formula("B1+1");
                 document.Save();
             }
@@ -227,7 +227,7 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
                 sheet.Cell(1, 1).Value("A");
-                sheet.Cell(1, 2).Formula("UNIQUE(A1:A1)");
+                sheet.Cell(1, 2).Formula("TRANSPOSE(A1:A1)");
                 sheet.Cell(1, 3).Formula("B1+1");
                 document.Save();
             }
@@ -455,7 +455,7 @@ namespace OfficeIMO.Tests
 
         [Fact]
         public void FeatureReport_Preflight_BlocksUnsupportedFormulasEvenWhenDependenciesOnlyMissCaches() {
-            const string formula = "UNIQUE(B1:B1)";
+            const string formula = "TRANSPOSE(B1:B1)";
             string filePath = Path.Combine(_directoryWithFiles, "FeatureReport.Preflight.UnsupportedFormulaChain.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
@@ -519,7 +519,7 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
                 sheet.Cell(1, 1).Value(7d);
-                sheet.Cell(1, 2).Formula("UNIQUE(A1:A1)");
+                sheet.Cell(1, 2).Formula("TRANSPOSE(A1:A1)");
                 document.Save();
             }
 

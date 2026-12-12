@@ -80,16 +80,21 @@ public sealed class PdfPrintDeliveryOptions {
     /// <summary>How a job for a Windows queue reaches the printer. Other printers ignore it.</summary>
     /// <remarks>With <see cref="PdfPrintRoute.Automatic"/>, a queue whose printer accepts PDF over IPP receives the job directly, found from the
     /// queue's IPP port, the WSD device address Windows records as its location, or its Standard TCP/IP host, and asked over <c>ipps://</c>
-    /// first. The receipt then names the printer URI, which <see cref="IPdfPrinterService.GetJobAsync"/> follows, and the job does not appear
+    /// only. The receipt then names the printer URI, which <see cref="IPdfPrinterService.GetJobAsync"/> follows, and the job does not appear
     /// in the Windows queue. Jobs that name a paper source or media type, which are the driver's own identifiers, and file printers always
     /// use the queue.</remarks>
     public PdfPrintRoute Route { get; set; }
+
+    /// <summary>Reject an explicit unencrypted IPP URI. Installed queues manage their own transport.</summary>
+    public bool RequireEncryptedIpp { get; set; }
 
     internal bool HasMediaOptions => MediaTypeId is not null || Borderless || PaperSourceId is not null;
 
     internal PdfPrintDeliveryOptions Snapshot() {
         if ((PrinterName == null || string.IsNullOrWhiteSpace(PrinterName))) throw new ArgumentException("A non-empty value is required.", nameof(PrinterName));
         if ((DocumentName == null || string.IsNullOrWhiteSpace(DocumentName))) throw new ArgumentException("A non-empty value is required.", nameof(DocumentName));
+        if (PdfPrinterAddress.TryGetIppUri(PrinterName, nameof(PrinterName), out Uri? address) && RequireEncryptedIpp && address!.Scheme != "ipps")
+            throw new InvalidOperationException("Encrypted delivery requires an ipps:// printer URI.");
         if (PrinterName.IndexOf('\0') >= 0 || DocumentName.IndexOf('\0') >= 0) throw new ArgumentException("Printer and document names cannot contain null characters.");
         _ = PdfPrinterAddress.TryGetIppUri(PrinterName, nameof(PrinterName), out _);
         if (Copies is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(Copies));
@@ -107,7 +112,7 @@ public sealed class PdfPrintDeliveryOptions {
             if (!OfficeRuntimeCompatibility.IsDefined(finishing)) throw new ArgumentOutOfRangeException(nameof(Finishings));
         return new() { PrinterName = PrinterName, DocumentName = DocumentName, Copies = Copies, Duplex = Duplex, PaperSourceId = PaperSourceId, OutputFilePath = OutputFilePath, MaximumRasterDpi = MaximumRasterDpi,
             RasterizeGrayscale = RasterizeGrayscale, Finishings = finishings.ToList(), Quality = Quality, MediaTypeId = MediaTypeId, Borderless = Borderless,
-            Route = Route };
+            Route = Route, RequireEncryptedIpp = RequireEncryptedIpp };
     }
 }
 
@@ -237,8 +242,8 @@ public sealed class PdfPrinterService : IPdfPrinterService {
                 await _direct.FindAsync(snapshot.PrinterName, _security, _capabilities, cancellationToken).ConfigureAwait(false) is { } device) {
                 try {
                     return await IppPdfPrinter.SubmitAsync(device, job, snapshot, _capabilities, cancellationToken).ConfigureAwait(false);
-                } catch (Exception error) when (error is not PdfPrintDeliveryException && error is not OperationCanceledException) {
-                    // The printer refused the job before accepting it, so nothing printed; the queue and its driver take it instead.
+                } catch (Exception error) when (error is IppException or NotSupportedException) {
+                    // Planning, connection or definitive refusal. The IPP client wraps uncertain sends in PdfPrintDeliveryException.
                     _direct.Forget(snapshot.PrinterName);
                     _capabilities.Remove(device.PrinterName);
                 }

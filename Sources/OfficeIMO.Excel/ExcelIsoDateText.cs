@@ -9,6 +9,7 @@ namespace OfficeIMO.Excel {
     /// there is no date to apply it to; time-shaped text that is not a valid ISO time of day is rejected.
     /// </summary>
     internal static class ExcelIsoDateText {
+        private static readonly char[] ZoneMarkers = { '+', '-', 'Z', 'z' };
         private static readonly DateTime TimeOnlyBase = new DateTime(1899, 12, 30);
 
         /// <summary>
@@ -25,8 +26,18 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (LooksLikeIsoDate(text) && DateTime.TryParse(text, CultureInfo.InvariantCulture, styles, out value)) {
-                return true;
+            if (LooksLikeIsoDate(text)) {
+                // A worksheet stores a wall clock. Validate the zone without applying the host's offset.
+                string iso = text.Trim();
+                int zone = iso.IndexOfAny(ZoneMarkers, Math.Min(10, iso.Length));
+                if (zone >= 0) {
+                    if (!IsValidOffset(iso, zone)) {
+                        value = default;
+                        return false;
+                    }
+                    iso = iso.Substring(0, zone);
+                }
+                return DateTime.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.None, out value);
             }
 
             return DateTime.TryParse(text, culture, styles, out value);
@@ -39,7 +50,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            if (!isTimeOfDay && text != null && DateTime.TryParse(text, CultureInfo.InvariantCulture, styles, out DateTime date)) {
+            if (!isTimeOfDay && text != null && TryParse(text, CultureInfo.InvariantCulture, styles, out DateTime date)) {
                 serial = ExcelDateSystemConverter.ToSerial(date, dateSystem);
                 return true;
             }
@@ -59,7 +70,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            if (!isTimeOfDay && text != null && DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out date)) {
+            if (!isTimeOfDay && text != null && TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out date)) {
                 serial = ExcelDateSystemConverter.ToSerialForDisplay(date, dateSystem);
                 return true;
             }

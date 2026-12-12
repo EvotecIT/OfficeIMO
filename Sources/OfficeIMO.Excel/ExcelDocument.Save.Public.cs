@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Utilities;
 using System.Xml;
 using System.Diagnostics;
@@ -76,14 +77,20 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="filePath">Path to save to.</param>
         public void Save(string filePath) {
-            SaveFileCore(filePath, options: null);
+            SaveFile(filePath, options: null);
         }
 
         /// <summary>Saves the document with typed options and no positional Boolean.</summary>
         /// <param name="filePath">Path to save to.</param>
         /// <param name="options">Optional save policy settings.</param>
         public void Save(string filePath, ExcelSaveOptions? options) {
+            SaveFile(filePath, options);
+        }
+
+        private void SaveFile(string? filePath, ExcelSaveOptions? options) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             SaveFileCore(filePath, options);
+            signatures.Complete();
         }
 
         private void SaveFileCore(string? filePath, ExcelSaveOptions? options) {
@@ -203,6 +210,7 @@ namespace OfficeIMO.Excel {
         /// <param name="password">Password used to encrypt the workbook package.</param>
         /// <param name="saveOptions">Optional save behaviors (safe defined-name repair, post-save Open XML validation).</param>
         internal void SaveEncrypted(string filePath, string password, ExcelSaveOptions? saveOptions = null) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ArgumentNullException.ThrowIfNull(password);
             BeginSave();
             if (string.IsNullOrEmpty(filePath) && string.IsNullOrEmpty(FilePath)) {
@@ -212,7 +220,10 @@ namespace OfficeIMO.Excel {
             string path = string.IsNullOrEmpty(filePath) ? FilePath! : filePath;
             EnsureEarlyBiffOutputPath(path);
             var originalFilePath = FilePath;
-            if (TrySaveEncryptedBinaryToFile(path, password, saveOptions)) return;
+            if (TrySaveEncryptedBinaryToFile(path, password, saveOptions)) {
+                signatures.Complete();
+                return;
+            }
             EnsureLegacyXlsSaveDoesNotDropImportedContent(saveOptions);
             EnsureLegacyBinaryEncryptedSaveTargetSupported(path);
             EnsureXlsbFileTargetSupported(path, saveOptions, allowUnchangedCopy: false);
@@ -235,6 +246,7 @@ namespace OfficeIMO.Excel {
                 FilePath = originalFilePath;
                 throw;
             }
+            signatures.Complete();
         }
 
         /// <summary>
@@ -249,7 +261,7 @@ namespace OfficeIMO.Excel {
             if (string.IsNullOrEmpty(FilePath) && _sourceStream != null) {
                 Save(_sourceStream, options);
             } else {
-                SaveFileCore(FilePath, options);
+                SaveFile(FilePath, options);
             }
         }
 
@@ -393,12 +405,11 @@ namespace OfficeIMO.Excel {
         /// <param name="destination">Writable stream that receives the Excel package content.</param>
         /// <param name="options">Optional save behaviors (safe defined-name repair, post-save Open XML validation).</param>
         public void Save(Stream destination, ExcelSaveOptions? options) {
-            if (SavesStrict(options)) {
-                SaveStrictToStream(destination, options ?? new ExcelSaveOptions());
-                return;
-            }
-            if (ResolveSavePassword(options) is string password) SaveEncrypted(destination, password, options?.Format ?? ExcelFileFormat.Xlsx, options);
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+            if (SavesStrict(options)) SaveStrictToStream(destination, options ?? new ExcelSaveOptions());
+            else if (ResolveSavePassword(options) is string password) SaveEncrypted(destination, password, options?.Format ?? ExcelFileFormat.Xlsx, options);
             else Save(destination, options?.Format ?? ExcelFileFormat.Xlsx, options);
+            signatures.Complete();
         }
 
         /// <summary>Saves the workbook to a stream in the explicitly selected physical format.</summary>
@@ -406,8 +417,10 @@ namespace OfficeIMO.Excel {
         /// <param name="format">Physical XLSX, XLS, or XLSB format.</param>
         /// <param name="options">Optional save settings.</param>
         internal void Save(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options = null) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             SaveToStreamCore(destination, format, options);
             if (destination.CanSeek) destination.Seek(0, SeekOrigin.Begin);
+            signatures.Complete();
         }
 
         private void SaveToStreamCore(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options) {
@@ -520,6 +533,7 @@ namespace OfficeIMO.Excel {
         /// <param name="password">Password used to encrypt the workbook package.</param>
         /// <param name="saveOptions">Optional save behaviors (safe defined-name repair, post-save Open XML validation).</param>
         internal void SaveEncrypted(Stream destination, string password, ExcelSaveOptions? saveOptions = null) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ArgumentNullException.ThrowIfNull(destination);
             ArgumentNullException.ThrowIfNull(password);
             if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
@@ -532,6 +546,7 @@ namespace OfficeIMO.Excel {
                 ThrowIfPackageMaterializationExceedsLimit(_unchangedPackageBytes.LongLength, saveOptions);
                 WriteEncryptedWorkbookToStream(destination, OfficeEncryption.EncryptPackage(_unchangedPackageBytes, password));
                 LastSaveDiagnostics = ExcelSaveDiagnostics.UnchangedPackage();
+                signatures.Complete();
                 return;
             }
 
@@ -545,6 +560,7 @@ namespace OfficeIMO.Excel {
                 TryRestoreDocumentState(payload);
                 throw;
             }
+            signatures.Complete();
         }
 
         /// <summary>
@@ -562,7 +578,13 @@ namespace OfficeIMO.Excel {
         /// <param name="destination">Writable stream that receives the Excel package content.</param>
         /// <param name="options">Optional save behaviors (safe defined-name repair, post-save Open XML validation).</param>
         /// <param name="cancellationToken">Cancels the asynchronous save work.</param>
-        public Task SaveAsync(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
+        public async Task SaveAsync(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+            await SaveToStreamAsync(destination, options, cancellationToken).ConfigureAwait(false);
+            signatures.Complete();
+        }
+
+        private Task SaveToStreamAsync(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) {
             if (SavesStrict(options)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 using var staging = new MemoryStream();
@@ -587,8 +609,10 @@ namespace OfficeIMO.Excel {
         /// <param name="options">Optional save settings.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         internal async Task SaveAsync(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             await SaveToStreamAsyncCore(destination, format, options, cancellationToken).ConfigureAwait(false);
             if (destination.CanSeek) destination.Seek(0, SeekOrigin.Begin);
+            signatures.Complete();
         }
 
         private async Task SaveToStreamAsyncCore(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options, CancellationToken cancellationToken) {
@@ -757,12 +781,18 @@ namespace OfficeIMO.Excel {
             if (string.IsNullOrEmpty(FilePath) && _sourceStream != null) {
                 return SaveAsync(_sourceStream, options, cancellationToken);
             }
-            return SaveFileAsyncCore(FilePath, options, cancellationToken);
+            return SaveFileAsync(FilePath, options, cancellationToken);
         }
 
         /// <summary>Asynchronously saves to a path with optional save settings.</summary>
         public Task SaveAsync(string filePath, ExcelSaveOptions? options = null, CancellationToken cancellationToken = default) {
-            return SaveFileAsyncCore(filePath, options, cancellationToken);
+            return SaveFileAsync(filePath, options, cancellationToken);
+        }
+
+        private async Task SaveFileAsync(string? filePath, ExcelSaveOptions? options, CancellationToken cancellationToken) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+            await SaveFileAsyncCore(filePath, options, cancellationToken).ConfigureAwait(false);
+            signatures.Complete();
         }
     }
 }
