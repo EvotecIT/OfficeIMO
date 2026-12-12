@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
                     else target.Cell(row, 1).WrapText();
                 }
             });
-            document.Save(stream, new ExcelSaveOptions { Validate = true });
+            document.Save(stream, new ExcelSaveOptions { ValidatePackage = true });
 
             using var package = SpreadsheetDocument.Open(stream, false);
             CellFormat[] savedFormats = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().ToArray();
@@ -120,7 +120,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(0, worksheetSaves());
                 Assert.Equal(0, tableSaves());
                 Assert.Equal(0, commentSaves());
-                document.Save(stream, new ExcelSaveOptions { DisableFastPackageWriter = true, Validate = true });
+                document.Save(stream, new ExcelSaveOptions { FastPackageWriter = false, ValidatePackage = true });
             }
             using (var package = SpreadsheetDocument.Open(stream, false)) {
                 WorksheetPart part = package.WorkbookPart!.WorksheetParts.Single();
@@ -155,7 +155,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Validated");
             sheet.Cell(1, 1).Value("First");
             using var valid = new MemoryStream();
-            var options = new ExcelSaveOptions { Validate = true };
+            var options = new ExcelSaveOptions { ValidatePackage = true };
             if (asynchronous) await document.SaveAsync(valid, options: options);
             else document.Save(valid, options);
             Assert.Equal(ExcelSavePackageWriter.SimplePackage, document.LastSaveDiagnostics.Writer);
@@ -192,7 +192,7 @@ namespace OfficeIMO.Tests {
                 sheet.SetComment(2, 1, "Failed addition");
                 throw new InvalidOperationException("Rollback");
             }, 2, new ExcelMutationPlanOptions(), default));
-            document.Save(stream, new ExcelSaveOptions { Validate = true });
+            document.Save(stream, new ExcelSaveOptions { ValidatePackage = true });
             using var package = SpreadsheetDocument.Open(stream, false);
             WorksheetPart part = package.WorkbookPart!.WorksheetParts.Single();
             Assert.Equal("Before transaction", part.WorksheetCommentsPart!.Comments!.CommentList!.Elements<Comment>().Single().InnerText);
@@ -300,7 +300,7 @@ namespace OfficeIMO.Tests {
             using var destination = new MemoryStream();
             byte[] original = { 7, 8, 9 };
             destination.Write(original, 0, original.Length);
-            Assert.Throws<InvalidOperationException>(() => document.Save(destination, new ExcelSaveOptions { Validate = true }));
+            Assert.Throws<InvalidOperationException>(() => document.Save(destination, new ExcelSaveOptions { ValidatePackage = true }));
             Assert.Equal(original, destination.ToArray());
         }
     }

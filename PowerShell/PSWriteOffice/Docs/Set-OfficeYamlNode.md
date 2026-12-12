@@ -55,7 +55,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Return the node that is now at the path.
+Return the updated node. Value uses ordered dictionaries when PowerShell properties cannot preserve every key.
 
 ```yaml
 Type: SwitchParameter

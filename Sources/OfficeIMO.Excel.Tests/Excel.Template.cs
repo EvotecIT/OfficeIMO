@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             };
             Assert.Equal(2, document.ApplyTemplateSheets("Template", items, (_, index) => index == 0 ? "Template" : "Generated"));
 
-            byte[] saved = document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = standardWriter });
+            byte[] saved = document.ToBytes(new ExcelSaveOptions { FastPackageWriter = !standardWriter });
             using var reopened = ExcelDocument.Load(new MemoryStream(saved));
             ExcelSheet generated = reopened["Generated"];
             Assert.Equal("Generated", generated.Cell("A1").GetValue<string>());

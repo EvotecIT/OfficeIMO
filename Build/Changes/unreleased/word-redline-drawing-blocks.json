@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Rejecting a Word comparison restores text boxes on their original drawing paragraphs when a form is replaced by ordinary text.",
+  "pr": 4488
+}

@@ -1624,6 +1624,9 @@ Checks an identifier against a local scheme and reports its validation status.
 ### [Test-OfficeExcelTemplate](Test-OfficeExcelTemplate.md)
 Tests whether supplied values bind every template marker.
 
+### [Test-OfficePrintJob](Test-OfficePrintJob.md)
+Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.
+
 ### [Test-OfficeToml](Test-OfficeToml.md)
 Tests whether TOML files or text load, without changing them.
 

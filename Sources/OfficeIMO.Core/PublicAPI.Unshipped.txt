@@ -318,3 +318,4 @@ OfficeIMO.Drawing.OfficeMathRenderOptions.PreferFontMathMetrics.get -> bool
 OfficeIMO.Drawing.OfficeMathRenderOptions.PreferFontMathMetrics.set -> void
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnLoss.get -> bool
 *REMOVED*OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnLoss.set -> void
+OfficeIMO.OfficeOutputOptions.RejectLocalOutputSettings(string! target) -> void

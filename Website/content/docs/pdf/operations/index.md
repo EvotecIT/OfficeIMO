@@ -77,38 +77,46 @@ The same conversion is available as `OfficeWorkflow.ConvertToPdfA` in `OfficeIMO
 
 ## Print to an installed printer
 
-`OfficeIMO.Workflows` prints PDF files and every format OfficeIMO converts to PDF. It reaches Windows printers through GDI, CUPS queues on macOS and Linux, and network printers directly by `ipp://` or `ipps://` URI. Pages are composed onto sheets as vector content, so text and line art keep the printer's full resolution, and a preview renders the same job the printer receives.
+`OfficeIMO.Workflows` can preview, validate and submit the same prepared job. A named Windows queue uses XPS for supported vector pages and GDI for raster delivery. Linux and macOS use CUPS. Direct IPP printers can receive PDF, PWG Raster, Apple Raster or PCLm according to their capabilities.
 
 ```csharp
-using OfficeIMO.Pdf;
 using OfficeIMO.Workflows;
 
-var printers = new PdfPrinterService();
-PdfPrinterCapabilities capabilities = await printers.GetCapabilitiesAsync("Office printer");
+var printers = new PrintService();
+var request = PrintRequest.FromFile("report.pdf", "Office printer");
+request.Layout.PagesPerSheet = 2;
+request.Delivery.Duplex = PrintDuplex.LongEdge;
+request.Delivery.RequireExactSettings = true;
+request.UsePrinterPaper = true;
 
-PdfDocument document = await PdfDocument.LoadAsync("report.pdf");
-PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest {
-    InputPath = "report.pdf",
-    Pages = "1-8",
-    PagesPerSheet = 2,
-    PaperSize = capabilities.DefaultMedia?.Size ?? PdfPageSizes.A4
-});
-File.WriteAllBytes("sheet-1.png", job.RenderSheet(1, dpi: 96).GetPng());
-
-PdfPrintSubmission receipt = await printers.SubmitAsync(job, new PdfPrintDeliveryOptions {
-    PrinterName = "Office printer",
-    Copies = 2,
-    Duplex = PdfPrintDuplex.LongEdge
-});
-PdfPrintJobStatus status = await printers.WaitForJobAsync(receipt.PrinterName, receipt.JobId, TimeSpan.FromMinutes(5));
+var prepared = await printers.PrepareAsync(request);
+File.WriteAllBytes("sheet-1.png", prepared.Job.RenderSheet(1, dpi: 96).GetPng());
+var check = await prepared.PreflightAsync();
+if (check.CanSubmit) {
+    var result = await prepared.SubmitAsync();
+    var state = await printers.WaitForJobAsync(result.Submission, TimeSpan.FromMinutes(5));
+    Console.WriteLine(state.State);
+}
 ```
 
-To print a Word, Excel, PowerPoint or other document, call `printers.PrintAsync(new OfficePrintRequest { ... })`: it converts in memory, composes the job and submits it in one step.
+Use `PrintRequest.FromDocument` for an open Word document, workbook, presentation or PDF. Use `FromPdf` or `FromImage` for a PDF, PNG or JPEG stream and `FromText` for a string. Keep the source open until preparation finishes. Seekable streams return to their original position. A forward-only stream is consumed once.
+
+In PowerShell, check the job with `Test-OfficePrintJob`. Inspect the result before sending it. The same options work with `Send-OfficePrinter`.
+
+```powershell
+$options = @{ Path = '.\report.pdf'; PrinterName = 'Office printer'; Duplex = 'LongEdge'; RequireExactSettings = $true }
+$check = Test-OfficePrintJob @options
+if ($check.CanSubmit) {
+    Send-OfficePrinter @options | Get-OfficePrintJob -Wait -TimeoutSeconds 120
+}
+```
+
+Use `-RequireExactSettings` to reject unverified or substituted settings and `-RequireEncryptedIpp` to reject plain IPP addresses. Automatic discovery only probes encrypted endpoints. Use `-PreferDirect` to try direct delivery before the installed Windows queue.
 
 - **Layout:** 1, 2, 4, 6 or 9 pages per sheet, odd or even pages, fit, actual size, fill or a custom percentage, per-edge margins, alignment, and grayscale.
 - **Printer:** list queues with `GetPrintersAsync`, read media, trays, duplex, color and resolutions with `GetCapabilitiesAsync`, then choose copies, duplex and paper source.
 - **Permissions and limits:** PDF print restrictions are enforced, and sheet, content and pixel budgets bound the work. Pages that can't be placed as vector content, such as print-only documents, are rasterized and the job reports why.
-- **Receipt:** the job identifier confirms that the queue accepted the job, not that paper came out. Follow it with `GetJobAsync`, `WaitForJobAsync` or `CancelJobAsync`. A `PdfPrintDeliveryException` means submission began, so check the queue before retrying.
+- **Receipt:** the job identifier confirms that the queue accepted the job, not that paper came out. Follow it with `GetJobAsync`, `WaitForJobAsync` or `CancelJobAsync`. A `PrintDeliveryException` means submission began, so check the queue before retrying.
 
 From the command line, use `officeimo workflow printers`, `officeimo workflow print report.pdf --printer "Office printer"` and `officeimo workflow print-job status --printer "Office printer" --job <id>`. In PowerShell, use `Send-OfficePrinter`, `Get-OfficePrinterCapability`, `Get-OfficePrintJob` and `Stop-OfficePrintJob`.
 

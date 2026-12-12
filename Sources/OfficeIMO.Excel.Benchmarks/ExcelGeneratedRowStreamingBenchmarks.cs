@@ -12,7 +12,7 @@ public class ExcelGeneratedRowStreamingBenchmarks {
     private static readonly string[] Headers = ["Id", "Amount", "CreatedOn", "Active"];
     private static readonly ExcelWriterOptions CompactWriteOptions = new() {
         IncludeCellReferences = false,
-        UseSharedStrings = false
+        SharedStrings = false
     };
 
     [GlobalSetup]
@@ -34,7 +34,7 @@ public class ExcelGeneratedRowStreamingBenchmarks {
                 var destination1 = officeStream;
 
                 var writeOptions1 = CompactWriteOptions ?? new ExcelWriterOptions {
-                    UseSharedStrings = false,
+                    SharedStrings = false,
                     CreateTable = false
                 };
 
@@ -80,7 +80,7 @@ public class ExcelGeneratedRowStreamingBenchmarks {
                 var destination2 = officeAsyncStream;
 
                 var writeOptions2 = CompactWriteOptions ?? new ExcelWriterOptions {
-                    UseSharedStrings = false,
+                    SharedStrings = false,
                     CreateTable = false
                 };
 
@@ -138,7 +138,7 @@ public class ExcelGeneratedRowStreamingBenchmarks {
         var destination3 = Stream.Null;
 
         var writeOptions3 = CompactWriteOptions ?? new ExcelWriterOptions {
-            UseSharedStrings = false,
+            SharedStrings = false,
             CreateTable = false
         };
 
@@ -164,7 +164,7 @@ public class ExcelGeneratedRowStreamingBenchmarks {
         var destination4 = Stream.Null;
 
         var writeOptions4 = CompactWriteOptions ?? new ExcelWriterOptions {
-            UseSharedStrings = false,
+            SharedStrings = false,
             CreateTable = false
         };
 

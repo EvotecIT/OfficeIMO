@@ -84,18 +84,19 @@ Console.WriteLine($"Extracted {extracted.Files.Count} files");
 #endregion
 
 #region Print
-PdfDocument document = PdfDocument.Load("Offer-Northwind.pdf");
-PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest {
-    InputPath = "Offer-Northwind.pdf",
-    PagesPerSheet = 2,
-    PaperSize = PdfPageSizes.A4
-});
-File.WriteAllBytes("Offer-sheet-1.png", job.RenderSheet(1, dpi: 96).GetPng());
+var printers = new PrintService();
+var request = PrintRequest.FromFile("Offer-Northwind.pdf", args.Length == 1 ? args[0] : "Office printer");
+request.Layout.PagesPerSheet = 2;
+request.Layout.PaperSize = PdfPageSizes.A4;
+var prepared = await printers.PrepareAsync(request);
+File.WriteAllBytes("Offer-sheet-1.png", prepared.Job.RenderSheet(1, dpi: 96).GetPng());
 
+// Only submit when the caller supplied a printer name.
 if (args.Length == 1) {
-    var printers = new PdfPrinterService();
-    PdfPrintSubmission submission = await printers.SubmitAsync(job, new PdfPrintDeliveryOptions { PrinterName = args[0] });
-    Console.WriteLine($"Submitted job {submission.JobId}");
+    var check = await prepared.PreflightAsync();
+    if (!check.CanSubmit) throw new InvalidOperationException("Check the printer settings.");
+    var result = await prepared.SubmitAsync();
+    Console.WriteLine($"Submitted job {result.Submission.JobId}");
 }
 #endregion
 

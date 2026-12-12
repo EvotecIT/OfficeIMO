@@ -66,24 +66,43 @@ internal sealed class YamlNodeTable {
     public int PropertyCount;
     private readonly string _source;
     /// <summary>Anchored nodes that aliases refer to, by record, once created; aliases find their targets here.</summary>
+    // A single shared node needs no hash table. Keep its original record
+    // separately from the mutable node, just as the dictionary does.
+    private int _firstAnchorRecord;
+    private YamlNode? _firstAnchor;
     private Dictionary<int, YamlNode>? _anchored;
     /// <summary>Shares the text of equal keys across the entries created from the table.</summary>
     private YamlStringCache? _keys;
     private bool _released;
 
+    // A long block scalar or comment can occupy most of the file. Wait for a
+    // sample of actual nodes before reserving space for the rest of the text.
+    private const int SampleSize = 256;
+
     public YamlNodeTable(string source) {
         _source = source;
-        Records = ArrayPool<YamlNodeRecord>.Shared.Rent(Math.Max(16, source.Length / 12));
+        Records = ArrayPool<YamlNodeRecord>.Shared.Rent(Math.Min(SampleSize, Math.Max(16, source.Length / 12)));
         Properties = ArrayPool<YamlRecordProperties>.Shared.Rent(8);
     }
 
     public int Add() {
-        if (Count == Records.Length) Records = Grow(Records, Count, clear: false);
+        if (Count == Records.Length) Records = Grow(Records, Count, NextCapacity(), clear: false);
         return Count++;
     }
 
+    private int NextCapacity() {
+        int doubled = checked(Count * 2);
+        if (Count < SampleSize) return doubled;
+
+        // A dense prefix can be followed by a large scalar. Predict at most
+        // twice the initial density and recheck after at most 16x growth.
+        long consumed = Math.Max(6L * Count, Records[Count - 1].Start);
+        long estimate = _source.Length * (long)Count / consumed;
+        return Math.Max(doubled, (int)Math.Min(estimate, 16L * Count));
+    }
+
     public int AddProperties() {
-        if (PropertyCount == Properties.Length) Properties = Grow(Properties, PropertyCount, clear: true);
+        if (PropertyCount == Properties.Length) Properties = Grow(Properties, PropertyCount, PropertyCount * 2, clear: true);
         Properties[PropertyCount] = default;
         return PropertyCount++;
     }
@@ -104,8 +123,8 @@ internal sealed class YamlNodeTable {
         }
     }
 
-    private static T[] Grow<T>(T[] array, int count, bool clear) {
-        T[] larger = ArrayPool<T>.Shared.Rent(count * 2);
+    private static T[] Grow<T>(T[] array, int count, int capacity, bool clear) {
+        T[] larger = ArrayPool<T>.Shared.Rent(capacity);
         Array.Copy(array, larger, count);
         if (clear) Array.Clear(array, 0, count);
         ArrayPool<T>.Shared.Return(array);
@@ -151,6 +170,20 @@ internal sealed class YamlNodeTable {
     /// <summary>The record after a node's subtree: its next sibling, when it has one.</summary>
     public int Next(int record) => record + Records[record].Size;
 
+    /// <summary>Checks an unmaterialized item or entry. Bound lookahead so deep trees stay linear.</summary>
+    internal bool MayContain(int record, YamlRecordKind kind, bool pair) {
+        lock (this) {
+            ThrowIfReleased();
+            int end = Next(record);
+            if (pair) end = Next(end);
+            if (end - record > 32) return true;
+            for (int i = record; i < end; i++) {
+                if (Records[i].Kind == kind) return true;
+            }
+            return false;
+        }
+    }
+
     /// <summary>The node object for the root of a part, created on first use.</summary>
     public YamlNode MaterializeRoot(YamlDocumentPart part, int record) {
         lock (this) {
@@ -167,11 +200,15 @@ internal sealed class YamlNodeTable {
     /// objects are created one entry at a time by <see cref="LoadEntry"/>, so reaching one key of a large mapping
     /// creates the objects of that entry only.
     /// </summary>
-    public YamlMappingEntry[] CreateSlots(YamlMapping mapping) {
+    public YamlMappingEntry[] CreateSlots(YamlMapping mapping, int index) {
         lock (this) {
-            if (mapping._entries is { } existing) return existing;
+            YamlMappingEntry[]? existing = mapping._entries;
+            if (existing is not null && index < existing.Length) return existing;
             ThrowIfReleased();
-            var slots = new int[mapping._count];
+            // An early exit from a mapping walk may touch only its first entry.
+            // Promote once, keeping the objects (and edits) already observed.
+            int length = existing is null && index == 0 && mapping._count > 3 ? 1 : mapping._count;
+            var slots = new int[length];
             int child = mapping._record + 1;
             for (int i = 0; i < slots.Length; i++) {
                 slots[i] = child;
@@ -179,6 +216,7 @@ internal sealed class YamlNodeTable {
             }
             mapping._slots = slots;
             var entries = new YamlMappingEntry[slots.Length];
+            if (existing is not null) Array.Copy(existing, entries, existing.Length);
             Volatile.Write(ref mapping._entries, entries);
             return entries;
         }
@@ -207,19 +245,24 @@ internal sealed class YamlNodeTable {
         }
     }
 
-    /// <summary>Creates the item array of a loaded sequence on first use, with each item's record in its slots.</summary>
-    public YamlNode?[] CreateSlots(YamlSequence sequence) {
+    /// <summary>Index a short prefix for early reads of a large sequence, then expand at most once.</summary>
+    public YamlNode?[] CreateSlots(YamlSequence sequence, int index) {
         lock (this) {
-            if (sequence._items is { } existing) return existing;
+            YamlNode?[]? existing = sequence._items;
+            if (existing is not null && index < existing.Length) return existing;
             ThrowIfReleased();
-            var slots = new int[sequence._count];
+            const int prefix = 16;
+            int length = existing is null && sequence._count > 128 && index < prefix ? prefix : sequence._count;
+            var slots = new int[length];
             int child = sequence._record + 1;
             for (int i = 0; i < slots.Length; i++) {
                 slots[i] = child;
                 child = Next(child);
             }
-            sequence._slots = slots;
             var items = new YamlNode?[slots.Length];
+            if (existing is not null) Array.Copy(existing, items, existing.Length);
+            // Readers observing the larger item array must also see its record indices.
+            sequence._slots = slots;
             Volatile.Write(ref sequence._items, items);
             return items;
         }
@@ -246,13 +289,22 @@ internal sealed class YamlNodeTable {
         }
     }
 
-    /// <summary>Creates a key; a key's text is read now, shared with equal keys of other mappings, because keys are looked up by text.</summary>
+    /// <summary>Mark verbatim keys for sharing if their text is requested. Span lookups need no string.</summary>
     private YamlNode CreateKey(YamlMapping mapping, int record, int index) {
         YamlNode key = Create(mapping._part!, record, mapping, index);
         if (key is YamlScalar scalar && YamlScalarDecoder.IsVerbatim(scalar._style, scalar._flags)) {
-            scalar._value = (_keys ??= YamlStringCache.Rent()).Get(_source.AsSpan(scalar._valueStart, scalar._valueEnd - scalar._valueStart));
+            scalar._verbatimKey = true;
         }
         return key;
+    }
+
+    // A materialized key can still be read after disposal. The source survives
+    // disposal but the shared cache is returned to its pool.
+    internal string KeyText(int start, int length) {
+        lock (this) {
+            if (_released) return _source.Substring(start, length);
+            return (_keys ??= YamlStringCache.Rent()).Get(_source.AsSpan(start, length));
+        }
     }
 
     /// <summary>
@@ -285,6 +337,7 @@ internal sealed class YamlNodeTable {
     /// </summary>
     public YamlNode NodeAt(YamlDocumentPart part, int record) {
         lock (this) {
+            if (_firstAnchor is not null && record == _firstAnchorRecord) return _firstAnchor;
             if (_anchored is not null && _anchored.TryGetValue(record, out YamlNode? known)) return known;
             YamlNode current = part.RootNode!;
             while (current._record != record) {
@@ -342,7 +395,12 @@ internal sealed class YamlNodeTable {
             node._properties = new YamlNodeProperties { Anchor = p.AnchorStart < 0 ? null : _source.Substring(p.AnchorStart, p.AnchorLength), Tag = p.Tag };
             if (p.Aliased) {
                 node._state |= YamlNodeState.Aliased;
-                (_anchored ??= new Dictionary<int, YamlNode>())[record] = node;
+                if (_firstAnchor is null || _firstAnchorRecord == record) {
+                    _firstAnchor = node;
+                    _firstAnchorRecord = record;
+                } else {
+                    (_anchored ??= new Dictionary<int, YamlNode>())[record] = node;
+                }
             }
         }
         return node;

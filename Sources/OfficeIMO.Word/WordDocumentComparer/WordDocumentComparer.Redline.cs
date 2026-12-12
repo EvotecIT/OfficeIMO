@@ -137,7 +137,8 @@ namespace OfficeIMO.Word {
                 deletedParagraphCopies.TryGetValue(sourceParagraph, out OfficeXmlNode copy) ? copy
                 : sourceByParagraph.TryGetValue(sourceParagraph, out RedlineParagraphEntry? entry) && MatchedTarget(entry) is { } matched ? matched.Paragraph
                 : default;
-            ApplyContentControlFindings(source, target, result, options, targetOwnControls, TargetForSourceParagraph);
+            var rowControls = new List<(OfficeXmlNode Row, Action Insert)>();
+            ApplyContentControlFindings(source, target, result, options, targetOwnControls, TargetForSourceParagraph, rowControls);
             var rowObjects = new List<(OfficeXmlNode Row, Func<bool> Insert)>();
             ApplyImageFindings(source, target, result, options, targetOwnRemovals, deletedParagraphCopies, rowObjects);
 
@@ -151,6 +152,9 @@ namespace OfficeIMO.Word {
                 if (!trackedRows.Contains(item.Row)) item.Insert();
             }
             ApplyTableFindings(sourceTables, targetTables, trackedRows, target, result, options, TargetForSourceParagraph);
+            foreach (var item in rowControls) {
+                if (!trackedRows.Contains(item.Row)) item.Insert();
+            }
             // After the table passes, so the tables a removed control brings back don't shift the tables they pair.
             stories.FillDeletedBlockControls();
             HashSet<WordComparisonFinding> trackedHyperlinks = ApplyHyperlinkFindings(target, sourceHyperlinks, targetHyperlinks, result, options);

@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Yaml;
 /// <example><summary>Save to the file the document was opened from.</summary>
 /// <code>Save-OfficeYaml -Document $document</code></example>
 /// <example><summary>Write a reformatted copy with four-space mappings.</summary>
-/// <code>Save-OfficeYaml -Document $document -Path ./out/values.yaml -WriteOptions @{ Reformat = $true; WriterOptions = [OfficeIMO.Yaml.YamlWriterOptions]@{ MappingIndent = 4 } } -PassThru</code></example>
+/// <code>Save-OfficeYaml -Document $document -Path ./out/values.yaml -WriteOptions @{ Reformat = $true; MappingIndent = 4 } -PassThru</code></example>
 [Cmdlet(VerbsData.Save, "OfficeYaml", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
 [OutputType(typeof(FileInfo))]
 public sealed class SaveOfficeYamlCommand : OfficeCmdlet {

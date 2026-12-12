@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests
                 data.AddSparklines("C2:D4", "E2:E4", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.Parse("#FF0000"));
                 data.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 7, Column = 1, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220) });
                 data.AddPivotTable("A1:B4", "G2", options: new ExcelPivotTableOptions { Name = "DataPivot" });
-                document.Save(filePath, new ExcelSaveOptions { SafePreflight = true, SafeRepairDefinedNames = true, Validate = true });
+                document.Save(filePath, new ExcelSaveOptions { SafePreflight = true, SafeRepairDefinedNames = true, ValidatePackage = true });
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests
                 document.Save(filePath, new ExcelSaveOptions {
                     SafePreflight = true,
                     SafeRepairDefinedNames = true,
-                    Validate = true
+                    ValidatePackage = true
                 });
             }
 

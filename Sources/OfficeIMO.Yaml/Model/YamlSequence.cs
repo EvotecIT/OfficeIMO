@@ -5,7 +5,8 @@ namespace OfficeIMO.Yaml;
 /// <summary>A sequence node: block (<c>- item</c>) or flow (<c>[a, b]</c>), in source order.</summary>
 public sealed class YamlSequence : YamlNode, IReadOnlyList<YamlNode> {
     /// <summary>
-    /// The items; null for a loaded sequence until code first reaches them. While <see cref="_slots"/> is set, an item
+    /// The items, initially null for a loaded sequence. Large sequences can index just a prefix until
+    /// code reaches a later item or changes the shape. While <see cref="_slots"/> is set, an item
     /// whose object was not created yet is null and its record is in the slot of the same position.
     /// </summary>
     internal YamlNode?[]? _items = Array.Empty<YamlNode>();
@@ -34,26 +35,33 @@ public sealed class YamlSequence : YamlNode, IReadOnlyList<YamlNode> {
     /// <summary>The items with their objects, creating the object of every item that has none yet.</summary>
     internal YamlNode[] Items {
         get {
-            YamlNode?[] items = Volatile.Read(ref _items) ?? Table.CreateSlots(this);
+            YamlNode?[] items = Slots;
             if (Volatile.Read(ref _slots) is not null) Table.LoadItems(this);
             return items!;
         }
     }
 
     /// <summary>The item array, whose items may still have no objects (see <see cref="IsLoaded"/>).</summary>
-    internal YamlNode?[] Slots => Volatile.Read(ref _items) ?? Table.CreateSlots(this);
+    internal YamlNode?[] Slots => SlotsFor(_count - 1);
+
+    private YamlNode?[] SlotsFor(int index) {
+        YamlNode?[]? items = Volatile.Read(ref _items);
+        return items is not null && index < items.Length ? items : Table.CreateSlots(this, index);
+    }
 
     /// <summary>The item at a position, creating the object of that item only.</summary>
-    internal YamlNode ItemAt(int index) => Volatile.Read(ref (Volatile.Read(ref _items) ?? Table.CreateSlots(this))[index]) ?? Table.LoadItem(this, index);
+    internal YamlNode ItemAt(int index) => Volatile.Read(ref SlotsFor(index)[index]) ?? Table.LoadItem(this, index);
 
     /// <summary>Whether the item at a position has its object; items without one are untouched source.</summary>
-    internal bool IsLoaded(int index) => (Volatile.Read(ref _items) ?? Table.CreateSlots(this))[index] is not null;
+    internal bool IsLoaded(int index) => SlotsFor(index)[index] is not null;
 
     /// <summary>Where the item starts in the source; reads no object for an item that has none.</summary>
-    internal int ItemStart(int index) => IsLoaded(index) ? _items![index]!._start : Table.Records[_slots![index]].Start;
+    internal int ItemStart(int index) => !IsLoaded(index) && Volatile.Read(ref _slots) is { } slots
+        ? Table.Records[slots[index]].Start : ItemAt(index)._start;
 
     /// <summary>Where the item ends in the source; reads no object for an item that has none.</summary>
-    internal int ItemEnd(int index) => IsLoaded(index) ? _items![index]!._end : Table.Records[_slots![index]].End;
+    internal int ItemEnd(int index) => !IsLoaded(index) && Volatile.Read(ref _slots) is { } slots
+        ? Table.Records[slots[index]].End : ItemAt(index)._end;
 
     /// <summary>Creates an empty block sequence. Inside a flow collection it is written as flow.</summary>
     public YamlSequence() : base(YamlStyle.Block) {
@@ -113,10 +121,12 @@ public sealed class YamlSequence : YamlNode, IReadOnlyList<YamlNode> {
 
     /// <summary>Finds the position of an item; items without objects cannot be it and are not created.</summary>
     internal int IndexOf(YamlNode item) {
-        YamlNode?[] items = Volatile.Read(ref _items) ?? Table.CreateSlots(this);
+        YamlNode?[]? items = Volatile.Read(ref _items);
+        if (items is null) return -1;
+        int count = Math.Min(items.Length, _count);
         int known = item._index;
-        if ((uint)known < (uint)_count && ReferenceEquals(items[known], item)) return known;
-        for (int i = 0; i < _count; i++) {
+        if ((uint)known < (uint)count && ReferenceEquals(items[known], item)) return known;
+        for (int i = 0; i < count; i++) {
             if (ReferenceEquals(items[i], item)) return i;
         }
         return -1;

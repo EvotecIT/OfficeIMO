@@ -28,7 +28,7 @@ public sealed class ColumnWriterTests {
     [InlineData(true)]
     [InlineData(false)]
     public void WritesTheSameFileAsTheRowWriterAndCopiesReadColumns(bool useDictionary) {
-        var options = new ParquetWriteOptions { RowsPerGroup = 300, UseDictionary = useDictionary };
+        var options = new ParquetWriteOptions { RowsPerGroup = 300, DictionaryEncoding = useDictionary };
         using var rowFile = new MemoryStream();
         ParquetDocument.Write(rowFile, Enumerable.Range(0, 717), Schema, Row, options);
 

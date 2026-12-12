@@ -19,6 +19,7 @@ internal static class OfficeYamlDocuments {
                     property.SetValue(result, property.GetValue(options));
             }
         }
+        if (maxDepth.HasValue) result.MaxDepth = maxDepth.Value;
         if (untrusted) {
             YamlLoadOptions cap = YamlLoadOptions.UntrustedDefaults;
             result.MaxDepth = Math.Min(result.MaxDepth, cap.MaxDepth);
@@ -29,7 +30,6 @@ internal static class OfficeYamlDocuments {
         }
         if (strict.HasValue) result.Strict = strict.Value;
         if (schema.HasValue) result.Schema = schema.Value;
-        if (maxDepth.HasValue) result.MaxDepth = maxDepth.Value;
         return result;
     }
 
@@ -37,6 +37,7 @@ internal static class OfficeYamlDocuments {
     internal static ErrorRecord Error(Exception exception, object? input) => exception switch {
         YamlException yaml => OfficeError.Create(yaml, yaml.ToDiagnostic().Code, input, ErrorCategory.InvalidData),
         OfficePatchException => OfficeError.Create(exception, "yaml-patch-failed", input, ErrorCategory.InvalidOperation),
+        YamlKeyConversionException => OfficeError.Create(exception, "yaml-key-conversion", input, ErrorCategory.InvalidData),
         InvalidDataException => OfficeError.Create(exception, "yaml-multiple-documents", input, ErrorCategory.InvalidData),
         ItemNotFoundException => OfficeError.Create(exception, "yaml-node-not-found", input, ErrorCategory.ObjectNotFound),
         _ => OfficeError.Create(exception, "yaml-failed", input)

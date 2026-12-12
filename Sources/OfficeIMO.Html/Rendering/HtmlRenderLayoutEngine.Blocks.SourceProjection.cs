@@ -79,7 +79,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ChargeLayoutOperations(_constrainedOverflowElements.Count, "constrained source owner selection");
         IElement[] targets = _constrainedOverflowElements.Where(element => ContainsElementOrSelf(owner, element)).ToArray();
         if (targets.Length == 0) return false;
-        IElement root = _document.Body ?? _document.DocumentElement ?? owner;
+        IElement root = PaginationRoot(owner);
         bool isRoot = ReferenceEquals(owner, root);
         if (!isRoot && !ReferenceEquals(owner.ParentElement, root)) return false;
         _projectedConstrainedOwners.Add(owner);
@@ -174,16 +174,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderBoxStyle style = item.Value;
             if (style.WritingMode != "horizontal-tb" || HasMultiColumnLayout(style)
                 || style.Display is "flex" or "inline-flex" or "grid" or "inline-grid" or "table" or "inline-table"
-                || style.FloatSide != "none" || ShouldExtractOutOfFlow(style)
+                || style.FloatSide != "none" || (ShouldExtractOutOfFlow(style) && !IsRootWrapper(item.Key))
                 || style.UsedTransform != "none" || style.UsedIndividualScale != "none")
                 return "independent-formatting-or-positioned-source-owner";
         }
         foreach (IElement element in _registeredAbsoluteElements.Concat(_registeredFixedElements)) {
             CheckCancellation();
             ChargeLayoutOperation("constrained projection positioned ownership");
-            if (ContainsElementOrSelf(owner, element)) return "positioned-source-owner";
+            if (!IsRootWrapper(element) && ContainsElementOrSelf(owner, element)) return "positioned-source-owner";
         }
         return null;
+
+        // The root itself is rebuilt by LayoutRootElement. Nested positioned
+        // boxes still own independent paint and cannot share this projection.
+        bool IsRootWrapper(IElement element) => ReferenceEquals(owner, element) && IsAbsoluteDocumentRoot(owner);
     }
 
     private ConstrainedProjectionScope EnterConstrainedProjection(HtmlRenderBoxStyle style) =>

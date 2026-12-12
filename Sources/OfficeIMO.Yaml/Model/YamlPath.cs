@@ -266,7 +266,7 @@ internal static class YamlPath {
         YamlDocument? document = current.Document;
         if (document is not null && document.Documents.Count > 1) {
             for (int i = 0; i < document.Documents.Count; i++) {
-                if (ReferenceEquals(document.Documents[i].RootNode, current)) {
+                if (ReferenceEquals(System.Threading.Volatile.Read(ref document.Documents[i]._rootNode), current)) {
                     path.Append("$[").Append(i.ToString(CultureInfo.InvariantCulture)).Append(']');
                     break;
                 }

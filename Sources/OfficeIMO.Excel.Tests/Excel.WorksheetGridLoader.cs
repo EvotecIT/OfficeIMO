@@ -167,7 +167,7 @@ public sealed class ExcelWorksheetGridLoaderTests {
         Assert.False(sheet.TryGetCellText(2, 1, out _));
         sheet.Cell(2, 1).Value(42);
 
-        using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = true }));
+        using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { FastPackageWriter = false }));
         using var saved = SpreadsheetDocument.Open(bytes, false);
         Worksheet worksheet = saved.WorkbookPart!.WorksheetParts.Single().Worksheet;
         Assert.Equal(new[] { "A1", "A2" }, worksheet.Descendants<Cell>().Select(cell => cell.CellReference!.Value));
@@ -186,7 +186,7 @@ public sealed class ExcelWorksheetGridLoaderTests {
         Assert.Null(row.MarkupCells.Last().Reference);
         sheet.RowHidden(1, true);
 
-        using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = true }));
+        using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { FastPackageWriter = false }));
         using var saved = SpreadsheetDocument.Open(bytes, false);
         Worksheet worksheet = saved.WorkbookPart!.WorksheetParts.Single().Worksheet;
         Assert.Equal("A1:D1", worksheet.GetFirstChild<SheetDimension>()!.Reference!.Value);
@@ -201,7 +201,7 @@ public sealed class ExcelWorksheetGridLoaderTests {
         using var document = ExcelDocument.Load(new MemoryStream(CreatePackage(markup)));
         document.Sheets.Single().RowHidden(1, true);
 
-        using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = true }));
+        using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { FastPackageWriter = false }));
         using var saved = SpreadsheetDocument.Open(bytes, false);
         using Stream part = saved.WorkbookPart!.WorksheetParts.Single().GetStream(FileMode.Open, FileAccess.Read);
         XElement root = XDocument.Load(part).Root!;
@@ -232,7 +232,7 @@ public sealed class ExcelWorksheetGridLoaderTests {
         Assert.Equal(selectedValue, cell);
         sheet.Cell(1, 1).Value(42);
 
-        using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = true }));
+        using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { FastPackageWriter = false }));
         using var saved = SpreadsheetDocument.Open(bytes, false);
         Worksheet worksheet = saved.WorkbookPart!.WorksheetParts.Single().Worksheet;
         Assert.Equal(new[] { "A1", "B1" }, worksheet.Descendants<Cell>().Select(c => c.CellReference!.Value));

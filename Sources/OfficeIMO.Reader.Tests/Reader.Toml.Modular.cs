@@ -9,6 +9,16 @@ namespace OfficeIMO.Tests;
 
 [Collection("ReaderRegistryNonParallel")]
 public sealed class ReaderTomlModularTests {
+    [Fact]
+    public void FormatByteCeilingAppliesBeforeReadingTheWholeSource() {
+        var reader = new OfficeDocumentReaderBuilder()
+            .AddTomlHandler(new TomlReadOptions { LoadOptions = new OfficeIMO.Toml.TomlLoadOptions { MaxInputBytes = 8 } })
+            .Build();
+        using var stream = new MemoryStream(new byte[4096], writable: false);
+        Assert.ThrowsAny<IOException>(() => reader.Enumerate(stream, "large.toml", new ReaderOptions { MaxInputBytes = 8192 }).ToList());
+        Assert.Equal(0, stream.Position);
+    }
+
     private const string Pyproject =
         "[project]\n" +
         "name = \"demo\"\n" +

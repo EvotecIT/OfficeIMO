@@ -1,3 +1,5 @@
+using System.Xml;
+
 namespace OfficeIMO.Invoicing;
 
 /// <summary>Legal-basis field selected explicitly for a Polish VAT exemption.</summary>
@@ -43,6 +45,8 @@ public sealed class Fa3InvoiceAnnotations {
     public string? ExemptionLegalBasis { get; set; }
     /// <summary>Explicit margin procedure.</summary>
     public Fa3MarginProcedure MarginProcedure { get; set; }
+
+    internal Fa3InvoiceAnnotations Clone() => (Fa3InvoiceAnnotations)MemberwiseClone();
 }
 
 /// <summary>Issuer-supplied national totals for corrections, advances, settlements, simplified invoices, foreign currency or margin procedures.</summary>
@@ -93,6 +97,20 @@ public sealed class Fa3Order {
     /// <remarks>The differences must reconcile those totals. An unchanged order needs before/after rows and is rejected by this bounded contract.</remarks>
     public static Fa3Order CorrectionDifferences(decimal previousTotal, decimal revisedTotal, IEnumerable<InvoiceLine> differences, IEnumerable<decimal?> differenceTaxAmounts) =>
         new Fa3Order(revisedTotal, differences, previousTotal, differenceTaxAmounts ?? throw new ArgumentNullException(nameof(differenceTaxAmounts)));
+    /// <summary>An independent copy. An order past the model limits is returned as it is, because the writer rejects it before use.</summary>
+    internal Fa3Order Copy() {
+        try { new InvoiceModelLimits().Check(ToInvoice(string.Empty)); }
+        catch (Exception exception) when (exception is InvalidDataException or XmlException) { return this; }
+        return new Fa3Order(Total, Lines.Select(line => line.Copy()), PreviousTotal, DifferenceTaxAmounts);
+    }
+
+    /// <summary>The order rows as an invoice, which the shared model limits and the calculator work on.</summary>
+    internal Invoice ToInvoice(string currency) {
+        var invoice = new Invoice { Currency = currency };
+        foreach (InvoiceLine line in Lines) invoice.Lines.Add(line);
+        return invoice;
+    }
+
     /// <summary>WartoscZamowienia: explicit gross value of the full order.</summary>
     public decimal Total { get; }
     /// <summary>Original gross order value for the difference-row correction contract; absent for a full advance order.</summary>
@@ -104,17 +122,25 @@ public sealed class Fa3Order {
 }
 
 /// <summary>Explicit FA(3) authoring declarations, separate from EN profiles and releases.</summary>
-public sealed class Fa3InvoiceWriteOptions {
-    /// <summary>Creates the national authoring contract. The issuer supplies the kind, creation instant and annotations explicitly.</summary>
-    public Fa3InvoiceWriteOptions(Fa3InvoiceKind kind, DateTimeOffset createdAt, Fa3InvoiceAnnotations annotations) {
-        Kind = kind; CreatedAt = createdAt; Annotations = annotations ?? throw new ArgumentNullException(nameof(annotations));
+/// <remarks>
+/// The issuer supplies the kind, creation instant and annotations explicitly; <see cref="CreatedAt"/> has no default and a write
+/// without it fails validation. <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>, as on
+/// every save; the writer rejects what it cannot map instead of dropping it, so there is nothing to block.
+/// <see cref="OfficeOutputOptions.FileConflict"/> applies to path writes and <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits
+/// the encoded XML. FA(3) values are written in the schema's invariant form and the writer reports no progress, so
+/// <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
+public sealed class Fa3InvoiceWriteOptions : OfficeOutputOptions {
+    /// <summary>Creates write options. Set <see cref="Kind"/>, <see cref="CreatedAt"/> and <see cref="Annotations"/> before writing.</summary>
+    public Fa3InvoiceWriteOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
     }
-    /// <summary>National document kind.</summary>
-    public Fa3InvoiceKind Kind { get; }
-    /// <summary>Creation instant, emitted in UTC.</summary>
-    public DateTimeOffset CreatedAt { get; }
+    /// <summary>National document kind. Defaults to <see cref="Fa3InvoiceKind.TaxInvoice"/>.</summary>
+    public Fa3InvoiceKind Kind { get; set; }
+    /// <summary>Creation instant, emitted in UTC. Required.</summary>
+    public DateTimeOffset CreatedAt { get; set; }
     /// <summary>Explicit national annotations.</summary>
-    public Fa3InvoiceAnnotations Annotations { get; }
+    public Fa3InvoiceAnnotations Annotations { get; set; } = new Fa3InvoiceAnnotations();
     /// <summary>Generating system name.</summary>
     public string? SystemInfo { get; set; } = "OfficeIMO";
     /// <summary>Optional place of issue.</summary>
@@ -137,4 +163,39 @@ public sealed class Fa3InvoiceWriteOptions {
     public IDictionary<string, string> UnitLabels { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
     /// <summary>Explicit P_12 labels keyed by line identifier, required when a common category cannot distinguish national meanings.</summary>
     public IDictionary<string, string> LineTaxLabels { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>Creates an independent copy.</summary>
+    public Fa3InvoiceWriteOptions Clone() => (Fa3InvoiceWriteOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new Fa3InvoiceWriteOptions {
+            Kind = Kind, CreatedAt = CreatedAt, Annotations = Annotations?.Clone()!, SystemInfo = SystemInfo, PlaceOfIssue = PlaceOfIssue,
+            FiscalAmounts = FiscalAmounts, CorrectionReason = CorrectionReason, CorrectionTimingCode = CorrectionTimingCode,
+            Order = Order?.Copy(), PreviousAdvanceOrSettlementTotal = PreviousAdvanceOrSettlementTotal
+        };
+        foreach (KeyValuePair<string, string> pair in CorrectionKsefNumbers) copy.CorrectionKsefNumbers.Add(pair.Key, pair.Value);
+        foreach (Fa3AdvanceInvoiceReference reference in AdvanceInvoiceReferences) copy.AdvanceInvoiceReferences.Add(reference);
+        foreach (KeyValuePair<string, string> pair in UnitLabels) copy.UnitLabels.Add(pair.Key, pair.Value);
+        foreach (KeyValuePair<string, string> pair in LineTaxLabels) copy.LineTaxLabels.Add(pair.Key, pair.Value);
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        if (!Enum.IsDefined(typeof(Fa3InvoiceKind), Kind)) throw new ArgumentOutOfRangeException(nameof(Kind), Kind, "Unknown FA(3) invoice kind.");
+        if (CreatedAt == default) throw new ArgumentException("Supply the FA(3) creation instant.", nameof(CreatedAt));
+        if (Annotations is null) throw new ArgumentException("Annotations cannot be null.", nameof(Annotations));
+        RejectCulture("FA(3)");
+        if (Progress != null) throw new ArgumentException("FA(3) writing reports no progress, so Progress must stay null.", nameof(Progress));
+    }
+
+    /// <summary>The validated copy one write works on.</summary>
+    internal static Fa3InvoiceWriteOptions Snapshot(Fa3InvoiceWriteOptions options) {
+        ArgumentNullException.ThrowIfNull(options);
+        Fa3InvoiceWriteOptions copy = options.Clone();
+        copy.Validate();
+        return copy;
+    }
 }

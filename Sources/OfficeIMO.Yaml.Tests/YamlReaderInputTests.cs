@@ -7,7 +7,34 @@ namespace OfficeIMO.Yaml.Tests;
 // Stream and TextReader input go through the pooled sliding buffer, which the suite (small files read in one refill)
 // never exercises. These tests compare buffered reading against in-memory reading of the same text.
 public class YamlReaderInputTests {
+    [Fact]
+    public void ConsecutiveLoadsKeepDirectivesSchemasAndLimitsLocal() {
+        using var tagged = YamlDocument.Parse("%YAML 1.1\n%TAG !e! tag:example.com,2026:\n---\nvalue: !e!name old\n");
+        Assert.Equal("1.1", tagged.Documents[0].Version);
+        Assert.Throws<YamlException>(() => YamlDocument.Parse("value: !e!name new\n"));
+        using var plain = YamlDocument.Parse("enabled: yes\n", new YamlLoadOptions { Strict = true });
+        Assert.Equal(YamlSchema.Core, plain.Documents[0].Schema);
+        Assert.Null(plain.Documents[0].Version);
+        Assert.Empty(plain.Documents[0].TagDirectives);
+        Assert.Equal(YamlScalarKind.String, plain.Root!.AsMapping()["enabled"].AsScalar().Kind);
+        Assert.Throws<YamlLimitExceededException>(() => YamlDocument.Parse("key: text", new YamlLoadOptions { MaxInputBytes = 2 }));
+        using var next = YamlDocument.Parse("key: text");
+        Assert.Equal("text", next.Root!.AsMapping()["key"].AsString());
+        Assert.Equal("tag:example.com,2026:name", tagged.Root!.AsMapping()["value"].Tag);
+    }
+
     private static readonly Lazy<YamlTestSuite> Suite = new(() => YamlTestSuite.Load());
+
+    [Fact]
+    public void NestedFlowKeysAndLongValuesMatchAcrossRefills() {
+        string text = "[{a: [b, c]}: value, {x: [1, # note\n  2], y: '" + new string('z', 1100) + "'}]";
+        var options = new YamlReaderOptions { IncludeComments = true };
+        string expected = YamlTextTestHelpers.Events(new YamlReader(text, options));
+        foreach (int chunk in new[] { 1, 7, 64 }) {
+            string actual = YamlTextTestHelpers.Events(new YamlReader(new TrickleReader(text, chunk), options));
+            Assert.Equal(expected, actual);
+        }
+    }
 
     // Every suite case read one character per refill: each token straddles refills at every possible offset.
     [Fact]
@@ -19,6 +46,21 @@ public class YamlReaderInputTests {
             string actual = YamlTextTestHelpers.Events(new YamlReader(new TrickleReader(text, 1), options));
             Assert.True(expected == actual, testCase.Id + " differs when read one character at a time.");
         }
+    }
+
+    [Fact]
+    public void AdjacentQuotedKeysAndNestedFlowPairsKeepTheirBoundariesAcrossRefills() {
+        const string input = "[{\"a\":1, 'it''s': [\"x:y\", 2], \"empty\":}, # next\n {\"b\": {\"c\":3, \"d\": \"x:y\", e: &n true, f: *n, g: !!str 01}}, [a,b]: 4]\n";
+        var options = new YamlReaderOptions { IncludeComments = true };
+        string expected = YamlTextTestHelpers.Events(new YamlReader(input, options));
+        foreach (int chunk in new[] { 1, 2, 5, 11 }) {
+            Assert.Equal(expected, YamlTextTestHelpers.Events(new YamlReader(new TrickleReader(input, chunk), options)));
+        }
+
+        using var document = YamlDocument.Parse(input);
+        Assert.Equal(new[] { "a", "1", "it's", "x:y", "2", "empty", "", "b", "c", "3", "d", "x:y", "e", "true", "f", "g", "01", "a", "b", "4" },
+            document.Documents[0].Root.Descendants<YamlScalar>().Select(s => s.Value));
+        Assert.Equal(input, document.ToString());
     }
 
     // A long stream forces the window to compact between events and to grow while one scalar is longer than the buffer.

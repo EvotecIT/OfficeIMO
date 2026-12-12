@@ -19,8 +19,8 @@ search_terms:
   - "OfficeIMO.Workflows"
   - "PdfDocument"
   - "PdfDocumentBuilder"
-  - "PdfPrintJob"
-  - "PdfPrinterService"
+  - "PrintJob"
+  - "PrintService"
   - "AZW3"
   - "Book project"
   - "Comic book 7z"
@@ -58,7 +58,7 @@ search_terms:
 - [Merge, split and reorder PDF pages](/docs/tasks/merge-split-pdf/): Combine PDFs, move or remove pages and split a file into parts.
 - [Extract text and tables](/docs/tasks/extract-content/): Read text, Markdown and tables from Office files, PDFs and mail, and search across a folder.
 - [Protect a PDF](/docs/tasks/protect-pdf/): Encrypt a PDF with open and owner passwords and restrict printing or copying.
-- [Print documents](/docs/tasks/print-documents/): Send PDFs and converted Office files to Windows, CUPS or IPP printers, with a preview of the same job.
+- [Print documents](/docs/tasks/print-documents/): Preview PDFs, images and Office files, check printer settings and print through Windows, CUPS or IPP.
 
 ## .NET packages
 
@@ -71,11 +71,11 @@ search_terms:
 | `OfficeIMO.Pdf.PowerPoint` | [OfficeIMO.Pdf.PowerPoint API](/api/pdf-power-point/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | PDF, PPTX |
 | `OfficeIMO.Workflows` | [OfficeIMO.Workflows API](/api/workflows/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | AZW3, Book project, Comic book 7z, Comic book RAR 5, Comic book TAR, Comic book ZIP, DOCX, EPUB, FictionBook 2, HTML, JPEG, Markdown, Mobipocket and Kindle, ODT, PDF, Plain text, PNG, PowerPoint, Project, RTF, SVG, TIFF, Web article list, WebP |
 
-Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`PdfDocumentBuilder`](/api/pdf/officeimo-pdf-pdfdocumentbuilder/), [`PdfPrintJob`](/api/workflows/officeimo-workflows-pdfprintjob/), [`PdfPrinterService`](/api/workflows/officeimo-workflows-pdfprinterservice/).
+Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`PdfDocumentBuilder`](/api/pdf/officeimo-pdf-pdfdocumentbuilder/), [`PrintJob`](/api/workflows/officeimo-workflows-printjob/), [`PrintService`](/api/workflows/officeimo-workflows-printservice/).
 
 ## PowerShell cmdlets
 
-79 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+80 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 ### PDF
 
@@ -165,6 +165,7 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 | Read and inspect | [`Get-OfficePrintJob`](/api/powershell/get-officeprintjob/) | Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.6 or newer. |
 | Edit and organize | [`Stop-OfficePrintJob`](/api/powershell/stop-officeprintjob/) | Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer. |
 | Convert, export and publish | [`Send-OfficePrinter`](/api/powershell/send-officeprinter/) | Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer. |
+| Validate, protect and compare | [`Test-OfficePrintJob`](/api/powershell/test-officeprintjob/) | Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer. |
 
 ## Related
 

@@ -61,7 +61,7 @@ public class Markdown_Reader_Abbreviations_Tests {
         options.Abbreviations = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var written = result.Document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" }).TrimEnd('\n');
+        var written = result.Document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" }).TrimEnd('\n');
 
         Assert.Equal("*[HTML]: Hyper Text Markup Language\n\nHTML and HTML.", written);
 
@@ -86,7 +86,7 @@ public class Markdown_Reader_Abbreviations_Tests {
         var native = MarkdownNativeDocument.Parse(markdown, options);
         var nativeAbbreviation = Assert.Single(native.EnumerateInlines(), inline => inline.Kind == MarkdownNativeInlineKind.Abbreviation);
         var nativeTitle = Assert.Single(nativeAbbreviation.Metadata, metadata => metadata.Name == "title");
-        var written = result.Document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" }).TrimEnd('\n');
+        var written = result.Document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" }).TrimEnd('\n');
 
         Assert.Equal("HTML", definition.Label);
         Assert.Equal(string.Empty, definition.Title);
@@ -254,7 +254,7 @@ public class Markdown_Reader_Abbreviations_Tests {
         Assert.Contains("<li></li><li><abbr title=\"Hyper Text\">HTML</abbr></li>", html, StringComparison.Ordinal);
         Assert.Equal(new MarkdownSourceSpan(1, 12, 1, 21), nativeTitle.SourceSpan);
         Assert.Equal("- *[HTML]: Hypertext\n- HTML", native.CreateReplaceEdit(nativeTitle, "Hypertext").Apply(native.SourceMarkdown));
-        Assert.Equal(markdown, result.Document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" }).TrimEnd('\n'));
+        Assert.Equal(markdown, result.Document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" }).TrimEnd('\n'));
 
         var listSyntax = Assert.IsType<MarkdownSyntaxNode>(Assert.Single(result.FinalSyntaxTree.Children));
         Assert.Equal(MarkdownSyntaxKind.UnorderedList, listSyntax.Kind);
@@ -312,7 +312,7 @@ public class Markdown_Reader_Abbreviations_Tests {
         options.Abbreviations = true;
 
         var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
-        var written = result.Document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" }).TrimEnd('\n');
+        var written = result.Document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" }).TrimEnd('\n');
 
         Assert.Equal("---\ntitle: Doc\n---\n\n  *[HTML]:   Hyper Text Markup Language\n\nHTML", written);
     }

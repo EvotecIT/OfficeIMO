@@ -27,17 +27,17 @@ internal static partial class CsvWriter
 
     internal static char GetDelimiterChar(CsvSaveOptions options) =>
         string.IsNullOrEmpty(options.DelimiterText)
-            ? options.Delimiter
+            ? options.DelimiterChar
             : options.DelimiterText![0];
 
     internal static string GetDelimiterText(CsvSaveOptions options) =>
         string.IsNullOrEmpty(options.DelimiterText)
-            ? options.Delimiter.ToString()
+            ? options.DelimiterChar.ToString()
             : options.DelimiterText!;
 
-    internal static HashSet<string>? CreateQuoteFieldSet(string[]? quoteFields)
+    internal static HashSet<string>? CreateQuoteFieldSet(IList<string>? quoteFields)
     {
-        if (quoteFields == null || quoteFields.Length == 0)
+        if (quoteFields == null || quoteFields.Count == 0)
         {
             return null;
         }

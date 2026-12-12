@@ -21,6 +21,26 @@
 }
 
 Describe 'YAML document commands' {
+    It 'reports case collisions and preserves both keys as a dictionary' {
+        $text = "Foo: 1`nfoo: 2"
+        { $text | ConvertFrom-OfficeYaml -ErrorAction Stop } | Should -Throw -ExpectedMessage '*AsHashtable*' -ErrorId 'yaml-key-conversion*'
+        $path = Join-Path $TestDrive 'case.yml'
+        [IO.File]::WriteAllText($path, $text)
+        { Import-OfficeYaml -Path $path -ErrorAction Stop } | Should -Throw -ErrorId 'yaml-key-conversion*'
+        $map = $text | ConvertFrom-OfficeYaml -AsHashtable
+        $map['Foo'] | Should -Be 1
+        $map['foo'] | Should -Be 2
+    }
+
+    It 'keeps the untrusted nesting ceiling when Depth is higher' {
+        $deep = ('[' * 70) + '1' + (']' * 70)
+        { $deep | ConvertFrom-OfficeYaml -Depth 128 } | Should -Not -Throw
+        { $deep | ConvertFrom-OfficeYaml -Depth 128 -Untrusted -ErrorAction Stop } | Should -Throw -ErrorId 'yaml-limit*'
+        $path = Join-Path $TestDrive 'deep.yaml'
+        [System.IO.File]::WriteAllText($path, $deep)
+        { Import-OfficeYaml -Path $path -Depth 128 -Untrusted -ErrorAction Stop } | Should -Throw -ErrorId 'yaml-limit*'
+    }
+
     It 'saves an edit inside an Open block and keeps every other byte, including CRLF, comments and quoting' {
         $path = Join-Path $TestDrive 'values.yaml'
         $lines = @(
@@ -71,6 +91,34 @@ Describe 'YAML document commands' {
                 ))
             Remove-OfficeYamlNode -Document $document -Select 'metadata.missing' -ErrorAction SilentlyContinue -ErrorVariable missing
             $missing[0].FullyQualifiedErrorId | Should -Match '^yaml-node-not-found'
+        } finally {
+            Close-OfficeYaml -Document $document
+        }
+    }
+
+    It 'returns case-sensitive keys from an edit and preserves both in the document' {
+        $document = Open-OfficeYaml -Text 'items: {}'
+        try {
+            $values = [System.Collections.Specialized.OrderedDictionary]::new()
+            $values.Add('Foo', 1)
+            $values.Add('foo', 2)
+            $result = Set-OfficeYamlNode -Document $document -Select items -Value $values -PassThru -ErrorAction Stop
+            $result.Value['Foo'] | Should -Be 1
+            $result.Value['foo'] | Should -Be 2
+            (Get-OfficeYamlNode -Document $document -Select 'items.Foo','items.foo').Value | Should -Be @(1, 2)
+        } finally {
+            Close-OfficeYaml -Document $document
+        }
+    }
+
+    It 'reports a root key collision and continues to the next document' {
+        $document = Open-OfficeYaml -Text (Join-YamlLines "`n" @('Foo: 1', 'foo: 2', '---', 'kind: Service'))
+        try {
+            $nodes = @(Get-OfficeYamlNode -Document $document -ErrorAction SilentlyContinue -ErrorVariable collisions)
+            $collisions[0].FullyQualifiedErrorId | Should -Match '^yaml-key-conversion'
+            $nodes.Count | Should -Be 1
+            $nodes[0].Path | Should -Be '$[1]'
+            $nodes[0].Value.kind | Should -Be 'Service'
         } finally {
             Close-OfficeYaml -Document $document
         }

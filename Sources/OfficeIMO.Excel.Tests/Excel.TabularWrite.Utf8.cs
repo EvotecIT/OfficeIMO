@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             var destination1 = output;
 
             var writeOptions1 = new ExcelWriterOptions {
-                UseSharedStrings = sharedStrings,
+                SharedStrings = sharedStrings,
                 RequireStreaming = true
             };
 
@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests {
             var destination2 = output;
 
             var writeOptions2 = new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 CreateTable = false
             };
 

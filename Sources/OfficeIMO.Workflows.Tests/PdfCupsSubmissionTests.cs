@@ -6,7 +6,7 @@ public sealed class PdfCupsSubmissionTests {
     [Fact]
     public async Task AcceptedAcknowledgementReturnsReceiptAndCleansStaging() {
         string? path = null;
-        PdfPrintSubmission receipt = await Submit(new PdfPrintDeliveryOptions { PrinterName = "test-queue", Copies = 2 }, [1], default,
+        PrintSubmission receipt = await Submit(new PrintDeliveryOptions { PrinterName = "test-queue", Copies = 2 }, [1], default,
             (_, arguments, _, started) => {
                 path = arguments[^1];
                 started!();
@@ -21,7 +21,7 @@ public sealed class PdfCupsSubmissionTests {
     [Fact]
     public async Task ProcessStartFailureIsDefinitiveAndCleansStaging() {
         string? path = null;
-        await Assert.ThrowsAsync<IOException>(() => Submit(new PdfPrintDeliveryOptions { PrinterName = "test-queue" }, [1], default,
+        await Assert.ThrowsAsync<IOException>(() => Submit(new PrintDeliveryOptions { PrinterName = "test-queue" }, [1], default,
             (_, arguments, _, _) => {
                 path = arguments[^1];
                 throw new IOException("Executable unavailable");
@@ -38,7 +38,7 @@ public sealed class PdfCupsSubmissionTests {
     [InlineData(137, "/usr/bin/lp: Error - The printer or class does not exist.", true)]
     public async Task CommandExitDistinguishesProvenPreSubmissionRejection(int exitCode, string diagnostic, bool uncertain) {
         string? path = null;
-        Exception? error = await Record.ExceptionAsync(() => Submit(new PdfPrintDeliveryOptions { PrinterName = "test-queue" }, [1, 2, 3], default,
+        Exception? error = await Record.ExceptionAsync(() => Submit(new PrintDeliveryOptions { PrinterName = "test-queue" }, [1, 2, 3], default,
             (command, arguments, token, started) => {
                 Assert.Equal("lp", command);
                 path = arguments[^1];
@@ -46,7 +46,7 @@ public sealed class PdfCupsSubmissionTests {
                 started!();
                 return Task.FromResult((exitCode, string.Empty, diagnostic));
             }));
-        if (uncertain) Assert.IsType<PdfPrintDeliveryException>(error);
+        if (uncertain) Assert.IsType<PrintDeliveryException>(error);
         else Assert.IsType<IOException>(error);
         Assert.False(Directory.Exists(Path.GetDirectoryName(path!)));
     }
@@ -54,7 +54,7 @@ public sealed class PdfCupsSubmissionTests {
     [Fact]
     public async Task LostAcknowledgementRemainsUncertainAndCleansStaging() {
         string? path = null;
-        await Assert.ThrowsAsync<PdfPrintDeliveryException>(() => Submit(new PdfPrintDeliveryOptions { PrinterName = "test-queue" }, [1], default,
+        await Assert.ThrowsAsync<PrintDeliveryException>(() => Submit(new PrintDeliveryOptions { PrinterName = "test-queue" }, [1], default,
             (_, arguments, _, started) => {
                 path = arguments[^1];
                 started!();
@@ -67,8 +67,8 @@ public sealed class PdfCupsSubmissionTests {
     public async Task CancellationAfterProcessStartRemainsUncertainAndCleansStaging() {
         using var cancellation = new CancellationTokenSource();
         string? path = null;
-        PdfPrintDeliveryException error = await Assert.ThrowsAsync<PdfPrintDeliveryException>(() =>
-            Submit(new PdfPrintDeliveryOptions { PrinterName = "test-queue" }, [1],
+        PrintDeliveryException error = await Assert.ThrowsAsync<PrintDeliveryException>(() =>
+            Submit(new PrintDeliveryOptions { PrinterName = "test-queue" }, [1],
                 cancellation.Token, (_, arguments, token, started) => {
                     path = arguments[^1];
                     started!();
@@ -92,47 +92,47 @@ public sealed class PdfCupsSubmissionTests {
     [InlineData("domyślny cel systemowy: Office", "Office")]
     [InlineData("brak domyślnego celu systemowego", null)]
     public void DefaultQueueIsRecognizedInLocalizedOutput(string output, string? expected) {
-        IReadOnlyList<PdfPrinterInfo> printers = CupsPdfPrinter.ParsePrinters("Archive\nOffice\n", output);
+        IReadOnlyList<PrinterInfo> printers = CupsPdfPrinter.ParsePrinters("Archive\nOffice\n", output);
         Assert.Equal(expected, printers.SingleOrDefault(printer => printer.IsDefault)?.Name);
         Assert.Equal(2, printers.Count);
     }
 
     [Fact]
     public void MixedOrientationKeepsOneMediaAndMixedSizesLetEachPageChooseItsMedia() {
-        PdfPrintPlan mixedOrientation = Plan(PdfPrintOrientation.Automatic, page => page.Size(OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(300)),
+        PrintPlan mixedOrientation = Plan(PrintOrientation.Automatic, page => page.Size(OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(300)),
             page => page.Size(OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(200)), PdfPageSizes.A4);
-        List<string> arguments = CupsPdfPrinter.CreateArguments(mixedOrientation, new PdfPrintDeliveryOptions { PrinterName = "queue" }, [], null);
+        List<string> arguments = CupsPdfPrinter.CreateArguments(mixedOrientation, new PrintDeliveryOptions { PrinterName = "queue" }, [], null);
         Assert.Contains("media=A4", arguments);
         Assert.DoesNotContain(arguments, argument => argument.StartsWith("orientation-requested=", StringComparison.Ordinal));
 
-        var mixedSizes = new PdfPrintPlan(2, [1, 2], [new PdfPrintSheet(1, PdfPageSizes.A4, []), new PdfPrintSheet(2, PdfPageSizes.A3, [])]);
-        arguments = CupsPdfPrinter.CreateArguments(mixedSizes, new PdfPrintDeliveryOptions { PrinterName = "queue" }, [], null);
+        var mixedSizes = new PrintPlan(2, [1, 2], [new PrintSheet(1, PdfPageSizes.A4, []), new PrintSheet(2, PdfPageSizes.A3, [])]);
+        arguments = CupsPdfPrinter.CreateArguments(mixedSizes, new PrintDeliveryOptions { PrinterName = "queue" }, [], null);
         Assert.DoesNotContain(arguments, argument => argument.StartsWith("media=", StringComparison.Ordinal));
         Assert.Contains("print-scaling=none", arguments);
     }
 
     [Fact]
     public void UniformJobsUseTheQueueMediaKeywordForTheirPaper() {
-        PdfPrintPlan plan = Plan(PdfPrintOrientation.Landscape, page => page.Size(OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(300)),
+        PrintPlan plan = Plan(PrintOrientation.Landscape, page => page.Size(OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(300)),
             page => page.Size(OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(200)), PdfPageSizes.Letter);
-        PdfPrinterCapabilities capabilities = CupsPdfPrinter.ParseCapabilities("queue",
+        PrinterCapabilities capabilities = CupsPdfPrinter.ParseCapabilities("queue",
             "media/Media Size: iso_a4_210x297mm *na_letter_8.5x11in na_legal_8.5x14in\n", string.Empty);
-        List<string> arguments = CupsPdfPrinter.CreateArguments(plan, new PdfPrintDeliveryOptions { PrinterName = "queue" }, capabilities.Media, capabilities.DefaultMedia);
+        List<string> arguments = CupsPdfPrinter.CreateArguments(plan, new PrintDeliveryOptions { PrinterName = "queue" }, capabilities.Media, capabilities.DefaultMedia);
         Assert.Contains("media=na_letter_8.5x11in", arguments);
         // The landscape sheets are already landscape PDF pages; asking CUPS for landscape as well would rotate them again.
         Assert.DoesNotContain(arguments, argument => argument.StartsWith("orientation-requested=", StringComparison.Ordinal));
-        PdfPrintPlan custom = Plan(PdfPrintOrientation.Portrait, page => page.Size(OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(300)),
+        PrintPlan custom = Plan(PrintOrientation.Portrait, page => page.Size(OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(300)),
             page => page.Size(OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(300)), new PdfPageSize(OfficeIMO.OfficeLength.Points(250), OfficeIMO.OfficeLength.Points(400)));
-        Assert.Contains("media=Custom.250x400pt", CupsPdfPrinter.CreateArguments(custom, new PdfPrintDeliveryOptions { PrinterName = "queue" }, capabilities.Media, capabilities.DefaultMedia));
+        Assert.Contains("media=Custom.250x400pt", CupsPdfPrinter.CreateArguments(custom, new PrintDeliveryOptions { PrinterName = "queue" }, capabilities.Media, capabilities.DefaultMedia));
     }
 
-    private static PdfPrintPlan Plan(PdfPrintOrientation orientation, Action<PdfPageBuilder> first, Action<PdfPageBuilder> second, PdfPageSize paper) =>
-        PdfPrintPlanner.Create(PdfDocument.Create(document => { document.Page(first); document.Page(second); }),
-            new PdfPrintPlanRequest { InputPath = "snapshot.pdf", PaperSize = paper, Orientation = orientation });
+    private static PrintPlan Plan(PrintOrientation orientation, Action<PdfPageBuilder> first, Action<PdfPageBuilder> second, PdfPageSize paper) =>
+        PrintPlanner.Create(PdfDocument.Create(document => { document.Page(first); document.Page(second); }),
+            new PrintPlanRequest { InputPath = "snapshot.pdf", PaperSize = paper, Orientation = orientation });
 
-    private static Task<PdfPrintSubmission> Submit(PdfPrintDeliveryOptions options, byte[] content, CancellationToken token, CupsPdfPrinter.CupsCommandRunner run) {
-        PdfPrintPlan plan = PdfPrintPlanner.Create(PdfDocument.Create(document => document.Page(page => page.Size(OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(100)).Margin(OfficeIMO.OfficeLength.Points(0)))),
-            new PdfPrintPlanRequest { InputPath = "snapshot.pdf", PaperSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(100)) });
+    private static Task<PrintSubmission> Submit(PrintDeliveryOptions options, byte[] content, CancellationToken token, CupsPdfPrinter.CupsCommandRunner run) {
+        PrintPlan plan = PrintPlanner.Create(PdfDocument.Create(document => document.Page(page => page.Size(OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(100)).Margin(OfficeIMO.OfficeLength.Points(0)))),
+            new PrintPlanRequest { InputPath = "snapshot.pdf", PaperSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(100)) });
         return CupsPdfPrinter.SubmitSpoolAsync(plan, options, CupsPdfPrinter.CreateArguments(plan, options, [], null), new MemoryStream(content), token, run);
     }
 }

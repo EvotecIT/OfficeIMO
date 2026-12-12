@@ -25,6 +25,7 @@ internal static class YamlIndependentReaders {
         public string Output { get; }
         public int Applicable { get; set; }
         public int Agreed { get; set; }
+        public int RecoveredByReformat { get; set; }
         public List<string> Failures { get; } = new();
     }
 
@@ -53,7 +54,7 @@ internal static class YamlIndependentReaders {
             outcomes.Add(Compare(reader, officeImo, emitted, "new documents"));
             outcomes.Add(Compare(reader, officeImo, edited, "edited documents"));
         }
-        if (python != null) outcomes.AddRange(RunPython(python, officeImo, emitted, edited));
+        if (python != null) outcomes.AddRange(RunPython(python, emitted, edited));
         return outcomes;
     }
 
@@ -70,9 +71,26 @@ internal static class YamlIndependentReaders {
                 difference = exception.GetType().Name + ": " + FirstLine(exception.Message);
             }
             if (difference == null) outcome.Agreed++;
-            else outcome.Failures.Add(subject + ": " + difference);
+            else {
+                // Keep the original disagreement visible. Reformat is an explicit alternative to source preservation.
+                bool recovered = kind == "edited documents" && ReformatAgrees(reader, officeImo, output);
+                if (recovered) outcome.RecoveredByReformat++;
+                outcome.Failures.Add(subject + ": " + difference + (recovered ? " (agrees after reformat)" : ""));
+            }
         }
         return outcome;
+    }
+
+    private static bool ReformatAgrees(IYamlConformanceEngine reader, IYamlConformanceEngine officeImo, byte[] output) {
+        try {
+            using var document = YamlDocument.Load(new MemoryStream(output, writable: false));
+            byte[] normalized = Utf8.GetBytes(document.ToString(new YamlSaveOptions { Reformat = true }));
+            var expected = officeImo.Load(output);
+            return YamlJsonEquivalence.FindDifference(expected, officeImo.Load(normalized)) == null &&
+                   YamlJsonEquivalence.FindDifference(expected, reader.Load(normalized)) == null;
+        } catch (Exception) {
+            return false;
+        }
     }
 
     private static bool Agrees(IYamlConformanceEngine reader, IYamlConformanceEngine officeImo, byte[] input) {
@@ -88,7 +106,7 @@ internal static class YamlIndependentReaders {
     /// compares their JSON with OfficeIMO.Yaml's reading under the same YAML version, for the inputs where they agree.
     /// A missing module is reported as unavailable.
     /// </summary>
-    private static IEnumerable<Outcome> RunPython(string python, IYamlConformanceEngine officeImo, List<(string Subject, byte[] Input, byte[] Output)> emitted, List<(string Subject, byte[] Input, byte[] Output)> edited) {
+    private static IEnumerable<Outcome> RunPython(string python, List<(string Subject, byte[] Input, byte[] Output)> emitted, List<(string Subject, byte[] Input, byte[] Output)> edited) {
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-yaml-python-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try {
@@ -96,18 +114,20 @@ internal static class YamlIndependentReaders {
                 YamlSchema schema = module == "yaml" ? YamlSchema.Yaml11 : YamlSchema.Core;
                 foreach ((string kind, var outputs) in new[] { ("new documents", emitted), ("edited documents", edited) }) {
                     var outcome = new Outcome(module == "yaml" ? "PyYAML" : "ruamel.yaml", kind);
-                    for (int i = 0; i < outputs.Count; i++) {
-                        File.WriteAllBytes(Path.Combine(directory, (2 * i).ToString(CultureInfo.InvariantCulture) + ".yaml"), outputs[i].Input);
-                        File.WriteAllBytes(Path.Combine(directory, (2 * i + 1).ToString(CultureInfo.InvariantCulture) + ".yaml"), outputs[i].Output);
+                    // Several edits share the exact same input buffer. Parse that input once per module.
+                    var inputs = new Dictionary<byte[], int>(ReferenceEqualityComparer.Instance);
+                    foreach (var item in outputs) {
+                        if (inputs.TryAdd(item.Input, inputs.Count)) WriteCase(directory, inputs.Count - 1, item.Input);
                     }
-                    string? error = RunScript(python, module, directory, 2 * outputs.Count, out string[] results);
+                    for (int i = 0; i < outputs.Count; i++) WriteCase(directory, inputs.Count + i, outputs[i].Output);
+                    string? error = RunScript(python, module, directory, inputs.Count + outputs.Count, out string[] results);
                     if (error != null) {
                         outcome.Failures.Add("unavailable: " + error);
                         yield return outcome;
                         continue;
                     }
                     for (int i = 0; i < outputs.Count; i++) {
-                        string input = results[2 * i], output = results[2 * i + 1];
+                        string input = results[inputs[outputs[i].Input]], output = results[inputs.Count + i];
                         if (input.StartsWith("!", StringComparison.Ordinal) || !Same(Load(outputs[i].Input, schema), input)) continue;
                         outcome.Applicable++;
                         string? difference = output.StartsWith("!", StringComparison.Ordinal) ? "rejected the output" : Difference(Load(outputs[i].Output, schema), output);
@@ -124,7 +144,7 @@ internal static class YamlIndependentReaders {
 
     private static IReadOnlyList<YamlConformanceNode>? Load(byte[] yaml, YamlSchema schema) {
         try {
-            YamlDocument document = YamlDocument.Load(new MemoryStream(yaml, writable: false), new YamlLoadOptions { Schema = schema, DuplicateKeys = YamlDuplicateKeyPolicy.LastWins });
+            using YamlDocument document = YamlDocument.Load(new MemoryStream(yaml, writable: false), new YamlLoadOptions { Schema = schema, DuplicateKeys = YamlDuplicateKeyPolicy.LastWins });
             return document.Documents.Select(part => OfficeIMOYamlConformanceEngine.ToConformance(part.Root)).ToList();
         } catch (Exception) {
             return null;
@@ -141,6 +161,9 @@ internal static class YamlIndependentReaders {
             return exception.GetType().Name + ": " + FirstLine(exception.Message);
         }
     }
+
+    private static void WriteCase(string directory, int index, byte[] bytes) =>
+        File.WriteAllBytes(Path.Combine(directory, index.ToString(CultureInfo.InvariantCulture) + ".yaml"), bytes);
 
     private static string? RunScript(string python, string module, string directory, int count, out string[] results) {
         results = Array.Empty<string>();
@@ -166,12 +189,16 @@ internal static class YamlIndependentReaders {
         File.WriteAllText(scriptPath, script, Utf8);
         var start = new ProcessStartInfo(python) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, StandardOutputEncoding = Utf8 };
         start.ArgumentList.Add("-I");
+        // U+2028 separates documents in a result. Redirected stdout can default to an ANSI code page.
+        start.ArgumentList.Add("-X");
+        start.ArgumentList.Add("utf8");
         start.ArgumentList.Add(scriptPath);
         start.ArgumentList.Add(directory);
         start.ArgumentList.Add(count.ToString(CultureInfo.InvariantCulture));
         using Process process = Process.Start(start)!;
+        var errors = process.StandardError.ReadToEndAsync();
         string output = process.StandardOutput.ReadToEnd();
-        string error = process.StandardError.ReadToEnd();
+        string error = errors.GetAwaiter().GetResult();
         process.WaitForExit();
         if (process.ExitCode != 0) return FirstLine(error);
         results = output.Split('\n').Take(count).Select(line => line.TrimEnd('\r').Replace("\u2028", "\n")).ToArray();

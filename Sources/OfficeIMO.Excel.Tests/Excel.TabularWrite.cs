@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
                 var destination1 = output;
                 var writeOptions1 = new ExcelWriterOptions {
                     RequireStreaming = true,
-                    UseSharedStrings = true
+                    SharedStrings = true
                 };
                 using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1, leaveOpen: true)) {
                     return workbookWriter1.WriteTable(writeOptions1.SheetName, reader);
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
             var destination3 = output;
 
             var writeOptions3 = new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 CreateTable = false
             };
 
@@ -155,7 +155,7 @@ namespace OfficeIMO.Tests {
                 var destination4 = rowOutput;
 
                 var writeOptions4 = new ExcelWriterOptions {
-                    UseSharedStrings = false,
+                    SharedStrings = false,
                     CreateTable = false
                 };
 
@@ -184,7 +184,7 @@ namespace OfficeIMO.Tests {
             var destination5 = readerOutput;
 
             var writeOptions5 = new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 CreateTable = false
             };
 
@@ -224,7 +224,7 @@ namespace OfficeIMO.Tests {
 
             var writeOptions6 = new ExcelWriterOptions {
                 IncludeCellReferences = false,
-                UseSharedStrings = false
+                SharedStrings = false
             };
 
             using (var workbookWriter6 = ExcelDocument.CreateWriter(destination6, writeOptions6, leaveOpen: true)) {
@@ -279,7 +279,7 @@ namespace OfficeIMO.Tests {
 
             var writeOptions7 = new ExcelWriterOptions {
                 IncludeCellReferences = false,
-                UseSharedStrings = false
+                SharedStrings = false
             };
 
             using (var workbookWriter7 = ExcelDocument.CreateWriter(destination7, writeOptions7, leaveOpen: true)) {
@@ -322,7 +322,7 @@ namespace OfficeIMO.Tests {
             var writeOptions8 = new ExcelWriterOptions {
                 DateSystem = dateSystem,
                 IncludeCellReferences = false,
-                UseSharedStrings = false
+                SharedStrings = false
             };
 
             using (var workbookWriter8 = ExcelDocument.CreateWriter(destination8, writeOptions8, leaveOpen: true)) {
@@ -368,7 +368,7 @@ namespace OfficeIMO.Tests {
 
             var writeOptions9 = new ExcelWriterOptions {
                 IncludeCellReferences = false,
-                UseSharedStrings = false
+                SharedStrings = false
             };
 
             using (var workbookWriter9 = ExcelDocument.CreateWriter(destination9, writeOptions9, leaveOpen: true)) {
@@ -406,7 +406,7 @@ namespace OfficeIMO.Tests {
 
                 var writeOptions10 = new ExcelWriterOptions {
                     IncludeCellReferences = false,
-                    UseSharedStrings = false
+                    SharedStrings = false
                 };
 
                 using (var workbookWriter10 = ExcelDocument.CreateWriter(destination10, writeOptions10, leaveOpen: true)) {
@@ -435,7 +435,7 @@ namespace OfficeIMO.Tests {
 
             var writeOptions11 = new ExcelWriterOptions {
                 IncludeCellReferences = false,
-                UseSharedStrings = false
+                SharedStrings = false
             };
 
             using (var workbookWriter11 = ExcelDocument.CreateWriter(destination11, writeOptions11, leaveOpen: true)) {
@@ -472,7 +472,7 @@ namespace OfficeIMO.Tests {
 
             var writeOptions12 = new ExcelWriterOptions {
                 IncludeCellReferences = false,
-                UseSharedStrings = false
+                SharedStrings = false
             };
 
             using (var workbookWriter12 = ExcelDocument.CreateWriter(destination12, writeOptions12, leaveOpen: true)) {
@@ -543,7 +543,7 @@ namespace OfficeIMO.Tests {
 
             var writeOptions14 = new ExcelWriterOptions {
                 IncludeCellReferences = false,
-                UseSharedStrings = false
+                SharedStrings = false
             };
 
             using (var workbookWriter14 = ExcelDocument.CreateWriter(destination14, writeOptions14, leaveOpen: true)) {
@@ -571,7 +571,7 @@ namespace OfficeIMO.Tests {
             var destination15 = output;
 
             var writeOptions15 = new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 CreateTable = false
             };
 
@@ -611,7 +611,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<OperationCanceledException>(() => {
                 var destination16 = output;
                 var writeOptions16 = new ExcelWriterOptions {
-                    UseSharedStrings = false,
+                    SharedStrings = false,
                     CreateTable = false
                 };
                 using (var workbookWriter16 = ExcelDocument.CreateWriter(destination16, writeOptions16, leaveOpen: true)) {
@@ -694,7 +694,7 @@ namespace OfficeIMO.Tests {
             var writeOptions19 = new ExcelWriterOptions {
                 SheetName = "Async Rows",
                 IncludeCellReferences = false,
-                UseSharedStrings = false
+                SharedStrings = false
             };
 
             using (var workbookWriter19 = ExcelDocument.CreateWriter(destination19, writeOptions19, leaveOpen: true)) {
@@ -753,7 +753,7 @@ namespace OfficeIMO.Tests {
             await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => {
                 var destination20 = output;
                 var writeOptions20 = new ExcelWriterOptions {
-                    UseSharedStrings = false,
+                    SharedStrings = false,
                     CreateTable = false
                 };
                 using (var workbookWriter20 = ExcelDocument.CreateWriter(destination20, writeOptions20, leaveOpen: true)) {
@@ -828,7 +828,7 @@ namespace OfficeIMO.Tests {
             var destination23 = output;
 
             var writeOptions23 = options ?? new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 CreateTable = false
             };
 
@@ -839,7 +839,7 @@ namespace OfficeIMO.Tests {
             if (destination23.CanSeek)
                 destination23.Position = 0;
 
-            Assert.False(options.UseSharedStrings);
+            Assert.False(options.SharedStrings);
             Assert.Equal("Configured Rows", result.SheetName);
             using var spreadsheet = SpreadsheetDocument.Open(output, false);
             Assert.Null(spreadsheet.WorkbookPart!.SharedStringTablePart);
@@ -854,7 +854,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<InvalidOperationException>(() => {
                 var destination24 = output;
                 var writeOptions24 = new ExcelWriterOptions {
-                    UseSharedStrings = false
+                    SharedStrings = false
                 };
                 using (var workbookWriter24 = ExcelDocument.CreateWriter(destination24, writeOptions24, leaveOpen: true)) {
                     return workbookWriter24.WriteTable(writeOptions24.SheetName, new[] { new TabularWriteRow(1, "Alpha", new DateTime(2026, 7, 10), true) }, ["Id", "Name"], static (writer, row) => writer.Write(row.Id));
@@ -869,7 +869,7 @@ namespace OfficeIMO.Tests {
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => {
                 var destination25 = output;
                 var writeOptions25 = new ExcelWriterOptions {
-                    UseSharedStrings = false
+                    SharedStrings = false
                 };
                 using (var workbookWriter25 = ExcelDocument.CreateWriter(destination25, writeOptions25, leaveOpen: true)) {
                     return workbookWriter25.WriteTable(writeOptions25.SheetName, new[] { new TabularWriteRow(1, "Alpha", new DateTime(2026, 7, 10), true) }, ["Id"], static (writer, row) => writer.Write(row.Id).Write(row.Name));

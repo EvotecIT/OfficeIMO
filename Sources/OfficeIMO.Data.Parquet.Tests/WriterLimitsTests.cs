@@ -22,7 +22,7 @@ public sealed class WriterLimitsTests {
         var schema = new[] { ParquetField.Primitive("id", ParquetType.Int64, false) };
         using var file = new MemoryStream();
         using (var writer = ParquetDocument.CreateColumns(file, schema,
-                   new ParquetWriteOptions { UseDictionary = false, MaxPageBytes = maxPageBytes, Compression = ParquetCompression.Uncompressed }))
+                   new ParquetWriteOptions { DictionaryEncoding = false, MaxPageBytes = maxPageBytes, Compression = ParquetCompression.Uncompressed }))
             writer.WriteColumn(values);
 
         file.Position = 0;
@@ -54,6 +54,27 @@ public sealed class WriterLimitsTests {
         Assert.Equal(u16, reader.ReadColumn<ushort>(0, 1).Values);
         Assert.Equal(i8, reader.ReadColumn<sbyte>(0, 2).Values);
         Assert.Equal(i16, reader.ReadColumn<short>(0, 3).Values);
+    }
+
+    [Fact]
+    public void AFailedColumnFileKeepsTheExistingFile() {
+        var schema = new[] { ParquetField.Primitive("id", ParquetType.Int32, false) };
+        string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO.Parquet." + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        string path = Path.Combine(directory, "ids.parquet");
+        try {
+            using (var writer = ParquetDocument.CreateColumns(path, schema)) writer.WriteColumn(new[] { 1, 2 });
+            byte[] earlier = File.ReadAllBytes(path);
+
+            using (var writer = ParquetDocument.CreateColumns(path, schema, new ParquetWriteOptions { MaxOutputBytes = 32 }))
+                Assert.Throws<IOException>(() => writer.WriteColumn(Enumerable.Range(0, 10_000).ToArray()));
+            Assert.Throws<IOException>(() => ParquetDocument.CreateColumns(path, schema, new ParquetWriteOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
+
+            Assert.Equal(earlier, File.ReadAllBytes(path));
+            Assert.Equal(path, Assert.Single(Directory.GetFiles(directory)));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     [Fact]

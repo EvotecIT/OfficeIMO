@@ -9,7 +9,7 @@ namespace OfficeIMO.Workflows;
 /// </summary>
 /// <remarks>The first page is rendered on construction, so rendering failures surface before any data reaches the printer.</remarks>
 internal sealed class RasterJobStream : Stream {
-    private readonly PdfPrintJob _job;
+    private readonly PrintJob _job;
     private readonly IppDeliveryPlan _plan;
     private readonly CancellationToken _token;
     private readonly int?[] _pages;
@@ -22,10 +22,10 @@ internal sealed class RasterJobStream : Stream {
     private bool _finished;
     private int _lastWidth, _lastHeight;
 
-    public RasterJobStream(PdfPrintJob job, IppDeliveryPlan plan, CancellationToken token)
+    public RasterJobStream(PrintJob job, IppDeliveryPlan plan, CancellationToken token)
         : this(job, plan, job.MaximumContentBytes, token) { }
 
-    internal RasterJobStream(PdfPrintJob job, IppDeliveryPlan plan, long keptPageBytes, CancellationToken token) {
+    internal RasterJobStream(PrintJob job, IppDeliveryPlan plan, long keptPageBytes, CancellationToken token) {
         _job = job;
         _plan = plan;
         _token = token;
@@ -44,7 +44,7 @@ internal sealed class RasterJobStream : Stream {
         var renderAhead = new bool[_pages.Length];
         for (int index = 0; index < _pages.Length; index++)
             if (_pages[index] is int sheet) renderAhead[index] = firstUse.Add(PageKey(sheet, index));
-        PdfPrintSheet first = job.Plan.Sheets[0];
+        PrintSheet first = job.Plan.Sheets[0];
         // Preparing a page holds the rendered RGBA pixels and the device rows at the printer resolution.
         double renderDpi = (double)plan.RasterDpi / plan.RasterScale;
         long rendered = (long)(first.PaperSize.Width.ToPoints() / 72 * renderDpi) * (long)(first.PaperSize.Height.ToPoints() / 72 * renderDpi);

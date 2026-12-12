@@ -12,7 +12,6 @@ namespace OfficeIMO.Toml;
 /// and enforces the limits in <see cref="TomlLoadOptions"/>. Invalid input throws <see cref="TomlException"/>.</para>
 /// </remarks>
 public sealed partial class TomlDocument : IDisposable {
-    internal readonly string _source;
     internal readonly bool _byteOrderMark;
     internal readonly TomlTable _root;
     private List<OfficeDiagnostic>? _diagnostics;
@@ -26,7 +25,7 @@ public sealed partial class TomlDocument : IDisposable {
     private Dictionary<TomlNode, List<TomlNode>>? _removedNodes;
 
     private TomlDocument(string source, bool byteOrderMark, string? filePath) {
-        _source = source;
+        _sourceStorage = source;
         _byteOrderMark = byteOrderMark;
         FilePath = filePath;
         _root = new TomlTable(this, TomlTableKind.Root) { _state = TomlNodeState.Loaded };

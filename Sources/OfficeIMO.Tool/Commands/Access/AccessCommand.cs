@@ -162,7 +162,7 @@ CSV escapes formula-like text. XLSX writes text as literal cells.
     private static AccessTableExportReport ExportTable(AccessDocument document, AccessArguments arguments,
         long maxRows, CancellationToken token) {
         try {
-            return AccessDataWorkflow.ExportTable(document, arguments.Table!, arguments.Destination!, maxRows, token);
+            return AccessDataWorkflow.ExportTable(document, arguments.Table!, arguments.Destination!, maxRows, cancellationToken: token);
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
             throw new AccessCliOutputException("Unable to publish the Access table export. Choose a new writable destination.", exception);
         }

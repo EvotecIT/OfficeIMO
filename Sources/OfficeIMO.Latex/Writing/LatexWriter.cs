@@ -8,12 +8,62 @@ public enum LatexWriterMode {
     Canonical
 }
 
-/// <summary>Options for source-backed LaTeX writing.</summary>
-public sealed class LatexWriterOptions {
-    /// <summary>Writer mode.</summary>
+/// <summary>Options controlling LaTeX writing and saving.</summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>, as on every save.
+/// <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves and <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the encoded output.
+/// The only loss a save can cause is a character that <see cref="Encoding"/> cannot represent: <see cref="OfficeLossPolicy.Fail"/> throws,
+/// and <see cref="OfficeLossPolicy.Report"/> writes the encoding's replacement character.
+/// LaTeX saves format no culture-dependent values and report no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
+public sealed class LatexWriterOptions : OfficeOutputOptions {
+    /// <summary>Creates save options with the defaults.</summary>
+    public LatexWriterOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
+    }
+
+    /// <summary>Writer mode. Defaults to source preservation.</summary>
     public LatexWriterMode Mode { get; set; } = LatexWriterMode.Preserve;
-    /// <summary>Canonical line ending, or null to use the source preference.</summary>
-    public string? LineEnding { get; set; }
+
+    /// <summary>Canonical output line break: <c>"\n"</c>, <c>"\r\n"</c> or <c>"\r"</c>. Null uses the source document's preferred line break.</summary>
+    public string? NewLine { get; set; }
+
+    /// <summary>The text encoding of saved bytes. Null writes UTF-8 without a byte-order mark.</summary>
+    public Encoding? Encoding { get; set; }
+
+    /// <summary>The encoding a save writes.</summary>
+    internal Encoding EffectiveEncoding => Encoding ?? Utf8WithoutBom;
+
+    private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);
+
+    /// <summary>Creates an independent copy.</summary>
+    public LatexWriterOptions Clone() => (LatexWriterOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new LatexWriterOptions {
+            Mode = Mode,
+            NewLine = NewLine,
+            Encoding = Encoding is { IsReadOnly: false } ? (Encoding)Encoding.Clone() : Encoding
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("LaTeX");
+        if (Progress != null) throw new ArgumentException("LaTeX saves report no progress, so Progress must stay null.", nameof(Progress));
+        if (!Enum.IsDefined(typeof(LatexWriterMode), Mode)) throw new ArgumentOutOfRangeException(nameof(Mode));
+        if (NewLine is not (null or "\n" or "\r\n" or "\r")) throw new ArgumentException("NewLine must be LF, CR, or CRLF.", nameof(NewLine));
+    }
+
+    /// <summary>The validated copy one save works on.</summary>
+    internal static LatexWriterOptions Snapshot(LatexWriterOptions? options) {
+        LatexWriterOptions copy = options?.Clone() ?? new LatexWriterOptions();
+        copy.Validate();
+        return copy;
+    }
 }
 
 /// <summary>Applies non-overlapping semantic source edits without reformatting untouched syntax.</summary>
@@ -21,8 +71,8 @@ internal static class LatexWriter {
     /// <summary>Writes a document.</summary>
     internal static string Write(LatexDocument document, LatexWriterOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
-        options ??= new LatexWriterOptions();
-        string lineEnding = options.LineEnding ?? document.Source.PreferredLineEnding;
+        options = LatexWriterOptions.Snapshot(options);
+        string lineEnding = options.NewLine ?? document.Source.PreferredLineEnding;
         ValidateLineEnding(lineEnding);
 
         string output = document.Source.Text;
@@ -74,6 +124,6 @@ internal static class LatexWriter {
     }
 
     private static void ValidateLineEnding(string value) {
-        if (value != "\n" && value != "\r" && value != "\r\n") throw new ArgumentException("LineEnding must be LF, CR, or CRLF.");
+        if (value != "\n" && value != "\r" && value != "\r\n") throw new ArgumentException("NewLine must be LF, CR, or CRLF.");
     }
 }

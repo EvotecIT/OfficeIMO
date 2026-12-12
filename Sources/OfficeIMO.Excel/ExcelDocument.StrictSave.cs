@@ -42,6 +42,8 @@ namespace OfficeIMO.Excel {
             ExcelSaveOptions transitional = options.Clone();
             transitional.StrictOpenXml = false;
             transitional.Password = null;
+            // Translating changes the size, so MaxOutputBytes is checked on the Strict package.
+            transitional.MaxOutputBytes = long.MaxValue;
             byte[] package;
             using (var stage = new MemoryStream()) {
                 _stagingStrictSave = true;
@@ -68,6 +70,7 @@ namespace OfficeIMO.Excel {
             ArgumentNullException.ThrowIfNull(destination);
             if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
             byte[] package = CreateStrictPackage(options, path: null, out string? password);
+            EnsureWithinOutputLimit(package.Length, options);
             PrepareDestinationStreamForWrite(destination);
             destination.Write(package, 0, package.Length);
             try { destination.Flush(); } catch (NotSupportedException) { }
@@ -83,7 +86,7 @@ namespace OfficeIMO.Excel {
             EnsureDirectoryWritable(path);
             AlignSpreadsheetDocumentTypeWithFilePath(path);
             byte[] package = CreateStrictPackage(options, path, out string? password);
-            OfficeFileCommit.WriteAllBytes(path, package);
+            CommitPreparedPackageToFile(path, package, options);
             FilePath = path;
             _strictSavedFilePath = Path.GetFullPath(path);
             if (password != null) {
