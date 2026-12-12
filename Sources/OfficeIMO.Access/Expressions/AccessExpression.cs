@@ -8,13 +8,25 @@ namespace OfficeIMO.Access {
 
         internal IReadOnlyCollection<string> Fields { get; }
         internal IReadOnlyCollection<string> AggregateFields { get; }
+        private readonly HashSet<string> _numericFields;
+        private readonly HashSet<string> _orderedFields;
         internal bool HasAggregate { get; }
+
+        internal bool AcceptsField(string name, AccessDataType type) => type switch {
+            AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.Currency => true,
+            AccessDataType.DateTime => !_numericFields.Contains(name),
+            AccessDataType.ShortText or AccessDataType.Boolean => !Fields.Contains(name, StringComparer.OrdinalIgnoreCase)
+                && !_numericFields.Contains(name) && !_orderedFields.Contains(name),
+            _ => false
+        };
         internal IReadOnlyDictionary<string, EvaluateNode> Calculations { get; }
 
         private AccessExpression(string source, Parser parser) {
             Source = source;
             _root = parser.Parse();
             Fields = parser.Fields;
+            _numericFields = parser.NumericFields;
+            _orderedFields = parser.OrderedFields;
             AggregateFields = parser.AggregateFields;
             HasAggregate = parser.HasAggregate;
             Calculations = parser.Calculations;

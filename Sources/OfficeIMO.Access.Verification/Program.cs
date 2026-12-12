@@ -33,9 +33,22 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         new AccessRowValues { ["GroupId"] = 4, ["Units"] = 8, ["Price"] = -0.0002m, ["Factor"] = 0.5m },
         new AccessRowValues { ["GroupId"] = 4, ["Units"] = null, ["Price"] = -0.0003m, ["Factor"] = 0.5m }
     };
+    for (int i = 0; i < rows.Length; i++) {
+        rows[i]["RecordedAt"] = i switch {
+            0 => new DateTime(2024, 2, 29, 17, 15, 30),
+            1 => new DateTime(2024, 2, 29, 8, 30, 45),
+            4 => new DateTime(2025, 1, 1),
+            _ => null
+        };
+        rows[i]["ItemName"] = i % 2 == 0 ? "Paper" : null;
+        rows[i]["InStock"] = i % 2 == 0;
+    }
     foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
         using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
         var table = model.Tables.Add("Samples");
+        table.Columns.Add("RecordedAt", AccessDataType.DateTime);
+        table.Columns.Add("ItemName", AccessDataType.ShortText, 40);
+        table.Columns.Add("InStock", AccessDataType.Boolean);
         table.Columns.Add("GroupId", AccessDataType.Int32);
         table.Columns.Add("Units", AccessDataType.Int32);
         table.Columns.Add("Price", AccessDataType.Currency);
@@ -49,7 +62,8 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         "=Max([Units]-[GroupId])", "=Avg(([Units]+2)*[GroupId])",
         "=Count([Price])", "=Sum([Price])", "=Min([Price])", "=Max([Price])", "=Avg([Price])",
         "=Sum([Units]*[Price])", "=Avg([Units]*[Price])", "=Sum([Factor]*[Price])",
-        "=Min([Factor]*[Price])", "=Max([Price]+[Units])"
+        "=Min([Factor]*[Price])", "=Max([Price]+[Units])",
+        "=Count([RecordedAt])", "=Min([RecordedAt])", "=Max([RecordedAt])", "=Count([ItemName])", "=Count([InStock])"
     }
         .Select(AccessExpression.Parse).ToArray();
     var results = new List<object>();

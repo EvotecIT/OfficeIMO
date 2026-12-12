@@ -8,6 +8,53 @@ namespace OfficeIMO.Access.Tests {
         private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
         private static readonly DateTime Clock = new(2025, 1, 23);
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void DatedReportRetainsTimeOfDayAndCountsNonNullValues(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var stock = model.Tables.Add("Stock");
+            stock.Columns.Add("RecordedAt", AccessDataType.DateTime);
+            stock.Columns.Add("ItemName", AccessDataType.ShortText, 40);
+            stock.Columns.Add("InStock", AccessDataType.Boolean);
+            using var app = model.BuildApplication();
+            var design = new AccessDesign("Items", 7200, 420).Bind(app.Tables["Stock"])
+                .CalculatedTextBox("DayText", AccessExpression.Parse("=Format([RecordedAt],\"yyyy-mm-dd\")"), 0, 0, 2100, 360)
+                .ReportSections(420, 420)
+                .Label("Heading", "History", 0, 0, 1800, 360, AccessSection.ReportHeader)
+                .CalculatedTextBox("FirstTime", AccessExpression.Parse("=Min([RecordedAt])"), 0, 0, 2300, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("LastTime", AccessExpression.Parse("=Format(Max([RecordedAt]),\"hh:nn:ss\")"), 2400, 0, 1800, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("Named", AccessExpression.Parse("=Count([ItemName])"), 4300, 0, 1200, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("Known", AccessExpression.Parse("=Count([InStock])"), 5600, 0, 1200, 360, AccessSection.ReportFooter);
+            app.Reports.Add("History", design);
+            using var buffer = new MemoryStream();
+            app.Save(buffer);
+            buffer.Position = 0;
+            using var loaded = AccessDocument.Load(buffer);
+            var report = loaded.Reports["History"];
+            foreach (var invalid in new[] { "=Sum([RecordedAt])", "=Avg([RecordedAt])", "=Count([RecordedAt]+1)",
+                "=Min([ItemName])", "=Max([InStock])", "=Count([ItemName])+Sum([itemname])" })
+                Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("FirstTime", AccessExpression.Parse(invalid)));
+
+            var plan = report.PrepareReport();
+            var first = new DateTime(2024, 2, 29, 8, 30, 45);
+            var rows = new[] {
+                new AccessRowValues { ["RecordedAt"] = first.AddHours(8), ["ItemName"] = "Paper", ["InStock"] = true },
+                new AccessRowValues { ["RecordedAt"] = null, ["ItemName"] = null, ["InStock"] = false },
+                new AccessRowValues { ["RecordedAt"] = first, ["ItemName"] = "Ink", ["InStock"] = false }
+            };
+            var totals = plan.Evaluate("Stock", rows, Culture, Clock).Last().Values;
+            Assert.Equal(first, totals["FirstTime"]);
+            Assert.Equal("16:30:45", totals["LastTime"]);
+            Assert.Equal(2, totals["Named"]);
+            Assert.Equal(3, totals["Known"]);
+            var empty = plan.Evaluate("Stock", new[] { rows[1] }, Culture, Clock).Last().Values;
+            Assert.Null(empty["FirstTime"]);
+            Assert.Equal("", empty["LastTime"]);
+            Assert.Equal(0, empty["Named"]);
+            Assert.Equal(1, empty["Known"]);
+        }
+
         [Fact]
         public void CurrencyReportKeepsFourPlacesAcrossDetailsAndGrandTotal() {
             using var model = AccessDocument.Create();

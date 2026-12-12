@@ -168,10 +168,8 @@ namespace OfficeIMO.Access {
                 ValidateName(reference);
                 var column = fields.SingleOrDefault(c => c.Name.Equals(reference, StringComparison.OrdinalIgnoreCase));
                 if (column == null) throw new ArgumentException($"Unknown field '{reference}' in {name}.");
-                if (column.DataType == AccessDataType.DateTime &&
-                    !expression.AggregateFields.Contains(reference, StringComparer.OrdinalIgnoreCase)) continue;
-                if (column.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.Currency))
-                    throw new NotSupportedException("Use integer, AutoNumber or Currency fields for aggregates. Scalar calculations also accept Date/Time fields.");
+                if (!expression.AcceptsField(reference, column.DataType))
+                    throw new NotSupportedException($"Unsupported use of {column.DataType} field '{reference}'. Use Count for text and Boolean fields, and Count, Min or Max for Date/Time aggregates.");
             }
         }
 

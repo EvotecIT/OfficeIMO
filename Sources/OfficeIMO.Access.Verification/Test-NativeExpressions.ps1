@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string] $OutputDirectory,
-    [Parameter(Mandatory)][string] $ArtifactsDirectory
+    [Parameter(Mandatory)][string] $ArtifactsDirectory,
+    [switch] $AggregatesOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,67 +13,69 @@ $build = [IO.Path]::GetFullPath($ArtifactsDirectory)
 dotnet build (Join-Path $PSScriptRoot 'OfficeIMO.Access.Verification.csproj') -c Release --artifacts-path $build
 if ($LASTEXITCODE) { throw 'The verification consumer build failed.' }
 $probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.Access.Verification.dll'
-$values = Join-Path $root 'managed.json'
-dotnet $probe --expression-values $values
-if ($LASTEXITCODE) { throw 'Explicit expression evaluation failed.' }
+if (!$AggregatesOnly) {
+    $values = Join-Path $root 'managed.json'
+    dotnet $probe --expression-values $values
+    if ($LASTEXITCODE) { throw 'Explicit expression evaluation failed.' }
 
-# No database is opened in Access. Never forward a document or caller input to Eval.
-$constants = @(
-    'IIf(IsNull(Null),"empty","value")', 'IIf(Null,"yes","no")',
-    'Len(Trim("  Stock  "))', 'Null & "x"', 'Null & Null', 'True & "!"',
-    'Null + 5', 'Len(Null)', '1 + 2 * 3', 'Year(#12/23/2024#)',
-    'Format(#12/23/2024#,"yyyy-mm-dd")', 'Format(125,"0.00")',
-    'IIf(125>120,Trim("  Stock  "),"none")',
-    '1 + 2 * 3 <= 7', '7 >= 8', '-5 <> -5', 'Null <> 1', 'IIf(3 >= 3, 5, 6)', 'IIf(3 <= Null, 5, 6)',
-    'Format(-12345,"#,##0.00")',
-    'Format(0,"#,##0")',
-    'Format(125,"00000")',
-    'Format(1,"0.00%")',
-    'Len(Format(Null,"0.00"))',
-    'Format(DateSerial(2024,3,0),"dd.mm.yyyy")',
-    'Format(TimeSerial(12,65,75),"hh:nn:ss")',
-    'Format(DateAdd("m",1,DateSerial(2024,1,31)),"yyyy-mm-dd")',
-    'Format(DateAdd("s",-1,DateSerial(2024,3,1)),"yyyy-mm-dd hh:nn:ss")',
-    'DateDiff("h",DateAdd("n",-1,DateSerial(2024,3,1)),DateSerial(2024,3,1))',
-    'DateDiff("q",DateSerial(2024,4,1),DateSerial(2024,3,31))',
-    'DateDiff("d",DateSerial(2024,2,28),DateSerial(2024,3,1))',
-    'DateDiff("m",DateSerial(2023,12,31),DateSerial(2024,2,1))',
-    'Hour(TimeSerial(13,5,10))',
-    'Minute(TimeSerial(13,5,10))',
-    'Second(TimeSerial(13,5,10))',
-    'DateAdd("d",1,Null)',
-    'DateDiff("d",Null,DateSerial(2024,1,1))'
-)
-$app = New-Object -ComObject Access.Application
-try {
-    $app.AutomationSecurity = 3
-    if ([int]$app.AutomationSecurity -ne 3) { throw 'Access automation security unavailable.' }
-    $native = New-Object 'object[]' $constants.Length
-    for ($i = 0; $i -lt $constants.Length; $i++) {
-        $value = $app.Eval($constants[$i])
-        if ($value -isnot [DBNull]) { $native[$i] = $value }
+    # No database is opened in Access. Never forward a document or caller input to Eval.
+    $constants = @(
+        'IIf(IsNull(Null),"empty","value")', 'IIf(Null,"yes","no")',
+        'Len(Trim("  Stock  "))', 'Null & "x"', 'Null & Null', 'True & "!"',
+        'Null + 5', 'Len(Null)', '1 + 2 * 3', 'Year(#12/23/2024#)',
+        'Format(#12/23/2024#,"yyyy-mm-dd")', 'Format(125,"0.00")',
+        'IIf(125>120,Trim("  Stock  "),"none")',
+        '1 + 2 * 3 <= 7', '7 >= 8', '-5 <> -5', 'Null <> 1', 'IIf(3 >= 3, 5, 6)', 'IIf(3 <= Null, 5, 6)',
+        'Format(-12345,"#,##0.00")',
+        'Format(0,"#,##0")',
+        'Format(125,"00000")',
+        'Format(1,"0.00%")',
+        'Len(Format(Null,"0.00"))',
+        'Format(DateSerial(2024,3,0),"dd.mm.yyyy")',
+        'Format(TimeSerial(12,65,75),"hh:nn:ss")',
+        'Format(DateAdd("m",1,DateSerial(2024,1,31)),"yyyy-mm-dd")',
+        'Format(DateAdd("s",-1,DateSerial(2024,3,1)),"yyyy-mm-dd hh:nn:ss")',
+        'DateDiff("h",DateAdd("n",-1,DateSerial(2024,3,1)),DateSerial(2024,3,1))',
+        'DateDiff("q",DateSerial(2024,4,1),DateSerial(2024,3,31))',
+        'DateDiff("d",DateSerial(2024,2,28),DateSerial(2024,3,1))',
+        'DateDiff("m",DateSerial(2023,12,31),DateSerial(2024,2,1))',
+        'Hour(TimeSerial(13,5,10))',
+        'Minute(TimeSerial(13,5,10))',
+        'Second(TimeSerial(13,5,10))',
+        'DateAdd("d",1,Null)',
+        'DateDiff("d",Null,DateSerial(2024,1,1))'
+    )
+    $app = New-Object -ComObject Access.Application
+    try {
+        $app.AutomationSecurity = 3
+        if ([int]$app.AutomationSecurity -ne 3) { throw 'Access automation security unavailable.' }
+        $native = New-Object 'object[]' $constants.Length
+        for ($i = 0; $i -lt $constants.Length; $i++) {
+            $value = $app.Eval($constants[$i])
+            if ($value -isnot [DBNull]) { $native[$i] = $value }
+        }
+        $observed = ConvertTo-Json -InputObject $native -Compress
+        $expected = Get-Content -LiteralPath $values -Raw | ConvertFrom-Json
+        # Access Eval exposes comparison results as -1 and 0. Require managed Booleans
+        # at these positions and compare their exact numeric representations.
+        foreach ($comparison in '1 + 2 * 3 <= 7', '7 >= 8', '-5 <> -5') {
+            $index = [Array]::IndexOf($constants, $comparison)
+            if ($index -lt 0 -or $expected[$index] -isnot [bool]) { throw "Expected a Boolean for $comparison." }
+            $expected[$index] = if ($expected[$index]) { -1 } else { 0 }
+        }
+        if ($observed -cne (ConvertTo-Json -InputObject $expected -Compress)) {
+            throw "Access values differ from managed results. Access returned $observed"
+        }
+        [ordered]@{
+            accessVersion = $app.Version
+            macroAutomationSecurity = $app.AutomationSecurity
+            culture = [Globalization.CultureInfo]::CurrentCulture.Name
+            values = $native
+        } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'access.json') -Encoding utf8
+    } finally {
+        $app.Quit(2)
+        [Runtime.InteropServices.Marshal]::FinalReleaseComObject($app) | Out-Null
     }
-    $observed = ConvertTo-Json -InputObject $native -Compress
-    $expected = Get-Content -LiteralPath $values -Raw | ConvertFrom-Json
-    # Access Eval exposes comparison results as -1 and 0. Require managed Booleans
-    # at these positions and compare their exact numeric representations.
-    foreach ($comparison in '1 + 2 * 3 <= 7', '7 >= 8', '-5 <> -5') {
-        $index = [Array]::IndexOf($constants, $comparison)
-        if ($index -lt 0 -or $expected[$index] -isnot [bool]) { throw "Expected a Boolean for $comparison." }
-        $expected[$index] = if ($expected[$index]) { -1 } else { 0 }
-    }
-    if ($observed -cne (ConvertTo-Json -InputObject $expected -Compress)) {
-        throw "Access values differ from managed results. Access returned $observed"
-    }
-    [ordered]@{
-        accessVersion = $app.Version
-        macroAutomationSecurity = $app.AutomationSecurity
-        culture = [Globalization.CultureInfo]::CurrentCulture.Name
-        values = $native
-    } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'access.json') -Encoding utf8
-} finally {
-    $app.Quit(2)
-    [Runtime.InteropServices.Marshal]::FinalReleaseComObject($app) | Out-Null
 }
 
 # Only this fixed, read-only aggregate projection runs against freshly generated synthetic tables.
@@ -86,9 +89,9 @@ try {
         try {
             $index = 0
             foreach ($filter in '', ' WHERE GroupId = 1', ' WHERE GroupId = 2', ' WHERE GroupId = 3', ' WHERE GroupId = 4') {
-                $cursor = $database.OpenRecordset("SELECT Count(*), Count(Units), Sum(Units), Min(Units), Max(Units), Avg(Units), Count(Units*GroupId), Sum(Units*GroupId), Min(Units+GroupId), Max(Units-GroupId), Avg((Units+2)*GroupId), Count(Price), Sum(Price), Min(Price), Max(Price), Avg(Price), Sum(Units*Price), Avg(Units*Price), Sum(Factor*Price), Min(Factor*Price), Max(Price+Units) FROM Samples$filter", 4)
+                $cursor = $database.OpenRecordset("SELECT Count(*), Count(Units), Sum(Units), Min(Units), Max(Units), Avg(Units), Count(Units*GroupId), Sum(Units*GroupId), Min(Units+GroupId), Max(Units-GroupId), Avg((Units+2)*GroupId), Count(Price), Sum(Price), Min(Price), Max(Price), Avg(Price), Sum(Units*Price), Avg(Units*Price), Sum(Factor*Price), Min(Factor*Price), Max(Price+Units), Count(RecordedAt), Min(RecordedAt), Max(RecordedAt), Count(ItemName), Count(InStock) FROM Samples$filter", 4)
                 try {
-                    if ($cursor.EOF -or $cursor.Fields.Count -ne 21) { throw 'Missing aggregate values.' }
+                    if ($cursor.EOF -or $cursor.Fields.Count -ne 26) { throw 'Missing aggregate values.' }
                     for ($i = 0; $i -lt $cursor.Fields.Count; $i++) {
                         $item = $expected[$index++]
                         $value = $cursor.Fields.Item($i).Value
@@ -97,10 +100,14 @@ try {
                         # Windows PowerShell reads JSON fractions as Decimal. Compare the exact Double bits.
                         $matchesValue = if ($type -eq 'Double') {
                             [BitConverter]::DoubleToInt64Bits($value) -eq [BitConverter]::DoubleToInt64Bits([double]$item.value)
+                        } elseif ($type -eq 'DateTime') {
+                            $value.Ticks -eq ([datetime]$item.value).Ticks
                         } else { $value -eq $item.value }
                         if ($type -cne $item.type -or !$matchesValue) {
                             throw "Unexpected aggregate in $name$filter for $($item.expression) with $type $value"
                         }
+                        # Preserve the Access wall clock across time zones in the evidence file.
+                        if ($type -eq 'DateTime') { $value = $value.ToString('o', [Globalization.CultureInfo]::InvariantCulture) }
                         [ordered]@{ file = $name; filter = $filter; expression = $item.expression; type = $type; value = $value }
                     }
                 } finally { $cursor.Close() }

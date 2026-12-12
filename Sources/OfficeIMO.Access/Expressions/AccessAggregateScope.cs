@@ -109,7 +109,12 @@ namespace OfficeIMO.Access {
                 throw new KeyNotFoundException($"The supplied scope has no aggregate field [{field}].");
             if (function == "COUNT") return summary.Count;
             if (summary.Count == 0) return null;
-            if (!summary.Numeric) throw new NotSupportedException("Sum, Avg, Min and Max require integer or Currency fields.");
+            if (summary.DateCount == summary.Count) return function switch {
+                "MIN" => summary.Earliest,
+                "MAX" => summary.Latest,
+                _ => throw new NotSupportedException("Date/Time fields support Count, Min and Max.")
+            };
+            if (!summary.Numeric) throw new NotSupportedException("Use numeric values for Sum and Avg, and numeric or Date/Time values for Min and Max.");
             if (summary.Currency) return function switch {
                 "SUM" => AccessCurrency.Require(summary.Total),
                 "AVG" => AccessCurrency.Average(summary.Total, summary.Count),
@@ -129,6 +134,9 @@ namespace OfficeIMO.Access {
         private sealed class Summary {
             internal int Count;
             internal bool Numeric = true;
+            internal int DateCount;
+            internal DateTime Earliest = DateTime.MaxValue;
+            internal DateTime Latest = DateTime.MinValue;
             internal bool Currency;
             internal decimal Total;
             internal decimal Minimum = decimal.MaxValue;
@@ -139,6 +147,11 @@ namespace OfficeIMO.Access {
                 Count++;
                 if (value is not (int or byte or short or decimal)) {
                     Numeric = false;
+                    if (value is DateTime date && date.Kind == DateTimeKind.Unspecified) {
+                        DateCount++;
+                        if (date < Earliest) Earliest = date;
+                        if (date > Latest) Latest = date;
+                    }
                     return;
                 }
                 decimal number = value switch {

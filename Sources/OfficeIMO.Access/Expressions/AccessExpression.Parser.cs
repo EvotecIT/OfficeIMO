@@ -11,7 +11,9 @@ namespace OfficeIMO.Access {
             internal readonly HashSet<string> AggregateFields = new(StringComparer.OrdinalIgnoreCase);
             internal bool HasAggregate;
             internal readonly Dictionary<string, EvaluateNode> Calculations = new(StringComparer.OrdinalIgnoreCase);
-            private bool _inAggregate;
+            private HashSet<string>? _argumentFields;
+            internal readonly HashSet<string> NumericFields = new(StringComparer.OrdinalIgnoreCase);
+            internal readonly HashSet<string> OrderedFields = new(StringComparer.OrdinalIgnoreCase);
 
             internal Parser(string source) => _source = source;
 
@@ -30,7 +32,7 @@ namespace OfficeIMO.Access {
                     char op = Peek();
                     int precedence = op switch { '=' or '<' or '>' => 1, '&' => 2, '+' or '-' => 3, '*' => 4, _ => 0 };
                     if (precedence < minimum) return result;
-                    if (_inAggregate && op is not ('+' or '-' or '*')) throw Invalid();
+                    if (_argumentFields != null && op is not ('+' or '-' or '*')) throw Invalid();
                     var left = result;
                     if (precedence == 1) {
                         if (!AccessComparisonSyntax.TryRead(_source, ref _position, out var comparison)) throw Invalid();
@@ -54,11 +56,11 @@ namespace OfficeIMO.Access {
                 }
                 if (Take('[')) {
                     string field = FieldName();
-                    (_inAggregate ? AggregateFields : Fields).Add(field);
+                    (_argumentFields ?? Fields).Add(field);
                     return context => context.Resolve(field);
                 }
                 // Aggregate operands can only read this row and apply checked numeric arithmetic.
-                if (_inAggregate && first != '-' && first is not (>= '0' and <= '9')) throw Invalid();
+                if (_argumentFields != null && first != '-' && first is not (>= '0' and <= '9')) throw Invalid();
                 if (Take('"')) {
                     var text = new StringBuilder();
                     while (_position < _source.Length) {
@@ -97,9 +99,11 @@ namespace OfficeIMO.Access {
                     bool calculated = false;
                     if (function != "COUNT" || !Take('*')) {
                         int argumentStart = _position;
-                        _inAggregate = true;
+                        var references = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        _argumentFields = references;
                         var operand = Expression(1, depth + 1);
-                        _inAggregate = false;
+                        _argumentFields = null;
+                        AggregateFields.UnionWith(references);
                         string argument = _source.Substring(argumentStart, _position - argumentStart).Trim();
                         if (argument[0] == '[' && argument.IndexOf(']') == argument.Length - 1) {
                             key = argument.Substring(1, argument.Length - 2);
@@ -108,6 +112,8 @@ namespace OfficeIMO.Access {
                             calculated = true;
                             Calculations[key] = operand;
                         }
+                        if (calculated || function is "SUM" or "AVG") NumericFields.UnionWith(references);
+                        else if (function is "MIN" or "MAX") OrderedFields.UnionWith(references);
                     }
                     Require(')');
                     return context => (context.Scope ?? throw new InvalidOperationException(
