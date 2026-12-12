@@ -631,7 +631,7 @@ namespace OfficeIMO.Word {
         /// deleted paragraph after it, as Word's compare writes it. Accepting gives the same text, and rejecting gives the
         /// original back without the empty paragraph the deleted mark would otherwise leave.
         /// </summary>
-        private static Dictionary<OfficeXmlNode, OfficeXmlNode> MergeInsertedTextIntoFollowingDeletedParagraphs(OfficeXmlNode container) {
+        private static Dictionary<OfficeXmlNode, OfficeXmlNode> MergeInsertedTextIntoFollowingDeletedParagraphs(OfficeXmlNode container, WordComparisonOptions options) {
             // Remember the inserted paragraph so its formatting survives a later split.
             var merged = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             if (container.IsNone) return merged;
@@ -642,6 +642,21 @@ namespace OfficeIMO.Word {
                 if (!content.Any(IsInserted) || !content.All(child => IsInserted(child) || IsEmptyMarker(child))) continue;
                 OfficeXmlNode next = paragraph.NextSibling;
                 if (!next.Is(W, "p") || !HasDeletedMark(next) || next.Children(W, "ins").ToList().Count > 0) continue;
+                if (content.Any(child => child.Is(W, "sdt"))) {
+                    // The control keeps the edited paragraph's formatting. Rejection needs
+                    // the original properties, including when a change was already tracked.
+                    var original = next.Child(W, "pPr");
+                    var edited = paragraph.Child(W, "pPr");
+                    if (original.Child(W, "sectPr").Exists || edited.Child(W, "sectPr").Exists) continue;
+                    var previous = original.Child(W, "pPrChange").Child(W, "pPr");
+                    if (previous.IsNone) previous = original;
+                    var replacement = Without(edited, "pPrChange");
+                    if (!SameProperties(Without(previous, "rPr"), Without(replacement, "rPr"))) {
+                        replacement.Append(CreatePropertiesChange(replacement, "pPrChange", previous, options));
+                    }
+                    original.Remove();
+                    next.InsertBefore(replacement, next.FirstChild);
+                }
                 OfficeXmlNode reference = next.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
                 foreach (OfficeXmlNode child in content) {
                     child.Remove();

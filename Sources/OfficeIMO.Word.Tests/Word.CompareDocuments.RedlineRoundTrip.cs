@@ -23,6 +23,7 @@ namespace OfficeIMO.Tests {
         [InlineData("heading_section")]
         [InlineData("replace_text_before_table")]
         [InlineData("replace_text_with_controls")]
+        [InlineData("aligned_control")]
         [InlineData("picture_kept_beside_replaced_text")]
         [InlineData("replaced_paragraph_before_kept_table")]
         [InlineData("replaced_last_paragraph_followed_by_new_one")]
@@ -125,6 +126,17 @@ namespace OfficeIMO.Tests {
                         target.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
                         target.AddParagraph("");
                         break;
+                    case "aligned_control":
+                        source.AddParagraph("Old heading");
+                        source.AddParagraph("Obsolete");
+                        source.AddParagraph("");
+                        target.AddParagraph("First replacement");
+                        target.AddParagraph("Details");
+                        target.AddParagraph("");
+                        var closing = target.AddParagraph();
+                        closing.ParagraphAlignment = WordParagraphAlignment.Center;
+                        closing.Edit(p => p.Append(CreateRunContentControl("End", "end", "Closing")));
+                        break;
                     case "replace_text_with_controls":
                         source.AddParagraph("Old heading");
                         source.AddParagraph("Obsolete");
@@ -220,6 +232,12 @@ namespace OfficeIMO.Tests {
                 accepted.Save();
             }
 
+            if (scenario == "aligned_control") {
+                using var restored = WordDocument.Load(rejectedPath);
+                using var edited = WordDocument.Load(acceptedPath);
+                Assert.Equal(WordParagraphAlignment.Center, edited.Paragraphs.Last().ParagraphAlignment);
+                Assert.Null(restored.Paragraphs.First().ParagraphAlignment);
+            }
             if (scenario == "heading_section") {
                 using var restored = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(rejectedPath, false);
                 var plans = restored.MainDocumentPart!.Document.Body!.Elements<Paragraph>()

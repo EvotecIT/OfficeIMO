@@ -168,7 +168,7 @@ namespace OfficeIMO.Word {
             }
             // Every story the paragraphs were compared in: the body, and headers, footers and notes still in place.
             foreach (OfficeXmlNode container in targetParagraphs.Select(entry => entry.Container).Distinct().Where(container => container.IsAttached).ToList()) {
-                var mergedParagraphs = MergeInsertedTextIntoFollowingDeletedParagraphs(container);
+                var mergedParagraphs = MergeInsertedTextIntoFollowingDeletedParagraphs(container, options);
                 AlignDeletedEquationBlock(container, mergedParagraphs, options);
                 SeparateFloatingShapesFromRemovedTables(container, options);
             }
