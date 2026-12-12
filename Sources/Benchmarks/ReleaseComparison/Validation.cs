@@ -17,6 +17,7 @@ internal static class Validation {
             var lanes = new (string Name, Func<string> Observe)[] {
                 ("Word.CreateReport", () => Docx(WordWorkloads.CreateReport())),
                 ("Word.CreateTables", () => Docx(WordWorkloads.CreateTables())),
+                ("Word.CreateObjectTables", () => Docx(WordWorkloads.CreateObjectTables())),
                 ("Word.CreateImages", () => Docx(WordWorkloads.CreateImages())),
                 ("Word.OpenAndReadAll", () => WordWorkloads.ReadAll(Fixtures.WordReport).ToString()),
                 ("Word.OpenEditSave", () => Docx(WordWorkloads.OpenEditSave())),

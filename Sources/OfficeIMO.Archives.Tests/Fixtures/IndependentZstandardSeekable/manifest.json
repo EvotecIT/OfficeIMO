@@ -1,0 +1,33 @@
+{
+  "producer": "facebook/zstd v1.5.7 contrib/seekable_format/examples/seekable_compression",
+  "checker": "*** Zstandard CLI (64-bit) v1.5.7, by Yann Collet ***",
+  "fixtures": [
+    {
+      "file": "text-frames4096-level3.zst",
+      "input": "inputs/text.txt",
+      "frameSize": 4096,
+      "level": 3,
+      "command": "seekable_compression inputs/text.txt 4096 3",
+      "sha256": "dec92af6e8c16b05dfe2275f29e8e5f5990ba1265fb88d69db29a31702e31b86",
+      "inputSha256": "50cb9dd862b57a2ed4d325536c9c00160a0c92ec3103ac3db8de774964a1ab13"
+    },
+    {
+      "file": "text-frames100000-level19.zst",
+      "input": "inputs/text.txt",
+      "frameSize": 100000,
+      "level": 19,
+      "command": "seekable_compression inputs/text.txt 100000 19",
+      "sha256": "b45d1efd055e2589bb56dbc723cbc104875b96d56d127e6347d2e5bdbe79e3d4",
+      "inputSha256": "50cb9dd862b57a2ed4d325536c9c00160a0c92ec3103ac3db8de774964a1ab13"
+    },
+    {
+      "file": "mixed-frames65536-level1.zst",
+      "input": "inputs/mixed.bin",
+      "frameSize": 65536,
+      "level": 1,
+      "command": "seekable_compression inputs/mixed.bin 65536 1",
+      "sha256": "17b2f41f178302fdf383dc1c9f8859055d3ad392a98b3f6a2bd1fb1d31691ff5",
+      "inputSha256": "fa7425b4c70303d0b423f3ee7541410e76aabcda38baf3a853d6aee62a70de66"
+    }
+  ]
+}
