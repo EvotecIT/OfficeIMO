@@ -13,7 +13,8 @@ namespace OfficeIMO.Csv;
 /// optional. Left unset, a document save keeps the dialect the document was loaded or created with, and a writer uses comma,
 /// the invariant culture and UTF-8 without a byte-order mark.</para>
 /// <para><see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>, as on every save; CSV
-/// output keeps every field, so it has nothing to block. <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves
+/// output keeps every field, so the only loss is a character <see cref="Encoding"/> cannot represent. It throws an
+/// <see cref="EncoderFallbackException"/>, and <see cref="OfficeLossPolicy.Report"/> writes the encoding's replacement instead. <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves
 /// that replace the file; <see cref="Append"/> adds to an existing file instead, and with
 /// <see cref="OfficeFileConflictPolicy.Fail"/> it requires a new file. <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits
 /// the bytes written to a path or stream; a caller-supplied <see cref="TextWriter"/> receives characters, so its output is the

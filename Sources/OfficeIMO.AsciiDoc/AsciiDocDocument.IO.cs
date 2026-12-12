@@ -57,11 +57,11 @@ public sealed partial class AsciiDocDocument {
     }
 
     /// <summary>Asynchronously saves the current document text to a file.</summary>
-    public Task SaveAsync(string path, AsciiDocWriterOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task SaveAsync(string path, AsciiDocWriterOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         options = AsciiDocWriterOptions.Snapshot(options);
-        return OfficeOutputBytes.ToPathAsync(path, Encode(options), options, cancellationToken, requireAtomicReplacement: true);
+        await OfficeOutputBytes.ToPathAsync(path, Encode(options), options, cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes the current document text to a caller-owned stream.</summary>

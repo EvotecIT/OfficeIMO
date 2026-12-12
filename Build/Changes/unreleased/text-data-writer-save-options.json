@@ -15,13 +15,15 @@
     "OfficeIMO.Data.Parquet",
     "OfficeIMO.Bibliography",
     "OfficeIMO.Invoicing",
-    "OfficeIMO.Workflows"
+    "OfficeIMO.Workflows",
+    "PSWriteOffice"
   ],
-  "description": "Markdown, AsciiDoc, LaTeX, Jupyter, EPUB, DocBook, OPML, TOML, YAML, CSV, Parquet, bibliography and FA(3) writer options now share `OfficeOutputOptions`, so every save checks `FileConflict` and `MaxOutputBytes` and the options have a public `Clone()`. Parquet and FA(3) gain path writes, and the renamed settings are listed in the upgrade guide. Markdown, AsciiDoc and LaTeX saves refuse text their encoding cannot represent unless `LossPolicy` is `Report`, and `AccessDataWorkflow.ExportTable` takes the CSV size limit.",
+  "description": "Markdown, AsciiDoc, LaTeX, Jupyter, EPUB, DocBook, OPML, TOML, YAML, CSV, Parquet, bibliography and FA(3) writer options now share `OfficeOutputOptions`, so every save checks `FileConflict` and `MaxOutputBytes` and the options have a public `Clone()`. Parquet and FA(3) gain path writes, `AccessDataWorkflow.ExportTable` takes a CSV size limit, and Markdown, AsciiDoc, LaTeX and CSV output refuses text its encoding cannot represent unless `LossPolicy` (`-LossPolicy` on `Export-OfficeCsv`) is `Report`.",
   "pr": 4441,
   "breaking": [
     "markdown/markdown-save-options-base",
     "csv/csv-save-options-base",
+    "conversion/access-table-export-csv-limit",
     "yaml-toml/yaml-save-options-base",
     "yaml-toml/toml-writer-options-base",
     "rtf-asciidoc-latex/asciidoc-latex-writer-options-base",

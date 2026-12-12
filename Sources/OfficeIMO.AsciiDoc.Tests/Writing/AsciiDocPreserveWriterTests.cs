@@ -2,6 +2,13 @@ namespace OfficeIMO.AsciiDoc.Tests;
 
 public sealed class AsciiDocPreserveWriterTests {
     [Fact]
+    public async Task SaveAsync_ReportsCancellationThroughItsTask() {
+        Task save = AsciiDocDocument.Parse("Text\n").Document.SaveAsync(Path.Combine(Path.GetTempPath(), "unused.adoc"), cancellationToken: new CancellationToken(canceled: true));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => save);
+        Assert.True(save.IsCanceled);
+    }
+
+    [Fact]
     public void Save_RefusesTextTheEncodingCannotRepresentUnlessLossIsReported() {
         AsciiDocDocument document = AsciiDocDocument.Parse("Zażółć\n").Document;
         var options = new AsciiDocWriterOptions { Encoding = System.Text.Encoding.ASCII };

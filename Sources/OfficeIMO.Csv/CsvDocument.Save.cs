@@ -95,7 +95,7 @@ public sealed partial class CsvDocument
             OfficeFileCommit.EnsureTargetDirectory(fullPath);
             using var stream = new FileStream(fullPath, options.RefusesExistingFile ? FileMode.CreateNew : FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read,
                 FileBufferSize, FileOptions.Asynchronous);
-            Encoding appendEncoding = options.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+            Encoding appendEncoding = CsvFile.OutputEncoding(options);
             bool needsSeparator = CsvFile.NeedsAppendRecordSeparator(stream, appendEncoding);
             stream.Position = stream.Length;
             await SaveToStreamAsync(stream, CopySaveOptions(options, CsvCompressionType.None), cancellationToken,

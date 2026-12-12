@@ -36,9 +36,9 @@ internal static partial class CsvFile
         if (!destination.CanSeek || destination.Position == 0 || encoding.GetPreamble().Length == 0) return encoding;
         Encoding withoutPreamble = encoding switch
         {
-            UTF8Encoding => new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
-            UnicodeEncoding => new UnicodeEncoding(bigEndian: encoding.CodePage == 1201, byteOrderMark: false),
-            UTF32Encoding => new UTF32Encoding(bigEndian: encoding.CodePage == 12001, byteOrderMark: false),
+            _ when IsExactly<UTF8Encoding>(encoding, Encoding.UTF8) => new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+            UnicodeEncoding when encoding.GetType() == typeof(UnicodeEncoding) => new UnicodeEncoding(bigEndian: encoding.CodePage == 1201, byteOrderMark: false),
+            UTF32Encoding when encoding.GetType() == typeof(UTF32Encoding) => new UTF32Encoding(bigEndian: encoding.CodePage == 12001, byteOrderMark: false),
             _ => null!
         };
         if (withoutPreamble is null) return new NoPreambleEncoding(encoding);
@@ -47,6 +47,10 @@ internal static partial class CsvFile
         withoutPreamble.DecoderFallback = encoding.DecoderFallback;
         return withoutPreamble;
     }
+
+    // Encoding.UTF8 is an internal subclass of UTF8Encoding on current .NET; a caller's own subclass may convert differently.
+    private static bool IsExactly<T>(Encoding encoding, Encoding shared) where T : Encoding =>
+        encoding.GetType() == typeof(T) || encoding.GetType() == shared.GetType();
 
     // Any other encoding keeps its conversions and only drops the preamble.
     private sealed class NoPreambleEncoding : Encoding
@@ -85,7 +89,7 @@ internal static partial class CsvFile
     {
         if (ResolveCompression(options.CompressionType, path) != CsvCompressionType.None)
             throw new NotSupportedException("Appending to compressed CSV files is not supported.");
-        Encoding encoding = options.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        Encoding encoding = OutputEncoding(options);
         var stream = new FileStream(path, options.RefusesExistingFile ? FileMode.CreateNew : FileMode.OpenOrCreate,
             FileAccess.ReadWrite, FileShare.Read, bufferSize, FileOptions.SequentialScan);
         try

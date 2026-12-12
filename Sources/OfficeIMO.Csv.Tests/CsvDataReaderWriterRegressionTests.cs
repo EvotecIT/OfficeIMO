@@ -281,6 +281,7 @@ public class CsvDataReaderWriterRegressionTests
             table.Rows.Add(values);
         }
         var options = new CsvSaveOptions {
+            LossPolicy = OfficeLossPolicy.Report,
             Delimiter = delimiter, NewLine = "\r\n",
             Culture = cultureName.Length == 0 ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(cultureName),
             DateTimeFormat = formatted ? "yyyy-MM-dd, HH:mm" : null, ConvertToUtc = formatted, NullValue = formatted ? "n,a" : null
@@ -384,7 +385,7 @@ public class CsvDataReaderWriterRegressionTests
             }
         }
         if (rejectTypedRead) rows[1700][1] = 5L;
-        var options = new CsvSaveOptions { NewLine = "\r\n" };
+        var options = new CsvSaveOptions { LossPolicy = OfficeLossPolicy.Report, NewLine = "\r\n" };
 
         using var expected = new StringWriter(CultureInfo.InvariantCulture);
         using (var writer = new CsvRowWriter(expected, options, leaveOpen: true))

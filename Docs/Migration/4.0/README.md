@@ -13,7 +13,7 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | [Packages, target frameworks and the Open XML SDK](packages.md) | every package | 13 |
 | [Changes across packages](general.md) | every package | 14 |
 | [OfficeIMO.Core and drawing](core.md) | `OfficeIMO.Core`, `OfficeIMO.Drawing` | 4 |
-| [OfficeIMO conversion, validation and workflows](conversion.md) | `OfficeIMO`, `OfficeIMO.Workflows` | 3 |
+| [OfficeIMO conversion, validation and workflows](conversion.md) | `OfficeIMO`, `OfficeIMO.Workflows` | 4 |
 | [OfficeIMO.Word](word.md) | `OfficeIMO.Word` | 27 |
 | [Signing](signing.md) | `OfficeIMO.Security`, `OfficeIMO.Word`, `OfficeIMO.Excel`, `OfficeIMO.PowerPoint` | 2 |
 | [OfficeIMO.Excel](excel.md) | `OfficeIMO.Excel` | 29 |

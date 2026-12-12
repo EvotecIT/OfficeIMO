@@ -107,7 +107,7 @@ internal static partial class CsvFile
         {
             return CreateAppendTextWriter(path, options, bufferSize);
         }
-        var encoding = options.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        var encoding = OutputEncoding(options);
         CsvCompressionType compressionType = ResolveCompression(options.CompressionType, path);
         EnsureCompressionSupported(compressionType);
         EnsureCompressionLevelSupported(compressionType, options.CompressionLevel);
@@ -122,7 +122,7 @@ internal static partial class CsvFile
         CsvSaveOptions options,
         int bufferSize = 256 * 1024)
     {
-        var encoding = options.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        var encoding = OutputEncoding(options);
         var stream = CreateWriteStream(writePath, ResolveCompression(options.CompressionType, compressionPath), options.CompressionLevel, append: false, bufferSize, options.MaxOutputBytes);
         return CreateBufferedTextWriter(stream, encoding, bufferSize, leaveOpen: false);
     }
@@ -141,13 +141,26 @@ internal static partial class CsvFile
             : options.CompressionType;
         EnsureCompressionSupported(compressionType);
         EnsureCompressionLevelSupported(compressionType, options.CompressionLevel);
-        var encoding = options.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        var encoding = OutputEncoding(options);
         // A compressed member starts its own text, so it keeps the preamble wherever it begins.
         if (compressionType == CsvCompressionType.None) encoding = EncodingAt(destination, encoding);
         // The limited stream never closes the destination when leaveOpen is set; it closes it otherwise.
         Stream limited = new OfficeLimitedWriteStream(destination, options.MaxOutputBytes, leaveOpen);
         Stream output = WrapWriteStream(limited, compressionType, options.CompressionLevel, leaveOpen: false);
         return CreateBufferedTextWriter(output, encoding, bufferSize, leaveOpen: false);
+    }
+
+    /// <summary>
+    /// The encoding a write uses. Under <see cref="OfficeLossPolicy.Fail"/> a character it cannot represent throws instead of
+    /// becoming a replacement character.
+    /// </summary>
+    internal static Encoding OutputEncoding(CsvSaveOptions options)
+    {
+        Encoding encoding = options.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        if (options.LossPolicy != OfficeLossPolicy.Fail || encoding.EncoderFallback is EncoderExceptionFallback) return encoding;
+        encoding = (Encoding)encoding.Clone();
+        encoding.EncoderFallback = EncoderFallback.ExceptionFallback;
+        return encoding;
     }
 
     private static TextWriter CreateBufferedTextWriter(Stream stream, Encoding encoding, int bufferSize, bool leaveOpen, Action? completed = null)
@@ -169,7 +182,10 @@ internal static partial class CsvFile
         else if (writer is CompletingStreamWriter completing) completing.Completed = null;
     }
 
-    /// <summary>Reports when all text is encoded and flushed, before it closes the stream it owns.</summary>
+    /// <summary>
+    /// Reports when all text is encoded and flushed, before it closes the stream it owns. A write that failed is never reported,
+    /// even when the rest of the text can still be flushed.
+    /// </summary>
     private sealed class CompletingStreamWriter : StreamWriter
     {
         private readonly Stream _stream;
@@ -178,6 +194,43 @@ internal static partial class CsvFile
             : base(stream, encoding, bufferSize, leaveOpen: true) => _stream = stream;
 
         internal Action? Completed { get; set; }
+
+        public override void Write(char value)
+        {
+            try { base.Write(value); } catch { Completed = null; throw; }
+        }
+
+        public override void Write(char[] buffer, int index, int count)
+        {
+            try { base.Write(buffer, index, count); } catch { Completed = null; throw; }
+        }
+
+        public override void Write(string? value)
+        {
+            try { base.Write(value); } catch { Completed = null; throw; }
+        }
+
+        public override void WriteLine(string? value)
+        {
+            try { base.WriteLine(value); } catch { Completed = null; throw; }
+        }
+
+#if NET6_0_OR_GREATER
+        public override void Write(ReadOnlySpan<char> buffer)
+        {
+            try { base.Write(buffer); } catch { Completed = null; throw; }
+        }
+
+        public override void WriteLine(ReadOnlySpan<char> buffer)
+        {
+            try { base.WriteLine(buffer); } catch { Completed = null; throw; }
+        }
+#endif
+
+        public override void Flush()
+        {
+            try { base.Flush(); } catch { Completed = null; throw; }
+        }
 
         protected override void Dispose(bool disposing)
         {

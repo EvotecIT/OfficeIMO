@@ -86,6 +86,10 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
     [Parameter]
     public Encoding? Encoding { get; set; }
 
+    /// <summary>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character.</summary>
+    [Parameter]
+    public OfficeLossPolicy LossPolicy { get; set; } = OfficeLossPolicy.Fail;
+
     /// <summary>Compression used when writing the CSV file.</summary>
     [Parameter]
     public CsvCompressionType CompressionType { get; set; } = CsvCompressionType.Auto;
@@ -483,6 +487,7 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
             IncludeHeader = includeHeader ?? !NoHeader.IsPresent,
             Culture = Culture ?? CultureInfo.InvariantCulture,
             Encoding = Encoding,
+            LossPolicy = LossPolicy,
             CompressionType = CompressionType,
             CompressionLevel = CompressionLevel,
             FormulaInjectionPolicy = FormulaInjectionPolicy,

@@ -84,7 +84,7 @@ CSV writers now throw `ArgumentException` before writing when the delimiter, quo
 
 ## `CsvSaveOptions`
 
-`CsvSaveOptions` derives from `OfficeOutputOptions`. `Delimiter` is a `char?` and `Culture` (now the shared `CultureInfo?`) and `Encoding` are nullable: when a `CsvDocument` is saved, an unset value keeps the dialect it was loaded with instead of falling back to a comma, the invariant culture and UTF-8. Writes without a document still use a comma, the invariant culture and UTF-8. `NoClobber = true` becomes `FileConflict = OfficeFileConflictPolicy.Fail`; `Append` stays and, like `FileConflict`, applies only to path writes. `MaxOutputBytes` (1 GiB by default) limits the bytes written, and `Progress` is rejected. `QuoteFields` is an `IList<string>` that is never null.
+`CsvSaveOptions` derives from `OfficeOutputOptions`. `Delimiter` is a `char?` and `Culture` (now the shared `CultureInfo?`) and `Encoding` are nullable: when a `CsvDocument` is saved, an unset value keeps the dialect it was loaded with instead of falling back to a comma, the invariant culture and UTF-8. Writes without a document still use a comma, the invariant culture and UTF-8. `NoClobber = true` becomes `FileConflict = OfficeFileConflictPolicy.Fail`; `Append` stays and, like `FileConflict`, applies only to path writes. `MaxOutputBytes` (1 GiB by default) limits the bytes written, and `Progress` is rejected. A character `Encoding` cannot represent throws; set `LossPolicy` to `Report` to write the replacement character as before. `QuoteFields` is an `IList<string>` that is never null.
 
 | Before | After |
 | --- | --- |

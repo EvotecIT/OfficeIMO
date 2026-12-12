@@ -120,11 +120,11 @@ public sealed partial class LatexDocument {
     }
 
     /// <summary>Asynchronously saves the current document text to a file.</summary>
-    public Task SaveAsync(string path, LatexWriterOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task SaveAsync(string path, LatexWriterOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         options = LatexWriterOptions.Snapshot(options);
-        return OfficeOutputBytes.ToPathAsync(path, Encode(options), options, cancellationToken);
+        await OfficeOutputBytes.ToPathAsync(path, Encode(options), options, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes the current document text to a caller-owned stream.</summary>

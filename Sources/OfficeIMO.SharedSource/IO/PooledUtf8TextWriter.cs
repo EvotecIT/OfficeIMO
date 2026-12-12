@@ -16,6 +16,8 @@ namespace OfficeIMO.SharedSource.IO {
         private byte[]? _bytes;
         private int _characterCount;
         private int _byteCount;
+        // Set while text goes through the encoder or bytes go to the stream, so it stays set when one of them throws.
+        private bool _unfinished;
 #if NET8_0_OR_GREATER
         private bool _encoderMayHavePendingSurrogate;
         private readonly bool _canEncodeBufferedAscii;
@@ -41,7 +43,7 @@ namespace OfficeIMO.SharedSource.IO {
 
         public override Encoding Encoding => _encoding;
 
-        /// <summary>Called once all text is encoded and flushed, before the stream closes. A failed close never calls it.</summary>
+        /// <summary>Called once all text is encoded and flushed, before the stream closes. A failed write or close never calls it.</summary>
         internal Action? Completed { get; set; }
 
         public override void Write(char value) {
@@ -159,11 +161,12 @@ namespace OfficeIMO.SharedSource.IO {
 
             char[] characters = _characters;
             byte[] bytes = _bytes!;
+            bool failed = _unfinished;
             try {
                 EncodeBufferedCharacters(flushEncoder: true);
                 FlushBytes();
                 _stream.Flush();
-                Completed?.Invoke();
+                if (!failed) Completed?.Invoke();
             } finally {
                 _characters = null;
                 _bytes = null;
@@ -206,6 +209,7 @@ namespace OfficeIMO.SharedSource.IO {
 #if NET8_0_OR_GREATER
             if (!flushEncoder && TryEncodeBufferedAscii(characters, bytes)) return;
 #endif
+            _unfinished = true;
             int offset = 0;
             bool completed;
             do {
@@ -223,6 +227,7 @@ namespace OfficeIMO.SharedSource.IO {
                 && char.IsHighSurrogate(characters[_characterCount - 1]);
 #endif
             _characterCount = 0;
+            _unfinished = false;
         }
 
 #if NET8_0_OR_GREATER
@@ -256,11 +261,13 @@ namespace OfficeIMO.SharedSource.IO {
             // GetBytes avoids Convert's partial-buffer bookkeeping when the
             // destination can hold even the encoding's worst-case fallback.
             // Keep the same encoder so split surrogate pairs retain their state.
+            _unfinished = true;
             if (characters.Length <= (bytes.Length - _byteCount) / _minimumByteSpace) {
                 _byteCount += _encoder.GetBytes(characters, bytes.AsSpan(_byteCount), flush: false);
 #if NET8_0_OR_GREATER
                 _encoderMayHavePendingSurrogate = endsWithHighSurrogate;
 #endif
+                _unfinished = false;
                 return;
             }
             bool completed;
@@ -275,6 +282,7 @@ namespace OfficeIMO.SharedSource.IO {
 #if NET8_0_OR_GREATER
             _encoderMayHavePendingSurrogate = endsWithHighSurrogate;
 #endif
+            _unfinished = false;
         }
 #endif
 

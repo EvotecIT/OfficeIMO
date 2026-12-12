@@ -36,6 +36,85 @@ public class CsvSaveApiTests
     }
 
     [Fact]
+    public async Task Writes_RefuseTextTheEncodingCannotRepresentUnlessLossIsReported()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "OfficeIMO.Csv.Loss." + Guid.NewGuid().ToString("N") + ".csv");
+        var rows = new[] { new { Name = "Zo\u00eb" } };
+        var options = new CsvSaveOptions { Encoding = Encoding.ASCII, NewLine = "\n" };
+        CsvDocument document = CsvDocument.Parse("Name\nZo\u00eb\n");
+        try
+        {
+            File.WriteAllText(path, "Name\n");
+            Assert.ThrowsAny<EncoderFallbackException>(() => document.ToBytes(options));
+            Assert.ThrowsAny<EncoderFallbackException>(() => document.Save(path, options));
+            await Assert.ThrowsAnyAsync<EncoderFallbackException>(() => document.SaveAsync(path, options));
+            Assert.Equal("Name\n", File.ReadAllText(path));
+
+            options.LossPolicy = OfficeLossPolicy.Report;
+            CsvDocument.SaveObjects(path, rows, options);
+            Assert.EndsWith("Zo?\n", File.ReadAllText(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFailedWriteIsNotPublishedWhenTheWriterCanStillClose(bool utf16)
+    {
+        string path = Path.Combine(Path.GetTempPath(), "OfficeIMO.Csv.Failed." + Guid.NewGuid().ToString("N") + ".csv");
+        try
+        {
+            File.WriteAllText(path, "earlier export");
+            var options = new CsvSaveOptions { Encoding = utf16 ? new UnicodeEncoding(false, false) : null };
+            TextWriter writer = CsvFile.CreateTextWriter(path, options, bufferSize: 256);
+            Assert.ThrowsAny<EncoderFallbackException>(() => writer.Write(new string('a', 300) + "\ud800" + new string('b', 8000)));
+            try { writer.Dispose(); } catch (EncoderFallbackException) { }
+            Assert.Equal("earlier export", File.ReadAllText(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void Append_KeepsTheConversionsOfACustomEncoding()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "OfficeIMO.Csv.Custom." + Guid.NewGuid().ToString("N") + ".csv");
+        try
+        {
+            File.WriteAllText(path, "name\n");
+            CsvDocument.SaveObjects(path, new[] { new { Name = "ada" } },
+                new CsvSaveOptions { Encoding = new UpperCaseEncoding(), Append = true, IncludeHeader = false, NewLine = "\n" });
+            Assert.Equal("name\nADA\n", File.ReadAllText(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private sealed class UpperCaseEncoding : UTF8Encoding
+    {
+        internal UpperCaseEncoding() : base(true) { }
+        public override Encoder GetEncoder() => new UpperCaseEncoder(new UTF8Encoding(false).GetEncoder());
+
+        private sealed class UpperCaseEncoder : Encoder
+        {
+            private readonly Encoder _inner;
+            internal UpperCaseEncoder(Encoder inner) => _inner = inner;
+            private static char[] Convert(char[] chars, int index, int count) => new string(chars, index, count).ToUpperInvariant().ToCharArray();
+            public override int GetByteCount(char[] chars, int index, int count, bool flush) => _inner.GetByteCount(Convert(chars, index, count), 0, count, flush);
+            public override int GetBytes(char[] chars, int charIndex, int charCount, byte[] bytes, int byteIndex, bool flush) =>
+                _inner.GetBytes(Convert(chars, charIndex, charCount), 0, charCount, bytes, byteIndex, flush);
+        }
+    }
+
+    [Fact]
     public void Save_Stream_And_ToBytes_Produce_Equivalent_Output()
     {
         var document = CreateDocument();
