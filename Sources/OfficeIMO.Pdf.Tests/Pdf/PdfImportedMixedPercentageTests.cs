@@ -60,8 +60,9 @@ public class PdfImportedMixedPercentageTests {
         style.ImportedColumnWidthFractions = new List<double?> { .75D, .75D, null };
         style.AutoFitColumnPreferredWidthPoints = new List<double?> { null, null, 100D };
         var (first, second) = RenderWidths(style);
-        Assert.Equal(firstWidth, first, 3);
-        Assert.Equal(secondWidth, second, 3);
+        // These widths end in half a thousandth, where rounding both sides depends on the runtime.
+        Assert.InRange(first, firstWidth - .001D, firstWidth + .001D);
+        Assert.InRange(second, secondWidth - .001D, secondWidth + .001D);
     }
 
     [Fact]

@@ -80,7 +80,7 @@ namespace OfficeIMO.Excel {
         private static double GetFixedDecliningBalance(double cost, double salvage, double life, double period,
             double month, double lastFullPeriod) {
             if (cost == 0) return 0;
-            double rate = Math.Round(1 - Math.Pow(salvage / cost, 1 / life), 3, MidpointRounding.AwayFromZero);
+            double rate = OfficeRounding.Round(1 - Math.Pow(salvage / cost, 1 / life), 3, MidpointRounding.AwayFromZero);
             double firstPeriod = cost * rate * (month / 12);
             if (period == 0 || period == 1 && lastFullPeriod > 0) return firstPeriod;
             double remaining = cost - firstPeriod;

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Xml;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Jupyter.Markdown;
 
@@ -140,7 +141,7 @@ internal static partial class JupyterPlotlyChart {
             return null;
         byte[] bytes;
         try {
-            bytes = Convert.FromBase64String(encoded!);
+            bytes = OfficeBase64.FromBase64String(encoded!);
         } catch (FormatException) {
             return null;
         }

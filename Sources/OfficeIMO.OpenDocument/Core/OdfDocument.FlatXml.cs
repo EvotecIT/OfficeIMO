@@ -135,7 +135,7 @@ public abstract partial class OdfDocument {
             if (binary == null) continue;
             bool fillImage = image.Name == OdfNamespaces.Draw + "fill-image";
             byte[] data;
-            try { data = Convert.FromBase64String(new string(binary.Value.Where(character => !char.IsWhiteSpace(character)).ToArray())); }
+            try { data = OfficeBase64.FromBase64String(new string(binary.Value.Where(character => !char.IsWhiteSpace(character)).ToArray())); }
             catch (FormatException ex) { throw new InvalidDataException("Flat OpenDocument image contains invalid base64 data.", ex); }
             if (data.LongLength > options.MaxEntryUncompressedBytes) throw new InvalidDataException("Flat OpenDocument image exceeds MaxEntryUncompressedBytes.");
             string? mediaType = (string?)image.Attribute(OdfNamespaces.Draw + "mime-type");

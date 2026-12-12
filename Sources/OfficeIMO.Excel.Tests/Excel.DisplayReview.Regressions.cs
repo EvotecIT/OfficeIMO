@@ -142,8 +142,10 @@ public class ExcelDisplayReviewRegressionTests {
     [InlineData(true, true)]
     public void DatesOutsideTheProviderCalendarRetainFallbackText(bool iso, bool builtIn) {
         const string raw = "2099-12-31T13:00:00";
-        var provider = CultureInfo.GetCultureInfo("ar-SA");
-        string format = builtIn ? "m/d/yyyy" : "[$-401]yyyy-mm-dd";
+        // Newer locale data gives ar-SA a Gregorian calendar, so ask for the limited calendar explicitly.
+        var provider = (CultureInfo)CultureInfo.GetCultureInfo("ar-SA").Clone();
+        provider.DateTimeFormat.Calendar = new UmAlQuraCalendar();
+        string format = builtIn ? "m/d/yyyy" : "yyyy-mm-dd";
         using var source = CreateIsoDateWorkbook(raw, format, ExcelDateSystem.NineteenHundred, builtIn);
         double serial = ExcelDateSystemConverter.ToSerial(new DateTime(2099, 12, 31, 13, 0, 0), ExcelDateSystem.NineteenHundred);
         if (!iso) {

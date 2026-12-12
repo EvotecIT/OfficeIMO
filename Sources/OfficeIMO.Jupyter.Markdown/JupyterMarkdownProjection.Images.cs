@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using OfficeIMO.Drawing;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Jupyter.Markdown;
 
@@ -71,7 +72,7 @@ internal sealed partial class JupyterMarkdownProjection {
         if (!TryReadMultiline(item, (int)Math.Min(base64Limit, int.MaxValue), out string encoded)) return false;
         byte[] bytes;
         try {
-            bytes = Convert.FromBase64String(encoded);
+            bytes = OfficeBase64.FromBase64String(encoded);
         } catch (FormatException) {
             return false;
         }

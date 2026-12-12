@@ -176,7 +176,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         private static byte[] GetBinaryValue(object? value) {
             return value is byte[] bytes
                 ? bytes
-                : Convert.FromBase64String(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
+                : OfficeBase64.FromBase64String(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
         }
     }
 }

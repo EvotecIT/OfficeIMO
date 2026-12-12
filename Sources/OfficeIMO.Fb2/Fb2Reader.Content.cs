@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
 using System.Xml.Linq;
 using OfficeIMO.Epub;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Fb2;
 
@@ -30,7 +31,7 @@ public static partial class Fb2Reader {
                     continue;
                 }
                 byte[] data;
-                try { data = Convert.FromBase64String(binary.Value); }
+                try { data = OfficeBase64.FromBase64String(binary.Value); }
                 catch (FormatException) {
                     Report("FB2_BINARY_INVALID", "An embedded image has invalid base64 data.", id);
                     continue;

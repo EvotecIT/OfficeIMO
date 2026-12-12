@@ -2,6 +2,7 @@
 using System.Buffers;
 #endif
 using System.Text;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Provenance;
 
@@ -389,7 +390,7 @@ internal static class OfficeProvenanceText {
                 byte[] manifest = ArrayPool<byte>.Shared.Rent(maximumDecodedLength);
                 try {
                     for (int index = 0; index < base64Length; index++) encoded[index] = (char)data[base64Offset + index];
-                    if (!Convert.TryFromBase64Chars(
+                    if (!OfficeBase64.TryFromBase64Chars(
                         new ReadOnlySpan<char>(encoded, 0, base64Length), manifest, out int decodedLength)) return;
                     manifestLength = decodedLength;
                     if (decodedLength > maximumManifestBytes) {
@@ -403,7 +404,7 @@ internal static class OfficeProvenanceText {
                 }
 #else
                 string encoded = Encoding.ASCII.GetString(data, base64Offset, base64Length);
-                byte[] manifest = Convert.FromBase64String(encoded);
+                byte[] manifest = OfficeBase64.FromBase64String(encoded);
                 manifestLength = manifest.Length;
                 if (manifest.LongLength > maximumManifestBytes) {
                     throw OfficeProvenanceLimitException.Create("The structured-text manifest exceeds the configured manifest limit.");

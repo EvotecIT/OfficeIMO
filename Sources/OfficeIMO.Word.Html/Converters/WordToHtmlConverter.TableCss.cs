@@ -190,7 +190,7 @@ namespace OfficeIMO.Word.Html {
             }
 
             static string FormatCssNumber(double value) {
-                return Math.Round(value, 2).ToString("0.##", CultureInfo.InvariantCulture);
+                return OfficeRounding.Round(value, 2).ToString("0.##", CultureInfo.InvariantCulture);
             }
 
             string? GetTextAlignCss(WordParagraphAlignment? justification) {

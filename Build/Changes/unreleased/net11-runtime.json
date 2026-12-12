@@ -1,0 +1,7 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": ["*"],
+  "description": "On .NET 11, Access databases save, mail stores and other files open on Linux and macOS, and pictures stored with unusual Base64 endings load. Rounded numbers in PDF, Excel, Word, Visio and OpenDocument output match .NET 10.",
+  "pr": 4490
+}

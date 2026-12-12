@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Invoicing;
 
@@ -45,7 +46,7 @@ public static partial class InvoiceParser {
         string? value = c.Value(element);
         if (value == null) return null;
         try {
-            byte[] data = System.Convert.FromBase64String(value);
+            byte[] data = OfficeBase64.FromBase64String(value);
             if (data.Length > 8 * 1024 * 1024) throw new InvalidDataException("Supporting document exceeds 8 MiB.");
             return data;
         } catch (FormatException exception) { throw new InvalidDataException("Supporting document contains invalid Base64.", exception); }

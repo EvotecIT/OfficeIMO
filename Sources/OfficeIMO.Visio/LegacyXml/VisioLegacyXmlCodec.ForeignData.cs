@@ -1,6 +1,7 @@
 using System.IO.Packaging;
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Visio;
 
@@ -14,7 +15,7 @@ internal static partial class VisioLegacyXmlCodec {
             if (++resourceCount > 1024) throw new InvalidDataException("Legacy foreign content exceeds 1024 resources.");
             if (foreign.Value.Length > 90_000_000) throw new InvalidDataException("Legacy foreign resource exceeds its encoded size limit.");
             byte[] bytes;
-            try { bytes = Convert.FromBase64String(foreign.Value); }
+            try { bytes = OfficeBase64.FromBase64String(foreign.Value); }
             catch (FormatException exception) { throw new InvalidDataException("Legacy foreign data is not valid base64.", exception); }
             if (bytes.LongLength > 64L * 1024 * 1024 || (totalBytes += bytes.LongLength) > 128L * 1024 * 1024)
                 throw new InvalidDataException("Legacy foreign content exceeds its decoded size limit.");

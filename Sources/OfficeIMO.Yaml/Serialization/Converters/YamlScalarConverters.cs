@@ -1,4 +1,5 @@
 using System.Numerics;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Yaml;
 
@@ -306,7 +307,7 @@ internal sealed class YamlByteArrayConverter : YamlCodec<byte[]> {
     public override byte[] Read(YamlEventCursor cursor, YamlReadState state) {
         string text = YamlScalarText.Read(cursor, state, typeof(byte[])).ToString();
         try {
-            return Convert.FromBase64String(text);
+            return OfficeBase64.FromBase64String(text);
         } catch (FormatException) {
             throw YamlSerializationErrors.TypeMismatch(cursor, state, typeof(byte[]), "not base64");
         }

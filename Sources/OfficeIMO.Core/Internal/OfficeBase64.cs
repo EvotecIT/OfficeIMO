@@ -14,8 +14,14 @@ internal static class OfficeBase64 {
     private static readonly SearchValues<byte> MimeWhiteSpace = SearchValues.Create(" \t\r\n\f\v"u8);
 #endif
 
-    /// <summary>Decodes a base64 string suffix with Convert's strict padding and four-character whitespace contract.</summary>
-    internal static byte[] FromBase64String(string value, int offset) {
+    /// <summary>Decodes base64 text from a document with the same result on every runtime.</summary>
+    /// <remarks>
+    /// Padding, whitespace and errors follow <see cref="Convert.FromBase64String(string)"/>. Some producers,
+    /// Microsoft Word among them, leave bits set in the last symbol that the padding makes unused. Convert ignores
+    /// those bits up to .NET 10 and on .NET Framework, and rejects the text from .NET 11, so they are cleared here.
+    /// </remarks>
+    internal static byte[] FromBase64String(string value, int offset = 0) {
+        if (value == null) throw new ArgumentNullException(nameof(value));
 #if NET8_0_OR_GREATER
         ReadOnlySpan<char> input = value.AsSpan(offset);
         if (Base64.IsValid(input, out int length)) {
@@ -23,10 +29,52 @@ internal static class OfficeBase64 {
             var output = new byte[length];
             if (Convert.TryFromBase64Chars(input, output, out int written) && written == length) return output;
         }
+        int position = FindUnusedBits(input, out char symbol);
+        if (position >= 0) {
+            char[] cleared = input.ToArray();
+            cleared[position] = symbol;
+            return Convert.FromBase64CharArray(cleared, 0, cleared.Length);
+        }
 #endif
         // Keep Convert's exception details on malformed data and its scalar implementation on older targets.
-        return Convert.FromBase64String(value.Substring(offset));
+        return Convert.FromBase64String(offset == 0 ? value : value.Substring(offset));
     }
+
+#if NET8_0_OR_GREATER
+    /// <summary>Decodes document base64 into caller-owned storage, ignoring unused bits in the last symbol.</summary>
+    internal static bool TryFromBase64Chars(ReadOnlySpan<char> input, Span<byte> output, out int written) {
+        int position = FindUnusedBits(input, out char symbol);
+        if (position < 0) return Convert.TryFromBase64Chars(input, output, out written);
+        char[] cleared = ArrayPool<char>.Shared.Rent(input.Length);
+        try {
+            input.CopyTo(cleared);
+            cleared[position] = symbol;
+            return Convert.TryFromBase64Chars(cleared.AsSpan(0, input.Length), output, out written);
+        } finally {
+            ArrayPool<char>.Shared.Return(cleared, clearArray: true);
+        }
+    }
+
+    /// <summary>Finds a last symbol whose unused bits are set and returns its position and cleared symbol, or -1.</summary>
+    private static int FindUnusedBits(ReadOnlySpan<char> input, out char cleared) {
+        cleared = default;
+        int padding = 0;
+        for (int index = input.Length - 1; index >= 0; index--) {
+            char current = input[index];
+            if (current is ' ' or '\t' or '\r' or '\n') continue;
+            if (current == '=') {
+                if (++padding > 2) return -1;
+                continue;
+            }
+            int value = padding == 0 || current > 127 ? -1 : DecodeValue((byte)current);
+            int unused = padding == 2 ? 0x0F : 0x03;
+            if (value < 0 || (value & unused) == 0) return -1;
+            cleared = Alphabet[value & ~unused];
+            return index;
+        }
+        return -1;
+    }
+#endif
 
     /// <summary>Incrementally validates MIME base64 without allocating or decoding payloads.</summary>
     internal struct MimeAnalysis {

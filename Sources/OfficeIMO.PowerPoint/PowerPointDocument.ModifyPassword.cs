@@ -3,6 +3,7 @@ using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
@@ -76,8 +77,8 @@ namespace OfficeIMO.PowerPoint {
                 throw new NotSupportedException("The password to modify asks for " + spinCount + " hash iterations, more than the "
                     + MaximumModifyPasswordSpinCount + " this reader runs.");
             }
-            byte[] expected = System.Convert.FromBase64String(hash);
-            byte[] actual = HashModifyPassword(password, System.Convert.FromBase64String(salt), spinCount, algorithm);
+            byte[] expected = OfficeBase64.FromBase64String(hash);
+            byte[] actual = HashModifyPassword(password, OfficeBase64.FromBase64String(salt), spinCount, algorithm);
             return expected.Length == actual.Length && expected.Zip(actual, (left, right) => left == right).All(same => same);
         }
 

@@ -524,7 +524,7 @@ public static partial class OfficeChartDrawingRenderer {
     // Removes binary noise such as 0.30000000000000004 from step multiples.
     private static double CleanStepMultiple(double value, double step) {
         int decimals = Math.Max(0, Math.Min(15, 1 - (int)Math.Floor(Math.Log10(step))));
-        return Math.Round(value, decimals, MidpointRounding.AwayFromZero);
+        return OfficeRounding.Round(value, decimals, MidpointRounding.AwayFromZero);
     }
 
     private static bool HasValueAxisScale(OfficeChartLayout layout, bool horizontal) =>

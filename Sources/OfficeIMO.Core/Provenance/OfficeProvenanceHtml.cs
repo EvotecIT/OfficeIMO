@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Provenance;
 
@@ -191,7 +192,7 @@ internal static class OfficeProvenanceHtml {
         if (encodedCharacters > maximumEncodedCharacters) return Array.Empty<byte>();
         try {
             options.CancellationToken.ThrowIfCancellationRequested();
-            byte[] manifest = Convert.FromBase64String(encoded);
+            byte[] manifest = OfficeBase64.FromBase64String(encoded);
             options.CancellationToken.ThrowIfCancellationRequested();
             if (manifest.LongLength > options.MaxManifestBytes) return Array.Empty<byte>();
             context.ReserveExpandedBytes(

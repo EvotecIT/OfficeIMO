@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email;
 
 /// <summary>Parsed RFC 6376 section 3.6.1 key record.</summary>
@@ -47,7 +49,7 @@ internal sealed class EmailDkimKeyRecord {
 
         byte[] key;
         try {
-            key = Convert.FromBase64String(EmailDkimTagList.RemoveWhitespace(encodedKey));
+            key = OfficeBase64.FromBase64String(EmailDkimTagList.RemoveWhitespace(encodedKey));
         } catch (FormatException) {
             error = "The key record p= value is not valid base64.";
             return null;

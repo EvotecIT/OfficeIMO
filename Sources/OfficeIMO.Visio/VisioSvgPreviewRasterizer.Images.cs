@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Visio {
     internal static partial class VisioSvgPreviewRasterizer {
@@ -186,7 +187,7 @@ namespace OfficeIMO.Visio {
             }
 
             try {
-                bytes = Convert.FromBase64String(payload);
+                bytes = OfficeBase64.FromBase64String(payload);
                 return true;
             } catch (FormatException) {
                 return false;

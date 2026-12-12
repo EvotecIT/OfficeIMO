@@ -171,7 +171,7 @@ internal static class OfficeXmlPackageSignatureService {
                 if (OfficePackageBase64.ExceedsDecodedByteLimit(encodedValue, options.MaxCertificateBytes)) {
                     throw new InvalidDataException("An XML signature certificate exceeds the configured byte limit.");
                 }
-                byte[] encodedCertificate = Convert.FromBase64String(encodedValue);
+                byte[] encodedCertificate = OfficeBase64.FromBase64String(encodedValue);
                 certificateBudget.Reserve(encodedCertificate.LongLength);
                 parsedCertificates.Add(OfficePackageCertificateLoader.Load(encodedCertificate));
             }
