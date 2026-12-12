@@ -309,6 +309,15 @@ namespace OfficeIMO.Word {
                 return true;
             }
 
+            internal void ReleaseCarriedMarkers(OfficeXmlNode paragraph) {
+                foreach (var marker in paragraph.DescendantElements(excludeUnknownContent: false).Where(IsCommentMarker).ToList()) {
+                    if (marker.Attribute(W, "id") is not { } id || !_copies.ContainsKey(id) ||
+                        !_placed.Remove(marker.LocalName + "\u001f" + id)) continue;
+                    var node = marker.Is(W, "commentReference") && IsCommentReferenceRun(marker.Parent) ? marker.Parent : marker;
+                    node.RemoveKeepingLeadingMarkup();
+                }
+            }
+
             /// <summary>Records a marker of a carried comment; false when one of that kind is already placed.</summary>
             internal bool Place(string kind, string id) => _placed.Add(kind + "\u001f" + id);
 

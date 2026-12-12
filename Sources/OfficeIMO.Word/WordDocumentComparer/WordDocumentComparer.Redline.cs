@@ -146,8 +146,10 @@ namespace OfficeIMO.Word {
                 var moves = new List<(RedlineParagraphEntry Source, OfficeXmlNode Holder)>();
                 foreach (var entry in sourceParagraphs) {
                     if (entry.Paragraph.Parent.Is(W, "body") && !deletedParagraphCopies.ContainsKey(entry.Paragraph) &&
-                        MatchedTarget(entry) is { } match && insertedBoxParagraphs.Contains(match.Paragraph) &&
-                        GetParagraphText(entry.Paragraph).Length != 0) {
+                        MatchedTarget(entry) is { } match && insertedBoxParagraphs.Contains(match.Paragraph)) {
+                        // The word diff or the unchanged paragraph pass may already have
+                        // placed the source anchors inside the shape about to be rejected.
+                        CommentStateFor(target.Main)?.ReleaseCarriedMarkers(match.Paragraph);
                         moves.Add((entry, OutsideTextBoxesOf(match.Paragraph, default)));
                     }
                 }
@@ -156,8 +158,22 @@ namespace OfficeIMO.Word {
                     var last = group.Last().Source;
                     bool reuseMark = GetParagraphText(holder).Length == 0 && !deletedParagraphCopies.ContainsValue(holder) &&
                         !targetParagraphs.Any(candidate => candidate.Paragraph == holder);
-                    bool separateSection = reuseMark && last.Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists;
-                    if (separateSection) TrackParagraphMark(holder, "ins", options);
+                    var section = last.Paragraph.Child(W, "pPr").Child(W, "sectPr");
+                    bool separateSection = reuseMark && section.Exists && HasFollowingParagraph(holder);
+                    if (separateSection) {
+                        TrackParagraphMark(holder, "ins", options);
+                        // The deleted paragraph carries the original pictures. Track the
+                        // holder's pictures too, even if an unchanged logo matched by position.
+                        WrapUntrackedRuns(holder, "ins", options, options.RevisionDate ?? DateTime.Now,
+                            run => run.Parent == holder && HasPicture(run));
+                    } else if (reuseMark && section.Exists && !holder.Child(W, "pPr").Child(W, "sectPr").Exists) {
+                        // A final mark has no next paragraph to join. Keep the break on
+                        // that mark so accepting its deletion removes just the break.
+                        TrackParagraphMark(holder, "del", options);
+                        var properties = holder.Child(W, "pPr");
+                        properties.InsertOrdered(ImportWordDiffElement(holder, section), WPPrView.Order);
+                        KeepDeletedSectionBreak(properties, last.Paragraph);
+                    }
                     // The last paragraph can share the empty anchor's mark. All earlier
                     // paragraphs must precede it, even when the next match is inside the box.
                     foreach (var (entry, _) in group) {

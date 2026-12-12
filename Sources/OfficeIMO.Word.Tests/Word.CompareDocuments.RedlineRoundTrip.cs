@@ -805,32 +805,43 @@ namespace OfficeIMO.Tests {
         [InlineData("retained")]
         [InlineData("gap")]
         [InlineData("section")]
+        [InlineData("blank")]
+        [InlineData("comment")]
+        [InlineData("final_section")]
+        [InlineData("section_logo")]
+        [InlineData("section_removed_logo")]
         public void CompareRedlineRestoresBodyParagraphsMovedIntoTextBox(string scenario) {
             string prefix = Path.Combine(_directoryWithFiles, $"compare_box_move_{scenario}");
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            bool retained = scenario is "retained" or "section_logo";
+            bool hasSection = scenario is "section" or "final_section" or "section_logo" or "section_removed_logo";
             string[] lines = scenario switch {
                 "several" => new[] { "One", "Two", "Three" },
                 "gap" => new[] { "One", "Removed", "Three" },
-                "section" => new[] { "Address", "Tail" },
+                "blank" => new[] { "One", "", "Two" },
+                "section" or "section_logo" or "section_removed_logo" => new[] { "Address", "Tail" },
                 _ => new[] { "Address" }
             };
             var boxed = lines.Where(line => line != "Removed" && line != "Tail").ToArray();
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
                 foreach (string line in lines) {
-                    var paragraph = original.AddParagraph(scenario == "retained" ? "" : line);
-                    if (scenario == "retained") {
+                    var paragraph = original.AddParagraph(retained && line != "Tail" ? "" : line);
+                    if (retained && line != "Tail") {
                         paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                         paragraph.AddText(line);
                     }
-                    if (scenario == "picture") paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"),
+                    if (scenario == "comment") paragraph.AddComment("Ann Reviewer", "AR", "Verify address");
+                    if (scenario == "blank" && line.Length == 0) paragraph.Edit(p => p.ParagraphProperties =
+                        new ParagraphProperties(new Justification { Val = JustificationValues.Right }));
+                    if (line != "Tail" && scenario is ("picture" or "section_removed_logo")) paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"),
                         OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                 }
                 var anchor = edited.AddParagraph();
-                if (scenario == "retained") anchor.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"),
+                if (retained) anchor.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"),
                     OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                 anchor.AddTextBox(lines[0], WordImageTextWrapping.Square);
-                if (scenario == "section") edited.AddParagraph("Tail");
+                if (lines.Last() == "Tail") edited.AddParagraph("Tail");
                 original.Save();
                 edited.Save();
             }
@@ -839,7 +850,7 @@ namespace OfficeIMO.Tests {
                 package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Single().ParagraphProperties =
                     new ParagraphProperties(new Justification { Val = JustificationValues.Center });
             }
-            if (scenario == "section") {
+            if (hasSection) {
                 using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(source, true);
                 package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First().ParagraphProperties =
                     new ParagraphProperties(new SectionProperties(new SectionType { Val = SectionMarkValues.NextPage }));
@@ -859,17 +870,31 @@ namespace OfficeIMO.Tests {
             Assert.Equal(lines, body.Elements<Paragraph>().Select(p => p.InnerText));
             if (scenario == "centered") Assert.Equal(JustificationValues.Center,
                 body.Elements<Paragraph>().Single().ParagraphProperties?.Justification?.Val?.Value);
-            if (scenario == "section") Assert.Equal(SectionMarkValues.NextPage,
+            if (hasSection) Assert.Equal(SectionMarkValues.NextPage,
                 body.Elements<Paragraph>().First().ParagraphProperties?.SectionProperties?.GetFirstChild<SectionType>()?.Val?.Value);
-            if (scenario == "picture" || scenario == "retained") Assert.Single(body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+            if (scenario == "blank") Assert.Equal(JustificationValues.Right,
+                body.Elements<Paragraph>().ElementAt(1).ParagraphProperties?.Justification?.Val?.Value);
+            if (scenario == "comment") {
+                var paragraph = body.Elements<Paragraph>().Single();
+                var id = Assert.Single(paragraph.Descendants<CommentReference>()).Id!.Value;
+                Assert.Equal(id, Assert.Single(paragraph.Descendants<CommentRangeStart>()).Id!.Value);
+                Assert.Equal(id, Assert.Single(paragraph.Descendants<CommentRangeEnd>()).Id!.Value);
+                Assert.Contains(rejected.MainDocumentPart!.WordprocessingCommentsPart!.Comments!.Elements<Comment>(),
+                    comment => comment.Id!.Value == id && comment.InnerText == "Verify address");
+            }
+            if (scenario is "picture" or "section_removed_logo" || retained) {
+                var image = Assert.Single(body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+                Assert.Same(body.Elements<Paragraph>().First(), image.Ancestors<Paragraph>().First());
+            }
             using var accepted = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
             var editedBody = accepted.MainDocumentPart!.Document.Body!;
-            Assert.Equal(string.Concat(boxed), editedBody.Descendants<TextBoxContent>().Single().InnerText);
+            Assert.Equal(boxed, editedBody.Descendants<TextBoxContent>().Single().Elements<Paragraph>().Select(p => p.InnerText));
+            Assert.Equal(lines.Last() == "Tail" ? new[] { string.Concat(boxed), "Tail" } : new[] { string.Concat(boxed) },
+                editedBody.Elements<Paragraph>().Select(p => string.Concat(p.Descendants<Text>().Select(t => t.Text))));
             Assert.Null(editedBody.Elements<Paragraph>().First().ParagraphProperties?.Justification);
             Assert.Empty(editedBody.Elements<Paragraph>().SelectMany(p => p.Descendants<SectionProperties>()));
-            if (scenario == "retained") Assert.Single(editedBody.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
-            else
-            Assert.Empty(editedBody.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+            if (retained) Assert.Single(editedBody.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+            else Assert.Empty(editedBody.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
         }
 
         [Fact]
