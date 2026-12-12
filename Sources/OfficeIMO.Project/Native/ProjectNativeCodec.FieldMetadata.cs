@@ -43,28 +43,66 @@ internal static partial class ProjectNativeCodec {
             definition.Formula = row.Slice(36, size).Unicode();
             definition.SummaryCalculation = 2;
         }
-        if (document.NativeSource!.LookupFields.Count == 1 && properties.TryGetValue(0x0240138c, out var tables) &&
-            tables.Length == 62 && tables.Int32() == 2 && tables.Int32(40) == 1 && tables.Int32(44) == 3 &&
-            tables.UInt16(48) == '.' && tables.UInt16(56) == 261) {
-            var id = document.NativeSource.LookupFields.Single();
-            var lookup = Table(file, ProjectNativeProfile.Mpp14, properties, "OutlCode", 0x19, options, budget, token);
-            ReadFlatLookup(document, definitions[id], lookup, new Guid(tables.Slice(24, 16).Copy()), token);
+        var lookupIds = document.NativeSource!.LookupFields;
+        if (lookupIds.Count == 0 || !properties.TryGetValue(0x0240138c, out var tables) ||
+            tables.Length != 24 + 38 * lookupIds.Count || tables.Int32() != lookupIds.Count + 1) return;
+        var owners = new Dictionary<Guid, ProjectCustomFieldDefinition>();
+        if (lookupIds.Count == 1) owners.Add(new Guid(tables.Slice(24, 16).Copy()), definitions[lookupIds.Single()]);
+        else {
+            // Table order is independent of field order. The task property
+            // stream links each local field to a table by its owner GUID.
+            if (!file.Streams.TryGetValue(ProjectNativeProfile.Mpp14.DataRoot + "/TBkndTask/Props", out var bytes) ||
+                !ProjectNativeProperties.Read(bytes, token).TryGetValue(0x04400001, out var directory)) return;
+            int offset = 0;
+            for (int i = 0; i < 3; i++) {
+                if (directory.Length - offset < 12) return;
+                int length = directory.Int32(offset);
+                if (length < 8 || length > directory.Length - offset - 4 || directory.Int32(offset + 4) != length) return;
+                offset += length + 4;
+            }
+            if (directory.Length - offset < 8) return;
+            int entries = directory.Int32(offset);
+            if (entries < 0 || entries > (directory.Length - offset - 8) / 88 || directory.Int32(offset + 4) != entries * 88) return;
+            budget.TakeVariableValues(entries);
+            offset += 8;
+            for (int i = 0; i < entries; i++, offset += 88) {
+                token.ThrowIfCancellationRequested();
+                uint field = directory.UInt32(offset);
+                if (!lookupIds.Contains(field)) continue;
+                if (!ProjectCustomFieldIdentity.TaskFields.Any(f => f.Id == field && f.Kind == "Text") ||
+                    directory.Int32(offset + 4) != 8 || directory.Int32(offset + 16) != 1) return;
+                var guid = new Guid(directory.Slice(offset + 36, 16).Copy());
+                if (owners.ContainsKey(guid)) return;
+                owners.Add(guid, definitions[field]);
+            }
+            if (owners.Count != lookupIds.Count || owners.Values.Distinct().Count() != owners.Count) return;
         }
-    }
-
-    private static void ReadFlatLookup(ProjectDocument document, ProjectCustomFieldDefinition definition,
-        ProjectNativeTable table, Guid identity, CancellationToken token) {
-        var entries = new List<(int Id, string Guid, string Text, string? Description)>();
-        foreach (var record in table.Records) {
+        var groups = new Dictionary<Guid, List<(int Id, string Guid, string Text, string? Description)>>();
+        for (int offset = 24; offset < tables.Length; offset += 38) {
+            var owner = new Guid(tables.Slice(offset, 16).Copy());
+            if (!owners.ContainsKey(owner) || groups.ContainsKey(owner) ||
+                tables.Int32(offset + 16) != 1 || tables.Int32(offset + 20) != 3 ||
+                tables.UInt16(offset + 24) != '.' || tables.UInt16(offset + 32) != 261) return;
+            groups.Add(owner, new List<(int, string, string, string?)>());
+        }
+        var lookup = Table(file, ProjectNativeProfile.Mpp14, properties, "OutlCode", 0x19, options, budget, token);
+        foreach (var record in lookup.Records) {
             token.ThrowIfCancellationRequested();
             record.Uid = record.Integer(0x16400000) ?? -1;
             if (record.Uid <= 0) continue;
-            if (record.Value(0x16400019) is not ProjectNativeValue owner || new Guid(owner.Copy()) != identity ||
-                record.Value(0x16400013) is not ProjectNativeValue reference || record.Integer(0x16400015) != 21 ||
+            if (record.Value(0x16400019) is not ProjectNativeValue owner || owner.Length != 16 ||
+                !groups.TryGetValue(new Guid(owner.Copy()), out var entries) ||
+                record.Value(0x16400013) is not ProjectNativeValue reference || reference.Length != 16 ||
+                record.Integer(0x16400015) != 21 || record.Integer(0x1640000d) != 0 ||
                 record.Text(0x16400016) is not string text) return;
             entries.Add((record.Uid, new Guid(reference.Copy()).ToString("D").ToUpperInvariant(), text, record.Text(0x16400008)));
         }
-        if (entries.Count == 0) return;
+        foreach (var group in groups)
+            if (group.Value.Count != 0) ReadFlatLookup(document, owners[group.Key], group.Key, group.Value, token);
+    }
+
+    private static void ReadFlatLookup(ProjectDocument document, ProjectCustomFieldDefinition definition, Guid identity,
+        List<(int Id, string Guid, string Text, string? Description)> entries, CancellationToken token) {
         var code = document.OutlineCodes.Add();
         code.Guid = definition.LookupTableGuid = identity.ToString("D").ToUpperInvariant();
         code.LeafOnly = code.AllLevelsRequired = false;
@@ -72,6 +110,7 @@ internal static partial class ProjectNativeCodec {
         var mask = code.Masks.Add();
         mask.Type = 3; mask.Level = 1; mask.Length = 0; mask.Separator = ".";
         foreach (var entry in entries) {
+            token.ThrowIfCancellationRequested();
             var value = code.Values.Add();
             value.ValueId = entry.Id;
             value.Guid = entry.Guid;

@@ -10,3 +10,17 @@ Removing the Text2 value from the task and then selecting Waiting after
 reopening the cleared MPP preserves all twelve sibling values in the
 application save. Apply custom fields after each edit. Project retained
 the Waiting GUID in both the second application save and its XML export.
+
+## Thirty restricted task text fields
+
+Project desktop 16.0.20625.20206 saved Choices.mpp and Choices.xml from
+one synthetic OfficeIMO schedule. Use the repository license.
+
+Start on 5 October 2026 at 08:00 and add an automatic one-day task named
+Status. On each task Text field from 1 to 30, use the field number as the
+suffix in the alias State, the choices Accepted and Waiting, and the task
+selection Waiting. Supply the descriptions Work can begin and Needs review.
+Use CustomFieldPropertiesEx with values 2 and 10 as in the fields scenario
+of Build/Project/Set-ProjectCustomFieldFixture.ps1. Calculate and save both
+formats. Project retained all 30 Accepted selections and their GUIDs in its
+native save and XML export after one edit of the complete set.

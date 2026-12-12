@@ -4,6 +4,40 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeFieldMetadataTests {
     [Fact]
+    public void ThirtyTaskTextTablesMatchDesktopExportAndKeepSeparateSelections() {
+        string path = ProjectNativeTests.Fixture("Choices.mpp", "Project2024Formulas");
+        using var native = ProjectDocument.Load(path);
+        using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture("Choices.xml", "Project2024Formulas"));
+        var task = native.Tasks.GetByUid(1);
+        var expected = xml.Tasks.GetByUid(1);
+        Assert.Equal(30, native.OutlineCodes.Count);
+        Assert.Equal(30, task.CustomFields.Count);
+        using var unchanged = new MemoryStream();
+        native.Save(unchanged);
+        Assert.Equal(File.ReadAllBytes(path), unchanged.ToArray());
+        foreach (var selection in expected.CustomFields) {
+            var field = native.CustomFields.Single(f => f.FieldId == selection.FieldId);
+            var exported = xml.CustomFields.Single(f => f.FieldId == selection.FieldId);
+            Assert.Equal((exported.FieldName, exported.Alias, exported.LookupTableGuid),
+                (field.FieldName, field.Alias, field.LookupTableGuid));
+            var table = field.GetLookupTable()!;
+            Assert.Equal(exported.GetLookupTable()!.Values.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)),
+                table.Values.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)));
+            var current = task.CustomFields.Single(v => v.FieldId == field.FieldId);
+            Assert.Equal((selection.Value, selection.ValueGuid), (current.Value, current.ValueGuid));
+            native.SetCustomFieldLookupValue(task, field, table.Values[0]);
+        }
+        using var copy = native.Clone();
+        var values = copy.Tasks.GetByUid(1).CustomFields;
+        Assert.Equal(30, values.Count);
+        foreach (var field in xml.CustomFields.Where(f => f.LookupTableGuid != null)) {
+            var choice = field.GetLookupTable()!.Values[0];
+            var stored = values.Single(v => v.FieldId == field.FieldId);
+            Assert.Equal((choice.Value, choice.Guid), (stored.Value, stored.ValueGuid));
+        }
+    }
+
+    [Fact]
     public void EmptyPlanKeepsTheLookupFieldNameWithoutAnyTaskRecords() {
         using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
         var field = project.AddTaskTextLookup(1, "Status");
