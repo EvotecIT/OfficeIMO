@@ -1,5 +1,5 @@
 namespace OfficeIMO.Access {
-    public sealed partial class AccessApplicationObject {
+    public sealed partial class AccessDesigner {
         /// <summary>Creates or replaces code-behind for this existing native form or report. Call Save to persist it.</summary>
         /// <remarks>The native class identity remains bound to this object. New class names must be ASCII VBA identifiers of at most 31 characters including Form_ or Report_. Designer and event properties are preserved; source is never executed or compiled. The supplied limits apply to reading the existing project and writing its replacement.</remarks>
         [PowerForge.Fluent.FluentMutator]

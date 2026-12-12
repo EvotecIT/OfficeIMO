@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
-        internal byte[] GetDesignerBlob(AccessApplicationObject host) {
+        internal byte[] GetApplicationBlob(AccessApplicationObject host) {
             if (host.StoragePath == null || !_applicationStreams.TryGetValue(host.StoragePath + "Blob", out AccessStorageStream? blob))
                 throw new NotSupportedException("The native designer is unavailable.");
             if (_applicationStreams.Any(x => x.Key.StartsWith(host.StoragePath, StringComparison.OrdinalIgnoreCase)
@@ -13,7 +13,7 @@ namespace OfficeIMO.Access {
         internal bool ApplicationStreamEquals(string path, byte[] bytes) => _applicationStreams.TryGetValue(path, out AccessStorageStream? stream)
             && stream.Payload.GetBytes().SequenceEqual(bytes);
 
-        internal byte[] GetVbaHostProperties(AccessApplicationObject host) {
+        internal byte[] GetVbaHostProperties(AccessDesigner host) {
             if (host.StoragePath == null || !_applicationStreams.TryGetValue(host.StoragePath + "PropData", out AccessStorageStream? stream))
                 throw new NotSupportedException("The form/report native properties are unavailable.");
             byte[] metadata = stream.Payload.GetBytes();

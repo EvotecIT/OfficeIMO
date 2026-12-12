@@ -32,7 +32,7 @@ namespace OfficeIMO.Access.Verification {
                 Expected(output + ".report.expected.txt", saved.GetVbaProject().GetModule("Report_BoundReport").Source);
             }
             using AccessDocument empty = AccessDocument.Load(Path.Combine(fixtures, "CodeBehind", "empty-designer-ace12.accdb"));
-            AccessApplicationObject host = empty.Forms["EventForm"];
+            AccessDesigner host = empty.Forms["EventForm"];
             host.SetEventBinding(AccessEventKind.Click, "=Len(\"no-vba\")", "EventLabel");
             empty.Save(Path.Combine(outputRoot, "event-only.accdb"));
             host.SetEventBinding(AccessEventKind.Click, null, "EventLabel");

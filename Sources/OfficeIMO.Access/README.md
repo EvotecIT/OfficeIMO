@@ -80,6 +80,10 @@ database.Save("CustomersWithQueries.accdb");
 
 The pass-through definition stores SQL with an unconfigured ODBC connection. Keep credentials out of query text.
 
+## Application objects
+
+`Forms` and `Reports` contain `AccessDesigner` objects. `Macros` contains standalone `AccessMacro` objects. Both expose catalog identity and native streams through `AccessApplicationObject`. Check `HasDefinition` before using a typed definition. Unrecognized payloads stay opaque.
+
 ## Create a bound form and report
 
 Start with a new relational model or load a Jet 4 or ACE 12 application containing the local `Batches` table. `BuildApplication()` creates a separate editable database in memory from the model's tables, relationships and typed queries. Finish schema changes first and use fields from the returned database for bindings.
@@ -135,7 +139,7 @@ document.Save("directory.accdb");
 
 ## Create or edit a standalone macro
 
-On an existing Jet 4 or ACE 12 database, replace a supported non-startup macro with one or two argument-free actions. `ActionMacro.Actions` exposes the same `AccessMacroAction` values in storage order. Saving never runs them.
+On an existing Jet 4 or ACE 12 database, replace a supported non-startup macro with one or two argument-free actions. `AccessMacro.Definition.Actions` exposes the same `AccessMacroAction` values in storage order. Saving never runs them.
 
 ```csharp
 using var document = AccessDocument.Load("objects-jet4.mdb");

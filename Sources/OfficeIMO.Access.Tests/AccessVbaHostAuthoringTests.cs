@@ -26,7 +26,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("GroupChoice1", AccessEventKind.Click, 243U)]
         public void ControlEventsUseNativePerControlIdentityAndPreserveUnrelatedProperties(string name, AccessEventKind eventKind, uint id) {
             using AccessDocument document = AccessDocument.Load(Fixture("designer-ace12.accdb"));
-            AccessApplicationObject host = document.Forms["BoundForm1"];
+            AccessDesigner host = document.Forms["BoundForm1"];
             AccessDesignerNode original = Nodes(host.Definition!).Single(x => x.Name == name);
             ushort code = eventKind == AccessEventKind.Click ? (ushort)126 : (ushort)86;
             var unchanged = original.Properties.Where(x => x.NativeCode != code).ToArray();
@@ -45,7 +45,7 @@ namespace OfficeIMO.Access.Tests {
         [Fact]
         public void CodeBehindHonorsConfiguredReadAndWriteLimitsWithoutMutationOnRejection() {
             using AccessDocument document = AccessDocument.Load(Fixture("designer-ace12.accdb")); byte[] before = Save(document);
-            AccessApplicationObject host = document.Forms["BoundForm1"];
+            AccessDesigner host = document.Forms["BoundForm1"];
             Assert.Throws<ArgumentOutOfRangeException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaWriteOptions { MaximumExpandedBytes = 0 }));
             Assert.Throws<InvalidDataException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaWriteOptions { MaximumExpandedBytes = 1 }));
             Assert.Throws<InvalidDataException>(() => host.CodeBehind("Public Const Inert As Long = 1\r\n", new OfficeVbaWriteOptions { MaximumProjectBytes = 1 }));
@@ -83,7 +83,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("designer-ace12.accdb")]
         public void CodeBehindRollbackRestoresHostViewsAndExactDatabase(string file) {
             using AccessDocument document = AccessDocument.Load(Fixture(file)); byte[] before = Save(document);
-            AccessApplicationObject host = document.Forms["BoundForm1"]; var streams = host.Streams; var definition = host.Definition;
+            AccessDesigner host = document.Forms["BoundForm1"]; var streams = host.Streams; var definition = host.Definition;
             using (document.BeginUpdate()) host.CodeBehind("Public Const Rollback As Long = 64\r\n");
             Assert.Same(streams, host.Streams); Assert.Same(definition, host.Definition); Assert.Equal(before, Save(document));
             Assert.Empty(document.ChangeJournal); Assert.DoesNotContain(document.GetVbaProject().Modules, x => x.Name == "Form_BoundForm1");
@@ -124,7 +124,7 @@ namespace OfficeIMO.Access.Tests {
         [Fact]
         public void DesignerOnlyBindingDoesNotCreateVbaOrCodeBehindAndRollbackRestoresViews() {
             using AccessDocument document = AccessDocument.Load(Fixture("designer-ace12.accdb")); byte[] before = Save(document);
-            AccessApplicationObject host = document.Forms["BoundForm2"]; var streams = host.Streams; var definition = host.Definition;
+            AccessDesigner host = document.Forms["BoundForm2"]; var streams = host.Streams; var definition = host.Definition;
             using (document.BeginUpdate()) host.SetEventBinding(AccessEventKind.Click, "=Len(\"inert\")", "Title2");
             Assert.Equal(before, Save(document)); Assert.Same(streams, host.Streams); Assert.Same(definition, host.Definition);
             host.SetEventBinding(AccessEventKind.Click, "=Len(\"inert\")", "Title2");
@@ -134,7 +134,7 @@ namespace OfficeIMO.Access.Tests {
         [Fact]
         public void InvalidBindingsRejectWithoutChangingNativeBytes() {
             using AccessDocument document = AccessDocument.Load(Fixture("designer-ace12.accdb")); byte[] before = Save(document);
-            AccessApplicationObject host = document.Forms["BoundForm1"];
+            AccessDesigner host = document.Forms["BoundForm1"];
             Assert.Throws<InvalidOperationException>(() => host.SetEventBinding(AccessEventKind.Open, "[Event Procedure]"));
             Assert.Throws<ArgumentException>(() => host.SetEventBinding(AccessEventKind.Click, "expression", "MissingControl"));
             Assert.Throws<NotSupportedException>(() => host.SetEventBinding(AccessEventKind.Click, "expression", "Detail"));

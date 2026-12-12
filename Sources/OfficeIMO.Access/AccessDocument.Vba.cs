@@ -51,7 +51,7 @@ namespace OfficeIMO.Access {
             HashSet<string> hosts = source.GetVbaHostNames(current);
             if (addedHosts != null) hosts.UnionWith(addedHosts);
             ValidateAccessVbaHostModules(current, project, hosts, appliedNames, addedHosts);
-            foreach (AccessApplicationObject host in Forms.Concat(Reports)) {
+            foreach (AccessDesigner host in Forms.Concat(Reports)) {
                 string name = (host.CatalogEntry.NativeType == -32768 ? "Form_" : "Report_") + host.Name;
                 if (!hosts.Contains(name) && project.Modules.Any(x => x.Kind == OfficeVbaModuleKind.Document && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                     throw new NotSupportedException("Adding new form/report code-behind requires qualified host metadata authoring.");

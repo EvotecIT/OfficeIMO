@@ -1,32 +1,16 @@
 namespace OfficeIMO.Access {
     /// <summary>Inert native form, report or action-macro definition. Unknown properties and designer bytes remain preserve-only.</summary>
-    [PowerForge.Fluent.Fluent]
-    public sealed partial class AccessApplicationObject : AccessNamedObject {
+    public abstract class AccessApplicationObject : AccessNamedObject {
         internal AccessApplicationObject(AccessDocument document, string name, AccessCatalogEntry catalog, string? storagePath) : base(document, name) {
             CatalogEntry = catalog; StoragePath = storagePath;
         }
+        /// <summary>Whether this object's payload has a typed definition. Some properties can still be opaque.</summary>
+        public abstract bool HasDefinition { get; }
+
         /// <summary>Native catalog provenance, including flags and exact catalog row.</summary>
         public AccessCatalogEntry CatalogEntry { get; }
         /// <summary>Qualified application storage path; null means the catalog object has no qualified carrier mapping.</summary>
         public string? StoragePath { get; }
-        /// <summary>Qualified designer property tree; null means the definition remains opaque.</summary>
-        public AccessDesignerNode? Definition { get; internal set; }
-
-        /// <summary>Changes the explicit caption of this form, report or a named label or button in its designer.</summary>
-        public void SetCaption(string caption, string? controlName = null, CancellationToken cancellationToken = default) =>
-            Document.EditDesigner(this, controlName, null, caption, cancellationToken);
-
-        /// <summary>Binds an existing text box to a field of the form or report's local record source.</summary>
-        public void BindTextBox(string controlName, AccessColumn field, CancellationToken cancellationToken = default) {
-            if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a text box name.", nameof(controlName));
-            if (field == null) throw new ArgumentNullException(nameof(field));
-            Document.EditDesigner(this, controlName, field, field.Name, cancellationToken);
-        }
-        /// <summary>Replace the actions of a supported existing stand-alone macro without running it.</summary>
-        public void SetActions(params AccessMacroAction[] actions) => Document.EditMacro(this, actions);
-
-        /// <summary>Qualified action-macro definition; null means the action representation remains preserve-only.</summary>
-        public AccessActionMacroInfo? ActionMacro { get; internal set; }
         /// <summary>Object payloads including base, delta, type and unknown streams, without evaluating active content.</summary>
         public IReadOnlyList<AccessStorageStream> Streams { get; internal set; } = Array.AsReadOnly(Array.Empty<AccessStorageStream>());
     }

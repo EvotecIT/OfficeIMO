@@ -9,7 +9,7 @@ namespace OfficeIMO.Access {
             }
             foreach (AccessQueryDefinition query in _document.Queries) foreach (AccessQueryRecord? reference in query.NativeRecords.Where(x => x.Attribute == 5 && x.Name1 != null))
                 Add(query.Id, "query-table", reference.Name1!);
-            foreach (AccessApplicationObject? obj in _document.Forms.Concat(_document.Reports)) {
+            foreach (AccessDesigner? obj in _document.Forms.Concat(_document.Reports)) {
                 if (obj.Definition == null) continue;
                 string? recordSource = obj.Definition.RecordSource;
                 if (recordSource != null) Add(obj.Id, "record-source", recordSource);

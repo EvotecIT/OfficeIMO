@@ -29,24 +29,32 @@ namespace OfficeIMO.Access {
                 };
             }).ToArray();
             AccessApplicationObject? created = null;
-            AccessObjectCollection<AccessApplicationObject> Collection(AccessDocument document) => addedType switch {
-                -32766 => document.Macros, -32768 => document.Forms, -32764 => document.Reports,
-                _ => throw new InvalidDataException("Unknown application object type.")
-            };
-            if (addedName != null) {
-                var added = Collection(candidate)[addedName];
-                if (Collection(candidate).Count != Collection(this).Count + 1 ||
-                    (addedType == -32766 ? added.ActionMacro == null : added.Definition == null))
+            Action? attach = null, detach = null;
+            void PrepareAddition<T>(AccessObjectCollection<T> current, AccessObjectCollection<T> updated,
+                Func<T, AccessCatalogEntry, T> create) where T : AccessApplicationObject {
+                var added = updated[addedName!];
+                if (updated.Count != current.Count + 1 || !added.HasDefinition)
                     throw new InvalidDataException("The native candidate did not retain the new application definition.");
                 var entry = added.CatalogEntry;
                 var catalog = new AccessCatalogEntry(this, entry.Name, entry.NativeType, entry.Flags) {
                     NativeId = entry.NativeId, NativeParentId = entry.NativeParentId, NativeRecord = entry.NativeRecord,
                     Owner = entry.Owner, NativePayloads = entry.NativePayloads, Diagnostics = entry.Diagnostics
                 };
-                created = new AccessApplicationObject(this, added.Name, catalog, added.StoragePath) {
-                    ActionMacro = added.ActionMacro, Definition = added.Definition, Streams = added.Streams
-                };
-                created.Diagnostics = Array.AsReadOnly(added.Diagnostics.Select(x => new AccessDiagnostic(x.Code, x.Message, created.Id)).ToArray());
+                T item = create(added, catalog);
+                item.Streams = added.Streams;
+                item.Diagnostics = Array.AsReadOnly(added.Diagnostics.Select(x => new AccessDiagnostic(x.Code, x.Message, item.Id)).ToArray());
+                created = item;
+                attach = () => current.Items.Add(item);
+                detach = () => current.Items.Remove(item);
+            }
+            if (addedName != null) {
+                if (addedType == -32766)
+                    PrepareAddition(Macros, candidate.Macros, (added, entry) =>
+                        new AccessMacro(this, entry, added.StoragePath) { Definition = added.Definition });
+                else if (addedType is -32768 or -32764)
+                    PrepareAddition(addedType == -32768 ? Forms : Reports, addedType == -32768 ? candidate.Forms : candidate.Reports,
+                        (added, entry) => new AccessDesigner(this, entry, added.StoragePath) { Definition = added.Definition });
+                else throw new InvalidDataException("Unknown application object type.");
             }
             var hostRefresh = PrepareVbaHostRefresh(candidate);
             cancellationToken.ThrowIfCancellationRequested();
@@ -54,11 +62,11 @@ namespace OfficeIMO.Access {
             Action? undoBindings = project == null ? null : BindVbaModuleIdentities(project, nextModules, HasActiveUpdate);
             var previousDependencies = Dependencies;
             hostRefresh.Apply();
-            if (created != null) Collection(this).Items.Add(created);
-            if (operation == "designer.bind" || created?.Definition != null) {
+            attach?.Invoke();
+            if (operation == "designer.bind" || created is AccessDesigner) {
                 try { next.ReadProjection.LoadDependencies(); }
                 catch {
-                    if (created != null) Collection(this).Items.Remove(created);
+                    detach?.Invoke();
                     hostRefresh.Undo();
                     Dependencies = previousDependencies;
                     next.ReadProjection.Dispose();
@@ -71,7 +79,7 @@ namespace OfficeIMO.Access {
             if (created != null) Catalog.Items.Add(created.CatalogEntry);
             Changed(() => {
                 if (created != null) {
-                    Collection(this).Items.Remove(created);
+                    detach?.Invoke();
                     created.Attached = created.CatalogEntry.Attached = false;
                 }
                 _mutation = previous; VbaProject = previousInfo; ApplicationStreams = previousStreams;

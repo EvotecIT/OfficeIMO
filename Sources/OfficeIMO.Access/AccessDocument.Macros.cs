@@ -1,6 +1,6 @@
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
-        internal AccessApplicationObject AddMacro(string name, AccessMacroAction[] actions) {
+        internal AccessMacro AddMacro(string name, AccessMacroAction[] actions) {
             EnsureMutationAllowed();
             AccessNamedObject.ValidateName(name);
             if (name.Equals("AutoExec", StringComparison.OrdinalIgnoreCase) || name.Equals("AutoKeys", StringComparison.OrdinalIgnoreCase) ||
@@ -22,10 +22,10 @@ namespace OfficeIMO.Access {
             return Macros[name];
         }
 
-        internal void EditMacro(AccessApplicationObject macro, AccessMacroAction[] actions) {
+        internal void EditMacro(AccessMacro macro, AccessMacroAction[] actions) {
             EnsureMutationAllowed();
             macro.EnsureAttached();
-            if (!Macros.Contains(macro) || macro.StoragePath == null || macro.ActionMacro == null ||
+            if (!Macros.Contains(macro) || macro.StoragePath == null || macro.Definition == null ||
                 macro.Name.Equals("AutoExec", StringComparison.OrdinalIgnoreCase) || macro.Name.Equals("AutoKeys", StringComparison.OrdinalIgnoreCase) ||
                 Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                 throw new NotSupportedException("Choose a supported stand-alone non-startup macro in Jet 4 or ACE 12.");
@@ -33,7 +33,7 @@ namespace OfficeIMO.Access {
             var options = new OfficeVbaWriteOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native macro.");
-            byte[] original = native.GetDesignerBlob(macro);
+            byte[] original = native.GetApplicationBlob(macro);
             byte[] changed = AccessNativeActionMacro.Write(actions);
             ReplaceApplicationBlob(macro, native, original, changed, "macro.actions", options, default);
         }

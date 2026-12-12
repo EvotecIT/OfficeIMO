@@ -169,7 +169,7 @@ namespace OfficeIMO.Access {
                 identities.Add(item.Id, new AuditIdentity(kind, item.Name));
                 AddDiagnostics(diagnostics, item.Diagnostics);
                 var properties = new List<AccessAuditProperty>();
-                if (item.Definition != null) AddDesigner(item.Definition, "designer", item, kind, properties, references, cancellationToken);
+                if (item is AccessDesigner { Definition: { } definition }) AddDesigner(definition, "designer", item, kind, properties, references, cancellationToken);
                 foreach (var payload in item.CatalogEntry.NativePayloads.OrderBy(value => value.Key, StringComparer.Ordinal)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     Add(properties, "catalogPayloads." + payload.Key + ".sha256", DigestOpaque(payload.Value));
@@ -182,7 +182,7 @@ namespace OfficeIMO.Access {
                     Add(properties, Indexed("nativeStreams", ordinal++) + ".sha256", DigestOpaque(stream.Payload));
                 }
 
-                objects.Add(new AccessAuditObject(kind, item.Name, item.Definition != null || item.ActionMacro != null ? "decoded" : "opaque", properties.ToArray()));
+                objects.Add(new AccessAuditObject(kind, item.Name, item.HasDefinition ? "decoded" : "opaque", properties.ToArray()));
             }
         }
 

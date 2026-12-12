@@ -144,7 +144,7 @@ if (args.Length == 2 && args[0] is "--verify-created-designers" or "--verify-new
     var form = document.Forms["DirectoryForm"].Definition!;
     var report = document.Reports["DirectoryReport"].Definition!;
     var controls = form.Children.Single(x => x.Name == "Detail").Children;
-    if (document.Macros["StopReview"].ActionMacro?.Actions.Single() != AccessMacroAction.StopMacro ||
+    if (document.Macros["StopReview"].Definition?.Actions.Single() != AccessMacroAction.StopMacro ||
         !document.GetVbaProject().GetModule("Form_DirectoryForm").Source.Contains("Private Sub Title_Click()") ||
         !controls.Single(x => x.Name == "Title").EventBindings.Any(x => x.Name == "Click" && x.Expression == "[Event Procedure]") ||
         !controls.Single(x => x.Name == "ItemText").EventBindings.Any(x => x.Name == "AfterUpdate" && x.Expression == "StopReview") ||

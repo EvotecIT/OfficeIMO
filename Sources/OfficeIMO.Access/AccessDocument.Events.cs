@@ -1,6 +1,6 @@
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
-        internal void SetClickMacro(AccessApplicationObject host, string controlName, AccessMacroAction[] actions) {
+        internal void SetClickMacro(AccessDesigner host, string controlName, AccessMacroAction[] actions) {
             EnsureMutationAllowed();
             ValidateVbaHost(host);
             if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a label name.", nameof(controlName));
@@ -13,7 +13,7 @@ namespace OfficeIMO.Access {
                 new OfficeVbaWriteOptions(), default, macro);
         }
 
-        internal void SetEventBinding(AccessApplicationObject host, AccessEventKind eventKind, string? expression, string? controlName,
+        internal void SetEventBinding(AccessDesigner host, AccessEventKind eventKind, string? expression, string? controlName,
             OfficeVbaWriteOptions? options, CancellationToken cancellation) {
             EnsureMutationAllowed(); cancellation.ThrowIfCancellationRequested(); ValidateVbaHost(host); ValidateSourceIdentity(cancellation);
             if (expression != null && (expression.IndexOf('\0') >= 0 || expression.Length > 4096))
@@ -36,7 +36,7 @@ namespace OfficeIMO.Access {
             EditDesignerString(host, native, controlName, code, expression, "event.set", options ?? new OfficeVbaWriteOptions(), cancellation);
         }
 
-        internal AccessApplicationObject AddDesigner(bool report, string name, AccessDesign layout) {
+        internal AccessDesigner AddDesigner(bool report, string name, AccessDesign layout) {
             EnsureMutationAllowed();
             AccessDesign.ValidateName(name);
             var objects = report ? Reports : Forms;
@@ -61,7 +61,7 @@ namespace OfficeIMO.Access {
             return objects[name];
         }
 
-        internal void EditDesigner(AccessApplicationObject host, string? controlName, AccessColumn? field,
+        internal void EditDesigner(AccessDesigner host, string? controlName, AccessColumn? field,
             string text, CancellationToken cancellation) {
             EnsureMutationAllowed();
             cancellation.ThrowIfCancellationRequested();
@@ -82,10 +82,10 @@ namespace OfficeIMO.Access {
                 field == null ? "designer.caption" : "designer.bind", new OfficeVbaWriteOptions(), cancellation);
         }
 
-        private void EditDesignerString(AccessApplicationObject host, AccessNativeDatabase native, string? controlName,
+        private void EditDesignerString(AccessDesigner host, AccessNativeDatabase native, string? controlName,
             ushort code, string? expression, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation, byte[]? clickMacro = null) {
             ValidateNativeApplicationMutation(options);
-            byte[] blob = native.GetDesignerBlob(host);
+            byte[] blob = native.GetApplicationBlob(host);
             byte[] changed = AccessNativeDesigner.ReplaceString(blob, controlName, code, expression,
                 native.MaxCatalogObjects, native.MaxMetadataBytes, cancellation, clickMacro);
             ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation);
