@@ -3020,7 +3020,7 @@
       "description": "Native Crystal report input for OfficeIMO reporting.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Reporting.Crystal/OfficeIMO.Reporting.Crystal.csproj",
-      "sourceFileCount": 77,
+      "sourceFileCount": 78,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": null,
