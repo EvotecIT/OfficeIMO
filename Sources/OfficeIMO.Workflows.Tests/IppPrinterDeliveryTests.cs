@@ -334,6 +334,17 @@ public sealed class IppPrinterDeliveryTests {
         Assert.Equal(expectedScale, plan.RasterScale);
     }
 
+    [Fact]
+    public void ExpandedRasterAccountsForBothRoundedDimensionsBeforeSubmission() {
+        var printer = new IppPrinterCapabilities {
+            DocumentFormats = ["image/pwg-raster"], PwgRasterTypes = PdfAndRaster.PwgRasterTypes,
+            PwgRasterResolutions = [new(600, 600, IppResolutionUnits.DotsPerInch)]
+        };
+        var sheets = Sheets(OfficeLength.Points(601), OfficeLength.Points(862), 1);
+        var plan = Plan(sheets, PrintContentKind.Vector, new PrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 150 }, printer);
+        Assert.Equal(5, plan.RasterScale);
+    }
+
     private static IppDeliveryPlan Plan(PrintPlan sheets, PrintContentKind kind, PrintDeliveryOptions options, IppPrinterCapabilities printer) =>
         IppPdfPrinter.Plan(sheets, kind, 36_000_000, options, printer, "p");
 

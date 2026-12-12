@@ -144,7 +144,12 @@ internal static class IppPdfPrinter {
         if (plan.Kind == IppDocumentKind.VectorPdf || plan.Kind == IppDocumentKind.RasterPdf && job.ContentKind == PrintContentKind.Raster && job.Plan.ColorMode != PrintColorMode.Grayscale) {
             openDocument = job.OpenContent;
         } else if (plan.Kind == IppDocumentKind.RasterPdf) {
-            byte[] rasterPdf = job.RasterizeToPdf(options.MaximumRasterDpi, token);
+            byte[] rasterPdf;
+            try {
+                rasterPdf = job.RasterizeToPdf(options.MaximumRasterDpi, token);
+            } catch (InvalidOperationException error) {
+                throw new NotSupportedException("The raster PDF could not be prepared for this printer.", error);
+            }
             openDocument = () => new MemoryStream(rasterPdf, writable: false);
         } else {
             openDocument = () => new RasterJobStream(job, plan, token);
@@ -220,7 +225,13 @@ internal static class IppPdfPrinter {
         // The preferred raster format that keeps the job's colors and renders within the pixel budget and the caller's resolution limit.
         // A printer that also takes PDF gets raster PDF rather than a format that would drop color or exceed either; one that does not gets
         // a compatible raster format or a failure before submission.
-        bool Renders(RasterFormat format) => RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi) is not null;
+        bool Fits(int device, int scale) {
+            double dpi = (double)device / scale;
+            return sheets.Sheets.All(sheet =>
+                Math.Ceiling(sheet.PaperSize.Width.ToPoints() * dpi / 72) * scale *
+                Math.Ceiling(sheet.PaperSize.Height.ToPoints() * dpi / 72) * scale <= maximumPixels);
+        }
+        bool Renders(RasterFormat format) => RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi, Fits) is not null;
         RasterFormat? raster = rasterFormats.FirstOrDefault(format => (grayscale || format.Rgb) && Renders(format))
             ?? (acceptsPdf ? null : rasterFormats.FirstOrDefault(Renders) ?? rasterFormats.FirstOrDefault());
 
@@ -311,7 +322,7 @@ internal static class IppPdfPrinter {
 
         if (plan.IsRaster) {
             RasterFormat format = raster!;
-            (plan.RasterDpi, plan.RasterScale) = RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi)
+            (plan.RasterDpi, plan.RasterScale) = RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi, Fits)
                 ?? throw new InvalidOperationException("The printer's raster resolutions cannot be rendered within the job's pixel budget and resolution limit.");
             plan.ColorSpace = (grayscale && format.Gray) || !format.Rgb ? RasterColorSpace.Gray8 : RasterColorSpace.Rgb8;
             plan.SheetBack = format.SheetBack;
@@ -334,13 +345,13 @@ internal static class IppPdfPrinter {
     /// gets sheets rendered at that fraction with each pixel repeated, because four times the pixels would cost four times the time without
     /// the detail the caller asked for. Sheets render at 36 to 600 dpi. The device pixel budget applies before scaling.
     /// </summary>
-    internal static (int Dpi, int Scale)? RenderResolution(int[] resolutions, double budget, double maximumDpi) {
-        foreach (int dpi in resolutions.Reverse())
-            if (dpi <= maximumDpi && dpi <= budget) return (dpi, 1);
+    private static (int Dpi, int Scale)? RenderResolution(int[] resolutions, double budget, double maximumDpi, Func<int, int, bool> fits) {
+        foreach (int dpi in Enumerable.Reverse(resolutions))
+            if (dpi <= maximumDpi && dpi <= budget && fits(dpi, 1)) return (dpi, 1);
         foreach (int device in resolutions) {
             if (device > budget) continue;
             for (int scale = 2; scale <= device / 36; scale++)
-                if (device % scale == 0 && device / scale <= maximumDpi) return (device, scale);
+                if (device % scale == 0 && device / scale <= maximumDpi && fits(device, scale)) return (device, scale);
         }
         return null;
     }

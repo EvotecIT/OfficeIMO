@@ -214,9 +214,9 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
             OnPropertyChanged(nameof(HasPreview));
             Summary = _localizer.Format("PrintPreview.Summary", plan.SelectedPages.Count, plan.Sheets.Count);
             SetRenderingNotices(job.Diagnostics.Concat(rendered.SelectMany(item => item.Image.Diagnostics)).Distinct().ToArray());
-            Status = rendered.Length < plan.Sheets.Count
-                ? _localizer.Format("PrintPreview.Partial", rendered.Length, plan.Sheets.Count)
-                : T("Status.Completed");
+            if (rendered.Length < plan.Sheets.Count)
+                Summary += " " + _localizer.Format("PrintPreview.Partial", rendered.Length, plan.Sheets.Count);
+            Status = T("Status.Completed");
             ProgressFraction = 1D;
         } catch (OperationCanceledException) when (operation.IsCancellationRequested) {
             ClearPreview();
