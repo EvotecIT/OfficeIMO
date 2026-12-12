@@ -329,6 +329,41 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void RemovingAComboWithoutEventsPreservesTheClassAndTheRemainingInputSlot() {
+            using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var form = document.Forms["BoundForm2"];
+            form.CodeBehind("Private Sub Title2_Click()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Title2");
+            var project = document.GetVbaProject();
+            project.DeleteModule("DesignerModule");
+            document.SetVbaProject(project);
+            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var original = Save(document);
+            Assert.Throws<NotSupportedException>(() => document.Forms["BoundForm1"].EditLayout(l => l.RemoveControl("GroupChoice1")));
+            using (document.BeginUpdate()) {
+                form.EditLayout(l => l.RemoveControl("GroupChoice2"));
+                Assert.DoesNotContain(Nodes(form.Definition!), n => n.Name == "GroupChoice2");
+            }
+            Assert.Equal(original, Save(document));
+
+            form.EditLayout(l => l.RemoveControl("GroupChoice2"));
+            using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
+            var host = copy.Forms["BoundForm2"];
+            Assert.Equal("DisplayName", Nodes(host.Definition!).Single(n => n.Name == "DisplayName2").ControlSource);
+            host.EditLayout(l => l.RemoveControl("DisplayName2"));
+            host.EditLayout(l => l.TextBox("Updated", copy.Tables["Contacts"].Columns["Id"], 120, 720, 3000, 360));
+            using var saved = AccessDocument.Load(new MemoryStream(Save(copy)));
+            var detail = saved.Forms["BoundForm2"].Definition!.Children.Single(n => n.Name == "Detail");
+            Assert.Equal(new[] { "Title2", "Updated" }, detail.Children.Select(c => c.Name));
+            Assert.Equal("[Event Procedure]", Assert.Single(detail.Children[0].EventBindings).Expression);
+            Assert.Equal("Id", detail.Children[1].ControlSource);
+            Assert.Equal(baseline.Count, saved.ApplicationStreams.Count);
+            foreach (var stream in saved.ApplicationStreams)
+                if (stream.Path != form.StoragePath + "Blob")
+                    Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+        }
+
+        [Fact]
         public void DesktopTextRemovalAndReinsertionShiftOnlyTheRetainedComboTabIndex() {
             using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
             var form = document.Forms["BoundForm2"];
@@ -357,6 +392,7 @@ namespace OfficeIMO.Access.Tests {
             }
 
             var before = Save(document);
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.RemoveControl("GroupChoice2")));
             using (document.BeginUpdate()) {
                 form.EditLayout(l => l.RemoveControl("DisplayName2"));
                 CheckRetained(document, false);

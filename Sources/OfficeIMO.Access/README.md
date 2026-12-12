@@ -584,9 +584,9 @@ database.Save("contacts-with-class.mdb");
 
 On compact Jet 4 desktop layouts with control defaults, use `EditLayout` to add or remove static labels in Detail or the existing report page sections. The application must have a complete reference inventory. A standard module such as the one in the designer sample blocks structural changes. Every attached class must contain only matched, empty or comment-only event procedures. Labels must fit without overlapping other controls. Removing a label with an event binding is rejected.
 
-To replace a text box with a new control identity, remove it and add its replacement in the same `EditLayout` call. For example, `form.EditLayout(l => l.RemoveControl("DisplayName2").TextBox("ContactNumber", id, 160, 750, 3100, 380))` uses the local `Id` column. This requires the single Detail text box before the combo box, no events on the removed control and no saved `NameMap`. The replacement keeps the original tab position.
+To replace a text box with a new control identity, remove it and add its replacement in the same `EditLayout` call. For example, `form.EditLayout(l => l.RemoveControl("DisplayName2").TextBox("ContactNumber", id, 160, 750, 3100, 380))` uses the local `Id` column. This requires a single Detail text box, no events on the removed control and no saved `NameMap`. The replacement keeps the original tab position.
 
-You can also remove the text box and add one later. The combo box becomes the first input after removal. Adding a bound or calculated text box places it before the combo box and restores the original tab order. The combo box keeps its identity, row source and events.
+You can also remove the text box and add one later. The combo box becomes the first input after removal. Adding a bound or calculated text box places it before the combo box and restores the original tab order. The combo box keeps its identity, row source and events. On a qualified form without a saved `NameMap`, `form.EditLayout(l => l.RemoveControl("GroupChoice2"))` removes the trailing combo box if it has no events. You can still add, replace or remove the single text box afterward.
 
 ```csharp
 using var database = AccessDocument.Load("contacts-with-bound-classes.mdb");
