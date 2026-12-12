@@ -5,6 +5,21 @@ using Xunit;
 namespace OfficeIMO.OpenDocument.Tests;
 
 public sealed class OpenDocumentOdgEnhancedGeometryTests {
+    [Theory]
+    [InlineData("U0 50 100 50 270 360 N", 0, 0, 100, 50)]
+    [InlineData("M0 0 T100 0 100 50 90 180 N", 100, 50, 0, 0)]
+    public void QuarterEllipseFitsItsOwnCanvas(string path, double x, double y, double endX, double endY) {
+        var document = OdgDocument.Create();
+        var page = document.AddPage();
+        var shape = Custom(page, path, new OdfViewBox(0, 0, 100, 50));
+        shape.Bounds = new OdfRect(P(10), P(20), P(100), P(50));
+        var drawing = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+        var commands = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands;
+        Assert.Equal(new OfficePoint(x, y), commands[path[0] == 'M' ? 1 : 0].Point);
+        Assert.Equal(OfficePathCommandKind.CubicBezierTo, commands.Last().Kind);
+        Assert.Equal(new OfficePoint(endX, endY), commands.Last().Point);
+    }
+
     [Fact]
     public void TinyAngleEllipseKeepsItsEndpoint() {
         var document = OdgDocument.Create();

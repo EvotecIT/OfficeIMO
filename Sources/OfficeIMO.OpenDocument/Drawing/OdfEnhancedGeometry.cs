@@ -71,30 +71,29 @@ internal static class OdfEnhancedGeometry {
         if (rx <= 0 || ry <= 0 || turn == 0 || turn > 360)
             throw new NotSupportedException("Angle ellipses require positive radii and a nonzero sweep of at most one turn.");
         double angle = Parameter(start);
-        double sweep = turn == 360 ? 2 * Math.PI : Parameter(end) - angle;
-        if (sweep < 0) sweep += 2 * Math.PI;
-        if (sweep <= 1e-12) throw new NotSupportedException("The angle ellipse is too small to resolve.");
-        var point = PointAt(angle);
+        double finish = turn == 360 ? angle + 2 * Math.PI : Parameter(end);
+        if (finish < angle) finish += 2 * Math.PI;
+        if (finish - angle <= 1e-12) throw new NotSupportedException("The angle ellipse is too small to resolve.");
+        var point = Endpoint(angle);
         yield return new Token(move ? 'M' : 'L', 0);
         yield return new Token('\0', point.X);
         yield return new Token('\0', point.Y);
 
         // Split at axes to keep cubic controls inside the ellipse's bounds.
-        double finish = angle + sweep;
         for (int axis = (int)Math.Floor(angle / (Math.PI / 2)) + 1; angle < finish; axis++) {
             double next = Math.Min(finish, axis * (Math.PI / 2));
             if (next <= angle) continue;
             var commands = OfficeGeometry.CreateEllipticalArcCubicBezierCommands(PointAt(angle), rx, ry, angle, next - angle);
             if (commands.Count == 0) {
                 // A sweep below the curve tolerance still moves the pen.
-                var endpoint = PointAt(next);
+                var endpoint = Endpoint(next);
                 yield return new Token('L', 0);
                 yield return new Token('\0', Snap(endpoint.X, x - rx, x + rx));
                 yield return new Token('\0', Snap(endpoint.Y, y - ry, y + ry));
             }
             foreach (var command in commands) {
                 yield return new Token('C', 0);
-                foreach (var control in new[] { command.ControlPoint1, command.ControlPoint2, command.Point }) {
+                foreach (var control in new[] { command.ControlPoint1, command.ControlPoint2, Endpoint(next) }) {
                     yield return new Token('\0', Snap(control.X, x - rx, x + rx));
                     yield return new Token('\0', Snap(control.Y, y - ry, y + ry));
                 }
@@ -103,11 +102,24 @@ internal static class OdfEnhancedGeometry {
         }
 
         double Parameter(double degrees) {
+            if (degrees % 90 == 0) return ((degrees % 360 + 360) % 360 / 90) * (Math.PI / 2);
             double radians = degrees % 360 * Math.PI / 180;
             double value = Math.Atan2(rx * Math.Sin(radians), ry * Math.Cos(radians));
             return value < 0 ? value + 2 * Math.PI : value;
         }
         OfficePoint PointAt(double value) => new OfficePoint(x + rx * Math.Cos(value), y + ry * Math.Sin(value));
+        // A quadrant can occupy the entire view box. Preserve exact axis coordinates
+        // without loosening the bounds check for authored points.
+        OfficePoint Endpoint(double value) {
+            int quarter = (int)Math.Round(value / (Math.PI / 2));
+            if (value != quarter * (Math.PI / 2)) return PointAt(value);
+            return (quarter % 4) switch {
+                0 => new OfficePoint(x + rx, y),
+                1 => new OfficePoint(x, y + ry),
+                2 => new OfficePoint(x - rx, y),
+                _ => new OfficePoint(x, y - ry)
+            };
+        }
         static double Snap(double value, double minimum, double maximum) {
             double tolerance = 1e-12 * Math.Max(1, Math.Max(Math.Abs(minimum), Math.Abs(maximum)));
             return Math.Abs(value - minimum) <= tolerance ? minimum : Math.Abs(value - maximum) <= tolerance ? maximum : value;
