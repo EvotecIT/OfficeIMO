@@ -199,6 +199,56 @@ namespace OfficeIMO.Access.Tests {
             return bytes.ToArray();
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void BoundJetOrientationKeepsTheClassAndConstrainsLaterGeometry(bool withClass) {
+            using var document = Load("Designer/designer-jet4.mdb");
+            var report = document.Reports["BoundReport"];
+            if (withClass) {
+                report.CodeBehind("Private Sub Label0_Click()\r\n' Keep this event\r\nEnd Sub\r\n");
+                report.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Label0");
+            }
+            var before = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var source = withClass ? document.GetVbaProject().GetModule("Report_BoundReport").Source : null;
+            using (document.BeginUpdate()) {
+                report.SetPageOrientation(OfficePageOrientation.Landscape);
+                Assert.Equal(11908, report.ReadPageSettings().Height);
+            }
+            Assert.Equal(16840, report.ReadPageSettings().Height);
+            report.SetPageOrientation(OfficePageOrientation.Landscape);
+            using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
+            var changed = copy.Reports["BoundReport"];
+            var settings = changed.ReadPageSettings();
+            Assert.Equal((16840, 11908), (settings.Width, settings.Height));
+            Assert.Equal("Contacts", changed.Definition!.RecordSource);
+            var label = changed.Definition.Children.Single(n => n.Name == "Detail").Children.Single();
+            if (withClass) {
+                Assert.Equal(source, copy.GetVbaProject().GetModule("Report_BoundReport").Source);
+                Assert.Equal("[Event Procedure]", Assert.Single(label.EventBindings).Expression);
+            } else Assert.Empty(label.EventBindings);
+
+            var landscape = Save(copy);
+            Assert.Throws<ArgumentException>(() => changed.SetSectionHeight(AccessSection.Detail, 11000));
+            Assert.Throws<ArgumentException>(() => changed.SetWidth(16121));
+            Assert.Equal(landscape, Save(copy));
+            changed.SetPageOrientation(OfficePageOrientation.Portrait);
+            using var restored = AccessDocument.Load(new MemoryStream(Save(copy)));
+            Assert.Equal(before.Count, restored.ApplicationStreams.Count);
+            foreach (var stream in restored.ApplicationStreams) Assert.Equal(before[stream.Path], stream.Payload.GetBytes());
+        }
+
+        [Fact]
+        public void BoundJetOrientationRejectsUnqualifiedHandlerBodiesWithoutChangingTheReport() {
+            using var document = Load("Designer/designer-jet4.mdb");
+            var report = document.Reports["BoundReport"];
+            report.CodeBehind("Private Sub Label0_Click()\r\nDim count As Long\r\nEnd Sub\r\n");
+            report.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Label0");
+            var before = Save(document);
+            Assert.Throws<NotSupportedException>(() => report.SetPageOrientation(OfficePageOrientation.Landscape));
+            Assert.Equal(before, Save(document));
+        }
+
         [Fact]
         public void PrintEditsRejectClippingAndPreserveEventClassesAcrossChanges() {
             using var document = Load("Designer/designer-jet4.mdb");

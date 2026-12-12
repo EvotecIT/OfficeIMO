@@ -91,15 +91,16 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("A square sheet has no distinct portrait and landscape geometry.");
             var ansi = Property(report, 235, 190);
             var unicode = Property(report, 419, 679);
-            if (ansi == null || unicode == null)
-                throw new NotSupportedException("Changing orientation requires both ANSI and Unicode printer modes.");
+            bool compactBound = report is { ExtendedCompact: true, IncludesDelta: false, RecordSource: not null };
+            if (ansi == null || (compactBound ? unicode != null : unicode == null))
+                throw new NotSupportedException("Expected one ANSI mode on a bound compact report or paired modes on an unbound report.");
 
-            // Read validated both public headers and their agreement. The merged
+            // Read validated the public headers and their agreement. The merged
             // properties retain offsets relative to their original streams.
             var result = (byte[])blob.Clone();
             bool swap = (paper.Width > paper.Height) != (orientation == OfficePageOrientation.Landscape);
             Apply(result, ansi, 44);
-            Apply(delta ?? result, unicode, 76);
+            if (unicode != null) Apply(delta ?? result, unicode, 76);
             return result;
 
             void Apply(byte[] stream, AccessDesignerProperty mode, int offset) {

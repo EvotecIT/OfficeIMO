@@ -211,7 +211,7 @@ namespace OfficeIMO.Access {
             if (host is AccessDesigner { Definition: { NativeKind: 151 } root } &&
                 operation is "designer.width" or "designer.height" or "designer.bounds" or "designer.layout" &&
                 root.Properties.Any(p => p.NativeCode == 189))
-                AccessNativeDesigner.CheckSavedColumns(changed, native.MaxCatalogObjects, cancellation);
+                AccessNativeDesigner.CheckSavedPrintLayout(changed, native.MaxCatalogObjects, cancellation);
             long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes));
             var replacements = new Dictionary<string, byte[]> { [host.StoragePath + "Blob"] = changed };
             if (delta != null) replacements.Add(host.StoragePath + "BlobDelta", delta);

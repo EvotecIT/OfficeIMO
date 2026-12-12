@@ -472,7 +472,7 @@ The parameterless `report.ReadPageSettings()` also reads the saved grid. The ove
 
 ### Save margins and columns
 
-Use `SetPageOrientation` on an unbound Jet 4 or ACE 12 desktop label report with both saved printer modes. The method keeps the paper size, named margins and column settings. It rejects a change that would clip a section. Read the updated dimensions before making further layout changes.
+Use `SetPageOrientation` on an unbound Jet 4 or ACE 12 desktop label report with both saved printer modes. A compact Jet 4 label report bound to a local table can also use its single ANSI printer mode, including when its class has supported empty or comment-only handlers. The method keeps the paper size, named margins and column settings. It rejects a change that would clip a section. Read the updated dimensions before making further layout changes.
 
 ```csharp
 using var database = AccessDocument.Load("objects-ace12.accdb");

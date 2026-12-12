@@ -14,9 +14,23 @@ namespace OfficeIMO.Access {
             return result;
         }
 
-        internal static void CheckSavedColumns(byte[] blob, int limit, CancellationToken cancellation) {
+        internal static byte[] SetBoundReportOrientation(AccessDesigner host, byte[] blob, OfficePageOrientation orientation,
+            int limit, CancellationToken cancellation) {
+            // Validate the local source and retained control identities separately
+            // from the print bounds. A bound report may carry class event bindings.
+            ReadDesktopLayout(host);
             var report = ReadReport(blob, limit, cancellation);
-            if (AccessNativeReportSettings.HasGrid(report))
+            var result = AccessNativeReportSettings.SetOrientation(blob, null, report, orientation);
+            var updated = ReadReport(result, limit, cancellation);
+            ValidatePrintLayout(updated, AccessNativeReportSettings.Read(updated));
+            return result;
+        }
+
+        internal static void CheckSavedPrintLayout(byte[] blob, int limit, CancellationToken cancellation) {
+            var report = ReadReport(blob, limit, cancellation);
+            // The bound Jet layout has a complete ANSI mode in the base stream.
+            // Check even single-column layouts after resizing or changing orientation.
+            if ((report.ExtendedCompact && report.RecordSource != null) || AccessNativeReportSettings.HasGrid(report))
                 ValidatePrintLayout(report, AccessNativeReportSettings.Read(report));
         }
 
