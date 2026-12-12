@@ -140,7 +140,7 @@ try {
     }
     $observations | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'dao.json') -Encoding utf8
 
-    # Compare named formats with fixed DAO expressions, including a zero time.
+    # Compare named formats and custom date masks with fixed DAO expressions, including a zero time.
     $formats = Get-Content -LiteralPath (Join-Path $root 'formats.json') -Raw | ConvertFrom-Json
     $projections = @(
         foreach ($field in 'Distance','Price','InStock','Units') {
@@ -149,7 +149,15 @@ try {
             }
         }
         foreach ($source in '[RecordedAt]','TimeSerial(0,0,0)','TimeSerial(13,15,0)') {
-            foreach ($mask in 'General Date','Short Date','Medium Date','Long Date','Long Time','Medium Time','Short Time') {
+            foreach ($mask in 'General Date','Short Date','Medium Date','Long Date','Long Time','Medium Time','Short Time',
+                'd', 'dd', 'ddd', 'dddd',
+                'dd mmm yyyy', 'd mmmm yyyy', 'mmmm d, yyyy', 'yy',
+                'yyyy', 'y', 'q', 'w',
+                'ww', 'hh:mm:ss', 'hh:nn:ss', 'h:nn am/pm',
+                'h:nn AM/PM', 'h:mm a/p', 'h:mm A/P', 'hh:mm:ss AM/PM',
+                'mm/dd/yyyy', 'dd/mm/yyyy', 'yyyy/mm/dd', 'yyyymmdd',
+                'hhnnss', 'hhmmss', 'yyyy-mm-dd hh:mm:ss', 'hh:mm mm',
+                'd-mmm-yy', 'ddd, dd mmm yyyy', 'yyyy-mm-dd hh:nn', 'd.m.yy h:n:s') {
                 "Format($source,'$mask')"
             }
         }

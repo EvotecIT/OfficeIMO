@@ -56,19 +56,6 @@ namespace OfficeIMO.Access {
                     _ => GeneralDate(date, culture)
                 };
             }
-            string? dateFormat = mask switch {
-                "yyyy-mm-dd" => "yyyy-MM-dd",
-                "dd.mm.yyyy" => "dd.MM.yyyy",
-                "yyyy-mm-dd hh:nn:ss" or "yyyy-mm-dd hh:mm:ss" => "yyyy-MM-dd HH:mm:ss",
-                "hh:nn:ss" or "hh:mm:ss" => "HH:mm:ss",
-                "hh:nn" or "hh:mm" => "HH:mm",
-                _ => null
-            };
-            if (dateFormat != null) {
-                if (value == null) return "";
-                if (value is DateTime date) return RequireDate(date).ToString(dateFormat, CultureInfo.InvariantCulture);
-                throw new NotSupportedException("This format requires a date.");
-            }
             if (mask is "fixed" or "standard" or "percent" or "scientific" or "currency") {
                 if (value == null) return "";
                 if (NumericOperand(value) is not IFormattable number || number is not (int or double or decimal))
@@ -92,7 +79,7 @@ namespace OfficeIMO.Access {
                     _ => throw new NotSupportedException("This format requires a number.")
                 };
             }
-            throw new NotSupportedException("Unsupported Access format string.");
+            return FormatDateMask(value, pattern, culture);
         }
 
         private static string FormatCurrency(IFormattable number, CultureInfo culture) {

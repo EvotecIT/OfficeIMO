@@ -213,6 +213,29 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void CustomDateMasksDistinguishMinutesMonthFormsAndClockPeriods() {
+            var culture = new CultureInfo("pl-PL", false);
+            culture.DateTimeFormat.DateSeparator = ".";
+            culture.DateTimeFormat.TimeSeparator = "-";
+            var context = new AccessExpressionContext(culture, Clock);
+            object? Display(string input, string mask) =>
+                AccessExpression.Parse($"=Format({input},\"{mask.Replace("\"", "\"\"")}\")").Evaluate(context);
+
+            Assert.Equal("29 lutego 2024", Display("Date()", "d mmmm yyyy"));
+            Assert.Equal("luty 29, 2024", Display("Date()", "mmmm d, yyyy"));
+            Assert.Equal("29.02.2024 15-30-45", Display("Now()", "dd/mm/yyyy hh:mm:ss"));
+            Assert.Equal("20240229T153045", Display("Now()", "yyyymmdd\"T\"hhnnss"));
+            Assert.Equal("60 1 5 9", Display("Date()", "y q w ww"));
+            Assert.Equal("12-00 am", Display("TimeSerial(0,0,0)", "h:nn am/pm"));
+            Assert.Equal("12-05 PM", Display("TimeSerial(12,5,0)", "h:mm AM/PM"));
+            Assert.Equal("03-30 p", Display("Now()", "hh:nn a/p"));
+            Assert.Equal("", Display("Null", "ddd, dd mmm yyyy"));
+            foreach (string invalid in new[] { "yyy", "m/d/yyyy z", "h:nn;0", "AM/PM", "hh:nn \"unterminated" })
+                Assert.Throws<NotSupportedException>(() => Display("Null", invalid));
+            Assert.Throws<NotSupportedException>(() => Display("42", "mmmm"));
+        }
+
+        [Fact]
         public void NamedDateFormatsUseStandaloneMonthsAndTwelveHourMediumTime() {
             var culture = new CultureInfo("pl-PL", false);
             culture.DateTimeFormat.LongDatePattern = "dddd, d MMMM yyyy";
