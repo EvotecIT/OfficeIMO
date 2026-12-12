@@ -1093,10 +1093,43 @@ namespace OfficeIMO.Tests {
             Assert.Equal(BodyBlocks(target), BodyBlocks(ResolveRedline(output, prefix, true)));
         }
 
+        [Fact]
+        public void CompareStructureRedlineKeepsExplicitSizeWhenMatchingLocalizedStyles() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_localized_style_size");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                using (var document = WordDocument.Create(path)) {
+                    document.AddParagraph(path == source ? "Original" : "Edited");
+                    document.Save();
+                }
+                using var package = WordprocessingDocument.Open(path, true);
+                var styles = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                styles.RemoveAllChildren<DocDefaults>();
+                var defaults = new RunPropertiesBaseStyle(new RunFonts { Ascii = "Arial" });
+                if (path == target) defaults.Append(new FontSize { Val = "22" });
+                styles.PrependChild(new DocDefaults(new RunPropertiesDefault(defaults)));
+            }
+            LocalizeDefaultStyleId(source);
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var redline = WordprocessingDocument.Open(output, false);
+            var properties = redline.MainDocumentPart!.StyleDefinitionsPart!.Styles!.GetFirstChild<DocDefaults>()!
+                .RunPropertiesDefault!.RunPropertiesBaseStyle!;
+            Assert.Equal("22", properties.GetFirstChild<FontSize>()?.Val?.Value);
+        }
+
+        private static void LocalizeDefaultStyleId(string path) {
+            RewriteRedlineTestPart(path, "word/styles.xml", xml => xml
+                .Replace("w:styleId=\"Normal\"", "w:styleId=\"Normalny\"")
+                .Replace("<w:basedOn w:val=\"Normal\"", "<w:basedOn w:val=\"Normalny\"")
+                .Replace("<w:next w:val=\"Normal\"", "<w:next w:val=\"Normalny\""));
+        }
+
         [Theory]
         [InlineData("same")]
         [InlineData("listed")]
         [InlineData("renamed")]
+        [InlineData("localizedId")]
         public void CompareStructureRedlineLeavesOutDefaultsTheOriginalDocumentLacks(string difference) {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_no_defaults_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
@@ -1113,7 +1146,9 @@ namespace OfficeIMO.Tests {
             }
             // Gallery and listing flags don't format text, and Word reads a built-in style's name without case, so a default
             // style that differs only in them still matches.
-            if (difference == "listed") {
+            if (difference == "localizedId") {
+                LocalizeDefaultStyleId(sourcePath);
+            } else if (difference == "listed") {
                 RewriteRedlineTestPart(targetPath, "word/styles.xml", xml => System.Text.RegularExpressions.Regex.Replace(xml,
                     "(<w:style [^>]*w:styleId=\"Normal\"[^>]*>\\s*<w:name [^>]*/>)", "$1<w:uiPriority w:val=\"1\"/><w:semiHidden/>"));
             } else if (difference == "renamed") {

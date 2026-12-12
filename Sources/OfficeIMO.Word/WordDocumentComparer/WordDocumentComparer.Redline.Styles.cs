@@ -139,7 +139,18 @@ namespace OfficeIMO.Word {
             HaveSameDefaultParagraphStyle(StylesOf(sourceMain), StylesOf(targetMain));
 
         private static bool HaveSameDefaultParagraphStyle(OfficeXmlNode sourceStyles, OfficeXmlNode targetStyles) {
-            return string.Equals(Markup(DefaultParagraphStyle(sourceStyles)), Markup(DefaultParagraphStyle(targetStyles)), StringComparison.Ordinal);
+            var original = DefaultParagraphStyle(sourceStyles);
+            var edited = DefaultParagraphStyle(targetStyles);
+            if (!string.Equals(Markup(original), Markup(edited), StringComparison.Ordinal)) return false;
+
+            // When matching across local IDs, don't replace a specified font size
+            // with an implicit one. Word can fail to paginate the resulting redline.
+            if (original.Attribute(W, "styleId") != edited.Attribute(W, "styleId")) {
+                var sourceRun = sourceStyles.Child(W, "docDefaults").Child(W, "rPrDefault").Child(W, "rPr");
+                var targetRun = targetStyles.Child(W, "docDefaults").Child(W, "rPrDefault").Child(W, "rPr");
+                if (sourceRun.Exists && sourceRun.Child(W, "sz").IsNone && targetRun.Child(W, "sz").Exists) return false;
+            }
+            return true;
 
             static OfficeXmlNode DefaultParagraphStyle(OfficeXmlNode styles) => styles.Children(W, "style").ToList()
                 .FirstOrDefault(style => style.Attribute(W, "type") == "paragraph" && style.Attribute(W, "default") is "1" or "true" or "on");
@@ -156,6 +167,9 @@ namespace OfficeIMO.Word {
                     foreach (OfficeXmlAttribute attribute in element.Attributes()
                                  .Where(attribute => attribute.NamespaceUri != "http://www.w3.org/2000/xmlns/" && !attribute.LocalName.StartsWith("rsid", StringComparison.Ordinal))
                                  .OrderBy(attribute => attribute.NamespaceUri + ":" + attribute.LocalName, StringComparer.Ordinal)) {
+                        // A style ID is local to its styles part. Localized copies of the
+                        // same default style can use different IDs for identical formatting.
+                        if (element == style && attribute.NamespaceUri == style.NamespaceUri && attribute.LocalName == "styleId") continue;
                         text.Append(' ').Append(attribute.NamespaceUri).Append(':').Append(attribute.LocalName).Append('=')
                             .Append(element.NamespaceId == W && element.LocalName == "name" ? attribute.Value.ToLowerInvariant() : attribute.Value);
                     }
