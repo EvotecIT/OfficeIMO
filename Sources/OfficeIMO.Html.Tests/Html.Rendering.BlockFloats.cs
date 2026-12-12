@@ -5,6 +5,39 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed class HtmlBlockFloatTests {
+    [Theory]
+    [InlineData("", 200, 30)]
+    [InlineData("padding-top:1px", 200, 200)]
+    [InlineData("padding-top:1px", 10, 30)]
+    public void ClearanceAccountsForWhetherTheTopMarginMovesTheFloat(string parent, int margin, int offset) {
+        var text = Text($"<div style='{parent}'><div><div style='float:left;width:60px;height:30px'>Float</div></div>" +
+            $"<div style='clear:left;margin-top:{margin}px'>Below</div></div>");
+        double start = Assert.Single(text, t => t.Text == "Float").Y;
+        Assert.Equal(start + offset, Assert.Single(text, t => t.Text == "Below").Y, 1);
+    }
+
+    [Fact]
+    public void ClearanceUsesTopMarginCollapsedWithFirstChild() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<div style='padding-top:1px'><div style='float:left;width:40px;height:30px'></div>" +
+            "<div style='clear:left;margin-top:100px;background:blue'><div style='margin-top:-90px;height:20px'>Below</div></div></div>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 120, ViewportHeight = 100, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(255, raster.GetPixel(70, 25).R);
+        Assert.Equal(0, raster.GetPixel(70, 35).R);
+        var below = Assert.Single(Flatten(rendered.Pages[0].Scene).OfType<HtmlRenderText>(), t => t.Text == "Below");
+        Assert.Equal(0D, below.X, 3);
+    }
+
+    [Fact]
+    public void IndependentBlockBelowFloatUsesFullWidthAtItsBorderPosition() {
+        var text = Text("<div style='padding-top:1px'><div style='float:left;width:40px;height:60px'>Float</div>" +
+            "<div style='display:flow-root;clear:left;width:100px;margin-top:100px'>Below</div></div>");
+        var below = Assert.Single(text, t => t.Text == "Below");
+        Assert.Equal(0D, below.X, 3);
+        Assert.Equal(101D, below.Y, 1);
+    }
+
     [Fact]
     public void RepeatedFullWidthFloatsConsumeTheLayoutWorkBudget() {
         string pair = "<div style='float:left;width:100%;height:1px;background:red'></div><div></div>";
@@ -125,4 +158,16 @@ public sealed class HtmlBlockFloatTests {
         }
     }
 
+
+    [Fact]
+    public void ClearedDescendantUsesTheCorrectedFloatExclusionOrigin() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<style>@page{size:120px 100px;margin:0}</style><div style='padding-top:1px'><div style='float:left;width:40px;height:30px'></div>" +
+            "<div style='clear:left;margin-top:100px'><div style='margin-top:-90px;padding-top:1px;height:40px'>" +
+            "<div style='display:flow-root;width:100px;height:10px;background:blue'></div></div></div><div style='float:left;width:20px;height:60px'></div><div style='height:100px'></div></div>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, ViewportWidth = 120, ViewportHeight = 100, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(0, raster.GetPixel(70, 35).R);
+        Assert.Equal(255, raster.GetPixel(70, 55).R);
+    }
 }

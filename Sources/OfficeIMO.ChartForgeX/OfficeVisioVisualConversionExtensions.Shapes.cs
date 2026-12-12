@@ -5,17 +5,28 @@ using OfficeIMO.Visio;
 namespace OfficeIMO.ChartForgeX;
 
 public static partial class OfficeVisioVisualConversionExtensions {
-    private static void ApplyAuthoredNodeShapes(
+    private static void ApplyAuthoredTopologyStyles(
         VisioPage page,
         VisualArtifactInterchangeEnvelope envelope,
+        OfficeVisioVisualOptions options,
         OfficeVisioVisualConversionReport report) {
-        var hiddenEdges = new HashSet<string>(envelope.Edges.Where(edge => edge.Topology?.Opacity == 0)
-            .Select(edge => edge.Id.Trim()), StringComparer.Ordinal);
+        var edges = envelope.Edges.ToDictionary(edge => edge.Id.Trim(), StringComparer.Ordinal);
         foreach (var connector in page.Connectors) {
-            if (!hiddenEdges.Contains(connector.Id)) continue;
-            connector.LinePattern = 0;
-            connector.BeginArrow = connector.EndArrow = EndArrow.None;
-            connector.Label = string.Empty;
+            if (!edges.TryGetValue(connector.Id, out var edge)) continue;
+            if (edge.Topology!.Opacity == 0) {
+                connector.LinePattern = 0;
+                connector.BeginArrow = connector.EndArrow = EndArrow.None;
+                connector.Label = string.Empty;
+                continue;
+            }
+            if (edge.Topology.StrokeWidth is double width && width > 0) {
+                connector.LineWeight = width / options.PixelsPerInch;
+            }
+            var labelColor = edge.Topology.TextStyle?.Color?.ToHexRgba() ?? edge.LabelColor;
+            if (!string.IsNullOrEmpty(connector.Label) && MapNativeColor(labelColor, "Edge", edge.Id, report) is { } color) {
+                connector.TextStyle ??= new VisioTextStyle();
+                connector.TextStyle.Color = color;
+            }
         }
 
         var nativeShapes = page.Shapes.ToDictionary(shape => shape.Id, StringComparer.Ordinal);
@@ -23,6 +34,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             var topology = node.Topology!;
             var contour = topology.Shape;
             bool anchor = topology.Opacity == 0 && !topology.ShowLabel && string.IsNullOrEmpty(node.Label) && string.IsNullOrEmpty(node.Subtitle);
+            if (!anchor && topology.ShowLabel) ApplyCaptionAlignment(nativeShapes[node.Id.Trim()], node);
             if (!anchor && topology.SurfacePaths.Count > 0 && node.Width > 0 && node.Height > 0) {
                 ApplySurface(nativeShapes[node.Id.Trim()], node, report);
                 continue;
@@ -64,5 +76,27 @@ public static partial class OfficeVisioVisualConversionExtensions {
             report.Warn(OfficeVisioVisualDiagnosticCode.NodeShapeNormalized, OfficeVisioVisualEntityKind.Node, node.Id, "nodeShape",
                 $"Node '{node.Id}' {source} could not be reproduced by the native '{shape.MasterNameU}' shape. The authored contour remains in the CFX envelope.");
         }
+    }
+
+    private static void ApplyCaptionAlignment(VisioShape shape, VisualArtifactInterchangeNode node) {
+        // Source extensions are also readable with the published ChartForgeX 5.0.0 model.
+        node.Extensions.TryGetValue("drawio.align", out var align);
+        node.Extensions.TryGetValue("drawio.verticalAlign", out var vertical);
+        OfficeAlignment? horizontal = align switch {
+            "left" => OfficeAlignment.Left,
+            "center" => OfficeAlignment.Center,
+            "right" => OfficeAlignment.Right,
+            _ => null
+        };
+        VisioTextVerticalAlignment? position = vertical switch {
+            "top" => VisioTextVerticalAlignment.Top,
+            "middle" => VisioTextVerticalAlignment.Middle,
+            "bottom" => VisioTextVerticalAlignment.Bottom,
+            _ => null
+        };
+        if (horizontal == null && position == null) return;
+        shape.TextStyle ??= new VisioTextStyle();
+        if (horizontal.HasValue) shape.TextStyle.HorizontalAlignment = horizontal;
+        if (position.HasValue) shape.TextStyle.VerticalAlignment = position;
     }
 }

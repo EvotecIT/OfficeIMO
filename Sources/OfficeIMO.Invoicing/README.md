@@ -83,6 +83,13 @@ structure, and MOD-97 checksum against the [SWIFT IBAN Registry, release 102](ht
 Unknown prefixes and country-invalid identifiers remain generic UBL creditor accounts;
 they cannot be declared as CII IBANs. These checks do not establish that an account exists.
 
+`InvoiceModelValidator.Validate` checks VAT by issuing prefix, then uses the
+party country for unprefixed values. For fiscal registrations use a scheme ID
+such as `PL.NIP` or `US.EIN`. For `TAX` the country must identify a single
+tax scheme. Invalid registrations, unsupported schemes and provider identifiers
+that fail BIC validation produce indexed warnings without changing the model.
+Local payment provider identifiers may legitimately differ from BICs.
+
 Lower Factur-X profiles intentionally carry less business data. The default
 `RejectDataLoss` projection policy reports each populated source field that the
 selected profile omits. `AllowProfileDefinedDataLoss` permits only that declared
@@ -169,8 +176,10 @@ declarations. They are not relabeled EN payable totals. Foreign-currency taxable
 buckets require explicit PLN tax amounts; an exchange rate is never guessed.
 Ordinary PLN invoices derive their amounts from the shared calculator and reject
 `FiscalAmounts` overrides. Dates, country and currency codes, NIP and contact
-fields are checked against the pinned schema restrictions. A NIP pattern check
-does not establish tax registration.
+fields are checked against the pinned schema restrictions. FA(3) writing also
+requires the NIP checksum and a canonical BIC with an assigned country code
+when SWIFT is supplied. Reading keeps the source values and reports warnings
+in `CommonMappingDiagnostics`. Local checks cannot establish tax registration.
 Negative line formulas that require rounding need an explicit
 `DeclaredNetAmount`. EN negative-half rounding does not become a Polish fiscal
 calculation rule. EN prepayments, payable rounding and aggregate declarations
