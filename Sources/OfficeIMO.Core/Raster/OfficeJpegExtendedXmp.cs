@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -52,7 +53,11 @@ internal static class OfficeJpegExtendedXmp {
         var extendedRoot = new XElement(Meta + "xmpmeta", new XAttribute(XNamespace.Xmlns + "x", Meta.NamespaceName), extendedRdf);
         var targets = new Dictionary<XElement, XElement>();
         XElement first = descriptions[0];
-        if (first.GetPrefixOfNamespace(XmpNote) == null) first.Add(new XAttribute(XNamespace.Xmlns + "xmpNote", XmpNote.NamespaceName));
+        if (first.GetPrefixOfNamespace(XmpNote) == null) {
+            string prefix = "xmpNote";
+            for (int suffix = 1; first.GetNamespaceOfPrefix(prefix) != null; suffix++) prefix = "xmpNote" + suffix.ToString(CultureInfo.InvariantCulture);
+            first.Add(new XAttribute(XNamespace.Xmlns + prefix, XmpNote.NamespaceName));
+        }
         var reference = new XAttribute(HasExtendedXmp, new string('0', GuidLength));
         first.Add(reference);
 
@@ -76,6 +81,9 @@ internal static class OfficeJpegExtendedXmp {
         reference.Value = guid;
         standard = Serialize(document);
         if (standard.Length > MaximumStandardPacketBytes) throw new FormatException("The standard JPEG XMP packet exceeds one segment.");
+        // Splitting adds an envelope, so a packet just under the profile limit could be written but not read back.
+        if (extended.Length > OfficeExifProfileCodec.MaximumProfileBytes || Join(standard, extended, token) == null)
+            throw new FormatException("The XMP is too large to be read back from Extended XMP segments.");
         return standard;
     }
 
@@ -118,6 +126,9 @@ internal static class OfficeJpegExtendedXmp {
     private static void Move(Candidate candidate, XElement extendedRdf, Dictionary<XElement, XElement> targets) {
         if (!targets.TryGetValue(candidate.Owner, out XElement? target)) {
             target = new XElement(Rdf + "Description", new XAttribute(Rdf + "about", candidate.Owner.Attribute(Rdf + "about")?.Value ?? string.Empty));
+            // Moved properties keep the language they inherit from their description.
+            XAttribute? language = candidate.Owner.AncestorsAndSelf().Attributes(XNamespace.Xml + "lang").FirstOrDefault();
+            if (language != null) target.Add(new XAttribute(language.Name, language.Value));
             CopyNamespaceDeclarations(candidate.Owner, target);
             extendedRdf.Add(target);
             targets.Add(candidate.Owner, target);

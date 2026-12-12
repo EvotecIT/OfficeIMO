@@ -117,9 +117,18 @@ public sealed partial class OfficeImageMetadata {
     private static byte[] TrimIptcWordPadding(byte[] record) {
         int end = 0;
         while (end <= record.Length - 5 && record[end] == 0x1C) {
-            int length = (record[end + 3] << 8) | record[end + 4];
-            if ((length & 0x8000) != 0 || length > record.Length - end - 5) return record;
-            end += 5 + length;
+            int header = 5;
+            long length = (record[end + 3] << 8) | record[end + 4];
+            if ((length & 0x8000) != 0) {
+                // Extended dataset: the low 15 bits count the big-endian length bytes that follow.
+                int lengthBytes = (int)(length & 0x7FFF);
+                if (lengthBytes < 1 || lengthBytes > 4 || lengthBytes > record.Length - end - header) return record;
+                length = 0;
+                for (int index = 0; index < lengthBytes; index++) length = (length << 8) | record[end + header + index];
+                header += lengthBytes;
+            }
+            if (length > record.Length - end - header) return record;
+            end += header + (int)length;
         }
         if (end == 0 || record.Length - end > 3) return record;
         for (int index = end; index < record.Length; index++) if (record[index] != 0) return record;

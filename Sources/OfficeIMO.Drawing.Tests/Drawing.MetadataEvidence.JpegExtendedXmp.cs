@@ -44,6 +44,33 @@ public sealed partial class ImageMetadataEvidenceTests {
         Assert.DoesNotContain(inspection.XmpProperties, property => property.Value == description);
     }
 
+    [Fact]
+    public void PropertiesMovedToExtendedXmpKeepTheirInheritedLanguage() {
+        string description = LargeXmpText();
+        // The description also binds the usual xmpNote prefix to another namespace.
+        byte[] written = ApplyXmp("<rdf:Description rdf:about='' xml:lang='pl' xmlns:xmpNote='urn:custom' xmlns:dc='http://purl.org/dc/elements/1.1/' xmpNote:kept='yes'>" +
+            "<dc:source>" + description + "</dc:source></rdf:Description>");
+
+        Assert.NotEmpty(ExtendedXmpChunkOffsets(written));
+        OfficeImageMetadataInspection inspection = OfficeImageMetadata.Inspect(written, LargeValueInspection);
+        Assert.Equal("pl", inspection.XmpProperties.Single(property => property.Value == description).Language);
+        XDocument read = XDocument.Parse(Encoding.UTF8.GetString(OfficeImageMetadata.Read(written).XmpProfile!));
+        Assert.Equal("yes", read.Descendants().Attributes(XName.Get("kept", "urn:custom")).Single().Value);
+    }
+
+    [Fact]
+    public void XmpThatCouldNotBeJoinedAgainIsRejected() {
+        const string start = "<x:xmpmeta xmlns:x='adobe:ns:meta/'><rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>" +
+            "<rdf:Description rdf:about='' xmlns:dc='http://purl.org/dc/elements/1.1/'><dc:source>";
+        const string end = "</dc:source></rdf:Description></rdf:RDF></x:xmpmeta>";
+        byte[] source = LargeXmpSource();
+        var metadata = OfficeImageMetadata.Read(source);
+        // The packet itself is exactly at the 16 MiB profile limit, so the envelope added by splitting no longer fits.
+        metadata.XmpProfile = Encoding.ASCII.GetBytes(start + new string('a', 16 * 1024 * 1024 - start.Length - end.Length) + end);
+
+        Assert.Throws<FormatException>(() => OfficeImageMetadata.Apply(source, metadata));
+    }
+
     [ExifToolInteropFact]
     public void ExifToolAndOfficeImoExchangeExtendedJpegXmp() {
         string description = LargeXmpText();
@@ -77,15 +104,17 @@ public sealed partial class ImageMetadataEvidenceTests {
     private static byte[] LargeXmpSource() =>
         OfficeImageMetadata.Remove(File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Images", "Jpeg", "exiftool-metadata.jpg")), OfficeImageMetadataProfileKinds.All).EncodedBytes;
 
-    private static byte[] ApplyLargeXmp(string description) {
+    private static byte[] ApplyLargeXmp(string description) => ApplyXmp(
+        "<rdf:Description rdf:about='' xmlns:dc='http://purl.org/dc/elements/1.1/' dc:title='Large packet'>" +
+        "<dc:creator><rdf:Seq><rdf:li>OfficeIMO</rdf:li></rdf:Seq></dc:creator>" +
+        "<dc:description><rdf:Alt><rdf:li xml:lang='x-default'>" + description + "</rdf:li></rdf:Alt></dc:description></rdf:Description>");
+
+    private static byte[] ApplyXmp(string descriptions) {
         byte[] source = LargeXmpSource();
         var metadata = OfficeImageMetadata.Read(source);
         metadata.XmpProfile = Encoding.UTF8.GetBytes(
-            "<?xpacket begin='﻿' id='W5M0MpCehiHzreSzNTczkc9d'?><x:xmpmeta xmlns:x='adobe:ns:meta/'><rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>" +
-            "<rdf:Description rdf:about='' xmlns:dc='http://purl.org/dc/elements/1.1/' dc:title='Large packet'>" +
-            "<dc:creator><rdf:Seq><rdf:li>OfficeIMO</rdf:li></rdf:Seq></dc:creator>" +
-            "<dc:description><rdf:Alt><rdf:li xml:lang='x-default'>" + description + "</rdf:li></rdf:Alt></dc:description>" +
-            "</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end='w'?>");
+            "<?xpacket begin='\uFEFF' id='W5M0MpCehiHzreSzNTczkc9d'?><x:xmpmeta xmlns:x='adobe:ns:meta/'><rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>" +
+            descriptions + "</rdf:RDF></x:xmpmeta><?xpacket end='w'?>");
         return OfficeImageMetadata.Apply(source, metadata);
     }
 

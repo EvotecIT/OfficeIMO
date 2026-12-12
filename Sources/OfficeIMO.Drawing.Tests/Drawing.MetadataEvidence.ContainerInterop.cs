@@ -71,6 +71,34 @@ public sealed partial class ImageMetadataEvidenceTests {
         Assert.Equal(icc, OfficeImageMetadata.Read(RunExifTool(source, extension, "-o - \"-ICC_Profile<=" + InteropIccPath("littlecms-cmyk-lut.icc") + "\"")).IccProfile);
     }
 
+    [Fact]
+    public void TiffKeepsTheLengthOfAnExtendedIptcDataSet() {
+        // 32,768 bytes need the extended length form; the record is 32,775 bytes, so TIFF pads it by one.
+        byte[] record = new byte[] { 0x1C, 2, 0xCA, 0x80, 2, 0x80, 0 }.Concat(Enumerable.Repeat((byte)'a', 0x8000)).ToArray();
+        byte[] source = InteropTiff();
+        var metadata = OfficeImageMetadata.Read(source);
+        metadata.IptcProfile = record;
+
+        Assert.Equal(record, OfficeImageMetadata.Read(OfficeImageMetadata.Apply(source, metadata)).IptcProfile);
+    }
+
+    [Fact]
+    public void TiffInspectionIsIncompleteOnlyWhenATagThatIsNotLayoutWasNotDecoded() {
+        byte[] source = InteropTiff();
+        Assert.Empty(OfficeImageMetadata.Inspect(source).Issues);
+
+        // Turn the last tag of the first directory into a private one, which keeps the tags sorted.
+        bool little = source[0] == 'I';
+        int Read16(int at) => little ? source[at] | source[at + 1] << 8 : source[at] << 8 | source[at + 1];
+        int directory = little ? Read16(4) | Read16(6) << 16 : Read16(4) << 16 | Read16(6);
+        int entry = directory + 2 + (Read16(directory) - 1) * 12;
+        source[entry] = (byte)(little ? 65000 & 0xFF : 65000 >> 8);
+        source[entry + 1] = (byte)(little ? 65000 >> 8 : 65000 & 0xFF);
+        Assert.Contains("exif:tiff-value-not-decoded", OfficeImageMetadata.Inspect(source).Issues);
+    }
+
+    private static byte[] InteropTiff() => File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Images", "Tiff", "exiftool-metadata.tif"));
+
     private static string InteropIccPath(string name) => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "IccColorCorpus", name);
     private static byte[] InteropIcc(string name) => File.ReadAllBytes(InteropIccPath(name));
 
