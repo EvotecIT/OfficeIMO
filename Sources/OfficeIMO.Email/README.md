@@ -1055,7 +1055,7 @@ in-place NDB editing, append, in-place repair, and password/encryption authoring
 also owns distinct-destination verified compaction and query/size-based split; neither operation edits the open source.
 
 For exact pass-through of an ordinary unprotected artifact, read with `preserveRawSource: true` and write with
-`usePreservedRawSource: true`. Protected artifacts use safe unchanged pass-through automatically.
+`PreserveRawSource = true`. Protected artifacts use safe unchanged pass-through automatically.
 
 ## Dependency footprint
 

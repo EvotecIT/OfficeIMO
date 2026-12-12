@@ -402,8 +402,10 @@ The same API accepts every format supported by `EmailStoreSession`. Search-folde
 folders, but their dynamic query definitions are not regenerated. Content that was never cached in an OST cannot
 be recovered from the offline file. The report includes inspected, converted, and skipped item counts, together
 with reader, conversion, and writer diagnostics. `WasTruncated` means the item limit left more source references
-unprocessed. A run that exhausts the selection exactly at the limit is complete. The default `LossPolicy` blocks publication
-when the limit truncates a conversion or source diagnostics identify unreadable content.
+unprocessed. A run that exhausts the selection exactly at the limit is complete. The default `LossPolicy` blocks
+publication when the limit truncates a conversion or source diagnostics identify unreadable content. Messages from
+mbox, EMLX and other non-Outlook stores gain properties when they are stored in a PST, which verification reports as
+differences; set `LossPolicy` to `Report` to convert them.
 
 A migration checkpoint atomically carries the PST writer state, privacy-safe exact source identity, source catalog,
 options fingerprint, folder mapping, item counts, provenance journal, and verification progress. Resume rechecks the
