@@ -2,7 +2,6 @@
   "$schema": "../changes.schema.json",
   "kind": "changed",
   "packages": [
-    "OfficeIMO.Project",
     "OfficeIMO.Access",
     "OfficeIMO.OpenDocument",
     "OfficeIMO.iWork",
@@ -13,9 +12,8 @@
     "OfficeIMO.GoogleWorkspace",
     "OfficeIMO.Tool"
   ],
-  "description": "Project, Access, OpenDocument, iWork, EPUB and OneNote follow the 4.0 conventions.",
+  "description": "Access, OpenDocument, iWork, EPUB and OneNote follow the 4.0 conventions.",
   "breaking": [
-    "other-formats/project-set-methods",
     "other-formats/access-code-behind",
     "other-formats/access-associated-saves",
     "other-formats/opendocument-set-methods",

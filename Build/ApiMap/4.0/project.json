@@ -6,6 +6,66 @@
   "packages": ["OfficeIMO.Project"],
   "entries": [
     {
+      "id": "project-set-methods",
+      "title": "Project `Set...` methods",
+      "action": "rename",
+      "replacement": "Use the property name for fluent task and resource updates. For example, write `task.Name(\"Build\").Duration(ProjectDuration.WorkingDays(5)).Notes(\"Estimate\").Alias(\"build\")`. `calendar.SetWorkingDay(...)`, `workWeek.SetWorkingDay(...)`, `document.SetCustomFieldLookupValue(...)` and `document.SetOutlineCodeValue(...)` keep their names.",
+      "renames": [
+        {
+          "old": "ProjectTask.SetName(...)",
+          "new": "ProjectTask.Name(...)"
+        },
+        {
+          "old": "ProjectTask.SetDuration(...)",
+          "new": "ProjectTask.Duration(...)"
+        },
+        {
+          "old": "ProjectTask.SetNotes(...)",
+          "new": "ProjectTask.Notes(...)"
+        },
+        {
+          "old": "ProjectTask.SetAlias(...)",
+          "new": "ProjectTask.Alias(...)"
+        },
+        {
+          "old": "ProjectTask.SetWork(...)",
+          "new": "ProjectTask.Work(...)"
+        },
+        {
+          "old": "ProjectTask.SetDates(...)",
+          "new": "ProjectTask.Dates(...)"
+        },
+        {
+          "old": "ProjectTask.SetManual(...)",
+          "new": "ProjectTask.Manual(...)"
+        },
+        {
+          "old": "ProjectTask.SetMilestone(...)",
+          "new": "ProjectTask.Milestone(...)"
+        },
+        {
+          "old": "ProjectTask.SetCalendar(...)",
+          "new": "ProjectTask.Calendar(...)"
+        },
+        {
+          "old": "ProjectResource.SetStandardRate(...)",
+          "new": "ProjectResource.StandardRate(...)"
+        },
+        {
+          "old": "ProjectResource.SetMaxUnits(...)",
+          "new": "ProjectResource.MaxUnits(...)"
+        },
+        {
+          "old": "ProjectResource.SetMaterial(...)",
+          "new": "ProjectResource.Material(...)"
+        },
+        {
+          "old": "ProjectResource.SetCalendar(...)",
+          "new": "ProjectResource.Calendar(...)"
+        }
+      ]
+    },
+    {
       "id": "project-preview-snapshot",
       "title": "Schedule previews",
       "action": "change",

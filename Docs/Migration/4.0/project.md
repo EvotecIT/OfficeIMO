@@ -4,6 +4,26 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Project`. [All 4.0 changes](README.md)
 
+## Project `Set...` methods
+
+Use the property name for fluent task and resource updates. For example, write `task.Name("Build").Duration(ProjectDuration.WorkingDays(5)).Notes("Estimate").Alias("build")`. `calendar.SetWorkingDay(...)`, `workWeek.SetWorkingDay(...)`, `document.SetCustomFieldLookupValue(...)` and `document.SetOutlineCodeValue(...)` keep their names.
+
+| Before | After |
+| --- | --- |
+| `ProjectTask.SetName(...)` | `ProjectTask.Name(...)` |
+| `ProjectTask.SetDuration(...)` | `ProjectTask.Duration(...)` |
+| `ProjectTask.SetNotes(...)` | `ProjectTask.Notes(...)` |
+| `ProjectTask.SetAlias(...)` | `ProjectTask.Alias(...)` |
+| `ProjectTask.SetWork(...)` | `ProjectTask.Work(...)` |
+| `ProjectTask.SetDates(...)` | `ProjectTask.Dates(...)` |
+| `ProjectTask.SetManual(...)` | `ProjectTask.Manual(...)` |
+| `ProjectTask.SetMilestone(...)` | `ProjectTask.Milestone(...)` |
+| `ProjectTask.SetCalendar(...)` | `ProjectTask.Calendar(...)` |
+| `ProjectResource.SetStandardRate(...)` | `ProjectResource.StandardRate(...)` |
+| `ProjectResource.SetMaxUnits(...)` | `ProjectResource.MaxUnits(...)` |
+| `ProjectResource.SetMaterial(...)` | `ProjectResource.Material(...)` |
+| `ProjectResource.SetCalendar(...)` | `ProjectResource.Calendar(...)` |
+
 ## Schedule previews
 
 Use `ProjectScheduleSnapshot` for the before and after results of `PreviewDependencyLag` and `PreviewScenario`. The native milestone lag preview still omits costs.
