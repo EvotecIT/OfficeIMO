@@ -2,8 +2,12 @@ namespace OfficeIMO.Access {
     internal static class AccessDesignReader {
         private enum Purpose { Edit, Report, Form }
 
-        internal static AccessDesign ReadForPreview(AccessDesigner host) =>
-            Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Form);
+        internal static AccessDesign ReadForPreview(AccessDesigner host, AccessComboBoxLookup? lookup = null) {
+            if (host.Definition is { ExtendedCompact: true })
+                return AccessNativeDesigner.ReadDesktopPreview(host, lookup);
+            if (lookup != null) throw new ArgumentException("The form has no supported combo box.", nameof(lookup));
+            return Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Form);
+        }
 
         internal static AccessDesign ReadForEditing(AccessDesigner host, HashSet<string>? handlers) =>
             Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Edit, handlers);

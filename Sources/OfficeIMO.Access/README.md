@@ -252,6 +252,17 @@ var svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
 File.WriteAllText("stock.svg", svg);
 ```
 
+For a classless, event-free compact Jet form with one supported combo box, the preview shows the bound key by default. To show labels instead, supply the saved lookup columns and a map of keys to labels. The preview never runs the lookup query.
+
+```csharp
+var groups = document.Tables["Groups"].Columns;
+var labels = new Dictionary<int, string?> { [42] = "North" };
+var lookup = new AccessComboBoxLookup(groups["Id"], groups["Label"], labels);
+var record = new AccessRowValues { ["DisplayName"] = "Example", ["GroupId"] = 42 };
+var drawing = document.Forms["BoundForm2"].CreateFormPreview(
+    "Contacts", record, CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), lookup: lookup);
+```
+
 For an unbound form with only labels and buttons, use `form.CreateFormPreview()`. The [preview profile](SUPPORT.md#static-form-preview) describes control styles and unsupported layouts.
 
 ### Preview several records

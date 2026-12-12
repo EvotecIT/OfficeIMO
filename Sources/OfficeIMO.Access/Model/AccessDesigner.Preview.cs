@@ -11,23 +11,26 @@ namespace OfficeIMO.Access {
         }
 
         /// <summary>Draws one supplied table, SELECT or UNION record in points, without fetching records or invoking events.</summary>
+        /// <remarks>A supported desktop combo box shows its bound key unless a matching lookup supplies display labels.</remarks>
         public OfficeDrawing CreateFormPreview(string recordSource, IReadOnlyDictionary<string, object?> row,
-            CultureInfo culture, DateTime asOf, OfficeFontInfo? font = null, CancellationToken cancellationToken = default) {
+            CultureInfo culture, DateTime asOf, OfficeFontInfo? font = null,
+            AccessComboBoxLookup? lookup = null, CancellationToken cancellationToken = default) {
             if (row == null) throw new ArgumentNullException(nameof(row));
-            var layout = PreviewLayout(cancellationToken);
+            var layout = PreviewLayout(cancellationToken, lookup);
             if (layout.Source == null || !layout.RecordSource!.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Supply a record for the record source bound to this form.", nameof(recordSource));
             var context = new AccessExpressionContext(culture, asOf, row);
             context.ValidateRow(layout.RequiredFields(), 1, nameof(row));
-            return DrawForm(layout, 1, _ => context, font, cancellationToken);
+            return DrawForm(layout, 1, _ => context, font, cancellationToken, lookup: lookup);
         }
 
         /// <summary>Draws a continuous form for one to 1,000 supplied records in order, with up to 10,000 control instances.</summary>
         /// <remarks>Fixed sections use the zero-based currentRecordIndex. Totals include all supplied rows.</remarks>
         public OfficeDrawing CreateContinuousFormPreview(string recordSource, IReadOnlyList<IReadOnlyDictionary<string, object?>> rows,
-            CultureInfo culture, DateTime asOf, int currentRecordIndex = 0, OfficeFontInfo? font = null, CancellationToken cancellationToken = default) {
+            CultureInfo culture, DateTime asOf, int currentRecordIndex = 0, OfficeFontInfo? font = null,
+            AccessComboBoxLookup? lookup = null, CancellationToken cancellationToken = default) {
             if (rows == null) throw new ArgumentNullException(nameof(rows));
-            var layout = PreviewLayout(cancellationToken);
+            var layout = PreviewLayout(cancellationToken, lookup);
             if (layout.View != AccessFormView.Continuous) throw new InvalidOperationException("Select a continuous form.");
             if (layout.Source == null || !layout.RecordSource!.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Supply rows for the record source bound to this form.", nameof(recordSource));
@@ -45,7 +48,7 @@ namespace OfficeIMO.Access {
                 context.ValidateRow(fields, index + 1, nameof(rows));
                 return context;
             }
-            return DrawForm(layout, count, Record, font, cancellationToken, currentRecordIndex);
+            return DrawForm(layout, count, Record, font, cancellationToken, currentRecordIndex, lookup);
         }
 
         internal bool HasPreviewLayout(bool report) {
@@ -59,17 +62,17 @@ namespace OfficeIMO.Access {
             }
         }
 
-        private AccessDesign PreviewLayout(CancellationToken cancellation) {
+        private AccessDesign PreviewLayout(CancellationToken cancellation, AccessComboBoxLookup? lookup = null) {
             EnsureAttached();
             cancellation.ThrowIfCancellationRequested();
             if (!Document.Forms.Contains(this)) throw new InvalidOperationException("Select a form.");
             if (Document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                 throw new NotSupportedException("Static form previews require Jet 4 or ACE 12.");
-            return AccessDesignReader.ReadForPreview(this);
+            return AccessDesignReader.ReadForPreview(this, lookup);
         }
 
         private static OfficeDrawing DrawForm(AccessDesign layout, int count, Func<int, AccessExpressionContext?> record, OfficeFontInfo? font,
-            CancellationToken cancellation, int currentRecordIndex = 0) {
+            CancellationToken cancellation, int currentRecordIndex = 0, AccessComboBoxLookup? lookup = null) {
             const double twipsPerPoint = 20;
             int footerTop = layout.FormHeaderHeight + count * layout.DetailHeight;
             var drawing = new OfficeDrawing(layout.Width / twipsPerPoint, (footerTop + layout.FormFooterHeight) / twipsPerPoint);
@@ -110,6 +113,7 @@ namespace OfficeIMO.Access {
                     object? value = control.Caption;
                     if (control.Expression != null) value = control.Expression.Evaluate(context!);
                     else if (control.Field != null) value = context!.Resolve(layout.OutputName(control.Field));
+                    if (control.Kind == 111 && value is int key && lookup != null) value = lookup.Resolve(key);
                     string? text = value == null || control.Kind == 106 ? null :
                         AccessControlDrawing.DisplayText(value, context?.Culture ?? CultureInfo.InvariantCulture, control.Field != null);
                     remainingText -= text?.Length ?? 0;
@@ -131,12 +135,21 @@ namespace OfficeIMO.Access {
                         continue;
                     }
                     bool button = control.Kind == 104;
-                    if (button || control.Kind == 109) {
+                    if (button || control.Kind is 109 or 111) {
                         var frame = OfficeShape.Rectangle(width, height);
                         frame.FillColor = button ? OfficeColor.FromRgb(231, 236, 241) : OfficeColor.White;
                         frame.StrokeColor = OfficeColor.FromRgb(135, 148, 160);
                         frame.StrokeWidth = 0.6;
                         drawing.AddShape(frame, x, y);
+                    }
+                    if (control.Kind == 111) {
+                        double side = Math.Min(12, Math.Min(width / 3, height));
+                        var arrow = OfficeShape.Path(side, side, OfficePathCommand.MoveTo(side * .25, side * .4),
+                            OfficePathCommand.LineTo(side * .5, side * .65), OfficePathCommand.LineTo(side * .75, side * .4));
+                        arrow.StrokeColor = OfficeColor.FromRgb(32, 43, 54);
+                        arrow.StrokeWidth = side / 10;
+                        width -= side;
+                        drawing.AddShape(arrow, x + width, y + (height - side) / 2);
                     }
                     string? text = display.Text;
                     if (text == null || text.Length == 0) continue;

@@ -74,7 +74,7 @@ namespace OfficeIMO.Access {
             return sql;
         }
 
-        private static void ValidateComboSource(AccessDocument document, string? sql) {
+        private static (AccessColumn Key, AccessColumn Label) ValidateComboSource(AccessDocument document, string? sql) {
             // Accept only a plain SELECT of local columns. No expressions, parameters,
             // forms references, external names or SQL execution.
             var statement = (sql ?? "").Trim();
@@ -92,9 +92,32 @@ namespace OfficeIMO.Access {
                 var table = document.Tables.SingleOrDefault(t => t.Name == name);
                 if (table != null && !table.IsLinked && !table.IsSystem && Plain(name) && Plain(first) && Plain(second) &&
                     !document.Queries.Any(q => q.Name.Equals(table.Name, StringComparison.OrdinalIgnoreCase)) &&
-                    table.Columns.Any(c => c.Name == first) && table.Columns.Any(c => c.Name == second)) return;
+                    table.Columns.Any(c => c.Name == first) && table.Columns.Any(c => c.Name == second))
+                    return (table.Columns[first], table.Columns[second]);
             }
             throw new NotSupportedException("The combo box must select two plain fields from a local table.");
+        }
+
+        internal static AccessDesign ReadDesktopPreview(AccessDesigner host, AccessComboBoxLookup? lookup) {
+            if (!host.CanEditCompactProperties || host.CompactHasModule != false ||
+                host.Definition is not { NativeKind: 150 } root)
+                throw new NotSupportedException("Preview requires a classless Jet form without events or pending changes.");
+            RequireDesktopTextSource(root);
+            var layout = ReadDesktopLayout(host);
+            var combos = root.Children.Single(n => n.NativeKind == 152).Children.Where(n => n.NativeKind == 111).ToArray();
+            if (combos.Length == 0) {
+                if (lookup != null) throw new ArgumentException("The form has no combo box.", nameof(lookup));
+                return layout;
+            }
+            if (combos.Length != 1 || layout.Controls.Single(c => c.Kind == 111).Field?.DataType != AccessDataType.Int32)
+                throw new NotSupportedException("Preview supports one Int32-bound combo box.");
+            var fields = ValidateComboSource(host.Document, combos[0].RowSource);
+            if (fields.Key.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber) ||
+                fields.Label.DataType != AccessDataType.ShortText)
+                throw new NotSupportedException("The lookup requires a local integer key and Short Text label.");
+            if (lookup != null && (fields.Key != lookup.ValueField || fields.Label != lookup.DisplayField))
+                throw new ArgumentException("Supply the saved lookup's key and display fields.", nameof(lookup));
+            return layout;
         }
 
         private static AccessSection DesktopSection(AccessDesignerNode node) => node.NativeKind switch {

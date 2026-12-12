@@ -8,6 +8,42 @@ namespace OfficeIMO.Access.Tests {
     public sealed class AccessFormPreviewTests {
         private static readonly DateTime Clock = new(2025, 1, 23);
 
+        [Fact]
+        public void DesktopPreviewUsesOnlyCallerValuesAndChecksLookupIdentity() {
+            using var document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", "designer-jet4.mdb"));
+            var form = document.Forms["BoundForm2"];
+            var groups = document.Tables["Groups"].Columns;
+            var row = new AccessRowValues { ["DisplayName"] = "Example", ["GroupId"] = 42 };
+            var labels = new Dictionary<int, string?> { [42] = "Łódź & North", [7] = null };
+            var lookup = new AccessComboBoxLookup(groups["Id"], groups["Label"], labels);
+            string[] Preview(AccessComboBoxLookup? map = null) => XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(
+                form.CreateFormPreview("Contacts", row, CultureInfo.InvariantCulture, Clock, lookup: map)))
+                .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
+
+            Assert.Equal(new[] { "Caption 1", "Example", "42" }, Preview());
+            Assert.Equal(new[] { "Caption 1", "Example", "Łódź & North" }, Preview(lookup));
+            Assert.Throws<ArgumentException>(() => Preview(new AccessComboBoxLookup(
+                document.Tables["Contacts"].Columns["Id"], groups["Label"], labels)));
+            row["GroupId"] = 8;
+            Assert.Throws<KeyNotFoundException>(() => Preview(lookup));
+            labels[8] = new string('x', groups["Label"].MaxLength!.Value + 1);
+            Assert.Throws<ArgumentException>(() => Preview(lookup));
+            row["GroupId"] = 7;
+            Assert.Equal(new[] { "Caption 1", "Example" }, Preview(lookup));
+            row["GroupId"] = null;
+            Assert.Equal(new[] { "Caption 1", "Example" }, Preview(lookup));
+            Assert.False(document.IsModified);
+            var contacts = document.Tables["Contacts"].Columns;
+            form.SetComboBoxRowSource("GroupChoice2", contacts["Id"], contacts["DisplayName"]);
+            Assert.Throws<ArgumentException>(() => Preview(lookup));
+            row["GroupId"] = 42;
+            Assert.Equal(new[] { "Caption 1", "Example", "Łódź & North" },
+                Preview(new AccessComboBoxLookup(contacts["Id"], contacts["DisplayName"], labels)));
+            form.CodeBehind("Private Sub Title2_Click()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Title2");
+            Assert.Throws<NotSupportedException>(() => Preview(lookup));
+        }
+
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
