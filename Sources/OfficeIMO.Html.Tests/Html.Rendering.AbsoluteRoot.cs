@@ -202,4 +202,30 @@ public sealed class HtmlAbsoluteRootTests {
         Assert.Equal(255, raster.GetPixel(5, 5).R);
         Assert.Equal(0, raster.GetPixel(65, 45).R);
     }
+
+    [Fact]
+    public void AutomaticInsetsUseThePositionedBodyContentOriginOnce() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<html style='position:absolute;left:20px;top:10px;width:150px;height:120px'>" +
+            "<body style='position:absolute;left:40px;top:30px;margin:20px;width:50px;height:50px'>" +
+            "<div style='position:absolute;width:10px;height:10px;background:blue'></div></body></html>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 200, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(0, raster.GetPixel(85, 65).R);
+        Assert.Equal(255, raster.GetPixel(105, 85).R);
+    }
+
+    [Fact]
+    public void KeptOverflowDoesNotDeferFollowingFlowUnderAnAbsoluteRoot() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<!doctype html><style>@page{size:700px 100px;margin:0}html{position:absolute;left:0;top:0;width:700px}" +
+            "html,body,p{margin:0;padding:0;font:14px/20px Arial}p{orphans:1;widows:1}</style>" +
+            "<div style='height:60px'>Lead</div><div style='height:20px'><p>Inner</p>" +
+            "<p style='break-inside:avoid'>One<br>Two<br>Three</p></div><p style='padding-left:300px'>After</p>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, Margins = HtmlRenderMargins.All(0) });
+        var first = rendered.Pages[0].Visuals.OfType<HtmlRenderText>();
+        Assert.Equal(80D, Assert.Single(first, text => text.Text == "After").Y, 3);
+        Assert.DoesNotContain(first, text => text.Text == "One");
+        Assert.Equal(0D, Assert.Single(rendered.Pages[1].Visuals.OfType<HtmlRenderText>(), text => text.Text == "One").Y, 3);
+    }
 }

@@ -151,7 +151,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private bool TryResolveContentOrigin(IElement element, IElement containingBlock, out PositionedPoint origin, bool fixedToViewport = false) {
         if (ReferenceEquals(element, containingBlock)) {
-            if (IsRootLayoutContainer(element)
+            if (IsRootLayoutContainer(element) && (fixedToViewport || !_registeredAbsoluteElements.Contains(element))
                 && (!_layoutStyles.TryGetValue(element, out HtmlRenderBoxStyle? rootStyle)
                     || rootStyle.Position == "static" && !EstablishesTransformedContainingBlock(rootStyle) || fixedToViewport)) {
                 origin = rootStyle != null && RequiresRootBox(element, rootStyle)
