@@ -150,6 +150,11 @@ public sealed class ProjectNativeTests {
             int type = i == 0 ? 10 : 19 + (i - 1) * 6;
             task.TimephasedData.Single(t => t.Type == type).Value = (112325 + 100 * i).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
+        var slot = task.Baselines.Single(b => b.Number == 0);
+        var originalFinish = slot.Finish;
+        slot.Finish = originalFinish!.Value.AddDays(1);
+        Assert.Contains(document.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_EDIT_UNSUPPORTED");
+        slot.Finish = originalFinish;
         using var output = new MemoryStream();
         var report = document.AssessSave(options);
         document.Save(output, options);

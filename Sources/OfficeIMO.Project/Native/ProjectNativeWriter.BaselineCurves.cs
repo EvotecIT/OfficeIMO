@@ -25,7 +25,9 @@ internal sealed partial class ProjectNativeWriter {
                 var item = values[j];
                 if (item.Type != ids.Cost) continue;
                 string row = path + "/Timephased[" + j + "]";
-                if (!Changed(row + "/Value") || Changed(row + "/Type") || Changed(row + "/Start") ||
+                if (item.Start is not DateTime start || item.Finish is not DateTime finish ||
+                    !ProjectNativeSchedulingProfile.MatchesBaselineDates(owner, slot, start, finish) ||
+                    !Changed(row + "/Value") || Changed(row + "/Type") || Changed(row + "/Start") ||
                     Changed(row + "/Finish") || Changed(row + "/Uid") || Changed(row + "/Unit") ||
                     !decimal.TryParse(item.Value, System.Globalization.NumberStyles.AllowDecimalPoint,
                         System.Globalization.CultureInfo.InvariantCulture, out decimal value) || value != amount * 100) continue;
