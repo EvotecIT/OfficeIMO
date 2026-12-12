@@ -6,13 +6,19 @@ internal sealed partial class ProjectScheduler {
         foreach (var node in _order) {
             _token.ThrowIfCancellationRequested();
             var task = node.Task;
+            var trace = Trace(node, late: false);
             if (task.IsManual == true) {
+                trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Manual, task.Start, task.Finish));
                 node.EarlyAnchor = node.BeforeLevelingAnchor = node.EarlyStart = task.Start!.Value;
                 node.EarlyFinish = task.Finish!.Value;
                 if (node.Allocation != null) node.Minutes = node.Allocation.Build(node.EarlyAnchor, true).Duration;
                 continue;
             }
             DateTime start = Snap(node, origin, true);
+            if (node.In.Count == 0) {
+                trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.ProjectBoundary, origin, null));
+                if (start != origin) trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Calendar, start, null));
+            }
             bool hasDependencyBound = false;
             foreach (var link in node.In) {
                 var predecessor = PredecessorBounds(link, true);
@@ -20,10 +26,14 @@ internal sealed partial class ProjectScheduler {
                 if (link == _explainedDependency)
                     ExplainedRestriction = new ProjectDependencyLagRestriction(predecessor.Finish, lagMinutes, bound);
                 DateTime candidate = ToFinish(link) ? Add(node, bound, -node.Minutes) : bound;
+                if (!hasDependencyBound || candidate >= start)
+                    trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Dependency, candidate, null,
+                        link.Predecessor?.Uid ?? link.SourcePredecessorUid, link, lagMinutes));
                 start = hasDependencyBound ? Max(start, candidate) : candidate;
                 hasDependencyBound = true;
             }
             if (task.ConstraintDate.HasValue) {
+                var previous = start;
                 var date = task.ConstraintDate.Value;
                 switch (task.ConstraintType) {
                     case ProjectConstraintType.StartNoEarlierThan: start = Max(start, date); break;
@@ -35,6 +45,8 @@ internal sealed partial class ProjectScheduler {
                     case ProjectConstraintType.MustStartOn: start = date; break;
                     case ProjectConstraintType.MustFinishOn: start = Add(node, date, -node.Minutes); break;
                 }
+                if (start != previous || task.ConstraintType is ProjectConstraintType.MustStartOn or ProjectConstraintType.MustFinishOn)
+                    trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Constraint, start, null, constraint: task.ConstraintType));
             }
             node.BeforeLevelingAnchor = start;
             if (task.LevelingDelay is ProjectDuration leveling && leveling.Value > 0) {
@@ -43,6 +55,8 @@ internal sealed partial class ProjectScheduler {
             }
             if (_notBefore != null && _notBefore.TryGetValue(task.Uid, out var minimum)) start = Max(start, minimum);
             node.EarlyStart = Snap(node, start, true); node.EarlyFinish = Add(node, node.EarlyStart, node.Minutes);
+            if (start != node.BeforeLevelingAnchor) trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Leveling, start, null));
+            if (node.EarlyStart != start) trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Calendar, node.EarlyStart, null));
             node.EarlyAnchor = node.EarlyStart;
             if (node.Allocation != null) {
                 var allocation = node.Allocation.Build(node.EarlyStart, true);
@@ -55,23 +69,38 @@ internal sealed partial class ProjectScheduler {
         foreach (var node in _order.AsEnumerable().Reverse()) {
             _token.ThrowIfCancellationRequested();
             var task = node.Task;
+            var trace = Trace(node, late: true);
             if (task.IsManual == true) {
+                trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Manual, task.Start, task.Finish));
                 node.LateAnchor = node.LateStart = task.Start!.Value; node.LateFinish = task.Finish!.Value;
                 if (node.Allocation != null) node.Minutes = node.Allocation.Build(node.LateAnchor, true).Duration;
                 continue;
             }
-            if (node.Allocation?.HasActuals == true) { node.LateStart = node.EarlyStart; node.LateFinish = node.EarlyFinish; node.LateAnchor = node.EarlyAnchor; continue; }
+            if (node.Allocation?.HasActuals == true) {
+                trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Actuals, node.EarlyStart, node.EarlyFinish));
+                node.LateStart = node.EarlyStart; node.LateFinish = node.EarlyFinish; node.LateAnchor = node.EarlyAnchor;
+                continue;
+            }
             DateTime finish = Snap(node, horizon, false);
-            if (task.Deadline.HasValue) finish = Min(finish, task.Deadline.Value);
+            trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.ProjectBoundary, null, horizon));
+            if (finish != horizon) trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Calendar, null, finish));
+            if (task.Deadline.HasValue && task.Deadline.Value <= finish) {
+                finish = task.Deadline.Value;
+                trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Deadline, null, finish));
+            }
             // Percentage lags need assignment-derived effort duration before predecessor inversion.
             if (node.Allocation != null && node.Out.Any(link => link.LagPercent.HasValue))
                 node.Minutes = node.Allocation.Build(finish, false).Duration;
             foreach (var link in node.Out) {
                 var successor = _nodes[link.Successor];
-                DateTime bound = Lag(link, ToFinish(link) ? successor.LateFinish : successor.LateStart, true);
-                finish = Min(finish, FromFinish(link) ? bound : Add(node, bound, node.Minutes));
+                DateTime bound = Lag(link, ToFinish(link) ? successor.LateFinish : successor.LateStart, true, out decimal reverseLag);
+                DateTime candidate = FromFinish(link) ? bound : Add(node, bound, node.Minutes);
+                if (candidate <= finish) trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Dependency,
+                    null, candidate, link.Successor.Uid, link, -reverseLag));
+                finish = Min(finish, candidate);
             }
             if (task.ConstraintDate.HasValue) {
+                var previous = finish;
                 var date = task.ConstraintDate.Value;
                 switch (task.ConstraintType) {
                     case ProjectConstraintType.StartNoLaterThan: finish = Min(finish, Add(node, Snap(node, date, false), node.Minutes)); break;
@@ -79,8 +108,11 @@ internal sealed partial class ProjectScheduler {
                     case ProjectConstraintType.MustStartOn: finish = Add(node, date, node.Minutes); break;
                     case ProjectConstraintType.MustFinishOn: finish = date; break;
                 }
+                if (finish != previous || task.ConstraintType is ProjectConstraintType.MustStartOn or ProjectConstraintType.MustFinishOn)
+                    trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Constraint, null, finish, constraint: task.ConstraintType));
             }
             node.LateFinish = Snap(node, finish, false); node.LateStart = Add(node, node.LateFinish, -node.Minutes);
+            if (finish != node.LateFinish) trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Calendar, null, node.LateFinish));
             node.LateAnchor = node.LateStart;
             if (node.Allocation != null) {
                 var allocation = node.Allocation.Build(node.LateFinish, false);
@@ -90,6 +122,7 @@ internal sealed partial class ProjectScheduler {
             if (task.ConstraintType == ProjectConstraintType.StartNoLaterThan && task.ConstraintDate.HasValue) {
                 DateTime bound = Snap(node, task.ConstraintDate.Value, false);
                 if (node.LateStart > bound) {
+                    trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Constraint, bound, null, constraint: task.ConstraintType));
                     if (node.Allocation == null) {
                         node.LateAnchor = node.LateStart = bound;
                         node.LateFinish = Add(node, bound, node.Minutes);
@@ -151,7 +184,7 @@ internal sealed partial class ProjectScheduler {
             results.Add(node.Task, new ProjectTaskSchedule(node.Task.Uid, node.Start, node.Finish, node.EarlyStart, node.EarlyFinish,
                 node.LateStart, node.LateFinish, total, free, total <= _criticalSlackMinutes, false,
                 ResultDuration(node.Task, node.Plan?.Duration ?? node.Minutes, node.Elapsed), node.Plan == null ? null : node.Allocation!.Totals(node.Plan),
-                node.BeforeLevelingAnchor, node.EarlyAnchor));
+                node.BeforeLevelingAnchor, node.EarlyAnchor, FinalDecisions(node)));
         }
         var all = _document.AllTasks.ToArray();
         // Source order does not constrain the project summary; calculate it after ordinary summaries.
@@ -165,7 +198,8 @@ internal sealed partial class ProjectScheduler {
             results.Add(task, new ProjectTaskSchedule(task.Uid, children.Min(c => c.Start), children.Max(c => c.Finish),
                 children.Min(c => c.EarlyStart), children.Max(c => c.EarlyFinish), children.Min(c => c.LateStart), children.Max(c => c.LateFinish),
                 children.Min(c => c.TotalSlackMinutes), children.Min(c => c.FreeSlackMinutes), children.Any(c => c.IsCritical), true,
-                ResultDuration(task, summaryMinutes, false), _options.CalculateAssignments ? SummaryTotals(task, children, summaryMinutes) : null));
+                ResultDuration(task, summaryMinutes, false), _options.CalculateAssignments ? SummaryTotals(task, children, summaryMinutes) : null,
+                decisions: SummaryDecisions(children)));
         }
         return all.Where(results.ContainsKey).Select(t => results[t]).ToArray();
     }

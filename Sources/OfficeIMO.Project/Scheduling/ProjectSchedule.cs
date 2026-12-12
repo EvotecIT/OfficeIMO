@@ -5,6 +5,8 @@ namespace OfficeIMO.Project;
 /// <summary>Deterministic bounds for an explicit schedule calculation.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class ProjectScheduleOptions {
+    /// <summary>Keep the date bounds selected during scheduling on each task result.</summary>
+    public bool ExplainDates { get; set; }
     /// <summary>Calculate independent assignment intervals, work, progress and costs. False retains the date-only profile.</summary>
     public bool CalculateAssignments { get; set; }
     /// <summary>Rejects native inputs outside the qualified date-only scheduling profile. The default allows native date projections.</summary>
@@ -42,7 +44,8 @@ public sealed class ProjectScheduleOptions {
 public sealed class ProjectTaskSchedule {
     internal ProjectTaskSchedule(int uid, DateTime start, DateTime finish, DateTime earlyStart, DateTime earlyFinish,
         DateTime lateStart, DateTime lateFinish, decimal total, decimal free, bool critical, bool summary, ProjectDuration duration, ProjectTaskWorkSchedule? calculation = null,
-        DateTime beforeLevelingAnchor = default, DateTime forwardAnchor = default) {
+        DateTime beforeLevelingAnchor = default, DateTime forwardAnchor = default, IReadOnlyList<ProjectScheduleDecision>? decisions = null) {
+        Decisions = decisions ?? Array.Empty<ProjectScheduleDecision>();
         TaskUid = uid; Start = start; Finish = finish; EarlyStart = earlyStart; EarlyFinish = earlyFinish;
         LateStart = lateStart; LateFinish = lateFinish; TotalSlackMinutes = total; FreeSlackMinutes = free; IsCritical = critical; IsSummary = summary;
         Duration = duration;
@@ -52,6 +55,8 @@ public sealed class ProjectTaskSchedule {
     // Keep the dependency/constraint bound distinct from actual start and assignment delays.
     internal DateTime BeforeLevelingAnchor { get; }
     internal DateTime ForwardAnchor { get; }
+    /// <summary>Selected bounds and final intervals when ExplainDates was requested. Bound to the containing schedule revision.</summary>
+    public IReadOnlyList<ProjectScheduleDecision> Decisions { get; }
     /// <summary>Stable task identity in the originating document.</summary>
     public int TaskUid { get; }
     /// <summary>Proposed start for the selected forward/backward policy.</summary>

@@ -20,6 +20,7 @@ internal sealed partial class ProjectScheduler {
     private readonly List<Node> _order = new List<Node>();
     private readonly Dictionary<string, ProjectCalendarMath> _calendars = new Dictionary<string, ProjectCalendarMath>(StringComparer.Ordinal);
     private sealed class Node {
+        internal List<ProjectScheduleDecision>? Decisions;
         internal ProjectTask Task = null!;
         internal ProjectCalendarMath Calendar = null!;
         internal decimal Minutes;
@@ -71,7 +72,7 @@ internal sealed partial class ProjectScheduler {
                 Forward(origin);
             }
             foreach (var node in _order) {
-                bool late = !forward || node.Task.ConstraintType == ProjectConstraintType.AsLateAsPossible;
+                bool late = UsesLateDates(node);
                 node.Start = late ? node.LateStart : node.EarlyStart;
                 node.Finish = late ? node.LateFinish : node.EarlyFinish;
                 node.PlanAnchor = late ? node.LateAnchor : node.EarlyAnchor;

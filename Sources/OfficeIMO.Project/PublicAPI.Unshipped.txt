@@ -95,3 +95,29 @@ OfficeIMO.Project.ProjectMergeConflictKind.DivergentValue = 0 -> OfficeIMO.Proje
 OfficeIMO.Project.ProjectMergeConflictKind.ExternalReference = 3 -> OfficeIMO.Project.ProjectMergeConflictKind
 OfficeIMO.Project.ProjectMergeConflictKind.Identity = 2 -> OfficeIMO.Project.ProjectMergeConflictKind
 OfficeIMO.Project.ProjectMergeConflictKind.UnsupportedChange = 4 -> OfficeIMO.Project.ProjectMergeConflictKind
+OfficeIMO.Project.ProjectScheduleDecision
+OfficeIMO.Project.ProjectScheduleDecision.AssignmentUid.get -> int?
+OfficeIMO.Project.ProjectScheduleDecision.Constraint.get -> OfficeIMO.Project.ProjectConstraintType?
+OfficeIMO.Project.ProjectScheduleDecision.DependencyType.get -> OfficeIMO.Project.ProjectDependencyType?
+OfficeIMO.Project.ProjectScheduleDecision.ExternalProject.get -> string?
+OfficeIMO.Project.ProjectScheduleDecision.Finish.get -> System.DateTime?
+OfficeIMO.Project.ProjectScheduleDecision.LagMinutes.get -> decimal?
+OfficeIMO.Project.ProjectScheduleDecision.RelatedTaskUid.get -> int?
+OfficeIMO.Project.ProjectScheduleDecision.Rule.get -> OfficeIMO.Project.ProjectScheduleRule
+OfficeIMO.Project.ProjectScheduleDecision.Start.get -> System.DateTime?
+OfficeIMO.Project.ProjectScheduleOptions.ExplainDates.get -> bool
+OfficeIMO.Project.ProjectScheduleOptions.ExplainDates.set -> void
+OfficeIMO.Project.ProjectScheduleRule
+OfficeIMO.Project.ProjectScheduleRule.Actuals = 2 -> OfficeIMO.Project.ProjectScheduleRule
+OfficeIMO.Project.ProjectScheduleRule.Assignment = 8 -> OfficeIMO.Project.ProjectScheduleRule
+OfficeIMO.Project.ProjectScheduleRule.Calendar = 7 -> OfficeIMO.Project.ProjectScheduleRule
+OfficeIMO.Project.ProjectScheduleRule.Child = 10 -> OfficeIMO.Project.ProjectScheduleRule
+OfficeIMO.Project.ProjectScheduleRule.Constraint = 4 -> OfficeIMO.Project.ProjectScheduleRule
+OfficeIMO.Project.ProjectScheduleRule.Deadline = 5 -> OfficeIMO.Project.ProjectScheduleRule
+OfficeIMO.Project.ProjectScheduleRule.Dependency = 3 -> OfficeIMO.Project.ProjectScheduleRule
+OfficeIMO.Project.ProjectScheduleRule.Leveling = 6 -> OfficeIMO.Project.ProjectScheduleRule
+OfficeIMO.Project.ProjectScheduleRule.Manual = 1 -> OfficeIMO.Project.ProjectScheduleRule
+OfficeIMO.Project.ProjectScheduleRule.ProjectBoundary = 0 -> OfficeIMO.Project.ProjectScheduleRule
+OfficeIMO.Project.ProjectScheduleRule.Task = 9 -> OfficeIMO.Project.ProjectScheduleRule
+OfficeIMO.Project.ProjectTaskSchedule.Decisions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectScheduleDecision!>!
+static OfficeIMO.Project.ProjectScheduleOptionsFluent.ExplainDates(this OfficeIMO.Project.ProjectScheduleOptions! projectScheduleOptions, bool value = true) -> OfficeIMO.Project.ProjectScheduleOptions!

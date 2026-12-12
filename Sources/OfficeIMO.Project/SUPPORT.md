@@ -101,6 +101,16 @@ when it differs between copies.
 
 ### Advanced calculation profile
 
+Set `ProjectScheduleOptions.ExplainDates` to capture the selected pass in
+`ProjectTaskSchedule.Decisions`. A forward task reports predecessor bounds.
+Backward and as-late-as-possible tasks report successor bounds. Decisions show
+intermediate restrictions in order, including ones tightened by later rules.
+A leveling delay ending at shift close and the calendar move to the next
+working start are separate decisions. Assignment UIDs identify the resource
+and working intervals in the schedule. Summary decisions identify the children
+that supply each boundary. The containing result carries the calculation revision.
+This trace covers date selection, excluding separate float and cost calculations.
+
 `PreviewScenario` calculates both passes on one temporary clone using the same options.
 It matches tasks by UID, rejects UID reuse, and reports changes to dates, duration,
 summary status, float, criticality, work and cost. Additions and deletions have one

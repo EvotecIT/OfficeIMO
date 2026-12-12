@@ -1,0 +1,75 @@
+namespace OfficeIMO.Project.Tests;
+
+public sealed class ProjectScheduleDecisionTests {
+    private static readonly DateTime Monday = new DateTime(2026, 10, 5, 8, 0, 0);
+
+    [Fact]
+    public void ForwardDecisionsRetainTheCalculatedBoundsAssignmentsAndRollup() {
+        using var project = ProjectDocument.Create();
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
+        project.Settings.StartDate = Monday.AddDays(-1);
+        var phase = project.Tasks.AddSummary("Phase");
+        var first = phase.Children.Add("Inspect");
+        var last = phase.Children.Add("Approve");
+        first.Duration = last.Duration = ProjectDuration.WorkingDays(1);
+        var link = project.Dependencies.Add(first, last);
+        link.Lag = ProjectDuration.WorkingDays(1);
+        last.ConstraintType = ProjectConstraintType.StartNoEarlierThan;
+        last.ConstraintDate = Monday.AddDays(3);
+        last.LevelingDelay = ProjectDuration.WorkingDays(1);
+        var resource = project.Resources.AddWork("Reviewer");
+        var assignment = project.Assignments.Add(last, resource, ProjectUnits.Percent(100));
+        var options = new ProjectScheduleOptions { CalculateAssignments = true };
+        var original = project.CalculateSchedule(options);
+        original.Report.ThrowIfErrors();
+        Assert.All(original.Tasks, t => Assert.Empty(t.Decisions));
+        options.ExplainDates = true;
+        var schedule = project.CalculateSchedule(options);
+        schedule.Report.ThrowIfErrors();
+        Assert.Equal(original.Tasks.Select(t => (t.Start, t.Finish)), schedule.Tasks.Select(t => (t.Start, t.Finish)));
+        Assert.Equal(project.Revision, schedule.ModelRevision);
+        var start = schedule.Tasks.Single(t => t.TaskUid == first.Uid);
+        Assert.Equal(Monday, start.Decisions.Single(d => d.Rule == ProjectScheduleRule.Calendar).Start);
+        var finish = schedule.Tasks.Single(t => t.TaskUid == last.Uid);
+        var bound = finish.Decisions.Single(d => d.Rule == ProjectScheduleRule.Dependency);
+        Assert.Equal(first.Uid, bound.RelatedTaskUid);
+        Assert.Equal(ProjectDependencyType.FinishToStart, bound.DependencyType);
+        Assert.Equal(480m, bound.LagMinutes);
+        var constraint = finish.Decisions.Single(d => d.Rule == ProjectScheduleRule.Constraint);
+        Assert.Equal(last.ConstraintDate, constraint.Start);
+        Assert.Equal(last.ConstraintType, constraint.Constraint);
+        Assert.Equal(Monday.AddDays(3).AddHours(9), finish.Decisions.Single(d => d.Rule == ProjectScheduleRule.Leveling).Start);
+        Assert.Equal(Monday.AddDays(4), finish.Decisions.Single(d => d.Rule == ProjectScheduleRule.Calendar).Start);
+        Assert.Equal(Monday.AddDays(4), finish.Start);
+        var span = finish.Decisions.Single(d => d.Rule == ProjectScheduleRule.Assignment);
+        Assert.Equal(assignment.Uid, span.AssignmentUid);
+        Assert.Equal(schedule.Assignments.Single().Finish, span.Finish);
+        var children = schedule.Tasks.Single(t => t.IsSummary).Decisions;
+        Assert.Equal(first.Uid, children.Single(d => d.Start.HasValue).RelatedTaskUid);
+        Assert.Equal(last.Uid, children.Single(d => d.Finish.HasValue).RelatedTaskUid);
+        link.Lag = ProjectDuration.WorkingDays(2);
+        Assert.Equal(480m, bound.LagMinutes);
+        Assert.Throws<InvalidOperationException>(() => project.ApplySchedule(schedule));
+    }
+
+    [Fact]
+    public void BackwardDecisionsUseSuccessorsAndRetainTheDeclaredLagSign() {
+        using var project = ProjectDocument.Create();
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
+        project.Settings.ScheduleFromStart = false;
+        project.Settings.FinishDate = Monday.AddDays(4).AddHours(9);
+        var first = project.Tasks.Add("Inspect");
+        var last = project.Tasks.Add("Approve");
+        first.Duration = last.Duration = ProjectDuration.WorkingDays(1);
+        last.Deadline = Monday.AddDays(3).AddHours(9);
+        project.Dependencies.Add(first, last).Lag = ProjectDuration.WorkingDays(1);
+        var schedule = project.CalculateSchedule(new ProjectScheduleOptions { ExplainDates = true });
+        schedule.Report.ThrowIfErrors();
+        var bound = schedule.Tasks[0].Decisions.Single(d => d.Rule == ProjectScheduleRule.Dependency);
+        Assert.Equal(last.Uid, bound.RelatedTaskUid);
+        Assert.Null(bound.Start);
+        Assert.Equal(480m, bound.LagMinutes);
+        Assert.Equal(last.Deadline, schedule.Tasks[1].Decisions.Single(d => d.Rule == ProjectScheduleRule.Deadline).Finish);
+        Assert.Equal(schedule.Tasks[0].Finish, schedule.Tasks[0].Decisions.Last().Finish);
+    }
+}
