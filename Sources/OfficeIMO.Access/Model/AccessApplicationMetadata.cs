@@ -5,7 +5,7 @@ namespace OfficeIMO.Access {
             Body = body == null ? null : Array.AsReadOnly(body);
             CatalogEntry = source; Event = eventName; Xml = xml; Statements = Array.AsReadOnly(statements);
         }
-        /// <summary>Typed statements for a qualified AfterInsert definition. Other layouts retain their original XML.</summary>
+        /// <summary>Typed statements for a qualified table event definition. Other layouts retain their original XML.</summary>
         public IReadOnlyList<AccessDataMacroStatement>? Body { get; }
         /// <summary>Source table catalog entry; its NativePayloads retain the exact MR2 macro map.</summary>
         public AccessCatalogEntry CatalogEntry { get; }

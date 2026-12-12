@@ -35,7 +35,8 @@ try {
     $prefix = '<DataMacros xmlns="http://schemas.microsoft.com/office/accessservices/2009/11/application"><DataMacro Event="AfterInsert"><Statements>'
     $suffix = '</Statements></DataMacro></DataMacros>'
     $edited = $prefix + '<Comment>Edited synthetic definition</Comment>' + $suffix
-    $created = $prefix + '<Comment>Synthetic group</Comment><Action Name="SetLocalVar"><Argument Name="Name">BatchSize</Argument><Argument Name="Value">12</Argument></Action>' + $suffix
+    $siblings = '</Statements></DataMacro><DataMacro Event="AfterUpdate"><Statements><Comment>Keep update</Comment></Statements></DataMacro><DataMacro Event="AfterDelete"><Statements><Comment>Keep delete</Comment>'
+    $created = $prefix + '<Comment>Synthetic group</Comment><Action Name="SetLocalVar"><Argument Name="Name">BatchSize</Argument><Argument Name="Value">12</Argument></Action>' + $siblings + $suffix
     if (!(Get-Content -LiteralPath $contacts -Raw).Contains($edited) -or
         !(Get-Content -LiteralPath $groups -Raw).Contains($created)) {
         throw 'Access did not export the expected table, event, statement order and action arguments.'
@@ -53,6 +54,17 @@ try {
     }
     dotnet $probe --verify-data-macros $copy
     if ($LASTEXITCODE) { throw 'Reading the Access-imported definition failed.' }
+    $changed = Join-Path $root 'changed.accdb'
+    $export = Join-Path $root 'changed.xml'
+    dotnet $probe --edit-table-events $copy $changed
+    if ($LASTEXITCODE) { throw 'Editing a single event after Access reimport failed.' }
+    $app.OpenCurrentDatabase($changed, $true)
+    try { $app.SaveAsText(12, 'Groups', $export) }
+    finally { $app.CloseCurrentDatabase() }
+    $expected = $created.Replace('<Comment>Synthetic group</Comment>', '').Replace('>12</Argument>', '>24</Argument>')
+    if (!(Get-Content -LiteralPath $export -Raw).Contains($expected)) {
+        throw 'The event edit lost a sibling or changed an action argument.'
+    }
     [ordered]@{
         accessVersion = $app.Version
         macroAutomationSecurity = $app.AutomationSecurity

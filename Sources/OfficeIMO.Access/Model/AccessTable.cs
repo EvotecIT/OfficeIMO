@@ -52,9 +52,9 @@ namespace OfficeIMO.Access {
         internal AccessTable(AccessDocument document, string name) : base(document, name) {
             Columns = new AccessColumnCollection(this); Indexes = new AccessIndexCollection(this);
         }
-        /// <summary>Replaces the qualified ACE 14 AfterInsert definition without invoking it.</summary>
-        public void SetAfterInsertMacro(params AccessDataMacroStatement[] statements) =>
-            Document.SetAfterInsertMacro(this, statements);
+        /// <summary>Sets one qualified ACE 14 table event definition without invoking it or changing sibling events.</summary>
+        public void SetDataMacro(AccessDataMacroEvent tableEvent, params AccessDataMacroStatement[] statements) =>
+            Document.SetDataMacro(this, tableEvent, statements);
 
         /// <summary>Renames this table when no stored dependency must be rewritten.</summary>
         public void Rename(string name) => Document.ChangeTable(this, ValidateName(name));

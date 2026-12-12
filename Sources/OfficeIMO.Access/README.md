@@ -128,11 +128,11 @@ Each addition takes a snapshot of the layout. Later changes to the layout leave 
 
 ## Define a table data macro
 
-In an ACE 14 application, set an AfterInsert definition on a local table. The definition stays inert. Access can execute it later when someone inserts a record with active content enabled. OfficeIMO refuses offline row edits to tables with data macros.
+In an ACE 14 application, set an AfterInsert, AfterUpdate or AfterDelete definition on a local table. The definition stays inert. Access can execute it later when someone inserts a record with active content enabled. OfficeIMO refuses offline row edits to tables with data macros.
 
 ```csharp
 using var database = AccessDocument.Load("inventory.accdb");
-database.Tables["Groups"].SetAfterInsertMacro(
+database.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
     AccessDataMacroStatement.Comment("Initialize the batch size"),
     AccessDataMacroStatement.SetLocalVariable("BatchSize", 12));
 database.Save("groups.accdb");

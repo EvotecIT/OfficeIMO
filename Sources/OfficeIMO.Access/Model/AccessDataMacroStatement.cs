@@ -1,6 +1,16 @@
 using System.Xml;
 
 namespace OfficeIMO.Access {
+    /// <summary>Table events supported for offline definition editing.</summary>
+    public enum AccessDataMacroEvent {
+        /// <summary>After a record is inserted.</summary>
+        AfterInsert,
+        /// <summary>After a record is updated.</summary>
+        AfterUpdate,
+        /// <summary>After a record is deleted.</summary>
+        AfterDelete
+    }
+
     /// <summary>One inert statement in a table data macro.</summary>
     public sealed class AccessDataMacroStatement {
         private AccessDataMacroStatement(string text, int? number) {

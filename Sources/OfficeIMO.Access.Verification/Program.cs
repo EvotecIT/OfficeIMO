@@ -205,17 +205,31 @@ if (args.Length == 3 && args[0] == "--edit-captions") {
 
 if (args.Length == 2 && args[0] == "--verify-data-macros") {
     using var document = AccessDocument.Load(args[1]);
-    var macro = document.DataMacros.Single(m => m.CatalogEntry == document.Catalog["Groups"]);
+    var events = document.DataMacros.Where(m => m.CatalogEntry == document.Catalog["Groups"]).ToDictionary(m => m.Event);
+    var macro = events["AfterInsert"];
+    if (events.Count != 3 || events["AfterUpdate"].Body?.Single().CommentText != "Keep update" ||
+        events["AfterDelete"].Body?.Single().CommentText != "Keep delete")
+        throw new InvalidDataException("The Access-imported table events changed.");
     if (macro.Event != "AfterInsert" || macro.Body?.Count != 2 || macro.Body[0].CommentText != "Synthetic group" ||
         macro.Body[1].VariableName != "BatchSize" || macro.Body[1].Value != 12)
         throw new InvalidDataException("The Access-imported macro changed its event or actions.");
     return;
 }
 
+if (args.Length == 3 && args[0] == "--edit-table-events") {
+    using var document = AccessDocument.Load(args[1]);
+    document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
+        AccessDataMacroStatement.SetLocalVariable("BatchSize", 24));
+    document.Save(args[2]);
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--data-macros") {
     using var document = AccessDocument.Load(args[1]);
-    document.Tables["Contacts"].SetAfterInsertMacro(AccessDataMacroStatement.Comment("Edited synthetic definition"));
-    document.Tables["Groups"].SetAfterInsertMacro(AccessDataMacroStatement.Comment("Synthetic group"),
+    document.Tables["Contacts"].SetDataMacro(AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.Comment("Edited synthetic definition"));
+    document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterUpdate, AccessDataMacroStatement.Comment("Keep update"));
+    document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterDelete, AccessDataMacroStatement.Comment("Keep delete"));
+    document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.Comment("Synthetic group"),
         AccessDataMacroStatement.SetLocalVariable("BatchSize", 12));
     document.Save(args[2]);
     return;

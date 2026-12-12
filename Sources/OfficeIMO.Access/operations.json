@@ -99,7 +99,7 @@
     {
       "operation": "application.data-macro.write",
       "supported": true,
-      "boundary": "ACE 14 local tables. A single AfterInsert definition with comments and integer SetLocalVar assignments. Other properties and unknown actions block replacement."
+      "boundary": "ACE 14 local tables. AfterInsert, AfterUpdate and AfterDelete definitions with comments and integer SetLocalVar assignments. Unknown actions in the selected event block replacement."
     },
     {
       "operation": "application.macro.create",

@@ -1,12 +1,13 @@
 using System.Globalization;
 using System.Text;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace OfficeIMO.Access {
     internal static class AccessNativeDataMacro {
         private static readonly XNamespace Schema = "http://schemas.microsoft.com/office/accessservices/2009/11/application";
 
-        internal static string Write(AccessDataMacroStatement[] statements) {
+        internal static string Write(string eventName, AccessDataMacroStatement[] statements) {
             if (statements == null) throw new ArgumentNullException(nameof(statements));
             if (statements.Length is < 1 or > 32 || statements.Any(s => s == null))
                 throw new ArgumentException("Supply one to 32 data macro statements.", nameof(statements));
@@ -18,11 +19,18 @@ namespace OfficeIMO.Access {
                         new XElement(Schema + "Argument", new XAttribute("Name", "Value"), value.ToString(CultureInfo.InvariantCulture))));
                 else body.Add(new XElement(Schema + "Comment", statement.CommentText));
             }
-            var root = new XElement(Schema + "DataMacro", new XAttribute("Event", "AfterInsert"), body);
-            return "<?xml version=\"1.0\" encoding=\"UTF-16\" standalone=\"no\"?>\r\n" + root.ToString(SaveOptions.DisableFormatting);
+            var root = new XElement(Schema + "DataMacro", new XAttribute("Event", eventName), body);
+            // The canonical comparison on load must also work across operating systems.
+            var xml = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-16\" standalone=\"no\"?>\r\n");
+            using (var writer = XmlWriter.Create(xml, new XmlWriterSettings { OmitXmlDeclaration = true, NewLineChars = "\r\n" }))
+                root.WriteTo(writer);
+            return xml.ToString();
         }
 
-        internal static AccessDataMacroStatement[]? Read(XElement root, string xml) {
+        internal static bool Supported(string name) => name is "AfterInsert" or "AfterUpdate" or "AfterDelete";
+
+        internal static AccessDataMacroStatement[]? Read(string eventName, XElement root, string xml) {
+            if (!Supported(eventName)) return null;
             var statements = new List<AccessDataMacroStatement>();
             var body = root.Element(Schema + "Statements");
             if (body == null) return null;
@@ -38,32 +46,42 @@ namespace OfficeIMO.Access {
                     }
                 }
                 var result = statements.ToArray();
-                return result.Length != 0 && Write(result) == xml ? result : null;
+                return result.Length != 0 && Write(eventName, result) == xml ? result : null;
             } catch (ArgumentException) { return null; }
         }
 
-        // MR2 name table followed by one wide (type 3) map with a Long Text value.
-        internal static byte[] Map(string xml) {
-            byte[] data = Encoding.Unicode.GetBytes(xml);
-            using var output = new MemoryStream();
+        // A wide MR2 property map refers to names by ordinal. Keep the producer's order.
+        internal static byte[] Map(IReadOnlyList<(string Event, string Xml)> definitions, int maximumBytes) {
+            int names = 6, values = 16;
+            foreach (var item in definitions) {
+                names = checked(names + 2 + Encoding.Unicode.GetByteCount(item.Event));
+                values = checked(values + 12 + Encoding.Unicode.GetByteCount(item.Xml));
+            }
+            if (4L + names + values > maximumBytes) throw new InvalidDataException("Data macros exceed MaxMetadataBytes.");
+            using var output = new MemoryStream(4 + names + values);
             using var writer = new BinaryWriter(output);
             writer.Write(0x0032524d);
-            byte[] name = Encoding.Unicode.GetBytes("AfterInsert");
-            writer.Write(8 + name.Length);
+            writer.Write(names);
             writer.Write((ushort)128);
-            writer.Write((ushort)name.Length);
-            writer.Write(name);
-            writer.Write(28 + data.Length);
+            foreach (var item in definitions) {
+                byte[] name = Encoding.Unicode.GetBytes(item.Event);
+                writer.Write(checked((ushort)name.Length));
+                writer.Write(name);
+            }
+            writer.Write(values);
             writer.Write((ushort)3);
             writer.Write(10);
             writer.Write(0);
             writer.Write((ushort)0);
-            writer.Write(12 + data.Length);
-            writer.Write((byte)1);
-            writer.Write((byte)12);
-            writer.Write((ushort)0);
-            writer.Write(data.Length);
-            writer.Write(data);
+            for (int i = 0; i < definitions.Count; i++) {
+                byte[] data = Encoding.Unicode.GetBytes(definitions[i].Xml);
+                writer.Write(12 + data.Length);
+                writer.Write((byte)1);
+                writer.Write((byte)12);
+                writer.Write(checked((ushort)i));
+                writer.Write(data.Length);
+                writer.Write(data);
+            }
             return output.ToArray();
         }
     }

@@ -527,16 +527,16 @@ namespace OfficeIMO.Access.Tests {
             var original = Assert.Single(document.DataMacros);
             var prior = original.CatalogEntry.NativePayloads["LvExtra"];
             using (document.BeginUpdate()) {
-                contacts.SetAfterInsertMacro(AccessDataMacroStatement.Comment("Discard"));
-                groups.SetAfterInsertMacro(AccessDataMacroStatement.SetLocalVariable("BatchSize", 2));
+                contacts.SetDataMacro(AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.Comment("Discard"));
+                groups.SetDataMacro(AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.SetLocalVariable("BatchSize", 2));
                 Assert.Equal(2, document.DataMacros.Count);
             }
             Assert.Same(original, Assert.Single(document.DataMacros));
             Assert.Same(prior, original.CatalogEntry.NativePayloads["LvExtra"]);
             Assert.False(document.Catalog["Groups"].NativePayloads.ContainsKey("LvExtra"));
-            contacts.SetAfterInsertMacro(AccessDataMacroStatement.Comment("One & two < three"));
-            groups.SetAfterInsertMacro(AccessDataMacroStatement.SetLocalVariable("BatchSize", 12));
-            groups.SetAfterInsertMacro(AccessDataMacroStatement.SetLocalVariable("BatchSize", 15));
+            contacts.SetDataMacro(AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.Comment("One & two\n< three"));
+            groups.SetDataMacro(AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.SetLocalVariable("BatchSize", 12));
+            groups.SetDataMacro(AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.SetLocalVariable("BatchSize", 15));
             Assert.Throws<NotSupportedException>(() => contacts.EditRows(new[] {
                 AccessRowEdit.Update(1, new AccessRowValues { ["DisplayName"] = "Unsafe" })
             }));
@@ -546,12 +546,34 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(2, reopened.DataMacros.Count);
             var edited = reopened.DataMacros.Single(x => x.CatalogEntry == reopened.Catalog["Contacts"]);
             Assert.Equal("AfterInsert", edited.Event);
-            Assert.Equal("One & two < three", Assert.Single(edited.Body!).CommentText);
+            Assert.Contains("One &amp; two\r\n&lt; three", edited.Xml);
+            Assert.Equal("One & two\n< three", Assert.Single(edited.Body!).CommentText);
             var assignment = Assert.Single(reopened.DataMacros.Single(x => x.CatalogEntry == reopened.Catalog["Groups"]).Body!);
             Assert.Equal("BatchSize", assignment.VariableName);
             Assert.Equal(15, assignment.Value);
             Assert.Equal(document.Catalog["Groups"].NativePayloads["LvExtra"].GetBytes(),
                 reopened.Catalog["Groups"].NativePayloads["LvExtra"].GetBytes());
+        }
+
+        [Fact]
+        public void TableEventEditsRetainTheirSiblingsAndNativeOrder() {
+            using var document = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
+            var groups = document.Tables["Groups"];
+            var comment = AccessDataMacroStatement.Comment("Keep <this> & that");
+            groups.SetDataMacro(AccessDataMacroEvent.AfterUpdate, comment);
+            groups.SetDataMacro(AccessDataMacroEvent.AfterInsert, comment);
+            groups.SetDataMacro(AccessDataMacroEvent.AfterDelete, comment);
+            var events = document.DataMacros.Where(m => m.CatalogEntry.Name == "Groups").ToArray();
+            Assert.Throws<ArgumentOutOfRangeException>(() => groups.SetDataMacro((AccessDataMacroEvent)999, comment));
+            groups.SetDataMacro(AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.SetLocalVariable("BatchSize", 24));
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            using var reopened = AccessDocument.Load(stream);
+            var saved = reopened.DataMacros.Where(m => m.CatalogEntry.Name == "Groups").ToArray();
+            Assert.Equal(new[] { "AfterUpdate", "AfterInsert", "AfterDelete" }, saved.Select(m => m.Event));
+            Assert.Equal(events[0].Xml, saved[0].Xml);
+            Assert.Equal(events[2].Xml, saved[2].Xml);
+            Assert.Equal(24, Assert.Single(saved[1].Body!).Value);
         }
 
         [Fact]
@@ -566,7 +588,7 @@ namespace OfficeIMO.Access.Tests {
             var original = Assert.Single(document.DataMacros);
             Assert.Null(original.Body);
             Assert.Contains("<Xomment>", original.Xml);
-            Assert.Throws<NotSupportedException>(() => document.Tables["Contacts"].SetAfterInsertMacro(
+            Assert.Throws<NotSupportedException>(() => document.Tables["Contacts"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
                 AccessDataMacroStatement.Comment("Cannot replace an unknown statement")));
             using var output = new MemoryStream();
             document.Save(output);
@@ -588,7 +610,7 @@ namespace OfficeIMO.Access.Tests {
             using MemoryStream input = new MemoryStream(bytes);
             using AccessDocument document = AccessDocument.Load(input);
             Assert.Empty(document.DataMacros);
-            Assert.Throws<NotSupportedException>(() => document.Tables["Contacts"].SetAfterInsertMacro(
+            Assert.Throws<NotSupportedException>(() => document.Tables["Contacts"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
                 AccessDataMacroStatement.Comment("Cannot replace unrecognized content")));
             Assert.Contains(document.Diagnostics, x => x.Code == "access.data-macro.opaque");
             Assert.Equal(macroPayload, document.Catalog["Contacts"].NativePayloads["LvExtra"].GetBytes());
