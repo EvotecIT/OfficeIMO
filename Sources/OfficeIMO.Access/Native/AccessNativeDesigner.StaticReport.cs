@@ -58,6 +58,19 @@ namespace OfficeIMO.Access {
             }
         }
 
+        private static void WriteLabelBounds(byte[] stream, AccessDesignerNode label, int x, int y, int width, int height) {
+            // The merged tree retains stream-relative offsets. In Jet only the
+            // cached edges live in BlobDelta. In ACE they follow the base fields.
+            var edges = new[] { x, y, x + width, y + height };
+            for (int i = 0; i < edges.Length; i++) {
+                var property = label.Properties.Single(p => p.NativeId == 282 + i);
+                if (!KnownAddition(100, property))
+                    throw new NotSupportedException("Unexpected cached label edge.");
+                int offset = property.PayloadOffset;
+                for (int b = 0; b < 4; b++) stream[offset + b] = (byte)((edges[i] >> (8 * b)) & 255);
+            }
+        }
+
         private static void RequireLabelBounds(AccessDesignerNode label, int x, int y, int width, int height) {
             // LayoutCachedWidth and LayoutCachedHeight hold right and bottom edges.
             var edges = new[] { x, y, x + width, y + height };

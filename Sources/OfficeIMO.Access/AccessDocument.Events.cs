@@ -76,7 +76,7 @@ namespace OfficeIMO.Access {
             return objects[name];
         }
 
-        internal void EditGeometry(AccessDesigner host, string operation, Func<byte[], int, byte[]> edit,
+        internal void EditGeometry(AccessDesigner host, string operation, Func<byte[], byte[]?, int, byte[]> edit,
             CancellationToken cancellation, AccessNativeDatabase.CompactEdit compactEdit = AccessNativeDatabase.CompactEdit.Property) {
             EnsureMutationAllowed();
             cancellation.ThrowIfCancellationRequested();
@@ -88,8 +88,18 @@ namespace OfficeIMO.Access {
             var options = new OfficeVbaWriteOptions();
             ValidateNativeApplicationMutation(options);
             var blob = GetDesignerBlob(host, native, compactEdit, options, cancellation);
-            var changed = edit(blob, native.MaxCatalogObjects);
-            ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation);
+            byte[]? delta = null;
+            if (compactEdit == AccessNativeDatabase.CompactEdit.DesktopLabelBounds) {
+                AccessDesignReader.ReadUnboundReport(host);
+                if (host.Definition!.IncludesDelta) {
+                    var path = host.StoragePath + "BlobDelta";
+                    delta = host.Streams.Single(s => s.Path == path).Payload.GetBytes();
+                    if (!native.ApplicationStreamEquals(path, delta))
+                        throw new InvalidDataException("The saved report overlay changed.");
+                }
+            }
+            var changed = edit(blob, delta, native.MaxCatalogObjects);
+            ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation, delta);
         }
 
         internal void EditTextBoxExpression(AccessDesigner host, string controlName, AccessExpression expression,
@@ -189,16 +199,18 @@ namespace OfficeIMO.Access {
         }
 
         private void ReplaceApplicationBlob(AccessApplicationObject host, AccessNativeDatabase native, byte[] blob,
-            byte[] changed, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation) {
+            byte[] changed, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation, byte[]? delta = null) {
             if (blob.SequenceEqual(changed)) return;
             if (host is AccessDesigner { Definition: { NativeKind: 151 } root } &&
                 operation is "designer.width" or "designer.height" or "designer.bounds" or "designer.layout" &&
                 root.Properties.Any(p => p.NativeCode == 189))
                 AccessNativeDesigner.CheckSavedColumns(changed, native.MaxCatalogObjects, cancellation);
             long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes));
+            var replacements = new Dictionary<string, byte[]> { [host.StoragePath + "Blob"] = changed };
+            if (delta != null) replacements.Add(host.StoragePath + "BlobDelta", delta);
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
-                plan = native.BuildApplicationStreamReplacement(new Dictionary<string, byte[]> { [host.StoragePath + "Blob"] = changed }, maximumBytes, cancellation);
+                plan = native.BuildApplicationStreamReplacement(replacements, maximumBytes, cancellation);
             ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, cancellation, operation);
         }
     }

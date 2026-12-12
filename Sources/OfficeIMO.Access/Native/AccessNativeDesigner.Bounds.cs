@@ -1,30 +1,33 @@
 namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
         internal static byte[] SetControlBounds(byte[] bytes, string controlName, int left, int top, int width, int height,
-            int maximumNodes, CancellationToken cancellation) {
+            int maximumNodes, CancellationToken cancellation, bool desktopLabel, byte[]? delta) {
             if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a control name.", nameof(controlName));
             var root = Read(bytes, maximumNodes, cancellation);
             if (root?.NativeKind is not (150 or 151) || root.Width is not int sectionWidth || sectionWidth is < 1 or > 31680)
                 throw new NotSupportedException("The designer requires an explicit width.");
+            if (delta != null)
+                root = ReadAdditiveDelta(root, delta, maximumNodes, cancellation)
+                    ?? throw new NotSupportedException("The report overlay cannot be resolved.");
             var matches = GeometrySections(root).Where(s => s.NativeKind is 152 or 153 or 154 or 155 or 156 or 157 or 158)
                 .SelectMany(section => section.Children.Select(control => (section, control)))
                 .Where(x => string.Equals(x.control.Name, controlName, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (matches.Length != 1) throw new ArgumentException("Choose a unique control in an editable section.", nameof(controlName));
             var (owner, target) = matches[0];
-            uint first = GeometryId(target, root.ExtendedCompact);
+            uint first = desktopLabel ? 96U : GeometryId(target, root.ExtendedCompact);
             if (owner.Height is not int sectionHeight || sectionHeight is < 1 or > 31680)
                 throw new NotSupportedException("The section requires an explicit height.");
             AccessDesign.ValidateBounds(sectionWidth, sectionHeight, left, top, width, height);
 
-            if (root.ExtendedCompact) {
+            if (root.ExtendedCompact || desktopLabel) {
                 foreach (var other in owner.Children) {
                     if (other == target) continue;
-                    uint id = GeometryId(other, true);
+                    uint id = desktopLabel ? 96U : GeometryId(other, true);
                     int x = Coordinate(other, id, 54), y = Coordinate(other, id + 1, 141);
                     int w = Coordinate(other, id + 2, 150), h = Coordinate(other, id + 3, 44);
                     AccessDesign.ValidateBounds(sectionWidth, sectionHeight, x, y, w, h);
                     if (x < left + width && left < x + w && y < top + height && top < y + h)
-                        throw new NotSupportedException("A compact control move cannot introduce overlapping controls.");
+                        throw new NotSupportedException("A desktop control move cannot introduce overlapping controls.");
                 }
             }
 
@@ -34,6 +37,15 @@ namespace OfficeIMO.Access {
             Set(result, target, first + 1, 141, top);
             Set(result, target, first + 2, 150, width);
             Set(result, target, first + 3, 44, height);
+            if (desktopLabel) {
+                WriteLabelBounds(delta ?? result, target, left, top, width, height);
+                var updated = ReadReport(result, maximumNodes, cancellation);
+                if (delta != null)
+                    updated = ReadAdditiveDelta(updated, delta, maximumNodes, cancellation)
+                        ?? throw new InvalidDataException("The updated report overlay could not be decoded.");
+                ReadDesktopReportSections(updated, new Dictionary<AccessSection, AccessDesignerNode>());
+                ValidatePrintLayout(updated, AccessNativeReportSettings.Read(updated));
+            }
             return result;
         }
 

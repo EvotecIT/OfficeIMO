@@ -100,7 +100,7 @@ namespace OfficeIMO.Access {
         public void SetPageSettings(AccessReportPageSettings settings, CancellationToken cancellationToken = default) {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             var report = ReportForPrintSettings();
-            Document.EditGeometry(this, "designer.page-settings", (bytes, limit) =>
+            Document.EditGeometry(this, "designer.page-settings", (bytes, _, limit) =>
                 AccessNativeDesigner.SetPageSettings(bytes, report, settings, limit, cancellationToken), cancellationToken,
                 report.IncludesDelta ? AccessNativeDatabase.CompactEdit.AdditivePageSettings : AccessNativeDatabase.CompactEdit.Property);
         }
@@ -131,18 +131,23 @@ namespace OfficeIMO.Access {
 
         /// <summary>Sets the form or report width in twips. All controls must fit within the new width.</summary>
         public void SetWidth(int width, CancellationToken cancellationToken = default) =>
-            Document.EditGeometry(this, "designer.width", (bytes, limit) =>
+            Document.EditGeometry(this, "designer.width", (bytes, _, limit) =>
                 AccessNativeDesigner.Resize(bytes, null, width, limit, cancellationToken), cancellationToken);
 
         /// <summary>Sets the height of an existing section in twips without moving or clipping its controls.</summary>
         public void SetSectionHeight(AccessSection section, int height, CancellationToken cancellationToken = default) =>
-            Document.EditGeometry(this, "designer.height", (bytes, limit) =>
+            Document.EditGeometry(this, "designer.height", (bytes, _, limit) =>
                 AccessNativeDesigner.Resize(bytes, section, height, limit, cancellationToken), cancellationToken);
 
         /// <summary>Moves and resizes a label, text box, check box, button or qualified compact combo box within its section. All dimensions are in twips.</summary>
-        public void SetControlBounds(string controlName, int left, int top, int width, int height, CancellationToken cancellationToken = default) =>
-            Document.EditGeometry(this, "designer.bounds", (bytes, limit) =>
-                AccessNativeDesigner.SetControlBounds(bytes, controlName, left, top, width, height, limit, cancellationToken), cancellationToken);
+        public void SetControlBounds(string controlName, int left, int top, int width, int height, CancellationToken cancellationToken = default) {
+            bool desktopLabel = Definition is { NativeKind: 151, RecordSource: null } root &&
+                root.Children.FirstOrDefault()?.NativeKind == 100;
+            Document.EditGeometry(this, "designer.bounds", (bytes, delta, limit) =>
+                AccessNativeDesigner.SetControlBounds(bytes, controlName, left, top, width, height, limit, cancellationToken,
+                    desktopLabel, delta), cancellationToken,
+                desktopLabel ? AccessNativeDatabase.CompactEdit.DesktopLabelBounds : AccessNativeDatabase.CompactEdit.Property);
+        }
 
         /// <summary>Sets a calculation in Detail or a form section, or an aggregate in a report or group footer.</summary>
         public void SetTextBoxExpression(string controlName, AccessExpression expression, CancellationToken cancellationToken = default) {

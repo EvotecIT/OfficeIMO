@@ -1516,6 +1516,7 @@ namespace OfficeIMO.Access.Tests {
             var report = document.Reports["FixtureReport"];
             var paper = report.ReadPageSettings();
             Assert.Throws<NotSupportedException>(() => report.CreateUnboundReportPage(paper));
+            Assert.Throws<NotSupportedException>(() => report.SetControlBounds("Label0", 100, 100, 4000, 450));
             Assert.False(document.Capabilities.Single(c => c.Operation == "report.render").IsSupported);
             Assert.False(document.IsModified);
         }

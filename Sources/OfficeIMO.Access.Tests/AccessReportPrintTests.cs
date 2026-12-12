@@ -15,6 +15,26 @@ namespace OfficeIMO.Access.Tests {
                 new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross, 300, 120, width, height));
 
         [Theory]
+        [InlineData("Application/objects-jet4.mdb")]
+        [InlineData("Application/objects-ace12.accdb")]
+        public void DesktopLabelsCannotCrossSavedColumnEdges(string file) {
+            using var document = Load(file);
+            var report = Assert.Single(document.Reports);
+            report.SetPageSettings(Labels());
+            var original = Save(document);
+            Assert.Throws<ArgumentException>(() => report.SetControlBounds("Label0", 1001, 1400, 4000, 400));
+            Assert.Throws<ArgumentException>(() => report.SetControlBounds("Label0", 1000, 1401, 4000, 400));
+            Assert.Equal(original, Save(document));
+            report.SetControlBounds("Label0", 1000, 1400, 4000, 400);
+            using var reopened = AccessDocument.Load(new MemoryStream(Save(document)));
+            var saved = Assert.Single(reopened.Reports);
+            Assert.Equal(2, saved.ReadPageSettings().Columns!.Count);
+            var label = saved.Definition!.Children.Single(n => n.Name == "Detail").Children.Single();
+            Assert.Equal(1000, label.Left);
+            Assert.Equal(1400, label.Top);
+        }
+
+        [Theory]
         [InlineData("Designer/designer-jet4.mdb")]
         [InlineData("Application/objects-ace12.accdb")]
         [InlineData("Application/objects-jet4.mdb")]

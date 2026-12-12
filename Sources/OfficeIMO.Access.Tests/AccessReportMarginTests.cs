@@ -202,10 +202,42 @@ namespace OfficeIMO.Access.Tests {
             if (source == null) {
                 Assert.Throws<NotSupportedException>(() => report.SetCaption("Changed", "Detail"));
                 Assert.Throws<NotSupportedException>(() => report.SetWidth(8000));
-                Assert.Throws<NotSupportedException>(() => report.SetControlBounds("Label0", 100, 100, 2000, 400));
+                report.SetControlBounds("Label0", 100, 100, 4000, 400);
             }
             Assert.Throws<NotSupportedException>(() => report.PrepareReport());
             Assert.False(document.IsModified);
+        }
+
+        [Theory]
+        [InlineData("Application/objects-jet4.mdb")]
+        [InlineData("Application/objects-ace12.accdb")]
+        public void DesktopReportLabelBoundsStaySynchronizedThroughRollbackSaveAndRestore(string file) {
+            using var document = Load(file);
+            var report = Assert.Single(document.Reports);
+            var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            void AssertBounds(AccessDesigner host, int x, int y, int w, int h) {
+                var page = host.CreateUnboundReportPage(host.ReadPageSettings());
+                var label = Assert.Single(page.Sections[1].Content.Layout.Children);
+                Assert.Equal((x, y, w, h), (label.Left!.Value, label.Top!.Value, label.Width!.Value, label.Height!.Value));
+            }
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetControlBounds("Label0", 6500, 100, 500, 300));
+            Assert.False(document.IsModified);
+            using (document.BeginUpdate()) {
+                report.SetControlBounds("Label0", 300, 128, 3500, 500);
+                AssertBounds(report, 300, 128, 3500, 500);
+            }
+            AssertBounds(report, 100, 100, 4000, 400);
+            Assert.False(document.IsModified);
+            report.SetControlBounds("Label0", 300, 128, 3500, 500);
+            using var output = new MemoryStream();
+            document.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var saved = Assert.Single(copy.Reports);
+            AssertBounds(saved, 300, 128, 3500, 500);
+            saved.SetControlBounds("Label0", 100, 100, 4000, 400);
+            Assert.Equal(original.Count, copy.ApplicationStreams.Count);
+            foreach (var stream in copy.ApplicationStreams) Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
         }
 
         [Fact]
