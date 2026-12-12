@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectNativeCodec {
-    private static void ReadResources(ProjectDocument document, ProjectNativeTable table, ProjectLoadOptions options, CancellationToken token) {
+    private static void ReadResources(ProjectDocument document, ProjectNativeTable table, ProjectLoadOptions options, ProjectNativeReadBudget budget, CancellationToken token) {
         foreach (var record in table.Records) {
             token.ThrowIfCancellationRequested();
             record.Uid = record.Integer(0x0c40001b) ?? throw new InvalidDataException("Native resource UID missing.");
@@ -27,6 +27,8 @@ internal static partial class ProjectNativeCodec {
             if (document.ResourceIndex.ContainsKey(resource.Uid)) throw new InvalidDataException("Duplicate native resource UID.");
             document.ResourceIndex.Add(resource.Uid, resource); document.Resources.Items.Add(resource);
             ReadCustomValues(document, record, resource.CustomFields, false, token);
+            if (document.NativeInfo!.Profile.Version == 14)
+                ProjectNativeRates.Read(document, resource, record, budget, token);
             for (int number = 0; number <= 10; number++) {
                 uint workId = number == 0 ? 0x0c40000fu : 0x0c400156u + (uint)(number - 1) * 10;
                 var baselineWork = Work(record, workId); var baselineCost = record.Number(number == 0 ? 0x0c400011u : workId + 1) / 100m;
@@ -59,6 +61,10 @@ internal static partial class ProjectNativeCodec {
             if (assignment.ActualWork?.Minutes == 0 && !assignment.ActualStart.HasValue &&
                 assignment.Stop == assignment.Start && assignment.Resume == assignment.Start)
                 assignment.Stop = assignment.Resume = null;
+            if (document.NativeInfo!.Profile.Version == 14 && record.Integer(ProjectNativeRates.TableField) is int tableNumber) {
+                if (tableNumber is >= 0 and <= 4) assignment.CostRateTable = (ProjectCostRateTable)tableNumber;
+                else Warn(document, "PROJECT_NATIVE_RATE_TABLE_UNKNOWN", "The assignment selects an unknown cost table.", $"/Assignment[UID={record.Uid}]/CostRateTable");
+            }
             decimal? units = record.Number(0x0f400007);
             if (units.HasValue) assignment.Units = ProjectUnits.Fraction(units.Value / 10000m);
             assignment.Guid = EntityGuid(document, record, 0x0f40027c, 3);

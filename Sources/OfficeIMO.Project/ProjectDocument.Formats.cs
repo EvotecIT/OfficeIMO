@@ -109,7 +109,7 @@ public sealed partial class ProjectDocument {
                 "Set a currency code before converting this native project to MSPDI.", "/Project/CurrencyCode"));
             void Loss(string code, string message, string location = "/") => diagnostics.Add(ProjectDiagnostics.Create(code, OfficeDiagnosticSeverity.Warning, message, location, OfficeConversionLossKind.Omission));
             Loss("PROJECT_NATIVE_PRESENTATION_LOSS", "Native views, filters, groups, drawings, report definitions, and other unmodeled records are omitted from XML output.");
-            Loss("PROJECT_NATIVE_CURVE_LOSS", "Native timephased work/cost curves and rate tables are not decoded into XML. Modeled scalar totals are retained.");
+            Loss("PROJECT_NATIVE_CURVE_LOSS", "XML includes modeled work intervals, rates and scalar totals. Other native timephased work, cost and rate records are omitted.");
             Loss("PROJECT_NATIVE_CUSTOM_METADATA_LOSS", "Unmodeled custom-field formulas, lookups, graphical indicators, and enterprise metadata are omitted. Modeled aliases and scalar values are retained.");
             foreach (var diagnostic in ReadDiagnostics.Where(d => d.Code == "PROJECT_NATIVE_CALENDAR_METADATA"))
                 Loss(diagnostic.Code + "_LOSS", diagnostic.Message, diagnostic.Location ?? "/");

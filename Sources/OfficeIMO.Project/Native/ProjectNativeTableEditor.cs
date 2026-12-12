@@ -72,6 +72,7 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
     public bool HasField(uint id) => _table.Fields.ContainsKey(id);
     public IEnumerable<int> Uids => _rows.Keys;
     public int? SourceInteger(int uid, uint id) => _sourceRecords.TryGetValue(uid, out var record) ? record.Integer(id) : null;
+    internal ProjectNativeValue? SourceValue(int uid, uint id) => _sourceRecords.TryGetValue(uid, out var record) ? record.Value(id) : null;
     internal bool? SourceBoolean(int uid, uint id) => _sourceRecords.TryGetValue(uid, out var record) ? record.Boolean(id) : null;
     public void Integer(int uid, uint id, int value) {
         if (!_table.Fields.TryGetValue(id, out var field)) throw new NotSupportedException("Missing native field.");

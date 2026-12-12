@@ -40,7 +40,7 @@ internal static partial class ProjectNativeCodec {
             var calendarTable = Table(file, profile, properties, "Cal", 0x16, options, nativeBudget, token);
             ReadCalendars(document, calendarTable, properties, options, token);
             ReadTasks(document, Table(file, profile, properties, "Task", 0x14, options, nativeBudget, token), options, token);
-            ReadResources(document, Table(file, profile, properties, "Rsc", 0x15, options, nativeBudget, token), options, token);
+            ReadResources(document, Table(file, profile, properties, "Rsc", 0x15, options, nativeBudget, token), options, nativeBudget, token);
             bool inspectWeeklyAssignments = profile == ProjectNativeProfile.Mpp14 && !document.NativeSource.Info.IsTemplate
                 && document.NativeSource.SchedulingProfileIssue == null;
             var assignmentTable = Table(file, profile, properties, "Assn", 0x17, options, nativeBudget, token);
@@ -58,7 +58,7 @@ internal static partial class ProjectNativeCodec {
             if ((long)document.TaskIndex.Count + document.ResourceIndex.Count + document.CalendarIndex.Count + document.AssignmentIndex.Count > options.MaxEntities)
                 throw new InvalidDataException("Native combined entity budget exceeded.");
             Warn(document, "PROJECT_NATIVE_OPAQUE", "Source streams and unmodeled records are retained. Unchanged native save preserves the whole file; native edits and conversion require a separately qualified writer.", "/");
-            Warn(document, "PROJECT_NATIVE_TIMEPHASED_PRESERVED", "Native work/cost curves, rate tables, custom-field formulas/lookups, and presentation records remain in source streams. Typed work covers supported flat actual and remaining assignments and the weekly milestone profile.", "/");
+            Warn(document, "PROJECT_NATIVE_TIMEPHASED_PRESERVED", "Native curves, rates, custom fields and presentation records outside the supported profiles remain in source streams.", "/");
             document.FinishRead(options);
             document.NativeSource.Snapshot = ProjectModelSnapshot.Capture(document, token);
             document.NativeSource.ModelRevision = document.Revision;
