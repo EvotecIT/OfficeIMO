@@ -70,6 +70,10 @@ internal sealed partial class ProjectScheduler {
                 Backward(horizon);
                 origin = _order.Min(n => n.LateStart);
                 Forward(origin);
+                // An ASAP successor can consume float from a late predecessor.
+                // Keep the successor's own late dates for its slack calculation.
+                if (_order.Any(n => UsesLateDates(n) && n.Out.Any(link => !UsesLateDates(_nodes[link.Successor]))))
+                    Backward(horizon, bindEarlySuccessors: true);
             }
             foreach (var node in _order) {
                 bool late = UsesLateDates(node);

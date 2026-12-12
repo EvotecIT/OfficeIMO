@@ -80,11 +80,15 @@ internal sealed partial class ProjectScheduler {
     }
     private bool IsPathEnd(Node node) => _document.Settings.MultipleCriticalPaths == true && node.Out.Count == 0;
 
-    private void Backward(DateTime horizon) {
+    private void Backward(DateTime horizon, bool bindEarlySuccessors = false) {
         ProjectCalendarMath.Local(horizon);
         foreach (var node in _order.AsEnumerable().Reverse()) {
             _token.ThrowIfCancellationRequested();
             var task = node.Task;
+            if (bindEarlySuccessors) {
+                if (!UsesLateDates(node)) continue;
+                node.Decisions?.Clear();
+            }
             var trace = Trace(node, late: true);
             if (task.IsManual == true) {
                 trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Manual, task.Start, task.Finish));
@@ -111,7 +115,10 @@ internal sealed partial class ProjectScheduler {
                 node.Minutes = node.Allocation.Build(finish, false).Duration;
             foreach (var link in node.Out) {
                 var successor = _nodes[link.Successor];
-                DateTime bound = Lag(link, BeforeDelay(successor, ToFinish(link), late: true), true, out decimal reverseLag);
+                bool early = bindEarlySuccessors && !UsesLateDates(successor);
+                DateTime target = BeforeDelay(successor, ToFinish(link), late: true);
+                if (early) target = Min(target, ToFinish(link) ? successor.EarlyFinish : successor.BeforeLevelingAnchor);
+                DateTime bound = Lag(link, target, true, out decimal reverseLag);
                 DateTime candidate = FromFinish(link) ? bound : Add(node, bound, node.Minutes);
                 if (candidate <= finish) trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Dependency,
                     null, candidate, link.Successor.Uid, link, -reverseLag));

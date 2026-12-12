@@ -3,11 +3,19 @@ namespace OfficeIMO.Project;
 internal static partial class ProjectNativeCodec {
     private static void ReadSubprojects(ProjectDocument document, ProjectNativeTable tasks,
         Dictionary<uint, ProjectNativeValue> properties, CancellationToken token) {
-        if (!ProjectNativeSchedulingProfile.HasSubprojects(properties)) return;
         try {
+            int insertedRows = 0, externalRows = 0;
+            foreach (var record in tasks.Records) {
+                token.ThrowIfCancellationRequested();
+                // Ordinary summary rows can also have the Rollup flag (0x0b400052). Only
+                // the observed insertion pair distinguishes these two catalog rows.
+                if (record.Boolean(0x0b400083) == true && record.Boolean(0x0b4000d3) == true) insertedRows++;
+                if (record.Boolean(0x0b4000e8) == true) externalRows++;
+            }
+            if (insertedRows == 0 && externalRows == 0 && !ProjectNativeSchedulingProfile.HasSubprojects(properties)) return;
             if (properties.TryGetValue(ProjectNativeSchedulingProfile.SubprojectCount, out var count) && count.Length == 4 &&
                 properties.TryGetValue(ProjectNativeSchedulingProfile.SubprojectTaskCount, out var external) &&
-                external.Length == 4 &&
+                external.Length == 4 && count.Int32() == insertedRows && external.Int32() == externalRows &&
                 properties.TryGetValue(ProjectNativeSchedulingProfile.SubprojectData, out var catalog) &&
                 (external.Int32() == 0 && TryReadInsertions(document, tasks, count.Int32(), catalog, token) ||
                  external.Int32() == 1 && count.Int32() == 0 && TryReadExternalPredecessor(document, tasks, catalog, token))) return;
@@ -89,7 +97,7 @@ internal static partial class ProjectNativeCodec {
         foreach (var record in tasks.Records) {
             token.ThrowIfCancellationRequested();
             if (!links.TryGetValue(record.Uid, out var name)) continue;
-            if (record.Boolean(0x0b400052) != true) return false;
+            if (record.Boolean(0x0b400083) != true || record.Boolean(0x0b4000d3) != true) return false;
             decoded.Add(document.TaskIndex[record.Uid], new ProjectSubprojectReference(name, record.Boolean(0x0b4000f6)));
         }
         if (decoded.Count != count) return false;

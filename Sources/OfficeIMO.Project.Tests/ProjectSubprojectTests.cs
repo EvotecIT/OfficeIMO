@@ -80,6 +80,31 @@ public sealed class ProjectSubprojectTests {
             Assert.Equal(2, copy.AssessSave("copy.xml").Diagnostics.Count(d => d.Code == "PROJECT_SUBPROJECT_LOSS"));
     }
 
+    [Theory]
+    [InlineData("Predecessor.mpp")]
+    [InlineData("Master.mpp")]
+    public void MissingCatalogCannotTurnLinkedRowsIntoLocalTasks(string name) {
+        var path = ProjectNativeTests.Fixture(name, "Project2024Insertions");
+        Assert.True(OfficeCompoundFileReader.TryRead(File.ReadAllBytes(path), out OfficeCompoundFile? file, out var error), error);
+        const string properties = "   114/Props";
+        var data = file!.Streams[properties].ToArray();
+        int offset = 16;
+        int count = BitConverter.ToUInt16(data, 12);
+        for (int i = 0; i < count; i++) {
+            int length = BitConverter.ToInt32(data, offset);
+            if (BitConverter.ToUInt32(data, offset + 4) is 0x02400084 or 0x024000a2 or 0x024000a4)
+                data[offset + 7] = 0x75;
+            offset += 12 + length + (length & 1);
+        }
+        var damaged = OfficeCompoundFileWriter.Rewrite(file, new Dictionary<string, byte[]> { [properties] = data });
+        using var master = ProjectDocument.Load(new MemoryStream(damaged));
+        Assert.Contains(master.ReadDiagnostics, d => d.Code == "PROJECT_NATIVE_SUBPROJECT_CATALOG");
+        Assert.True(master.CalculateSchedule().Report.HasErrors);
+        using var saved = new MemoryStream();
+        master.Save(saved);
+        Assert.Equal(damaged, saved.ToArray());
+    }
+
     [Fact]
     public void MalformedSecondOffsetKeepsTheWholeCatalogOpaque() {
         var bytes = File.ReadAllBytes(Fixture("mpp"));

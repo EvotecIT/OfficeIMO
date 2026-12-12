@@ -22,3 +22,5 @@ Run the schedule-corpus verifier from [Build/Project](../../../../Build/Project/
 **PathDeadline** gives Check a Wednesday deadline and Review a Tuesday deadline. **Future** moves the Check deadline to Friday, beyond the Wednesday project finish. Both exports retain 480 minutes of slack on Check and zero on Review.
 
 The remaining cases schedule from a Wednesday 7 October finish. **Reverse** and **BackFalse** keep the six tasks explicitly as soon as possible. **BackDefault** and **BackSingle** set them as late as possible. Reverse and BackDefault enable multiple critical paths. BackFalse and BackSingle disable them. Compare Check on Tuesday or Wednesday and the separation between the actual, early and late dates of Short.
+
+**MixedBack** uses BackSingle with Check explicitly scheduled as soon as possible. Its predecessor finishes Monday so Check can start Tuesday. Check retains a Wednesday late finish and 480 minutes of free and total slack. The other predecessors of Review keep their own late bounds.

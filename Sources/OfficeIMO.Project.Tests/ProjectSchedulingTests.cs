@@ -19,6 +19,7 @@ public sealed class ProjectSchedulingTests {
     [InlineData("Reverse", true)]
     [InlineData("BackDefault", true)]
     [InlineData("BackSingle", false)]
+    [InlineData("MixedBack", false)]
     [InlineData("BackFalse", false)]
     public void PathBoundariesAndSchedulingPreferencesMatchProject(string fixture, bool multiple) {
         string FileName(string extension) => ProjectNativeTests.Fixture(fixture + extension, "Project2024Interactions");
