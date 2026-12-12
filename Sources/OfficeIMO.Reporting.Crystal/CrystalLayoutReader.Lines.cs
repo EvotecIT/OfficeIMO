@@ -62,11 +62,16 @@ internal sealed partial class CrystalLayoutReader {
             }
             if (inlineVertical) _inlineVerticalLineEndSection = endSection;
             _pageVerticalLines.Add(new ReportPageVerticalLine(inlineVertical ? ReportHeaderAnchor(bandIndex) : 0x0091,
-                0x0095, 0x008f, left, top, bottom, Points(stroke)));
+                0x0095, 0x008f, left, top, bottom, Points(stroke)) {
+                // In version 12 a one-point rule can straddle the last detail edge.
+                // Keep its authored endpoint. The paginator also checks the physical page.
+                EndsOnBandEdge = _isVersionTwelve && !inlineVertical && stroke == 20
+            });
             return null;
         }
         var dashStyle = edges[2] == 4 ? OfficeStrokeDashStyle.Dot : OfficeStrokeDashStyle.Solid;
-        bool sharedBandBoundary = printAtPageBottom || (bandType == 0x008d && bandIndex > 0) || (legacyLine && bandType == 0x0095);
+        bool sharedBandBoundary = printAtPageBottom || (bandType == 0x008d && bandIndex > 0)
+            || ((legacyLine || _isVersionEleven) && bandType == 0x0095);
         return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke),
             ToRgb(color & 0xffffff), dashStyle) {
             CenteredOnBandTop = sharedBandBoundary && top == 0 && edges[2] == 1 && stroke == 20
@@ -88,7 +93,7 @@ internal sealed partial class CrystalLayoutReader {
         } else {
             Require(HasOneAuthoredBand(0x008d) && HasOneAuthoredBand(0x0091) && pageHeaders.Count == 1, "Vertical line section order or visibility");
             Require(_pageVerticalLines.All(line => line.StartOffset <= pageHeaders[0].Rectangle.Height &&
-                line.EndOffset <= details[0].Rectangle.Height), "Vertical line anchored band bounds");
+                line.EndOffset <= details[0].Rectangle.Height + line.EndAllowance), "Vertical line anchored band bounds");
         }
     }
 }

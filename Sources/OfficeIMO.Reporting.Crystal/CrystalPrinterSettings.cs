@@ -27,7 +27,13 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
     private const int A4Small = 10;
     private const ushort Schema = 0x0700;
 
-    internal int RightMarginOverlapTwips => FormName == DefaultFormName ? 8 : 0;
+    internal const int RoundingToleranceTwips = 8;
+    internal int RightMarginOverlapTwips => FormName == DefaultFormName ? RoundingToleranceTwips : 0;
+
+    internal static bool MatchesDefaultFormSetup(CrystalRecordReader setup) => setup.Matches(DefaultFormPageSetupTail);
+
+    internal static bool MatchesPortraitA4(int width, int height) =>
+        MatchesRectangle(width, height, 11906, 16838);
 
     internal static CrystalPrinterSettings? Read(CrystalRecordReader opening, CrystalRecordReader records,
         Action<bool, string> require, Func<CrystalRecordReader, string> readName, bool namedPrinter = false) {
@@ -221,10 +227,12 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         if (Orientation == 2) (widthTwips, heightTwips) = (heightTwips, widthTwips);
         // Drivers in the compact profile differ by up to seven twips around the nominal A4 size.
         // Keep the stored rectangle after this comparison, including the driver's rounding.
-        const int roundingToleranceTwips = 8;
-        return Math.Abs((long)widthTwips - shortEdge) <= roundingToleranceTwips &&
-            Math.Abs((long)heightTwips - longEdge) <= roundingToleranceTwips;
+        return MatchesRectangle(widthTwips, heightTwips, shortEdge, longEdge);
     }
+
+    private static bool MatchesRectangle(int width, int height, int shortEdge, int longEdge) =>
+        Math.Abs((long)width - shortEdge) <= RoundingToleranceTwips &&
+        Math.Abs((long)height - longEdge) <= RoundingToleranceTwips;
 
     private static bool IsCompatibleDeviceOption(int field, int value) => field switch {
         PaperLengthField or PaperWidthField => false,

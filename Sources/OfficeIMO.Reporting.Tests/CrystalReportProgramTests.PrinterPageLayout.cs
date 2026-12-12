@@ -47,6 +47,28 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("paper rectangles", Assert.Throws<ReportException>(() => Read(Word(0), duplicate: true)).Message);
     }
 
+    [Fact]
+    public void StandaloneCompactA4DoubleWordRequiresTheFullMatchingSetupAndRectangle() {
+        ReportDefinition Read(int width, byte[] extension, byte[] setup) {
+            var source = PrinterPageDefinition(1, 9, "", width, 16841, 100, 2, extension, 2, withoutPrinter: true,
+                setupExtension: setup, standardSetup: true);
+            var limits = new OfficeLegacyImportLimits();
+            var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
+            var program = CrystalReportProgram.Read(source, fields, 0, limits, default);
+            return CrystalLayoutReader.Read(source, fields, program, null!, 240, limits, default);
+        }
+        byte[] setup = CompactPortraitPageSetup(2);
+        using var rows = PrinterRows();
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        var output = Read(11899, Dword(0), setup).Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        Assert.Equal((594.95d, 842.05d), (Assert.Single(output.Pages).Width, output.Pages[0].Height));
+        Assert.Contains("Paper options", Assert.Throws<ReportException>(() => Read(12240, Dword(0), setup)).Message);
+        Assert.Contains("Paper options", Assert.Throws<ReportException>(() => Read(11899, Dword(1), setup)).Message);
+        setup[83] = 90;
+        Assert.Contains("Paper options", Assert.Throws<ReportException>(() => Read(11899, Dword(0), setup)).Message);
+    }
+
     [Theory]
     [InlineData(1, 9, "", 11904, 16836, 4)]
     [InlineData(1, 9, "", 11904, 16836, 4, true)]
@@ -340,7 +362,7 @@ public sealed partial class CrystalReportProgramTests {
     private static byte[] PrinterPageDefinition(int orientation, int paperSize, string formName, int width, int height,
         int scale, int color, byte[] paperExtension, int fontOption, bool shortPaperRecord = false,
         bool duplicateSetup = false, byte[]? setupExtension = null, bool growLabel = false, int labelWidth = 2200,
-        byte[]? growthExtension = null, int labelHeight = 250, bool named = false, bool withoutPrinter = false) {
+        byte[]? growthExtension = null, int labelHeight = 250, bool named = false, bool withoutPrinter = false, bool standardSetup = false) {
         var fieldRef = Reference("Items.Label", 0, 0);
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] SectionFormat() => Record(0x00ff,
@@ -361,7 +383,8 @@ public sealed partial class CrystalReportProgramTests {
                 formName.Length == 0 ? [] : Name(formName)),
             .. Record(named ? (ushort)0x0004 : (ushort)0x0006)
         ];
-        byte[] setup = Record(0x0066, [0, 4, 0], Dword(int.MinValue), Dword(int.MinValue), Dword(360), Dword(int.MinValue),
+        byte[] setup = Record(0x0066, [0, standardSetup ? (byte)0 : (byte)4, 0], Dword(int.MinValue), Dword(int.MinValue),
+            Dword(standardSetup ? int.MinValue : 360), Dword(int.MinValue),
             setupExtension ?? []);
         return [
             .. withoutPrinter ? Record(0x0064, Word(14), new byte[3]) : [],

@@ -219,19 +219,40 @@ public sealed partial class CrystalReportProgramTests {
         return CrystalReportImport.LoadReport(input, [], useSavedData: false, 360).Definition;
     }
 
+    [Theory]
+    [InlineData(503, true)]
+    [InlineData(511, false)]
+    public void VersionTwelveVerticalRuleCanStraddleTheLastDetailEdgeWithinHalfAStroke(int end, bool fits) {
+        var (definition, options) = BottomReportFooter(false, 3100, 2, withTitle: true,
+            pageHeaderDrawing: VerticalDetailEdge(end), includePageFooter: false, versionTwelve: true);
+        using var rows = options.Data["Records"];
+        if (!fits) {
+            var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+            Assert.Contains("Vertical line anchored band bounds", failure.Message);
+            return;
+        }
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        var page = Assert.Single(result.Pages);
+        var line = Assert.Single(page.Items.OfType<PlacedReportRule>());
+        var last = Assert.Single(page.Items.OfType<PlacedReportText>(), item => item.Value == "Row 2");
+        Assert.Equal(last.Rectangle.Top + end / 20d, line.Rectangle.Top + line.Rectangle.Height, 3);
+    }
+
+    private static byte[] VerticalDetailEdge(int end) => [
+        .. Record(0x00aa, Record(0x00a9, Record(0x009e, Dword(0), Dword(500), new byte[8], Name("Detail edge"),
+            Dword(-1), Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0]),
+            Word(2), Word(0), Word(end), Word(0)), Word(0)),
+        .. Record(0x00be, Word(0), Word(0)),
+        .. Record(0x00fd, Record(0x00fc, Word(1), [0, 6], Word(1), Word(0), Word(0), Name(string.Empty), Name(string.Empty),
+            Word(0), Name(string.Empty), [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(11)),
+        .. Record(0x00ed, Record(0x00ec, [1, 0, 0, 0], new byte[6], Dword(0), Dword(-1), Dword(20),
+            [1, 0, 0, 2], new byte[8]), UnsetTextReferences(11)),
+        .. Record(0x00ab)
+    ];
+
     [Fact]
     public void ReportFooterBreakDoesNotMoveTheOnlyEndAnchorOfAVerticalRule() {
-        byte[] line = [
-            .. Record(0x00aa, Record(0x00a9, Record(0x009e, Dword(0), Dword(500), new byte[8], Name("Detail edge"),
-                Dword(-1), Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0]),
-                Word(2), Word(0), Word(200), Word(0)), Word(0)),
-            .. Record(0x00be, Word(0), Word(0)),
-            .. Record(0x00fd, Record(0x00fc, Word(1), [0, 6], Word(1), Word(0), Word(0), Name(string.Empty), Name(string.Empty),
-                Word(0), Name(string.Empty), [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(11)),
-            .. Record(0x00ed, Record(0x00ec, [1, 0, 0, 0], new byte[6], Dword(0), Dword(-1), Dword(20),
-                [1, 0, 0, 2], new byte[8]), UnsetTextReferences(11)),
-            .. Record(0x00ab)
-        ];
+        byte[] line = VerticalDetailEdge(200);
         var (samePage, options) = BottomReportFooter(bottom: false, pageHeight: 2600, detailCount: 0,
             withTitle: true, pageHeaderDrawing: line, includePageFooter: false);
         using var rows = options.Data["Records"];
@@ -283,7 +304,8 @@ public sealed partial class CrystalReportProgramTests {
     private static (ReportDefinition Definition, ReportRunOptions Options) BottomReportFooter(bool bottom, int pageHeight,
         int detailCount, bool suppressed = false, bool bottomIncludesEarlierFooter = false, bool bottomFirst = false,
         bool withTitle = false, bool areaBreak = false, bool sectionBreak = false, int reportFooterHeight = 400,
-        byte[]? pageHeaderDrawing = null, bool includePageFooter = true, bool bottomArea = false, bool hiddenArea = false) {
+        byte[]? pageHeaderDrawing = null, bool includePageFooter = true, bool bottomArea = false, bool hiddenArea = false,
+        bool versionTwelve = false) {
         byte[] formulas = [
             .. Label("Page caption", "Page caption"),
             .. Label("Page footer", "Page footer"),
@@ -291,7 +313,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Label("Subtotal", "Subtotal")
         ];
         byte[]? hidden = suppressed ? [.. Record(0x00a5), .. Record(0x00a6)] : null;
-        byte[] contents = [.. (bottomArea || hiddenArea ? Record(0x0064, Word(14), new byte[3]) : []),
+        byte[] contents = [.. (bottomArea || hiddenArea || versionTwelve ? Record(0x0064, Word(versionTwelve ? 12 : 14), new byte[3]) : []),
             .. DeclarativeDefinition(extraFormulas: formulas),
             .. RecordScopedPageLayout(headerName: "@Page caption", headerIndex: 7, conditionalPageHeader: false,
                 pageHeaderBackground: pageHeaderDrawing, pageFooterName: includePageFooter ? "@Page footer" : null,

@@ -203,10 +203,28 @@ public sealed partial class CrystalReportProgramTests {
             version: 14, letterWidth: 12240, headerOption: 2)).Message);
     }
 
+    [Fact]
+    public void VersionElevenSolidDetailRuleStaysCenteredOnEachDetailBoundary() {
+        var (definition, fields) = ReadHorizontalRules(false, version: 11, detailRule: true);
+        using var rows = new DataTable();
+        foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
+        rows.Rows.Add(1d, "A");
+        rows.Rows.Add(2d, "B");
+        var options = new ReportRunOptions();
+        options.Parameters.Set("LanguageCode", 11d);
+        options.SetData("Records", rows);
+        var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        var rules = output.Pages.SelectMany(page => page.Items).OfType<PlacedReportRule>()
+            .Where(item => item.Rectangle.Width == 70d).ToArray();
+        Assert.Equal(2, rules.Length);
+        Assert.Equal(20d, rules[1].Rectangle.Top - rules[0].Rectangle.Top);
+        Assert.All(rules, item => Assert.Equal(1d, item.Thickness));
+    }
+
     private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadHorizontalRules(
         bool suppressFirstHeader, int headerEnd = 2, int headerTop = 180, int headerWidth = 1800, int headerHeight = 280,
         byte headerStyle = 1, int footerTop = 80, bool bottomFooter = false, int version = 0, int headerColor = 0x123456,
-        int? letterWidth = null, int headerOption = 0) {
+        int? letterWidth = null, int headerOption = 0, bool detailRule = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool visible = true, bool printAtBottom = false) => Record(0x00ff,
@@ -234,7 +252,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Area(2, Band(0x008d, 2, 200)), .. Area(2, Band(0x008f, 2, 200, NativeHorizontalRuleRecord(4, footerTop, 1600), printAtBottom: bottomFooter)),
             .. Record(0x0083),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
-            .. Area(4, Band(0x0095, 4, 400)), .. Area(4), .. Record(0x0087)
+            .. Area(4, Band(0x0095, 4, 400, detailRule ? NativeHorizontalRuleRecord(3, 0, 1400) : null)), .. Area(4), .. Record(0x0087)
         ];
         byte[] source = [.. (version == 0 ? [] : Record(0x0064, Word(version), new byte[3])),
             .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number), .. layout];

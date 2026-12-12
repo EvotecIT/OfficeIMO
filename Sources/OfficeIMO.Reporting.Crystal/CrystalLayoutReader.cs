@@ -113,6 +113,8 @@ internal sealed partial class CrystalLayoutReader {
         bool hasPaperRectangle = false;
         bool printerDirectory = false;
         bool standalonePaperExtension = false;
+        bool standaloneA4Extension = false;
+        bool standardPageSetup = false;
         bool explicitLetterPaper = false;
         CrystalPrinterSettings? printer = null;
         while (reader.Remaining != 0) {
@@ -144,6 +146,7 @@ internal sealed partial class CrystalLayoutReader {
                         Require((mailingLabel || (reportKind == 0 && pageSetupMode is 0 or 4 or 6))
                             && paperOption == 0, "Special page setup");
                     }
+                    standardPageSetup = reportKind == 0 && pageSetupMode == 0 && paperOption == 0;
                     mailingLabelSetup |= mailingLabel;
                     margins = new int[4];
                     bool allMarginsDefault = true;
@@ -177,7 +180,9 @@ internal sealed partial class CrystalLayoutReader {
                     ReadUnsetReferences(value, 4);
                     Require(value.ReadUInt16() == 1, "Paper options");
                     if (value.Remaining != 0 && printer is null && !_subreport) {
-                        Require(_isVersionFourteen && !printerDirectory && value.Matches([0, 0]), "Paper options");
+                        standaloneA4Extension = value.Remaining == 4;
+                        Require(_isVersionFourteen && !printerDirectory && value.Matches(standaloneA4Extension ? [0, 0, 0, 0] : [0, 0]),
+                            "Paper options");
                         standalonePaperExtension = true;
                     } else if (value.Remaining != 0) {
                         Require(value.Remaining is 2 or 4 && value.Matches(new byte[value.Remaining]), "Paper options");
@@ -282,7 +287,13 @@ internal sealed partial class CrystalLayoutReader {
         Require(margins.Length == 4 && width > Points((long)margins[0] + margins[1])
             && height > Points((long)margins[2] + margins[3]), "Missing or invalid paper size");
         // The default printer may round the paper rectangle inward from the authored content edge.
-        double rightMarginOverlap = Points(Math.Min(margins[1], printer?.RightMarginOverlapTwips ?? 0));
+        bool standaloneA4 = _isVersionFourteen && !_subreport && !printerDirectory && standardPageSetup
+            && pageSetupCount == 1 && paperRectangleCount == 1 && CrystalPrinterSettings.MatchesPortraitA4(paperWidth, paperHeight);
+        Require(!standaloneA4Extension || (standaloneA4 && CrystalPrinterSettings.MatchesCompactPaperSetup(pageSetup!)), "Paper options");
+        bool roundedDefaultForm = standaloneA4 && !standalonePaperExtension
+            && CrystalPrinterSettings.MatchesDefaultFormSetup(pageSetup!);
+        int allowance = roundedDefaultForm ? CrystalPrinterSettings.RoundingToleranceTwips : printer?.RightMarginOverlapTwips ?? 0;
+        double rightMarginOverlap = Points(Math.Min(margins[1], allowance));
         double measurementWidth = width - Points((long)margins[0] + margins[1]) + rightMarginOverlap;
         ValidateInBandDrawings(measurementWidth);
         var reportHeaders = Bands(0x008d);
