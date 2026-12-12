@@ -5,6 +5,27 @@ using OfficeIMO.Epub;
 namespace OfficeIMO.Fb2.Tests;
 
 public sealed class Fb2ReaderTests {
+    [Theory]
+    [InlineData(".signal\u00a0 { font-weight: bold }")]
+    [InlineData(".signal { font-weight: bold\u00a0 }")]
+    public void NonBreakingSpaceIsPartOfTheCssIdentifier(string rule) {
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes($"""
+            <FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0">
+              <stylesheet type="text/css">{rule}</stylesheet>
+              <body><section><p><style name="signal">Flash</style></p></section></body>
+            </FictionBook>
+            """));
+        var imported = Fb2Reader.Import(source);
+        using var package = new MemoryStream();
+        imported.Value.Save(package);
+        package.Position = 0;
+        var book = EpubDocument.Load(package, new EpubLoadOptions { IncludeRawHtml = true });
+        string html = book.Chapters[0].Html!;
+        Assert.Contains("Flash", html);
+        Assert.DoesNotContain("<strong>", html);
+        Assert.Contains(imported.Report.Diagnostics, item => item.Code == "FB2_STYLE_OMITTED");
+    }
+
     [Fact]
     public void NamedAndInlineFormattingSurviveWithoutExternalStyleResources() {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes("""

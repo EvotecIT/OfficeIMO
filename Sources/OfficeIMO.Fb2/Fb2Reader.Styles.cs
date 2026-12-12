@@ -5,6 +5,7 @@ namespace OfficeIMO.Fb2;
 
 public static partial class Fb2Reader {
     private sealed partial class Projection {
+        private static readonly char[] CssWhitespace = { ' ', '\t', '\n', '\f', '\r' };
         private readonly Dictionary<string, Dictionary<string, string>> _styles = new(StringComparer.Ordinal);
 
         private void ReadStyles(XElement root) {
@@ -20,7 +21,7 @@ public static partial class Fb2Reader {
                                 omitted = true;
                                 continue;
                             }
-                            string selector = rule.PreludeText.Trim();
+                            string selector = rule.PreludeText.Trim(CssWhitespace);
                             if (selector.Length < 2 || selector.Length > 129 || selector[0] != '.' ||
                                 selector.Skip(1).Any(c => !char.IsLetterOrDigit(c) && c != '-' && c != '_')) {
                                 omitted = true;
@@ -47,7 +48,7 @@ public static partial class Fb2Reader {
                     continue;
                 }
                 string name = declaration.Name.ToLowerInvariant();
-                string value = declaration.ValueText.Trim().ToLowerInvariant();
+                string value = declaration.ValueText.Trim(CssWhitespace).ToLowerInvariant();
                 bool allowed = name switch {
                     "font-weight" => value is "bold" or "normal" or "400" or "700",
                     "font-style" => value is "italic" or "normal" or "oblique",
