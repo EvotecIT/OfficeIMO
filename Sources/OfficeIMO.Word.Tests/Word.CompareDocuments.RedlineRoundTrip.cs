@@ -254,6 +254,47 @@ namespace OfficeIMO.Tests {
             Assert.Contains(paragraph.Descendants<InsertedRun>(), run => run.InnerText == "June");
         }
 
+        [Fact]
+        public void CompareRedlineRestoresEquationSectionsWithoutAnExtraFinalParagraph() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_equation_sections");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source)) {
+                original.AddParagraph("Rate old fraction:");
+                Equation(original, "q");
+                original.AddParagraph("Old tax");
+                Equation(original, "r");
+                original.AddParagraph("Closing remarks");
+                original.Save();
+            }
+            using (WordDocument edited = WordDocument.Create(target)) {
+                edited.AddParagraph("Rate update");
+                edited.AddParagraph("Change");
+                Equation(edited, "x");
+                edited.AddParagraph();
+                edited.AddParagraph("New fraction");
+                Equation(edited, "z");
+                edited.AddParagraph();
+                edited.AddParagraph("Final");
+                Equation(edited, "t");
+                edited.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            Assert.Equal(Paragraphs(target), Paragraphs(ResolveRedline(output, prefix, true)));
+            Assert.Equal(Paragraphs(source), Paragraphs(ResolveRedline(output, prefix, false)));
+
+            static void Equation(WordDocument doc, string value) =>
+                doc.AddParagraph().Edit(p => p.Append(new DocumentFormat.OpenXml.Math.Paragraph(
+                    new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(
+                        new DocumentFormat.OpenXml.Math.Text(value))))));
+
+            static string[] Paragraphs(string path) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Select(p => p.InnerText).ToArray();
+            }
+        }
+
         [Theory]
         [InlineData("boxes")]
         [InlineData("retainedBox")]

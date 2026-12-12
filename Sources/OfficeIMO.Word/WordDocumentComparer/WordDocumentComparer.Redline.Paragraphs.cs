@@ -531,6 +531,83 @@ namespace OfficeIMO.Word {
             return 2.0 * OfficeDiff.Compare(sourceWords, targetWords, StringComparer.Ordinal).EqualCount / (sourceWords.Length + targetWords.Length);
         }
 
+        // A display equation has no ordinary paragraph text. It can end up paired with the
+        // final inserted equation, leaving the rest of the deleted section after the story end.
+        private static void AlignDeletedEquationBlock(OfficeXmlNode container, WordComparisonOptions options) {
+            if (!container.Is(W, "body")) return;
+            var tail = container.LastChild;
+            if (tail.Is(W, "sectPr")) tail = tail.PreviousSibling;
+            if (!tail.Is(W, "p") || !Mark(tail, "del").Exists) return;
+            var first = tail;
+            OfficeXmlNode unmarked = default;
+            while (first.Is(W, "p") && first.Child(W, "del").Exists && first.Child(W, "ins").IsNone) {
+                if (!OnlyRevisions(first, "del")) return;
+                if (!Mark(first, "del").Exists) {
+                    var properties = first.Child(W, "pPr").Child(W, "rPr");
+                    if (unmarked.Exists || properties.IsNone || HasParagraphMarkRevision(properties)) return;
+                    unmarked = first;
+                }
+                first = first.PreviousSibling;
+            }
+            if (!unmarked.Exists || !first.Is(W, "p") || !Mark(first, "del").Exists ||
+                !Display(first, "del") || !Display(first, "ins") ||
+                first.Child(W, "pPr").Child(W, "sectPr").Exists || first.Children().ToList().Count != 3) return;
+
+            // Find the first new example whose caption ends with the old caption's last word.
+            // Keep the example together through the blank line following its equation.
+            var caption = first.PreviousSibling;
+            while (caption.Is(W, "p") && Mark(caption, "ins").Exists) {
+                if (!OnlyRevisions(caption, "ins")) return;
+                caption = caption.PreviousSibling;
+            }
+            if (!caption.Is(W, "p")) return;
+            string? label = LastWord(caption.Child(W, "del"));
+            if (string.IsNullOrEmpty(label)) return;
+            var anchor = caption.NextSibling;
+            while (anchor != first && LastWord(anchor.Child(W, "ins")) != label) anchor = anchor.NextSibling;
+            while (anchor != first && !Display(anchor, "ins")) anchor = anchor.NextSibling;
+            if (anchor == first || anchor.NextSibling == first || anchor.NextSibling.Child(W, "ins").Exists) return;
+            anchor = anchor.NextSibling.NextSibling;
+            if (anchor == first || !anchor.Child(W, "ins").Exists) return;
+
+            // A display that was matched as a blank has only an inserted paragraph mark.
+            // Its equation must disappear with the rest of the new section on rejection.
+            for (var node = caption.NextSibling; node != first; node = node.NextSibling) {
+                if (node.Child(OfficeXmlNamespaces.Math, "oMathPara").Exists) TrackInsertedParagraphContent(node, options);
+            }
+
+            // Move only deleted content. The inserted equation keeps the final, untracked
+            // paragraph mark, and the deleted block ends with the inserted paragraph break.
+            var deletion = first.Child(W, "del");
+            deletion.Remove();
+            anchor.Append(deletion);
+            var insertedMark = Mark(anchor, "ins");
+            insertedMark.Remove();
+            MoveMark(first, anchor);
+            MoveMark(tail, unmarked);
+            tail.Child(W, "pPr").Child(W, "rPr").Append(insertedMark);
+            var before = anchor.NextSibling;
+            while (first.NextSibling.Is(W, "p")) {
+                var next = first.NextSibling;
+                next.Remove();
+                container.InsertBefore(next, before);
+            }
+
+            static bool OnlyRevisions(OfficeXmlNode node, string revision) =>
+                node.Child(W, "pPr").Child(W, "sectPr").IsNone && node.Children().ToList().All(child =>
+                    child.Is(W, "pPr") || child.Is(W, revision) || (revision == "ins" && child.Is(OfficeXmlNamespaces.Math, "oMathPara")));
+            static string? LastWord(OfficeXmlNode node) => node.Exists ? OfficeTextTokenizer.Words(node.InnerText)
+                .Where(token => token.Kind == OfficeTextTokenKind.Word).Select(token => token.Text).LastOrDefault() : null;
+            static bool Display(OfficeXmlNode node, string revision) =>
+                node.Child(W, revision).Child(OfficeXmlNamespaces.Math, "oMathPara").Exists;
+            static OfficeXmlNode Mark(OfficeXmlNode node, string revision) => node.Child(W, "pPr").Child(W, "rPr").Child(W, revision);
+            static void MoveMark(OfficeXmlNode from, OfficeXmlNode to) {
+                var mark = Mark(from, "del");
+                mark.Remove();
+                to.Child(W, "pPr").Child(W, "rPr").Append(mark);
+            }
+        }
+
         /// <summary>
         /// Moves the content of a paragraph that holds only inserted text and whose mark is deleted into the start of the
         /// deleted paragraph after it, as Word's compare writes it. Accepting gives the same text, and rejecting gives the
