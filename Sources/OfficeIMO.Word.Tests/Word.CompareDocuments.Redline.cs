@@ -1301,6 +1301,30 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareKeepsRemovedTableAndBodyControlsInReadingOrder() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_row_control_order");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                using WordDocument document = WordDocument.Create(path);
+                var cell = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
+                var body = document.AddParagraph();
+                if (path == source) {
+                    cell.Edit(p => p.Append(CreateRunContentControl("Department", "Dept", "First")));
+                    body.Edit(p => p.Append(CreateRunContentControl("Owner", "Name", "Second")));
+                }
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.ContentControl }
+            });
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            Assert.Equal(new[] { "First", "Second" },
+                rejected.MainDocumentPart!.Document.Body!.Descendants<SdtRun>().Select(control => control.InnerText));
+        }
+
+        [Fact]
         public void CompareRestoresCellControlOnlyInItsDeletedRow() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_deleted_row_control");
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
