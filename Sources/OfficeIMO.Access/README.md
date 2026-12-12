@@ -361,17 +361,17 @@ To total an expression, prepare all required aggregates together. The scope read
 ```csharp
 var amount = AccessExpression.Parse("=Sum([Units]*[Price])");
 var lines = new[] {
-    new AccessRowValues { ["Units"] = 2, ["Price"] = 30 },
-    new AccessRowValues { ["Units"] = 3, ["Price"] = 10 }
+    new AccessRowValues { ["Units"] = 2, ["Price"] = 30.125m },
+    new AccessRowValues { ["Units"] = 3, ["Price"] = 10.0001m }
 };
 var amounts = AccessAggregateScope.ForExpressions(new[] { amount }, lines);
 var inputs = new AccessExpressionContext(
     System.Globalization.CultureInfo.InvariantCulture,
     new DateTime(2025, 1, 23), scope: amounts);
-var invoiceTotal = amount.Evaluate(inputs); // 90.0
+var invoiceTotal = amount.Evaluate(inputs); // 90.2503m
 ```
 
-Use the same parsed expressions when evaluating the scope. Aggregate arguments accept checked integer arithmetic. A missing field or overflow fails the operation. Null results are skipped.
+Use the same parsed expressions when evaluating the scope. Aggregate arguments accept checked integer and Currency arithmetic. Supply Currency as decimal values with up to four fractional digits. A missing field or overflow fails the operation. Null results are skipped.
 
 ## Define a table data macro
 

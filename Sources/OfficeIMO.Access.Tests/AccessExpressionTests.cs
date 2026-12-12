@@ -84,6 +84,52 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(Clock.Date, AccessExpression.Parse("=Date()").Evaluate(context));
         }
 
+        [Theory]
+        [InlineData(1, 1)]
+        [InlineData(3, 1)]
+        [InlineData(5, 3)]
+        [InlineData(-5, -3)]
+        [InlineData(11237, 5618)]
+        [InlineData(-11237, -5618)]
+        public void CurrencyAverageMatchesDaoNearHalfUnits(int total, int expected) {
+            var rows = new[] {
+                new AccessRowValues { ["Price"] = total / 10000m },
+                new AccessRowValues { ["Price"] = 0m },
+                new AccessRowValues { ["Price"] = null }
+            };
+            var scope = new AccessAggregateScope(new[] { "Price" }, rows);
+            var context = new AccessExpressionContext(CultureInfo.InvariantCulture, Clock, scope: scope);
+            Assert.Equal(expected / 10000m, Assert.IsType<decimal>(AccessExpression.Parse("=Avg([Price])").Evaluate(context)));
+        }
+
+        [Fact]
+        public void CurrencyProductsAndAggregatesKeepFourPlacesAndEnforceSignedLimits() {
+            const decimal maximum = 922337203685477.5807m;
+            var fields = new AccessRowValues {
+                ["Price"] = 0.0005m, ["Factor"] = 0.5m, ["Limit"] = maximum, ["Below"] = maximum - 0.0001m
+            };
+            var context = new AccessExpressionContext(CultureInfo.InvariantCulture, Clock, fields);
+            Assert.Equal(0.0002m, AccessExpression.Parse("=[Price]*[Factor]").Evaluate(context));
+            Assert.Equal(true, AccessExpression.Parse("=[Limit]>[Below]").Evaluate(context));
+            Assert.Throws<OverflowException>(() => AccessExpression.Parse("=[Limit]+[Price]").Evaluate(context));
+            Assert.Throws<OverflowException>(() => new AccessExpressionContext(CultureInfo.InvariantCulture, Clock,
+                new AccessRowValues { ["Price"] = 0.00001m }));
+            var total = AccessExpression.Parse("=Sum([Units]*[Price])");
+            var rows = new[] {
+                new AccessRowValues { ["Units"] = 3, ["Price"] = 1.1234m },
+                new AccessRowValues { ["Units"] = null, ["Price"] = 2m },
+                new AccessRowValues { ["Units"] = -2, ["Price"] = 1.0001m }
+            };
+            var scope = AccessAggregateScope.ForExpressions(new[] { total }, rows);
+            var group = new AccessExpressionContext(CultureInfo.InvariantCulture, Clock, scope: scope);
+            Assert.Equal(1.37m, Assert.IsType<decimal>(total.Evaluate(group)));
+            Assert.Equal("1.3700", AccessExpression.Parse("=Format(Sum([Units]*[Price]), \"0.0000\")").Evaluate(group));
+            var tooMuch = new AccessAggregateScope(new[] { "Limit" }, new[] { fields, fields });
+            var overflow = new AccessExpressionContext(CultureInfo.InvariantCulture, Clock, scope: tooMuch);
+            Assert.Throws<OverflowException>(() => AccessExpression.Parse("=Sum([Limit])").Evaluate(overflow));
+            Assert.Equal(maximum, AccessExpression.Parse("=Max([Limit])").Evaluate(overflow));
+        }
+
         [Fact]
         public void GroupAndReportScopesAreExplicitSnapshotsWithTypedSummaries() {
             var a = new AccessRowValues { ["Units"] = (short)5 };

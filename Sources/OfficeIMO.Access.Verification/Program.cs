@@ -26,28 +26,34 @@ if (args.Length == 2 && args[0] == "--form-preview") {
 
 if (args.Length == 2 && args[0] == "--aggregate-values") {
     var rows = new[] {
-        new AccessRowValues { ["GroupId"] = 1, ["Units"] = 5 },
-        new AccessRowValues { ["GroupId"] = 1, ["Units"] = -2 },
-        new AccessRowValues { ["GroupId"] = 1, ["Units"] = null },
-        new AccessRowValues { ["GroupId"] = 2, ["Units"] = null },
-        new AccessRowValues { ["GroupId"] = 4, ["Units"] = 8 }
+        new AccessRowValues { ["GroupId"] = 1, ["Units"] = 5, ["Price"] = 1.1234m, ["Factor"] = 0.5m },
+        new AccessRowValues { ["GroupId"] = 1, ["Units"] = -2, ["Price"] = 0.0003m, ["Factor"] = 0.5m },
+        new AccessRowValues { ["GroupId"] = 1, ["Units"] = null, ["Price"] = null, ["Factor"] = 0.5m },
+        new AccessRowValues { ["GroupId"] = 2, ["Units"] = null, ["Price"] = null, ["Factor"] = 0.5m },
+        new AccessRowValues { ["GroupId"] = 4, ["Units"] = 8, ["Price"] = -0.0002m, ["Factor"] = 0.5m },
+        new AccessRowValues { ["GroupId"] = 4, ["Units"] = null, ["Price"] = -0.0003m, ["Factor"] = 0.5m }
     };
     foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
         using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
         var table = model.Tables.Add("Samples");
         table.Columns.Add("GroupId", AccessDataType.Int32);
         table.Columns.Add("Units", AccessDataType.Int32);
+        table.Columns.Add("Price", AccessDataType.Currency);
+        table.Columns.Add("Factor", AccessDataType.Currency);
         foreach (var row in rows) table.AppendRow(row);
         model.Save(Path.Combine(args[1], format == AccessFileFormat.Mdb ? "samples.mdb" : "samples.accdb"));
     }
     var expressions = new[] {
         "=Count(*)", "=Count([Units])", "=Sum([Units])", "=Min([Units])", "=Max([Units])", "=Avg([Units])",
         "=Count([Units]*[GroupId])", "=Sum([Units]*[GroupId])", "=Min([Units]+[GroupId])",
-        "=Max([Units]-[GroupId])", "=Avg(([Units]+2)*[GroupId])"
+        "=Max([Units]-[GroupId])", "=Avg(([Units]+2)*[GroupId])",
+        "=Count([Price])", "=Sum([Price])", "=Min([Price])", "=Max([Price])", "=Avg([Price])",
+        "=Sum([Units]*[Price])", "=Avg([Units]*[Price])", "=Sum([Factor]*[Price])",
+        "=Min([Factor]*[Price])", "=Max([Price]+[Units])"
     }
         .Select(AccessExpression.Parse).ToArray();
     var results = new List<object>();
-    for (int group = 0; group <= 3; group++) {
+    for (int group = 0; group <= 4; group++) {
         var scope = AccessAggregateScope.ForExpressions(expressions, rows.Where(r => group == 0 || Equals(r["GroupId"], group)));
         var context = new AccessExpressionContext(System.Globalization.CultureInfo.InvariantCulture, new DateTime(2024, 12, 23), scope: scope);
         foreach (var expression in expressions) {

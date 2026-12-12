@@ -71,12 +71,13 @@ namespace OfficeIMO.Access {
                 if (value is DateTime date) return RequireDate(date).ToString(dateFormat, CultureInfo.InvariantCulture);
                 throw new NotSupportedException("This format requires a date.");
             }
-            if (pattern is "0" or "0.0" or "0.00" or "0.000" or "#,##0" or "#,##0.00" or "0%" or "0.00%" ||
+            if (pattern is "0" or "0.0" or "0.00" or "0.000" or "0.0000" or "#,##0" or "#,##0.00" or "0%" or "0.00%" ||
                 (pattern.Length is >= 2 and <= 10 && pattern.All(c => c == '0'))) {
                 return value switch {
                     null => "",
                     int number => number.ToString(pattern, culture),
                     double number => number.ToString(pattern, culture),
+                    decimal amount => amount.ToString(pattern, culture),
                     _ => throw new NotSupportedException("This format requires a number.")
                 };
             }

@@ -170,8 +170,8 @@ namespace OfficeIMO.Access {
                 if (column == null) throw new ArgumentException($"Unknown field '{reference}' in {name}.");
                 if (column.DataType == AccessDataType.DateTime &&
                     !expression.AggregateFields.Contains(reference, StringComparer.OrdinalIgnoreCase)) continue;
-                if (column.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber))
-                    throw new NotSupportedException("Use integer or AutoNumber fields for aggregates. Scalar calculations also accept Date/Time fields.");
+                if (column.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.Currency))
+                    throw new NotSupportedException("Use integer, AutoNumber or Currency fields for aggregates. Scalar calculations also accept Date/Time fields.");
             }
         }
 

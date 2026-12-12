@@ -8,6 +8,36 @@ namespace OfficeIMO.Access.Tests {
         private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
         private static readonly DateTime Clock = new(2025, 1, 23);
 
+        [Fact]
+        public void CurrencyReportKeepsFourPlacesAcrossDetailsAndGrandTotal() {
+            using var model = AccessDocument.Create();
+            var stock = model.Tables.Add("Stock");
+            stock.Columns.Add("Units", AccessDataType.Int32);
+            stock.Columns.Add("Price", AccessDataType.Currency);
+            using var app = model.BuildApplication();
+            var fields = app.Tables["Stock"].Columns;
+            var design = new AccessDesign("Items", 4400, 420)
+                .TextBox("Quantity", fields["Units"], 0, 0, 1200, 360)
+                .CalculatedTextBox("Amount", AccessExpression.Parse("=[Units]*[Price]"), 1500, 0, 1800, 360)
+                .ReportSections(420, 420)
+                .Label("Heading", "Invoice", 0, 0, 1800, 360, AccessSection.ReportHeader)
+                .CalculatedTextBox("Grand", AccessExpression.Parse("=Sum([Units]*[Price])"), 0, 0, 2100, 360, AccessSection.ReportFooter);
+            var plan = app.Reports.Add("Invoice", design).PrepareReport();
+            Assert.Equal(AccessDataType.Currency, plan.RequiredFields["Price"]);
+            var rows = new[] {
+                new AccessRowValues { ["Units"] = 3, ["Price"] = 1.1234m },
+                new AccessRowValues { ["Units"] = 2, ["Price"] = -0.0002m },
+                new AccessRowValues { ["Units"] = 4, ["Price"] = null }
+            };
+            var result = plan.Evaluate("Stock", rows, Culture, Clock).ToArray();
+            Assert.Equal(3.3702m, result[1].Values["Amount"]);
+            Assert.Equal(-0.0004m, result[2].Values["Amount"]);
+            Assert.Null(result[3].Values["Amount"]);
+            Assert.Equal(3.3698m, result[4].Values["Grand"]);
+            rows[0]["Price"] = 1;
+            Assert.Throws<ArgumentException>(() => plan.Evaluate("Stock", rows, Culture, Clock).ToArray());
+        }
+
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]

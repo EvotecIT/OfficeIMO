@@ -204,7 +204,7 @@ namespace OfficeIMO.Access {
                 AccessDataType.AutoNumber or AccessDataType.Int32 => value is int,
                 AccessDataType.ShortText => value is string text && text.Length <= MaxLength,
                 AccessDataType.LongText => value is string,
-                AccessDataType.Currency => value is decimal amount && amount >= -922337203685477.5808m && amount <= 922337203685477.5807m && decimal.Round(amount, 4) == amount,
+                AccessDataType.Currency => value is decimal amount && AccessCurrency.IsValid(amount),
                 AccessDataType.Double => value is double number && !double.IsNaN(number) && !double.IsInfinity(number),
                 AccessDataType.DateTime or AccessDataType.ExtendedDateTime => value is DateTime,
                 AccessDataType.Boolean => value is bool,

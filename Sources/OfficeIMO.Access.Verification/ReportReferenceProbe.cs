@@ -7,14 +7,14 @@ namespace OfficeIMO.Access.Verification {
     internal static class ReportReferenceProbe {
         internal static void Create(string directory) {
             foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
-                foreach (int count in new[] { 6, 8, 72, 73, 74, 75 }) {
+                foreach (int count in new[] { 6, 7, 8, 72, 73, 74, 75 }) {
                     string extension = format == AccessFileFormat.Mdb ? "mdb" : "accdb";
                     string path = Path.Combine(directory, $"inventory-{count}.{extension}");
                     var rows = Enumerable.Range(1, count).Select(i => new AccessRowValues {
                         ["Batch"] = count == 75 ? Math.Max(0, i - 2) / 14 + 1 : (i - 1) / 12 + 1,
                         ["Item"] = "Łódź-" + i.ToString("000", CultureInfo.InvariantCulture),
                         ["Units"] = i + 10,
-                        ["Price"] = 3
+                        ["Price"] = count == 7 ? (object)1.1234m : 3
                     }).ToArray();
                     WriteDatabase(path, format, rows);
                     using var loaded = AccessDocument.Load(path);
@@ -23,7 +23,8 @@ namespace OfficeIMO.Access.Verification {
                         throw new InvalidDataException("Expected a single, inert report.");
                     var plan = loaded.Reports["Inventory"].PrepareReport();
                     var paper = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360);
-                    var pages = plan.Paginate("Stock", rows, CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), paper).ToArray();
+                    var culture = count == 7 ? CultureInfo.CurrentCulture : CultureInfo.InvariantCulture;
+                    var pages = plan.Paginate("Stock", rows, culture, new DateTime(2025, 1, 23), paper).ToArray();
                     foreach (var page in pages) {
                         var drawing = page.CreateDrawing();
                         var frames = drawing.Elements.OfType<OfficeDrawingGroup>().ToArray();
@@ -53,7 +54,7 @@ namespace OfficeIMO.Access.Verification {
                             })
                         })
                     });
-                    var sections = plan.Evaluate("Stock", rows, CultureInfo.InvariantCulture, new DateTime(2025, 1, 23))
+                    var sections = plan.Evaluate("Stock", rows, culture, new DateTime(2025, 1, 23))
                         .Select(section => new {
                             section = section.Section.ToString(), section.Layout.Height,
                             controls = section.Layout.Children.Select(control => new {
@@ -75,7 +76,7 @@ namespace OfficeIMO.Access.Verification {
             stock.Columns.Add("Batch", AccessDataType.Int32);
             stock.Columns.Add("Item", AccessDataType.ShortText, 80);
             stock.Columns.Add("Units", AccessDataType.Int32);
-            stock.Columns.Add("Price", AccessDataType.Int32);
+            stock.Columns.Add("Price", rows.Length == 7 ? AccessDataType.Currency : AccessDataType.Int32);
             // Store in reverse order so a missing native sort cannot pass by accident.
             foreach (var row in rows.Reverse()) stock.AppendRow(row);
             using var app = model.BuildApplication();
@@ -94,9 +95,11 @@ namespace OfficeIMO.Access.Verification {
                 .TextBox("BatchNumber", fields["Batch"], 1800, 60, 1200, 390, AccessSection.GroupHeader)
                 .TextBox("Product", fields["Item"], 120, 0, 3300, 390)
                 .TextBox("Quantity", fields["Units"], 3600, 0, 1500, 390)
-                .CalculatedTextBox("Amount", AccessExpression.Parse("=[Units]*[Price]"), 5700, 0, 2400, 390)
+                .CalculatedTextBox("Amount", AccessExpression.Parse(rows.Length == 7 ?
+                    "=Format([Units]*[Price], \"0.0000\")" : "=[Units]*[Price]"), 5700, 0, 2400, 390)
                 .Label("TotalLabel", "Total", 120, 60, 1800, 390, AccessSection.GroupFooter)
-                .CalculatedTextBox("BatchTotal", AccessExpression.Parse("=Sum([Units]*[Price])"),
+                .CalculatedTextBox("BatchTotal", AccessExpression.Parse(rows.Length == 7 ?
+                    "=Format(Sum([Units]*[Price]), \"0.0000\")" : "=Sum([Units]*[Price])"),
                     5700, 60, 2400, 390, AccessSection.GroupFooter);
             if (rows.Length == 8) layout.RemoveGrouping();
             if (rows.Length == 73) layout.ReportSections(600, 540)

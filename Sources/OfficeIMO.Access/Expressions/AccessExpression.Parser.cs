@@ -57,7 +57,7 @@ namespace OfficeIMO.Access {
                     (_inAggregate ? AggregateFields : Fields).Add(field);
                     return context => context.Resolve(field);
                 }
-                // Aggregate operands can only read this row and apply checked integer arithmetic.
+                // Aggregate operands can only read this row and apply checked numeric arithmetic.
                 if (_inAggregate && first != '-' && first is not (>= '0' and <= '9')) throw Invalid();
                 if (Take('"')) {
                     var text = new StringBuilder();

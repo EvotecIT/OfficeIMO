@@ -23,7 +23,7 @@ try {
     $version = $app.Version
     $security = $app.AutomationSecurity
     $files = foreach ($extension in 'mdb','accdb') {
-        foreach ($count in 6,8,72,73,74,75) {
+        foreach ($count in 6,7,8,72,73,74,75) {
             $path = Join-Path $root "inventory-$count.$extension"
             $pdf = "$path.pdf"
             $hash = (Get-FileHash -LiteralPath $path).Hash
@@ -195,7 +195,7 @@ $results = foreach ($file in $files) {
         pages = $observations
     }
 }
-foreach ($count in 6,8,72,73,74,75) {
+foreach ($count in 6,7,8,72,73,74,75) {
     $jet = $results | Where-Object { $_.database -eq "inventory-$count.mdb" }
     $ace = $results | Where-Object { $_.database -eq "inventory-$count.accdb" }
     if (($jet.pages.rasterSha256 -join ',') -cne ($ace.pages.rasterSha256 -join ',')) {

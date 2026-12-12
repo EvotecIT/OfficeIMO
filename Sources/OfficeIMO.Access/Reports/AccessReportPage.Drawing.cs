@@ -37,7 +37,7 @@ namespace OfficeIMO.Access {
                     if (text.Length == 0) continue;
                     remaining -= text.Length;
                     if (remaining < 0) throw new InvalidOperationException("The report drawing exceeds one million text characters.");
-                    bool numeric = value is int or double && (section.Section != AccessSection.Detail ||
+                    bool numeric = value is int or double or decimal && (section.Section != AccessSection.Detail ||
                         control.ControlSource?.StartsWith("=", StringComparison.Ordinal) != true);
                     double inset = Math.Min(0.5, width / 4);
                     drawing.AddClippedText(text, x, y, width, height, x, y, OfficeClipPath.Rectangle(width, height),

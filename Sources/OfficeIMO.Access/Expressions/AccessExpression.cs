@@ -36,20 +36,24 @@ namespace OfficeIMO.Access {
 
         private static bool? Compare(AccessComparison comparison, object? left, object? right) {
             if (left == null || right == null) return null;
-            if (left is not (int or double) || right is not (int or double))
-                throw new NotSupportedException("Comparison requires numeric operands.");
-            double x = left is double a ? a : (int)left;
-            double y = right is double b ? b : (int)right;
+            int order;
+            if (left is int or decimal && right is int or decimal)
+                order = Amount(left).CompareTo(Amount(right));
+            else if (left is int or double && right is int or double)
+                order = (left is double a ? a : (int)left).CompareTo(right is double b ? b : (int)right);
+            else throw new NotSupportedException("Compare integers with either Currency or Double values.");
             return comparison switch {
-                AccessComparison.Equal => x == y,
-                AccessComparison.NotEqual => x != y,
-                AccessComparison.LessThan => x < y,
-                AccessComparison.LessThanOrEqual => x <= y,
-                AccessComparison.GreaterThan => x > y,
-                AccessComparison.GreaterThanOrEqual => x >= y,
+                AccessComparison.Equal => order == 0,
+                AccessComparison.NotEqual => order != 0,
+                AccessComparison.LessThan => order < 0,
+                AccessComparison.LessThanOrEqual => order <= 0,
+                AccessComparison.GreaterThan => order > 0,
+                AccessComparison.GreaterThanOrEqual => order >= 0,
                 _ => throw new ArgumentOutOfRangeException(nameof(comparison))
             };
         }
+
+        private static decimal Amount(object value) => value is decimal amount ? amount : (int)value;
 
         private static object? Binary(char op, object? left, object? right, CultureInfo culture) {
             if (op == '&') {
@@ -61,6 +65,15 @@ namespace OfficeIMO.Access {
                 return prefix + suffix;
             }
             if (left == null || right == null) return null;
+            if ((left is decimal || right is decimal) && left is int or decimal && right is int or decimal) {
+                decimal first = Amount(left), second = Amount(right);
+                return AccessCurrency.Require(op switch {
+                    '+' => first + second,
+                    '-' => first - second,
+                    '*' => decimal.Round(first * second, 4, MidpointRounding.ToEven),
+                    _ => throw new NotSupportedException()
+                });
+            }
             if ((left is double || right is double) && left is int or double && right is int or double) {
                 double x = left is double l ? l : (int)left;
                 double y = right is double r ? r : (int)right;
@@ -89,6 +102,7 @@ namespace OfficeIMO.Access {
             string text => text,
             int number => number.ToString(culture),
             double number => number.ToString("G15", culture),
+            decimal amount => amount.ToString("0.####", culture),
             bool flag => flag ? "-1" : "0",
             _ => throw new NotSupportedException("Format dates explicitly before concatenating.")
         };

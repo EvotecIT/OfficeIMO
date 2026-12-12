@@ -109,12 +109,19 @@ namespace OfficeIMO.Access {
                 throw new KeyNotFoundException($"The supplied scope has no aggregate field [{field}].");
             if (function == "COUNT") return summary.Count;
             if (summary.Count == 0) return null;
-            if (!summary.Numeric) throw new NotSupportedException("Sum, Avg, Min and Max require integer fields.");
+            if (!summary.Numeric) throw new NotSupportedException("Sum, Avg, Min and Max require integer or Currency fields.");
+            if (summary.Currency) return function switch {
+                "SUM" => AccessCurrency.Require(summary.Total),
+                "AVG" => AccessCurrency.Average(summary.Total, summary.Count),
+                "MIN" => summary.Minimum,
+                "MAX" => summary.Maximum,
+                _ => throw new NotSupportedException()
+            };
             return function switch {
                 "SUM" => (double)summary.Total,
                 "AVG" => (double)summary.Total / summary.Count,
-                "MIN" => (object)summary.Minimum,
-                "MAX" => summary.Maximum,
+                "MIN" => (object)(int)summary.Minimum,
+                "MAX" => (int)summary.Maximum,
                 _ => throw new NotSupportedException()
             };
         }
@@ -122,18 +129,25 @@ namespace OfficeIMO.Access {
         private sealed class Summary {
             internal int Count;
             internal bool Numeric = true;
-            internal long Total;
-            internal int Minimum = int.MaxValue;
-            internal int Maximum = int.MinValue;
+            internal bool Currency;
+            internal decimal Total;
+            internal decimal Minimum = decimal.MaxValue;
+            internal decimal Maximum = decimal.MinValue;
 
             internal void Add(object? value) {
                 if (value is null or DBNull) return;
                 Count++;
-                if (value is not (int or byte or short)) {
+                if (value is not (int or byte or short or decimal)) {
                     Numeric = false;
                     return;
                 }
-                int number = value is int n ? n : value is byte b ? b : (short)value;
+                decimal number = value switch {
+                    decimal amount => AccessCurrency.Require(amount),
+                    int n => n,
+                    byte b => b,
+                    _ => (short)value
+                };
+                Currency |= value is decimal;
                 Total += number;
                 Minimum = Math.Min(Minimum, number);
                 Maximum = Math.Max(Maximum, number);
