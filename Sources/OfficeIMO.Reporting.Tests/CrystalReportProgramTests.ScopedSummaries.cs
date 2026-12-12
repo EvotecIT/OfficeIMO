@@ -148,6 +148,41 @@ public sealed partial class CrystalReportProgramTests {
             Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Select(text => text.Value));
     }
 
+    [Theory]
+    [InlineData(7, "CRYSTAL_PRINT_GROUP_ALIGNMENT")]
+    [InlineData(8, "CRYSTAL_PRINT_UNSUPPORTED")]
+    public void AlternateGroupAlignmentRequiresExplicitLossAcceptance(byte secondary, string diagnostic) {
+        byte[] calculated = Record(0x0077, Record(0x0076,
+            Record(0x0071, Name("Quantity"), [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+            Word(1), Reference("Count of " + SummaryIdentifier, 2, 0),
+            FormulaSource("Count ({" + SummaryIdentifier + "}, {" + GroupField + "}) * 0.85"),
+            [0, 0, 0, 1, 0, 1, .. new byte[14]]), new byte[4]);
+        byte[] format = Record(0x00f8, Word(0), [1], Word(1), Word(1), Word(2), [9, 0], Word(0),
+            [0], Name(","), Name("."), Name(string.Empty), Word(0), new byte[4], Name("<Default Format>"));
+        var report = ReadGroupCaption(inHeader: false, producerMajor: 14,
+            footerObject: StandaloneGroupName("@Quantity", 1, 6, format, alignment: 2, secondaryAlignment: secondary),
+            extraProgram: [.. Field("Identifier", CrystalSavedFieldType.Int32), .. calculated,
+                .. NativeRecordSummary(6, SummaryIdentifier, 1, 4, 4, 1)]);
+        Assert.Equal(diagnostic, Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf)).Code);
+        if (secondary != 7) {
+            Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow));
+            return;
+        }
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add("East", 21);
+        rows.Rows.Add("East", 22);
+        var options = new ReportRunOptions { Culture = CultureInfo.InvariantCulture };
+        options.SetData("Records", rows);
+        var plan = report.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow);
+        Assert.Equal(diagnostic, Assert.Single(plan.Diagnostics).Code);
+        var page = Assert.Single(plan.Prepare(options).Run().Pages);
+        var label = Assert.Single(page.Items.OfType<PlacedReportText>());
+        Assert.Equal(("1.70", ReportTextAlignment.Center), (label.Value, label.Alignment));
+        using var rdl = new MemoryStream();
+        var conversion = RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, issue => issue.Code == diagnostic);
+    }
+
     private static ReportDefinition FooterCountDefinition(string key, bool footerRecord = false) {
         const string field = "Accounts.Status";
         byte[] predicate = [

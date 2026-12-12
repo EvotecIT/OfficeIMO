@@ -19,6 +19,7 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
     internal bool ConsumeContainerWhitespace { get; init; }
     internal bool HasAnchoredDrawings => SpanningBoxes is { Count: > 0 } || PageVerticalLines is { Count: > 0 };
     internal bool HasDetailColumns => Items.Any(item => item is ReportPositionedDetails { Columns: not null });
+    internal OfficeDiagnostic? TextAlignmentDiagnostic { get; init; }
     internal OfficeDiagnostic? PaginationDiagnostic { get; init; }
 }
 

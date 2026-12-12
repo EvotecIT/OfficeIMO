@@ -39,6 +39,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool _usesCalibriDetails;
     private bool _usesLogicalSummaryFont;
     private bool _usesNumericClipping;
+    private bool _usesAlternateAlignment;
     private bool _requiresPrintDate;
     private bool _requiresDataRefresh;
     private bool _placedPrintCounter;
@@ -389,6 +390,9 @@ internal sealed partial class CrystalLayoutReader {
             SpanningBoxes: _spanningBoxes.Count == 0 ? null : _spanningBoxes.ToArray()) {
             PageVerticalLines = _pageVerticalLines.Count == 0 ? null : _pageVerticalLines.ToArray(),
             RightMarginOverlap = rightMarginOverlap,
+            TextAlignmentDiagnostic = _usesAlternateAlignment ? new OfficeDiagnostic("CRYSTAL_PRINT_GROUP_ALIGNMENT",
+                OfficeDiagnosticSeverity.Warning, "A centered group calculation keeps its bounds and uses default vertical placement.",
+                "Group footer", lossKind: OfficeConversionLossKind.Approximation) : null,
             PaginationDiagnostic = _usesNumericClipping ? new OfficeDiagnostic("CRYSTAL_PRINT_NUMERIC_CLIPPING",
                 OfficeDiagnosticSeverity.Warning, "Fixed numeric fields use the output renderer's text metrics and clipping behavior.",
                 "Report", lossKind: OfficeConversionLossKind.Approximation) : null

@@ -29,7 +29,8 @@ internal sealed partial class CrystalLayoutReader {
         Require(width > 0 && height > 0, "Object geometry");
         int alignmentCode = ReadObjectFormat(records, out bool canGrow, out var visibility, supportsVisibility: true,
             validateGrowthOptions: true, supportsDisplayString: tag == 0x009f && (bandType == 0x0095 || (_isVersionFourteen && bandType == 0x008f)), allowLegacyProperties: true,
-            supportsToolTip: tag == 0x009f, repositorySnapshot: repositorySnapshot);
+            supportsToolTip: tag == 0x009f, repositorySnapshot: repositorySnapshot,
+            allowAlternateAlignment: _isVersionFourteen && !_subreport && tag == 0x009f && bandType == 0x0099);
         var alignment = TextAlignment(alignmentCode);
         var border = ReadTextBorder(records);
 
@@ -125,6 +126,12 @@ internal sealed partial class CrystalLayoutReader {
             _usesLogicalSummaryFont |= font.Name == "MS Shell Dlg" && visibility is not { Suppressed: true, Condition: null };
             conditions = BindTextConditions(visibility, font.ColorCondition, fieldType, bandType);
             Require(conditions?.SuppressionUsesCurrentField != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
+            if (visibility.AlternateAlignment) {
+                Require(!canGrow && !visibility.Suppressed && conditions is null && border == default
+                    && fieldType == CrystalSavedFieldType.Number && expression is CrystalDeclarativeFormula { UsesGroupSummary: true },
+                    "Alternate alignment outside a fixed numeric group calculation");
+                _usesAlternateAlignment = true;
+            }
             bool xiFooterNumber = IsXiPageFooterNumber(field, bandType);
             bool isPageNumber = field is ("Page Number", 3, 17) || xiFooterNumber;
             formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: isPageNumber, dataRefresh: dataRefresh,

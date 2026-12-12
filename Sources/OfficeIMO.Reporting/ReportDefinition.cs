@@ -139,6 +139,7 @@ public sealed class ReportDefinition {
     private IEnumerable<OfficeDiagnostic> DescribePresentationLoss(ReportOutputs outputs) {
         foreach (var section in _sections) {
             foreach (var chart in SectionCharts(section)) yield return chart.Diagnostic;
+            if (section.TextAlignmentDiagnostic is { } alignment) yield return alignment;
             if ((outputs & PaginatedOutputs) != 0 && section.PaginationDiagnostic is { } pagination) yield return pagination;
             if ((outputs & ReportOutputs.Png) != 0 && section.PageBands is { } bands
                 && bands.FirstPageHeader.Concat(bands.Header).Concat(bands.Footer).OfType<ReportPositionedBandItem>()
