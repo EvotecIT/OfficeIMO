@@ -611,6 +611,108 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void CompareRedlineRestoresNumberingBeforeRemovedDrawings() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_numbered_drawings");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddList(WordListStyle.Numbered).AddItem("Old form");
+                original.AddParagraph().AddTextBox("Address", WordImageTextWrapping.Square);
+                original.AddParagraph().AddTextBox("Signature", WordImageTextWrapping.Square);
+                edited.AddParagraph("New report");
+                edited.AddParagraph("Details");
+                original.Save();
+                edited.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var main = rejected.MainDocumentPart!;
+            Paragraph heading = main.Document.Body!.Elements<Paragraph>().First();
+            Assert.Equal("Old form", heading.InnerText);
+            int id = heading.ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value;
+            var numbering = main.NumberingDefinitionsPart?.Numbering;
+            Assert.NotNull(numbering);
+            var list = Assert.Single(numbering.Elements<NumberingInstance>(), item => item.NumberID!.Value == id);
+            Assert.Contains(numbering.Elements<AbstractNum>(), item => item.AbstractNumberId!.Value == list.AbstractNumId!.Val!.Value);
+        }
+
+        [Fact]
+        public void CompareRedlineKeepsTheFinalSectionBreakAfterRemovingDrawings() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_drawings_before_section");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph().AddTextBox("Address", WordImageTextWrapping.Square);
+                original.AddParagraph().AddTextBox("Signature", WordImageTextWrapping.Square);
+                edited.AddParagraph("Report").Edit(p => p.ParagraphProperties = new ParagraphProperties(new SectionProperties()));
+                original.Save();
+                edited.Save();
+            }
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var accepted = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            var report = Assert.Single(accepted.MainDocumentPart!.Document.Body!.Elements<Paragraph>());
+            Assert.Equal("Report", report.InnerText);
+            Assert.NotNull(report.ParagraphProperties?.SectionProperties);
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var paragraphs = rejected.MainDocumentPart!.Document.Body!.Elements<Paragraph>();
+            Assert.Equal(new[] { "Address", "Signature" }, paragraphs.Select(p => p.Descendants<TextBoxContent>().First().InnerText));
+            Assert.All(paragraphs, p => Assert.Null(p.ParagraphProperties?.SectionProperties));
+        }
+
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void CompareRedlineRestoresSeparateDrawingParagraphs(bool heading, bool matchingCaption) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_drawing_paragraphs_{heading}_{matchingCaption}");
+            string lastText = matchingCaption ? "Signature" : "Details";
+            var alignment = matchingCaption ? JustificationValues.Center : JustificationValues.Right;
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                if (heading) original.AddParagraph("Old form").Edit(p => p.ParagraphProperties =
+                    new ParagraphProperties(new Justification { Val = JustificationValues.Center },
+                        new ParagraphMarkRunProperties(new FontSize { Val = "32" })));
+                var first = original.AddParagraph();
+                first.AddTextBox("Address", WordImageTextWrapping.Square);
+                if (!heading) first.Edit(p => p.Append(new Run(new Break { Type = BreakValues.Page })));
+                original.AddParagraph().AddTextBox("Signature", WordImageTextWrapping.Square);
+                edited.AddParagraph("New report");
+                edited.AddParagraph(lastText).Edit(p => p.ParagraphProperties =
+                    new ParagraphProperties(new Justification { Val = alignment },
+                        new ParagraphMarkRunProperties(new FontSize { Val = "22" })));
+                original.Save();
+                edited.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var input = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(source, false);
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var expected = input.MainDocumentPart!.Document.Body!.Elements<Paragraph>();
+            var restored = rejected.MainDocumentPart!.Document.Body!.Elements<Paragraph>();
+            if (heading) {
+                Assert.Equal(JustificationValues.Center, restored.First().ParagraphProperties!.Justification!.Val!.Value);
+                Assert.Equal("32", restored.First().ParagraphProperties!.ParagraphMarkRunProperties?.GetFirstChild<FontSize>()?.Val?.Value);
+            }
+            Assert.Equal(expected.Select(p => p.InnerText), restored.Select(p => p.InnerText));
+            Assert.Equal(expected.SelectMany(p => p.Descendants<Break>()).Select(br => br.Type?.Value),
+                restored.SelectMany(p => p.Descendants<Break>()).Select(br => br.Type?.Value));
+            Assert.Equal(expected.Select(p => string.Join("|", p.Descendants<TextBoxContent>().Select(box => box.InnerText))),
+                restored.Select(p => string.Join("|", p.Descendants<TextBoxContent>().Select(box => box.InnerText))));
+            using var accepted = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            Assert.Equal(new[] { "New report", lastText }, accepted.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Select(p => p.InnerText));
+            Assert.Empty(accepted.MainDocumentPart.Document.Body.Descendants<TextBoxContent>());
+            Assert.Equal(alignment, accepted.MainDocumentPart.Document.Body.Elements<Paragraph>().Last()
+                .ParagraphProperties!.Justification!.Val!.Value);
+            Assert.Equal("22", accepted.MainDocumentPart.Document.Body.Elements<Paragraph>().Last()
+                .ParagraphProperties!.ParagraphMarkRunProperties?.GetFirstChild<FontSize>()?.Val?.Value);
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
