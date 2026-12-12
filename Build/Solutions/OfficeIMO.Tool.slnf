@@ -2,6 +2,7 @@
   "solution": {
     "path": "../../OfficeIMO.slnx",
     "projects": [
+      "Sources\\OfficeIMO.Access\\OfficeIMO.Access.csproj",
       "Sources\\OfficeIMO.Archives\\OfficeIMO.Archives.csproj",
       "Sources\\OfficeIMO.AsciiDoc.Markdown\\OfficeIMO.AsciiDoc.Markdown.csproj",
       "Sources\\OfficeIMO.AsciiDoc\\OfficeIMO.AsciiDoc.csproj",
@@ -65,6 +66,7 @@
       "Sources\\OfficeIMO.Provenance.C2pa\\OfficeIMO.Provenance.C2pa.csproj",
       "Sources\\OfficeIMO.Publisher.Pdf\\OfficeIMO.Publisher.Pdf.csproj",
       "Sources\\OfficeIMO.Publisher\\OfficeIMO.Publisher.csproj",
+      "Sources\\OfficeIMO.Reader.Access\\OfficeIMO.Reader.Access.csproj",
       "Sources\\OfficeIMO.Reader.All\\OfficeIMO.Reader.All.csproj",
       "Sources\\OfficeIMO.Reader.AsciiDoc\\OfficeIMO.Reader.AsciiDoc.csproj",
       "Sources\\OfficeIMO.Reader.Chm\\OfficeIMO.Reader.Chm.csproj",

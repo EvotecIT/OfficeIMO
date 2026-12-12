@@ -21,12 +21,17 @@ public static partial class OfficeDocument {
             findings.Add(new OfficeEntityFinding(match, document.Chunks[match.SegmentIndex].Location));
         }
 
-        bool limited = document.Diagnostics.Any(d => d.Category == OfficeDocumentDiagnosticCategory.Limit ||
+        return new OfficeEntityReport(findings.AsReadOnly(), result.Truncated || HasIncompleteProjection(document, cancellationToken));
+    }
+
+    private static bool HasIncompleteProjection(OfficeDocumentReadResult document, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return document.Diagnostics.Any(d => d.Category == OfficeDocumentDiagnosticCategory.Limit ||
             d.Severity == OfficeDocumentDiagnosticSeverity.Error ||
             d.Code is "content-truncated" or "archive-content-omitted" or "unsupported-content" or "parse-failed" or "read-failed") ||
             document.Metadata.Any(m => string.Equals(m.Name, "SelectionLimitReached", StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(m.Value, "True", StringComparison.OrdinalIgnoreCase));
-        return new OfficeEntityReport(findings.AsReadOnly(), limited || result.Truncated);
+                string.Equals(m.Value, "True", StringComparison.OrdinalIgnoreCase)) ||
+            document.NestedDocuments.Any(nested => HasIncompleteProjection(nested.Document, cancellationToken));
     }
 }
 

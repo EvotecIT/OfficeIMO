@@ -86,10 +86,20 @@ internal static partial class PdfMerger {
         // as such, which skips the raw marker scans meant for arbitrary input but keeps the full object parse.
         bool canonicalClearText = ReferenceEquals(merged, assembled) && primaryEncryption is null &&
             encryptedSourceCount == 0 && !inventories.Any(static source => source.HasSignatures);
-        PdfReadDocument readback = canonicalClearText
-            ? PdfReadDocument.OpenRewrittenOutput(merged, currentReadOptions, cancellationToken)
-            : PdfReadDocument.Open(merged, currentReadOptions, cancellationToken);
         int expectedPageCount = sources.Sum(static source => source.PageObjectNumbers.Length);
+        if (canonicalClearText) {
+            // The writer's own clear-text output is read back once, when the document or the output evidence is
+            // first used, instead of being parsed here only to be handed on.
+            IReadOnlyList<PdfMergeDecision> appliedDecisions = decisions.AsReadOnly();
+            return new PdfMergeResult(
+                merged,
+                PdfDocumentSource.FromOwnedRewrittenBytes(merged, currentReadOptions),
+                expectedPageCount,
+                readback => new PdfMergeReport(inventories, appliedDecisions, readback),
+                currentReadOptions);
+        }
+
+        PdfReadDocument readback = PdfReadDocument.Open(merged, currentReadOptions, cancellationToken);
         if (readback.Pages.Count != expectedPageCount) {
             throw new InvalidOperationException("PDF merge post-save validation failed: output page count did not match the imported page count.");
         }

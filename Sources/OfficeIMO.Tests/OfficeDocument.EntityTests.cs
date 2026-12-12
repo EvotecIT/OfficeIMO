@@ -1,3 +1,4 @@
+using OfficeIMO.Pdf;
 using System.Text.Json;
 using OfficeIMO.Entities;
 using OfficeIMO.Word;
@@ -41,8 +42,10 @@ public sealed class OfficeDocumentEntityTests {
         }
     }
 
-    [Fact]
-    public void OmittedWordTableRowsMakeAnEmptySearchIncomplete() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OmittedWordTableRowsMakeAnEmptySearchIncomplete(bool embedded) {
         string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".docx");
         try {
             using (var document = WordDocument.Create(path)) {
@@ -52,10 +55,17 @@ public sealed class OfficeDocumentEntityTests {
                 rows[201].Cells[0].Paragraphs[0].Text = "confidential@example.org";
                 document.Save();
             }
-            var report = OfficeDocument.InspectEntities(path, new EntityFinderOptions { Kinds = { EntityKind.Email } });
+            if (embedded) {
+                var pdf = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile("contacts.docx",
+                    File.ReadAllBytes(path), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"));
+                pdf.AddParagraph("Cover");
+                pdf.Save(path + ".pdf");
+            }
+            var report = OfficeDocument.InspectEntities(embedded ? path + ".pdf" : path, new EntityFinderOptions { Kinds = { EntityKind.Email } });
             Assert.Empty(report.Findings);
             Assert.True(report.Truncated);
         } finally {
+            File.Delete(path + ".pdf");
             File.Delete(path);
         }
     }

@@ -4,6 +4,7 @@ using OfficeIMO.Fb2;
 using OfficeIMO.Mobi;
 using OfficeIMO.Reader.AsciiDoc;
 using OfficeIMO.Reader.Csv;
+using OfficeIMO.Reader.Access;
 using OfficeIMO.Reader.Chm;
 using OfficeIMO.Reader.Dbf;
 using OfficeIMO.Reader.DocBook;
@@ -73,6 +74,7 @@ public static class OfficeDocumentReaderBuilderAllExtensions {
                 classifyReadError: ClassifyComicReadError))
             .AddHandler(EpubReaderAdapter.CreateImportHandler("cbt", new[] { ".cbt" },
                 ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe))
+            .AddAccessHandler(configured.Access)
             .AddChmHandler(configured.Chm)
             .AddDbfHandler(configured.Dbf)
             .AddDocBookHandler(configured.DocBook)
