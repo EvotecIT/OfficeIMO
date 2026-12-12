@@ -86,7 +86,7 @@ public sealed class ProviderPageOutputTests {
     [Fact]
     public void PrintPlanningUsesTheOpenedDocumentForAProviderReference() {
         var document = PdfDocument.Load(CreatePdf(3));
-        var plan = PdfPrintPlanner.Create(document, new() {
+        var plan = PrintPlanner.Create(document, new() {
             InputPath = "content://provider/opaque", Pages = "1,3", PagesPerSheet = 2
         });
         Assert.Equal(new[] { 1, 3 }, plan.SelectedPages);
@@ -101,7 +101,7 @@ public sealed class ProviderPageOutputTests {
                 OwnerPassword = "owner", AllowedPermissions = PdfStandardPermissions.None
             })).ToBytes();
         var document = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "reader" });
-        var exception = Assert.Throws<PdfPermissionDeniedException>(() => PdfPrintPlanner.Create(document, new() {
+        var exception = Assert.Throws<PdfPermissionDeniedException>(() => PrintPlanner.Create(document, new() {
             InputPath = "content://provider/protected", PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions
         }));
         Assert.Equal(PdfStandardPermissions.Print, exception.Permission);

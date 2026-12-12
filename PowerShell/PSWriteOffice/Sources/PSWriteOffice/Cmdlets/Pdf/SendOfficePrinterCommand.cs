@@ -12,7 +12,7 @@ using PSWriteOffice.Foundation;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer.</summary>
-/// <para>PDF files are printed directly; other documents are converted to PDF in memory first, and conversion warnings are written as warnings. Send-OfficePrinter remains an alias of this command. PrinterName accepts an installed queue name or an ipp:// or ipps:// printer URI.</para>
+/// <para>PDF files are printed directly; other documents are converted to PDF in memory first, and conversion warnings are written as warnings. Windows uses the installed queue unless PreferDirect is specified. PrinterName accepts an installed queue name or an ipp:// or ipps:// printer URI.</para>
 /// <para>Without PaperSize, sheets use the printer's default media. The returned receipt proves queue acceptance, not physical delivery. Follow it with Get-OfficePrintJob, and check the queue after an interrupted submission before retrying.</para>
 /// <example><summary>Print selected PDF pages as two pages per sheet.</summary><prefix>PS&gt; </prefix>
 /// <code>Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -Page '1-3' -PagesPerSheet 2 -Duplex LongEdge</code></example>
@@ -24,9 +24,35 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <code>Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -PageSubset Odd -PagesPerSheet 4 -Grayscale</code></example>
 [Cmdlet(VerbsCommunications.Send, "OfficePrinter", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
 #if !FRAMEWORK
-[OutputType(typeof(PdfPrintSubmission))]
+[OutputType(typeof(PrintSubmission))]
 #endif
-public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
+public sealed class SendOfficePrinterCommand : OfficePrintCommandBase {
+    /// <inheritdoc />
+    protected override bool ValidateOnly => false;
+}
+
+/// <summary>Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.</summary>
+/// <example><summary>Check duplex support for a document.</summary><prefix>PS&gt; </prefix>
+/// <code>Test-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Duplex LongEdge</code></example>
+[Cmdlet(VerbsDiagnostic.Test, "OfficePrintJob", DefaultParameterSetName = "Path")]
+#if !FRAMEWORK
+[OutputType(typeof(PrintPreflight))]
+#endif
+public sealed class TestOfficePrintJobCommand : OfficePrintCommandBase {
+    /// <inheritdoc />
+    protected override bool ValidateOnly => true;
+}
+
+/// <summary>Common input and print settings for preflight and delivery.</summary>
+public abstract class OfficePrintCommandBase : AsyncPSCmdlet {
+    /// <summary>When true the command may only query settings.</summary>
+    protected abstract bool ValidateOnly { get; }
+
+    /// <summary>Reject unsupported settings instead of accepting substitutions.</summary>
+    [Parameter] public SwitchParameter RequireExactSettings { get; set; }
+    /// <summary>Reject explicit unencrypted IPP addresses.</summary>
+    [Parameter] public SwitchParameter RequireEncryptedIpp { get; set; }
+
     /// <summary>Local document to print: PDF or any format OfficeIMO converts to PDF.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path"), SupportsWildcards]
     public string[] Path { get; set; } = Array.Empty<string>();
@@ -43,7 +69,7 @@ public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
     [Parameter] [ValidateSet("All", "Odd", "Even")] public string PageSubset { get; set; } = "All";
     /// <summary>Print in grayscale, regardless of the device's color support. IPP printers and CUPS queues reached over IPP that list monochrome printing receive the vector PDF and convert it to gray themselves; others receive gray raster sheets.</summary>
     [Parameter] public SwitchParameter Grayscale { get; set; }
-    /// <summary>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.</summary>
+    /// <summary>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues receive grayscale jobs as raster sheets.</summary>
     [Parameter] public SwitchParameter RasterizeGrayscale { get; set; }
     /// <summary>Copies submitted to the queue.</summary>
     [Parameter] [ValidateRange(1, 100)] public int Copies { get; set; } = 1;
@@ -85,6 +111,9 @@ public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
     /// <summary>Print to the paper edges. IPP printers that report zero margins accept it, and Windows drivers whose print ticket offers borderless pages.</summary>
     [Parameter] public SwitchParameter Borderless { get; set; }
 
+    /// <summary>Try encrypted direct PDF delivery for a Windows queue before using its driver.</summary>
+    [Parameter] public SwitchParameter PreferDirect { get; set; }
+
     /// <summary>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</summary>
     [Parameter] public SwitchParameter UsePrintQueue { get; set; }
 
@@ -100,6 +129,7 @@ public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
     public SecureString? Password { get; set; }
     /// <inheritdoc />
     protected override async Task ProcessRecordAsync() {
+        if (PreferDirect && UsePrintQueue) throw new PSArgumentException("Choose either -UsePrintQueue or -PreferDirect.");
 #if FRAMEWORK
         await Task.CompletedTask;
         throw new PlatformNotSupportedException("Printer delivery requires PowerShell 7.6 or newer.");
@@ -113,35 +143,41 @@ public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
             throw new PSArgumentException("Password applies only to PDF documents.", nameof(Password));
         var work = new System.Collections.Generic.List<string>();
         foreach (string input in inputs)
-            if (ShouldProcess(PrinterName, "Submit " + input + " as a print job")) work.Add(input);
+            if (ValidateOnly || ShouldProcess(PrinterName, "Submit " + input + " as a print job")) work.Add(input);
         string? password = Password.ToPlainText();
         var service = PdfPrinterServices.Create(Credential, TrustedCertificateFingerprint);
         foreach (string input in work) {
-            OfficePrintResult result = await service.PrintAsync(new OfficePrintRequest {
-                Layout = new PdfPrintPlanRequest {
+            var request = new PrintRequest {
+                Layout = new PrintPlanRequest {
                     InputPath = input, Pages = Page?.ToString(), PagesPerSheet = PagesPerSheet, Margin = Margin.ToPoints(),
-                    Orientation = Orientation.HasValue ? Orientation.Value == OfficePageOrientation.Landscape ? PdfPrintOrientation.Landscape : PdfPrintOrientation.Portrait : PdfPrintOrientation.Automatic,
-                    ScaleMode = (PdfPrintScaleMode)Enum.Parse(typeof(PdfPrintScaleMode), ScaleMode, true),
-                    PageSubset = (PdfPrintPageSubset)Enum.Parse(typeof(PdfPrintPageSubset), PageSubset, true),
-                    ColorMode = Grayscale ? PdfPrintColorMode.Grayscale : PdfPrintColorMode.Color,
+                    Orientation = Orientation.HasValue ? Orientation.Value == OfficePageOrientation.Landscape ? PrintOrientation.Landscape : PrintOrientation.Portrait : PrintOrientation.Automatic,
+                    ScaleMode = (PrintScaleMode)Enum.Parse(typeof(PrintScaleMode), ScaleMode, true),
+                    PageSubset = (PrintPageSubset)Enum.Parse(typeof(PrintPageSubset), PageSubset, true),
+                    ColorMode = Grayscale ? PrintColorMode.Grayscale : PrintColorMode.Color,
                     PaperSize = new PdfPageSize(PaperSize.Width, PaperSize.Height),
                     PdfPassword = password
                 },
                 UsePrinterPaper = !MyInvocation.BoundParameters.ContainsKey(nameof(PaperSize)),
-                Delivery = new PdfPrintDeliveryOptions {
+                Delivery = new PrintDeliveryOptions {
                     PrinterName = PrinterName, DocumentName = System.IO.Path.GetFileName(input), Copies = Copies,
-                    Duplex = (PdfPrintDuplex)Enum.Parse(typeof(PdfPrintDuplex), Duplex, true), PaperSourceId = PaperSourceId, OutputFilePath = output,
+                    Duplex = (PrintDuplex)Enum.Parse(typeof(PrintDuplex), Duplex, true), PaperSourceId = PaperSourceId, OutputFilePath = output,
                     MaximumRasterDpi = Dpi, RasterizeGrayscale = RasterizeGrayscale,
-                    Finishings = Finishing.Select(item => (PdfPrintFinishing)Enum.Parse(typeof(PdfPrintFinishing), item, true)).ToList(),
-                    Quality = (PdfPrintQuality)Enum.Parse(typeof(PdfPrintQuality), Quality, true), MediaTypeId = MediaTypeId, Borderless = Borderless,
-                    Route = UsePrintQueue ? PdfPrintRoute.Queue : PdfPrintRoute.Automatic
+                    Finishings = Finishing.Select(item => (PrintFinishing)Enum.Parse(typeof(PrintFinishing), item, true)).ToList(),
+                    Quality = (PrintQuality)Enum.Parse(typeof(PrintQuality), Quality, true), MediaTypeId = MediaTypeId, Borderless = Borderless,
+                    RequireExactSettings = RequireExactSettings, RequireEncryptedIpp = RequireEncryptedIpp,
+                    Route = PreferDirect ? PrintRoute.Automatic : PrintRoute.Queue
                 }
-            }, CancelToken);
+            };
+            if (ValidateOnly) {
+                WriteObject(await service.PreflightAsync(request, CancelToken));
+                continue;
+            }
+            PrintResult result = await service.PrintAsync(request, CancelToken);
             if (result.Conversion is { } conversion)
                 foreach (OfficeDiagnostic diagnostic in conversion.Diagnostics)
                     if (diagnostic.Severity != OfficeDiagnosticSeverity.Information) WriteWarning(diagnostic.Message);
             foreach (string diagnostic in result.Diagnostics) WriteWarning(diagnostic);
-            PdfPrintSubmission receipt = result.Submission;
+            PrintSubmission receipt = result.Submission;
             if (receipt.IgnoredAttributes.Count > 0) WriteWarning("The printer ignored: " + string.Join(", ", receipt.IgnoredAttributes) + ".");
             if (receipt.CleanupWarning != null) WriteWarning(receipt.CleanupWarning);
             WriteObject(receipt);

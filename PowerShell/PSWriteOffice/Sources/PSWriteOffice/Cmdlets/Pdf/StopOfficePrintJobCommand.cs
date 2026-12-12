@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <code>Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' | Stop-OfficePrintJob</code></example>
 [Cmdlet(VerbsLifecycle.Stop, "OfficePrintJob", SupportsShouldProcess = true, ConfirmImpact = ConfirmImpact.Medium, DefaultParameterSetName = "Default")]
 #if !FRAMEWORK
-[OutputType(typeof(PdfPrintJobStatus))]
+[OutputType(typeof(PrintJobSnapshot))]
 #endif
 public sealed class StopOfficePrintJobCommand : AsyncPSCmdlet {
     /// <summary>The printer queue name or IPP URI from the receipt.</summary>

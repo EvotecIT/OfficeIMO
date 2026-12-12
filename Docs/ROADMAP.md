@@ -105,10 +105,9 @@ Completion evidence: a visitor can choose a task, find the supported surface, in
 
 ## Printing
 
-Printing lives in `Sources/OfficeIMO.Workflows/Printing`, outside the PDF engine; the [workflows guide](officeimo.workflows-guide.md#print-a-document) describes the current contract. Jobs carry vector PDF content. Windows queues whose printer accepts PDF over IPP receive it directly, and other Windows delivery rasterizes one sheet at a time through GDI; IPP printers and CUPS queues receive PDF, PWG raster, Apple raster or PCLm over IPP, with the CUPS command-line tools as a fallback.
+Printing lives in `Sources/OfficeIMO.Workflows/Printing`, outside the PDF engine; the [workflows guide](officeimo.workflows-guide.md#print-a-document) describes the current contract. Jobs carry vector PDF content. Windows queues use XPS for supported vector pages and GDI for raster delivery. IPP printers and CUPS queues receive PDF, PWG raster, Apple raster or PCLm over IPP, with the CUPS command-line tools as a fallback.
 
 - [ ] Run the opt-in CUPS qualification (`OFFICEIMO_RUN_CUPS_QUALIFICATION=1`) on Linux; it is qualified on macOS.
-- [ ] Send vector content to Windows drivers with no IPP printer behind them, such as USB and vendor-port queues, instead of one bitmap per sheet. A four-page Word PDF is a 203 KB vector job, while GDI delivery hands the driver 33 MB of gray or 99 MB of color bitmap at 300 dpi. XPS passthrough and the Print Document Package API both need a PDF-to-XPS page writer, which `OfficeIMO.Xps` does not have; GDI vector drawing from the page scene is the other route. Keep raster delivery as the fallback.
 - [ ] Qualify printer delivery on native macOS and physical Windows/CUPS printers, including duplex, trays, margins, finishings and driver failures. Preserve queue acceptance as a separate contract from confirmed physical delivery.
 
 ## Image engine

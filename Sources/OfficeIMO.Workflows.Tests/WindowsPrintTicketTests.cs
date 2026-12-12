@@ -25,9 +25,9 @@ public sealed class WindowsPrintTicketTests {
     public void FinishingsAndBorderlessAreReadFromPrintSchemaKeywordsOnly() {
         WindowsPrintTicket.Support support = WindowsPrintTicket.ReadSupport(Finisher);
 
-        Assert.Equal(new[] { PdfPrintFinishing.StapleTopLeft, PdfPrintFinishing.StapleDualLeft, PdfPrintFinishing.SaddleStitch, PdfPrintFinishing.Punch }, support.Finishings);
+        Assert.Equal(new[] { PrintFinishing.StapleTopLeft, PrintFinishing.StapleDualLeft, PrintFinishing.SaddleStitch, PrintFinishing.Punch }, support.Finishings);
         Assert.True(support.Borderless);
-        Assert.Equal(new[] { PdfPrintQuality.Draft, PdfPrintQuality.Normal }, support.Qualities);
+        Assert.Equal(new[] { PrintQuality.Draft, PrintQuality.Normal }, support.Qualities);
         // A driver that does not describe borderless printing leaves it unknown rather than refused.
         WindowsPrintTicket.Support plain = WindowsPrintTicket.ReadSupport(Encoding.UTF8.GetBytes(
             "<psf:PrintCapabilities xmlns:psf=\"http://schemas.microsoft.com/windows/2003/08/printing/printschemaframework\" version=\"1\"/>"));
@@ -37,7 +37,7 @@ public sealed class WindowsPrintTicketTests {
 
     [Fact]
     public void RequestsBecomeADeltaTicketOnTheFeaturesTheDriverDescribes() {
-        IReadOnlyList<WindowsPrintTicket.Selection> selections = WindowsPrintTicket.Select([PdfPrintFinishing.StapleDualLeft, PdfPrintFinishing.Punch], true, Finisher);
+        IReadOnlyList<WindowsPrintTicket.Selection> selections = WindowsPrintTicket.Select([PrintFinishing.StapleDualLeft, PrintFinishing.Punch], true, Finisher);
 
         Assert.Equal(new WindowsPrintTicket.Selection[] {
             new("JobStapleAllDocuments", "StapleDualLeft"), new("DocumentHolePunch", "LeftEdge"), new("PageBorderless", "Borderless")
@@ -49,18 +49,18 @@ public sealed class WindowsPrintTicketTests {
                 (string)feature.Attribute("name")! + "=" + (string)feature.Element(WindowsPrintTicket.Framework + "Option")!.Attribute("name")!));
         Assert.Empty(WindowsPrintTicket.Select([], false, Finisher));
         // A quality the ticket lists travels in it; one it does not list is left to DEVMODE.
-        IReadOnlyList<WindowsPrintTicket.Selection> draft = WindowsPrintTicket.Select([], false, Finisher, PdfPrintQuality.Draft);
+        IReadOnlyList<WindowsPrintTicket.Selection> draft = WindowsPrintTicket.Select([], false, Finisher, PrintQuality.Draft);
         Assert.Equal(new[] { new WindowsPrintTicket.Selection("PageOutputQuality", "Draft") }, draft);
         Assert.True(WindowsPrintTicket.CarriesQuality(draft));
-        Assert.Empty(WindowsPrintTicket.Select([], false, Finisher, PdfPrintQuality.High));
+        Assert.Empty(WindowsPrintTicket.Select([], false, Finisher, PrintQuality.High));
     }
 
     [Fact]
     public void RequestsTheDriverDoesNotOfferAreRefusedWithWhatItOffers() {
-        var missing = Assert.Throws<NotSupportedException>(() => WindowsPrintTicket.Select([PdfPrintFinishing.StapleTopRight], false, Finisher));
+        var missing = Assert.Throws<NotSupportedException>(() => WindowsPrintTicket.Select([PrintFinishing.StapleTopRight], false, Finisher));
         Assert.Contains("StapleTopLeft", missing.Message);
-        Assert.Throws<NotSupportedException>(() => WindowsPrintTicket.Select([PdfPrintFinishing.StapleTopLeft, PdfPrintFinishing.SaddleStitch], false, Finisher));
-        Assert.Throws<NotSupportedException>(() => WindowsPrintTicket.Select([PdfPrintFinishing.Fold], false, Finisher));
+        Assert.Throws<NotSupportedException>(() => WindowsPrintTicket.Select([PrintFinishing.StapleTopLeft, PrintFinishing.SaddleStitch], false, Finisher));
+        Assert.Throws<NotSupportedException>(() => WindowsPrintTicket.Select([PrintFinishing.Fold], false, Finisher));
         byte[] noBorderless = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(Finisher).Replace("psk:Borderless", "psk:None"));
         Assert.Throws<NotSupportedException>(() => WindowsPrintTicket.Select([], true, noBorderless));
     }

@@ -1,0 +1,39 @@
+using OfficeIMO.Pdf;
+using OfficeIMO.Xps;
+
+namespace OfficeIMO.Workflows;
+
+public sealed partial class PrintJob {
+    // All conversion completes before opening a queue job. GDI handles jobs with no vector pages.
+    internal byte[]? ComposeXps(double dpi, CancellationToken token) {
+        if (ContentKind != PrintContentKind.Vector || Plan.ColorMode == PrintColorMode.Grayscale) return null;
+        var source = PdfReadDocument.OpenOwned(_content, null, token);
+        var package = XpsDocument.Create(XpsFormat.Xps);
+        int vectors = 0;
+        long used = 0;
+        foreach (var sheet in Plan.Sheets) {
+            token.ThrowIfCancellationRequested();
+            double width = sheet.PaperSize.Width.ToPoints(), height = sheet.PaperSize.Height.ToPoints();
+            var page = package.AddPage(width * 96 / 72, height * 96 / 72);
+            bool degraded = false;
+            var drawing = source.Pages[sheet.SheetNumber - 1].ToDrawing(token, maximumFunctionPixels: MaximumPixelsPerImage,
+                reportRenderDegradations: issues => degraded |= issues.Count > 0, printing: true);
+            drawing.SvgTextAsPaths = true;
+            if (!degraded && page.TryDraw(drawing, MaximumContentBytes - used, MaximumPixelsPerImage, token)) {
+                vectors++;
+                used += page.GetMarkup().ToString().Length * 2L;
+            } else {
+                double render = PdfPrintRaster.ResolveDpi(dpi, dpi, width, height, MaximumPixelsPerImage);
+                byte[] png = RenderSheet(sheet.SheetNumber, render, token).GetPng();
+                used += png.Length;
+                if (used > MaximumContentBytes) return null;
+                string image = package.AddResource($"Resources/Images/{sheet.SheetNumber}.png", png, "image/png");
+                page.AddImage(image, 0, 0, page.Width, page.Height);
+            }
+            if (used > MaximumContentBytes) return null;
+        }
+        if (vectors == 0) return null;
+        byte[] bytes = package.ToBytes(token);
+        return bytes.LongLength <= MaximumContentBytes ? bytes : null;
+    }
+}

@@ -32,11 +32,12 @@ Start with these types: [`ArchiveReader`](/api/archives/officeimo-archives-archi
 
 ## PowerShell cmdlets
 
-11 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+12 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
 | Create, open and save | [`Compress-OfficeArchive`](/api/powershell/compress-officearchive/) | Creates an archive from files and folders. |
+| Create, open and save | [`New-OfficeZstandardDictionary`](/api/powershell/new-officezstandarddictionary/) | Trains a Zstandard dictionary from sample files, for compressing many small, similar inputs. |
 | Read and inspect | [`ConvertFrom-OfficeCompressedData`](/api/powershell/convertfrom-officecompresseddata/) | Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or LZMA-alone stream. |
 | Read and inspect | [`Get-OfficeArchive`](/api/powershell/get-officearchive/) | Summarizes an archive or runs the available integrity checks on its members. |
 | Read and inspect | [`Get-OfficeArchiveEntry`](/api/powershell/get-officearchiveentry/) | Lists the members of an archive. |

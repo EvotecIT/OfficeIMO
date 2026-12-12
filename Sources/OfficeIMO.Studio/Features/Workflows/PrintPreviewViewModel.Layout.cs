@@ -3,13 +3,13 @@ using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Studio.Features.Workflows;
 
-public sealed record PrintAlignmentChoice(PdfPrintAlignment Value, string Label) {
+public sealed record PrintAlignmentChoice(PrintAlignment Value, string Label) {
     public override string ToString() => Label;
 }
-public sealed record PrintPageSubsetChoice(PdfPrintPageSubset Value, string Label) {
+public sealed record PrintPageSubsetChoice(PrintPageSubset Value, string Label) {
     public override string ToString() => Label;
 }
-public sealed record PrintColorChoice(PdfPrintColorMode Value, string Label) {
+public sealed record PrintColorChoice(PrintColorMode Value, string Label) {
     public override string ToString() => Label;
 }
 
@@ -25,30 +25,30 @@ public sealed partial class PrintPreviewViewModel {
     public IReadOnlyList<PrintAlignmentChoice> AlignmentChoices { get; private set; } = [];
     public IReadOnlyList<PrintPageSubsetChoice> PageSubsetChoices { get; private set; } = [];
     public IReadOnlyList<PrintColorChoice> ColorChoices { get; private set; } = [];
-    public bool UsesCustomScale => SelectedScale?.Value == PdfPrintScaleMode.Custom;
+    public bool UsesCustomScale => SelectedScale?.Value == PrintScaleMode.Custom;
 
     private void InitializeLayoutChoices() {
         AlignmentChoices = [
-            new(PdfPrintAlignment.TopLeft, T("Alignment.TopLeft")),
-            new(PdfPrintAlignment.Top, T("Alignment.Top")),
-            new(PdfPrintAlignment.TopRight, T("Alignment.TopRight")),
-            new(PdfPrintAlignment.Left, T("Alignment.Left")),
-            new(PdfPrintAlignment.Center, T("Alignment.Center")),
-            new(PdfPrintAlignment.Right, T("Alignment.Right")),
-            new(PdfPrintAlignment.BottomLeft, T("Alignment.BottomLeft")),
-            new(PdfPrintAlignment.Bottom, T("Alignment.Bottom")),
-            new(PdfPrintAlignment.BottomRight, T("Alignment.BottomRight"))
+            new(PrintAlignment.TopLeft, T("Alignment.TopLeft")),
+            new(PrintAlignment.Top, T("Alignment.Top")),
+            new(PrintAlignment.TopRight, T("Alignment.TopRight")),
+            new(PrintAlignment.Left, T("Alignment.Left")),
+            new(PrintAlignment.Center, T("Alignment.Center")),
+            new(PrintAlignment.Right, T("Alignment.Right")),
+            new(PrintAlignment.BottomLeft, T("Alignment.BottomLeft")),
+            new(PrintAlignment.Bottom, T("Alignment.Bottom")),
+            new(PrintAlignment.BottomRight, T("Alignment.BottomRight"))
         ];
         PageSubsetChoices = [
-            new(PdfPrintPageSubset.All, T("PageSubset.All")),
-            new(PdfPrintPageSubset.Odd, T("PageSubset.Odd")),
-            new(PdfPrintPageSubset.Even, T("PageSubset.Even"))
+            new(PrintPageSubset.All, T("PageSubset.All")),
+            new(PrintPageSubset.Odd, T("PageSubset.Odd")),
+            new(PrintPageSubset.Even, T("PageSubset.Even"))
         ];
         ColorChoices = [
-            new(PdfPrintColorMode.Color, T("Color.Color")),
-            new(PdfPrintColorMode.Grayscale, T("Color.Grayscale"))
+            new(PrintColorMode.Color, T("Color.Color")),
+            new(PrintColorMode.Grayscale, T("Color.Grayscale"))
         ];
-        SelectedAlignment = AlignmentChoices.Single(choice => choice.Value == PdfPrintAlignment.Center);
+        SelectedAlignment = AlignmentChoices.Single(choice => choice.Value == PrintAlignment.Center);
         SelectedPageSubset = PageSubsetChoices[0];
         SelectedColor = ColorChoices[0];
     }

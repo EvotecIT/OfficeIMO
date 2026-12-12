@@ -12,11 +12,11 @@ internal static partial class WindowsPdfPrinter {
     private const int ErrorInvalidParameter = 87, ErrorInsufficientBuffer = 122;
     private const uint JobControlDelete = 5;
 
-    internal static Task<PdfPrintJobStatus> GetJobAsync(string printerName, string jobId, CancellationToken token) =>
+    internal static Task<PrintJobSnapshot> GetJobAsync(string printerName, string jobId, CancellationToken token) =>
         Task.Run(() => ReadJob(printerName, ParseJobId(jobId), token), token);
 
     /// <summary>Deletes the job from the spooler (JOB_CONTROL_DELETE; JOB_CONTROL_CANCEL is documented as not to be used).</summary>
-    internal static Task<PdfPrintJobStatus> CancelJobAsync(string printerName, string jobId, CancellationToken token) => Task.Run(() => {
+    internal static Task<PrintJobSnapshot> CancelJobAsync(string printerName, string jobId, CancellationToken token) => Task.Run(() => {
         uint id = ParseJobId(jobId);
         token.ThrowIfCancellationRequested();
         IntPtr printer = Open(printerName);
@@ -29,7 +29,7 @@ internal static partial class WindowsPdfPrinter {
         return ReadJob(printerName, id, token);
     }, token);
 
-    internal static Task<PdfPrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken token) => Task.Run(() => {
+    internal static Task<PrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken token) => Task.Run(() => {
         token.ThrowIfCancellationRequested();
         IntPtr printer = Open(printerName);
         IntPtr buffer = IntPtr.Zero;
@@ -39,15 +39,15 @@ internal static partial class WindowsPdfPrinter {
             buffer = Marshal.AllocHGlobal((int)needed);
             if (!Native.GetPrinter(printer, 2, buffer, needed, out _)) throw new Win32Exception();
             var info = Marshal.PtrToStructure<Native.PrinterInfo2>(buffer);
-            (PdfPrinterState state, IReadOnlyList<string> reasons, bool accepting) = WindowsPrinterStatus.Map(info.Status, info.Attributes);
-            return new PdfPrinterStatus(printerName, state) { StateReasons = reasons, IsAcceptingJobs = accepting };
+            (PrinterState state, IReadOnlyList<string> reasons, bool accepting) = WindowsPrinterStatus.Map(info.Status, info.Attributes);
+            return new PrinterStatus(printerName, state) { StateReasons = reasons, IsAcceptingJobs = accepting };
         } finally {
             if (buffer != IntPtr.Zero) Marshal.FreeHGlobal(buffer);
             _ = Native.ClosePrinter(printer);
         }
     }, token);
 
-    private static PdfPrintJobStatus ReadJob(string printerName, uint id, CancellationToken token) {
+    private static PrintJobSnapshot ReadJob(string printerName, uint id, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         string jobId = id.ToString(CultureInfo.InvariantCulture);
         IntPtr printer = Open(printerName);
@@ -56,19 +56,19 @@ internal static partial class WindowsPdfPrinter {
             if (!Native.GetJob(printer, id, 1, IntPtr.Zero, 0, out uint needed)) {
                 int error = Marshal.GetLastWin32Error();
                 // The spooler forgets a job once it has printed (unless the queue keeps printed documents) or was deleted.
-                if (error == ErrorInvalidParameter) return new PdfPrintJobStatus(printerName, jobId, PdfPrintJobState.Removed);
+                if (error == ErrorInvalidParameter) return new PrintJobSnapshot(printerName, jobId, PrintJobState.Removed);
                 if (error != ErrorInsufficientBuffer) throw new Win32Exception(error);
             }
             if (needed < Marshal.SizeOf<Native.JobInfo1>() || needed > 1024 * 1024) throw new InvalidOperationException("The spooler returned invalid job information.");
             buffer = Marshal.AllocHGlobal((int)needed);
             if (!Native.GetJob(printer, id, 1, buffer, needed, out _)) {
                 int error = Marshal.GetLastWin32Error();
-                if (error == ErrorInvalidParameter) return new PdfPrintJobStatus(printerName, jobId, PdfPrintJobState.Removed);
+                if (error == ErrorInvalidParameter) return new PrintJobSnapshot(printerName, jobId, PrintJobState.Removed);
                 throw new Win32Exception(error);
             }
             var info = Marshal.PtrToStructure<Native.JobInfo1>(buffer);
-            (PdfPrintJobState state, IReadOnlyList<string> reasons) = WindowsJobStatus.Map(info.Status);
-            return new PdfPrintJobStatus(printerName, jobId, state) { StateReasons = reasons, StateMessage = Marshal.PtrToStringUni(info.StatusText) };
+            (PrintJobState state, IReadOnlyList<string> reasons) = WindowsJobStatus.Map(info.Status);
+            return new PrintJobSnapshot(printerName, jobId, state) { StateReasons = reasons, StateMessage = Marshal.PtrToStringUni(info.StatusText) };
         } finally {
             if (buffer != IntPtr.Zero) Marshal.FreeHGlobal(buffer);
             _ = Native.ClosePrinter(printer);
@@ -93,7 +93,7 @@ internal static class WindowsJobStatus {
         Retained = 0x2000, RenderingLocally = 0x4000;
 
     /// <summary>Maps JOB_INFO_1 status bits to the shared job states, keeping each set bit as a reason.</summary>
-    internal static (PdfPrintJobState State, IReadOnlyList<string> Reasons) Map(uint status) {
+    internal static (PrintJobState State, IReadOnlyList<string> Reasons) Map(uint status) {
         var reasons = new List<string>();
         void Reason(uint bit, string name) { if ((status & bit) != 0) reasons.Add(name); }
         Reason(Paused, "paused"); Reason(Error, "error"); Reason(Deleting, "deleting"); Reason(Spooling, "spooling");
@@ -102,13 +102,13 @@ internal static class WindowsJobStatus {
         Reason(Restart, "restart"); Reason(Complete, "sent-to-printer"); Reason(Retained, "retained"); Reason(RenderingLocally, "rendering-locally");
         for (uint bit = 0x8000; bit != 0; bit <<= 1)
             if ((status & bit) != 0) reasons.Add($"unknown-0x{bit:X8}");
-        PdfPrintJobState state =
-            (status & (Deleted | Deleting)) != 0 ? PdfPrintJobState.Canceled
-            : (status & (Printed | Complete)) != 0 ? PdfPrintJobState.Completed
-            : (status & (Error | Offline | PaperOut | UserIntervention | BlockedDevQueue)) != 0 ? PdfPrintJobState.Stopped
-            : (status & Paused) != 0 ? PdfPrintJobState.Held
-            : (status & (Printing | Spooling | RenderingLocally | Restart)) != 0 ? PdfPrintJobState.Processing
-            : (status & ~0x7fffu) != 0 ? PdfPrintJobState.Unknown : PdfPrintJobState.Pending;
+        PrintJobState state =
+            (status & (Deleted | Deleting)) != 0 ? PrintJobState.Canceled
+            : (status & (Printed | Complete)) != 0 ? PrintJobState.Completed
+            : (status & (Error | Offline | PaperOut | UserIntervention | BlockedDevQueue)) != 0 ? PrintJobState.Stopped
+            : (status & Paused) != 0 ? PrintJobState.Held
+            : (status & (Printing | Spooling | RenderingLocally | Restart)) != 0 ? PrintJobState.Processing
+            : (status & ~0x7fffu) != 0 ? PrintJobState.Unknown : PrintJobState.Pending;
         return (state, reasons);
     }
 }
@@ -122,7 +122,7 @@ internal static class WindowsPrinterStatus {
         OutOfMemory = 0x200000, DoorOpen = 0x400000, PowerSave = 0x1000000, AttributeWorkOffline = 0x400;
 
     /// <summary>Maps the spooler's printer status to the shared state, naming each condition with its IPP printer-state-reasons keyword.</summary>
-    internal static (PdfPrinterState State, IReadOnlyList<string> Reasons, bool AcceptingJobs) Map(uint status, uint attributes) {
+    internal static (PrinterState State, IReadOnlyList<string> Reasons, bool AcceptingJobs) Map(uint status, uint attributes) {
         var reasons = new List<string>();
         void Reason(uint bit, string name) { if ((status & bit) != 0) reasons.Add(name); }
         Reason(Paused, "paused"); Reason(Error, "other-error"); Reason(PendingDeletion, "deactivated"); Reason(PaperJam, "media-jam");
@@ -134,9 +134,9 @@ internal static class WindowsPrinterStatus {
         if ((attributes & AttributeWorkOffline) != 0 && !reasons.Contains("offline")) reasons.Add("offline");
         const uint Blocking = Paused | Error | PaperJam | PaperOut | ManualFeed | Offline | OutputBinFull | NotAvailable | NoToner | UserIntervention
             | OutOfMemory | DoorOpen | PendingDeletion;
-        PdfPrinterState state = (status & Blocking) != 0 || (attributes & AttributeWorkOffline) != 0 ? PdfPrinterState.Stopped
-            : (status & (Busy | Printing | Processing | Initializing | WarmingUp)) != 0 ? PdfPrinterState.Processing
-            : (status & ~0x1ffffffu) != 0 ? PdfPrinterState.Unknown : PdfPrinterState.Idle;
+        PrinterState state = (status & Blocking) != 0 || (attributes & AttributeWorkOffline) != 0 ? PrinterState.Stopped
+            : (status & (Busy | Printing | Processing | Initializing | WarmingUp)) != 0 ? PrinterState.Processing
+            : (status & ~0x1ffffffu) != 0 ? PrinterState.Unknown : PrinterState.Idle;
         return (state, reasons.Distinct().ToArray(), (status & PendingDeletion) == 0);
     }
 }

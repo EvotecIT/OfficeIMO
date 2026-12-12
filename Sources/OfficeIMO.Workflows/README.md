@@ -69,15 +69,32 @@ The directory must be new. The result maps generated names to the stored file me
 ```csharp
 using OfficeIMO.Workflows;
 
-var printers = new PdfPrinterService();
-OfficePrintResult printed = await printers.PrintAsync(new OfficePrintRequest {
-    Layout = new PdfPrintPlanRequest { InputPath = "proposal.docx", PagesPerSheet = 2 },
+var printers = new PrintService();
+PrintResult printed = await printers.PrintAsync(new PrintRequest {
+    Layout = new PrintPlanRequest { InputPath = "proposal.docx", PagesPerSheet = 2 },
     UsePrinterPaper = true,
-    Delivery = new PdfPrintDeliveryOptions { PrinterName = "ipp://printer.local/ipp/print", Duplex = PdfPrintDuplex.LongEdge }
+    Delivery = new PrintDeliveryOptions { PrinterName = "ipp://printer.local/ipp/print", Duplex = PrintDuplex.LongEdge }
 });
 ```
 
-A PDF prints directly; other formats are converted in memory first. The [print section of the guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.workflows-guide.md#print-a-document) covers composing, previewing, job options, authentication and tracking jobs and printer state.
+For a caller-owned stream, choose the configured default printer and keep the acceptance receipt. A missing default returns `null`.
+
+```csharp
+var printer = await printers.GetDefaultPrinterAsync()
+    ?? throw new InvalidOperationException("Choose a printer.");
+using var input = File.OpenRead("invoice.pdf");
+var request = PrintRequest.FromPdf(input, printer.Name);
+request.Delivery.Duplex = PrintDuplex.LongEdge;
+var prepared = await printers.PrepareAsync(request);
+var check = await prepared.PreflightAsync();
+if (check.CanSubmit) {
+    var result = await prepared.SubmitAsync();
+    var state = await printers.WaitForJobAsync(result.Submission, TimeSpan.FromMinutes(2));
+    Console.WriteLine(state.State);
+}
+```
+
+Use `FromFile` for paths, `FromImage` for a PNG or JPEG stream, `FromText` for plain text and `FromDocument` for an open PDF, Word document, Excel workbook or PowerPoint presentation. For other document streams, pass the format explicitly, for example `PrintRequest.FromStream(input, OfficeDocumentFormat.Word, printer.Name)`. Each factory returns a configurable `PrintRequest`. The [print section of the guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.workflows-guide.md#print-a-document) covers composing, previewing, job options, authentication and tracking jobs and printer state.
 
 ## Limits
 

@@ -16,7 +16,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// Get-OfficePrinter -Name 'ipp://printer.local/ipp/print' -Status -Watch</code></example>
 [Cmdlet(VerbsCommon.Get, "OfficePrinter", DefaultParameterSetName = "Printer")]
 #if !FRAMEWORK
-[OutputType(typeof(PdfPrinterInfo), typeof(PdfPrinterStatus))]
+[OutputType(typeof(PrinterInfo), typeof(PrinterStatus))]
 #endif
 public sealed class GetOfficePrinterCommand : AsyncPSCmdlet {
     /// <summary>Printer name patterns for the printer list; Status takes one exact printer name or IPP printer URI, without wildcards.</summary>
@@ -61,7 +61,7 @@ public sealed class GetOfficePrinterCommand : AsyncPSCmdlet {
                 return;
             }
             try {
-                await foreach (PdfPrinterStatus status in service.WatchPrinterAsync(Name[0], TimeSpan.FromSeconds(PollSeconds), CancelToken)) WriteObject(status);
+                await foreach (PrinterStatus status in service.WatchPrinterAsync(Name[0], TimeSpan.FromSeconds(PollSeconds), CancelToken)) WriteObject(status);
             } catch (OperationCanceledException) when (CancelToken.IsCancellationRequested) {
             }
         } else {

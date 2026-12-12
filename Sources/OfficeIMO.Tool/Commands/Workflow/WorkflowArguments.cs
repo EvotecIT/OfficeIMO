@@ -25,21 +25,21 @@ internal sealed class WorkflowArguments {
     internal bool IncludeSubdirectories { get; private set; } = true;
     internal PdfPageSize PaperSize { get; private set; } = PdfPageSizes.A4;
     internal bool PaperSpecified { get; private set; }
-    internal PdfPrintOrientation Orientation { get; private set; } = PdfPrintOrientation.Automatic;
+    internal PrintOrientation Orientation { get; private set; } = PrintOrientation.Automatic;
     internal int PagesPerSheet { get; private set; } = 1;
-    internal PdfPrintScaleMode ScaleMode { get; private set; } = PdfPrintScaleMode.Fit;
+    internal PrintScaleMode ScaleMode { get; private set; } = PrintScaleMode.Fit;
     internal double Margin { get; private set; } = 18D;
     internal double? MarginLeft { get; private set; }
     internal double? MarginTop { get; private set; }
     internal double? MarginRight { get; private set; }
     internal double? MarginBottom { get; private set; }
     internal double CustomScalePercent { get; private set; } = 100D;
-    internal PdfPrintAlignment Alignment { get; private set; } = PdfPrintAlignment.Center;
-    internal PdfPrintPageSubset PageSubset { get; private set; }
-    internal PdfPrintColorMode ColorMode { get; private set; }
+    internal PrintAlignment Alignment { get; private set; } = PrintAlignment.Center;
+    internal PrintPageSubset PageSubset { get; private set; }
+    internal PrintColorMode ColorMode { get; private set; }
     internal string? PasswordEnvironmentVariable { get; private set; }
 
-    internal PdfPrintPlanRequest CreatePrintRequest() => new() {
+    internal PrintPlanRequest CreatePrintRequest() => new() {
         InputPath = Path.GetFullPath(Inputs[0]), Pages = Pages, PaperSize = PaperSize,
         Orientation = Orientation, PagesPerSheet = PagesPerSheet, ScaleMode = ScaleMode, Margin = Margin,
         MarginLeft = MarginLeft, MarginTop = MarginTop, MarginRight = MarginRight, MarginBottom = MarginBottom,
@@ -144,25 +144,25 @@ internal sealed class WorkflowArguments {
                 case "--alignment":
                     EnsureCommand(parsed.Command, token, WorkflowCommandKind.PrintPlan);
                     parsed.Alignment = ReadValue(args, ref index, token).ToLowerInvariant() switch {
-                        "center" => PdfPrintAlignment.Center, "top-left" => PdfPrintAlignment.TopLeft,
-                        "top" => PdfPrintAlignment.Top, "top-right" => PdfPrintAlignment.TopRight,
-                        "left" => PdfPrintAlignment.Left, "right" => PdfPrintAlignment.Right,
-                        "bottom-left" => PdfPrintAlignment.BottomLeft, "bottom" => PdfPrintAlignment.Bottom,
-                        "bottom-right" => PdfPrintAlignment.BottomRight,
+                        "center" => PrintAlignment.Center, "top-left" => PrintAlignment.TopLeft,
+                        "top" => PrintAlignment.Top, "top-right" => PrintAlignment.TopRight,
+                        "left" => PrintAlignment.Left, "right" => PrintAlignment.Right,
+                        "bottom-left" => PrintAlignment.BottomLeft, "bottom" => PrintAlignment.Bottom,
+                        "bottom-right" => PrintAlignment.BottomRight,
                         _ => throw new WorkflowUsageException("Alignment must be center, top-left, top, top-right, left, right, bottom-left, bottom, or bottom-right.")
                     };
                     break;
                 case "--page-subset":
                     EnsureCommand(parsed.Command, token, WorkflowCommandKind.PrintPlan);
                     parsed.PageSubset = ReadValue(args, ref index, token).ToLowerInvariant() switch {
-                        "all" => PdfPrintPageSubset.All, "odd" => PdfPrintPageSubset.Odd, "even" => PdfPrintPageSubset.Even,
+                        "all" => PrintPageSubset.All, "odd" => PrintPageSubset.Odd, "even" => PrintPageSubset.Even,
                         _ => throw new WorkflowUsageException("Page subset must be all, odd, or even.")
                     };
                     break;
                 case "--color":
                     EnsureCommand(parsed.Command, token, WorkflowCommandKind.PrintPlan);
                     parsed.ColorMode = ReadValue(args, ref index, token).ToLowerInvariant() switch {
-                        "color" => PdfPrintColorMode.Color, "grayscale" => PdfPrintColorMode.Grayscale,
+                        "color" => PrintColorMode.Color, "grayscale" => PrintColorMode.Grayscale,
                         _ => throw new WorkflowUsageException("Color must be color or grayscale.")
                     };
                     break;
@@ -257,10 +257,10 @@ internal sealed class WorkflowArguments {
         _ => throw new WorkflowUsageException("Paper must be A4, Letter, Legal, or A3.")
     };
 
-    private static PdfPrintOrientation ParseOrientation(string value) => value.ToLowerInvariant() switch {
-        "auto" or "automatic" => PdfPrintOrientation.Automatic,
-        "portrait" => PdfPrintOrientation.Portrait,
-        "landscape" => PdfPrintOrientation.Landscape,
+    private static PrintOrientation ParseOrientation(string value) => value.ToLowerInvariant() switch {
+        "auto" or "automatic" => PrintOrientation.Automatic,
+        "portrait" => PrintOrientation.Portrait,
+        "landscape" => PrintOrientation.Landscape,
         _ => throw new WorkflowUsageException("Orientation must be auto, portrait, or landscape.")
     };
 
@@ -271,11 +271,11 @@ internal sealed class WorkflowArguments {
             : throw new WorkflowUsageException("--pages-per-sheet must be 1, 2, 4, 6, or 9.");
     }
 
-    private static PdfPrintScaleMode ParseScale(string value) => value.ToLowerInvariant() switch {
-        "fit" => PdfPrintScaleMode.Fit,
-        "actual" or "actual-size" => PdfPrintScaleMode.ActualSize,
-        "fill" => PdfPrintScaleMode.Fill,
-        "custom" => PdfPrintScaleMode.Custom,
+    private static PrintScaleMode ParseScale(string value) => value.ToLowerInvariant() switch {
+        "fit" => PrintScaleMode.Fit,
+        "actual" or "actual-size" => PrintScaleMode.ActualSize,
+        "fill" => PrintScaleMode.Fill,
+        "custom" => PrintScaleMode.Custom,
         _ => throw new WorkflowUsageException("Scale must be fit, actual, fill, or custom.")
     };
 

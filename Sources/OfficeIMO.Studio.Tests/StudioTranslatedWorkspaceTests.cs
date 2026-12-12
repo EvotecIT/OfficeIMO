@@ -56,14 +56,14 @@ public sealed class StudioTranslatedWorkspaceTests {
                 ComboBox choice = window.GetVisualDescendants().OfType<ComboBox>().Single(control => ReferenceEquals(control.ItemsSource, print.PagesPerSheetChoices));
                 choice.SelectedItem = print.PagesPerSheetChoices.Single(item => item.Value == 9);
                 ComboBox color = window.GetVisualDescendants().OfType<ComboBox>().Single(control => ReferenceEquals(control.ItemsSource, print.ColorChoices));
-                color.SelectedItem = print.ColorChoices.Single(item => item.Value == PdfPrintColorMode.Grayscale);
+                color.SelectedItem = print.ColorChoices.Single(item => item.Value == PrintColorMode.Grayscale);
                 Button prepare = window.GetVisualDescendants().OfType<Button>().Single(button => ReferenceEquals(button.Command, print.BuildPreviewCommand));
                 prepare.BringIntoView(); window.UpdateLayout();
                 AssertReachable(prepare, window, width, height);
                 await print.BuildPreviewCommand.ExecuteAsync(null);
                 Assert.True(print.HasPreview, print.Status);
                 Assert.Equal(9, print.SelectedPagesPerSheet!.Value);
-                Assert.Equal(PdfPrintColorMode.Grayscale, print.SelectedColor!.Value);
+                Assert.Equal(PrintColorMode.Grayscale, print.SelectedColor!.Value);
                 Capture(window, culture + "-print-" + width);
             } finally {
                 window.Close();

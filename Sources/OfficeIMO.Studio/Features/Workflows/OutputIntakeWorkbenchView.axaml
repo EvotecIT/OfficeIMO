@@ -128,6 +128,8 @@
               <Button Content="{loc:Loc PrintPreview.ChooseOutput}" Command="{Binding OutputWorkbench.PrintPreview.ChoosePrintOutputCommand}" />
             </StackPanel>
             </StackPanel>
+            <Button Content="{loc:Loc PrintPreview.CheckPrinter}" Command="{Binding OutputWorkbench.PrintPreview.CheckPrinterCommand}" />
+            <TextBlock Text="{Binding OutputWorkbench.PrintPreview.PrinterCheck}" TextWrapping="Wrap" FontSize="{StaticResource StudioSecondaryFontSize}" />
             <Button Classes="primary" Content="{loc:Loc PrintPreview.Print}" Command="{Binding OutputWorkbench.PrintPreview.PrintCommand}" />
             <Button Content="{loc:Loc PrintPreview.Cancel}" Command="{Binding OutputWorkbench.PrintPreview.CancelCommand}" IsVisible="{Binding OutputWorkbench.PrintPreview.IsBusy}" />
             <TextBlock Text="{loc:Loc PrintPreview.DeliveryHint}" Classes="muted" FontSize="{StaticResource StudioSecondaryFontSize}" TextWrapping="Wrap" />
@@ -140,6 +142,14 @@
           <StackPanel VerticalAlignment="Center" Spacing="{StaticResource StudioSpaceSM}">
             <TextBlock Text="{loc:Loc OutputIntakeWorkbench.SheetPreview}" Classes="sectionTitle" />
             <TextBlock Text="{Binding OutputWorkbench.PrintPreview.Summary}" TextWrapping="Wrap" Classes="muted" FontSize="{StaticResource StudioSecondaryFontSize}" />
+            <WrapPanel IsVisible="{Binding OutputWorkbench.PrintPreview.HasPreview}" IsEnabled="{Binding OutputWorkbench.PrintPreview.CanChangePrintSettings}">
+              <Button Content="‹" AutomationProperties.Name="{loc:Loc Search.Previous}" Command="{Binding OutputWorkbench.PrintPreview.ShowSideCommand}" CommandParameter="previous" />
+              <TextBlock Text="{loc:Loc PrintPreview.Side}" Margin="10,0" VerticalAlignment="Center" />
+              <NumericUpDown Minimum="1" Maximum="{Binding OutputWorkbench.PrintPreview.SideCount}" Width="104" Value="{Binding OutputWorkbench.PrintPreview.SideNumber}" AutomationProperties.Name="{loc:Loc PrintPreview.Side}" />
+              <Button Content="{loc:Loc Common.Open}" Margin="8,0" Command="{Binding OutputWorkbench.PrintPreview.ShowSideCommand}" />
+              <Button Content="›" AutomationProperties.Name="{loc:Loc Search.Next}" Command="{Binding OutputWorkbench.PrintPreview.ShowSideCommand}" CommandParameter="next" />
+            </WrapPanel>
+            <TextBlock Text="{Binding OutputWorkbench.PrintPreview.NavigationError}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding OutputWorkbench.PrintPreview.Status}" Classes="muted" FontSize="{StaticResource StudioSecondaryFontSize}" TextWrapping="Wrap" />
             <StackPanel Spacing="{StaticResource StudioSpaceXS}" IsVisible="{Binding OutputWorkbench.PrintPreview.HasRenderingNotices}">
               <TextBlock Text="{loc:Loc PdfPage.RenderingNotes}" FontWeight="SemiBold" FontSize="{StaticResource StudioSecondaryFontSize}" />
@@ -161,18 +171,22 @@
             </StackPanel>
           </StackPanel>
         </Grid>
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                      Offset="{Binding OutputWorkbench.PrintPreview.PreviewOffset, Mode=TwoWay}">
           <ItemsControl ItemsSource="{Binding OutputWorkbench.PrintPreview.Sheets}" Margin="24,4,24,24"
                         HorizontalAlignment="Center">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="{StaticResource StudioSpaceXL}" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="workflow:PrintPreviewSheetViewModel">
                 <StackPanel Spacing="{StaticResource StudioSpaceSM}" HorizontalAlignment="Center">
-                  <TextBlock Text="{Binding Label}" Classes="muted" FontSize="{StaticResource StudioSecondaryFontSize}" />
+                  <TextBlock Text="{Binding Label}" TextWrapping="Wrap" MaxWidth="350" Classes="muted" FontSize="{StaticResource StudioSecondaryFontSize}" />
                   <Border Width="{Binding Width}" Height="{Binding Height}" Background="White"
                           BorderBrush="{DynamicResource StudioBorderBrush}" BorderThickness="1"
                           BoxShadow="0 5 18 0 #26000000">
-                    <Image Source="{Binding Image}" Stretch="Fill" />
+                    <Grid>
+                      <Image Source="{Binding Image}" Stretch="Fill" />
+                      <Border IsVisible="{Binding ShowArea}" Margin="{Binding Inset}" BorderBrush="#007884" BorderThickness="1" IsHitTestVisible="False" />
+                    </Grid>
                   </Border>
                 </StackPanel>
               </DataTemplate>

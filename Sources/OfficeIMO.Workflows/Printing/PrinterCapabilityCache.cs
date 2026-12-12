@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace OfficeIMO.Workflows;
 
 /// <summary>
-/// Printer capabilities a <see cref="PdfPrinterService"/> read recently, so a submission that follows a capability query, or another
+/// Printer capabilities a <see cref="PrintService"/> read recently, so a submission that follows a capability query, or another
 /// submission to the same printer, does not ask the printer again. Entries expire quickly and are removed when a submission fails.
 /// </summary>
 internal sealed class PrinterCapabilityCache {

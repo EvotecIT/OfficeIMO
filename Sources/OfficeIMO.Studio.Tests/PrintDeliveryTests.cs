@@ -6,6 +6,20 @@ using OfficeIMO.Workflows;
 namespace OfficeIMO.Studio.Tests;
 
 public sealed class PrintDeliveryTests {
+    [Fact]
+    public void PrintableAreaChecksOnlyTheVisiblePartOfAnOversizedPage() {
+        using var pdf = PdfDocument.Create(d => d.Page(p => p.Size(PdfPageSizes.A4).Background(OfficeColor.Blue)));
+        var plan = PrintPlanner.Create(pdf, new PrintPlanRequest {
+            InputPath = "oversized.pdf", Margin = 18, ScaleMode = PrintScaleMode.Custom, CustomScalePercent = 200
+        });
+        var sheet = Assert.Single(plan.Sheets);
+        var page = Assert.Single(sheet.Placements);
+        PrintArea WithMargin(double m) => new(m, m, sheet.PaperSize.Width.ToPoints() - 2 * m, sheet.PaperSize.Height.ToPoints() - 2 * m);
+        Assert.True(page.X < 0);
+        Assert.False(PrintPreviewViewModel.ExceedsPrintableArea(page, WithMargin(12)));
+        Assert.True(PrintPreviewViewModel.ExceedsPrintableArea(page, WithMargin(24)));
+    }
+
     [Theory]
     [InlineData("scale")]
     [InlineData("alignment")]
@@ -116,7 +130,7 @@ public sealed class PrintDeliveryTests {
             Assert.Equal(new[] { 3, 1 }, model.Sheets[0].Placements.Select(placement => placement.PageNumber));
             model.Copies = 2;
             model.SelectedPaperSource = model.PaperSourceChoices.Single(choice => choice.Id == "tray-2");
-            model.SelectedDuplex = model.DuplexChoices.Single(choice => choice.Value == PdfPrintDuplex.LongEdge);
+            model.SelectedDuplex = model.DuplexChoices.Single(choice => choice.Value == PrintDuplex.LongEdge);
             // The raster limit only affects delivery, so the reviewed job stays ready.
             model.PrintDpi = model.PrintDpiChoices.Min();
             Assert.True(model.CanPrint, model.Status);
@@ -126,7 +140,7 @@ public sealed class PrintDeliveryTests {
             Assert.Equal(new[] { 3, 1 }, printer.Document.Plan.SelectedPages);
             Assert.Equal(2, printer.Options!.Copies);
             Assert.Equal("tray-2", printer.Options.PaperSourceId);
-            Assert.Equal(PdfPrintDuplex.LongEdge, printer.Options.Duplex);
+            Assert.Equal(PrintDuplex.LongEdge, printer.Options.Duplex);
             Assert.Equal(model.PrintDpiChoices.Min(), printer.Options.MaximumRasterDpi);
             Assert.Contains("Printer accepted job test-7", model.Status);
             Assert.False(history.Entries[0].HasOutput);
@@ -156,8 +170,8 @@ public sealed class PrintDeliveryTests {
             await model.BuildPreviewCommand.ExecuteAsync(null);
             Assert.True(model.CanPrint, model.Status);
             await model.PrintCommand.ExecuteAsync(null);
-            PdfPrintJob low = printer.Document!;
-            Assert.Equal(PdfPrintContentKind.Raster, low.ContentKind);
+            PrintJob low = printer.Document!;
+            Assert.Equal(PrintContentKind.Raster, low.ContentKind);
 
             model.PrintDpi = model.PrintDpiChoices.Max();
             Assert.False(model.HasPreview);
@@ -201,9 +215,9 @@ public sealed class PrintDeliveryTests {
     }
 
     [Theory]
-    [InlineData(PdfPrintOrientation.Portrait)]
-    [InlineData(PdfPrintOrientation.Landscape)]
-    public async Task LargestPaperAtHighestOfferedResolutionPreparesAndDelivers(PdfPrintOrientation orientation) {
+    [InlineData(PrintOrientation.Portrait)]
+    [InlineData(PrintOrientation.Landscape)]
+    public async Task LargestPaperAtHighestOfferedResolutionPreparesAndDelivers(PrintOrientation orientation) {
         using var session = TestAppBuilder.StartSession();
         await session.Dispatch(async () => {
             var printer = new RecordingPrinter();
@@ -280,14 +294,25 @@ public sealed class PrintDeliveryTests {
             await model.RefreshPrintersCommand.ExecuteAsync(null);
             await model.BuildPreviewCommand.ExecuteAsync(null);
             Assert.True(model.CanPrint, model.Status);
-            Assert.Equal(100, model.Sheets.Count);
+            Assert.Equal(2, model.Sheets.Count);
+            model.SelectedDuplex = model.DuplexChoices.First(choice => choice.Value == PrintDuplex.LongEdge);
+            Assert.Contains("Front", model.Sheets[0].Label);
+            Assert.Contains("Back", model.Sheets[1].Label);
+            model.SideNumber = 101;
+            await model.ShowSideCommand.ExecuteAsync(null);
+            Assert.Equal(101, Assert.Single(model.Sheets).SheetNumber);
+            await model.CheckPrinterCommand.ExecuteAsync(null);
+            Assert.Contains(model.SelectedPrinter!.Name, model.PrinterCheck);
+            Assert.Null(printer.Document);
+            model.Copies++;
+            Assert.Empty(model.PrinterCheck);
             await model.PrintCommand.ExecuteAsync(null);
             Assert.Equal(101, printer.Document!.Plan.Sheets.Count);
             return true;
         }, default);
     }
 
-    private static double SheetDpi(PdfPrintJob job) {
+    private static double SheetDpi(PrintJob job) {
         using Stream content = job.OpenContent();
         return PdfDocument.Load(content).Images.Extract().Single().Width * 72D / job.Plan.Sheets[0].PaperSize.Width.ToPoints();
     }
@@ -304,38 +329,38 @@ public sealed class PrintDeliveryTests {
             }));
         }, printers: printer, jobHistory: history) { InputPath = Path.Combine(Path.GetTempPath(), "reviewed-snapshot.pdf") };
 
-    private sealed class RecordingPrinter : IPdfPrinterService {
-        public Task<PdfPrintJobStatus> GetJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new PdfPrintJobStatus(printerName, jobId, PdfPrintJobState.Completed));
-        public Task<PdfPrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<PdfPrintJobStatus> CancelJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new PdfPrintJobStatus(printerName, jobId, PdfPrintJobState.Canceled));
-        public PdfPrintJob? Document { get; private set; }
-        public PdfPrintDeliveryOptions? Options { get; private set; }
+    private sealed class RecordingPrinter : IPrintService {
+        public Task<PrintJobSnapshot> GetJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PrintJobSnapshot(printerName, jobId, PrintJobState.Completed));
+        public Task<PrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<PrintJobSnapshot> CancelJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PrintJobSnapshot(printerName, jobId, PrintJobState.Canceled));
+        public PrintJob? Document { get; private set; }
+        public PrintDeliveryOptions? Options { get; private set; }
         public bool WaitForCancellation { get; init; }
         public string? CleanupWarning { get; init; }
-        public TaskCompletionSource<IReadOnlyList<PdfPrinterInfo>>? PrinterDiscovery { get; set; }
+        public TaskCompletionSource<IReadOnlyList<PrinterInfo>>? PrinterDiscovery { get; set; }
         public bool DelayPaperSources { get; init; }
-        public Dictionary<string, TaskCompletionSource<IReadOnlyList<PdfPaperSourceInfo>>> Sources { get; } = new();
+        public Dictionary<string, TaskCompletionSource<IReadOnlyList<PrintPaperSourceInfo>>> Sources { get; } = new();
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public Task<IReadOnlyList<PdfPrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default) =>
-            PrinterDiscovery?.Task ?? Task.FromResult<IReadOnlyList<PdfPrinterInfo>>([new("Test queue", true, false)]);
-        public async Task<PdfPrinterCapabilities> GetCapabilitiesAsync(string printerName, CancellationToken cancellationToken = default) {
-            IReadOnlyList<PdfPaperSourceInfo> sources = [new("tray-2", "Lower tray")];
+        public Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default) =>
+            PrinterDiscovery?.Task ?? Task.FromResult<IReadOnlyList<PrinterInfo>>([new("Test queue", true, false)]);
+        public async Task<PrinterCapabilities> GetCapabilitiesAsync(string printerName, CancellationToken cancellationToken = default) {
+            IReadOnlyList<PrintPaperSourceInfo> sources = [new("tray-2", "Lower tray")];
             if (DelayPaperSources) {
-                var completion = new TaskCompletionSource<IReadOnlyList<PdfPaperSourceInfo>>(TaskCreationOptions.RunContinuationsAsynchronously);
+                var completion = new TaskCompletionSource<IReadOnlyList<PrintPaperSourceInfo>>(TaskCreationOptions.RunContinuationsAsynchronously);
                 Sources.Add(printerName, completion);
                 sources = await completion.Task; // Deliberately model a driver that ignores cancellation.
             }
-            return new PdfPrinterCapabilities { PrinterName = printerName, PaperSources = sources };
+            return new PrinterCapabilities { PrinterName = printerName, PaperSources = sources };
         }
-        public async Task<PdfPrintSubmission> SubmitAsync(PdfPrintJob document, PdfPrintDeliveryOptions options, CancellationToken cancellationToken = default) {
+        public async Task<PrintSubmission> SubmitAsync(PrintJob document, PrintDeliveryOptions options, CancellationToken cancellationToken = default) {
             Document = document;
             Options = options;
             Started.TrySetResult();
             if (WaitForCancellation) {
                 try { await Task.Delay(Timeout.Infinite, cancellationToken); }
-                catch (OperationCanceledException error) { throw new PdfPrintDeliveryException("test-7", error); }
+                catch (OperationCanceledException error) { throw new PrintDeliveryException("test-7", error); }
             }
             return new(options.PrinterName, "test-7", document.Plan.Sheets.Count, options.Copies, null) { CleanupWarning = CleanupWarning, IgnoredAttributes = ["sides"] };
         }

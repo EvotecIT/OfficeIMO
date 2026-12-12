@@ -143,11 +143,12 @@ officeimo workflow print-plan complete.pdf --pages-per-sheet 2 | jq '.sheets[] |
 
 Both `print-plan` and `print` accept 1, 2, 4, 6 or 9 pages per sheet, `--page-subset all|odd|even`, nine alignment positions, `--margin` or per-edge margins in points, and `--scale fit|actual|fill|custom` with `--custom-scale` from 1 to 1000 percent. Odd and even refer to the original page numbers within `--pages`.
 
-To print, list the queues and submit the job:
+Choose a queue and check the requested settings before sending a job. Preflight reports the destination, validation method and estimated paper use without submitting the document. Each command selects its route independently. With `--prefer-direct`, the print command tries direct IPP again even if preflight used the installed driver. Use `--require-exact` on both commands when substitutions are unacceptable.
 
 ```shell
 officeimo workflow printers
 officeimo workflow printers --capabilities "Office printer"
+officeimo workflow print report.pdf --printer "Office printer" --pages 1-3 --pages-per-sheet 2 --copies 1 --duplex long --preflight
 officeimo workflow print report.pdf --printer "Office printer" --pages 1-3 --pages-per-sheet 2 --copies 1 --duplex long
 officeimo workflow print-job wait --printer "Office printer" --job Office_printer-42
 ```
@@ -158,7 +159,9 @@ officeimo workflow print-job wait --printer "Office printer" --job Office_printe
 officeimo workflow printers | jq -r '.printers[] | select(.isDefault) | .name'
 ```
 
-The returned job identifier confirms that the queue accepted the job, not that it printed. After an interrupted submission, check the queue before retrying. Windows file printers need `--output-file` naming a new local file. On macOS and Linux, printing uses the CUPS command-line tools.
+The returned job identifier confirms that the queue accepted the job, not that it printed. After an interrupted submission, check the queue before retrying. Windows file printers need `--output-file` naming a new local file. Windows uses the installed queue by default. Use `--prefer-direct` to try encrypted direct delivery first. On macOS and Linux the service uses CUPS, with command-line tools as a fallback.
+
+`workflow print` also accepts JPEG and PNG files and documents that OfficeIMO converts to PDF. Use `--require-exact` to reject unverified or substituted settings. Use `--require-encrypted-ipp` to reject an explicit plain `ipp://` address. Discovery never retries a failed secure probe over plain IPP.
 
 ## Redaction
 

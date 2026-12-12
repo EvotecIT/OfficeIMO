@@ -3322,7 +3322,7 @@
     <value>Annulla stampa</value>
   </data>
   <data name="PrintPreview.DeliveryHint" xml:space="preserve">
-    <value>La stampante riceve i pixel delle pagine verificate. I margini hardware possono tagliare i bordi della carta. L'accettazione del lavoro non conferma la stampa fisica.</value>
+    <value>L’anteprima mostra il layout di pagina. I margini possono tagliare i bordi. Verifica il completamento sulla stampante.</value>
   </data>
   <data name="PrintPreview.Duplex.Default" xml:space="preserve">
     <value>Predefinito della stampante</value>
@@ -3346,7 +3346,7 @@
     <value>Invio dei fogli verificati alla stampante…</value>
   </data>
   <data name="PrintPreview.Accepted" xml:space="preserve">
-    <value>La stampante ha accettato il lavoro {0}: {1} fogli, {2} copie. Controlla la stampante per il completamento.</value>
+    <value>La stampante ha accettato il lavoro {0}. Facciate per copia – {1}. Copie – {2}. Verifica il completamento sulla stampante.</value>
   </data>
   <data name="PrintPreview.DeliveryCancelled" xml:space="preserve">
     <value>Stampa annullata prima dell'invio.</value>
@@ -7475,5 +7475,44 @@ Opzione 2</value>
   </data>
   <data name="PrintPreview.Submitted" xml:space="preserve">
     <value>Accettato dalla stampante</value>
+  </data>
+  <data name="PrintPreview.Front" xml:space="preserve">
+    <value>Fronte</value>
+  </data>
+  <data name="PrintPreview.Back" xml:space="preserve">
+    <value>Retro</value>
+  </data>
+  <data name="PrintPreview.SideNumber" xml:space="preserve">
+    <value>Facciata {0}</value>
+  </data>
+  <data name="PrintPreview.CheckPrinter" xml:space="preserve">
+    <value>Verifica stampante</value>
+  </data>
+  <data name="PrintPreview.PrintableArea" xml:space="preserve">
+    <value>Area stampabile</value>
+  </data>
+  <data name="PrintPreview.PhysicalSheets" xml:space="preserve">
+    <value>Fogli di carta</value>
+  </data>
+  <data name="PrintPreview.Side" xml:space="preserve">
+    <value>Facciata</value>
+  </data>
+  <data name="PrintPreview.Destination" xml:space="preserve">
+    <value>Destinazione</value>
+  </data>
+  <data name="PrintPreview.Requested" xml:space="preserve">
+    <value>Richiesto</value>
+  </data>
+  <data name="PrintPreview.Expected" xml:space="preserve">
+    <value>Previsto</value>
+  </data>
+  <data name="PrintPreview.Unknown" xml:space="preserve">
+    <value>Sconosciuto</value>
+  </data>
+  <data name="PrintPreview.Clipped" xml:space="preserve">
+    <value>Il contenuto potrebbe essere tagliato</value>
+  </data>
+  <data name="PrintPreview.Counts" xml:space="preserve">
+    <value>Pagine: {0:N0} · Facciate: {1:N0}</value>
   </data>
 </root>

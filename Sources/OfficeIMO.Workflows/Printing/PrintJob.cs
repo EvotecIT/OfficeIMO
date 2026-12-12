@@ -4,7 +4,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Workflows;
 
 /// <summary>How a print job's sheets are represented.</summary>
-public enum PdfPrintContentKind {
+public enum PrintContentKind {
     /// <summary>Source pages are placed as vector PDF content on each sheet.</summary>
     Vector,
     /// <summary>Each sheet is a raster image, because the source cannot be reproduced as vector content.</summary>
@@ -13,7 +13,9 @@ public enum PdfPrintContentKind {
 
 /// <summary>Resource limits for composing a print job.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed class PdfPrintJobOptions {
+public sealed class PrintJobOptions {
+    internal PrintJobOptions Snapshot() => (PrintJobOptions)MemberwiseClone();
+
     /// <summary>Maximum physical sheets in one job. Defaults to 10,000.</summary>
     public int MaximumSheets { get; set; } = 10_000;
     /// <summary>Maximum bytes of composed job content. Defaults to 256 MiB.</summary>
@@ -26,12 +28,12 @@ public sealed class PdfPrintJobOptions {
 
 /// <summary>Print content composed from a sheet plan, detached from later source-file or workspace changes.</summary>
 /// <remarks>Preview and every printer transport use the same content. Transports that cannot send PDF rasterize it, rendering a few sheets at once on separate cores.</remarks>
-public sealed class PdfPrintJob {
+public sealed partial class PrintJob {
     private readonly byte[] _content;
     // Each render uses a document no other thread is using; idle ones are kept so later sheets reuse their parsed state.
     private readonly Stack<PdfDocument> _idleDocuments = new();
 
-    internal PdfPrintJob(string sourcePath, PdfPrintPlan plan, byte[] content, PdfPrintContentKind contentKind,
+    internal PrintJob(string sourcePath, PrintPlan plan, byte[] content, PrintContentKind contentKind,
         IReadOnlyList<string> diagnostics, long maximumPixelsPerImage, long maximumContentBytes) {
         SourcePath = sourcePath; Plan = plan; _content = content; ContentKind = contentKind;
         Diagnostics = Array.AsReadOnly(diagnostics.Distinct().ToArray());
@@ -42,9 +44,9 @@ public sealed class PdfPrintJob {
     /// <summary>Original source identity; never used to reopen content during delivery.</summary>
     public string SourcePath { get; }
     /// <summary>Plan the content was composed from; one content page per sheet.</summary>
-    public PdfPrintPlan Plan { get; }
+    public PrintPlan Plan { get; }
     /// <summary>Whether sheets carry vector PDF content or raster images.</summary>
-    public PdfPrintContentKind ContentKind { get; }
+    public PrintContentKind ContentKind { get; }
     /// <summary>Notes from composition, such as why vector content was unavailable.</summary>
     public IReadOnlyList<string> Diagnostics { get; }
     /// <summary>Length of the composed PDF content in bytes.</summary>
@@ -58,17 +60,17 @@ public sealed class PdfPrintJob {
     public Stream OpenContent() => new MemoryStream(_content, writable: false);
 
     /// <summary>Composes a print job from an authenticated snapshot without reopening the source location.</summary>
-    public static PdfPrintJob Create(PdfDocument document, PdfPrintPlanRequest request,
-        PdfPrintJobOptions? options = null, CancellationToken cancellationToken = default) =>
-        PdfPrintJobComposer.Compose(document, request, options ?? new PdfPrintJobOptions(), cancellationToken);
+    public static PrintJob Create(PdfDocument document, PrintPlanRequest request,
+        PrintJobOptions? options = null, CancellationToken cancellationToken = default) =>
+        PdfPrintJobComposer.Compose(document, request, options ?? new PrintJobOptions(), cancellationToken);
 
     /// <summary>Renders one sheet to PNG exactly as raster delivery produces it, including the plan's color mode.</summary>
     /// <param name="sheetNumber">One-based sheet number.</param>
     /// <param name="dpi">Resolution from 36 through 600 DPI.</param>
     /// <param name="cancellationToken">Cancels rendering.</param>
-    public PdfPrintSheetImage RenderSheet(int sheetNumber, double dpi, CancellationToken cancellationToken = default) {
+    public PrintSheetImage RenderSheet(int sheetNumber, double dpi, CancellationToken cancellationToken = default) {
         (OfficeRasterImage raster, IReadOnlyList<string> diagnostics) = RenderRaster(sheetNumber, dpi, MaximumPixelsPerImage, cancellationToken);
-        return new PdfPrintSheetImage(sheetNumber, OfficePngWriter.Encode(raster, cancellationToken), raster.Width, raster.Height, diagnostics);
+        return new PrintSheetImage(sheetNumber, OfficePngWriter.Encode(raster, cancellationToken), raster.Width, raster.Height, diagnostics);
     }
 
     /// <summary>Renders every sheet with the plan's color mode and wraps the images in a PDF, one sheet at a time.</summary>
@@ -100,15 +102,15 @@ public sealed class PdfPrintJob {
         } finally {
             lock (_idleDocuments) _idleDocuments.Push(document);
         }
-        if (Plan.ColorMode == PdfPrintColorMode.Grayscale) PdfPrintRaster.ApplyGrayscale(raster, cancellationToken);
+        if (Plan.ColorMode == PrintColorMode.Grayscale) PdfPrintRaster.ApplyGrayscale(raster, cancellationToken);
         return (raster, page.Diagnostics);
     }
 }
 
 /// <summary>One rendered sheet.</summary>
-public sealed class PdfPrintSheetImage {
+public sealed class PrintSheetImage {
     private readonly byte[] _png;
-    internal PdfPrintSheetImage(int sheetNumber, byte[] png, int width, int height, IReadOnlyList<string> diagnostics) {
+    internal PrintSheetImage(int sheetNumber, byte[] png, int width, int height, IReadOnlyList<string> diagnostics) {
         SheetNumber = sheetNumber; _png = png; Width = width; Height = height; Diagnostics = diagnostics;
     }
     /// <summary>One-based sheet number.</summary>
