@@ -17,6 +17,15 @@ public sealed class HtmlBlockFloatTests {
     }
 
     [Fact]
+    public void IndependentBlockBelowFloatUsesFullWidthAtItsBorderPosition() {
+        var text = Text("<div style='padding-top:1px'><div style='float:left;width:40px;height:60px'>Float</div>" +
+            "<div style='display:flow-root;clear:left;width:100px;margin-top:100px'>Below</div></div>");
+        var below = Assert.Single(text, t => t.Text == "Below");
+        Assert.Equal(0D, below.X, 3);
+        Assert.Equal(101D, below.Y, 1);
+    }
+
+    [Fact]
     public void RepeatedFullWidthFloatsConsumeTheLayoutWorkBudget() {
         string pair = "<div style='float:left;width:100%;height:1px;background:red'></div><div></div>";
         var options = new HtmlRenderOptions { MaxLayoutOperations = 20_000 };

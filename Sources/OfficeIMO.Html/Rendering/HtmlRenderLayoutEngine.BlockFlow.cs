@@ -209,6 +209,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         && (floatContext.HasFloats || activeFloats?.Count > 0)
                             ? ResolveFixedTableIntrinsicOuterWidth(element, childStyle, width, depth + 1)
                             : null;
+                    double borderOffset = 0D;
                     if (childStyle.ClearSide != "none" && floatContext.HasFloats) {
                         double bottom = floatContext.Clearance(childStyle.ClearSide, firstLocalFloat, out double localBottom);
                         var margins = adjoiningMargins;
@@ -225,12 +226,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             adjoiningMargins.Clear();
                             childStyle = childStyle.Clone();
                             childStyle.MarginTop = 0D;
+                        } else {
+                            borderOffset = borderTop - flowHeight;
                         }
                     }
                     if (activeFloats == null) {
-                        double blockY = flowHeight;
+                        double blockY = flowHeight + borderOffset;
                         childStyle = PlaceIndependentBlockBesideFloats(childStyle, width, floatContext, ref blockY, tableMinimumOuterWidth);
-                        if (blockY > flowHeight) {
+                        blockY -= borderOffset;
+                        if (blockY > flowHeight + 0.0001D) {
                             blocks.Add(CreateFloatClearanceBlock(width, blockY - flowHeight));
                             flowHeight = blockY;
                             adjoiningMargins.Clear();
