@@ -84,6 +84,9 @@ internal static class OfficeConversionSupportAssessments {
         "epub-epub" => Targeted(
             "Package and host contracts verify preserved EPUB content, Kobo reading locations, e-ink raster output and reported Send to Kindle checks.",
             "Kobo output requires reflowable content. Send to Kindle checks run offline and distinguish published delivery requirements from publishing guidance. Physical readers and Amazon's live conversion remain open."),
+        "mdb-accdb" or "accdb-mdb" => Targeted(
+            "Access and DAO reopen synthetic Jet 4 and ACE 12 output in both directions and independently enforce field and relationship constraints.",
+            "Offline table-only databases with qualified field, index and relationship layouts. The shared routes reject loss, application objects and protected inputs. Use AccessDocument.AssessSave for detailed conversion findings."),
         "book-project-epub" => Targeted(
             "Book-project batch contracts verify review gating, EPUB reopen, output limits, conflict handling and checkpoint reuse through the shared workflow runner.",
             "Exports the current publication only; project revisions and review records remain in the source project. Import failures block export, and non-fatal import losses require saved author acknowledgment. Reader presentation and comprehensive accessibility qualification remain separate."),

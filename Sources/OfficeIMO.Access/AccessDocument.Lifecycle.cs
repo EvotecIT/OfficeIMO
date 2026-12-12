@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
@@ -27,7 +28,7 @@ namespace OfficeIMO.Access {
         /// <summary>Inspects a bounded native file without opening Access or executing active content.</summary>
         public static AccessInspection Inspect(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) {
             options ??= new AccessLoadOptions(); options.Validate(); cancellationToken.ThrowIfCancellationRequested();
-            using FileStream stream = File.OpenRead(path);
+            using FileStream stream = OpenRegularInput(path, cancellationToken);
             AccessInspection inspection = InspectBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken);
             ValidateSourcePath(path, inspection); return inspection;
         }
@@ -60,7 +61,7 @@ namespace OfficeIMO.Access {
         /// <summary>Loads a bounded native catalog and selected schemas. User rows and large field values are decoded on demand.</summary>
         public static AccessDocument Load(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) {
             options ??= new AccessLoadOptions(); options.Validate();
-            using FileStream stream = File.OpenRead(path);
+            using FileStream stream = OpenRegularInput(path, cancellationToken);
             AccessDocument document = FromBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken, path); document._path = Path.GetFullPath(path); return document;
         }
         /// <summary>Loads caller-owned input into a bounded immutable snapshot without retaining or closing the stream.</summary>
@@ -70,7 +71,7 @@ namespace OfficeIMO.Access {
         /// <summary>Asynchronously snapshots a bounded file and inspects its native header.</summary>
         public static async Task<AccessDocument> LoadAsync(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) {
             options ??= new AccessLoadOptions(); options.Validate(); cancellationToken.ThrowIfCancellationRequested();
-            using FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.Asynchronous);
+            using FileStream stream = OpenRegularInput(path, cancellationToken);
             byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
             AccessDocument document = FromBytes(bytes, options, cancellationToken, path); document._path = Path.GetFullPath(path); return document;
         }
@@ -100,10 +101,12 @@ namespace OfficeIMO.Access {
             return target;
         }
         /// <summary>Assesses a native save without writing output or accepting unsupported codecs.</summary>
-        public AccessOperationReport AssessSave(AccessSaveOptions? options = null, CancellationToken cancellationToken = default) => Assess(null, options, cancellationToken);
+        public AccessOperationReport AssessSave(AccessSaveOptions? options = null, CancellationToken cancellationToken = default) => Assess(null, options, cancellationToken, out _);
         /// <summary>Assesses native output for a path, including explicit format/extension agreement.</summary>
-        public AccessOperationReport AssessSave(string path, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) => Assess(path ?? throw new ArgumentNullException(nameof(path)), options, cancellationToken);
-        private AccessOperationReport Assess(string? path, AccessSaveOptions? options, CancellationToken cancellationToken) {
+        public AccessOperationReport AssessSave(string path, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) => Assess(path ?? throw new ArgumentNullException(nameof(path)), options, cancellationToken, out _);
+        private AccessOperationReport Assess(string? path, AccessSaveOptions? options, CancellationToken cancellationToken,
+            out AccessNativeWriter? conversion) {
+            conversion = null;
             EnsureNotDisposed(); cancellationToken.ThrowIfCancellationRequested();
             if (HasActiveUpdate) throw new InvalidOperationException("Commit or roll back the Access update before assessing output.");
             options ??= new AccessSaveOptions(); AccessFileFormat target = ResolveTarget(path, options);
@@ -123,10 +126,10 @@ namespace OfficeIMO.Access {
                     new AccessDiagnostic("access.preservation.whole-file", "The immutable native snapshot is copied byte-for-byte, including unknown, compiled, signed and protected payloads. No native editing or signature validation is performed.", Id)
                 }), AccessOperationStatus.Supported);
             }
-            if (Inspection != null && _vbaMutation != null && sameProfile) {
-                if (_vbaMutation.Plan.Length > options.MaxOutputBytes) throw new InvalidDataException("Native Access output exceeds MaxOutputBytes.");
+            if (Inspection != null && _mutation != null && sameProfile) {
+                if (_mutation.Plan.Length > options.MaxOutputBytes) throw new InvalidDataException("Native Access output exceeds MaxOutputBytes.");
                 return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] {
-                    new AccessDiagnostic("access.edit.vba", "The bounded native plan updates VBA streams and their qualified module catalog. Unrelated source pages and application objects are retained; old unreachable pages require separate compaction.", Id)
+                    new AccessDiagnostic("access.edit.native", "The native changes are staged in the source profile. Unreachable pages require separate compaction.", Id)
                 }), AccessOperationStatus.Supported);
             }
             if (Inspection == null && sameProfile) {
@@ -147,16 +150,16 @@ namespace OfficeIMO.Access {
             }
             List<AccessDiagnostic> diagnostics = new List<AccessDiagnostic>();
             if (readOnlyDiagnostic != null) diagnostics.Add(readOnlyDiagnostic);
-            diagnostics.Add(new AccessDiagnostic("access.native-write.unsupported", "The requested existing-file edit or target-profile codec is not qualified. No output is produced."));
-            if (target != Format) diagnostics.Add(new AccessDiagnostic("access.conversion.unsupported", "MDB/ACCDB conversion and persistence codecs are unavailable. Feature-loss diagnostics do not enable output."));
             if (!sameProfile) {
                 if (Diagnostics.Any(x => x.Code.StartsWith("access.properties.", StringComparison.Ordinal)) || Properties.Values.Any(value => value is AccessOpaqueValue))
-                    diagnostics.Add(new AccessDiagnostic("access.conversion.loss.opaque-properties", "The target has no qualified mapping for this database's opaque property metadata; preservation cannot be assumed.", Id));
+                    diagnostics.Add(new AccessDiagnostic("access.conversion.loss.opaque-properties", "The target has no qualified mapping for this database's opaque property metadata; preservation cannot be assumed.", Id, OfficeConversionLossKind.Unassessed));
                 foreach (AccessTable table in Tables) if (table.Diagnostics.Any(x => x.Code.StartsWith("access.properties.", StringComparison.Ordinal)) || table.Properties.Values.Any(value => value is AccessOpaqueValue) || table.Columns.Any(x => x.Properties.Values.Any(value => value is AccessOpaqueValue)))
-                    diagnostics.Add(new AccessDiagnostic("access.conversion.loss.opaque-properties", "The target has no qualified mapping for this table's opaque property metadata; preservation cannot be assumed.", table.Id));
+                    diagnostics.Add(new AccessDiagnostic("access.conversion.loss.opaque-properties", "The target has no qualified mapping for this table's opaque property metadata; preservation cannot be assumed.", table.Id, OfficeConversionLossKind.Unassessed));
             }
             AddTargetFeatureDiagnostics(diagnostics, target, profile);
             if (CatalogStatus == AccessCatalogStatus.NotDecoded) diagnostics.Add(new AccessDiagnostic("access.catalog.not-decoded", "The source catalog is not decoded and cannot be rebuilt for this target."));
+            if (target != Format) return AssessConversion(target, profile, options, diagnostics, cancellationToken, out conversion);
+            diagnostics.Add(new AccessDiagnostic("access.native-write.unsupported", "The requested existing-file edit or target-profile codec is not qualified. No output is produced."));
             return new AccessOperationReport(Id, Revision, target, profile, diagnostics.AsReadOnly());
         }
         private void AddTargetFeatureDiagnostics(ICollection<AccessDiagnostic> diagnostics, AccessFileFormat target, AccessFormatProfile profile) {
@@ -167,7 +170,7 @@ namespace OfficeIMO.Access {
                     : column.DataType == AccessDataType.ExtendedDateTime && profile != AccessFormatProfile.Ace17 ? "extended-date"
                     : target == AccessFileFormat.Mdb && column.IsRichText ? "rich-text" : null;
                 if (column.IsCalculated && (jet || profile == AccessFormatProfile.Ace12)) feature = "calculated";
-                if (feature != null) diagnostics.Add(new AccessDiagnostic("access.conversion.loss." + feature, "The requested target lacks this field's native feature. No implicit flattening, narrowing or precision loss is accepted.", column.Id));
+                if (feature != null) diagnostics.Add(new AccessDiagnostic("access.conversion.loss." + feature, "The requested target lacks this field's native feature. No implicit flattening, narrowing or precision loss is accepted.", column.Id, OfficeConversionLossKind.Unassessed));
             }
         }
         private void EnsureSaveAllowed() {
@@ -175,64 +178,83 @@ namespace OfficeIMO.Access {
             if (AccessMode == DocumentAccessMode.ReadOnly) throw new InvalidOperationException("This Access document is read-only and cannot be saved.");
         }
         /// <summary>Requests associated persistence. An unsupported writer fails before touching any destination.</summary>
-        public void Save(AccessSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        public OfficeConversionReport Save(AccessSaveOptions? options = null, CancellationToken cancellationToken = default) {
             EnsureSaveAllowed();
-            if (_path != null) SaveToPath(_path, options, cancellationToken, replaceAssociatedFile: true);
-            else if (_destination != null) Save(_destination, options, cancellationToken);
+            if (_path != null) return SaveToPath(_path, options, cancellationToken, replaceAssociatedFile: true);
+            else if (_destination != null) return Save(_destination, options, cancellationToken);
             else throw new InvalidOperationException("Specify an Access destination path or stream.");
         }
         /// <summary>Requests native file output. Unsupported codecs fail before creating directories, files or temporary output.</summary>
-        public void Save(string path, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        public OfficeConversionReport Save(string path, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) =>
             SaveToPath(path, options, cancellationToken, replaceAssociatedFile: false);
 
-        private void SaveToPath(string path, AccessSaveOptions? options, CancellationToken cancellationToken, bool replaceAssociatedFile) {
-            EnsureSaveAllowed(); AssessSave(path, options, cancellationToken).ThrowIfLoss();
+        private OfficeConversionReport SaveToPath(string path, AccessSaveOptions? options, CancellationToken cancellationToken, bool replaceAssociatedFile) {
+            EnsureSaveAllowed();
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            var report = Assess(path, options, cancellationToken, out var conversion);
+            if (report.Status != AccessOperationStatus.Supported) throw new AccessOperationNotSupportedException(report);
             options ??= new AccessSaveOptions(); ValidateSourceIdentity(cancellationToken);
             OfficeFileCommit.ConflictPolicy conflict = replaceAssociatedFile ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ForSave(options.FileConflict, nameof(options.FileConflict));
-            if (Inspection == null) { SaveCreated(path, options, cancellationToken, replaceAssociatedFile); return; }
-            if (Inspection != null && _path != null && SameSourcePath(path, _path) && conflict == OfficeFileCommit.ConflictPolicy.Replace) {
-                // The unchanged source needs no replacement; identity was checked above.
-                if (_vbaMutation == null) return;
+            if (conversion != null) {
+                using var input = LockOfflineSource(cancellationToken, converting: true);
+                WriteOffline(path, output => {
+                    conversion.Write(output, cancellationToken);
+                    if (input != null) ValidateOfflineSource(_path!, input, cancellationToken);
+                }, cancellationToken, conflict);
+                return CompletedSave(report, path, timer.Elapsed);
             }
-            if (Inspection != null && _path != null && SameSourcePath(path, _path) && conflict == OfficeFileCommit.ConflictPolicy.Replace) {
-                string expected = _savedSourceIdentity ?? Inspection.Sha256;
-                OfficeFileCommit.WriteIfUnchangedAsync(path, (stream, token) => {
-                    WriteNative(stream, token); return Task.CompletedTask;
-                }, displaced => {
-                    try {
-                        using FileStream input = new FileStream(displaced, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-                        return Inspect(input, new AccessLoadOptions { MaxInputBytes = _inputLimit, MaxPages = _pageLimit }, cancellationToken).Sha256 == expected;
-                    } catch (IOException) { return false; }
-                    catch (NotSupportedException) { return false; }
-                }, cancellationToken).GetAwaiter().GetResult();
-            } else OfficeFileCommit.WriteAtomically(path, stream => WriteNative(stream, cancellationToken), cancellationToken, conflict);
+            if (Inspection == null) {
+                SaveCreated(path, options, cancellationToken, replaceAssociatedFile);
+                return CompletedSave(report, path, timer.Elapsed);
+            }
+            bool replacingSource = _path != null && SameSourcePath(path, _path) && conflict == OfficeFileCommit.ConflictPolicy.Replace;
+            if (replacingSource && _mutation == null) return CompletedSave(report, path, timer.Elapsed, itemsWritten: 0);
+            using FileStream? source = replacingSource ? null : LockOfflineSource(cancellationToken);
+            WriteOffline(path, stream => {
+                WriteNative(stream, cancellationToken);
+                if (source != null) ValidateOfflineSource(_path!, source, cancellationToken);
+            }, cancellationToken, conflict, replacingSource ? _savedSourceIdentity ?? Inspection.Sha256 : null);
             if (Inspection != null && _path != null && SameSourcePath(path, _path)) {
-                _savedSourceIdentity = _vbaMutation?.Sha256 ?? Inspection.Sha256;
-                _inputLimit = Math.Max(_inputLimit, _vbaMutation?.Plan.Length ?? Inspection.Length);
-                _pageLimit = Math.Max(_pageLimit, checked((int)((_vbaMutation?.Plan.Length ?? Inspection.Length) / 4096)));
+                _savedSourceIdentity = _mutation?.Sha256 ?? Inspection.Sha256;
+                _inputLimit = Math.Max(_inputLimit, _mutation?.Plan.Length ?? Inspection.Length);
+                _pageLimit = Math.Max(_pageLimit, checked((int)((_mutation?.Plan.Length ?? Inspection.Length) / 4096)));
             }
+            return CompletedSave(report, path, timer.Elapsed);
         }
+        private OfficeConversionReport CompletedSave(AccessOperationReport report, string? path, TimeSpan elapsed, int itemsWritten = 1) =>
+            new OfficeConversionReport(Profile.ToString(), report.TargetProfile.ToString(), path, itemsWritten, elapsed,
+                report.Diagnostics.Select(d => new OfficeDiagnostic(d.Code,
+                    d.LossKind == OfficeConversionLossKind.None ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
+                    d.Message, d.ObjectId?.ToString(), "Access", d.LossKind)));
+
         /// <summary>Requests native stream output. The caller's position, length and ownership remain unchanged on unsupported output.</summary>
-        public void Save(Stream stream, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        public OfficeConversionReport Save(Stream stream, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) {
             EnsureSaveAllowed();
             ArgumentNullException.ThrowIfNull(stream);
-            AssessSave(options, cancellationToken).ThrowIfLoss();
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            var report = Assess(null, options, cancellationToken, out var conversion);
+            if (report.Status != AccessOperationStatus.Supported) throw new AccessOperationNotSupportedException(report);
             ValidateSourceIdentity(cancellationToken); cancellationToken.ThrowIfCancellationRequested();
-            if (Inspection != null && _vbaMutation == null) OfficeStreamWriter.WriteAllBytes(stream, NativeDatabase!.Snapshot());
+            using FileStream? source = LockOfflineSource(cancellationToken, converting: conversion != null);
+            if (conversion != null) OfficeStreamWriter.Write(stream, destination => conversion.Write(destination, cancellationToken));
+            else if (Inspection != null && _mutation == null) OfficeStreamWriter.WriteAllBytes(stream, NativeDatabase!.Snapshot());
             else OfficeStreamWriter.Write(stream, destination => {
                 WriteNative(destination, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
             });
+            cancellationToken.ThrowIfCancellationRequested();
+            if (source != null) ValidateOfflineSource(_path!, source, cancellationToken);
+            return CompletedSave(report, null, timer.Elapsed);
         }
         /// <summary>Saves qualified native output and returns a completed, failed or cancelled task. Encoding is synchronous.</summary>
-        public Task SaveAsync(string path, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) {
-            try { Save(path, options, cancellationToken); return Task.CompletedTask; }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return Task.FromCanceled(cancellationToken); }
-            catch (Exception exception) { return Task.FromException(exception); }
+        public Task<OfficeConversionReport> SaveAsync(string path, AccessSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            try { return Task.FromResult(Save(path, options, cancellationToken)); }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return Task.FromCanceled<OfficeConversionReport>(cancellationToken); }
+            catch (Exception exception) { return Task.FromException<OfficeConversionReport>(exception); }
         }
         private void WriteNative(Stream stream, CancellationToken cancellation) {
             cancellation.ThrowIfCancellationRequested();
-            if (_vbaMutation != null) _vbaMutation.Plan.Write(stream, cancellation);
+            if (_mutation != null) _mutation.Plan.Write(stream, cancellation);
             else if (Inspection == null) _creationPlan!.Write(stream, cancellation);
             else { byte[] bytes = NativeDatabase!.Snapshot(); stream.Write(bytes, 0, bytes.Length); }
         }
@@ -249,21 +271,16 @@ namespace OfficeIMO.Access {
             }
             bool associated = _path != null && SameSourcePath(path, _path);
             string? committed = associated ? _createdCommitSha256 : null;
-            if (replaceAssociatedFile && committed != null) {
-                OfficeFileCommit.WriteIfUnchangedAsync(path, (stream, token) => {
-                    Write(stream); return Task.CompletedTask;
-                }, displaced => ComputeFileSha256(displaced) == committed, cancellationToken).GetAwaiter().GetResult();
-            } else {
-                OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(options.FileConflict, nameof(options.FileConflict));
-                OfficeFileCommit.WriteAtomically(path, Write, cancellationToken, conflict);
-            }
+            var conflict = replaceAssociatedFile && committed != null
+                ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ForSave(options.FileConflict, nameof(options.FileConflict));
+            WriteOffline(path, Write, cancellationToken, conflict, replaceAssociatedFile ? committed : null);
             if (associated) _createdCommitSha256 = written;
         }
         private sealed class Sha256WriteStream : Stream {
             private readonly Stream _inner;
             private readonly System.Security.Cryptography.IncrementalHash _hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
             internal Sha256WriteStream(Stream inner) => _inner = inner;
-            internal string Complete() => Convert.ToBase64String(_hash.GetHashAndReset());
+            internal string Complete() => BitConverter.ToString(_hash.GetHashAndReset()).Replace("-", string.Empty);
             public override bool CanRead => false;
             public override bool CanSeek => false;
             public override bool CanWrite => true;
@@ -282,14 +299,7 @@ namespace OfficeIMO.Access {
                 base.Dispose(disposing);
             }
         }
-        private static string ComputeFileSha256(string path) {
-            try {
-                using FileStream input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-                using var sha = System.Security.Cryptography.SHA256.Create();
-                return Convert.ToBase64String(sha.ComputeHash(input));
-            } catch (IOException) { return string.Empty; }
-        }
-        private static bool SameSourcePath(string left, string right) => string.Equals(Path.GetFullPath(left), Path.GetFullPath(right),
-            System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows) ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+        private static bool SameSourcePath(string left, string right) =>
+            OfficePathIdentity.NormalizeDirectoryEntry(left) == OfficePathIdentity.NormalizeDirectoryEntry(right);
     }
 }

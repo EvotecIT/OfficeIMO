@@ -81,9 +81,15 @@ public sealed class ZstandardDictionary {
         if (maxSize < 1024 || maxSize > 4 * 1024 * 1024)
             throw new ArgumentOutOfRangeException(nameof(maxSize), "The dictionary size must be from 1 KiB to 4 MiB.");
         if (id == 0) throw new ArgumentOutOfRangeException(nameof(id), "A trained dictionary needs a non-zero ID.");
-        byte[][] list = samples.ToArray();
-        if (list.Any(sample => sample == null)) throw new ArgumentException("A sample is null.", nameof(samples));
+        // The samples may be read as they are enumerated, so a cancelled call reads no more of them.
+        var list = new List<byte[]>();
+        cancellationToken.ThrowIfCancellationRequested();
+        foreach (byte[] sample in samples) {
+            cancellationToken.ThrowIfCancellationRequested();
+            list.Add(sample ?? throw new ArgumentException("A sample is null.", nameof(samples)));
+        }
         byte[] bytes = ZstandardDictionaryTrainer.Train(list, maxSize, id, ArchiveCompressionLevel.Default, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         return new ZstandardDictionary(ZstandardDictionaryData.Parse(bytes, long.MaxValue), bytes);
     }
 

@@ -78,7 +78,8 @@ internal static class ZstandardDictionaryTrainer {
         var statistics = new ZstandardBlockEncoder.DictionaryStatistics();
         ZstandardDictionaryData dictionary = ZstandardDictionaryData.Raw(content, long.MaxValue);
         long size = 0;
-        int blockSize = ZstandardBlockEncoder.MaximumBlockCapacity;
+        // The encoder's tables are copied for every sample, so they are sized for the longest one rather than a full block.
+        int blockSize = Math.Min(ZstandardBlockEncoder.MaximumBlockCapacity, Math.Max(1, samples.Max(sample => sample.Length)));
         var encoder = new ZstandardBlockEncoder(Window, blockSize, level, dictionary) { Statistics = statistics };
         bool fresh = true;
         foreach (byte[] sample in samples) {
@@ -207,6 +208,7 @@ internal static class ZstandardDictionaryTrainer {
                 total += data.Length;
                 var ids = new int[data.Length];
                 for (int position = 0; position < data.Length; position++) {
+                    if ((position & 0xFFFF) == 0) token.ThrowIfCancellationRequested();
                     if (position > data.Length - StringLength) {
                         ids[position] = -1;
                         continue;

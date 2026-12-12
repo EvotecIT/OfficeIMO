@@ -1823,8 +1823,8 @@
       "synopsis": "Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or LZMA-alone stream.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs",
-      "sourceLine": 124,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L124"
+      "sourceLine": 112,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L112"
     },
     {
       "name": "ConvertFrom-OfficeCsv",
@@ -1859,8 +1859,8 @@
       "synopsis": "Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4, lzip or Brotli stream.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs",
-      "sourceLine": 25,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L25"
+      "sourceLine": 22,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L22"
     },
     {
       "name": "ConvertTo-OfficeCsv",
@@ -3861,15 +3861,6 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/NewOfficeYamlCommand.cs#L22"
     },
     {
-      "name": "New-OfficeZstandardDictionary",
-      "kind": "Cmdlet",
-      "synopsis": "Trains a Zstandard dictionary from sample files, for compressing many small, similar inputs.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/NewOfficeZstandardDictionaryCommand.cs",
-      "sourceLine": 20,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/NewOfficeZstandardDictionaryCommand.cs#L20"
-    },
-    {
       "name": "Open-OfficeAccess",
       "kind": "Cmdlet",
       "synopsis": "Reads a native database without running queries, macros, or linked connections.",
@@ -4093,6 +4084,15 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Reader/ReadOfficeDocumentCommand.cs",
       "sourceLine": 34,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Reader/ReadOfficeDocumentCommand.cs#L34"
+    },
+    {
+      "name": "Remove-OfficeAccessRow",
+      "kind": "Cmdlet",
+      "synopsis": "Delete one row by primary key in a database opened with ReadWrite. Save the document explicitly.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Access/RemoveOfficeAccessRowCommand.cs",
+      "sourceLine": 13,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Access/RemoveOfficeAccessRowCommand.cs#L13"
     },
     {
       "name": "Remove-OfficeArchiveEntry",
@@ -4471,6 +4471,15 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs",
       "sourceLine": 29,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs#L29"
+    },
+    {
+      "name": "Set-OfficeAccessRow",
+      "kind": "Cmdlet",
+      "synopsis": "Update one row by primary key in a database opened with ReadWrite. Save the document explicitly.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Access/SetOfficeAccessRowCommand.cs",
+      "sourceLine": 14,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Access/SetOfficeAccessRowCommand.cs#L14"
     },
     {
       "name": "Set-OfficeArchiveEntry",

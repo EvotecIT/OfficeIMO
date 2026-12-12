@@ -44,6 +44,7 @@ public class WordBenchmarks {
     [Benchmark] public byte[] CreateReport() => WordWorkloads.CreateReport();
     [Benchmark] public byte[] CreateTables() => WordWorkloads.CreateTables();
     [Benchmark] public byte[] CreateImages() => WordWorkloads.CreateImages();
+    [Benchmark] public byte[] CreateObjectTables() => WordWorkloads.CreateObjectTables();
     [Benchmark] public long OpenAndReadAll() => WordWorkloads.ReadAll(Fixtures.WordReport);
     [Benchmark] public byte[] OpenEditSave() => WordWorkloads.OpenEditSave();
     [Benchmark] public byte[] FindAndReplace() => WordWorkloads.FindAndReplace();

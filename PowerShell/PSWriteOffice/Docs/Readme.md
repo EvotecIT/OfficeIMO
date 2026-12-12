@@ -1279,6 +1279,9 @@ Plans, creates, or updates a Confluence Cloud page.
 ### [Read-OfficeDocument](Read-OfficeDocument.md)
 Reads supported documents once and projects text, structure or ingestion views.
 
+### [Remove-OfficeAccessRow](Remove-OfficeAccessRow.md)
+Delete one row by primary key in a database opened with ReadWrite. Save the document explicitly.
+
 ### [Remove-OfficeArchiveEntry](Remove-OfficeArchiveEntry.md)
 Removes members from a ZIP, TAR or 7z archive.
 
@@ -1404,6 +1407,9 @@ Uploads or versions a Confluence page attachment.
 
 ### [Send-OfficePrinter](Send-OfficePrinter.md)
 Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer.
+
+### [Set-OfficeAccessRow](Set-OfficeAccessRow.md)
+Update one row by primary key in a database opened with ReadWrite. Save the document explicitly.
 
 ### [Set-OfficeArchiveEntry](Set-OfficeArchiveEntry.md)
 Adds or replaces one member of a ZIP, TAR or 7z archive.

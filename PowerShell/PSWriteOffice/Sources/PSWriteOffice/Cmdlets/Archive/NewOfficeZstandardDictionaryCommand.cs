@@ -22,7 +22,7 @@ public sealed class NewOfficeZstandardDictionaryCommand : OfficeCmdlet {
     private readonly List<string> _paths = new();
 
     /// <summary>The sample files. Wildcards are expanded.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true), Alias("FullName"), ValidateNotNullOrEmpty]
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true), Alias("FullName"), SupportsWildcards, ValidateNotNullOrEmpty]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>The largest dictionary to write, from 1 KB to 4 MB. Defaults to 110 KB.</summary>
@@ -47,9 +47,9 @@ public sealed class NewOfficeZstandardDictionaryCommand : OfficeCmdlet {
     /// <inheritdoc />
     protected override void EndProcessing() {
         try {
-            byte[][] samples = _paths.Select(File.ReadAllBytes).ToArray();
             uint? id = MyInvocation.BoundParameters.ContainsKey(nameof(Id)) ? Id : null;
-            ZstandardDictionary dictionary = ZstandardDictionary.Train(samples, MaxSize, id, _stop.Token);
+            ZstandardDictionary dictionary = ZstandardDictionary.Train(_paths.Select(File.ReadAllBytes), MaxSize, id, _stop.Token);
+            _stop.Token.ThrowIfCancellationRequested();
             if (DestinationPath != null) {
                 byte[] bytes = dictionary.ToArray();
                 OfficeCompressedFile.Write(ResolveOutputPath(DestinationPath), Force, output => output.Write(bytes, 0, bytes.Length));

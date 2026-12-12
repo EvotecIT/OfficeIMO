@@ -22,7 +22,7 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | YAML | 13 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |
 | TOML | 13 | [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/) |
 | OpenDocument | 11 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
-| Access | 9 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
+| Access | 11 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
 | RTF | 9 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Email | 12 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | EPUB | 8 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |

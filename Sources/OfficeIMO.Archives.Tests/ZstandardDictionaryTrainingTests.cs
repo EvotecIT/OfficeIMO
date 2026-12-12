@@ -119,6 +119,22 @@ public sealed class ZstandardDictionaryTrainingTests {
         Assert.Equal(dictionary.ToArray(), ZstandardDictionary.Load(dictionary.ToArray()).ToArray());
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void ACancelledTrainingReadsNoMoreSamples(int readBeforeCancelling) {
+        using var cancellation = new CancellationTokenSource();
+        if (readBeforeCancelling == 0) cancellation.Cancel();
+        int read = 0;
+        IEnumerable<byte[]> samples = Records(20, seed: 11).Select(record => {
+            if (++read == readBeforeCancelling) cancellation.Cancel();
+            return record;
+        });
+
+        Assert.Throws<OperationCanceledException>(() => ZstandardDictionary.Train(samples, cancellationToken: cancellation.Token));
+        Assert.Equal(readBeforeCancelling, read);
+    }
+
     internal static List<byte[]> Records(int count, int seed) {
         var random = new Random(seed);
         string[] names = { "alice", "bob", "carol", "dave", "erin", "frank", "grace", "heidi" };
