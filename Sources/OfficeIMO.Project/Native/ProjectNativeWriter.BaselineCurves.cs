@@ -44,7 +44,7 @@ internal static partial class ProjectNativeSchedulingProfile {
     internal static bool TryEncodeBaseline(ProjectEntity owner, ProjectBaseline slot, ProjectTimephasedValue[] hours,
         ProjectTimephasedValue[] costs, CancellationToken token, out byte[] work, out byte[] money) {
         work = money = Array.Empty<byte>();
-        if (slot.Work is not ProjectWork total || total.Minutes <= 0 || slot.Cost is not decimal amount || amount <= 0 ||
+        if (slot.Work is not ProjectWork total || total.Minutes <= 0 || slot.Cost is not decimal amount || amount < 0 ||
             hours[0].Start is not DateTime start || hours[hours.Length - 1].Finish is not DateTime finish ||
             finish <= start || (finish.Date - start.Date).Days >= 366 || start < BaselineEpoch ||
             owner is not ProjectResource && (start != slot.Start || finish != slot.Finish)) return false;

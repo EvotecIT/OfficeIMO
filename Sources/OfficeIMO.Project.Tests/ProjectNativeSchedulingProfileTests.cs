@@ -3,15 +3,17 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeSchedulingProfileTests {
-    [Fact]
-    public void StrictCaptureWritesAllElevenBaselineSlotsWithoutInvalidatingCurrentWork() {
+    [Theory]
+    [InlineData(125, "100000")]
+    [InlineData(0, "0")]
+    public void StrictCaptureWritesAllElevenBaselineSlotsWithoutInvalidatingCurrentWork(int rate, string expectedCost) {
         using var document = ProjectDocument.Create().StandardWorkingWeek();
         var start = new DateTime(2026, 10, 5, 8, 0, 0);
         document.Settings.StartDate = start;
         var task = document.Tasks.Add("Install");
         task.Duration = ProjectDuration.WorkingDays(2);
         var engineer = document.Resources.AddWork("Engineer");
-        engineer.StandardRate = 125;
+        engineer.StandardRate = rate;
         var assignment = document.Assignments.Add(task, engineer, ProjectUnits.Percent(50));
         var calculate = new ProjectScheduleOptions { CalculateAssignments = true };
         document.Recalculate(calculate);
@@ -55,7 +57,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
             for (int i = 0; i <= 10; i++) {
                 int work = i == 0 ? firstType : numberedType + (i - 1) * 6;
                 Assert.Equal("PT8H0M0S", intervals[work].Value);
-                Assert.Equal("100000", intervals[work + 1].Value);
+                Assert.Equal(expectedCost, intervals[work + 1].Value);
             }
             Assert.All(intervals.Values, item => {
                 Assert.Equal(start, item.Start);
