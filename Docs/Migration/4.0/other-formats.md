@@ -36,6 +36,10 @@ Use `document.Tables[tableName].EditRows(edits)` followed by `document.Save(dest
 
 Use `AccessDesigner` for items in `document.Forms` and `document.Reports`. Read `designer.Definition` and call `designer.SetEventBinding(...)` or `designer.CodeBehind(...)` on that type. Use `AccessMacro` for items in `document.Macros` and read `macro.Definition?.Actions`. Use the common `AccessApplicationObject` base for catalog identity and native streams. Recompile callers that use the typed collections. For table data macros, use `AccessDataMacroInfo.EventKind` to identify a recognized event and `NativePropertyName` for the exact stored key. `Event` now returns `BeforeChange` and `BeforeDelete` for the native keys `ValidateUpdate` and `ValidateDelete`.
 
+## Access conversion diagnostics
+
+If you filter `AssessSave` diagnostics by code, handle `access.conversion.loss.data-macro` for Jet and ACE 12 targets alongside `access.conversion.blocked.data-macro` for other profile changes. Count affected tables by `ObjectId`. Multiple events on one table produce one finding. Check the [target-specific codes for embedded macros and shared resources](../../../Sources/OfficeIMO.Access/SUPPORT.md#mdb-and-accdb-feature-assessment) even when both files use the same extension.
+
 ## Access associated saves
 
 Use `AccessSaveOptions.FileConflict` with `OfficeFileConflictPolicy`. A created document uses `Fail` by default on its first save, then replaces its own file on `Save()`. A loaded document writes changes back on `Save()` and leaves an unchanged file alone. Use `Save(path)` for a copy. Handle `IOException` if another writer changed the file. If the destination changes during publication, the writer attempts to restore the displaced file. If restoration fails, the IOException identifies the backup path. Close active writers, inspect both files and recover the intended copy before retrying.

@@ -185,6 +185,43 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Theory]
+        [InlineData(AccessFileFormat.Mdb, AccessFormatProfile.Jet3, "loss", "loss")]
+        [InlineData(AccessFileFormat.Mdb, AccessFormatProfile.Jet4, "loss", "loss")]
+        [InlineData(AccessFileFormat.Accdb, AccessFormatProfile.Ace12, "loss", "blocked")]
+        [InlineData(AccessFileFormat.Accdb, AccessFormatProfile.Ace16, "blocked", "blocked")]
+        [InlineData(AccessFileFormat.Accdb, AccessFormatProfile.Ace17, "blocked", "blocked")]
+        public void ApplicationConversionIdentifiesModernFeaturesByTargetAndOwner(AccessFileFormat format,
+            AccessFormatProfile profile, string events, string designers) {
+            using var document = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
+            Assert.Equal(AccessFormatProfile.Ace14, document.Profile);
+            document.Tables["Contacts"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                AccessDataMacroStatement.Comment("Private validation text"));
+            document.AssessSave().ThrowIfLoss();
+            var options = new AccessSaveOptions { Format = format, Profile = profile, AllowLoss = true };
+            var report = document.AssessSave(options);
+            Assert.Equal(AccessOperationStatus.Unsupported, report.Status);
+            Assert.True(report.HasLoss);
+            Assert.Equal(profile, report.TargetProfile);
+            void Finding(string code, Guid owner) {
+                var finding = Assert.Single(report.Diagnostics, d => d.Code == "access.conversion." + code && d.ObjectId == owner);
+                Assert.Equal(OfficeConversionLossKind.Unassessed, finding.LossKind);
+            }
+            Finding(events + ".data-macro", document.Catalog["Contacts"].Id);
+            Finding(designers + ".resources", document.Catalog["MSysResources"].Id);
+            Finding(designers + ".embedded-macro", document.Forms["BoundForm1"].Id);
+            Finding("blocked.form", document.Forms["BoundForm2"].Id);
+            Finding("blocked.vba", document.Id);
+            Assert.DoesNotContain(report.Diagnostics, d => d.Code.EndsWith(".embedded-macro", StringComparison.Ordinal) &&
+                d.ObjectId == document.Forms["BoundForm2"].Id);
+            Assert.DoesNotContain(report.Diagnostics, d => d.Message.Contains("Private validation text"));
+            using var output = new MemoryStream();
+            output.WriteByte(42);
+            var failure = Assert.Throws<AccessOperationNotSupportedException>(() => document.Save(output, options));
+            Assert.Equal(report.Diagnostics.Select(d => d.Code), failure.Report.Diagnostics.Select(d => d.Code));
+            Assert.Equal(new byte[] { 42 }, output.ToArray());
+        }
+
+        [Theory]
         [InlineData("Profiles/password-ace.accdb", "blocked.protection")]
         [InlineData("Readers/values-ace.accdb", "loss.complex.attachment")]
         [InlineData("Readers/values-ace.accdb", "loss.complex.multivalue")]
@@ -609,6 +646,8 @@ namespace OfficeIMO.Access.Tests {
             using var document = AccessDocument.Load(input);
             var form = document.Forms["BoundForm1"];
             Assert.Null(Click(form).EmbeddedMacro);
+            Assert.Contains(document.AssessSave("copy.mdb").Diagnostics, d =>
+                d.Code == "access.conversion.loss.embedded-macro" && d.ObjectId == form.Id);
             Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Click, null, "Title1"));
             Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Click, "Halt", "Title1"));
             Assert.Throws<NotSupportedException>(() => form.SetClickMacro("Title1", AccessMacroAction.Beep));

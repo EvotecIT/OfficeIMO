@@ -60,10 +60,15 @@ The Windows conversion check compares each generated file with its own DAO input
 | Calculated field to Jet or ACE 12 | `access.conversion.loss.calculated` |
 | Opaque property metadata to a different family/profile without a qualified mapping | `access.conversion.loss.opaque-properties` |
 | Linked tables and field lookup sources | `access.conversion.blocked.link`, `access.conversion.blocked.lookup` |
-| Saved queries, forms, reports, action macros and table data macros | `access.conversion.blocked.query`, `.form`, `.report`, `.macro`, `.data-macro` |
+| Saved queries, forms, reports and standalone macros | `access.conversion.blocked.query`, `.form`, `.report`, `.macro` |
+| Table data macros, once per owning table catalog entry | `access.conversion.loss.data-macro` for Jet or ACE 12, `access.conversion.blocked.data-macro` for other profile changes |
+| Embedded macros, once per owning form or report, including unrecognized actions in decoded event bindings | `access.conversion.loss.embedded-macro` for Jet, `access.conversion.blocked.embedded-macro` for other profile changes |
+| Shared application resources, once for the nonempty `MSysResources` catalog object | `access.conversion.loss.resources` for Jet, `access.conversion.blocked.resources` for other profile changes |
 | Application storage and VBA projects | `access.conversion.blocked.application-storage`, `.vba` |
 | Possible signature or other unqualified VBA storage | `access.conversion.blocked.vba-storage` |
 | Password or encryption marker encountered during catalog decoding | `access.conversion.blocked.protection` |
+
+Changing the generation within one family also checks decoded application objects. For the three macro and resource cases above, `loss` identifies a target with no qualified representation and `blocked` identifies a writer limitation. Both carry `OfficeConversionLossKind.Unassessed` and prevent output. The ACE 14 designer fixture contains two forms, a report, an embedded Click action, an AfterInsert definition and a shared theme. Assessment covers Jet 3, Jet 4, ACE 12, ACE 16 and ACE 17 targets with a second table event staged.
 
 Conversion reports independent application blockers by modeled object ID when available. They omit SQL text, connection details and module source. The VBA storage diagnostic does not establish that a signature exists or is valid.
 

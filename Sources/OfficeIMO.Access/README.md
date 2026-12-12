@@ -35,7 +35,7 @@ database.Save("Contacts.accdb");
 ```
 <!-- /powerforge:code -->
 
-`AssessSave` checks the requested save against the current operation contract and reports known target-format losses before writing.
+`AssessSave` checks the requested save against the current operation contract and reports known target-format losses before writing. When changing generation within the same file family, check the [application diagnostics](SUPPORT.md#mdb-and-accdb-feature-assessment) for table events, embedded macros and shared resources. `AllowLoss` cannot authorize removal of these objects.
 
 ## What it does
 

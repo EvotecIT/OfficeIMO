@@ -165,6 +165,7 @@ namespace OfficeIMO.Access {
             List<AccessDiagnostic> diagnostics = new List<AccessDiagnostic>();
             if (readOnlyDiagnostic != null) diagnostics.Add(readOnlyDiagnostic);
             if (!sameProfile) {
+                AddConversionBlockers(diagnostics, profile, cancellationToken);
                 if (Diagnostics.Any(x => x.Code.StartsWith("access.properties.", StringComparison.Ordinal)) || Properties.Values.Any(value => value is AccessOpaqueValue))
                     diagnostics.Add(new AccessDiagnostic("access.conversion.loss.opaque-properties", "The target has no qualified mapping for this database's opaque property metadata; preservation cannot be assumed.", Id, OfficeConversionLossKind.Unassessed));
                 foreach (AccessTable table in Tables) if (table.Diagnostics.Any(x => x.Code.StartsWith("access.properties.", StringComparison.Ordinal)) || table.Properties.Values.Any(value => value is AccessOpaqueValue) || table.Columns.Any(x => x.Properties.Values.Any(value => value is AccessOpaqueValue)))
