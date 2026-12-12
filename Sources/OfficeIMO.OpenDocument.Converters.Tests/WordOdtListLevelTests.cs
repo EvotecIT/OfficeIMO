@@ -7,6 +7,32 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class WordOdtListLevelTests {
     [Fact]
+    public void BodyAndCellListsShareTheWordMarkerLimit() {
+        var document = OdtDocument.Create();
+        var list = document.AddList(true);
+        // 1,024 labels of 4,096 characters exactly fill the document allowance.
+        list.SetNumbering(OdtNumberFormat.Decimal, new string('x', 4091));
+        list.AddItem("First").StartValue = 1000;
+        for (int i = 1; i < 1024; i++) list.AddItem("Next");
+        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss };
+        using var fits = document.ConvertToWordWithEvidence(strict).Value;
+        Assert.EndsWith("2023.", fits.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Last().ListMarker);
+
+        var cell = document.AddTable(1, 1).Cell(0, 0).Element;
+        var text = OdfNamespaces.Text;
+        cell.ReplaceNodes(new System.Xml.Linq.XElement(text + "list",
+            new System.Xml.Linq.XElement(text + "list-item", new System.Xml.Linq.XElement(text + "p", "Cell text"))));
+        document.Package.MarkXmlDirty("content.xml");
+        var conversion = document.ConvertToWordWithEvidence();
+        using var word = conversion.Value;
+        var table = word.Inspect().Sections.Single().Elements.OfType<WordTableInfo>().Single();
+        var paragraph = table.Rows.Single().Cells.Single().Paragraphs.Single(p => p.Text == "Cell text");
+        Assert.False(paragraph.IsListItem);
+        Assert.Contains(conversion.Report.Mappings, m => m.Feature == "list-numbering" && m.Status == OdfConversionMappingStatus.Approximated);
+        Assert.Throws<OdfConversionLossException>(() => document.ConvertToWordWithEvidence(strict));
+    }
+
+    [Fact]
     public void RomanLabelsIncludeAffixesInTheWordMarkerLimit() {
         var document = OdtDocument.Create();
         var list = document.AddList(true);

@@ -318,6 +318,9 @@ public static partial class WordOpenDocumentConversionExtensions {
             "Relative or unsupported ODF lengths could not be projected to fixed Word point measurements and were omitted.");
         AddUnmappedOdfFindings(source, source.InspectFeatures(), report, externalHyperlinks, bookmarks, pageLayouts: 1,
             handledFieldElements, notes);
+        int omittedLabels = WordDocumentTraversal.LimitConvertedListMarkers(target);
+        if (omittedLabels > 0) report.Add("list-numbering", OdfConversionMappingStatus.Approximated, omittedLabels,
+            "The remaining list items retain their text without numbering because the document reached the Word marker limit.");
         target = Normalize(target);
         return new OdfConversionResult<WordDocument>(target, report).ApplyPolicy(effective.LossPolicy);
     }
