@@ -1206,6 +1206,45 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void DataMacroFieldComparisonsRetainOperandOrderAndProtectUnknownBindings() {
+            using var source = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
+            var contacts = source.Tables["Contacts"];
+            var note = AccessDataMacroStatement.Comment("Review");
+            var rule = AccessDataMacroStatement.IfFields("GroupId", AccessComparison.LessThan, "Id", note);
+            Assert.Throws<ArgumentException>(() => contacts.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                rule.Else(AccessDataMacroStatement.IfFields("Id", AccessComparison.Equal, "DisplayName", note))));
+            Assert.Throws<ArgumentException>(() => contacts.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                rule.Else(AccessDataMacroStatement.IfFields("Id", AccessComparison.Equal, "Missing", note))));
+            Assert.Throws<ArgumentException>(() => AccessDataMacroStatement.IfFields("Id", AccessComparison.Equal, "Id]+[Id", note));
+            Assert.False(source.IsModified);
+
+            contacts.SetDataMacro(AccessDataMacroEvent.BeforeChange, rule.Else(
+                AccessDataMacroStatement.IfFields("Id", AccessComparison.NotEqual, "GroupId", AccessDataMacroStatement.RaiseError(5104))));
+            using var buffer = new MemoryStream();
+            source.Save(buffer);
+            using var copy = AccessDocument.Load(buffer);
+            var macro = copy.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange);
+            Assert.Contains("<Condition>[GroupId]&lt;[Id]</Condition>", macro.Xml);
+            var first = Assert.IsType<AccessDataMacroFieldComparison>(Assert.Single(macro.Body!));
+            Assert.Equal("GroupId", first.FieldName);
+            Assert.Equal("Id", first.OtherFieldName);
+            Assert.Equal(AccessComparison.LessThan, first.Comparison);
+            var second = Assert.IsType<AccessDataMacroFieldComparison>(Assert.Single(first.ElseStatements));
+            Assert.Equal("Id", second.FieldName);
+            Assert.Equal("GroupId", second.OtherFieldName);
+            Assert.Equal(AccessComparison.NotEqual, second.Comparison);
+            Assert.Equal(5104, Assert.IsType<AccessDataMacroError>(Assert.Single(second.Statements)).Number);
+
+            var bytes = buffer.ToArray();
+            int offset = FindUniquePayload(bytes, System.Text.Encoding.Unicode.GetBytes("[Id]&lt;&gt;[GroupId]"));
+            bytes[offset + System.Text.Encoding.Unicode.GetByteCount("[Id]&lt;&gt;[")] = (byte)'X';
+            using var unknown = AccessDocument.Load(new MemoryStream(bytes));
+            Assert.Throws<NotSupportedException>(() =>
+                unknown.Tables["Contacts"].SetDataMacro(AccessDataMacroEvent.BeforeChange, note));
+            Assert.False(unknown.IsModified);
+        }
+
+        [Fact]
         public void NestedDataMacrosPreserveBothBranchesAndLimitTheEntireEvent() {
             using var source = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
             var table = source.Tables["Groups"];

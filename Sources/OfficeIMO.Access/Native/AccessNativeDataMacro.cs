@@ -58,6 +58,8 @@ namespace OfficeIMO.Access {
         private static string Test(AccessDataMacroCondition condition) {
             string field = "[" + condition.FieldName + "]";
             return condition switch {
+                AccessDataMacroFieldComparison pair => field + AccessComparisonSyntax.Symbol(pair.Comparison) +
+                    "[" + pair.OtherFieldName + "]",
                 AccessDataMacroNullCheck => "IsNull(" + field + ")",
                 AccessDataMacroComparison<int> number => field + AccessComparisonSyntax.Symbol(number.Comparison) +
                     number.Value.ToString(CultureInfo.InvariantCulture),
@@ -79,6 +81,8 @@ namespace OfficeIMO.Access {
             if (end < 2 || !AccessComparisonSyntax.TryRead(test, ref position, out var comparison)) return null;
             var field = test.Substring(1, end - 1);
             var literal = test.Substring(position);
+            if (literal.Length >= 3 && literal[0] == '[' && literal[literal.Length - 1] == ']')
+                return AccessDataMacroStatement.IfFields(field, comparison, literal.Substring(1, literal.Length - 2), children);
             if (Integer(literal, out int number)) return AccessDataMacroStatement.If(field, comparison, number, children);
             if (literal is "True" or "False") return AccessDataMacroStatement.If(field, comparison, literal == "True", children);
             return ReadText(literal) is string value ? AccessDataMacroStatement.If(field, comparison, value, children) : null;

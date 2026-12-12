@@ -74,6 +74,16 @@ namespace OfficeIMO.Access {
                 AccessDataMacroCondition.Branch(statements));
         }
 
+        /// <summary>Compare two Int32 or AutoNumber fields on the same table.</summary>
+        public static AccessDataMacroFieldComparison IfFields(string fieldName, AccessComparison comparison,
+            string otherFieldName, params AccessDataMacroStatement[] statements) {
+            AccessDesign.ValidateName(fieldName);
+            AccessDesign.ValidateName(otherFieldName);
+            AccessComparisonSyntax.Symbol(comparison);
+            return new AccessDataMacroFieldComparison(fieldName, comparison, otherFieldName,
+                AccessDataMacroCondition.Branch(statements));
+        }
+
         /// <summary>Compare a local Yes/No field with a Boolean literal using equality or inequality.</summary>
         public static AccessDataMacroComparison<bool> If(string fieldName, AccessComparison comparison, bool value,
             params AccessDataMacroStatement[] statements) {
@@ -181,6 +191,24 @@ namespace OfficeIMO.Access {
 
         internal override AccessDataMacroCondition WithElse(IReadOnlyList<AccessDataMacroStatement> otherwise) =>
             new AccessDataMacroComparison<T>(FieldName, Comparison, Value, Statements, otherwise);
+    }
+
+    /// <summary>A comparison of two local fields in a table event.</summary>
+    public sealed class AccessDataMacroFieldComparison : AccessDataMacroCondition {
+        internal AccessDataMacroFieldComparison(string fieldName, AccessComparison comparison, string otherFieldName,
+            IReadOnlyList<AccessDataMacroStatement> statements, IReadOnlyList<AccessDataMacroStatement>? otherwise = null)
+            : base(fieldName, statements, otherwise) {
+            Comparison = comparison;
+            OtherFieldName = otherFieldName;
+        }
+
+        /// <summary>Operator applied to the two fields in order.</summary>
+        public AccessComparison Comparison { get; }
+        /// <summary>Local field on the right of the comparison.</summary>
+        public string OtherFieldName { get; }
+
+        internal override AccessDataMacroCondition WithElse(IReadOnlyList<AccessDataMacroStatement> otherwise) =>
+            new AccessDataMacroFieldComparison(FieldName, Comparison, OtherFieldName, Statements, otherwise);
     }
 
     /// <summary>An IsNull test on a local field.</summary>

@@ -536,7 +536,15 @@ database.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
 database.Save("required-label.accdb");
 ```
 
-Use `If` with a local Int32 or AutoNumber field and an `AccessComparison` operator. The comparison uses the field on the left and the constant on the right. `RaiseError` stores an integer error number and an optional literal description. The first example describes a validation error for nonpositive IDs and different batch sizes for the two positive ranges. To inspect the definition, match each statement in `Body` against `AccessDataMacroCondition`, `AccessDataMacroError`, `AccessDataMacroAssignment<int>`, `AccessDataMacroAssignment<bool>`, `AccessDataMacroAssignment<string>` or `AccessDataMacroComment`. Match `AccessDataMacroComparison<int>` or `AccessDataMacroComparison<string>` to read the operator and typed literal, or `AccessDataMacroNullCheck` for a Null test. A condition exposes its true branch through `Statements` and its optional false branch through `ElseStatements`. Calling `Else` returns a new condition. Each event accepts up to eight levels of nesting and 32 statements in total, including conditions and both branches.
+Use `If` with a local Int32 or AutoNumber field and an `AccessComparison` operator. The comparison uses the field on the left and the constant on the right. `RaiseError` stores an integer error number and an optional literal description. The first example describes a validation error for nonpositive IDs and different batch sizes for the two positive ranges. To inspect the definition, match each statement in `Body` against `AccessDataMacroCondition`, `AccessDataMacroError`, `AccessDataMacroAssignment<int>`, `AccessDataMacroAssignment<bool>`, `AccessDataMacroAssignment<string>` or `AccessDataMacroComment`. Match `AccessDataMacroComparison<int>`, `AccessDataMacroComparison<bool>` or `AccessDataMacroComparison<string>` to read the operator and typed literal, or `AccessDataMacroNullCheck` for a Null test. A condition exposes its true branch through `Statements` and its optional false branch through `ElseStatements`. Calling `Else` returns a new condition. Each event accepts up to eight levels of nesting and 32 statements in total, including conditions and both branches.
+
+Use `IfFields` to compare two Int32 or AutoNumber fields on the same table. Both names are checked when the event is assigned. A quoted string passed to `If` always denotes literal text. Read the second field name from `AccessDataMacroFieldComparison.OtherFieldName`.
+
+```csharp
+var invalidRange = AccessDataMacroStatement.IfFields("Minimum", AccessComparison.GreaterThan, "Maximum",
+    AccessDataMacroStatement.RaiseError(5104, "Minimum exceeds maximum"));
+document.Tables["Limits"].SetDataMacro(AccessDataMacroEvent.BeforeChange, invalidRange);
+```
 
 ## Inspect a bound form
 

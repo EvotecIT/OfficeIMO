@@ -18,22 +18,29 @@ namespace OfficeIMO.Access {
             var definitions = existing.Select(m => (m.NativePropertyName, m.Xml)).ToList();
             byte[]? expected = definitions.Count == 0 ? null : AccessNativeDataMacro.Map(definitions, native.MaxMetadataBytes);
             string xml = AccessNativeDataMacro.Write(tableEvent.ToString(), statements);
-            ValidateConditions(statements);
-            void ValidateConditions(IEnumerable<AccessDataMacroStatement> body) {
+            if (prior?.Body != null && !Compatible(prior.Body))
+                throw new NotSupportedException("The selected definition contains an unresolved or unsupported field comparison.");
+            if (!Compatible(statements))
+                throw new ArgumentException("Choose compatible local fields for all data macro conditions.", nameof(statements));
+
+            AccessDataType? FieldType(string name) =>
+                table.Columns.SingleOrDefault(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.DataType;
+            static bool IntegerField(AccessDataType? type) => type is AccessDataType.Int32 or AccessDataType.AutoNumber;
+            bool Compatible(IEnumerable<AccessDataMacroStatement> body) {
                 foreach (var condition in body.OfType<AccessDataMacroCondition>()) {
-                    var column = table.Columns.SingleOrDefault(c => c.Name.Equals(condition.FieldName, StringComparison.OrdinalIgnoreCase));
+                    var type = FieldType(condition.FieldName);
                     bool compatible = condition switch {
-                        AccessDataMacroComparison<int> => column?.DataType is AccessDataType.Int32 or AccessDataType.AutoNumber,
-                        AccessDataMacroComparison<bool> => column?.DataType == AccessDataType.Boolean,
-                        AccessDataMacroComparison<string> => column?.DataType == AccessDataType.ShortText,
-                        AccessDataMacroNullCheck => column?.DataType is AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText,
+                        AccessDataMacroFieldComparison pair => IntegerField(type) && IntegerField(FieldType(pair.OtherFieldName)),
+                        AccessDataMacroComparison<int> => IntegerField(type),
+                        AccessDataMacroComparison<bool> => type == AccessDataType.Boolean,
+                        AccessDataMacroComparison<string> => type == AccessDataType.ShortText,
+                        AccessDataMacroNullCheck => type is AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText,
                         _ => false
                     };
-                    if (!compatible)
-                        throw new ArgumentException("Choose a compatible local field for the condition on " + condition.FieldName + ".", nameof(statements));
-                    ValidateConditions(condition.Statements);
-                    ValidateConditions(condition.ElseStatements);
+                    if (!compatible || !Compatible(condition.Statements) || !Compatible(condition.ElseStatements))
+                        return false;
                 }
+                return true;
             }
             if (prior == null) definitions.Add((propertyName, xml));
             else definitions[Array.IndexOf(existing, prior)] = (propertyName, xml);
