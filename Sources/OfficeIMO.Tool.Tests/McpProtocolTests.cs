@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using OfficeIMO.Access;
 using OfficeIMO.Pdf;
 using OfficeIMO.Tool.Agent;
 using Xunit;
@@ -65,6 +66,7 @@ public sealed class McpProtocolTests {
                 AgentPathPolicy.AllowedRootsEnvironmentVariable,
                 string.Join(" | ", outside.Content.OfType<TextContentBlock>().Select(item => item.Text)),
                 StringComparison.Ordinal);
+            await CheckAccessEditsAsync(client, allowedRoot, outsideRoot, timeout.Token);
             var searched = await client.CallToolAsync("officeimo_search_email", new Dictionary<string, object?> {
                 ["path"] = mailbox, ["query"] = "body needle", ["fields"] = "HtmlBody", ["maxItemsScanned"] = 1
             }, cancellationToken: timeout.Token);
@@ -164,6 +166,8 @@ public sealed class McpProtocolTests {
                 "officeimo_capabilities",
                 "officeimo_check_accessibility",
                 "officeimo_convert",
+                "officeimo_edit_access",
+                "officeimo_export_access",
                 "officeimo_export_report",
                 "officeimo_extract_onenote_files",
                 "officeimo_fetch",
@@ -234,5 +238,44 @@ public sealed class McpProtocolTests {
         Assert.Single(result.Content);
         TextContentBlock text = Assert.IsType<TextContentBlock>(result.Content[0]);
         Assert.True(text.Text.Length < 120);
+    }
+
+    private static async Task CheckAccessEditsAsync(McpClient client, string allowedRoot, string outsideRoot, CancellationToken token) {
+        string input = Path.Combine(allowedRoot, "inventory.accdb");
+        string copy = Path.Combine(allowedRoot, "copy.accdb");
+        using (var document = AccessDocument.Create()) {
+            var table = document.Tables.Add("Items");
+            table.Columns.Add("Id", AccessDataType.Int32);
+            table.Columns.Add("City", AccessDataType.ShortText, 50);
+            table.Indexes.AddPrimaryKey("PK_Items", "Id");
+            table.AppendRow(new AccessRowValues { ["Id"] = 1, ["City"] = "Warsaw" });
+            document.Save(input);
+        }
+        byte[] before = File.ReadAllBytes(input);
+        var request = new Dictionary<string, object?> {
+            ["path"] = input, ["outputPath"] = copy,
+            ["editsJson"] = """[{"table":"Items","operation":"update","key":1,"values":{"City":"Poznań"}}]"""
+        };
+        var preview = await client.CallToolAsync("officeimo_edit_access", request, cancellationToken: token);
+        Assert.False(preview.IsError);
+        Assert.False(File.Exists(copy));
+        JsonElement plan = preview.StructuredContent!.Value;
+        Assert.False(plan.GetProperty("result").GetProperty("written").GetBoolean());
+        request["previewToken"] = plan.GetProperty("previewToken").GetString();
+        request["outputPath"] = Path.Combine(outsideRoot, "outside.accdb");
+        Assert.True((await client.CallToolAsync("officeimo_edit_access", request, cancellationToken: token)).IsError);
+        Assert.False(File.Exists((string)request["outputPath"]!));
+        request["outputPath"] = copy;
+        var saved = await client.CallToolAsync("officeimo_edit_access", request, cancellationToken: token);
+        Assert.False(saved.IsError);
+        Assert.True(saved.StructuredContent!.Value.GetProperty("result").GetProperty("written").GetBoolean());
+        Assert.Equal(before, File.ReadAllBytes(input));
+        string output = Path.Combine(allowedRoot, "cities.csv");
+        var exported = await client.CallToolAsync("officeimo_export_access", new Dictionary<string, object?> {
+            ["path"] = copy, ["outputPath"] = output, ["table"] = "Items"
+        }, cancellationToken: token);
+        Assert.False(exported.IsError);
+        Assert.Equal(1, exported.StructuredContent!.Value.GetProperty("rowsWritten").GetInt32());
+        Assert.Contains("Poznań", File.ReadAllText(output), StringComparison.Ordinal);
     }
 }

@@ -7449,6 +7449,24 @@ Opción 2</value>
   <data name="Commands.Provenance.Description" xml:space="preserve">
     <value>Evalúe los registros de origen compatibles y los hallazgos Unicode, revise la eliminación de los portadores seleccionados y exporte un informe.</value>
   </data>
+  <data name="Conversion.Route.mdb-accdb.Label" xml:space="preserve">
+    <value>MDB → ACCDB</value>
+  </data>
+  <data name="Conversion.Route.mdb-accdb.Description" xml:space="preserve">
+    <value>Convertir tablas de Access de Jet 4 a ACE 12.</value>
+  </data>
+  <data name="Conversion.Route.mdb-accdb.KnownLimitations" xml:space="preserve">
+    <value>Cierre primero la base de datos. Solo se pueden convertir tablas compatibles. Los objetos de aplicación, la protección y la posible pérdida de datos impiden la conversión. Elija un archivo nuevo.</value>
+  </data>
+  <data name="Conversion.Route.accdb-mdb.Label" xml:space="preserve">
+    <value>ACCDB → MDB</value>
+  </data>
+  <data name="Conversion.Route.accdb-mdb.Description" xml:space="preserve">
+    <value>Convertir tablas de Access de ACE 12 a Jet 4.</value>
+  </data>
+  <data name="Conversion.Route.accdb-mdb.KnownLimitations" xml:space="preserve">
+    <value>Cierre primero la base de datos. Solo se pueden convertir tablas compatibles. Los objetos de aplicación, la protección y la posible pérdida de datos impiden la conversión. Elija un archivo nuevo.</value>
+  </data>
   <data name="Commands.InspectReport.Title" xml:space="preserve">
     <value>Inspeccionar informe</value>
   </data>

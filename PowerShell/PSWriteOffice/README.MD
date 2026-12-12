@@ -245,6 +245,23 @@ enable supported saved controls and browser-side links.
 `-IncludeInteractiveCharts` adds offline zoom, pan, and value inspection to
 supported saved charts.
 
+## Access
+
+Open a database with `-ReadWrite` to change rows. This example updates one row by its Int32 primary key and saves a new copy. Omitting `-ReadWrite` opens a read-only document.
+
+```powershell
+$db = Open-OfficeAccess -LiteralPath .\inventory.accdb -ReadWrite
+try {
+    $items = $db | Get-OfficeAccessTable -Name Items
+    $items | Set-OfficeAccessRow -Key 1 -Values @{ Name = 'Desk' }
+    $db | Save-OfficeAccess -Path .\revised.accdb -AsReport
+} finally {
+    $db | Close-OfficeAccess
+}
+```
+
+Use `Save-OfficeAccess -Path .\inventory.mdb -Assess` on the document to check a format conversion without writing. Unsupported features block conversion. To review the native table and relationship limits, see the [Access support matrix](../../Sources/OfficeIMO.Access/SUPPORT.md#offline-row-editing).
+
 ## Working with live documents
 
 Leave out the content block to keep a document open, for example to build it in a loop, then save and close it yourself:

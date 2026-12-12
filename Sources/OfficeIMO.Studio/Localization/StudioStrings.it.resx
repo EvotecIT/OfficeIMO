@@ -7449,6 +7449,24 @@ Opzione 2</value>
   <data name="Commands.Provenance.Description" xml:space="preserve">
     <value>Valuta i record di origine supportati e i risultati Unicode, rivedi la rimozione dei vettori selezionati ed esporta un report.</value>
   </data>
+  <data name="Conversion.Route.mdb-accdb.Label" xml:space="preserve">
+    <value>MDB → ACCDB</value>
+  </data>
+  <data name="Conversion.Route.mdb-accdb.Description" xml:space="preserve">
+    <value>Converti le tabelle di Access da Jet 4 a ACE 12.</value>
+  </data>
+  <data name="Conversion.Route.mdb-accdb.KnownLimitations" xml:space="preserve">
+    <value>Chiudi prima il database. È possibile convertire solo le tabelle supportate. Gli oggetti dell’applicazione, la protezione e il rischio di perdita di dati impediscono la conversione. Scegli un nuovo file.</value>
+  </data>
+  <data name="Conversion.Route.accdb-mdb.Label" xml:space="preserve">
+    <value>ACCDB → MDB</value>
+  </data>
+  <data name="Conversion.Route.accdb-mdb.Description" xml:space="preserve">
+    <value>Converti le tabelle di Access da ACE 12 a Jet 4.</value>
+  </data>
+  <data name="Conversion.Route.accdb-mdb.KnownLimitations" xml:space="preserve">
+    <value>Chiudi prima il database. È possibile convertire solo le tabelle supportate. Gli oggetti dell’applicazione, la protezione e il rischio di perdita di dati impediscono la conversione. Scegli un nuovo file.</value>
+  </data>
   <data name="Commands.InspectReport.Title" xml:space="preserve">
     <value>Esamina report</value>
   </data>

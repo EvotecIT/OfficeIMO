@@ -39,8 +39,14 @@ namespace OfficeIMO.Access {
                 Column column = columns[i]; if (!column.Variable) continue;
                 offsets.Add(checked((ushort)data.Position)); object? value = values[i];
                 if (value == null) continue;
+                if (value is AccessNativeRow.StoredLongValue stored && column.Type is 11 or 12) {
+                    writer.Write(stored.Descriptor);
+                    continue;
+                }
                 byte[] bytes;
                 if (value is string text) {
+                    if (text.StartsWith("\uFEFF", StringComparison.Ordinal))
+                        throw new NotSupportedException("A leading U+FEFF would be interpreted as a native text compression marker.");
                     int count = Encoding.Unicode.GetByteCount(text);
                     if (count > _maximumBytes) throw new InvalidDataException("A text value exceeds MaxOutputBytes.");
                     bytes = new UnicodeEncoding(false, false, true).GetBytes(text);

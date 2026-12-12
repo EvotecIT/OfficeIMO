@@ -2,11 +2,17 @@ namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfTextRun {
     /// <summary>Horizontal glyph width as a percentage of the selected font's normal width. The default is 100.</summary>
-    public double HorizontalTextScaling { get; private set; } = 100D;
+    public double HorizontalTextScaling {
+        get => _rare?.HorizontalTextScaling ?? 100D;
+        private set { if (_rare != null || value != 100D) EditRare().HorizontalTextScaling = value; }
+    }
 
     /// <summary>Additional advance after each rendered glyph, as a physical length. The default is zero.</summary>
     /// <remarks>This advance is independent of <see cref="HorizontalTextScaling"/> and does not change glyph height.</remarks>
-    public global::OfficeIMO.OfficeLength CharacterSpacing { get; private set; }
+    public global::OfficeIMO.OfficeLength CharacterSpacing {
+        get => _rare?.CharacterSpacing ?? default;
+        private set { if (_rare != null || !value.Equals(default(global::OfficeIMO.OfficeLength))) EditRare().CharacterSpacing = value; }
+    }
 
     internal PdfTextRun WithHorizontalTextScaling(double percentage) {
         Guard.Positive(percentage, nameof(percentage));
