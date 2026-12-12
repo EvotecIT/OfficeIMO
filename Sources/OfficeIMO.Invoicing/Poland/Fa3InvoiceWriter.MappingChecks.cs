@@ -38,7 +38,7 @@ public static partial class Fa3InvoiceWriter {
             if (string.IsNullOrWhiteSpace(account) || account.Length > 34 || account.Any(character => character < '0' || character > '9') && !FinancialSchemes.Iban.IsValid(account)) error(path + ".Account.Identifier", "Supply a valid IBAN or a numeric national account identifier of at most 34 characters.");
             if (payment.Account.IsIban && !FinancialSchemes.Iban.IsValid(account)) error(path + ".Account.IsIban", "An account marked as an IBAN must have a valid registered structure and checksum.");
             string? bic = payment.Account.ProviderIdentifier;
-            if (bic != null && (bic.Length is not (8 or 11) || bic.Any(character => !(character >= 'A' && character <= 'Z' || character >= '0' && character <= '9')))) error(path + ".Account.ProviderIdentifier", "SWIFT must contain eight or eleven uppercase alphanumeric characters.");
+            if (bic != null && FinancialSchemes.Bic.Normalize(bic) != bic) error(path + ".Account.ProviderIdentifier", "SWIFT requires an uppercase BIC with an assigned country code.");
         }
     }
 
@@ -56,6 +56,7 @@ public static partial class Fa3InvoiceWriter {
             }
             string? nip = registration.Kind == InvoiceTaxRegistrationKind.Vat ? registration.Identifier?.Substring(2) : registration.Identifier;
             if (nip == null || nip.Length != 10 || !System.Text.RegularExpressions.Regex.IsMatch(nip, "^[1-9]([0-9][1-9]|[1-9][0-9])[0-9]{7}$")) error(path + ".TaxRegistrations", "NIP must match the pinned ten-digit schema pattern; this does not verify tax registration.");
+            else if (!PolandSchemes.Nip.IsValid(nip)) error(path + ".TaxRegistrations", "NIP has an invalid checksum.");
         }
         InvoiceAddress address = party.Address;
         text(path + ".Address.Line1", address.Line1, 512, seller);

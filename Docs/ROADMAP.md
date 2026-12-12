@@ -493,7 +493,6 @@ Static render profiles and bounded conversion jobs are part of the [HTML package
 
 ### OfficeIMO.Html rendering gaps from selected reftests
 
-- [ ] Resolve [float clearance after adjoining margins](../Build/HtmlWptReftests/REPRODUCTIONS.md#float-clearance-after-adjoining-margins) before laying out the following block, including when a parent would otherwise collapse margins with it.
 - [ ] Resolve [root-box absolute positioning](../Build/HtmlWptReftests/REPRODUCTIONS.md#absolute-positioning-on-the-root-box) against the initial containing block and paint the root box border at the resolved bounds.
 - [ ] Retain [collapsed table border geometry next to short empty rows](../Build/HtmlWptReftests/REPRODUCTIONS.md#collapsed-table-border-next-to-a-short-empty-row).
 - [ ] Paint [backgrounds clipped to the border area](../Build/HtmlWptReftests/REPRODUCTIONS.md#background-clipped-to-the-border-area), including a gradient behind a transparent border.
@@ -689,7 +688,6 @@ The [Core entity recognition guide](officeimo.entities.md) covers field validati
 
 - [ ] Add entity criteria to PDF redaction search and a `PdfRedactionRuleKind.Entity` workflow rule, and `-Entity` to `Get-OfficePdfRedactionPlan` and `Remove-OfficePdfContent`. Plans and evidence record scheme ids and confidence, never values.
 - [ ] Add `Test-OfficeEntity`, `Find-OfficeEntity`, `Protect-OfficeText` and `Get-OfficeEntityScheme` to PSWriteOffice, and the same validate, find and mask operations to the CLI and MCP server, with values left out of output unless requested.
-- [ ] Validate party VAT and tax registrations, FA(3) NIP values and BIC through the entity schemes in `OfficeIMO.Invoicing`. Keep identifiers outside the catalog as advisory findings.
 - [ ] Add a cross-format entity inspection report (kind, scheme, location, confidence) next to hidden-data and content-safety reports.
 - [ ] Add an optional Reader entity processor that records findings on each chunk and can mask chunk text before it leaves the process, and let `OfficeIMO.AI` require masked chunks for remote processing and validate identifier fields it extracts.
 - [ ] Profile, validate, normalize, format and mask identifier columns in CSV and Excel through the entity schemes, with invalid values reported, never silently changed.

@@ -676,6 +676,37 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineKeepsDeletedLinkInThePictureOnlyHeaderThatUsesIt() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_picture_header_link");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            var address = new Uri("https://example.com/portal");
+            using (WordDocument document = WordDocument.Create(source)) {
+                document.AddParagraph("Body");
+                document.PageSetup.Header!.AddParagraph("Portal: ").AddHyperLink("Open portal", address);
+                document.Save();
+            }
+            using (WordDocument document = WordDocument.Create(target)) {
+                document.AddParagraph("Body");
+                document.PageSetup.Header!.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                document.Save();
+            }
+            using (var package = WordprocessingDocument.Open(target, true)) {
+                Header header = SectionHeaderPart(package, 0).Header!;
+                foreach (var blank in header.Elements<Paragraph>().Where(p => !p.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any()).ToList()) blank.Remove();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            using (var package = WordprocessingDocument.Open(output, false)) {
+                HeaderPart part = SectionHeaderPart(package, 0);
+                Hyperlink link = Assert.Single(part.Header!.Descendants<Hyperlink>());
+                Assert.Equal(address, part.HyperlinkRelationships.Single(r => r.Id == link.Id!.Value).Uri);
+                Assert.Equal("Open portal", Assert.Single(link.Descendants<DeletedRun>()).InnerText);
+            }
+            AssertValidRedline(output);
+        }
+
+        [Fact]
         public void CompareRedlineDoesNotReportAHyperlinkOfADeletedHeaderAsUntracked() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_header_hyperlink_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
