@@ -606,6 +606,9 @@ internal sealed partial class CrystalLayoutReader {
                 var runningSum = _runningSums[field.Index];
                 Require(field.Name == runningSum.Expression.Source, "Conflicting running sum name");
                 return (runningSum.Expression, runningSum.Type, null);
+            case 10 when bandType == 0x0095 && _sqlDayDifferences.TryGetValue(field.Index, out var difference):
+                Require(field.Name == difference.Source && BindRecordScope(bandType), "Unresolved date difference");
+                return (difference, CrystalSavedFieldType.Int32, null);
             default:
                 throw Unsupported("Unqualified print field or scope");
         }

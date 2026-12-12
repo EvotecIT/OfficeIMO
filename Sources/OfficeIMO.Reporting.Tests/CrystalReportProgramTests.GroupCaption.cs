@@ -43,8 +43,8 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] StandaloneGroupName(string name = "Group #1 Name", byte pool = 4, int ordinal = 0,
-        byte[]? numberFormat = null, int left = 0, byte alignment = 0, byte secondaryAlignment = 6, int? colorSlot = null) => [
-        .. Record(0x009f, NativeTextGeometry(1580, 235), Reference(name, pool, ordinal), new byte[6], Word(ordinal), [pool]),
+        byte[]? numberFormat = null, int left = 0, byte alignment = 0, byte secondaryAlignment = 6, int? colorSlot = null, int width = 1580) => [
+        .. Record(0x009f, NativeTextGeometry(width, 235), Reference(name, pool, ordinal), new byte[6], Word(ordinal), [pool]),
         .. NativeTextProperties(true, Reference(string.Empty, 0, 0xffff), left: left, top: 0, alignment: alignment, secondaryAlignment: secondaryAlignment), .. NativeTextFont(colorSlot),
         .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), UnsetTextReferences(1)),
         .. Record(0x00f9), .. (numberFormat is null ? Record(0x00f9) : Record(0x00f9, numberFormat, UnsetTextReferences(14))),

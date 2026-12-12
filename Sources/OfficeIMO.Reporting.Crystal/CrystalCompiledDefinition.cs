@@ -8,6 +8,8 @@ internal sealed record CrystalCompiledDefinition(ReportDataset Dataset, IReadOnl
     IReadOnlyDictionary<int, CrystalPrintCondition> PrintConditions, IReadOnlyList<ReportRecordSummary> Summaries,
     IReadOnlyList<CrystalRunningSum> RunningSums, IReadOnlyList<CrystalCrossTabBinding> CrossTabs,
     IReadOnlyDictionary<int, ReportChartGrid> ChartGrids) {
+    internal IReadOnlyDictionary<int, CrystalStaticExpression> SqlDayDifferences { get; init; }
+        = new Dictionary<int, CrystalStaticExpression>();
     internal bool CommandUsesParameters => ParameterBindings.Any(binding => binding.IsCommand);
     internal int VariableCount { get; init; }
     internal bool HasTabularOnlyOptions { get; init; }

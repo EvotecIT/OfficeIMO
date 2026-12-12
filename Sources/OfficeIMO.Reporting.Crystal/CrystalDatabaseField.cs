@@ -95,6 +95,16 @@ internal class CrystalDatabaseField {
                     if (count > CrystalReportProgram.MaximumFormulaReferences) throw FieldBindingUnsupported();
                     for (int i = 0; i < count; i++) ReadBinding(formula);
                     break;
+                case CrystalSqlExpressionDeclaration.Tag when schema == 0x0700:
+                    // The operands may be the only qualified names for these columns.
+                    // Compilation verifies the expression, types and ordering separately.
+                    record.ReadRecord(0x0071, 0x0700);
+                    record.Skip(record.ReadInt32());
+                    if (CrystalSqlExpressionDeclaration.ReadDateDependencyHeader(record)) {
+                        ReadBinding(record);
+                        ReadBinding(record);
+                    }
+                    break;
                 case 0x007f when schema == 0x0700:
                     ReadSummaryBinding(record);
                     break;

@@ -13,6 +13,7 @@ internal sealed partial class CrystalReportProgram {
         StringComparer.Create(CultureInfo.GetCultureInfo("en-US"), ignoreCase: false);
     private readonly IReadOnlyList<CrystalDatabaseField> _fields;
     private HashSet<string>? _sqlCurrencyFields;
+    private readonly Dictionary<int, CrystalStaticExpression> _sqlDayDifferences = new();
     private readonly long? _promptStreamLength;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly IReadOnlyDictionary<int, CrystalSubreportLink>? _parameterLinks;
@@ -72,6 +73,13 @@ internal sealed partial class CrystalReportProgram {
 
     private CrystalCompiledDefinition Compile(byte[] definition, CancellationToken token,
         Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations) {
+        // Raw snapshots follow storage order. Every executable binding below indexes
+        // the field list by the declaration ordinal from Contents.
+        for (int i = 0; i < _fields.Count; i++) {
+            token.ThrowIfCancellationRequested();
+            Require(_fields[i] is not CrystalSavedIndexCatalog.Field saved || saved.DeclarationIndex == i,
+                "Nonsequential saved field bindings");
+        }
         var records = new CrystalRecordReader(definition);
         bool reportOptions = false;
         byte[]? savedOptions = null;
@@ -87,6 +95,7 @@ internal sealed partial class CrystalReportProgram {
         bool printerSettings = false;
         bool groupName = false;
         int summaryOrdinal = 0;
+        int sqlOrdinal = 0;
         Dictionary<int, CrystalSubreportInvocation>? rootInvocations = null;
         while (records.Remaining != 0) {
             token.ThrowIfCancellationRequested();
@@ -127,7 +136,7 @@ internal sealed partial class CrystalReportProgram {
                     ReadRunningSum(record, isVersionFourteen);
                     break;
                 case CrystalSqlExpressionDeclaration.Tag:
-                    ReadSqlExpressionDeclaration(record);
+                    ReadSqlExpressionDeclaration(record, sqlOrdinal++, isVersionFourteen);
                     break;
                 case 0x0079:
                     ReadGroupName(record, ref groupName, isVersionFourteen, isVersionEleven);
@@ -259,6 +268,7 @@ internal sealed partial class CrystalReportProgram {
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
             _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, runningSums,
             crossTabs, _chartGrids) {
+                SqlDayDifferences = _sqlDayDifferences,
                 HasTabularOnlyOptions = tabularOnlyOptions && !textRegister && !integerMatrix,
                 VariableCount = _declaredVariables?.Count ?? 0, IsVersionTen = isLegacyTen,
                 IsVersionEleven = isVersionEleven, IsVersionTwelve = isVersionTwelve, IsVersionFourteen = isVersionFourteen
@@ -776,11 +786,11 @@ internal sealed partial class CrystalReportProgram {
     private static void ReadSummaryType(CrystalRecordReader metadata, CrystalSavedFieldType type, byte width) =>
         Require(metadata.Matches([0, 0, 0, 1, 0, (byte)type, 0, width, 0, 0, 0, 1, 0, 0, 0, 0, width]), "Summary type metadata");
 
-    private void ReadSqlExpressionDeclaration(CrystalRecordReader record) {
-        // A declaration can be present without an expression reference. Only the observed direct projection is inert here.
-        // A formula or field that uses a SQL expression still requires an executable binding.
-        string? fieldName = CrystalSqlExpressionDeclaration.ReadProjection(record, _limits.MaxTextCharacters, ref _remainingCharacters);
-        if (fieldName is null) return;
+    private void ReadSqlExpressionDeclaration(CrystalRecordReader record, int ordinal, bool isVersionFourteen) {
+        var declaration = CrystalSqlExpressionDeclaration.Read(record, _limits.MaxTextCharacters, ref _remainingCharacters,
+            isVersionFourteen && !_isChild ? _fields : null);
+        if (declaration.DayDifference is { } difference) _sqlDayDifferences.Add(ordinal, difference);
+        if (declaration.ProjectedCurrency is not { } fieldName) return;
         _sqlCurrencyFields ??= new HashSet<string>(
             _fields.Where(field => field.Type == CrystalSavedFieldType.Currency).Select(field => field.Name), StringComparer.Ordinal);
         Require(_sqlCurrencyFields.Contains(fieldName), "SQL expression projection");

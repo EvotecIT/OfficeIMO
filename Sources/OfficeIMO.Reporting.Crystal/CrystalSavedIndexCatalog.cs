@@ -145,7 +145,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
         if (definition.Name.Length == 0 || !name.EndsWith("." + definition.Name, StringComparison.Ordinal)) {
             throw new InvalidDataException("A Crystal saved field does not match its declared database field.");
         }
-        return new Field(name, offset, definition.Type, definition.FixedStringWidth, definition.RequiresSavedStringBoundary);
+        return new Field(name, offset, index, definition.Type, definition.FixedStringWidth, definition.RequiresSavedStringBoundary);
     }
 
     private static (string Name, int Pool, int Index, int InlineOrdinal, int Offset) ReadFieldHeader(CrystalRecordReader record,
@@ -448,7 +448,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
             if (schema != 0x0700) return null;
             string? projected;
             try {
-                projected = CrystalSqlExpressionDeclaration.ReadProjection(record, limits.MaxTextCharacters, ref remainingCharacters);
+                projected = CrystalSqlExpressionDeclaration.Read(record, limits.MaxTextCharacters, ref remainingCharacters).ProjectedCurrency;
             } catch (NotSupportedException) {
                 return null;
             }
@@ -535,9 +535,11 @@ internal sealed partial class CrystalSavedIndexCatalog {
     }
 
     internal sealed class Field : CrystalDatabaseField {
-        internal Field(string name, int offset, CrystalSavedFieldType type, int fixedStringWidth = 0,
-            bool requiresSavedStringBoundary = false) : base(name, type, fixedStringWidth, requiresSavedStringBoundary) => Offset = offset;
+        internal Field(string name, int offset, int declarationIndex, CrystalSavedFieldType type, int fixedStringWidth,
+            bool requiresSavedStringBoundary) : base(name, type, fixedStringWidth, requiresSavedStringBoundary) =>
+            (Offset, DeclarationIndex) = (offset, declarationIndex);
         internal int Offset { get; }
+        internal int DeclarationIndex { get; }
     }
 
     internal sealed class Batch {

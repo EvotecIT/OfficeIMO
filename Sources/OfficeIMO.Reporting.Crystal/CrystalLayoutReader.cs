@@ -11,6 +11,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly ReportDataset _dataset;
     private readonly IReadOnlyList<ReportParameter> _parameters;
     private readonly IReadOnlyDictionary<int, CrystalComputedField> _computedFields;
+    private readonly IReadOnlyDictionary<int, CrystalStaticExpression> _sqlDayDifferences;
     private readonly int? _printCounterOrdinal;
     private readonly IReadOnlyDictionary<int, CrystalPrintCondition> _printConditions;
     private readonly IReadOnlyDictionary<int, ReportRecordSummary> _sums;
@@ -69,6 +70,7 @@ internal sealed partial class CrystalLayoutReader {
         _dataset = compiled.Dataset;
         _parameters = compiled.Parameters;
         _computedFields = compiled.ComputedFields;
+        _sqlDayDifferences = compiled.SqlDayDifferences;
         _printCounterOrdinal = _computedFields.Where(pair => pair.Value.IsPrintCounter).Select(pair => (int?)pair.Key).SingleOrDefault();
         _printConditions = compiled.PrintConditions;
         _sums = compiled.Summaries.ToDictionary(summary => summary.Index);
