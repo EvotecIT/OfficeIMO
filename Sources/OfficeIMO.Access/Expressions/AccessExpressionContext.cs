@@ -8,13 +8,15 @@ namespace OfficeIMO.Access {
 
         /// <summary>Captures a Gregorian local wall clock, display culture, optional row and named parameters.</summary>
         public AccessExpressionContext(CultureInfo culture, DateTime asOf,
-            IReadOnlyDictionary<string, object?>? fields = null, IReadOnlyDictionary<string, object?>? parameters = null) {
+            IReadOnlyDictionary<string, object?>? fields = null, IReadOnlyDictionary<string, object?>? parameters = null,
+            AccessAggregateScope? scope = null) {
             if (culture == null) throw new ArgumentNullException(nameof(culture));
             if (asOf.Kind != DateTimeKind.Unspecified) throw new ArgumentException("Supply an unspecified local wall clock.", nameof(asOf));
             Culture = CultureInfo.ReadOnly((CultureInfo)culture.Clone());
             AsOf = asOf;
+            Scope = scope;
             Capture(fields, nameof(fields));
-            Capture(parameters, nameof(parameters));
+            Capture(parameters, nameof(parameters), isParameter: true);
         }
 
         /// <summary>Read-only display culture used for numeric text.</summary>
@@ -22,12 +24,15 @@ namespace OfficeIMO.Access {
         /// <summary>Explicit wall clock for Date() and Now().</summary>
         public DateTime AsOf { get; }
 
-        private void Capture(IReadOnlyDictionary<string, object?>? values, string argument) {
+        /// <summary>Explicit dataset or group for aggregate functions. A missing scope is distinct from an empty one.</summary>
+        public AccessAggregateScope? Scope { get; }
+
+        private void Capture(IReadOnlyDictionary<string, object?>? values, string argument, bool isParameter = false) {
             if (values == null) return;
             foreach (var pair in values) {
                 if (_values.Count == 510) throw new ArgumentException("Supply at most 510 fields and parameters combined.", argument);
                 AccessNamedObject.ValidateName(pair.Key);
-                if (_values.ContainsKey(pair.Key)) throw new ArgumentException("Field and parameter names must be distinct.", argument);
+                if (_values.ContainsKey(pair.Key) || (isParameter && Scope?.Contains(pair.Key) == true)) throw new ArgumentException("Field and parameter names must be distinct.", argument);
                 _values.Add(pair.Key, pair.Value switch {
                     null or DBNull => null,
                     byte number => (int)number,

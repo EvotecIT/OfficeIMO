@@ -43,7 +43,7 @@ namespace OfficeIMO.Access {
             new AccessOperationCapability("vba.inspect", true, "Access Jet4 compound storage and ACE hierarchy adapt to shared Core MS-OVBA parsing. Jet3 VBA storage remains unqualified. Module source and stored references are decoded when available; compiled/unknown streams remain exact. Built-in references and signature validation are outside this contract."),
             new AccessOperationCapability("vba.edit", true, "Detached shared Core project editing and explicit native Jet4/ACE12/14 persistence. Qualified unsigned/unprotected storage supports ordinary module source/add/remove/rename and new/existing code-behind on existing forms/reports; retained host bindings, catalog identities and unrelated pages remain preserved. First projects require an existing qualified native application. Unknown storage/permission/index/signature layouts reject mutation."),
             new AccessOperationCapability("protection.inspect", false, "Password, encryption and signature state is NotAssessed."),
-            new AccessOperationCapability("expression.evaluate", true, "Explicit evaluation of bounded scalar control expressions with supplied fields, parameters, culture and clock. No SQL, VBA, host calls or automatic document evaluation."),
+            new AccessOperationCapability("expression.evaluate", true, "Explicit evaluation of bounded control expressions with supplied fields, parameters, culture, clock and optional group or report summaries. No SQL, VBA, host calls or automatic document evaluation."),
             new AccessOperationCapability("report.render", false, "Static layout, pagination and report output are not qualified.")
         });
     }

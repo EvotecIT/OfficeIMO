@@ -16,7 +16,7 @@ $values = Join-Path $root 'managed.json'
 dotnet $probe --expression-values $values
 if ($LASTEXITCODE) { throw 'Explicit expression evaluation failed.' }
 
-# No database is opened. Never pass a document, caller input or managed expression source to Eval.
+# No database is opened in Access. Never forward a document or caller input to Eval.
 $constants = @(
     'IIf(IsNull(Null),"empty","value")', 'IIf(Null,"yes","no")',
     'Len(Trim("  Stock  "))', 'Null & "x"', 'Null & Null', 'True & "!"',
@@ -47,4 +47,42 @@ try {
 } finally {
     $app.Quit(2)
     [Runtime.InteropServices.Marshal]::FinalReleaseComObject($app) | Out-Null
+}
+
+# Only this fixed, read-only aggregate projection runs against freshly generated synthetic tables.
+dotnet $probe --aggregate-values $root
+if ($LASTEXITCODE) { throw 'Aggregate evaluation failed.' }
+$expected = Get-Content -LiteralPath (Join-Path $root 'aggregates.json') -Raw | ConvertFrom-Json
+$dao = New-Object -ComObject DAO.DBEngine.120
+try {
+    $observations = foreach ($name in 'samples.mdb','samples.accdb') {
+        $database = $dao.OpenDatabase((Join-Path $root $name), $false, $true)
+        try {
+            $index = 0
+            foreach ($filter in '', ' WHERE GroupId = 1', ' WHERE GroupId = 2', ' WHERE GroupId = 3') {
+                $cursor = $database.OpenRecordset("SELECT Count(*), Count(Units), Sum(Units), Min(Units), Max(Units), Avg(Units) FROM Samples$filter", 4)
+                try {
+                    if ($cursor.EOF -or $cursor.Fields.Count -ne 6) { throw 'Missing aggregate values.' }
+                    for ($i = 0; $i -lt 6; $i++) {
+                        $item = $expected[$index++]
+                        $value = $cursor.Fields.Item($i).Value
+                        if ($value -is [DBNull]) { $value = $null }
+                        $type = if ($null -ne $value) { $value.GetType().Name }
+                        # Windows PowerShell reads JSON fractions as Decimal. Compare the exact Double bits.
+                        $matchesValue = if ($type -eq 'Double') {
+                            [BitConverter]::DoubleToInt64Bits($value) -eq [BitConverter]::DoubleToInt64Bits([double]$item.value)
+                        } else { $value -eq $item.value }
+                        if ($type -cne $item.type -or !$matchesValue) {
+                            throw "Unexpected aggregate in $name$filter for $($item.expression) with $type $value"
+                        }
+                        [ordered]@{ file = $name; filter = $filter; expression = $item.expression; type = $type; value = $value }
+                    }
+                } finally { $cursor.Close() }
+            }
+            if ($index -ne $expected.Count) { throw 'Incomplete aggregate verification.' }
+        } finally { $database.Close() }
+    }
+    $observations | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'dao.json') -Encoding utf8
+} finally {
+    [Runtime.InteropServices.Marshal]::FinalReleaseComObject($dao) | Out-Null
 }

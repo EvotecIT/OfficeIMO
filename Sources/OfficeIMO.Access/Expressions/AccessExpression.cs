@@ -35,8 +35,21 @@ namespace OfficeIMO.Access {
                 return prefix + suffix;
             }
             if (left == null || right == null) return null;
+            if ((left is double || right is double) && left is int or double && right is int or double) {
+                double x = left is double l ? l : (int)left;
+                double y = right is double r ? r : (int)right;
+                return op switch {
+                    '+' => Finite(x + y),
+                    '-' => Finite(x - y),
+                    '*' => Finite(x * y),
+                    '=' => x == y,
+                    '<' => x < y,
+                    '>' => x > y,
+                    _ => throw new NotSupportedException()
+                };
+            }
             if (left is not int a || right is not int b)
-                throw new NotSupportedException("Arithmetic and comparison require integer operands.");
+                throw new NotSupportedException("Arithmetic and comparison require numeric operands.");
             return op switch {
                 '+' => checked(a + b),
                 '-' => checked(a - b),
@@ -48,10 +61,14 @@ namespace OfficeIMO.Access {
             };
         }
 
+        private static double Finite(double value) => double.IsInfinity(value) || double.IsNaN(value)
+            ? throw new OverflowException("The aggregate calculation exceeded the numeric range.") : value;
+
         private static string Text(object? value, CultureInfo culture) => value switch {
             null => "",
             string text => text,
             int number => number.ToString(culture),
+            double number => number.ToString("G15", culture),
             bool flag => flag ? "-1" : "0",
             _ => throw new NotSupportedException("Format dates explicitly before concatenating.")
         };
@@ -74,7 +91,8 @@ namespace OfficeIMO.Access {
                 case ("FORMAT", 2): return c => (args[0](c), args[1](c)) switch {
                     (DateTime date, "yyyy-mm-dd") => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     (int number, "0.00") => number.ToString("0.00", c.Culture),
-                    _ => throw new NotSupportedException("Format requires a date with yyyy-mm-dd or an integer with 0.00.")
+                    (double number, "0.00") => number.ToString("0.00", c.Culture),
+                    _ => throw new NotSupportedException("Format requires a date with yyyy-mm-dd or a number with 0.00.")
                 };
                 case ("LEN", 1): return c => Unary(args[0](c), (string text) => text.Length);
                 case ("TRIM", 1): return c => Unary(args[0](c), (string text) => text.Trim(' '));

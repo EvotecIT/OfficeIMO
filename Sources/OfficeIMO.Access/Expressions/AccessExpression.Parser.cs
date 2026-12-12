@@ -41,12 +41,7 @@ namespace OfficeIMO.Access {
                     return value;
                 }
                 if (Take('[')) {
-                    int end = _source.IndexOf(']', _position);
-                    if (end < 0) throw Invalid();
-                    string field = _source.Substring(_position, end - _position);
-                    if (string.IsNullOrWhiteSpace(field) || field.Length > 64 || field.IndexOfAny(new[] { '[', '\0' }) >= 0)
-                        throw Invalid();
-                    _position = end + 1;
+                    string field = FieldName();
                     return context => context.Resolve(field);
                 }
                 if (Take('"')) {
@@ -74,12 +69,23 @@ namespace OfficeIMO.Access {
                 while (_position < _source.Length && _source[_position] is >= 'a' and <= 'z' or >= 'A' and <= 'Z') _position++;
                 if (_position == start) throw Invalid();
                 string name = _source.Substring(start, _position - start);
-                switch (name.ToUpperInvariant()) {
+                string function = name.ToUpperInvariant();
+                switch (function) {
                     case "NULL": return _ => null;
                     case "TRUE": return _ => true;
                     case "FALSE": return _ => false;
                 }
                 Require('(');
+                if (function is "COUNT" or "SUM" or "AVG" or "MIN" or "MAX") {
+                    string? field = null;
+                    if (function != "COUNT" || !Take('*')) {
+                        Require('[');
+                        field = FieldName();
+                    }
+                    Require(')');
+                    return context => (context.Scope ?? throw new InvalidOperationException(
+                        "Supply a group or report scope to evaluate an aggregate.")).Evaluate(function, field);
+                }
                 var args = new List<EvaluateNode>();
                 if (!Take(')')) {
                     do {
@@ -89,6 +95,16 @@ namespace OfficeIMO.Access {
                     Require(')');
                 }
                 return Function(name, args);
+            }
+
+            private string FieldName() {
+                int end = _source.IndexOf(']', _position);
+                if (end < 0) throw Invalid();
+                string field = _source.Substring(_position, end - _position);
+                if (string.IsNullOrWhiteSpace(field) || field.Length > 64 || field.IndexOfAny(new[] { '[', '\0' }) >= 0)
+                    throw Invalid();
+                _position = end + 1;
+                return field;
             }
 
             private char Peek() {

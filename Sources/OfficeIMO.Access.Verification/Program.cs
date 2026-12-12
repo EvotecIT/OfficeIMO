@@ -4,6 +4,37 @@ using System.Data;
 using System.Text;
 using System.Text.Json;
 
+if (args.Length == 2 && args[0] == "--aggregate-values") {
+    var rows = new[] {
+        new AccessRowValues { ["GroupId"] = 1, ["Units"] = 5 },
+        new AccessRowValues { ["GroupId"] = 1, ["Units"] = -2 },
+        new AccessRowValues { ["GroupId"] = 1, ["Units"] = null },
+        new AccessRowValues { ["GroupId"] = 2, ["Units"] = null },
+        new AccessRowValues { ["GroupId"] = 4, ["Units"] = 8 }
+    };
+    foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
+        using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+        var table = model.Tables.Add("Samples");
+        table.Columns.Add("GroupId", AccessDataType.Int32);
+        table.Columns.Add("Units", AccessDataType.Int32);
+        foreach (var row in rows) table.AppendRow(row);
+        model.Save(Path.Combine(args[1], format == AccessFileFormat.Mdb ? "samples.mdb" : "samples.accdb"));
+    }
+    var expressions = new[] { "=Count(*)", "=Count([Units])", "=Sum([Units])", "=Min([Units])", "=Max([Units])", "=Avg([Units])" }
+        .Select(AccessExpression.Parse).ToArray();
+    var results = new List<object>();
+    for (int group = 0; group <= 3; group++) {
+        var scope = new AccessAggregateScope(new[] { "Units" }, rows.Where(r => group == 0 || Equals(r["GroupId"], group)));
+        var context = new AccessExpressionContext(System.Globalization.CultureInfo.InvariantCulture, new DateTime(2024, 12, 23), scope: scope);
+        foreach (var expression in expressions) {
+            var value = expression.Evaluate(context);
+            results.Add(new { group, expression = expression.Source, type = value?.GetType().Name, value });
+        }
+    }
+    File.WriteAllText(Path.Combine(args[1], "aggregates.json"), JsonSerializer.Serialize(results));
+    return;
+}
+
 if (args.Length == 2 && args[0] == "--expression-values") {
     var context = new AccessExpressionContext(System.Globalization.CultureInfo.CurrentCulture,
         new DateTime(2024, 12, 23), new AccessRowValues { ["Units"] = 125, ["Title"] = "  Stock  " },

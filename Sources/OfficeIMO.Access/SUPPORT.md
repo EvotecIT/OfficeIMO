@@ -96,11 +96,12 @@ VBA inspection shares one expansion allowance across the directory and module so
 | Values | Null, Boolean, signed 32-bit integers, quoted strings with doubled quotes, and caller-supplied wall-clock dates with `DateTimeKind.Unspecified`. Byte and Int16 inputs widen to Int32. |
 | Operators | Parentheses, checked integer `*`, `+`, `-`, and integer comparisons `=`, `<`, `>`. Null propagates. Text concatenation with `&` treats one Null as empty and retains Null for two Nulls. Boolean text uses -1 and 0. |
 | Functions | `IsNull`, `Len`, `Trim` (spaces), and `IIf` with a Boolean or Null condition. Both branches evaluate and a Null condition selects the false branch. |
-| Dates and display | `Date()` and `Now()` use the supplied clock. `Year`, `Month`, `Day` and `Format(date, "yyyy-mm-dd")` use the Gregorian calendar. `Format(integer, "0.00")` uses the supplied culture. |
+| Dates and display | `Date()` and `Now()` use the supplied clock. `Year`, `Month`, `Day` and `Format(date, "yyyy-mm-dd")` use the Gregorian calendar. `Format(number, "0.00")` uses the supplied culture. |
+| Aggregates | `AccessAggregateScope` takes up to 255 named fields and one million rows. `Count(*)` counts rows and `Count([field])` counts non-null values. For integer inputs, `Min` and `Max` return Int32 while `Sum` and `Avg` return Double. Numeric summaries skip nulls and return Null without values. Arithmetic involving aggregate doubles must produce finite values. |
 | Limits | 4,096 source characters, 128 operands, 32 nesting levels, 510 combined field and parameter values and 65,535 characters per text value or concatenation result. |
-| Exclusions | Host references, user-defined functions, domain lookups, aggregate scopes, implicit text-to-number conversions and unrecognized grammar fail. A scalar value establishes no layout or rendering support. |
+| Exclusions | Host references, user-defined functions, domain lookups, nested aggregates, implicit text-to-number conversions and unrecognized grammar fail. A scalar value establishes no layout or rendering support. |
 
-`Test-NativeExpressions.ps1` compares the managed results to fixed built-in expressions in Access 16 without opening a database or forwarding document text to Access.
+`Test-NativeExpressions.ps1` compares the managed results to fixed built-in expressions in Access 16 without opening a database or forwarding document text to Access. It separately checks aggregate values and result types through read-only DAO projections over synthetic Jet 4 and ACE 12 tables for a dataset, a group, an all-null group and an empty group.
 
 ## Native VBA persistence
 

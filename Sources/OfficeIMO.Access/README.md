@@ -165,6 +165,22 @@ var label = expression.Evaluate(context); // Paper (15)
 
 The [expression profile](SUPPORT.md#scalar-control-expressions) lists supported functions, value types and limits. Loading and saving never evaluate expressions. Evaluation has no connection to Access, a query provider, VBA or the current system clock.
 
+For a group footer, supply only that group's rows. For a report footer, pass the entire dataset. Each scope reads its rows once and retains summaries.
+
+```csharp
+var rows = new[] {
+    new AccessRowValues { ["Units"] = 5 },
+    new AccessRowValues { ["Units"] = null },
+    new AccessRowValues { ["Units"] = -2 }
+};
+var group = new AccessAggregateScope(new[] { "Units" }, rows);
+var footer = new AccessExpressionContext(context.Culture, context.AsOf, scope: group);
+var total = AccessExpression.Parse("=Sum([Units])").Evaluate(footer); // 3.0
+var count = AccessExpression.Parse("=Count([Units])").Evaluate(footer); // 2
+```
+
+`Count(*)` includes the row containing Null. An aggregate without a supplied scope fails. An explicitly empty scope returns zero counts and Null numeric summaries.
+
 ## Define a table data macro
 
 In an ACE 14 application, set an AfterInsert, AfterUpdate or AfterDelete definition on a local table. The definition stays inert. Access can execute it later when someone inserts a record with active content enabled. OfficeIMO refuses offline row edits to tables with data macros.
