@@ -480,8 +480,8 @@
             "windows": "Rename one task at a time in a new local copy when a strict save and readback succeed. Dates stay as stored.",
             "linux": "Rename one task at a time in a new local copy when a strict save and readback succeed. Dates stay as stored.",
             "mac": "Inspect and rename one task in a verified copy. Local MPP readback tested on Mac. File picker and provider workflows remain unverified.",
-            "ipad": "Inspect and rename one task in a verified copy. Local MPP readback tested in the iPad simulator. Device and provider workflows remain unverified.",
-            "iphone": "Inspect and rename one task in a verified copy. Local MPP readback tested in the iPhone simulator. Device and provider workflows remain unverified."
+            "ipad": "Inspect and rename one task in a verified copy. Local MPP import, cancellation, export and reopen tested in the iPad simulator. Device and provider workflows remain unverified.",
+            "iphone": "Inspect and rename one task in a verified copy. Local MPP import, cancellation, export and reopen tested in the iPhone simulator. Device and provider workflows remain unverified."
           },
           "roadmap": "microsoft-project-document-library"
         },
