@@ -811,10 +811,10 @@ public static partial class OfficeConversionCapabilityCatalog {
         if (source == "FictionBook 2") {
             if (target == "PDF") {
                 return (OfficeConversionTextFormattingKind.FixedLayoutAppearance,
-                    "Renders supported inline styling as fixed-layout PDF text. Custom FictionBook stylesheets produce a conversion warning.");
+                    "Renders supported inline styling as fixed-layout PDF text. Unsupported FictionBook stylesheet rules produce a conversion warning.");
             }
             return (OfficeConversionTextFormattingKind.SyntaxSubset,
-                "Retains supported inline emphasis, decoration and script. Custom FictionBook stylesheets produce a conversion warning.");
+                "Retains supported inline emphasis, decoration and script. Unsupported FictionBook stylesheet rules produce a conversion warning.");
         }
         if (source == "Mobipocket and Kindle") {
             if (target == "EPUB") {
