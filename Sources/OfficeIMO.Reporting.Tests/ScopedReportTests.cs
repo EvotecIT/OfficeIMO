@@ -114,6 +114,22 @@ public sealed class ScopedReportTests {
         Assert.Equal("Regional sales Wide 1 Grand total 1", text);
     }
 
+    [Fact]
+    public void TightRdlHeadingChecksKerningBeforeChoosingHelvetica() {
+        // At ten points the nominal Helvetica advance is 32.79 pt. The composed
+        // width is 33.19 pt, so a 33 pt heading needs the document font.
+        string fixture = GetFixture().Replace("Regional sales", "North 1").Replace(
+            "<Top>0in</Top><Left>0in</Left><Height>0.25in</Height><Width>3in</Width>",
+            "<Top>0in</Top><Left>0in</Left><Height>16pt</Height><Width>33pt</Width>");
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture));
+        var result = RdlReport.Load(source).Compile(ReportOutputs.Pdf).Prepare(CreateBindings()).Run();
+        using var output = new MemoryStream();
+        result.SaveAsPdf(output);
+        using var pdf = PdfDocument.Load(output.ToArray());
+        var heading = Assert.Single(pdf.Pages[0].GetTextSpans(), span => span.Text.Contains("North 1"));
+        Assert.NotEqual("Helvetica", heading.BaseFont);
+    }
+
     [Theory]
     [InlineData("Regional sales", true)]
     [InlineData("Łódź sales", false)]

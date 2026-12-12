@@ -50,6 +50,12 @@ public static partial class ReportPdfExtensions {
         if (report.Pages.Any(page => page.UseStandardFontMetrics)) return true;
         // ReportViewer uses Helvetica for the default Arial run. Keep the document font
         // for the whole report if any run needs Unicode, wrapping or a tighter box.
+        var options = new PdfCreateOptions { EmbedDefaultFonts = false };
+        var style = new PdfCanvasTextBoxStyle {
+            Font = PdfStandardFont.Helvetica,
+            PaddingX = OfficeLength.Points(0),
+            PaddingY = OfficeLength.Points(0)
+        };
         foreach (var page in report.Pages) {
             token.ThrowIfCancellationRequested();
             if (!page.UseRdlTextMetrics) return false;
@@ -58,9 +64,13 @@ public static partial class ReportPdfExtensions {
                 if (item.Value.Length == 0) continue;
                 if (item.WrappedText is not null || item.StyledRuns is not null || item.ContentPadding != 0
                     || item.Bold || item.Appearance.Italic || item.Value.Any(ch => ch is < ' ' or > '~')
-                    || item.Rectangle.Height < 1.4 * item.FontSize
-                    || PdfStandardFontMetrics.MeasureWidth(item.Value, PdfStandardFont.Helvetica, item.FontSize)
-                        > item.Rectangle.Width - .02) return false;
+                    || item.Rectangle.Height < 1.4 * item.FontSize) return false;
+                // The canvas composes kerning pairs before deciding where to wrap.
+                // A nominal font advance can fit while the actual line does not.
+                style.FontSize = OfficeLength.Points(item.FontSize);
+                var run = TextRun(item.Value, item.Bold, item);
+                var line = style.MeasureLine(run, options, cancellationToken: token);
+                if (line is not { CanEncode: true } || line.Advance > item.Rectangle.Width - .02) return false;
             }
         }
         return report.Pages.Count != 0;
