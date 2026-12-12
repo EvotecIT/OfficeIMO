@@ -51,6 +51,40 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void DesignerEditsKeepEmbeddedEventsAndRefreshBindingsOnRollbackAndReopen() {
+            using var document = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
+            var form = document.Forms["BoundForm1"];
+            var id = document.Tables["Contacts"].Columns["Id"];
+            AccessDesignerNode Control(string name) =>
+                form.Definition!.Children.Single(n => n.Name == "Detail").Children.Single(n => n.Name == name);
+            var click = Assert.Single(Control("Title1").EventBindings).NativeEmbeddedMacro!.GetBytes();
+            var dependencies = document.Dependencies;
+            using (document.BeginUpdate()) {
+                form.SetCaption("Customer directory");
+                form.BindTextBox("DisplayName1", id);
+                Assert.Equal("Id", Control("DisplayName1").ControlSource);
+                Assert.Contains(document.Dependencies, d => d.Kind == "control-source" && d.TargetObjectId == id.Id);
+            }
+            Assert.Equal("Synthetic form 1", form.Definition!.Caption);
+            Assert.Equal("DisplayName", Control("DisplayName1").ControlSource);
+            Assert.Equal(dependencies, document.Dependencies);
+            Assert.Throws<ArgumentException>(() => form.BindTextBox("DisplayName1", document.Tables["Groups"].Columns["Id"]));
+            Assert.Throws<NotSupportedException>(() => form.SetCaption("Wrong property", "DisplayName1"));
+            form.SetCaption("Customer identifier", "Title1");
+            form.BindTextBox("DisplayName1", id);
+            document.Reports["BoundReport"].SetCaption("Customer summary");
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            using var reopened = AccessDocument.Load(stream);
+            var detail = reopened.Forms["BoundForm1"].Definition!.Children.Single(n => n.Name == "Detail");
+            var label = detail.Children.Single(n => n.Name == "Title1");
+            Assert.Equal("Customer identifier", label.Caption);
+            Assert.Equal(click, Assert.Single(label.EventBindings).NativeEmbeddedMacro!.GetBytes());
+            Assert.Equal("Id", detail.Children.Single(n => n.Name == "DisplayName1").ControlSource);
+            Assert.Equal("Customer summary", reopened.Reports["BoundReport"].Definition!.Caption);
+        }
+
+        [Fact]
         public void ExpandedAceDesignerTreeAgreesWithIndependentNamedControlsAndSections() {
             using AccessDocument document = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
             AccessApplicationObject form = document.Forms["BoundForm1"]; AccessDesignerNode definition = Assert.IsType<AccessDesignerNode>(form.Definition);

@@ -20,16 +20,44 @@ namespace OfficeIMO.Access {
                 if (properties[AccessNativeDatabase.HostModuleValueOffset(properties)] != 1)
                     throw new InvalidOperationException("Create code-behind before binding an event procedure.");
             }
-            options ??= new OfficeVbaWriteOptions(); ValidateNativeApplicationMutation(options);
-            byte[] blob = native.GetEventDesigner(host);
-            byte[] changed = AccessNativeDesigner.ReplaceEvent(blob, controlName, code, expression,
+            EditDesignerString(host, native, controlName, code, expression, "event.set", options ?? new OfficeVbaWriteOptions(), cancellation);
+        }
+
+        internal void EditDesigner(AccessApplicationObject host, string? controlName, AccessColumn? field,
+            string text, CancellationToken cancellation) {
+            EnsureMutationAllowed();
+            cancellation.ThrowIfCancellationRequested();
+            ValidateVbaHost(host);
+            if (Profile != AccessFormatProfile.Ace14 && (Profile != AccessFormatProfile.Ace12 || controlName != null))
+                throw new NotSupportedException("Use ACE 14 for controls or ACE 12/14 for form and report captions.");
+            ValidateSourceIdentity(cancellation);
+            if (string.IsNullOrEmpty(text) || text.Length > 255 || text.IndexOf('\0') >= 0)
+                throw new ArgumentException("Supply 1 to 255 text characters without nulls.", nameof(text));
+            if (field != null) {
+                field.EnsureAttached();
+                if (field.Document != this || !Tables.Contains(field.Table) || field.Table.IsLinked ||
+                    !StringComparer.OrdinalIgnoreCase.Equals(field.Table.Name, host.Definition?.RecordSource) ||
+                    field.Name.StartsWith("=", StringComparison.Ordinal) ||
+                    field.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText))
+                    throw new ArgumentException("Choose a local integer or Short Text field in the bound table.", nameof(field));
+            }
+            var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");
+            EditDesignerString(host, native, controlName, (ushort)(field == null ? 17 : 27), text,
+                field == null ? "designer.caption" : "designer.bind", new OfficeVbaWriteOptions(), cancellation);
+        }
+
+        private void EditDesignerString(AccessApplicationObject host, AccessNativeDatabase native, string? controlName,
+            ushort code, string? expression, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation) {
+            ValidateNativeApplicationMutation(options);
+            byte[] blob = native.GetDesignerBlob(host);
+            byte[] changed = AccessNativeDesigner.ReplaceString(blob, controlName, code, expression,
                 native.MaxCatalogObjects, native.MaxMetadataBytes, cancellation);
             if (blob.SequenceEqual(changed)) return;
             long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes));
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())
                 plan = native.BuildApplicationStreamReplacement(new Dictionary<string, byte[]> { [host.StoragePath + "Blob"] = changed }, maximumBytes, cancellation);
-            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, cancellation, "event.set");
+            ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, cancellation, operation);
         }
     }
 }

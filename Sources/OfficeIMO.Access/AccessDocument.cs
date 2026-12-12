@@ -116,6 +116,9 @@ namespace OfficeIMO.Access {
                         && Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12;
                     if (operation.Operation == "native.preserve") enabled &= Inspection != null && !IsModified && !HasActiveUpdate && AccessMode == DocumentAccessMode.ReadWrite;
                     if (operation.Operation == "application.objects.read") enabled &= Forms.CatalogStatus == AccessCatalogStatus.Decoded;
+                    if (operation.Operation == "application.designer.edit") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
+                        && CatalogStatus == AccessCatalogStatus.Decoded && Forms.CatalogStatus == AccessCatalogStatus.Decoded
+                        && (Profile == AccessFormatProfile.Ace12 || Profile == AccessFormatProfile.Ace14);
                     if (operation.Operation == "application.events.write") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && Forms.CatalogStatus == AccessCatalogStatus.Decoded
                         && (Profile == AccessFormatProfile.Ace12 || Profile == AccessFormatProfile.Ace14);

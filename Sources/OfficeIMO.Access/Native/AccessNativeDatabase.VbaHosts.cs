@@ -2,12 +2,12 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
-        internal byte[] GetEventDesigner(AccessApplicationObject host) {
+        internal byte[] GetDesignerBlob(AccessApplicationObject host) {
             if (host.StoragePath == null || !_applicationStreams.TryGetValue(host.StoragePath + "Blob", out AccessStorageStream? blob))
                 throw new NotSupportedException("The native designer is unavailable.");
             if (_applicationStreams.Any(x => x.Key.StartsWith(host.StoragePath, StringComparison.OrdinalIgnoreCase)
                 && (x.Key.EndsWith("BlobDelta", StringComparison.OrdinalIgnoreCase) || x.Key.EndsWith("DeltaBytes", StringComparison.OrdinalIgnoreCase)) && x.Value.Payload.Length != 0))
-                throw new NotSupportedException("Designer event changes do not rewrite opaque incremental deltas.");
+                throw new NotSupportedException("Designer edits do not rewrite opaque incremental deltas.");
             return blob.Payload.GetBytes();
         }
         internal bool ApplicationStreamEquals(string path, byte[] bytes) => _applicationStreams.TryGetValue(path, out AccessStorageStream? stream)

@@ -80,6 +80,20 @@ database.Save("CustomersWithQueries.accdb");
 
 The pass-through definition stores SQL with an unconfigured ODBC connection. Keep credentials out of query text.
 
+## Edit an existing form or report
+
+With the designer sample (ACE 14 after Access saved the embedded macro), change the heading and bind the existing text box to another local field. Saving leaves the embedded Click macro inert.
+
+```csharp
+using var document = AccessDocument.Load("designer-ace12.accdb");
+var form = document.Forms["BoundForm1"];
+form.SetCaption("Customer directory");
+form.SetCaption("Customer identifier", "Title1");
+form.BindTextBox("DisplayName1", document.Tables["Contacts"].Columns["Id"]);
+document.Reports["BoundReport"].SetCaption("Customer summary");
+document.Save("directory.accdb");
+```
+
 ## Limits
 
 File operations keep SQL, VBA, macros, and linked tables inert. The roadmap tracks an optional Access provider for DbaClientX. Reading, preservation, editing, creation and conversion are qualified separately in the [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md), and the [Access design](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.access-design.md) explains the model.

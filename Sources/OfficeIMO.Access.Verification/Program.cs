@@ -131,6 +131,28 @@ if (args.Length == 3 && args[0] == "--edit-rows") {
     return;
 }
 
+if (args.Length == 3 && args[0] == "--edit-captions") {
+    using var document = AccessDocument.Load(args[1]);
+    if (document.Profile != AccessFormatProfile.Ace12) throw new InvalidDataException("Expected ACE 12.");
+    document.Forms["FixtureForm"].SetCaption("Directory");
+    document.Reports["FixtureReport"].SetCaption("Summary");
+    document.Save(args[2]);
+    return;
+}
+
+if (args.Length == 3 && args[0] == "--edit-designer") {
+    using var document = AccessDocument.Load(args[1]);
+    var form = document.Forms["BoundForm1"];
+    form.SetCaption("Customer directory");
+    form.SetCaption("Customer identifier", "Title1");
+    form.BindTextBox("DisplayName1", document.Tables["Contacts"].Columns["Id"]);
+    var report = document.Reports["BoundReport"];
+    report.SetCaption("Customer summary");
+    report.SetCaption("Customer records", "Label0");
+    document.Save(args[2]);
+    return;
+}
+
 if (args.Length == 2 && args[0] == "--check-queries") {
     using var document = AccessDocument.Load(args[1]);
     var query = document.Queries["MatchCustomer"];

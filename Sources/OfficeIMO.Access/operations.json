@@ -92,6 +92,11 @@
       "boundary": "Form/report object creation, general designer changes and macro authoring are unqualified. Code-behind uses vba.edit; selected inert event edits use application.events.write."
     },
     {
+      "operation": "application.designer.edit",
+      "supported": true,
+      "boundary": "Existing expanded version-21 form/report captions on ACE 12 and 14, plus label captions and local text box field bindings on ACE 14."
+    },
+    {
       "operation": "application.events.write",
       "supported": true,
       "boundary": "ACE expanded version-21 form/report Open, label/text-box/combo-box Click and text-box/combo-box AfterUpdate binding/clearing without execution. Replacing Click removes its associated embedded macro. Jet version-19, nonempty deltas and other control/event layouts reject edits."

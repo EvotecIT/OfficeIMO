@@ -4,11 +4,11 @@ using static OfficeIMO.Access.AccessNativeBinary;
 
 namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
-        /// <summary>Changes one qualified expanded-designer event record, copying all other records and terminators exactly.</summary>
-        internal static byte[] ReplaceEvent(byte[] bytes, string? controlName, ushort code, string? expression,
+        /// <summary>Changes one qualified expanded-designer text record, copying all other records and terminators exactly.</summary>
+        internal static byte[] ReplaceString(byte[] bytes, string? controlName, ushort code, string? expression,
             int maximumNodes, int maximumBytes, CancellationToken cancellation) {
             AccessDesignerNode root = Read(bytes, maximumNodes, cancellation)
-                ?? throw new NotSupportedException("Event authoring requires the qualified expanded version-21 designer.");
+                ?? throw new NotSupportedException("Designer editing requires the qualified expanded version-21 designer.");
             IEnumerable<AccessDesignerNode> Walk(AccessDesignerNode node) => new[] { node }.Concat(node.Children.SelectMany(Walk));
             AccessDesignerNode[] targets = controlName == null ? new[] { root }
                 : Walk(root).Where(x => string.Equals(x.Name, controlName, StringComparison.OrdinalIgnoreCase)).ToArray();
@@ -17,18 +17,21 @@ namespace OfficeIMO.Access {
             // Access binds by the per-control property identity, not just the shared
             // event code. A label's Click identity means RowSource on a combo box.
             uint id = (target.NativeKind, code) switch {
+                (150, 17) or (151, 17) or (100, 17) or (109, 27) => 221U,
                 (150, 77) or (151, 77) => 227U,
                 (100, 126) => 223U, (109, 126) => 242U, (111, 126) => 243U,
                 (109, 86) => 227U, (111, 86) => 229U,
                 _ => throw new NotSupportedException("This control/event combination is outside the qualified form/report, label, text-box and combo-box layouts.")
             };
             AccessDesignerProperty[] existing = target.Properties.Where(x => x.NativeCode == code).ToArray();
+            if (code is 17 or 27 && (existing.Length != 1 || existing[0].Value is not string))
+                throw new NotSupportedException("This operation requires an existing explicit text property.");
             if (existing.Length > 1 || existing.Any(x => x.NativeId != id || x.NativeType != 12 || x.NativeDefaultWidth != 4))
-                throw new NotSupportedException("The event property is outside its qualified native record layout.");
+                throw new NotSupportedException("The text property is outside its qualified native record layout.");
             AccessDesignerProperty[] macro = target.Properties.Where(x => x.NativeCode == 491).ToArray();
             if (code == 126 && (macro.Length > 1 || macro.Any(x => x.NativeId != 275 || x.NativeType != 17 || x.NativeDefaultWidth != 4)))
                 throw new NotSupportedException("The associated Click macro is outside its qualified carrier layout.");
-            if (code != 126 && existing.Any(x => x.Value is string value && value.Equals("[Embedded Macro]", StringComparison.OrdinalIgnoreCase)))
+            if (code is 77 or 86 && existing.Any(x => x.Value is string value && value.Equals("[Embedded Macro]", StringComparison.OrdinalIgnoreCase)))
                 throw new NotSupportedException("The associated embedded event macro has no qualified replacement carrier.");
             byte[]? payload = string.IsNullOrEmpty(expression) ? null : new UnicodeEncoding(false, false, true).GetBytes(expression);
             using OfficeBoundedMemoryStream output = new OfficeBoundedMemoryStream(maximumBytes);
@@ -63,7 +66,7 @@ namespace OfficeIMO.Access {
                     }
                     else output.Write(bytes, start, offset - start);
                 }
-                throw new NotSupportedException("Event authoring requires explicit native designer terminators.");
+                throw new NotSupportedException("Designer editing requires explicit native designer terminators.");
             }
             Node(root);
             if (count > maximumNodes || offset != bytes.Length) throw new InvalidDataException("The edited designer exceeds its record boundary or limit.");

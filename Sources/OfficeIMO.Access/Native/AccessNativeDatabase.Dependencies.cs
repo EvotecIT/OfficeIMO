@@ -1,6 +1,6 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
-        private void LoadDependencies() {
+        internal void LoadDependencies() {
             List<AccessDependency> dependencies = new List<AccessDependency>();
             AccessNamedObject[] rowSources = _document.Tables.Cast<AccessNamedObject>().Concat(_document.Queries).ToArray();
             void Add(Guid source, string kind, string reference, AccessNamedObject[]? targets = null) {

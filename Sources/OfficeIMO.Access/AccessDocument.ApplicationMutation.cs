@@ -32,7 +32,17 @@ namespace OfficeIMO.Access {
             cancellationToken.ThrowIfCancellationRequested();
             NativeMutation next = BindCandidate(candidate, plan, projectBytes);
             Action? undoBindings = project == null ? null : BindVbaModuleIdentities(project, nextModules, HasActiveUpdate);
+            var previousDependencies = Dependencies;
             hostRefresh.Apply();
+            if (operation == "designer.bind") {
+                try { next.ReadProjection.LoadDependencies(); }
+                catch {
+                    hostRefresh.Undo();
+                    Dependencies = previousDependencies;
+                    next.ReadProjection.Dispose();
+                    throw;
+                }
+            }
             if (HasActiveUpdate && previous != null) _undoSnapshots.Add(previous);
             _mutation = next; VbaProject = candidate.VbaProject; ApplicationStreams = candidate.ApplicationStreams;
             Catalog.Items.RemoveAll(x => x.NativeType == -32761); Catalog.Items.AddRange(nextModules);
@@ -40,6 +50,7 @@ namespace OfficeIMO.Access {
                 _mutation = previous; VbaProject = previousInfo; ApplicationStreams = previousStreams;
                 Catalog.Items.Clear(); Catalog.Items.AddRange(previousCatalog);
                 hostRefresh.Undo();
+                Dependencies = previousDependencies;
                 undoBindings?.Invoke();
                 if (previous != null) _undoSnapshots.Remove(previous);
                 next.ReadProjection.Dispose();

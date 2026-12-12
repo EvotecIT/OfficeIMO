@@ -11,6 +11,17 @@ namespace OfficeIMO.Access {
         public string? StoragePath { get; }
         /// <summary>Qualified designer property tree; null means the definition remains opaque.</summary>
         public AccessDesignerNode? Definition { get; internal set; }
+
+        /// <summary>Changes the explicit caption of this form, report or a named label in its expanded designer.</summary>
+        public void SetCaption(string caption, string? controlName = null, CancellationToken cancellationToken = default) =>
+            Document.EditDesigner(this, controlName, null, caption, cancellationToken);
+
+        /// <summary>Binds an existing text box to a field of the form or report's local record source.</summary>
+        public void BindTextBox(string controlName, AccessColumn field, CancellationToken cancellationToken = default) {
+            if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a text box name.", nameof(controlName));
+            if (field == null) throw new ArgumentNullException(nameof(field));
+            Document.EditDesigner(this, controlName, field, field.Name, cancellationToken);
+        }
         /// <summary>Qualified action-macro definition; null means the action representation remains preserve-only.</summary>
         public AccessActionMacroInfo? ActionMacro { get; internal set; }
         /// <summary>Object payloads including base, delta, type and unknown streams, without evaluating active content.</summary>
