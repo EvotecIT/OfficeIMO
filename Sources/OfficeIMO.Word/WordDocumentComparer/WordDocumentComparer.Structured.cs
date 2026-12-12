@@ -367,7 +367,7 @@ namespace OfficeIMO.Word {
                     comparisonWorkBudget);
                 if (betterSourceIndex > sourceIndex) {
                     while (sourceIndex < betterSourceIndex) {
-                        AddDeletedTableRowFinding(sourceRows, tableIndex, tableDocumentOrder, sourceIndex, result);
+                        AddDeletedTableRowFinding(sourceRows, tableIndex, tableDocumentOrder, sourceIndex, targetIndex, result);
                         sourceIndex++;
                     }
 
@@ -376,7 +376,7 @@ namespace OfficeIMO.Word {
 
                 if (RowCells(sourceRows[sourceIndex]).Count != RowCells(targetRows[targetIndex]).Count &&
                     string.Equals(sourceRowComparisonTexts[sourceIndex], targetRowComparisonTexts[targetIndex], StringComparison.Ordinal)) {
-                    AddDeletedTableRowFinding(sourceRows, tableIndex, tableDocumentOrder, sourceIndex, result);
+                    AddDeletedTableRowFinding(sourceRows, tableIndex, tableDocumentOrder, sourceIndex, targetIndex, result);
                     AddInsertedTableRowFinding(targetRows, tableIndex, tableDocumentOrder, targetIndex, result);
                     sourceIndex++;
                     targetIndex++;
@@ -394,7 +394,7 @@ namespace OfficeIMO.Word {
             }
 
             while (sourceIndex < sourceEnd) {
-                AddDeletedTableRowFinding(sourceRows, tableIndex, tableDocumentOrder, sourceIndex, result);
+                AddDeletedTableRowFinding(sourceRows, tableIndex, tableDocumentOrder, sourceIndex, targetIndex, result);
                 sourceIndex++;
             }
         }
@@ -466,7 +466,7 @@ namespace OfficeIMO.Word {
                 GetTableChildDocumentOrder(tableDocumentOrder, targetRows[rowIndex]));
         }
 
-        private static void AddDeletedTableRowFinding(IReadOnlyList<OfficeXmlNode> sourceRows, int tableIndex, int tableDocumentOrder, int rowIndex, WordComparisonResult result) {
+        private static void AddDeletedTableRowFinding(IReadOnlyList<OfficeXmlNode> sourceRows, int tableIndex, int tableDocumentOrder, int rowIndex, int targetIndex, WordComparisonResult result) {
             result.Add(new WordComparisonFinding(
                 WordComparisonScope.TableRow,
                 WordComparisonChangeKind.Deleted,
@@ -475,7 +475,7 @@ namespace OfficeIMO.Word {
                 null,
                 GetRowText(sourceRows[rowIndex]),
                 null,
-                "Table row deleted."),
+                "Table row deleted.") { DeletedRowTargetIndex = targetIndex },
                 GetTableChildDocumentOrder(tableDocumentOrder, sourceRows[rowIndex]));
         }
 
@@ -552,7 +552,7 @@ namespace OfficeIMO.Word {
                     sourceIndex + 1 < sourceEnd &&
                     GetCellSimilarity(sourceCellComparisonTexts[sourceIndex + 1], targetCellComparisonTexts[targetIndex], comparisonWorkBudget) >
                     GetCellSimilarity(sourceCellComparisonTexts[sourceIndex], targetCellComparisonTexts[targetIndex], comparisonWorkBudget)) {
-                    AddDeletedTableCellFinding(sourceCells, tableIndex, tableDocumentOrder, sourceRowIndex, sourceIndex, result);
+                    AddDeletedTableCellFinding(sourceCells, tableIndex, tableDocumentOrder, sourceRowIndex, targetRowIndex, sourceIndex, result);
                     sourceIndex++;
                     continue;
                 }
@@ -590,7 +590,7 @@ namespace OfficeIMO.Word {
             }
 
             while (sourceIndex < sourceEnd) {
-                AddDeletedTableCellFinding(sourceCells, tableIndex, tableDocumentOrder, sourceRowIndex, sourceIndex, result);
+                AddDeletedTableCellFinding(sourceCells, tableIndex, tableDocumentOrder, sourceRowIndex, targetRowIndex, sourceIndex, result);
                 sourceIndex++;
             }
         }
@@ -608,7 +608,7 @@ namespace OfficeIMO.Word {
                 GetTableChildDocumentOrder(tableDocumentOrder, targetCells[cellIndex]));
         }
 
-        private static void AddDeletedTableCellFinding(IReadOnlyList<OfficeXmlNode> sourceCells, int tableIndex, int tableDocumentOrder, int sourceRowIndex, int cellIndex, WordComparisonResult result) {
+        private static void AddDeletedTableCellFinding(IReadOnlyList<OfficeXmlNode> sourceCells, int tableIndex, int tableDocumentOrder, int sourceRowIndex, int targetRowIndex, int cellIndex, WordComparisonResult result) {
             result.Add(new WordComparisonFinding(
                 WordComparisonScope.TableCell,
                 WordComparisonChangeKind.Deleted,
@@ -617,7 +617,7 @@ namespace OfficeIMO.Word {
                 null,
                 GetCellText(sourceCells[cellIndex]),
                 null,
-                "Table cell deleted."),
+                "Table cell deleted.") { DeletedCellTargetRow = targetRowIndex },
                 GetTableChildDocumentOrder(tableDocumentOrder, sourceCells[cellIndex]));
         }
 
