@@ -11,7 +11,10 @@ public sealed partial class PdfTextRun {
 
     /// <summary>Vertical offset of the glyphs from the line's baseline, in points; positive raises them.</summary>
     /// <remarks>Imported superscript and subscript text carries its own size and offset; the line box ignores the offset.</remarks>
-    internal double BaselineShift { get; set; }
+    internal double BaselineShift {
+        get => _rare?.BaselineShift ?? 0D;
+        set { if (_rare != null || value != 0D) EditRare().BaselineShift = value; }
+    }
 
     /// <summary>Copies this run as baseline text at an explicit size, raised or lowered by <paramref name="baselineShift"/>.</summary>
     internal PdfTextRun WithScriptGeometry(double fontSize, double baselineShift) {
