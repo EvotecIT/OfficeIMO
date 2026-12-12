@@ -144,7 +144,7 @@ public class PdfReverseConversionBenchmarks {
         using var input = new MemoryStream(_source, writable: false);
         using PdfCore.PdfDocument source = PdfCore.PdfDocument.Load(input);
         IReadOnlyList<PdfCore.PdfPageRenderResult> pages = source.Render.Pages(
-            options: new PdfCore.PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Dpi = 72D });
+            options: new PdfCore.PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Scale = 72D / 96D });
         return checked(pages.Sum(static page => page.Bytes?.Length ?? 0));
     }
 
@@ -216,7 +216,7 @@ public class PdfReverseConversionBenchmarks {
 
     private void ValidatePng(PdfCore.PdfDocument source) {
         IReadOnlyList<PdfCore.PdfPageRenderResult> pngPages = source.Render.Pages(
-            options: new PdfCore.PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Dpi = 72D });
+            options: new PdfCore.PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Scale = 72D / 96D });
         if (pngPages.Count != _scenario.PageCount || pngPages.Any(static page => !page.Succeeded || page.Bytes is null || page.Bytes.Length <= 24)) {
             throw new InvalidOperationException("PNG reverse conversion did not produce one valid visual artifact per source page.");
         }

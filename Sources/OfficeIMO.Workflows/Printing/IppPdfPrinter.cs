@@ -252,7 +252,7 @@ internal static class IppPdfPrinter {
         };
 
         PrinterCapabilities mapped = MapCapabilities(printerName, printer);
-        var job = new IppJobOptions { JobName = JobName(options.DocumentName), AttributeFidelity = options.RequireExactSettings };
+        var job = new IppJobOptions { Copies = 1, JobName = JobName(options.DocumentName), AttributeFidelity = options.RequireExactSettings };
         plan.JobOptions = job;
 
         if (options.Copies > 1) {

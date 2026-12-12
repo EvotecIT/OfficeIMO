@@ -86,6 +86,7 @@ var printers = new PrintService();
 var request = PrintRequest.FromFile("report.pdf", "Office printer");
 request.Layout.PagesPerSheet = 2;
 request.Delivery.Duplex = PrintDuplex.LongEdge;
+request.Delivery.RequireExactSettings = true;
 request.UsePrinterPaper = true;
 
 var prepared = await printers.PrepareAsync(request);
@@ -103,7 +104,7 @@ Use `PrintRequest.FromDocument` for an open Word document, workbook, presentatio
 In PowerShell, check the job with `Test-OfficePrintJob`. Inspect the result before sending it. The same options work with `Send-OfficePrinter`.
 
 ```powershell
-$options = @{ Path = '.\report.pdf'; PrinterName = 'Office printer'; Duplex = 'LongEdge' }
+$options = @{ Path = '.\report.pdf'; PrinterName = 'Office printer'; Duplex = 'LongEdge'; RequireExactSettings = $true }
 $check = Test-OfficePrintJob @options
 if ($check.CanSubmit) {
     Send-OfficePrinter @options | Get-OfficePrintJob -Wait -TimeoutSeconds 120

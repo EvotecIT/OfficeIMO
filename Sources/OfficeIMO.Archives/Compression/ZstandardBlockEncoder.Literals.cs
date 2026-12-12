@@ -160,6 +160,19 @@ internal sealed partial class ZstandardBlockEncoder {
     private static LiteralTree? BuildLiteralTree(int[] frequencies) {
         var lengths = new byte[256];
         ArchiveHuffman.BuildLengths(frequencies, lengths, 11);
+        return LiteralTreeFrom(lengths, describe: true);
+    }
+
+    /// <summary>The code a dictionary's Huffman table gives each literal, to repeat in a block.</summary>
+    private static LiteralTree LiteralTreeFrom(ZstandardHuffmanTable table) {
+        var lengths = new byte[256];
+        for (int state = 0; state < table.Symbols.Length; state++) lengths[table.Symbols[state]] = table.Lengths[state];
+        return LiteralTreeFrom(lengths, describe: false)!;
+    }
+
+    /// <summary>Canonical codes for these lengths, assigned in the order the decoder fills its table: longest codes
+    /// first, then by symbol.</summary>
+    private static LiteralTree? LiteralTreeFrom(byte[] lengths, bool describe) {
         int maxLength = lengths.Max();
         int last = Array.FindLastIndex(lengths, length => length != 0);
         var weights = new byte[last];
@@ -176,6 +189,7 @@ internal sealed partial class ZstandardBlockEncoder {
             }
         }
 
+        if (!describe) return new LiteralTree(lengths, codes, Array.Empty<byte>());
         byte[]? description = last <= 128 ? DescribeRawWeights(weights) : DescribeCompressedWeights(weights);
         return description != null ? new LiteralTree(lengths, codes, description) : null;
     }

@@ -143,7 +143,7 @@ officeimo workflow print-plan complete.pdf --pages-per-sheet 2 | jq '.sheets[] |
 
 Both `print-plan` and `print` accept 1, 2, 4, 6 or 9 pages per sheet, `--page-subset all|odd|even`, nine alignment positions, `--margin` or per-edge margins in points, and `--scale fit|actual|fill|custom` with `--custom-scale` from 1 to 1000 percent. Odd and even refer to the original page numbers within `--pages`.
 
-Choose a queue and check the requested settings before sending a job. The preflight command reports the destination, validation method and estimated paper use without submitting the document.
+Choose a queue and check the requested settings before sending a job. Preflight reports the destination, validation method and estimated paper use without submitting the document. Each command selects its route independently. With `--prefer-direct`, the print command tries direct IPP again even if preflight used the installed driver. Use `--require-exact` on both commands when substitutions are unacceptable.
 
 ```shell
 officeimo workflow printers

@@ -89,7 +89,7 @@ public sealed partial class XpsPage {
         if (string.IsNullOrEmpty(data)) return null;
         var output = new System.Text.StringBuilder();
         int coordinates = 0;
-        foreach (string part in data!.Replace("ZM", "Z M").Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries)) {
+        foreach (string part in System.Text.RegularExpressions.Regex.Replace(data!, "[MmLlZz]", " $0 ").Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries)) {
             string value = part;
             if (char.IsLetter(part[0])) {
                 if (coordinates % 2 != 0 || "MmLlZz".IndexOf(part[0]) < 0) return null;

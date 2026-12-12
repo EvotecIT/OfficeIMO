@@ -1823,8 +1823,8 @@
       "synopsis": "Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or LZMA-alone stream.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs",
-      "sourceLine": 112,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L112"
+      "sourceLine": 124,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L124"
     },
     {
       "name": "ConvertFrom-OfficeCsv",
@@ -1859,8 +1859,8 @@
       "synopsis": "Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4, lzip or Brotli stream.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs",
-      "sourceLine": 22,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L22"
+      "sourceLine": 25,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L25"
     },
     {
       "name": "ConvertTo-OfficeCsv",
@@ -3861,6 +3861,15 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/NewOfficeYamlCommand.cs#L22"
     },
     {
+      "name": "New-OfficeZstandardDictionary",
+      "kind": "Cmdlet",
+      "synopsis": "Trains a Zstandard dictionary from sample files, for compressing many small, similar inputs.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/NewOfficeZstandardDictionaryCommand.cs",
+      "sourceLine": 20,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/NewOfficeZstandardDictionaryCommand.cs#L20"
+    },
+    {
       "name": "Open-OfficeAccess",
       "kind": "Cmdlet",
       "synopsis": "Reads a native database without running queries, macros, or linked connections.",
@@ -5083,15 +5092,6 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/TestOfficeExcelTemplateCommand.cs",
       "sourceLine": 30,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/TestOfficeExcelTemplateCommand.cs#L30"
-    },
-    {
-      "name": "Test-OfficePrintJob",
-      "kind": "Cmdlet",
-      "synopsis": "Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs",
-      "sourceLine": 41,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs#L41"
     },
     {
       "name": "Test-OfficeToml",

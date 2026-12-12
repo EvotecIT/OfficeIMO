@@ -52,7 +52,7 @@
     },
     "compose-serialize-harfbuzz-60": {
       "maxElapsedMilliseconds": 10000,
-      "maxAllocatedBytes": 83886080,
+      "maxAllocatedBytes": 41943040,
       "maxPeakManagedHeapBytes": 100663296
     }
   },

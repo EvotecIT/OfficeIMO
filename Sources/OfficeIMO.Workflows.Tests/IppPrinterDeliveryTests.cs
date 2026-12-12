@@ -34,14 +34,16 @@ public sealed class IppPrinterDeliveryTests {
         Assert.Equal(new PrinterDpi(300, 300), Assert.Single(capabilities.Resolutions));
     }
 
-    [Fact]
-    public void ColorVectorJobsSendPdfWithMediaAndNoScaling() {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void ColorVectorJobsSendPdfWithMediaAndNoScaling(int copies) {
         IppDeliveryPlan plan = Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 2), PrintContentKind.Vector,
-            new PrintDeliveryOptions { PrinterName = "p", Copies = 3, Duplex = PrintDuplex.LongEdge }, PdfAndRaster);
+            new PrintDeliveryOptions { PrinterName = "p", Copies = copies, Duplex = PrintDuplex.LongEdge }, PdfAndRaster);
 
         Assert.Equal(IppDocumentKind.VectorPdf, plan.Kind);
         Assert.Equal("application/pdf", plan.DocumentFormat);
-        Assert.Equal(3, plan.JobOptions.Copies);
+        Assert.Equal(copies, plan.JobOptions.Copies);
         Assert.Equal("two-sided-long-edge", plan.JobOptions.Sides);
         Assert.Equal("iso_a4_210x297mm", plan.JobOptions.Media);
         Assert.Null(plan.JobOptions.Orientation); // the composed PDF pages carry their own orientation
@@ -69,7 +71,7 @@ public sealed class IppPrinterDeliveryTests {
         Assert.Equal(color == PrintColorMode.Grayscale ? RasterColorSpace.Gray8 : RasterColorSpace.Rgb8, plan.ColorSpace);
         Assert.Equal(color == PrintColorMode.Grayscale ? "monochrome" : "color", plan.JobOptions.ColorMode);
         // Multi-sheet raster copies are repeated in the document so they stay collated.
-        Assert.Null(plan.JobOptions.Copies);
+        Assert.Equal(1, plan.JobOptions.Copies);
         Assert.Equal(2, plan.SoftwareCopies);
         Assert.Null(plan.JobOptions.Orientation);
         Assert.Equal(["iso_a4_210x297mm", "iso_a4_210x297mm", "iso_a4_210x297mm"], plan.MediaNames);

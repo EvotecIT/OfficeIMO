@@ -166,7 +166,7 @@ namespace OfficeIMO.Excel {
                 int offset = 0;
                 bool found = false;
                 foreach (OfficeXmlNode definition in TableColumnsOf(table)) {
-                    if (string.Equals(definition.Attribute("name") ?? string.Empty, header, StringComparison.OrdinalIgnoreCase)) {
+                    if (string.Equals(Utilities.ExcelSanitizer.DecodeXString(definition.Attribute("name") ?? string.Empty), header, StringComparison.OrdinalIgnoreCase)) {
                         found = true;
                         break;
                     }

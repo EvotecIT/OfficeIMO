@@ -3132,6 +3132,35 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineKeepsCommentAfterLastRenderedPageBreak() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_comment_on_page_boundary");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph("Appendix").AddComment("Alice", "A", "Verify references.");
+                edited.AddParagraph("Appendix");
+                original.Save();
+                edited.Save();
+            }
+            using (var package = WordprocessingDocument.Open(source, true)) {
+                var reference = package.MainDocumentPart!.Document.Body!.Descendants<CommentReference>().Single();
+                reference.InsertBeforeSelf(new LastRenderedPageBreak());
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var result = WordprocessingDocument.Open(output, false);
+            var main = result.MainDocumentPart!;
+            var paragraph = Assert.Single(main.Document.Body!.Elements<Paragraph>());
+            Assert.Equal("Appendix", paragraph.InnerText);
+            var comment = Assert.Single(main.WordprocessingCommentsPart!.Comments!.Elements<Comment>());
+            Assert.Equal("Verify references.", comment.InnerText);
+            Assert.Equal(comment.Id!.Value, Assert.Single(paragraph.Descendants<CommentReference>()).Id!.Value);
+            Assert.Equal(comment.Id.Value, Assert.Single(paragraph.Descendants<CommentRangeStart>()).Id!.Value);
+            Assert.Equal(comment.Id.Value, Assert.Single(paragraph.Descendants<CommentRangeEnd>()).Id!.Value);
+        }
+
+        [Fact]
         public void CompareStructureRedlineKeepsSourceCommentsTheTargetDropped() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_source_comments_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {

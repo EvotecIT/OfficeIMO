@@ -90,6 +90,9 @@ public sealed class PrintInputTests {
         word.AddParagraph("Word");
         using var book = Excel.ExcelDocument.Create();
         book.AddSheet("Data").Cell(1, 1).Value("Workbook");
+        var themed = PrintRequest.FromDocument(book, "queue");
+        themed.Conversion = new OfficeConversionOptions { Theme = OfficeTheme.Modern };
+        await Assert.ThrowsAsync<NotSupportedException>(() => new PrintService().PrepareAsync(themed));
         using var slides = PowerPoint.PowerPointDocument.Create();
         slides.AddSlide().AddTextBox("Presentation");
         var service = new PrintService();

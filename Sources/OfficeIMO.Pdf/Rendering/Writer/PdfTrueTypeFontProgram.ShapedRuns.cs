@@ -99,8 +99,8 @@ internal sealed partial class PdfTrueTypeFontProgram {
 
     private static bool CanMemoizeShaping(string text, PdfTextShapingOptions options) =>
         text.Length > 0 && text.Length <= ShapedRunMemo.MaximumTextLength &&
-        // A host provider may observe or vary its own calls; only the built-in shapers are known to be pure.
-        (options.ShapingProvider == null || ReferenceEquals(options.ShapingProvider, OfficeManagedTextShapingProvider.Instance));
+        // A host provider may observe or vary its own calls; only OfficeIMO's own shapers are known to be pure.
+        options.ShapingProvider is null or IOfficeDeterministicTextShapingProvider;
 
     /// <summary>
     /// Shapes <paramref name="text"/> with every glyph-usage record applied under one acquisition of the usage
@@ -117,6 +117,11 @@ internal sealed partial class PdfTrueTypeFontProgram {
             return remembered!.Run;
         }
 
+        return ShapeAndRemember(text, options, memoize);
+    }
+
+    // Kept apart from the lookup above, so reusing a remembered run does not allocate the recorder's closure.
+    private PdfGlyphRun ShapeAndRemember(string text, PdfTextShapingOptions options, bool memoize) {
         var capture = new GlyphUsageCapture(this, _glyphUsageCapture);
         PdfTextShapingOptions shapingOptions = options;
         if (memoize) {

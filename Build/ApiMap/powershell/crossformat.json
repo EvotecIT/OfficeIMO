@@ -9225,6 +9225,10 @@
               "type": "switch"
             },
             {
+              "name": "ZstandardDictionary",
+              "type": "ZstandardDictionary"
+            },
+            {
               "name": "Encoding",
               "type": "string"
             }
@@ -9266,6 +9270,10 @@
             {
               "name": "SeekTable",
               "type": "switch"
+            },
+            {
+              "name": "ZstandardDictionary",
+              "type": "ZstandardDictionary"
             }
           ]
         }
@@ -9290,6 +9298,11 @@
           "title": "Compress to seekable Zstandard",
           "description": "Writes 1 MB frames and a seek table, so readers can decompress any range on its own.",
           "code": "ConvertTo-OfficeCompressedData -LiteralPath ./app.log -DestinationPath ./app.log.zst -Method Zstandard -PartSize 1MB -SeekTable"
+        },
+        {
+          "title": "Compress with a trained dictionary",
+          "description": "Compresses a small record against a dictionary from New-OfficeZstandardDictionary or its saved file.",
+          "code": "ConvertTo-OfficeCompressedData -LiteralPath ./record.json -DestinationPath ./record.json.zst -Method Zstandard -ZstandardDictionary ./records.dict"
         }
       ]
     },
@@ -9329,6 +9342,10 @@
               "type": "string"
             },
             {
+              "name": "ZstandardDictionary",
+              "type": "ZstandardDictionary"
+            },
+            {
               "name": "Options",
               "type": "ArchiveDecompressionOptions"
             }
@@ -9356,6 +9373,10 @@
               "type": "ArchiveCompression"
             },
             {
+              "name": "ZstandardDictionary",
+              "type": "ZstandardDictionary"
+            },
+            {
               "name": "Options",
               "type": "ArchiveDecompressionOptions"
             }
@@ -9372,6 +9393,60 @@
           "title": "Decompress a file",
           "description": "Write the decoded file after verifying it.",
           "code": "ConvertFrom-OfficeCompressedData -LiteralPath ./data.json.zst -DestinationPath ./data.json"
+        },
+        {
+          "title": "Decompress with a dictionary",
+          "description": "Reads Zstandard data that was compressed against a dictionary.",
+          "code": "ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.json -ZstandardDictionary ./records.dict"
+        }
+      ]
+    },
+    {
+      "name": "New-OfficeZstandardDictionary",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Trains a Zstandard dictionary from sample files, for compressing many small, similar inputs.",
+      "outputType": "ZstandardDictionary",
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byValueAndPropertyName"
+            },
+            {
+              "name": "MaxSize",
+              "type": "int"
+            },
+            {
+              "name": "Id",
+              "type": "UInt32"
+            },
+            {
+              "name": "DestinationPath",
+              "type": "string"
+            },
+            {
+              "name": "Force",
+              "type": "switch"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Train a dictionary",
+          "description": "Trains on sample records and keeps the dictionary in a variable.",
+          "code": "$dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json"
+        },
+        {
+          "title": "Train and save a dictionary",
+          "description": "Saves a 64 KB dictionary that zstd -D and the compression cmdlets read.",
+          "code": "New-OfficeZstandardDictionary -Path ./samples/*.json -MaxSize 64KB -DestinationPath ./records.dict -Force"
         }
       ]
     },

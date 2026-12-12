@@ -94,6 +94,8 @@ public sealed partial class PrintRequest {
         bool image = Input == null ? extension is ".jpg" or ".jpeg" or ".png" : Input.Format == OfficeDocumentFormat.Unknown;
         if (plan.PdfPassword != null && (!pdf || Input?.Document != null))
             throw new ArgumentException("PdfPassword applies only to PDF files and streams.");
+        if ((Input?.Document != null || Input?.Render != null) && Conversion?.Theme != null)
+            throw new NotSupportedException("Conversion.Theme cannot be applied to an open document. Apply the theme before printing.");
         if (Input?.Document is { } live) return (live, null);
 
         var load = new PdfLoadOptions { Password = plan.PdfPassword, PermissionPolicy = plan.PermissionPolicy };

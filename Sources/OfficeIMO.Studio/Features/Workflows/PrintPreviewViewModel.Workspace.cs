@@ -76,7 +76,7 @@ public sealed partial class PrintPreviewViewModel {
                 PrinterCheck += "\n" + _localizer.Format("PrintPreview.Ignored", string.Join(", ", result.Settings.Where(x => x.Ignored).Select(x => SettingName(x.Attribute))));
             UpdateLabels();
         } catch (OperationCanceledException) when (operation.IsCancellationRequested) {
-            if (!_disposed) PrinterCheck = T("Status.Cancelled");
+            if (!_disposed && revision == _revision) PrinterCheck = T("Status.Cancelled");
         } catch (Exception error) {
             if (!_disposed && revision == _revision) PrinterCheck = Infrastructure.StudioMessages.Describe(error);
         } finally {
@@ -99,9 +99,9 @@ public sealed partial class PrintPreviewViewModel {
         try {
             await LoadWindowAsync(job, first, operation.Token);
         } catch (OperationCanceledException) when (operation.IsCancellationRequested) {
-            if (!_disposed) NavigationError = T("Status.Cancelled");
+            if (!_disposed && ReferenceEquals(job, _preparedPrint)) NavigationError = T("Status.Cancelled");
         } catch (Exception error) {
-            if (!_disposed) NavigationError = Infrastructure.StudioMessages.Describe(error);
+            if (!_disposed && ReferenceEquals(job, _preparedPrint)) NavigationError = Infrastructure.StudioMessages.Describe(error);
         } finally {
             SideNumber = Sheets.FirstOrDefault()?.SheetNumber ?? 1;
             _cancellation = null;

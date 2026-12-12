@@ -131,13 +131,13 @@ try {
                         (Join-Path $evidenceRoot $pdfRelativePath),
                         (New-TestPdfBytes -Text $pdfText -Variant $variant))
                     $pdfFullPath = Join-Path $evidenceRoot $pdfRelativePath
-                    $renderOptions = [OfficeIMO.Pdf.PdfPageRenderOptions]::new()
-                    $renderOptions.Format = [OfficeIMO.Pdf.PdfPageRenderFormat]::Png
-                    $renderOptions.Dpi = 120D
+                    $renderOptions = [OfficeIMO.Pdf.PdfImageExportOptions]::new()
+                    $renderOptions.PageSelector = [OfficeIMO.OfficePageSelector]::Parse('1')
+                    $renderOptions.Scale = 120 / 96
                     $renderOptions.ContinueOnError = $false
-                    $renderOptions.MaxPages = 1
+                    $renderOptions.MaxOutputs = 1
                     $managedRender = @([OfficeIMO.Pdf.PdfDocument]::Load(
-                            [System.IO.File]::ReadAllBytes($pdfFullPath)).Render.Pages('1', $renderOptions))[0]
+                            [System.IO.File]::ReadAllBytes($pdfFullPath)).Render.Pages($renderOptions))[0]
                     [System.IO.File]::WriteAllBytes(
                         (Join-Path $evidenceRoot $managedRelativePath),
                         $managedRender.Bytes)

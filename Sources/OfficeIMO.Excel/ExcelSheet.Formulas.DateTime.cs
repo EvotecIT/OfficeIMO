@@ -267,7 +267,9 @@ namespace OfficeIMO.Excel {
             int startDay = startDate.Day;
             int endDay = endDate.Day;
 
-            if (startDay == 31 || IsLastDayOfFebruary(startDate)) {
+            bool startsAtFebruaryEnd = IsLastDayOfFebruary(startDate);
+            if (startsAtFebruaryEnd && IsLastDayOfFebruary(endDate)) endDay = 30;
+            if (startDay == 31 || startsAtFebruaryEnd) {
                 startDay = 30;
             }
 

@@ -103,7 +103,7 @@ public sealed class PreparedPrint {
         var options = _delivery.Snapshot();
         if (_checked is { } check) {
             if (!check.CanSubmit) throw new NotSupportedException("The selected settings failed preflight.");
-            options.PrinterName = check.Destination;
+            // Keep the requested queue so a definitive direct refusal can still use its driver.
             if (check.Validation == PrintValidation.WindowsDriver) options.Route = PrintRoute.Queue;
         }
         PrintSubmission submission = await _service.SubmitAsync(Job, options, cancellationToken).ConfigureAwait(false);

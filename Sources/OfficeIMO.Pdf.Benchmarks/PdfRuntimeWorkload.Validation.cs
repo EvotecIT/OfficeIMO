@@ -124,7 +124,9 @@ public sealed partial class PdfRuntimeWorkload {
                 // Qualify logical content separately, then require the complete public page projection.
                 OfficeDrawing drawing = PdfReadDocument.Open(_source).Pages[index].ToDrawing();
                 CheckText(string.Join(' ', drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text)), index + 1, replaced: false);
-                byte[] reference = OfficeDrawingSvgExporter.ToSvgBytes(drawing, 1D);
+                // The export adds the page background and sizes the SVG in pixels: 96 DPI is 4/3 of a point.
+                byte[] reference = OfficeDrawingSvgExporter.ToSvgBytes(
+                    PdfImageExportEngine.AddBackground(drawing, OfficeColor.White), 96D / 72D, OfficeSvgSizeUnit.Pixel);
                 if (!bytes.AsSpan().SequenceEqual(reference)) throw new InvalidDataException("Batch SVG differs from the complete public page drawing export.");
                 // Non-interpolated images may be exported as exact nearest-neighbor vector rectangles.
                 if (!drawing.Elements.OfType<OfficeDrawingImage>().Any()) throw new InvalidDataException("The SVG reference projection omitted the corpus image.");
