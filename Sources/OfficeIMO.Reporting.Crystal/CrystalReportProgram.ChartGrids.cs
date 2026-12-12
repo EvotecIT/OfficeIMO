@@ -11,6 +11,7 @@ internal sealed partial class CrystalReportProgram {
     private readonly Dictionary<int, int> _chartGridNames = new();
     private readonly Dictionary<string, ((string Name, int Pool, int Index) Operand, int Ordinal)> _chartGridOrder = new(StringComparer.Ordinal);
     private readonly Dictionary<int, ReportChartGrid> _chartGrids = new();
+    private readonly HashSet<int> _monthGridLabels = new();
     private int _groupNameOrdinal;
 
     private void ReadProgramChart(CrystalRecordReader opening, CrystalRecordReader records, bool isVersionTwelve, bool isVersionFourteen) {
@@ -21,13 +22,17 @@ internal sealed partial class CrystalReportProgram {
 
         var group = detailGrid.Group;
         var key = ReadReference(group);
-        Require(key.Pool == 1 && key.Name.StartsWith("@", StringComparison.Ordinal) && group.Consume([0, 0, 0]), "Detail value grid Number grouping");
+        bool monthly = detailGrid.Summaries.Count == 1;
+        Require(monthly
+            ? key.Pool == 0 && Resolve(key).Type == CrystalSavedFieldType.DateTime && group.Consume([4, 0, 0])
+            : key.Pool == 1 && key.Name.StartsWith("@", StringComparison.Ordinal) && group.Consume([0, 0, 0]),
+            "Detail value grid grouping");
         ReadString(group); // Inactive Top N catch-all label.
         Require(group.ReadUInt16() == 0 && group.ReadUInt16() == 1, "Detail value grid Top N");
         ReadString(group);
         var label = ReadReference(group);
         var order = ReadReference(group);
-        Require(label.Pool == 4 && order.Pool == 1, "Detail value grid group references");
+        Require(label.Pool == 4 && order.Pool == 1 && _monthGridLabels.Contains(label.Index) == monthly, "Detail value grid group references");
         ReadGroupOptions(group);
 
         var measures = new (string Name, int Pool, int Index)[detailGrid.Summaries.Count];
@@ -35,7 +40,10 @@ internal sealed partial class CrystalReportProgram {
             var (operation, reference, percentage, kind, level, metadata) = ReadSummaryRecord(detailGrid.Summaries[i]);
             Require(operation == 0 && kind == 2 && level == 0 && !percentage && reference.Pool is 0 or 1,
                 "Detail value grid Number summary scope");
-            Require(reference.Pool == 1 || Resolve(reference).Type == CrystalSavedFieldType.Number, "Detail value grid Number summary operand");
+            Require(monthly
+                ? reference.Pool == 0 && Resolve(reference).Type == CrystalSavedFieldType.Int32
+                : reference.Pool == 1 || Resolve(reference).Type == CrystalSavedFieldType.Number,
+                "Detail value grid Number summary operand");
             ReadSummaryType(metadata, CrystalSavedFieldType.Number, 8);
             measures[i] = reference;
         }
@@ -51,6 +59,11 @@ internal sealed partial class CrystalReportProgram {
             token.ThrowIfCancellationRequested();
             var grid = entry.Value;
             ValidateGridOrder(grid);
+            if (grid.Key.Pool == 0) {
+                // The month axis is qualified for row export only. Never supply a numeric chart to the renderer.
+                Require(_group is { IsCalendarMonth: true } && _group.Field == grid.Key.Name, "Monthly value grid report group");
+                continue;
+            }
 
             var grouping = new ReportRecordGroup(grid.Key.Name, StringComparer.Ordinal) {
                 NumericKey = bindNumber(grid.Key.Name, grid.Key.Index)

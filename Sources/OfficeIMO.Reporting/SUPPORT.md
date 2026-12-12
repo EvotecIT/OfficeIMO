@@ -6,6 +6,7 @@ The input adapters return a shared `ReportDefinition`. Request each output expli
 | --- | --- | --- |
 | Crystal inventory | Single file, stream or bounded directory scan. Container header, feature counts, bindings, declared saved row count and readiness by output when accessible. | Protected definitions require a caller-supplied format key. Counts come from the catalog. Inspection does not validate every row. |
 | Crystal data | Recognized classic record and positioned-band profiles. Application tables or explicit saved records. Scalar parameters, qualified selection, sorting, groups, summaries, running maxima over Number fields, formulas and linked child profiles. | No database calls or scripts. A single numeric lower-bound selection can replay its fixed captured value. A saved display-only Number and text pair can supply overridable defaults. When a linked subreport stores a separate copy of two numeric prompts, the child identifiers and values must agree with the parent. Both values stay fixed. Other parameterized selections and read-pass accumulators require fresh rows. An unsupported data profile prevents execution. |
+| Crystal timestamps | Stored DateTime values preserve whole seconds since midnight without a time zone. Version 14 monthly groups can share a timestamp field with a single-measure chart and accept an optional numeric prompt. | The monthly chart profile supports data output only. Its label, sort expression, month interval and integer measure must match the declared scope. |
 | Crystal XI selection | A literal text list can be combined with a Currency lower bound. Record selection runs before totals. A minimum group sum filters visible rows while retaining the report total and percentage denominator. | The compact grouped profiles support data exports only. The reader checks the named summary, group key and comparison. |
 | Crystal nested groups | Up to two ascending text or integer keys in XI and three ascending text keys in version 14. XI integer groups support Currency counts and averages. Tabular exports preserve row order. JSON and XML also carry child groups, absolute zero-based row offsets and separate totals. | Data output only. No ranking. The XI calculated Currency sum requires non-null amounts and four-place precision within the signed Currency range. |
 | Crystal formulas | Typed Crystal `Select` expressions with numeric or text selectors, Basic `Select Case`, numeric display text, custom thousands separators, date projections, six-part DateTime literals, field and summary expressions, and conditional four-digit padding. | A Number result may convert Currency only when the value round-trips exactly. The `#` text format requires a whole value. Other incompatible branch types and unsupported statements block evaluation. The padding pattern indexes four characters and inserts a colon. It does not interpret time values. |
@@ -43,12 +44,12 @@ A private Windows corpus contains 280 unique inputs, including a historical subs
 | Operation | All 280 | Historical 79 |
 | --- | ---: | ---: |
 | Root formula inventory | 278 | 79 |
-| Load an executable definition for application binding | 209 | 69 |
+| Load an executable definition for application binding | 211 | 70 |
 | Compile PDF and tabular XLSX together under the strict policy | 111 | 32 |
-| Export saved data through the report to tabular XLSX | 168 | 51 |
+| Export saved data through the report to tabular XLSX | 170 | 52 |
 | Render saved data to PDF under the strict policy | 89 | 22 |
-| Extract unfiltered root rows to XLSX | 192 | 52 |
+| Extract unfiltered root rows to XLSX | 196 | 53 |
 
-A total of 232 inputs supported either definition loading or raw extraction, including 70 historical inputs. A definition can compile without saved data. Raw extraction can succeed when a report cannot run. Neither proves native layout equivalence. The raw workbook checks compare row counts against the extracted snapshot, including 155,996 rows across the 192 files.
+A total of 236 inputs supported either definition loading or raw extraction, including 71 historical inputs. A definition can compile without saved data. Raw extraction can succeed when a report cannot run. Neither proves native layout equivalence. The raw workbook checks compare row counts against the extracted snapshot, including 159,436 rows across the 196 files.
 
 The [external consumer](../../Build/Reporting/Consumer) exercises the installed packages. The [reporting roadmap](../../Docs/ROADMAP.md#paginated-reports-and-crystal-reports) tracks remaining qualification.

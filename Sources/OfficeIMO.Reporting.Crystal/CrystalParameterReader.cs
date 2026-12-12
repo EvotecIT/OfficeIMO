@@ -67,6 +67,7 @@ internal static class CrystalParameterReader {
         double minimum = -float.MaxValue;
         double maximum = float.MaxValue;
         bool optionalText = false;
+        bool optionalNumber = false;
         if (boundedCommand) {
             // These are the maximum and minimum of one discrete prompt value, stored without scaling.
             maximum = record.ReadDouble();
@@ -77,7 +78,9 @@ internal static class CrystalParameterReader {
             byte[] boundValues = record.ReadBytes(16);
             optionalText = allowModernOptional && rootCommand && promptLabel.Length == 0 && type == 11 && choiceCount != 0
                 && boundValues.All(value => value == 0);
-            Require(optionalText || boundValues.SequenceEqual(type switch {
+            optionalNumber = allowModernOptional && rootCommand && promptLabel.Length == 0 && type == 6 && choiceCount == 0
+                && boundValues.All(value => value == 0);
+            Require(optionalNumber || optionalText || boundValues.SequenceEqual(type switch {
                 6 => [71, 239, 255, 255, 224, 0, 0, 0, 199, 239, 255, 255, 224, 0, 0, 0],
                 9 => new byte[16],
                 _ => [64, 239, 255, 192, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
@@ -95,11 +98,13 @@ internal static class CrystalParameterReader {
         int commandBinding = record.ReadNarrow();
         bool linkedCommand = allowLinkedProfile && (name.EndsWith("@", StringComparison.Ordinal)
             || (childBand == ReportBandKind.Detail && type == 6));
-        bool isOptional = optionalText || optionalDate;
+        bool isOptional = optionalText || optionalDate || optionalNumber;
         bool qualifiedSettings = isOptional
             ? commandBinding == 0 && record.Consume(optionalText
                 ? [0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1]
-                : [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1])
+                : optionalNumber
+                    ? [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1]
+                    : [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1])
             : (commandBinding == 0 || (commandBinding == 2 && (rootCommand || linkedCommand)))
                 && record.Consume([0, 0, 0])
                 && record.ReadNarrow() == (choiceCount == 0 ? 0 : 1)
@@ -140,7 +145,7 @@ internal static class CrystalParameterReader {
         Require(record.ReadNarrow() == 0 && record.ReadName(limits.MaxTextCharacters, ref remainingCharacters) == lookup,
             "Parameter lookup identity");
         string promptGroup = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
-        bool compactNumeric = rootCommand && !isChild && type == 6 && commandBinding == 0 && choiceCount == 0 && record.Remaining == 2;
+        bool compactNumeric = !isOptional && rootCommand && !isChild && type == 6 && commandBinding == 0 && choiceCount == 0 && record.Remaining == 2;
         const string prefix = "crobj://";
         Require(promptGroup.StartsWith(prefix, StringComparison.Ordinal)
             && Guid.TryParseExact(promptGroup.Substring(prefix.Length), "B", out _)
@@ -148,7 +153,7 @@ internal static class CrystalParameterReader {
             "Parameter prompt group or optional behavior");
         usesCommandBinding = commandBinding == 2;
         return (identifier, type switch {
-            6 => new ReportParameter(name, typeof(double), minimum: minimum, maximum: maximum, choices: labeledChoices),
+            6 => new ReportParameter(name, typeof(double), isOptional: optionalNumber, minimum: minimum, maximum: maximum, choices: labeledChoices),
             9 => new ReportParameter(name, typeof(DateTime), isOptional: optionalDate, allowsRange: optionalDate) { IsDateOnly = optionalDate },
             _ => new ReportParameter(name, typeof(string), maxLength: 65534, choices: labeledChoices, isOptional: optionalText,
                 allowsMultipleValues: optionalText, allowsCustomValues: optionalText)

@@ -253,11 +253,11 @@ internal static partial class CrystalSavedIndex {
                 // The date-only field stores the truncated Julian day at midnight.
                 const int firstManagedDay = 1721425;
                 long days = (long)julianDay - firstManagedDay;
-                if (days < 0 || days > DateTime.MaxValue.Ticks / TimeSpan.TicksPerDay
-                    || (slot.Type == CrystalSavedFieldType.DateTime && ReadInt32(bytes, offset + 4) != 0)) {
-                    throw new NotSupportedException("The Crystal saved date is outside the qualified date-only value profile.");
+                int seconds = slot.Type == CrystalSavedFieldType.DateTime ? ReadInt32(bytes, offset + 4) : 0;
+                if (days < 0 || days > DateTime.MaxValue.Ticks / TimeSpan.TicksPerDay || seconds is < 0 or >= 86400) {
+                    throw new NotSupportedException("The Crystal saved date or seconds since midnight are outside the supported range.");
                 }
-                return new DateTime(days * TimeSpan.TicksPerDay);
+                return new DateTime(days * TimeSpan.TicksPerDay + seconds * TimeSpan.TicksPerSecond, DateTimeKind.Unspecified);
             case CrystalSavedFieldType.String:
                 int length = 0;
                 while (length < slot.Width && (bytes[offset + length] != 0 || bytes[offset + length + 1] != 0)) length += 2;

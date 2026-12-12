@@ -76,6 +76,7 @@ internal sealed partial class CrystalReportProgram {
         bool reportOptions = false;
         byte[]? savedOptions = null;
         bool tabularOnlyOptions = false;
+        bool monthOptions = false;
         bool xiSelectionOptions = false;
         bool isVersionTwelve = false;
         int compactXiOptionsEnd = -1;
@@ -163,6 +164,7 @@ internal sealed partial class CrystalReportProgram {
                     }
                     var tabularProfile = _isChild ? null : TabularOnlyOptions(record, compactXiOptions, isVersionTwelve, isVersionFourteen);
                     tabularOnlyOptions = tabularProfile is not null;
+                    monthOptions = isVersionFourteen && tabularProfile is not null && tabularProfile[6] == 0;
                     xiSelectionOptions = compactXiOptions && tabularProfile is not null && tabularProfile[2] == 1;
                     Require(tabularProfile is not null ? record.Matches(tabularProfile) : ReadReportOptions(record, isLegacyTen, compactXiOptions),
                         "Unqualified report options");
@@ -226,7 +228,8 @@ internal sealed partial class CrystalReportProgram {
         Require((_parameters.Count != 0) == (_promptStreamLength is > 0), "Unmatched report parameter declarations");
         Require(_parameterLinks is null || _parameters.Count == _parameterLinks.Count, "Unmatched subreport parameter links");
         Require(!HasReportVariables || _declaredVariables is not null, "Unmatched report variable directory");
-        tabularOnlyOptions |= _mapAxes.Count != 0;
+        Require(!monthOptions || _monthGridLabels.Count != 0, "Unmatched monthly report options");
+        tabularOnlyOptions |= _mapAxes.Count != 0 || _monthGridLabels.Count != 0;
         BindNestedGroups(isVersionEleven, rootInvocations is not null, tabularOnlyOptions);
         Require(!_sums.Any(s => s.CurrencyAggregate) || _group?.NumericKey is not null, "XI currency aggregate group");
         Require(groupName == (_group is not null) && (!_deferredReportGroupName || _group?.NamedCurrency is not null
@@ -287,7 +290,8 @@ internal sealed partial class CrystalReportProgram {
         var field = calculated ? null : Resolve(source);
         if (field?.Type == CrystalSavedFieldType.Currency) return ReadNamedCurrencyGroup(field.Name, record, records, token);
         int interval = record.ReadNarrow();
-        bool calendarMonth = isVersionFourteen && field?.Type == CrystalSavedFieldType.Date && interval == 4;
+        bool calendarMonth = isVersionFourteen && interval == 4 && (field?.Type == CrystalSavedFieldType.Date
+            || (field?.Type == CrystalSavedFieldType.DateTime && _monthGridLabels.Count != 0));
         bool integer = isVersionEleven && !_isChild && field?.Type == CrystalSavedFieldType.Int32;
         Require(calendarMonth || ((calculated || integer || field?.Type == CrystalSavedFieldType.String) && interval == 0),
             "Unqualified group key type or group intervals");
@@ -506,7 +510,7 @@ internal sealed partial class CrystalReportProgram {
             return;
         }
         if (chartGridOrder) {
-            Require((isVersionFourteen ? operand.Pool == 1 : operand.Pool == 0) && IsAscendingNullGuard(source, operand.Name)
+            Require((operand.Pool == 0 || (isVersionFourteen && operand.Pool == 1)) && IsAscendingNullGuard(source, operand.Name)
                 && !_chartGridOrder.ContainsKey(name), "Detail value grid order formula");
             _chartGridOrder.Add(name, (operand, ordinal));
             return;
@@ -828,6 +832,9 @@ internal sealed partial class CrystalReportProgram {
         if (versionTwelve && record.Remaining == 43 && record.PeekByte(4) == 1) {
             return [0, 1, 2, 0, 1, 0, 1, 0, 1, 0, 2, .. new byte[5], 1, .. new byte[7], 1, 0, 1,
                 .. new byte[9], 1, 0, 1, .. new byte[4]];
+        }
+        if (versionFourteen && record.Remaining == 45 && record.PeekByte(10) == 1 && record.PeekByte(6) == 0) {
+            return [0, 1, 2, .. new byte[7], 1, .. new byte[5], 1, .. new byte[7], 1, .. new byte[11], 1, 0, 1, .. new byte[6]];
         }
         return versionFourteen && record.Remaining == 45 && record.PeekByte(10) == 1
             ? [0, 1, 2, 0, 0, 0, 1, 0, 1, 0, 1, .. new byte[5], 1, .. new byte[7], 1,

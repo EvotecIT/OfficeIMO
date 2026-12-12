@@ -144,9 +144,9 @@ public sealed partial class CrystalReportProgramTests {
     private static byte[] Definition(byte[] printer, int orderOrdinal = 1, string text = "'Account''s \"name\"'",
         byte[]? selectionAttributes = null, byte[]? recordSelection = null, int topGroupCount = 0, byte[]? groupLayout = null,
         byte[]? groupSelection = null, byte[]? groupOrder = null, byte[]? groupName = null, byte[]? reportOptions = null,
-        CrystalSavedFieldType regionType = CrystalSavedFieldType.String) => [
+        CrystalSavedFieldType regionType = CrystalSavedFieldType.String, byte[]? promptDirectory = null) => [
         .. printer,
-        .. Record(0x016d, new byte[32]),
+        .. Record(0x016d, promptDirectory ?? new byte[32]),
         .. Field("Region", regionType),
         .. TextFormula("Title", "\"Regional register\"", "Regional register".Length),
         .. groupOrder ?? Formula("Group #1 Order", 5, "if IsNull ({" + GroupField + "})\r\nthen 2\r\nelse 2",

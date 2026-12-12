@@ -48,7 +48,9 @@ internal sealed partial class CrystalReportProgram {
         int level = record.ReadNarrow();
         Require(record.Matches([0, 0, 0, 1, 0]), "Group name metadata");
         if (scope == 0x0300 && (isVersionFourteen || isVersionEleven)) {
-            Require(deferredWidth && level < byte.MaxValue, "Detail value grid group name metadata");
+            bool monthLabel = isVersionFourteen && fixedWidth && length == 64;
+            Require((deferredWidth || monthLabel) && level < byte.MaxValue, "Detail value grid group name metadata");
+            if (monthLabel) _monthGridLabels.Add(ordinal);
             _chartGridNames.Add(ordinal, level + 1);
             return;
         }
