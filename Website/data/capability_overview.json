@@ -16,7 +16,7 @@
     "toolCount": 24,
     "skillCount": 2,
     "studioFeatures": 56,
-    "routeCount": 363
+    "routeCount": 364
   },
   "surfaces": [
     {
@@ -356,7 +356,7 @@
       "cells": {
         "dotnet": {
           "guide": "/compatibility/",
-          "extra": "363 conversion routes",
+          "extra": "364 conversion routes",
           "items": [
             {
               "label": "OfficeIMO.Workflows",
@@ -396,7 +396,7 @@
         },
         "agents": {
           "guide": "/cli/",
-          "extra": "95 routes in the CLI",
+          "extra": "96 routes in the CLI",
           "items": [
             {
               "label": "officeimo convert",

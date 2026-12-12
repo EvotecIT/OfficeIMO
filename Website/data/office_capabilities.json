@@ -16,7 +16,7 @@
     "formatCount": 28,
     "capabilityCount": 144,
     "packageCount": 91,
-    "operationCount": 1659
+    "operationCount": 1660
   },
   "fidelityStates": [
     {
@@ -6358,7 +6358,7 @@
     {
       "id": "OfficeIMO.Workflows",
       "slug": "workflows",
-      "capabilityCount": 56,
+      "capabilityCount": 57,
       "formats": [
         "Access.Accdb",
         "Access.Mdb",
@@ -6400,7 +6400,7 @@
               "id": "Partial",
               "label": "Partial",
               "description": "A bounded subset is implemented with explicit limits.",
-              "count": 43
+              "count": 44
             }
           ]
         },
