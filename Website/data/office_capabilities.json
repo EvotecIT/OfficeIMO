@@ -15,8 +15,8 @@
     "familyCount": 3,
     "formatCount": 28,
     "capabilityCount": 144,
-    "packageCount": 90,
-    "operationCount": 1643
+    "packageCount": 91,
+    "operationCount": 1659
   },
   "fidelityStates": [
     {
@@ -1746,6 +1746,89 @@
               "label": "Partial",
               "description": "A bounded subset is implemented with explicit limits.",
               "count": 29
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "OfficeIMO.Access",
+      "slug": "access",
+      "capabilityCount": 14,
+      "formats": [
+        "ACCDB",
+        "Access.Accdb",
+        "Access.Mdb",
+        "MDB"
+      ],
+      "sourceCatalogs": [
+        "OfficeConversionCapabilityCatalog",
+        "OfficeIMO.NativeLifecycle"
+      ],
+      "operations": [
+        {
+          "id": "Convert",
+          "states": [
+            {
+              "id": "Partial",
+              "label": "Partial",
+              "description": "A bounded subset is implemented with explicit limits.",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "id": "Create",
+          "states": [
+            {
+              "id": "Partial",
+              "label": "Partial",
+              "description": "A bounded subset is implemented with explicit limits.",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "Edit",
+          "states": [
+            {
+              "id": "Partial",
+              "label": "Partial",
+              "description": "A bounded subset is implemented with explicit limits.",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "Inspect",
+          "states": [
+            {
+              "id": "Supported",
+              "label": "Supported",
+              "description": "Implemented and backed by named evidence.",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "Preserve",
+          "states": [
+            {
+              "id": "Supported",
+              "label": "Supported",
+              "description": "Implemented and backed by named evidence.",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "id": "Read",
+          "states": [
+            {
+              "id": "Supported",
+              "label": "Supported",
+              "description": "Implemented and backed by named evidence.",
+              "count": 2
             }
           ]
         }
@@ -6275,8 +6358,10 @@
     {
       "id": "OfficeIMO.Workflows",
       "slug": "workflows",
-      "capabilityCount": 54,
+      "capabilityCount": 56,
       "formats": [
+        "Access.Accdb",
+        "Access.Mdb",
         "AZW3",
         "Book project",
         "Book.Project",
@@ -6348,7 +6433,7 @@
               "id": "Supported",
               "label": "Supported",
               "description": "Implemented and backed by named evidence.",
-              "count": 1
+              "count": 3
             },
             {
               "id": "Partial",

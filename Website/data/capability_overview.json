@@ -10,13 +10,13 @@
     "Website/data/format_map.json"
   ],
   "summary": {
-    "packageCount": 169,
-    "commandCount": 545,
+    "packageCount": 170,
+    "commandCount": 547,
     "cliCount": 22,
-    "toolCount": 22,
+    "toolCount": 24,
     "skillCount": 2,
     "studioFeatures": 56,
-    "routeCount": 361
+    "routeCount": 363
   },
   "surfaces": [
     {
@@ -356,7 +356,7 @@
       "cells": {
         "dotnet": {
           "guide": "/compatibility/",
-          "extra": "361 conversion routes",
+          "extra": "363 conversion routes",
           "items": [
             {
               "label": "OfficeIMO.Workflows",
@@ -378,7 +378,7 @@
         },
         "powershell": {
           "guide": "/docs/pswriteoffice/automation-patterns/",
-          "extra": "102 conversion routes",
+          "extra": "104 conversion routes",
           "items": [
             {
               "label": "Convert-OfficeDocument",
@@ -396,7 +396,7 @@
         },
         "agents": {
           "guide": "/cli/",
-          "extra": "93 routes in the CLI",
+          "extra": "95 routes in the CLI",
           "items": [
             {
               "label": "officeimo convert",

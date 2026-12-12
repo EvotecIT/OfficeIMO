@@ -2,19 +2,19 @@
   "schemaVersion": 1,
   "format": "officeimo.documentation-catalog",
   "repository": {
-    "projectCount": 424,
-    "productionComponentCount": 191,
+    "projectCount": 425,
+    "productionComponentCount": 192,
     "testProjectCount": 78,
     "benchmarkProjectCount": 52,
     "validationProjectCount": 105,
-    "apiReferenceCount": 170,
+    "apiReferenceCount": 171,
     "conceptualPageCount": 245,
-    "conceptualWordCount": 156132
+    "conceptualWordCount": 156191
   },
   "categories": [
     {
       "name": "Extraction and ingestion",
-      "componentCount": 36,
+      "componentCount": 37,
       "componentIndexes": [
         116,
         117,
@@ -51,7 +51,8 @@
         148,
         149,
         150,
-        151
+        151,
+        152
       ]
     },
     {
@@ -92,16 +93,16 @@
         112,
         114,
         115,
-        168,
         169,
         170,
-        172,
+        171,
         173,
-        185,
+        174,
         186,
         187,
         188,
-        189
+        189,
+        190
       ]
     },
     {
@@ -121,7 +122,7 @@
         85,
         86,
         113,
-        164
+        165
       ]
     },
     {
@@ -151,7 +152,6 @@
         109,
         110,
         111,
-        174,
         175,
         176,
         177,
@@ -159,14 +159,15 @@
         179,
         180,
         181,
-        182
+        182,
+        183
       ]
     },
     {
       "name": "PowerShell automation",
       "componentCount": 1,
       "componentIndexes": [
-        190
+        191
       ]
     },
     {
@@ -199,9 +200,9 @@
         102,
         103,
         104,
-        161,
         162,
-        163
+        163,
+        164
       ]
     },
     {
@@ -240,7 +241,6 @@
         66,
         67,
         87,
-        152,
         153,
         154,
         155,
@@ -249,12 +249,13 @@
         158,
         159,
         160,
-        165,
+        161,
         166,
         167,
-        171,
-        183,
-        184
+        168,
+        172,
+        184,
+        185
       ]
     }
   ],
@@ -281,10 +282,10 @@
       "name": "OfficeIMO.Access",
       "packageId": "OfficeIMO.Access",
       "category": "Formats and interoperability",
-      "description": "Portable native Access MDB/ACCDB reading, application inspection, VBA editing, unchanged preservation and seed-free table database creation with explicit operation assessment.",
+      "description": "Read and edit native Access MDB and ACCDB files, inspect applications, edit VBA source and create or convert supported table databases with explicit loss assessment.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Access/OfficeIMO.Access.csproj",
-      "sourceFileCount": 76,
+      "sourceFileCount": 90,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/access/",
       "apiUrl": "/api/access/",
@@ -368,7 +369,7 @@
       "description": "Managed inspection, verification and extraction for ZIP, 7z, RAR5, CAB, MSI, ar, cpio, TAR, gzip, Zstandard, xz, lzip, LZ4 and bzip2. Deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, LZ4 and bzip2 creation, with ZIP AES support and ZIP editing.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Archives/OfficeIMO.Archives.csproj",
-      "sourceFileCount": 250,
+      "sourceFileCount": 251,
       "referencingTestProjectCount": 4,
       "docsUrl": "/docs/archives/",
       "apiUrl": "/api/archives/",
@@ -620,7 +621,7 @@
       "description": "Shared document, security, drawing, color, image, and font primitives for OfficeIMO projects.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Core/OfficeIMO.Core.csproj",
-      "sourceFileCount": 1567,
+      "sourceFileCount": 1569,
       "referencingTestProjectCount": 14,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/core/",
@@ -742,7 +743,7 @@
       "description": "Managed DjVu document reading, stored text and scanned-page rendering for OfficeIMO.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.DjVu/OfficeIMO.DjVu.csproj",
-      "sourceFileCount": 30,
+      "sourceFileCount": 31,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/text-formats/",
       "apiUrl": "/api/djvu/",
@@ -1833,7 +1834,7 @@
       "description": "Managed, cross-platform Microsoft OneNote file-format engine for .one, .onetoc2, and .onepkg artifacts.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.OneNote/OfficeIMO.OneNote.csproj",
-      "sourceFileCount": 103,
+      "sourceFileCount": 102,
       "referencingTestProjectCount": 4,
       "docsUrl": "/docs/onenote/",
       "apiUrl": "/api/onenote/",
@@ -2013,7 +2014,7 @@
       "description": "First-party PDF builder, reader, editor, renderer, and signature workflow for .NET.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj",
-      "sourceFileCount": 1862,
+      "sourceFileCount": 1858,
       "referencingTestProjectCount": 16,
       "docsUrl": "/docs/pdf/",
       "apiUrl": "/api/pdf/",
@@ -2301,7 +2302,7 @@
       "description": "Managed Microsoft Publisher reading, in-memory authoring, bounded native source saving and SVG rendering with fidelity reports.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Publisher/OfficeIMO.Publisher.csproj",
-      "sourceFileCount": 174,
+      "sourceFileCount": 172,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/publisher/",
       "apiUrl": "/api/publisher/",
@@ -2324,6 +2325,24 @@
       "docsUrl": "/docs/publisher/",
       "apiUrl": "/api/publisher-pdf/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Publisher.Pdf",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Reader.Access",
+      "packageId": "OfficeIMO.Reader.Access",
+      "category": "Extraction and ingestion",
+      "description": "Access table and catalog adapter for OfficeIMO.Reader modular ingestion.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Reader.Access/OfficeIMO.Reader.Access.csproj",
+      "sourceFileCount": 3,
+      "referencingTestProjectCount": 0,
+      "docsUrl": "/docs/reader/",
+      "apiUrl": "/api/reader-access/",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Access",
       "targetFrameworks": [
         "netstandard2.0",
         "net10.0",
@@ -3317,7 +3336,7 @@
       "description": "Unified command-line interface for OfficeIMO document conversion, extraction, markup, provenance, output, intake, and capability discovery.",
       "kind": "tool",
       "projectPath": "Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj",
-      "sourceFileCount": 105,
+      "sourceFileCount": 107,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/cli/",
       "apiUrl": null,
@@ -3333,7 +3352,7 @@
       "description": "An Open Source cross-platform .NET library providing an easy way to create\n            Microsoft Visio documents.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Visio/OfficeIMO.Visio.csproj",
-      "sourceFileCount": 466,
+      "sourceFileCount": 463,
       "referencingTestProjectCount": 6,
       "docsUrl": "/docs/visio/",
       "apiUrl": "/api/visio/",
@@ -3495,7 +3514,7 @@
       "description": "PDF converter for OfficeIMO.Word - Export Word documents to PDF using the first-party OfficeIMO.Pdf engine.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj",
-      "sourceFileCount": 141,
+      "sourceFileCount": 142,
       "referencingTestProjectCount": 10,
       "docsUrl": "/docs/word/",
       "apiUrl": "/api/word-pdf/",
@@ -3531,7 +3550,7 @@
       "description": "Typed local document workflows that compose first-party OfficeIMO conversion, PDF, and provenance capabilities.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Workflows/OfficeIMO.Workflows.csproj",
-      "sourceFileCount": 282,
+      "sourceFileCount": 283,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/workflows/",
@@ -3655,7 +3674,7 @@
       "description": "PSWriteOffice is a focused component in the OfficeIMO managed document platform.",
       "kind": "library",
       "projectPath": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/PSWriteOffice.csproj",
-      "sourceFileCount": 830,
+      "sourceFileCount": 832,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/pswriteoffice/",
       "apiUrl": null,
