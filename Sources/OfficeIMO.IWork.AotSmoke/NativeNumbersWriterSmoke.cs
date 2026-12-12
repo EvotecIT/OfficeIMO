@@ -22,7 +22,7 @@ internal static class NativeNumbersWriterSmoke {
             "The NativeAOT Numbers creator differs from the independently decoded Apple-accepted package.");
         Require(bytes.SequenceEqual(document.ToBytes()), "Numbers creation is not deterministic.");
         using var destination = new MemoryStream(); destination.WriteByte(9); document.Save(destination);
-        Require(destination.CanWrite && bytes.SequenceEqual(destination.ToArray().Skip(1)), "Numbers stream save differs or closes its caller.");
+        Require(destination.CanWrite && bytes.SequenceEqual(destination.ToArray()), "Numbers stream save does not replace the stream contents or closes its caller.");
         IWorkNumbersProjection projection = IWorkSourceDocument.Load(bytes).ReadNumbers();
         Require(projection.Sheets.Count == 2 && projection.Sheets[0].Tables.Count == 2
             && projection.SourceDeclarationIssues.Count == 0 && projection.SourceReferenceIssues.Count == 0

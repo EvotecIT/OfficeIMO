@@ -1,7 +1,10 @@
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfTextRun {
-    internal PdfEmbeddedFontFallbackCandidate? PlannedFontFallback { get; private set; }
+    internal PdfEmbeddedFontFallbackCandidate? PlannedFontFallback {
+        get => _rare?.PlannedFontFallback;
+        private set { if (_rare != null || value != null) EditRare().PlannedFontFallback = value; }
+    }
 
     internal PdfTextRun WithPlannedFontFallback(PdfEmbeddedFontFallbackCandidate? candidate) {
         PlannedFontFallback = candidate;

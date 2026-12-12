@@ -95,7 +95,7 @@ public sealed partial class IWorkWorkflowTests {
         using var files = new Files("key", "pdf");
         using var source = IWorkKeynoteDocument.Create(widthPoints: 768, heightPoints: 1024);
         source.AddSlide().AddText("Portrait inventory", 120, 144, 440, 72);
-        source.Save(files.Input, overwrite: true);
+        source.Save(files.Input);
         var settings = new IWorkWorkflowOptions();
         settings.KeynotePdfOptions.PageLayout = PowerPointPdfPageLayout.NotesPages;
         OfficeWorkflowRequest request = files.Request("keynote-pdf");
@@ -118,7 +118,7 @@ public sealed partial class IWorkWorkflowTests {
         const string text = "VISIBLE alpha beta gamma delta epsilon zeta eta theta TAIL";
         IWorkKeynoteDocument source = IWorkKeynoteDocument.Create();
         source.AddSlide().AddText(text, 10, 10, 150, 30);
-        source.Save(files.Input, overwrite: true);
+        source.Save(files.Input);
         File.WriteAllText(files.Output, "keep existing");
         OfficeWorkflowRequest request = files.Request("keynote-pdf");
         request.RouteOptions = new IWorkWorkflowOptions();
@@ -345,6 +345,6 @@ public sealed partial class IWorkWorkflowTests {
         IWorkKeynoteDocument source = IWorkKeynoteDocument.Create();
         source.AddSlide().AddText("hello keynote", 40, 40, 600, 180, fontSizePoints: 24);
         source.AddSlide().AddText("Second slide", 40, 40, 600, 180, fontSizePoints: 24);
-        source.Save(path, overwrite: true);
+        source.Save(path);
     }
 }

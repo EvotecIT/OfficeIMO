@@ -2,7 +2,10 @@ namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfTextRun {
     /// <summary>A source positional tab follows its paragraph frame when the available width changes.</summary>
-    internal (double Fraction, double Offset)? RelativeTabStop { get; private set; }
+    internal (double Fraction, double Offset)? RelativeTabStop {
+        get => _rare?.RelativeTabStop;
+        private set { if (_rare != null || value != null) EditRare().RelativeTabStop = value; }
+    }
 
     internal PdfTextRun WithRelativeTabFrom(PdfTextRun source) {
         RelativeTabStop = source.RelativeTabStop;

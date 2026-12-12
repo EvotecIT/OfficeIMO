@@ -158,7 +158,7 @@ public sealed class PublisherPairedCompositionTests {
         Assert.False(strict.HasErrors);
         OfficeDiagnostic qualification = Assert.Single(strict.Diagnostics, item => item.LossKind != OfficeConversionLossKind.None);
         Assert.Equal(("PUB_NATIVE_FIXED_PATCH_UNQUALIFIED", OfficeConversionLossKind.Unassessed), (qualification.Code, qualification.LossKind));
-        byte[] savedBytes = decoded.ToBytes(new PublisherSaveOptions { AllowLoss = true }, out PublisherSaveReport saveReport);
+        byte[] savedBytes = decoded.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
         Assert.False(saveReport.HasErrors);
         PublisherDocument reopened = PublisherDocument.Load(savedBytes);
         Assert.Equal(owners, reopened.MasterPages.Concat(reopened.Pages).Select(page => (page.Id, page.MasterPageId, page.MasterSide, page.Name)));

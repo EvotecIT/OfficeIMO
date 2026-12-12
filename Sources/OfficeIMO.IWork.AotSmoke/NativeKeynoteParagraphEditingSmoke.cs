@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using OfficeIMO.PowerPoint;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.PowerPoint.IWork;
 
@@ -9,7 +10,7 @@ internal static class NativeKeynoteParagraphEditingSmoke {
         string[] values = ["Edited PNG — image behind text", "Edited alpha PNG", "Edited JPEG"];
         for (int index = 0; index < values.Length; index++)
             edit.SetKeynoteTextBoxParagraphText(deck.Slides[index].TextBoxes[0].SourceIdentity!, 1, values[index]);
-        var options = new IWorkNativeSaveOptions { AllowUnassessedVisualCaches = true };
+        var options = new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         byte[] output = edit.ToBytes(out var report, options);
         Require(Convert.ToHexString(SHA256.HashData(output)) == "B4B6A57FBCD4FC724FA34AEB78A8EA7702CC350439069278492E3332D26AD254"
             && report.UpdatedRecords.Count == 3, "Keynote text edits differ from the independent/native qualification.");

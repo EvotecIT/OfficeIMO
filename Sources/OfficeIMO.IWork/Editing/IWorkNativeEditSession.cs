@@ -23,31 +23,32 @@ public sealed partial class IWorkNativeEditSession {
 
     /// <summary>Encodes a native ZIP package and returns its actual operation-level preservation evidence.</summary>
     public byte[] ToBytes(out IWorkNativeSaveReport report, IWorkNativeSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        var result = IWorkPreservationPackageWriter.Write(_source, _payloads, (options ?? new()).Snapshot(), cancellationToken);
+        var result = IWorkPreservationPackageWriter.Write(_source, _payloads, IWorkNativeSaveOptions.Snapshot(options), cancellationToken);
         report = result.Report;
         return result.Bytes;
     }
 
-    /// <summary>Writes a completed package at the caller stream's current position, leaves it open and returns the report.</summary>
+    /// <summary>Writes a completed package, leaves the stream open and returns the report; a seekable stream's previous contents are replaced.</summary>
     /// <remarks>Validation/encoding finish first. A copying failure can leave partial stream bytes.</remarks>
     public IWorkNativeSaveReport Save(Stream destination, IWorkNativeSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(destination));
         byte[] bytes = ToBytes(out var report, options, cancellationToken);
-        IWorkNativePackageWriter.Copy(bytes, destination, cancellationToken); return report;
+        OfficeStreamWriter.WriteAllBytesWithCancellation(destination, bytes, cancellationToken); return report;
     }
 
-    /// <summary>Atomically publishes a native ZIP package. Existing destinations require explicit overwrite.</summary>
+    /// <summary>Atomically publishes a native ZIP package; an existing file is handled by <see cref="OfficeOutputOptions.FileConflict"/>.</summary>
     /// <remarks>Directory-source members cannot be output targets. Failed encoding or staging preserves the existing destination.</remarks>
-    public IWorkNativeSaveReport Save(string path, bool overwrite = false, IWorkNativeSaveOptions? options = null,
+    public IWorkNativeSaveReport Save(string path, IWorkNativeSaveOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         RejectDirectoryMember(path);
-        byte[] bytes = ToBytes(out var report, options, cancellationToken);
+        IWorkNativeSaveOptions settings = IWorkNativeSaveOptions.Snapshot(options);
+        byte[] bytes = ToBytes(out var report, settings, cancellationToken);
         OfficeFileCommit.WriteAtomically(path, stream => IWorkNativePackageWriter.Copy(bytes, stream, cancellationToken),
-            cancellationToken, overwrite ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists);
+            cancellationToken, settings.ConflictPolicy());
         FilePath = Path.GetFullPath(path);
         return report;
     }

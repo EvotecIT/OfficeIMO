@@ -17,7 +17,7 @@ public sealed class PublisherNativeCreationTests {
         Assert.Equal("Cell", Assert.Single(Assert.Single(PublisherDocument.Load(generated).Pages[0].Tables).Cells).Text);
         Assert.False(document.HasNativeSource);
         var failure = Assert.Throws<OfficeConversionException>(() => document.ToBytes(
-            new PublisherSaveOptions { AllowLoss = true }));
+            new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         PublisherSaveReport report = Assert.IsType<PublisherSaveReport>(failure.Report);
         Assert.True(report.HasErrors); Assert.Equal(0, report.OutputByteCount);
         Assert.Contains(report.Diagnostics, finding => finding.Code == "PUB_NATIVE_SOURCE_REQUIRED"
