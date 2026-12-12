@@ -25,18 +25,25 @@ namespace OfficeIMO.Access {
         }
 
         private IEnumerable<(AccessReportSection Section, int Required)> MeasureGroups(
-            IEnumerable<AccessReportSection> sections, int capacity) {
+            IEnumerable<AccessReportSection> sections, int capacity, AccessReportColumns? columns = null) {
             var pending = new List<AccessReportSection>();
-            int height = 0, items = 0, text = 0;
+            int detail = columns?.ItemHeight ?? _sections[AccessSection.Detail].Height!.Value;
+            int perRow = columns?.Order == AccessReportColumnOrder.AcrossThenDown ? columns.Count : 1;
+            int records = 0, items = 0, text = 0;
+            long height = 0;
+            int Size(AccessReportSection part) => part.Section == AccessSection.Detail ? detail : part.Layout.Height!.Value;
             foreach (var section in sections) {
-                int size = section.Layout.Height!.Value;
+                int size = Size(section);
                 if (pending.Count != 0 && section.Section is AccessSection.GroupHeader or AccessSection.ReportFooter) {
                     foreach (var entry in Flush()) yield return entry;
                 }
                 if (KeepTogether == AccessGroupKeepTogether.WholeGroup &&
                     (pending.Count != 0 || section.Section == AccessSection.GroupHeader)) {
                     pending.Add(section);
-                    height += size;
+                    if (section.Section == AccessSection.GroupHeader) records = 0;
+                    if (section.Section != AccessSection.Detail) height += size;
+                    else if (records++ % perRow == 0)
+                        height += (long)size + (records == 1 ? 0 : columns?.RowSpacing ?? 0);
                     items += 1 + section.Layout.Children.Count;
                     foreach (var value in section.Values.Values)
                         if (value is string content) text += content.Length;
@@ -46,17 +53,17 @@ namespace OfficeIMO.Access {
                     } else if (section.Section != AccessSection.GroupFooter) continue;
                     foreach (var entry in Flush()) yield return entry;
                 } else {
-                    int required = size;
+                    long required = size;
                     if (section.Section == AccessSection.GroupHeader && KeepTogether == AccessGroupKeepTogether.WithFirstDetail)
-                        required += _sections[AccessSection.Detail].Height!.Value;
-                    yield return (section, required <= capacity ? required : size);
+                        required += detail;
+                    yield return (section, required <= capacity ? (int)required : size);
                 }
             }
             foreach (var entry in Flush()) yield return entry;
 
             IEnumerable<(AccessReportSection, int)> Flush() {
                 foreach (var part in pending) {
-                    yield return (part, Math.Max(height, part.Layout.Height!.Value));
+                    yield return (part, Math.Max((int)height, Size(part)));
                     height = 0;
                 }
                 pending.Clear();

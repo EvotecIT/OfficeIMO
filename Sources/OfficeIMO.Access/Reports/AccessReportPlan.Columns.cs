@@ -5,37 +5,40 @@ namespace OfficeIMO.Access {
         private IEnumerable<AccessReportPage> PaginateColumns(IEnumerable<AccessReportSection> sections,
             AccessReportPageSettings settings, AccessReportColumns columns, int capacity, CultureInfo culture,
             AccessReportSection? header, AccessReportSection? footer, CancellationToken cancellation) {
-            if (GroupField != null)
-                throw new NotSupportedException("Detail columns require an ungrouped report.");
             var (width, height) = columns.Measure(_sections[AccessSection.Detail], Definition.Width!.Value, settings, capacity);
-            return PlaceColumns(sections, settings, columns, width, height, culture, header, footer, cancellation);
+            if (columns.Order == AccessReportColumnOrder.DownThenAcross &&
+                _sections.Where(p => p.Key is AccessSection.GroupHeader or AccessSection.GroupFooter)
+                    .Any(p => p.Value.Children.Any(c => c.Left + c.Width > width)))
+                throw new ArgumentException("Group controls must fit within a column.", nameof(settings));
+            return PlaceColumns(MeasureGroups(sections, capacity, columns), settings, columns, width, height,
+                culture, header, footer, cancellation);
         }
 
-        private static IEnumerable<AccessReportPage> PlaceColumns(IEnumerable<AccessReportSection> sections,
-            AccessReportPageSettings settings, AccessReportColumns columns, int width, int height, CultureInfo culture,
+        private IEnumerable<AccessReportPage> PlaceColumns(
+            IEnumerable<(AccessReportSection Section, int Required)> sections, AccessReportPageSettings settings,
+            AccessReportColumns columns, int width, int height, CultureInfo culture,
             AccessReportSection? header, AccessReportSection? footer, CancellationToken cancellation) {
-            int number = 1, top = 0, usedBottom = 0;
+            bool across = columns.Order == AccessReportColumnOrder.AcrossThenDown;
             int bottom = settings.Height - settings.BottomMargin - (footer?.Layout.Height ?? 0);
-            long stepX = (long)width + columns.ColumnSpacing, stepY = (long)height + columns.RowSpacing;
-            long index = 0, rows = 0;
-            bool hasReportFooter = false;
+            long step = (long)width + columns.ColumnSpacing;
+            int number = 1, column = 0, start = 0, top = 0, lowest = 0;
+            bool previousDetail = false;
+            bool detailOnly = GroupField == null && !_sections.ContainsKey(AccessSection.ReportFooter);
             var page = new PageContents();
 
             void Start(AccessReportSection? title) {
-                top = settings.TopMargin;
+                column = 0;
+                previousDetail = false;
+                start = settings.TopMargin;
                 if (title != null) {
-                    page.Add(title, settings.LeftMargin, top, title.Layout.Height!.Value);
-                    top += title.Layout.Height.Value;
+                    page.Add(title, settings.LeftMargin, start, title.Layout.Height!.Value);
+                    start += title.Layout.Height.Value;
                 }
                 if (header != null) {
-                    page.Add(header, settings.LeftMargin, top, header.Layout.Height!.Value);
-                    top += header.Layout.Height.Value;
+                    page.Add(header, settings.LeftMargin, start, header.Layout.Height!.Value);
+                    start += header.Layout.Height.Value;
                 }
-                usedBottom = top;
-                // The last cell needs no trailing gap. A report heading can leave
-                // fewer rows on the first page than on subsequent pages.
-                rows = (bottom - top + (long)columns.RowSpacing) / stepY;
-                index = 0;
+                lowest = top = start;
             }
 
             AccessReportPage Finish() {
@@ -46,40 +49,51 @@ namespace OfficeIMO.Access {
                 return result;
             }
 
-            foreach (var section in sections) {
+            foreach (var (section, required) in sections) {
                 cancellation.ThrowIfCancellationRequested();
                 if (section.Section == AccessSection.ReportHeader) {
-                    hasReportFooter = true; // Report sections are always paired.
                     Start(section);
                     continue;
                 }
                 if (page.Placements.Count == 0) Start(null);
-                if (section.Section == AccessSection.ReportFooter) {
-                    int footerHeight = section.Layout.Height!.Value;
-                    if (footerHeight > bottom - usedBottom) {
+                bool detail = section.Section == AccessSection.Detail;
+                bool summary = section.Section == AccessSection.ReportFooter;
+                // Horizontal groups close a partially filled row before the next band.
+                // Vertical groups flow down each column until a full-width report total.
+                if (summary || (across && !detail)) {
+                    column = 0;
+                    top = lowest;
+                }
+                if (detail && previousDetail && (!across || column == 0)) {
+                    int gap = columns.RowSpacing;
+                    top = gap > bottom - top ? bottom : top + gap;
+                }
+                if (required > bottom - top) {
+                    if (!across && !summary && column + 1 < columns.Count && required <= bottom - start) {
+                        column++;
+                        top = start;
+                    } else {
                         yield return Finish();
                         cancellation.ThrowIfCancellationRequested();
                         Start(null);
                     }
-                    page.Add(section, settings.LeftMargin, usedBottom, footerHeight);
-                    continue;
                 }
-                if (index == rows * columns.Count) {
-                    yield return Finish();
-                    cancellation.ThrowIfCancellationRequested();
-                    Start(null);
-                }
+                int size = detail ? height : section.Layout.Height!.Value;
+                int left = checked((int)(settings.LeftMargin + column * step));
+                page.Add(section, left, top, size);
+                lowest = Math.Max(lowest, top + size);
+                if (across && detail) {
+                    if (++column == columns.Count) {
+                        column = 0;
+                        top = lowest;
+                    }
+                } else top += size;
+                previousDetail = detail;
 
-                bool horizontal = columns.Order == AccessReportColumnOrder.AcrossThenDown;
-                long column = horizontal ? index % columns.Count : index / rows;
-                long row = horizontal ? index / columns.Count : index % rows;
-                int left = checked((int)(settings.LeftMargin + column * stepX));
-                int y = checked((int)(top + row * stepY));
-                page.Add(section, left, y, height);
-                usedBottom = Math.Max(usedBottom, y + height);
-                // A short report footer can still fit below the last complete row.
-                // With no footer, yield a full sheet before reading another record.
-                if (++index == rows * columns.Count && !hasReportFooter) {
+                // Without group bands or totals a full sheet can be returned
+                // immediately, before asking the caller for another record.
+                if (detailOnly && (across ? column == 0 : column == columns.Count - 1) &&
+                    (long)height + columns.RowSpacing > bottom - top) {
                     yield return Finish();
                     cancellation.ThrowIfCancellationRequested();
                 }

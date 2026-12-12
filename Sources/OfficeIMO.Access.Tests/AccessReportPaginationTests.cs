@@ -164,7 +164,7 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
-        public void ColumnLayoutStartsANewGridAfterATitleOnlyPageAndRejectsGroupedDetail() {
+        public void ColumnLayoutStartsANewGridAfterATitleOnlyPage() {
             var sheet = new AccessReportPageSettings(4800, 660, 0, 0, 0, 0,
                 new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross));
             var pages = Plan(false, true).Paginate("Items", new[] { Row(2), Row(3) }, Culture, Clock, sheet).ToArray();
@@ -172,14 +172,62 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(AccessSection.ReportHeader, Assert.Single(pages[0].Sections).Content.Section);
             Assert.Equal(new[] { (0, 0), (2400, 0) }, pages[1].Sections.Select(p => (p.Left, p.Top)));
             Assert.Equal(5d, Assert.Single(pages[2].Sections).Content.Values["Grand"]);
+        }
 
+        private static AccessReportPlan Grouped(AccessGroupKeepTogether keep, int labelWidth = 1200) {
             using var schema = AccessDocument.Create();
             schema.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);
             using var app = schema.BuildApplication();
             var field = app.Tables["Items"].Columns["Units"];
-            var grouped = app.Reports.Add("Grouped", new AccessDesign("Items", 2400, 420)
-                .GroupBy(field, 200).TextBox("Quantity", field, 0, 0, 1200, 360)).PrepareReport();
-            Assert.Throws<NotSupportedException>(() => grouped.Paginate("Items", new[] { Row(1) }, Culture, Clock, sheet).ToArray());
+            return app.Reports.Add("Grouped", new AccessDesign("Items", 2400, 420)
+                .PageSections(200, 200)
+                .Label("PageTitle", "Inventory", 0, 0, 2400, 200, AccessSection.PageHeader)
+                .Label("Note", "Warehouse", 0, 0, 2400, 200, AccessSection.PageFooter)
+                .GroupBy(field, 240, 200, keep)
+                .Label("Batch", "Batch", 0, 0, labelWidth, 240, AccessSection.GroupHeader)
+                .TextBox("Quantity", field, 0, 0, 1200, 360)
+                .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Units])"), 0, 0, 1200, 200,
+                    AccessSection.GroupFooter)).PrepareReport();
+        }
+
+        [Theory]
+        [InlineData(AccessReportColumnOrder.DownThenAcross)]
+        [InlineData(AccessReportColumnOrder.AcrossThenDown)]
+        public void GroupedColumnsKeepSubtotalsWithRecordsAndRepeatPageSections(AccessReportColumnOrder order) {
+            var plan = Grouped(AccessGroupKeepTogether.WholeGroup);
+            var paper = new AccessReportPageSettings(2700, 1820, 100, 100, 100, 100,
+                new AccessReportColumns(2, order, 100, 60, 1200, 360));
+            var pages = plan.Paginate("Items", new[] { Row(1), Row(1), Row(3) }, Culture, Clock, paper).ToArray();
+            bool across = order == AccessReportColumnOrder.AcrossThenDown;
+            Assert.Equal(across ? 2 : 1, pages.Length);
+            foreach (var page in pages) {
+                Assert.Equal(AccessSection.PageHeader, page.Sections.First().Content.Section);
+                Assert.Equal(AccessSection.PageFooter, page.Sections.Last().Content.Section);
+                Assert.Equal(1520, page.Sections.Last().Top);
+                Assert.Equal(page.Sections.Count, page.CreateDrawing().Elements.OfType<OfficeDrawingGroup>().Count());
+            }
+            var body = pages.SelectMany(p => p.Sections.Skip(1).Take(p.Sections.Count - 2)).ToArray();
+            Assert.Equal(across
+                ? new[] { (100, 300), (100, 540), (1400, 540), (100, 900), (100, 300), (100, 540), (100, 900) }
+                : new[] { (100, 300), (100, 540), (100, 960), (100, 1320), (1400, 300), (1400, 540), (1400, 900) },
+                body.Select(p => (p.Left, p.Top)));
+            Assert.Equal(new object?[] { 2d, 3d }, body.Where(p => p.Content.Section == AccessSection.GroupFooter)
+                .Select(p => p.Content.Values["Total"]));
+        }
+
+        [Fact]
+        public void VerticalGroupsRequireNarrowBandsAndMoveTheFirstDetailWithItsHeading() {
+            var paper = new AccessReportPageSettings(2500, 1700, 0, 0, 0, 0,
+                new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross, 100, int.MaxValue, 1200, 360));
+            var rows = new[] { Row(1), Row(2), Row(2) };
+            Assert.Throws<ArgumentException>(() => Grouped(AccessGroupKeepTogether.None, 1201)
+                .Paginate("Items", rows, Culture, Clock, paper).ToArray());
+            var pages = Grouped(AccessGroupKeepTogether.WithFirstDetail)
+                .Paginate("Items", rows, Culture, Clock, paper).ToArray();
+            Assert.Equal(2, pages.Length);
+            Assert.Equal(new[] { (0, 200), (0, 440), (0, 800), (1300, 200), (1300, 440) },
+                pages[0].Sections.Skip(1).Take(5).Select(p => (p.Left, p.Top)));
+            Assert.Equal(4d, pages[1].Sections[2].Content.Values["Total"]);
         }
 
         [Fact]

@@ -7,7 +7,7 @@ namespace OfficeIMO.Access {
         DownThenAcross
     }
 
-    /// <summary>Fixed-size Detail cells for an ungrouped report or label sheet.</summary>
+    /// <summary>Fixed-size Detail cells for a report or label sheet.</summary>
     public sealed class AccessReportColumns {
         /// <summary>Specify spacing in twips. Omit both dimensions to use the report width and Detail height.</summary>
         public AccessReportColumns(int count, AccessReportColumnOrder order, int columnSpacing = 0, int rowSpacing = 0,
