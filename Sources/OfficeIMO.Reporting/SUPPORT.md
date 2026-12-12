@@ -64,7 +64,7 @@ A private Windows corpus contains 280 unique inputs, including a historical subs
 | Operation | All 280 | Historical 79 |
 | --- | ---: | ---: |
 | Root formula inventory | 278 | 79 |
-| Root parameter inventory | 277 | 79 |
+| Root parameter inventory | 278 | 79 |
 | Load an executable definition for application binding | 226 | 76 |
 | Compile PDF and tabular XLSX together under the strict policy | 129 | 41 |
 | Export saved data through the report to tabular XLSX | 171 | 52 |
@@ -73,7 +73,7 @@ A private Windows corpus contains 280 unique inputs, including a historical subs
 
 A total of 250 inputs supported either definition loading or raw extraction, including 76 historical inputs. A definition can compile without saved data. Raw extraction can succeed when a report cannot run. Neither proves native layout equivalence. The raw workbook checks compare row counts against the extracted snapshot, including 160,236 rows across the 197 files.
 
-The root parameter inventory returned 276 declarations across 98 reports. They included 75 restricted choice lists and five lists that accept custom values, with 1,143 choices in total. Types, flags, limits, labels and values agreed with all 226 loaded definitions. Two reports with dependent total formulas accepted three application rows and three parameters each. Their reopened tabular workbooks had 31 and 32 columns. Each strict PDF contained all 16 words of the selected header. The placed header had one bold span and two line breaks.
+The root parameter inventory returned 278 declarations across 99 reports. They included 75 restricted choice lists and five lists that accept custom values, with 1,143 choices in total. Types, flags, limits, labels and values agreed with all 226 loaded definitions. Two reports with dependent total formulas accepted three application rows and three parameters each. Their reopened tabular workbooks had 31 and 32 columns. Each strict PDF contained all 16 words of the selected header. The placed header had one bold span and two line breaks.
 
 Five additional strict compilation cases used application data for execution checks. The integer group report printed two group labels, three detail rows and their date-based calculations on one page. Its workbook retained all 14 input columns. The text calculation report printed three supplied records with split text, case conversions, weekday names and decimal values. Its workbook retained all nine input columns. The weekly report selected three of four supplied rows and printed both Sunday headings across the year boundary. The Basic calculation doubled 150,000 and left 149,999 unchanged. The monthly cross-tab retained blank detail and footer space. With 60 rows spread across 12 months it produced two horizontal tiles and a blank third page. With 180 rows it produced four pages including two blank pages. Editable RDL reports the omitted blank spacing with `RDL_EXPORT_CRYSTAL_BLANK_BANDS`.
 

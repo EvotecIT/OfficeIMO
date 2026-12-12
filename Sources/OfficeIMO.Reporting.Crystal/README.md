@@ -36,7 +36,7 @@ An on-demand child stays inactive. For the supported version 14 integer detail l
 
 ## Inspect parameters, formulas and stored data
 
-`ReadParameters` returns the declared root inputs in order, including their CLR value types and support for optional, multiple or range values. Use the declared name for binding even when the prompt caption adds a space. Check `RestrictsToChoices` before treating suggested values as the only valid inputs. The inventory can inspect a report with unsupported formulas. It does not read saved parameter values or validate the selection logic. An unsupported declaration fails the inventory.
+`ReadParameters` returns the declared root inputs in order, including their CLR value types and support for optional, multiple or range values. Use the declared name for binding even when a prompt caption differs. Inspection also recognizes compact XI text ranges where the prompt repeats a shortened caption. Check `RestrictsToChoices` before treating suggested values as the only valid inputs. The inventory can inspect a report with unsupported formulas. It does not read saved parameter values or validate the selection logic. An unsupported declaration fails the inventory.
 
 Use `Minimum`, `Maximum` and `MaxLength` for the effective input limits. Call `GetChoices()` for the typed values and display labels in declaration order. When `RestrictsToChoices` is true, bind a listed value. Otherwise the list offers suggestions. Treat values and labels as potentially sensitive.
 

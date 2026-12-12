@@ -144,6 +144,8 @@ internal static class CrystalParameterReader {
         bool isOptional = optionalText || optionalDate || optionalNumber || modernList;
         bool suggestions = inventoryMajor is 11 or 12 && type == 6 && commandBinding == 0 && rootCommand && promptLabel.Length > 0
             && choiceCount > 0 && record.Remaining >= 16 && record.PeekByte(3) == 0;
+        bool xiTextRange = xi && rootCommand && !isChild && !allowLinkedProfile && type == 11 && commandBinding == 0
+            && choiceCount == 0 && promptLabel.Length > 0 && record.Remaining >= 16 && record.PeekByte(9) == 1;
         bool qualifiedSettings;
         if (fieldSelection) {
             qualifiedSettings = isChild && childBand == ReportBandKind.Detail && type == 6 && commandBinding == 0
@@ -157,6 +159,8 @@ internal static class CrystalParameterReader {
                 && record.Consume([.. new byte[7], 1, .. new byte[7], 1]);
         } else if (modernList) {
             qualifiedSettings = record.Consume([0, 1, 0, 0, 0, 1, 0, 1, .. new byte[7], 1]);
+        } else if (xiTextRange) {
+            qualifiedSettings = record.Consume([.. new byte[9], 1, .. new byte[6]]);
         } else if (xiMultiple) {
             qualifiedSettings = record.Consume([0, 0, 0, type == 11 ? (byte)1 : (byte)0, 0, 1, 0, 1, .. new byte[8]]);
         } else if (isOptional) {
@@ -198,6 +202,9 @@ internal static class CrystalParameterReader {
             && type is 6 or 11 && commandBinding == 0 && choiceCount == 0 && !boundedCommand && !isOptional
             && promptLabel.Length > 0 && storedName.Length == name.Length + 1 && space > 0 && space < name.Length
             && char.IsUpper(name[space]) && name.All(char.IsLetter) && storedName.Remove(space, 1) == name;
+        // A compact XI range can retain a caption with one letter missing. Require
+        // corroboration from the prompt and reserve the caption against other declarations.
+        bool rangeCaption = xiTextRange && IsRangeCaption(name, storedName, promptLabel);
         bool descriptionFlag = nameOptions.SequenceEqual(new byte[] { 0, 0, 0, 0, 1, 0, 0, 0 });
         bool xiDescription = xi && rootCommand && commandBinding == 0 && type is 6 or 11 && choices.Length > 0 && descriptionFlag;
         bool xiNumberList = xiMultiple && type == 6 && nameOptions.SequenceEqual(new byte[] { 0, 0, 0, 0, 0, 1, 0, 0 });
@@ -205,7 +212,7 @@ internal static class CrystalParameterReader {
         bool scalarText = allowModernOptional && rootCommand && commandBinding == 0 && type == 11 && choices.Length == 0
             && storedName == name && nameOptions.SequenceEqual(new byte[] { 0, 0, 0, 0, 0, 1, 0, 0 });
         Require((string.Equals(storedName, name, allowLinkedProfile ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
-                || retainedPromptAlias || retainedFooterAlias || choicePromptAlias || commandLabel || qualifiedChoice || spacedCaption)
+                || retainedPromptAlias || retainedFooterAlias || choicePromptAlias || commandLabel || qualifiedChoice || spacedCaption || rangeCaption)
             && (displaysDescriptions || scalarText || xiDescription || xiNumberList || nameOptions.All(value => value == 0))
             && (!suggestions || (storedName == name && nameOptions.All(value => value == 0)))
             && (!(procedure || modernScalar || modernList) || storedName == name), "Parameter identity");
@@ -220,6 +227,10 @@ internal static class CrystalParameterReader {
         bool compactXi = xi && record.Remaining == 2 && storedName == name && (xiNumberList || xiDescription || suggestions ||
             (type == 11 && choices.Length > 0 && commandBinding == 0) ||
             (rootCommand && choices.Length == 0 && (type is 7 or 9 && commandBinding == 0 || type == 6 && commandBinding == 2)));
+        if (xiTextRange) {
+            Require(record.Remaining == 2, "Compact range settings");
+            compactXi = true;
+        }
         if (xiDescription || xiMultiple || xi && (suggestions || type == 7)) {
             Require(compactXi && (!xiMultiple || type != 6 || xiNumberList), "Compact prompt settings");
         }
@@ -236,8 +247,16 @@ internal static class CrystalParameterReader {
             9 => new ReportParameter(name, typeof(DateTime), isOptional: optionalDate, allowsRange: optionalDate) { IsDateOnly = optionalDate || compactXi },
             15 => new ReportParameter(name, typeof(DateTime)),
             _ => new ReportParameter(name, typeof(string), maxLength: 65534, choices: labeledChoices, isOptional: optionalText,
-                allowsMultipleValues: optionalText || xiMultiple, allowsCustomValues: optionalText)
-        }, retainedFooterAlias || spacedCaption ? storedName : null);
+                allowsMultipleValues: optionalText || xiMultiple, allowsRange: xiTextRange, allowsCustomValues: optionalText)
+        }, retainedFooterAlias || spacedCaption || rangeCaption ? storedName : null);
+    }
+
+    private static bool IsRangeCaption(string name, string caption, string prompt) {
+        if (caption.Length == 0 || name.Length != caption.Length + 1
+            || !name.All(ch => char.IsLetter(ch) || ch == ' ') || prompt.IndexOf(caption, StringComparison.Ordinal) < 0) return false;
+        int offset = 0;
+        while (offset < caption.Length && caption[offset] == name[offset]) offset++;
+        return char.IsLetter(name[offset]) && name.Remove(offset, 1) == caption;
     }
 
     private static void ReadDefaultMarkers(CrystalRecordReader record, bool optionalDate, bool timestamp) {

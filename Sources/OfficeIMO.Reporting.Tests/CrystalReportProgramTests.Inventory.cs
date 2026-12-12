@@ -153,9 +153,47 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Throws<ReportException>(() => CrystalReportImport.ReadParameters(source));
     }
 
+    [Theory]
+    [InlineData("Product Code")]
+    [InlineData("Prodct Code")]
+    public void ReadParametersIdentifiesRequiredXiTextRangeByDeclaration(string caption) {
+        using var source = BlankSectionReport([.. Record(0x64, Word(11), new byte[3]),
+            .. InventoryInput("Product Code", 0, 11, caption: caption, range: true, prompt: "Choose " + caption)]);
+        var input = Assert.Single(CrystalReportImport.ReadParameters(source));
+        Assert.Equal("Product Code", input.Name);
+        Assert.Equal(typeof(string), input.ValueType);
+        Assert.True(input.AllowsRange);
+        Assert.False(input.IsOptional);
+        Assert.False(input.AllowsMultipleValues);
+        Assert.Empty(input.GetChoices());
+    }
+
+    [Theory]
+    [InlineData(12, "Prodct Code", "Choose Prodct Code", 2, false)]
+    [InlineData(11, "Prodct Code", "Choose Prodct Code", 4, false)]
+    [InlineData(11, "Prodct Code", "Choose Product Code", 2, false)]
+    [InlineData(11, "Prodxx Code", "Choose Prodxx Code", 2, false)]
+    [InlineData(11, "Prodct Code", "Choose Prodct Code", 2, true)]
+    public void ReadParametersRejectsInconsistentXiTextRanges(int major, string caption, string prompt, int tail, bool multiple) {
+        using var source = BlankSectionReport([.. Record(0x64, Word(major), new byte[3]),
+            .. InventoryInput("Product Code", 0, 11, caption: caption, range: true, prompt: prompt, tail: tail, multiple: multiple)]);
+        Assert.Throws<ReportException>(() => CrystalReportImport.ReadParameters(source));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReadParametersRejectsRangeCaptionCollisions(bool reverse) {
+        var range = InventoryInput("Product Code", reverse ? 1 : 0, 11, caption: "Prodct Code", range: true, prompt: "Choose Prodct Code");
+        var other = InventoryInput("PRODCT CODE", reverse ? 0 : 1, 6);
+        using var source = BlankSectionReport([.. Record(0x64, Word(11), new byte[3]),
+            .. (reverse ? other : range), .. (reverse ? range : other)]);
+        Assert.Throws<ReportException>(() => CrystalReportImport.ReadParameters(source));
+    }
+
     private static byte[] InventoryInput(string name, int ordinal, byte type, bool multiple = false, bool command = false,
         string lookup = "", bool descriptions = false, int? tail = null, bool modern = false, int seconds = 0,
-        string? caption = null, bool suggestions = false) {
+        string? caption = null, bool suggestions = false, bool range = false, string prompt = "Please select") {
         bool text = type == 11;
         bool numericChoice = type == 6 && (descriptions || suggestions);
         bool timestamp = type == 15 && modern;
@@ -172,12 +210,12 @@ public sealed partial class CrystalReportProgramTests {
         var parameter = Record(0x007a, Record(0x0071, Name(name), text
                 ? [11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254]
                 : [type, 0, width, 0, 0, 0, 1, 0, 0, 0, 0, width]),
-            Word(ordinal), Name(command || modern ? "" : "Please select"), Word(0), Reference(lookup, 0, lookup == "" ? 0xffff : 0),
+            Word(ordinal), Name(command || modern ? "" : prompt), Word(0), Reference(lookup, 0, lookup == "" ? 0xffff : 0),
             [type], Word(choiceCount), textChoices ? [.. Dword(2), .. Name("E"), .. Dword(2), .. Name("W")] : numericChoice ? NumberChoice(12) : [],
             Word(0), limits, [0, 0, 0, 1, 0], Enumerable.Repeat(byte.MaxValue, timestamp ? 16 : 32).ToArray(),
             timestamp ? [.. Dword(0x24d9aa), .. Dword(seconds), .. Dword(0x24d9aa), .. Dword(0)] : [],
             [command ? (byte)2 : (byte)0], Word(procedure || (modern && multiple) ? 1 : 0), Word(choiceCount > 0 && !suggestions ? 1 : 0), Word(multiple ? 1 : 0),
-            Word(1), new byte[6], Word(modern ? 1 : 0), Name(caption ?? name), [0, 0, 0, 0, descriptions ? (byte)1 : (byte)0,
+            Word(range ? 0 : 1), Word(range ? 1 : 0), new byte[4], Word(modern ? 1 : 0), Name(caption ?? name), [0, 0, 0, 0, descriptions ? (byte)1 : (byte)0,
                 multiple && !text && !modern ? (byte)1 : (byte)0, 0, 0],
             textChoices ? [.. Name("East"), .. Name("West")] : numericChoice ? Name("Year") : [], [0], Name(lookup),
             Name("crobj://{11111111-2222-2222-2222-222222222222}"), modern ? [0, 0, 0, multiple ? (byte)1 : (byte)0] : new byte[tail ?? (procedure ? 4 : 2)]);
