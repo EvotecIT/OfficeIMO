@@ -105,6 +105,30 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void DatesOutsideTheSelectedCalendarFailWithTheFormulaLocation() {
+        var formulas = new byte[][] {
+            Calculated("Historical", "Date(1800,1,1)", CrystalSavedFieldType.Date, false, false, []),
+            Calculated("Display", "ToText(Date(1800,1,1))", CrystalSavedFieldType.String, false, false, [])
+        };
+        var program = Compile(DeclarativeDefinition(extraFormulas: formulas.SelectMany(f => f).ToArray()), promptLength: 16);
+        var culture = new CultureInfo("ar-SA", useUserOverride: false);
+        culture.DateTimeFormat.Calendar = new UmAlQuraCalendar();
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), culture, 1000);
+        var formula = program.ComputedFields[8].Expression!;
+        var failure = Assert.Throws<ReportException>(() => formula.Evaluate(scope, default));
+        Assert.Equal("REPORT_DATE_CALENDAR", failure.Code);
+        Assert.Equal("Display", failure.Location);
+        Assert.IsType<ArgumentOutOfRangeException>(failure.InnerException);
+        var date = program.ComputedFields[7].Expression!;
+        foreach (string? format in new string?[] { null, "d" }) {
+            var text = new ReportTextItem(new ReportRectangle(0, 0, 100, 20), [date], 10, numberFormat: format);
+            var error = Assert.Throws<ReportException>(() => text.Measure(scope, 100, 20, default).ToArray());
+            Assert.Equal("REPORT_DATE_CALENDAR", error.Code);
+            Assert.Equal(date.Source, error.Location);
+        }
+    }
+
+    [Fact]
     public void DateTimeLiteralsCrossMidnightAndProjectedDatesUseReportCulture() {
         byte[] formulas = [
             .. Calculated("Days", "100 + DateDiff('d',DateTime(2024,2,29,23,59,59),DateTime(2024,3,1,0,0,0))",

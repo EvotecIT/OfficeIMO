@@ -130,8 +130,8 @@ internal sealed partial class ReportTextItem : ReportItem {
             string piece = DisplayText is { } display
                 ? (string?)display.Evaluate(scope.WithCurrentFieldValue(item), cancellationToken) ?? string.Empty
                 : scalarDisplaySuppressed ? string.Empty
-                : item is IFormattable formatted && runFormat.Pattern is not null
-                    ? FormatValue(formatted, runFormat, scope)
+                : item is IFormattable formatted && (runFormat.Pattern is not null || item is DateTime)
+                    ? FormatValue(formatted, runFormat, scope, _runs[i].Source)
                     : Convert.ToString(item, scope.Culture) ?? string.Empty;
             scope.SpendWork(piece.Length);
             pieces[i] = piece;
@@ -191,9 +191,10 @@ internal sealed partial class ReportTextItem : ReportItem {
             } });
     }
 
-    private static string FormatValue(IFormattable value, ReportTextRunFormat format, ReportScope scope) {
+    private static string FormatValue(IFormattable value, ReportTextRunFormat format, ReportScope scope, string location) {
         var culture = format.GregorianDate ? scope.GregorianCulture : format.Culture ?? scope.Culture;
-        string text = value.ToString(format.Pattern, culture);
+        string text = value is DateTime day ? ReportScope.FormatDate(day, format.Pattern, culture, location)
+            : value.ToString(format.Pattern, culture);
         if (format.AppendTwelveHourClock && value is DateTime date) {
             text += date.ToString("'  'h':'mm':'ss tt", CultureInfo.InvariantCulture);
         }

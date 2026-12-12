@@ -481,6 +481,8 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
             Compile(Input(expression, "Other"), promptLength: 16)).Code);
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
+            Compile(Input(expression.Replace("digits", "DateTime"), "DateTime"), promptLength: 16)).Code);
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
             Compile(Input(expression.Replace("'0' + digits", "digits"), "Digits"), promptLength: 16)).Code);
     }
 

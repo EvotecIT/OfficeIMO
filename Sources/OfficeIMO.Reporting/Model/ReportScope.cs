@@ -45,6 +45,15 @@ internal sealed class ReportScope {
     internal string? GroupKey => _recordGroup?.Key;
     internal double? NumericGroupKey => _recordGroup?.NumericKey;
 
+    internal static string FormatDate(DateTime value, string? format, CultureInfo culture, string location) {
+        try {
+            return value.ToString(format, culture);
+        } catch (ArgumentOutOfRangeException error) {
+            throw new ReportException("REPORT_DATE_CALENDAR", location,
+                $"The date cannot be displayed with the calendar for '{culture.Name}'.", error);
+        }
+    }
+
     private CultureInfo CreateGregorianCulture() {
         if (Culture.DateTimeFormat.Calendar is GregorianCalendar) return Culture;
         var calendar = Culture.OptionalCalendars.OfType<GregorianCalendar>().FirstOrDefault();

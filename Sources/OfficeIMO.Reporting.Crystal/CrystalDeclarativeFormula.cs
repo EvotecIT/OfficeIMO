@@ -332,8 +332,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 ? ReadPageCounter() : ReadAdditive(ReadMultiplicative(depth + 1), depth + 1);
             if (Take(TokenKind.Symbol, ")")) {
                 if (input.Type == CrystalSavedFieldType.Date) {
+                    string location = _name;
                     return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
-                        (scope, token) => input.Value(scope, token) is DateTime day ? day.ToString("d", scope.Culture) : null,
+                        (scope, token) => input.Value(scope, token) is DateTime day ? ReportScope.FormatDate(day, "d", scope.Culture, location) : null,
                         1 + input.Depth, input.PrintUsage);
                 }
                 // A missing unlisted field can be checked in a dormant formula. Its consumer still requires the real binding.

@@ -230,7 +230,8 @@ public sealed partial class CrystalReportProgramTests {
         }).ToArray();
         byte[] source = [.. summary ? Record(0x0064, Word(14), new byte[3]) : [],
             .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFormulas: [.. condition,
-                .. (suppressRawZero ? PrintCondition("Object_Visibility", 22, "0 = CurrentFieldValue", []) : [])],
+                .. (suppressRawZero ? PrintCondition("Object_Visibility", 22,
+                    summary ? "CurrentFieldValue = 0" : "0 = CurrentFieldValue", []) : [])],
                 extraFields: currentNumber is not null ? null : numeric ? Field("Foreign", CrystalSavedFieldType.Number) : Field("LineKind", CrystalSavedFieldType.String)),
             .. summary ? NativeRecordSummary(0, "Items.Code", 0, 6, 8, 0) : [],
             .. summary ? RecordScopedPageLayout(includePageHeader: false, footerName: "Sum of Items.Code", footerPool: 2,
