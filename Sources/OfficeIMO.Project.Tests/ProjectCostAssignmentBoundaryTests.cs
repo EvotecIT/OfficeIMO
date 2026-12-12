@@ -3,6 +3,24 @@ namespace OfficeIMO.Project.Tests;
 public sealed class ProjectCostAssignmentBoundaryTests {
     private static readonly DateTime Monday = new(2026, 10, 5, 8, 0, 0);
 
+    [Fact]
+    public void LaborChangesKeepTheMaterialCurveAndBoundTheTaskFinish() {
+        using var project = ProjectDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Project2024Materials", "Labor.xml"));
+        var options = new ProjectScheduleOptions { CalculateAssignments = true };
+        for (int pass = 0; pass < 2; pass++) {
+            var result = project.CalculateSchedule(options);
+            result.Report.ThrowIfErrors();
+            var parts = result.Assignments.Where(a => a.MaterialQuantity.HasValue).ToArray();
+            Assert.Equal(new decimal?[] { 3, 6, 3, 6 }, parts.Select(a => a.MaterialQuantity));
+            Assert.All(parts, p => Assert.Equal(Monday.AddDays(1).AddHours(9), p.Finish));
+            foreach (var row in result.Tasks.Where(t => !t.IsSummary)) {
+                Assert.Equal(row.TaskUid <= 2 ? Monday.AddDays(1).AddHours(9) : Monday.AddDays(2).AddHours(9), row.Finish);
+                Assert.Equal(row.TaskUid <= 2 ? 480m : 1440m, row.Calculation!.Work.Minutes);
+            }
+            project.ApplySchedule(result);
+        }
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

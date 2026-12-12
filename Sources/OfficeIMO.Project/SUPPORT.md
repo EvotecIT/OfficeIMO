@@ -60,7 +60,10 @@ The model expresses variable material units per selected scale. Project XML
 stores them per hour, so three pieces per eight-hour day serialize as 0.375
 with rate scale 3. The [Project 2024 material fixtures](../OfficeIMO.Project.Tests/Fixtures/Project2024Materials/README.md)
 cover one- and three-day schedules, half-complete consumption, a calendar
-closure and backward scheduling.
+closure and backward scheduling. When only labor changes, an unstarted flat
+material assignment with its own complete dated curve retains that span and
+quantity. A later material finish can extend the task finish while labor
+duration stays unchanged.
 
 Material actual and remaining consumption must agree with the quantity declared by assignment units and rate scale. Cost-resource calculations reconcile entered total, actual, and remaining amounts, including actual-cost curves; contradictory amounts and work quantities on cost resources block calculation. A finish-only completed milestone stays at its actual finish. A nonzero task actual duration requires an actual start or dated actual work. Duration components and assignment actual dates must agree with their work intervals. Fixed-duration calculation derives missing actual duration from the union of work-assignment actual intervals before planning the remainder.
 

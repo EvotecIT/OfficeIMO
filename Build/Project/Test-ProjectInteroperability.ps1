@@ -59,8 +59,16 @@ try {
             number1 = $task.Number1; number2 = $task.Number2; number3 = $task.Number3; flag1 = [bool]$task.Flag1; date1 = [string]$task.Date1
         }
     })
+    # Project returns quantities for materials and minutes for labor through the same COM property.
+    $materialUids = @{}
     $resources = @($project.Resources | Where-Object { $null -ne $_ } | ForEach-Object {
-        [ordered]@{ uid = $_.UniqueID; name = $_.Name; type = [int]$_.Type; standardRate = [string]$_.StandardRate; workMinutes = $_.Work; cost = $_.Cost; number1 = $_.Number1; text1 = [string]$_.Text1 }
+        $resourceRow = [ordered]@{ uid = $_.UniqueID; name = $_.Name; type = [int]$_.Type; standardRate = [string]$_.StandardRate; workMinutes = $_.Work; cost = $_.Cost; number1 = $_.Number1; text1 = [string]$_.Text1 }
+        if ($resourceRow.type -eq 1) {
+            $materialUids[[string]$resourceRow.uid] = $true
+            $resourceRow.materialQuantity = $resourceRow.workMinutes
+            $resourceRow.Remove('workMinutes')
+        }
+        $resourceRow
     })
     $calendars = @($project.BaseCalendars | ForEach-Object {
         [ordered]@{ name = $_.Name; exceptions = @($_.Exceptions | ForEach-Object {
@@ -68,7 +76,7 @@ try {
         }) }
     })
     $assignments = @($project.Tasks | Where-Object { $null -ne $_ } | ForEach-Object { $_.Assignments } | Where-Object { $null -ne $_ } | ForEach-Object {
-        [ordered]@{
+        $assignmentRow = [ordered]@{
             uid = $_.UniqueID; taskUid = $_.TaskUniqueID; resourceUid = $_.ResourceUniqueID
             units = $_.Units; cost = $_.Cost; workMinutes = $_.Work
             start = [string]$_.Start; finish = [string]$_.Finish
@@ -76,6 +84,15 @@ try {
             baselineStart = [string]$_.BaselineStart; baselineFinish = [string]$_.BaselineFinish
             baselineWorkMinutes = $_.BaselineWork; baselineCost = $_.BaselineCost
         }
+        if ($materialUids.ContainsKey([string]$assignmentRow.resourceUid)) {
+            $assignmentRow.materialQuantity = $assignmentRow.workMinutes
+            $assignmentRow.Remove('workMinutes')
+            foreach ($prefix in 'actual', 'remaining', 'baseline') {
+                $assignmentRow[$prefix + 'MaterialQuantity'] = $assignmentRow[$prefix + 'WorkMinutes']
+                $assignmentRow.Remove($prefix + 'WorkMinutes')
+            }
+        }
+        $assignmentRow
     })
         return [ordered]@{ tasks = $tasks; resources = $resources; calendars = $calendars; assignments = $assignments }
     }
