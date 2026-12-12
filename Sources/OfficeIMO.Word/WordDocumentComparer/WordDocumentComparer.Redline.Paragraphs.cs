@@ -237,9 +237,13 @@ namespace OfficeIMO.Word {
             TrackPairedMarkFormatting(sourceParagraphs, targetParagraphs, result, options, gaps, pairedInsertions);
             // A formatting finding can pair the shared paragraph with text inside a
             // drawing. Record the properties of the actual paragraph it replaces.
-            if (sharedOriginal.Exists && options.TrackFormattingFindings &&
-                deletedCopies.TryGetValue(sharedOriginal, out var shared) && !SameParagraphProperties(sharedOriginal, shared, options)) {
-                ApplyParagraphFormattingFinding(sharedOriginal, shared, options);
+            if (sharedOriginal.Exists && options.TrackFormattingFindings && deletedCopies.TryGetValue(sharedOriginal, out var shared)) {
+                if (SameParagraphProperties(sharedOriginal, shared, options)) {
+                    shared.Child(W, "pPr").RemoveChildren(W, "pPrChange");
+                } else {
+                    ApplyParagraphFormattingFinding(sharedOriginal, shared, options);
+                    CarryDeletedParagraphNumbering(targetDocument, shared.Child(W, "pPr").Child(W, "pPrChange").Child(W, "pPr"));
+                }
             }
             return rewrittenParagraphs;
         }
@@ -1211,6 +1215,13 @@ namespace OfficeIMO.Word {
                    string.Equals(finding.Message, "Paragraph effective formatting changed.", StringComparison.Ordinal);
         }
 
+        private static void CarryDeletedParagraphNumbering(WordPackageView targetDocument, OfficeXmlNode properties) {
+            OfficeXmlNode numbering = properties.Child(W, "numPr");
+            if (numbering.Exists && numbering.Child(W, "numId").Attribute(W, "val") is { } numId && !CarryNumbering(targetDocument, numId)) {
+                numbering.Remove();
+            }
+        }
+
         private static void ApplyParagraphFormattingFinding(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
             OfficeXmlNode properties = targetParagraph.Child(W, "pPr");
             if (properties.IsNone) {
@@ -1452,10 +1463,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode copy = paragraph.InsertBefore(ImportWordDiffElement(paragraph, sourceProperties), properties);
             copy.RemoveChildren(W, "pPrChange");
             KeepDeletedSectionBreak(copy, sourceParagraph);
-            OfficeXmlNode numbering = copy.Child(W, "numPr");
-            if (numbering.Exists && numbering.Child(W, "numId").Attribute(W, "val") is { } numId && !CarryNumbering(targetDocument, numId)) {
-                numbering.Remove();
-            }
+            CarryDeletedParagraphNumbering(targetDocument, copy);
 
             OfficeXmlNode markProperties = copy.Child(W, "rPr");
             if (markProperties.IsNone) markProperties = copy.InsertOrdered(copy.CreateElement(W, "rPr"), WPPrView.Order);
