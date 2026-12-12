@@ -458,7 +458,7 @@ public partial class Word {
         using (WordDocument source = WordDocument.Create()) {
             for (int index = 0; index < fillerParagraphs; index++) source.AddParagraph("Filler line " + index);
             source.AddParagraph("TextBeforeChart");
-            WordChart chart = source.AddChart("ChartAfterText", false, OfficeLength.Pixels(chartWidthPixels), OfficeLength.Pixels(180));
+            WordChart chart = source.AddEmptyChart("ChartAfterText", false, OfficeLength.Pixels(chartWidthPixels), OfficeLength.Pixels(180));
             chart.AddPie("Passed", 4);
             chart.AddPie("Failed", 2);
             source.AddParagraph("ParagraphAfterChart");

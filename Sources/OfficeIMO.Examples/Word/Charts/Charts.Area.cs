@@ -8,11 +8,11 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "AreaChart.docx");
             using WordDocument document = WordDocument.Create(filePath);
             List<string> categories = new() { "Food", "Housing", "Mix", "Data" };
-            var areaChart = document.AddChart("Area chart");
-            areaChart.AddCategories(categories);
-            areaChart.AddArea("Brazil", new List<int> { 100, 1, 18, 230 }, Color.Brown);
-            areaChart.AddArea("Poland", new List<int> { 13, 20, 230, 150 }, Color.Green);
-            areaChart.AddArea("USA", new List<int> { 10, 305, 18, 23 }, Color.Parse("#3F64D7"));
+            var areaChart = document.AddChart(OfficeChartType.Area, new OfficeChartData(categories, new[] {
+                new OfficeSeries("Brazil", new double[] { 100, 1, 18, 230 }, null, Color.Brown),
+                new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }, null, Color.Green),
+                new OfficeSeries("USA", new double[] { 10, 305, 18, 23 }, null, Color.Parse("#3F64D7"))
+            }), new OfficeChartOptions { Title = "Area chart" });
             areaChart.AddLegend(OfficeChartLegendPosition.Top);
             document.Save();
 

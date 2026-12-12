@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
         public void ImportedChart_MutatesLiteralDataTitleAndFrameAcrossReload() {
             string filePath = System.IO.Path.Combine(_directoryWithFiles, "Chart.ImportedMutation.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordChart chart = document.AddChart("Original");
+                WordChart chart = document.AddEmptyChart("Original");
                 chart.AddCategories(new List<string> { "A", "B", "C" });
                 chart.AddBar("Before", new List<int> { 1, 2, 3 }, OfficeIMO.OfficeColor.Blue);
                 WordChartXml.Edit(document, chart, space => {
@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
         public void AnchoredChart_IsDiscoveredSizedAndReportedAsPackageGeometry() {
             string filePath = System.IO.Path.Combine(_directoryWithFiles, "Chart.AnchoredLayout.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordChart chart = document.AddChart("Anchored");
+                WordChart chart = document.AddEmptyChart("Anchored");
                 chart.AddCategories(new List<string> { "A", "B" });
                 chart.AddBar("Series", new List<int> { 1, 2 }, OfficeIMO.OfficeColor.Green);
                 ConvertChartToPageAnchor(document, chart, 36, 72);
@@ -143,7 +143,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void AnchorPositionWithoutRelativeFrom_ReadsAsUnstated() {
             using WordDocument document = WordDocument.Create();
-            WordChart chart = document.AddChart("No reference");
+            WordChart chart = document.AddEmptyChart("No reference");
             chart.AddCategories(new List<string> { "A" });
             chart.AddBar("Series", new List<int> { 1 }, OfficeIMO.OfficeColor.Blue);
             ConvertChartToPageAnchor(document, chart, 300, 400);
@@ -161,7 +161,7 @@ namespace OfficeIMO.Tests {
         public void ImportedSimplePositionAnchor_UsesPageCoordinatesInsteadOfPositionPlaceholders() {
             string filePath = System.IO.Path.Combine(_directoryWithFiles, "Chart.SimplePositionLayout.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordChart chart = document.AddChart("Simple position");
+                WordChart chart = document.AddEmptyChart("Simple position");
                 chart.AddCategories(new List<string> { "A" });
                 chart.AddBar("Series", new List<int> { 1 }, OfficeIMO.OfficeColor.Blue);
                 ConvertChartToPageAnchor(document, chart, 300, 400);

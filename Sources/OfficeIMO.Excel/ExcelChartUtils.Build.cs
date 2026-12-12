@@ -79,7 +79,7 @@ namespace OfficeIMO.Excel {
                 ValidateSingleSeriesPieVariants(descriptors);
             }
             if (summary.HasBubble) {
-                throw new NotSupportedException("Bubble charts require explicit X/Y/size ranges. Use AddBubbleChartFromRanges.");
+                throw new NotSupportedException("Bubble charts need worksheet ranges for X, Y and sizes. Pass ExcelChartSeriesRange series with bubble-size ranges to AddChart.");
             }
             if (summary.HasStock && (summary.HasMultipleTypes || summary.HasSecondary)) {
                 throw new NotSupportedException("Stock charts cannot be combined with other chart types or secondary axes.");

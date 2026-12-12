@@ -13,7 +13,7 @@ public sealed class WordNumberTextTests {
     [Fact]
     public void ChartCachesShapeStylesAndCustomPropertiesWriteTheSameNumberTextOnEveryFramework() {
         using var document = WordDocument.Create();
-        var chart = document.AddChart("Thirds");
+        var chart = document.AddEmptyChart("Thirds");
         chart.AddCategories(new[] { "A" });
         chart.AddBar("Third", new[] { 1D / 3D }, OfficeColor.Blue);
         document.AddParagraph().AddShape(OfficeLength.Points(20D), OfficeLength.Points(10D), OfficeColor.Parse("#00A060")).Rotation = 100D / 3D;

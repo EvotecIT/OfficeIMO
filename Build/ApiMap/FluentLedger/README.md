@@ -67,7 +67,7 @@ decision or retirement for it. A member inherited from a base type appears once,
 | `keep-property` | Init-only or non-public setters: initializer or read-only state. |
 | `keep-fluent` | Already returns the receiver under a property-named or content-scope name (`Margins(...)`, `Paragraph(...)`). |
 | `keep` | Object contracts, operators, overrides and other domain members. |
-| `retire` | Removed in 4.0; `proposed` is the replacement (the special-purpose chart methods). |
+| `retire` | Removed in 4.0; `proposed` is the replacement. |
 | `decision` | Needs a decision before the rename; the code is in `flags`. |
 
 ## Flags
@@ -80,7 +80,7 @@ configuration, which #3344 has no family for), `bare-set` (`Set(...)` with nothi
 `getter-wraps` (a read-only option property whose getter builds a new object through a constructor that may copy
 it, or from state whose type is not known to be a reference), `struct-property` (a setter on a value type, which an extension would apply to a copy),
 `public-field`, and the open #3344 decisions configured in `fluent-ledger.json` (`pdf-run-factories`,
-`markdown-shorthand`, `word-run-type`, `chart-entry-point`, `conversion-request`).
+`markdown-shorthand`, `word-run-type`, `conversion-request`).
 
 Facts: `void-setter` (the 4.0 extension returns the receiver where the method returned nothing), `no-property`
 (no property of that name, so the extension must call a mutator), `multi-value` (a `Set...` with several values

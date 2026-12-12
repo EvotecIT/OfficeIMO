@@ -18,10 +18,11 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
             (3, 1, 8d), (3, 2, 17d), (3, 3, 16d),
             (2, 5, -3d), (2, 6, 23d), (2, 7, 9d)
         }, null);
-        sheet.AddBubbleChartFromRanges(new[] {
+        sheet.AddChart(OfficeChartType.Bubble, new[] {
             new ExcelChartSeriesRange("First", "A2:A3", "B2:B3", "C2:C3"),
             new ExcelChartSeriesRange("Second", "E2:E2", "F2:F2", "G2:G2")
-        }, 8, 4, OfficeLength.Pixels(480), OfficeLength.Pixels(320), "Bubble snapshot");
+        },
+            new ExcelChartOptions { Row = 8, Column = 4, Title = "Bubble snapshot", Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320) });
         using var stream = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = ExcelDocument.Load(stream);
         ExcelChart chart = reopened.Sheets.Single().Charts.Single();
@@ -122,9 +123,10 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
 
     private static ExcelDocument CreateLiteralChart(bool cached, Action<C.BubbleChart>? edit = null) {
         using ExcelDocument source = ExcelDocument.Create();
-        source.AddSheet("Bubble data").AddBubbleChartFromRanges(new[] {
+        source.AddSheet("Bubble data").AddChart(OfficeChartType.Bubble, new[] {
             new ExcelChartSeriesRange("Unused", "A2:A3", "B2:B3", "C2:C3")
-        }, 8, 4, OfficeLength.Pixels(480), OfficeLength.Pixels(320), "Bubble snapshot");
+        },
+            new ExcelChartOptions { Row = 8, Column = 4, Title = "Bubble snapshot", Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320) });
         return SdkPackageSnapshot.EditAndLoad(source, package => {
             C.BubbleChart native = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single()
                 .ChartSpace.Descendants<C.BubbleChart>().Single();

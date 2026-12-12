@@ -123,9 +123,8 @@ public partial class Excel {
 
     [Fact]
     public void SaveAsPdf_ReportsUnexportedNativeChartsAsOmitted() {
-        using var document = CreateOmissionProbeWorkbook(sheet => sheet.AddModernChart(
-            new ExcelChartData(new[] { "East", "West" }, new[] { new ExcelChartSeries("Sales", new[] { 1d, 2d }) }),
-            row: 3, column: 3, chartType: ExcelModernChartType.Funnel, title: "Funnel"));
+        using var document = CreateOmissionProbeWorkbook(sheet => sheet.AddChart(ExcelModernChartType.Funnel, new ExcelChartData(new[] { "East", "West" }, new[] { new ExcelChartSeries("Sales", new[] { 1d, 2d }) }),
+            new ExcelChartOptions { Row = 3, Column = 3, Title = "Funnel" }));
 
         OfficeConversionReport report = ConvertOmissionProbe(document);
 
