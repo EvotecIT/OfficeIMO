@@ -288,6 +288,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 // already inserted for the preceding sibling's Right.
                 if (!finalEntry) breakAfter = CombineForcedPageTargets(breakAfter, ResolveRootBreakBefore(blocks[index + 1]));
                 CommitPage(pages, visuals, pageGeometry, currentPageName);
+                if (finalEntry) currentPageName = ResolvePageNameAt(block.ForcedBreaks, block.Height, currentPageName);
                 BeginPage(currentPageName);
                 EnsurePageSide(breakAfter, pages, ref visuals, ref y, ref pageGeometry, currentPageName);
                 pageWidth = pageGeometry.Width;
