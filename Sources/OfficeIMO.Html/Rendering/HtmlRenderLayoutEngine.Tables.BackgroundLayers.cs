@@ -71,6 +71,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (!layout.Winners.TryGetValue(new CollapsedBorderKey(horizontal, edge, segment), out var winner)) return;
             double radius = winner.Border.LayoutWidth / 2D;
             if (radius <= 0D) return;
+            // Join only the actual winning vertical segment at each
+            // outside corner. A hidden or absent edge contributes nothing.
+            if (horizontal) {
+                int row = edge == first ? first : first + count - 1;
+                if (segment == (rtl ? widths.Count - 1 : 0)
+                    && layout.Winners.TryGetValue(new CollapsedBorderKey(false, rtl ? widths.Count : 0, row), out var leftEdge))
+                    start -= leftEdge.Border.LayoutWidth / 2D;
+                if (segment == (rtl ? 0 : widths.Count - 1)
+                    && layout.Winners.TryGetValue(new CollapsedBorderKey(false, rtl ? 0 : widths.Count, row), out var rightEdge))
+                    end += rightEdge.Border.LayoutWidth / 2D;
+            }
             double left = horizontal ? start : center - radius;
             double right = horizontal ? end : center + radius;
             double top = horizontal ? center - radius : start;

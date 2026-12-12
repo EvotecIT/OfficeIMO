@@ -51,6 +51,10 @@ public sealed class HtmlBorderAreaTests {
             "<table><tbody><tr><td></td></tr></tbody></table>",
             new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 120, Margins = HtmlRenderMargins.All(0) });
         var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(0, raster.GetPixel(2, 2).R);
+        Assert.Equal(0, raster.GetPixel(97, 2).R);
+        Assert.Equal(0, raster.GetPixel(2, 77).R);
+        Assert.Equal(0, raster.GetPixel(97, 77).R);
         Assert.Equal(0, raster.GetPixel(50, 8).R);
         Assert.Equal(255, raster.GetPixel(50, 12).R);
         Assert.Equal(255, raster.GetPixel(50, 30).R);
@@ -100,10 +104,11 @@ public sealed class HtmlBorderAreaTests {
     public void BorderAreaFollowsIndividualCellSegments(string selector, string paint) {
         var rendered = HtmlRenderTestDriver.Render(
             "<style>table{border-collapse:collapse;table-layout:fixed;width:100px}td{height:60px;padding:0}" +
-            "td:first-child{border-top:hidden}" + selector + "{border-top:10px solid transparent;background:" + paint +
+            "td:first-child{border-top:hidden}" + selector + "{border-left:10px solid transparent;border-top:10px solid transparent;background:" + paint +
             ";background-clip:border-area}</style><table><tbody><tr><td></td><td></td></tr></tbody></table>",
             new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 120, Margins = HtmlRenderMargins.All(0) });
         var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(255, raster.GetPixel(2, 2).R);
         Assert.Equal(255, raster.GetPixel(25, 7).R);
         Assert.Equal(0, raster.GetPixel(75, 7).R);
     }
