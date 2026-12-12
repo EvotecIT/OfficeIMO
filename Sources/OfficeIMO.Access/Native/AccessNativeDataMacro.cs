@@ -9,8 +9,8 @@ namespace OfficeIMO.Access {
 
         internal static string Write(string eventName, AccessDataMacroStatement[] statements) {
             if (statements == null) throw new ArgumentNullException(nameof(statements));
-            if (statements.Length is < 1 or > 32 || statements.Any(s => s == null) ||
-                statements.Length + statements.OfType<AccessDataMacroCondition>().Sum(c => c.Statements.Count) > 32)
+            if (statements.Length is < 1 or > AccessDataMacroStatement.MaximumStatements || statements.Any(s => s == null) ||
+                AccessDataMacroStatement.CountStatements(statements) > AccessDataMacroStatement.MaximumStatements)
                 throw new ArgumentException("Supply one to 32 data macro statements including conditional bodies.", nameof(statements));
             if (eventName is not ("BeforeChange" or "BeforeDelete") &&
                 statements.Any(s => s is AccessDataMacroCondition or AccessDataMacroError))
@@ -38,7 +38,8 @@ namespace OfficeIMO.Access {
             AccessDataMacroCondition condition => new XElement(Schema + "ConditionalBlock", new XElement(Schema + "If",
                 new XElement(Schema + "Condition", "[" + condition.FieldName + "]" + AccessComparisonSyntax.Symbol(condition.Comparison) +
                     condition.Value.ToString(CultureInfo.InvariantCulture)),
-                Body(condition.Statements))),
+                Body(condition.Statements)),
+                condition.ElseStatements.Count == 0 ? null : new XElement(Schema + "Else", Body(condition.ElseStatements))),
             _ => throw new ArgumentException("Unsupported data macro statement.", nameof(statement))
         };
 
@@ -63,20 +64,20 @@ namespace OfficeIMO.Access {
             if (EventKind(propertyName) is not AccessDataMacroEvent kind) return null;
             string eventName = kind.ToString();
             try {
-                int remaining = 32;
-                var result = ReadBody(root.Element(Schema + "Statements"), true, ref remaining);
+                int remaining = AccessDataMacroStatement.MaximumStatements;
+                var result = ReadBody(root.Element(Schema + "Statements"), 0, ref remaining);
                 return result != null && Write(eventName, result) == xml ? result : null;
             } catch (ArgumentException) { return null; }
         }
 
-        private static AccessDataMacroStatement[]? ReadBody(XElement? body, bool allowCondition, ref int remaining) {
+        private static AccessDataMacroStatement[]? ReadBody(XElement? body, int depth, ref int remaining) {
             if (body == null) return null;
             var statements = new List<AccessDataMacroStatement>();
             foreach (var node in body.Elements()) {
                 if (--remaining < 0) return null;
                 if (node.Name == Schema + "Comment") {
                     statements.Add(AccessDataMacroStatement.Comment(node.Value));
-                } else if (allowCondition && node.Name == Schema + "ConditionalBlock") {
+                } else if (depth < AccessDataMacroStatement.MaximumDepth && node.Name == Schema + "ConditionalBlock") {
                     var branch = node.Element(Schema + "If");
                     string? test = branch?.Element(Schema + "Condition")?.Value;
                     if (test == null || !test.StartsWith("[", StringComparison.Ordinal)) return null;
@@ -84,9 +85,15 @@ namespace OfficeIMO.Access {
                     int position = end + 1;
                     if (end < 2 || !AccessComparisonSyntax.TryRead(test, ref position, out var comparison) ||
                         !Integer(test.Substring(position), out int value)) return null;
-                    var children = ReadBody(branch!.Element(Schema + "Statements"), false, ref remaining);
+                    var children = ReadBody(branch!.Element(Schema + "Statements"), depth + 1, ref remaining);
                     if (children == null) return null;
-                    statements.Add(AccessDataMacroStatement.If(test.Substring(1, end - 1), comparison, value, children));
+                    var condition = AccessDataMacroStatement.If(test.Substring(1, end - 1), comparison, value, children);
+                    if (node.Element(Schema + "Else") is XElement otherwise) {
+                        var alternative = ReadBody(otherwise.Element(Schema + "Statements"), depth + 1, ref remaining);
+                        if (alternative == null) return null;
+                        condition = condition.Else(alternative);
+                    }
+                    statements.Add(condition);
                 } else if (node.Name == Schema + "Action") {
                     var args = node.Elements(Schema + "Argument").Take(3).ToArray();
                     string? action = (string?)node.Attribute("Name");

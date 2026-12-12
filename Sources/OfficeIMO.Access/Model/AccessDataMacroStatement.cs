@@ -17,7 +17,12 @@ namespace OfficeIMO.Access {
 
     /// <summary>One inert statement in a table data macro.</summary>
     public abstract class AccessDataMacroStatement {
+        internal const int MaximumStatements = 32;
+        internal const int MaximumDepth = 8;
         internal AccessDataMacroStatement() { }
+
+        internal static int CountStatements(IEnumerable<AccessDataMacroStatement> statements) =>
+            statements.Sum(s => s is AccessDataMacroCondition condition ? condition.StatementCount : 1);
 
         /// <summary>Add a comment to the stored definition.</summary>
         public static AccessDataMacroComment Comment(string text) {
@@ -44,15 +49,13 @@ namespace OfficeIMO.Access {
             return new AccessDataMacroError(number, description);
         }
 
-        /// <summary>Store a single-level comparison of a local integer field with a constant.</summary>
+        /// <summary>Store a comparison of a local integer field with a constant and its true branch.</summary>
         public static AccessDataMacroCondition If(string fieldName, AccessComparison comparison, int value,
             params AccessDataMacroStatement[] statements) {
             AccessDesign.ValidateName(fieldName);
             AccessComparisonSyntax.Symbol(comparison);
-            if (statements == null) throw new ArgumentNullException(nameof(statements));
-            if (statements.Length is < 1 or > 31 || statements.Any(s => s is null or AccessDataMacroCondition))
-                throw new ArgumentException("Supply one to 31 non-nested statements.", nameof(statements));
-            return new AccessDataMacroCondition(fieldName, comparison, value, statements);
+            return new AccessDataMacroCondition(fieldName, comparison, value, AccessDataMacroCondition.Branch(statements),
+                Array.Empty<AccessDataMacroStatement>());
         }
     }
 
@@ -83,11 +86,34 @@ namespace OfficeIMO.Access {
 
     /// <summary>A conditional block comparing a field to a literal integer.</summary>
     public sealed class AccessDataMacroCondition : AccessDataMacroStatement {
-        internal AccessDataMacroCondition(string fieldName, AccessComparison comparison, int value, AccessDataMacroStatement[] statements) {
+        internal int StatementCount { get; }
+        private int Depth { get; }
+
+        internal AccessDataMacroCondition(string fieldName, AccessComparison comparison, int value,
+            IReadOnlyList<AccessDataMacroStatement> statements, IReadOnlyList<AccessDataMacroStatement> otherwise) {
             FieldName = fieldName;
             Comparison = comparison;
             Value = value;
-            Statements = Array.AsReadOnly(statements.ToArray());
+            Statements = statements;
+            ElseStatements = otherwise;
+            // Cache both limits so sharing subtrees cannot cause unbounded traversal.
+            StatementCount = 1 + CountStatements(statements) + CountStatements(otherwise);
+            Depth = 1 + statements.Concat(otherwise).OfType<AccessDataMacroCondition>().Select(c => c.Depth).DefaultIfEmpty().Max();
+            if (StatementCount > MaximumStatements || Depth > MaximumDepth)
+                throw new ArgumentException("Use at most eight nested conditions and 32 statements across both branches.", nameof(statements));
+        }
+
+        internal static IReadOnlyList<AccessDataMacroStatement> Branch(AccessDataMacroStatement[] statements) {
+            if (statements == null) throw new ArgumentNullException(nameof(statements));
+            if (statements.Length is < 1 or >= MaximumStatements || statements.Any(s => s == null))
+                throw new ArgumentException("Supply one to 31 statements for the branch.", nameof(statements));
+            return Array.AsReadOnly(statements.ToArray());
+        }
+
+        /// <summary>Returns a new condition with a false branch, leaving this condition unchanged.</summary>
+        public AccessDataMacroCondition Else(params AccessDataMacroStatement[] statements) {
+            if (ElseStatements.Count != 0) throw new InvalidOperationException("The condition already has an Else branch.");
+            return new AccessDataMacroCondition(FieldName, Comparison, Value, Statements, Branch(statements));
         }
         /// <summary>Local field name.</summary>
         public string FieldName { get; }
@@ -97,5 +123,7 @@ namespace OfficeIMO.Access {
         public int Value { get; }
         /// <summary>Ordered statements inside the If block.</summary>
         public IReadOnlyList<AccessDataMacroStatement> Statements { get; }
+        /// <summary>Ordered statements in the Else branch, empty when absent.</summary>
+        public IReadOnlyList<AccessDataMacroStatement> ElseStatements { get; }
     }
 }

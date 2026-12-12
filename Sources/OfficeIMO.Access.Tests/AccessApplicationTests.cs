@@ -897,6 +897,45 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void NestedDataMacrosPreserveBothBranchesAndLimitTheEntireEvent() {
+            using var source = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
+            var table = source.Tables["Groups"];
+            var note = AccessDataMacroStatement.Comment("End");
+            var branch = AccessDataMacroStatement.If("Id", AccessComparison.Equal, 1, note);
+            var alternatives = new AccessDataMacroStatement[] { AccessDataMacroStatement.SetLocalVariable("BatchSize", 7) };
+            var rule = branch.Else(alternatives);
+            alternatives[0] = note;
+            Assert.Empty(branch.ElseStatements);
+            Assert.Throws<InvalidOperationException>(() => rule.Else(note));
+            var unknown = AccessDataMacroStatement.If("Missing", AccessComparison.Equal, 0, note);
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeDelete, branch.Else(unknown)));
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                AccessDataMacroStatement.If("Id", AccessComparison.Equal, 0, unknown).Else(note)));
+            for (int i = 2; i <= 8; i++)
+                rule = AccessDataMacroStatement.If("Id", AccessComparison.LessThan, i, note).Else(rule);
+            Assert.Throws<ArgumentException>(() => branch.Else(rule));
+            // Eight conditions, eight true branches and one final assignment use 17 statements.
+            var full = Enumerable.Repeat<AccessDataMacroStatement>(note, 15).Concat(new[] { rule }).ToArray();
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeDelete,
+                full.Concat(new[] { note }).ToArray()));
+            Assert.Empty(source.ChangeJournal);
+            table.SetDataMacro(AccessDataMacroEvent.BeforeDelete, full);
+            using var stream = new MemoryStream();
+            source.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            var body = copy.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeDelete).Body!;
+            Assert.Equal(16, body.Count);
+            var nested = Assert.IsType<AccessDataMacroCondition>(body.Last());
+            for (int i = 8; i >= 1; i--) {
+                Assert.Equal(i, nested.Value);
+                Assert.Equal("End", Assert.IsType<AccessDataMacroComment>(Assert.Single(nested.Statements)).Text);
+                if (i > 1) nested = Assert.IsType<AccessDataMacroCondition>(Assert.Single(nested.ElseStatements));
+            }
+            Assert.Equal(7, Assert.IsType<AccessDataMacroAssignment>(Assert.Single(nested.ElseStatements)).Value);
+        }
+
+        [Fact]
         public void ConditionalErrorsRoundTripAsInertStatementsWithBoundedBodies() {
             using var source = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
             var table = source.Tables["Groups"];
@@ -906,7 +945,7 @@ namespace OfficeIMO.Access.Tests {
             var rule = AccessDataMacroStatement.If("Id", AccessComparison.Equal, -7, actions);
             actions[1] = AccessDataMacroStatement.RaiseError(999);
             Assert.Throws<ArgumentException>(() => AccessDataMacroStatement.RaiseError(1, " =Now()"));
-            Assert.Throws<ArgumentException>(() => AccessDataMacroStatement.If("Id", AccessComparison.Equal, 0, rule));
+            Assert.Throws<ArgumentException>(() => rule.Else());
             Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.AfterInsert, rule));
             Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
                 AccessDataMacroStatement.If("Label", AccessComparison.Equal, 1, error)));

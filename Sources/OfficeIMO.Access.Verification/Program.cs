@@ -450,6 +450,9 @@ if (args.Length == 2 && args[0] == "--verify-data-macros") {
         change[0] is not AccessDataMacroAssignment { VariableName: "NewSize", Value: 42 } ||
         change[1] is not AccessDataMacroCondition { FieldName: "Id", Comparison: AccessComparison.Equal, Value: 7 } rule ||
         rule.Statements.Single() is not AccessDataMacroError { Number: 5101, Description: "Group & item must match." } ||
+        rule.ElseStatements.Single() is not AccessDataMacroCondition { FieldName: "Id", Comparison: AccessComparison.LessThan, Value: 0 } nested ||
+        nested.Statements.Single() is not AccessDataMacroError { Number: 5110 } ||
+        nested.ElseStatements.Single() is not AccessDataMacroAssignment { VariableName: "Fallback", Value: 17 } ||
         events["BeforeDelete"].Body is not { Count: 6 } delete ||
         !delete.Cast<AccessDataMacroCondition>().Select(c => c.Comparison).SequenceEqual(Enum.GetValues<AccessComparison>()) ||
         delete.Cast<AccessDataMacroCondition>().Any(c => c.Statements.Single() is not AccessDataMacroError { Number: 5102, Description: null }) ||
@@ -466,7 +469,9 @@ if (args.Length == 3 && args[0] == "--edit-table-events") {
     using var document = AccessDocument.Load(args[1]);
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
         AccessDataMacroStatement.SetLocalVariable("NewSize", 57),
-        AccessDataMacroStatement.If("Id", AccessComparison.GreaterThanOrEqual, 8, AccessDataMacroStatement.RaiseError(5103, "Group & item must match.")));
+        AccessDataMacroStatement.If("Id", AccessComparison.GreaterThanOrEqual, 8, AccessDataMacroStatement.RaiseError(5103, "Group & item must match."))
+            .Else(AccessDataMacroStatement.If("Id", AccessComparison.LessThan, 0, AccessDataMacroStatement.RaiseError(5110))
+                .Else(AccessDataMacroStatement.SetLocalVariable("Fallback", 19))));
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
         AccessDataMacroStatement.SetLocalVariable("BatchSize", 24));
     document.Save(args[2]);
@@ -481,7 +486,9 @@ if (args.Length == 3 && args[0] == "--data-macros") {
             AccessDataMacroStatement.RaiseError(5102))).ToArray());
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
         AccessDataMacroStatement.SetLocalVariable("NewSize", 42),
-        AccessDataMacroStatement.If("Id", AccessComparison.Equal, 7, AccessDataMacroStatement.RaiseError(5101, "Group & item must match.")));
+        AccessDataMacroStatement.If("Id", AccessComparison.Equal, 7, AccessDataMacroStatement.RaiseError(5101, "Group & item must match."))
+            .Else(AccessDataMacroStatement.If("Id", AccessComparison.LessThan, 0, AccessDataMacroStatement.RaiseError(5110))
+                .Else(AccessDataMacroStatement.SetLocalVariable("Fallback", 17))));
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterUpdate, AccessDataMacroStatement.Comment("Keep update"));
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterDelete, AccessDataMacroStatement.Comment("Keep delete"));
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.Comment("Synthetic group"),

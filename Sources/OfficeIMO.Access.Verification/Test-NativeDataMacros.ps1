@@ -36,7 +36,9 @@ try {
     $suffix = '</Statements></DataMacro></DataMacros>'
     $edited = $prefix + '<Comment>Edited synthetic definition</Comment>' + $suffix
     $siblings = '</Statements></DataMacro><DataMacro Event="AfterUpdate"><Statements><Comment>Keep update</Comment></Statements></DataMacro><DataMacro Event="AfterDelete"><Statements><Comment>Keep delete</Comment>'
-    $siblings += '</Statements></DataMacro><DataMacro Event="BeforeChange"><Statements><Action Name="SetLocalVar"><Argument Name="Name">NewSize</Argument><Argument Name="Value">42</Argument></Action><ConditionalBlock><If><Condition>[Id]=7</Condition><Statements><Action Name="RaiseError"><Argument Name="Number">5101</Argument><Argument Name="Description">Group &amp; item must match.</Argument></Action></Statements></If></ConditionalBlock>'
+    $siblings += '</Statements></DataMacro><DataMacro Event="BeforeChange"><Statements><Action Name="SetLocalVar"><Argument Name="Name">NewSize</Argument><Argument Name="Value">42</Argument></Action><ConditionalBlock><If><Condition>[Id]=7</Condition><Statements><Action Name="RaiseError"><Argument Name="Number">5101</Argument><Argument Name="Description">Group &amp; item must match.</Argument></Action></Statements></If>'
+    $siblings += '<Else><Statements><ConditionalBlock><If><Condition>[Id]&lt;0</Condition><Statements><Action Name="RaiseError"><Argument Name="Number">5110</Argument></Action></Statements></If>'
+    $siblings += '<Else><Statements><Action Name="SetLocalVar"><Argument Name="Name">Fallback</Argument><Argument Name="Value">17</Argument></Action></Statements></Else></ConditionalBlock></Statements></Else></ConditionalBlock>'
     $siblings += '</Statements></DataMacro><DataMacro Event="BeforeDelete"><Statements>'
     foreach ($symbol in '=', '&lt;&gt;', '&lt;', '&lt;=', '&gt;', '&gt;=') {
         $siblings += '<ConditionalBlock><If><Condition>[Id]' + $symbol + '-2</Condition><Statements>'
@@ -68,7 +70,7 @@ try {
     try { $app.SaveAsText(12, 'Groups', $export) }
     finally { $app.CloseCurrentDatabase() }
     $expected = $created.Replace('<Comment>Synthetic group</Comment>', '').Replace('>12</Argument>', '>24</Argument>').Replace('>42</Argument>', '>57</Argument>')
-    $expected = $expected.Replace('[Id]=7', '[Id]&gt;=8').Replace('>5101</Argument>', '>5103</Argument>')
+    $expected = $expected.Replace('[Id]=7', '[Id]&gt;=8').Replace('>5101</Argument>', '>5103</Argument>').Replace('>17</Argument>', '>19</Argument>')
     if (!(Get-Content -LiteralPath $export -Raw).Contains($expected)) {
         throw 'The event edit lost a sibling or changed an action argument.'
     }
