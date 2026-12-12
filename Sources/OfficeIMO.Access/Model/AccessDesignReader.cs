@@ -18,6 +18,9 @@ namespace OfficeIMO.Access {
                 if (!host.CanEditAdditiveBaseProperties)
                     throw new NotSupportedException("Expected a classless desktop report with an additive property tree.");
                 AccessNativeDesigner.ReadDesktopReportSections(root, sections);
+            } else if (host.Document.Profile == AccessFormatProfile.Ace12 && root.Children.FirstOrDefault()?.NativeKind == 100) {
+                ValidateStorage(host, hasClass: false);
+                AccessNativeDesigner.ReadDesktopReportSections(root, sections);
             } else {
                 Read(host, sections, Purpose.UnboundReport);
             }

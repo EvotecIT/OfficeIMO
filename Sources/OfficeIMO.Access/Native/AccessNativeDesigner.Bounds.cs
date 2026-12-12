@@ -100,14 +100,16 @@ namespace OfficeIMO.Access {
             return result;
         }
 
-        private static IReadOnlyList<AccessDesignerNode> GeometrySections(AccessDesignerNode root) {
-            if (!root.ExtendedCompact) return root.Children;
-            // Desktop Jet places unnamed control templates before the actual sections.
+        private static IReadOnlyList<AccessDesignerNode> GeometrySections(AccessDesignerNode root) =>
+            root.ExtendedCompact ? DesktopSections(root) : root.Children;
+
+        private static IReadOnlyList<AccessDesignerNode> DesktopSections(AccessDesignerNode root) {
+            // Desktop layouts place unnamed control templates before the actual sections.
             ushort[] expected = root.NativeKind == 150 ? new ushort[] { 100, 109, 111, 152 } : new ushort[] { 100, 155, 152, 156 };
             int defaults = root.NativeKind == 150 ? 3 : 1;
             if (!root.Children.Select(n => n.NativeKind).SequenceEqual(expected) ||
                 root.Children.Take(defaults).Any(n => n.Name != null || n.Children.Count != 0))
-                throw new NotSupportedException("Unqualified compact control defaults or section order.");
+                throw new NotSupportedException("Unqualified desktop control defaults or section order.");
             return root.Children.Skip(defaults).ToArray();
         }
 

@@ -120,25 +120,6 @@ namespace OfficeIMO.Access {
             return layout;
         }
 
-        internal static void ReadDesktopReportSections(AccessDesignerNode root,
-            Dictionary<AccessSection, AccessDesignerNode> sections) {
-            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var section in GeometrySections(root)) {
-                if (section.Height is not int height || height is <= 0 or > 31680)
-                    throw new NotSupportedException("Expected an explicit desktop section height.");
-                sections.Add(DesktopSection(section), section);
-                foreach (var label in section.Children) {
-                    if (label.NativeKind != 100 || label.Children.Count != 0 || label.Name is not string name ||
-                        !names.Add(name) || names.Count > 754 || label.Caption == null ||
-                        label.Left is not int x || label.Top is not int y ||
-                        label.Width is not int width || label.Height is not int h ||
-                        label.Properties.Any(p => p.NativeCode is not (54 or 141 or 150 or 44 or 20 or 17 or 376 or 587 or 588 or 589 or 590)))
-                        throw new NotSupportedException("Expected a named static label with explicit bounds.");
-                    AccessDesign.ValidateBounds(root.Width!.Value, height, x, y, width, h);
-                }
-            }
-        }
-
         private static AccessSection DesktopSection(AccessDesignerNode node) => node.NativeKind switch {
             152 when node.Name == "Detail" => AccessSection.Detail,
             155 when node.Name == "PageHeaderSection" => AccessSection.PageHeader,

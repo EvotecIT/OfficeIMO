@@ -9,9 +9,11 @@ namespace OfficeIMO.Access.Tests {
         private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
         private static readonly DateTime Clock = new(2025, 1, 23);
 
-        [Fact]
-        public void DesktopStaticReportUsesSavedGeometryAndLabelStyleWithoutFetchingRows() {
-            using var db = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Application", "objects-jet4.mdb"));
+        [Theory]
+        [InlineData("objects-jet4.mdb", "#2D7FCF")]
+        [InlineData("objects-ace12.accdb", "#666666")]
+        public void DesktopStaticReportUsesSavedGeometryAndLabelStyleWithoutFetchingRows(string fixture, string color) {
+            using var db = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Application", fixture));
             var report = db.Reports["FixtureReport"];
             Assert.True(db.Capabilities.Single(c => c.Operation == "report.render").IsSupported);
             Assert.False(db.Capabilities.Single(c => c.Operation == "report.evaluate").IsSupported);
@@ -25,11 +27,19 @@ namespace OfficeIMO.Access.Tests {
             var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(page.CreateDrawing()));
             var label = Assert.Single(svg.Descendants(XName.Get("text", "http://www.w3.org/2000/svg")));
             Assert.Equal("Synthetic report output", label.Value);
-            Assert.Equal("#2D7FCF", label.Attribute("fill")!.Value);
+            Assert.Equal(color, label.Attribute("fill")!.Value);
             Assert.False(db.IsModified);
             report.SetCaption("Revised", "Label0");
             Assert.Equal("Synthetic report output", page.Sections[1].Content.Values["Label0"]);
-            Assert.Equal("Revised", report.CreateUnboundReportPage(paper).Sections[1].Content.Values["Label0"]);
+            using var output = new MemoryStream();
+            db.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var saved = copy.Reports["FixtureReport"];
+            var revised = saved.CreateUnboundReportPage(saved.ReadPageSettings());
+            Assert.Equal("Revised", revised.Sections[1].Content.Values["Label0"]);
+            Assert.Equal(page.DefaultFont, revised.DefaultFont);
+            Assert.Equal(page.Sections.Select(p => p.Top), revised.Sections.Select(p => p.Top));
         }
 
         [Theory]

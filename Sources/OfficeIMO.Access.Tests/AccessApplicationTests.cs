@@ -1504,6 +1504,22 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(bytes, output.ToArray());
         }
 
+        [Theory]
+        [InlineData("Application/objects-jet4.mdb")]
+        [InlineData("Application/objects-ace12.accdb")]
+        public void StaticReportRejectsConflictingCachedLabelEdges(string fixture) {
+            var bytes = File.ReadAllBytes(Fixture(fixture));
+            // Property 284 is LayoutCachedWidth, the right edge at 100 + 4000 twips.
+            var edge = new byte[] { 28, 1, 0, 0, 77, 2, 3, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 16, 0, 0 };
+            bytes[FindUniquePayload(bytes, edge) + 18]++;
+            using var document = AccessDocument.Load(new MemoryStream(bytes));
+            var report = document.Reports["FixtureReport"];
+            var paper = report.ReadPageSettings();
+            Assert.Throws<NotSupportedException>(() => report.CreateUnboundReportPage(paper));
+            Assert.False(document.Capabilities.Single(c => c.Operation == "report.render").IsSupported);
+            Assert.False(document.IsModified);
+        }
+
         private static int FindUniquePayload(byte[] bytes, byte[] payload) {
             int match = -1;
             for (int offset = 0; offset <= bytes.Length - payload.Length; offset++) {

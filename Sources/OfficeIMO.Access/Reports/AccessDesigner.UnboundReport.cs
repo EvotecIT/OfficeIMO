@@ -17,7 +17,7 @@ namespace OfficeIMO.Access {
         private static (OfficeFontInfo? Font, OfficeColor? Color) ReadLabelStyle(AccessDesignerNode root) {
             OfficeFontInfo? font = null;
             OfficeColor? color = null;
-            if (root.ExtendedCompact) {
+            if (root.Children.FirstOrDefault()?.NativeKind == 100) {
                 var defaults = root.Children[0].Properties;
                 object? Property(int code) => defaults.SingleOrDefault(p => p.NativeCode == code)?.Value;
                 if (Property(34) is not string family || string.IsNullOrWhiteSpace(family) ||
