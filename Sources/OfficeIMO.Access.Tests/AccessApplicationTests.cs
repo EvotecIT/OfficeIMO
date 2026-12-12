@@ -233,6 +233,9 @@ namespace OfficeIMO.Access.Tests {
             var query = changed.Queries["ContactsByGroup"];
             Assert.Contains("GroupId > selectedGroup", query.Sql);
             Assert.Throws<NotSupportedException>(() => new AccessDesign("Example").Bind(query));
+            Assert.Throws<NotSupportedException>(() => query.Rename("Lookup"));
+            Assert.Throws<NotSupportedException>(() => query.Replace(AccessSelect.All(changed.Tables["Contacts"])));
+            Assert.Throws<NotSupportedException>(() => changed.Queries.Remove("ContactsByGroup"));
             Assert.False(changed.IsModified);
         }
 

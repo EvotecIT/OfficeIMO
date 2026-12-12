@@ -1,6 +1,43 @@
 namespace OfficeIMO.Access.Tests {
     public sealed class AccessSelectTests {
         [Theory]
+        [InlineData("jet4.mdb")]
+        [InlineData("ace12.accdb")]
+        public void DaoParameterQueryCanBeRenamedReplacedAndRemovedWithoutRewritingItsSibling(string file) {
+            using var db = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
+            var query = db.Queries["ContactsByGroup"];
+            var original = query.NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray();
+            var fields = db.Tables["Contacts"].Columns;
+            db.Queries.Add("AllContacts", AccessSelect.All(db.Tables["Contacts"]));
+            var sibling = db.Queries["AllContacts"].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray();
+            query.Rename("Lookup");
+            using var renamed = new MemoryStream();
+            db.Save(renamed);
+            renamed.Position = 0;
+            using var copy = AccessDocument.Load(renamed);
+            Assert.Equal(original, copy.Queries["Lookup"].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray());
+            Assert.Equal("selectedGroup", Assert.Single(copy.Queries["Lookup"].Parameters).Name);
+
+            query.Replace(new AccessSelect(fields["DisplayName"], fields["Id"])
+                .WhereEqual(fields["GroupId"], "FilterGroup").OrderBy(fields["Id"], true));
+            using var changed = new MemoryStream();
+            db.Save(changed);
+            changed.Position = 0;
+            using var updated = AccessDocument.Load(changed);
+            var lookup = updated.Queries["Lookup"];
+            Assert.Equal("FilterGroup", Assert.Single(lookup.Parameters).Name);
+            Assert.Contains("SELECT [Contacts].[DisplayName], [Contacts].[Id]", lookup.Sql);
+            Assert.Contains("ORDER BY [Contacts].[Id] DESC", lookup.Sql);
+            updated.Queries.Remove("Lookup");
+            using var removed = new MemoryStream();
+            updated.Save(removed);
+            removed.Position = 0;
+            using var final = AccessDocument.Load(removed);
+            Assert.Equal("AllContacts", Assert.Single(final.Queries).Name);
+            Assert.Equal(sibling, final.Queries["AllContacts"].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray());
+        }
+
+        [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
         public void WildcardSelectFollowsAddedFieldsAndRetainsFilterAndOrdering(AccessFileFormat format) {

@@ -13,8 +13,8 @@ namespace OfficeIMO.Access {
             return new AccessRecordProjection(projection.Columns, projection);
         }
 
-        // Resolve simple unqualified fields from DAO and desktop Access without
-        // making these producer-specific SQL layouts eligible for query rewriting.
+        // Validate every native row of a simple DAO or desktop parameter query
+        // before exposing its field identities or allowing a catalog change.
         private static AccessSelect RequireParameterProjection(AccessDocument document, AccessQueryDefinition query) {
             var records = query.NativeRecords;
             NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' has unresolved references.");
@@ -119,12 +119,8 @@ namespace OfficeIMO.Access {
                 VerifyRecords(query, new AccessPassThrough(query.Sql));
                 return;
             }
-            if (query.NativeFlags == 0x80) {
-                RequireCanonicalUnion(document, query);
-                return;
-            }
-            if (query.NativeFlags == 0) {
-                RequireCanonicalSelect(document, query);
+            if (query.NativeFlags is 0 or 0x80) {
+                RequireRecordProjection(document, query);
                 return;
             }
             NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' is not a qualified local definition.");

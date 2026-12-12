@@ -82,7 +82,7 @@ loaded.Queries.Add("ChangeName", AccessAction.UpdateWhereEqual(
 loaded.Save("Updated.accdb");
 ```
 
-The example stores the UPDATE definition without changing customer records. Loaded files also accept `AccessAction.DeleteWhereEqual` and `AccessCrosstab`. Use `Replace` with the same query kind. When Access stores extra metadata on the UPDATE filter, keep the source table unchanged. You can replace the match field, assigned field and both parameters. See the [supported query layouts](SUPPORT.md).
+The example stores the UPDATE definition without changing customer records. Loaded files also accept `AccessAction.DeleteWhereEqual` and `AccessCrosstab`. Use `Replace` with the same query kind. For a supported DAO parameter SELECT, `Rename` keeps the stored SQL and parameter spelling. `Replace` writes the new projection and its parameter names. Other saved queries retain their native records. When Access stores extra metadata on the UPDATE filter, keep the source table unchanged. You can replace the match field, assigned field and both parameters. See the [supported query layouts](SUPPORT.md).
 
 Use `loaded.Queries.Add("AllCustomers", new AccessSelect(fields["CustomerId"], fields["LastName"]))` to add another SELECT to the same database. To remove a saved query, call `loaded.Queries.Remove("CustomerLookup")` before saving. Removal also deletes that query's permission records, default navigation entry and supported custom group shortcuts. Renaming preserves its identity and custom shortcut aliases. Remove a shortcut from the current selection before deleting its query.
 

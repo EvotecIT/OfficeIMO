@@ -108,10 +108,28 @@ namespace OfficeIMO.Access {
                         throw new InvalidDataException("The saved query changed an application stream.");
                 }
             }
+            // Query metadata can include producer-specific spelling and flags that
+            // normalized SQL does not expose. Never rewrite a sibling definition.
+            var retained = candidate.Queries.ToDictionary(q => q.Name, StringComparer.Ordinal);
+            foreach (var query in Queries) {
+                if (query != target && (!retained.TryGetValue(query.Name, out var saved) || !SameDefinition(query, saved)))
+                    throw new InvalidDataException("The edit changed another saved query.");
+            }
             // The same comparison excludes the two grants on the larger side for either add or removal.
             if (addedId.HasValue) AccessNativeWriter.VerifyQueryPermissions(candidate.NativeDatabase!, source, addedId);
             else AccessNativeWriter.VerifyQueryPermissions(source, candidate.NativeDatabase!, removedId);
             install(candidate, writer);
+        }
+
+        private static bool SameDefinition(AccessQueryDefinition original, AccessQueryDefinition saved) {
+            if (original.NativeFlags != saved.NativeFlags || original.Sql != saved.Sql ||
+                original.NativeRecords.Count != saved.NativeRecords.Count) return false;
+            for (int i = 0; i < original.NativeRecords.Count; i++) {
+                var before = original.NativeRecords[i];
+                var after = saved.NativeRecords[i];
+                if (before.Expression != after.Expression || !before.NativeBytes.ContentEquals(after.NativeBytes)) return false;
+            }
+            return true;
         }
 
         private void ApplyReplacement(AccessQueryDefinition query, AccessTable[] tables, AccessQuery definition, AccessDocument candidate, AccessNativeWriter writer) {
@@ -161,7 +179,7 @@ namespace OfficeIMO.Access {
             }, (candidate, writer) => {
                 if (name != null) {
                     var renamed = candidate.Catalog.Single(e => e.NativeId == id);
-                    if (renamed.Name != name || candidate.Queries[name].Sql != query.Sql || candidate.Queries.Count != Queries.Count)
+                    if (renamed.Name != name || !SameDefinition(query, candidate.Queries[name]) || candidate.Queries.Count != Queries.Count)
                         throw new InvalidDataException("A renamed query lost its name, definition or identity.");
                     InstallSchema(candidate, writer, query.Id, "query.rename", () => {
                         query.Name = entry.Name = name;
