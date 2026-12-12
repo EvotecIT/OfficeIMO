@@ -989,7 +989,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("AfterInsert", edited.Event);
             Assert.Contains("One &amp; two\r\n&lt; three", edited.Xml);
             Assert.Equal("One & two\n< three", Assert.IsType<AccessDataMacroComment>(Assert.Single(edited.Body!)).Text);
-            var assignment = Assert.IsType<AccessDataMacroAssignment>(Assert.Single(reopened.DataMacros.Single(x => x.CatalogEntry == reopened.Catalog["Groups"]).Body!));
+            var assignment = Assert.IsType<AccessDataMacroAssignment<int>>(Assert.Single(reopened.DataMacros.Single(x => x.CatalogEntry == reopened.Catalog["Groups"]).Body!));
             Assert.Equal("BatchSize", assignment.VariableName);
             Assert.Equal(15, assignment.Value);
             Assert.Equal(document.Catalog["Groups"].NativePayloads["LvExtra"].GetBytes(),
@@ -1017,13 +1017,13 @@ namespace OfficeIMO.Access.Tests {
                 saved.Select(m => m.Event));
             Assert.Equal(AccessDataMacroEvent.BeforeChange, saved[3].EventKind);
             Assert.Equal("ValidateUpdate", saved[3].NativePropertyName);
-            Assert.Equal(3, Assert.IsType<AccessDataMacroAssignment>(Assert.Single(saved[3].Body!)).Value);
+            Assert.Equal(3, Assert.IsType<AccessDataMacroAssignment<int>>(Assert.Single(saved[3].Body!)).Value);
             Assert.Equal(AccessDataMacroEvent.BeforeDelete, saved[4].EventKind);
             Assert.Equal("ValidateDelete", saved[4].NativePropertyName);
             Assert.Equal(comment.Text, Assert.IsType<AccessDataMacroComment>(Assert.Single(saved[4].Body!)).Text);
             Assert.Equal(events[0].Xml, saved[0].Xml);
             Assert.Equal(events[2].Xml, saved[2].Xml);
-            Assert.Equal(24, Assert.IsType<AccessDataMacroAssignment>(Assert.Single(saved[1].Body!)).Value);
+            Assert.Equal(24, Assert.IsType<AccessDataMacroAssignment<int>>(Assert.Single(saved[1].Body!)).Value);
         }
 
         [Theory]
@@ -1045,6 +1045,44 @@ namespace OfficeIMO.Access.Tests {
             var condition = Assert.IsType<AccessDataMacroComparison<int>>(Assert.Single(definition.Body!));
             Assert.Equal(comparison, condition.Comparison);
             Assert.Equal(int.MinValue, condition.Value);
+        }
+
+        [Fact]
+        public void LocalAssignmentsPreserveLiteralTypesAndRejectExpressionEdits() {
+            using var source = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
+            const string literal = "=A & <B> \"Łódź\"";
+            Assert.Throws<ArgumentException>(() => AccessDataMacroStatement.SetLocalVariable("Title", "A\nB"));
+            Assert.Throws<ArgumentException>(() => AccessDataMacroStatement.SetLocalVariable("Title", new string('A', 256)));
+            source.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
+                AccessDataMacroStatement.SetLocalVariable("Title", literal),
+                AccessDataMacroStatement.SetLocalVariable("Blank", ""),
+                AccessDataMacroStatement.SetLocalVariable("TextFlag", "True"),
+                AccessDataMacroStatement.SetLocalVariable("Flag", true),
+                AccessDataMacroStatement.SetLocalVariable("Other", false));
+            using var buffer = new MemoryStream();
+            source.Save(buffer);
+            using var copy = AccessDocument.Load(buffer);
+            var definition = copy.DataMacros.Single(x => x.CatalogEntry == copy.Catalog["Groups"]);
+            var body = definition.Body!;
+            Assert.Equal(5, body.Count);
+            var title = Assert.IsType<AccessDataMacroAssignment<string>>(body[0]);
+            Assert.Equal("Title", title.VariableName);
+            Assert.Equal(literal, title.Value);
+            Assert.Equal("", Assert.IsType<AccessDataMacroAssignment<string>>(body[1]).Value);
+            Assert.Equal("True", Assert.IsType<AccessDataMacroAssignment<string>>(body[2]).Value);
+            Assert.True(Assert.IsType<AccessDataMacroAssignment<bool>>(body[3]).Value);
+            Assert.False(Assert.IsType<AccessDataMacroAssignment<bool>>(body[4]).Value);
+
+            var bytes = buffer.ToArray();
+            var encoding = System.Text.Encoding.Unicode;
+            int offset = FindUniquePayload(bytes, encoding.GetBytes(">False</Argument>"));
+            encoding.GetBytes(">Now()</Argument>").CopyTo(bytes, offset);
+            using var unknown = AccessDocument.Load(new MemoryStream(bytes));
+            var opaque = unknown.DataMacros.Single(x => x.CatalogEntry == unknown.Catalog["Groups"]);
+            Assert.Contains(">Now()</Argument>", opaque.Xml);
+            Assert.Null(opaque.Body);
+            Assert.Throws<NotSupportedException>(() => unknown.Tables["Groups"].SetDataMacro(
+                AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.Comment("Replacement")));
         }
 
         [Fact]
@@ -1129,7 +1167,7 @@ namespace OfficeIMO.Access.Tests {
                 Assert.Equal("End", Assert.IsType<AccessDataMacroComment>(Assert.Single(nested.Statements)).Text);
                 if (i > 1) nested = Assert.IsType<AccessDataMacroComparison<int>>(Assert.Single(nested.ElseStatements));
             }
-            Assert.Equal(7, Assert.IsType<AccessDataMacroAssignment>(Assert.Single(nested.ElseStatements)).Value);
+            Assert.Equal(7, Assert.IsType<AccessDataMacroAssignment<int>>(Assert.Single(nested.ElseStatements)).Value);
         }
 
         [Fact]

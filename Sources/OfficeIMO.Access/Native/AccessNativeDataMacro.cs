@@ -31,8 +31,9 @@ namespace OfficeIMO.Access {
 
         private static XElement WriteStatement(AccessDataMacroStatement statement) => statement switch {
             AccessDataMacroComment comment => new XElement(Schema + "Comment", comment.Text),
-            AccessDataMacroAssignment assignment => new XElement(Schema + "Action", new XAttribute("Name", "SetLocalVar"),
-                Argument("Name", assignment.VariableName), Argument("Value", assignment.Value)),
+            AccessDataMacroAssignment<int> number => Assignment(number.VariableName, number.Value.ToString(CultureInfo.InvariantCulture)),
+            AccessDataMacroAssignment<bool> flag => Assignment(flag.VariableName, flag.Value ? "True" : "False"),
+            AccessDataMacroAssignment<string> text => Assignment(text.VariableName, Quote(text.Value)),
             AccessDataMacroError error => new XElement(Schema + "Action", new XAttribute("Name", "RaiseError"),
                 Argument("Number", error.Number), error.Description == null ? null : Argument("Description", error.Description)),
             AccessDataMacroCondition condition => new XElement(Schema + "ConditionalBlock", new XElement(Schema + "If",
@@ -42,6 +43,18 @@ namespace OfficeIMO.Access {
             _ => throw new ArgumentException("Unsupported data macro statement.", nameof(statement))
         };
 
+        private static XElement Assignment(string name, string literal) =>
+            new XElement(Schema + "Action", new XAttribute("Name", "SetLocalVar"),
+                Argument("Name", name), Argument("Value", literal));
+
+        private static string Quote(string value) => '"' + value.Replace("\"", "\"\"") + '"';
+
+        private static string? ReadText(string literal) {
+            if (literal.Length < 2 || literal.Length > 512 || literal[0] != '"' || literal[literal.Length - 1] != '"') return null;
+            var value = literal.Substring(1, literal.Length - 2).Replace("\"\"", "\"");
+            return Quote(value) == literal ? value : null;
+        }
+
         private static string Test(AccessDataMacroCondition condition) {
             string field = "[" + condition.FieldName + "]";
             return condition switch {
@@ -49,7 +62,7 @@ namespace OfficeIMO.Access {
                 AccessDataMacroComparison<int> number => field + AccessComparisonSyntax.Symbol(number.Comparison) +
                     number.Value.ToString(CultureInfo.InvariantCulture),
                 AccessDataMacroComparison<string> text => field + AccessComparisonSyntax.Symbol(text.Comparison) +
-                    '"' + text.Value.Replace("\"", "\"\"") + '"',
+                    Quote(text.Value),
                 _ => throw new ArgumentException("Unsupported data macro condition.", nameof(condition))
             };
         }
@@ -65,11 +78,7 @@ namespace OfficeIMO.Access {
             var field = test.Substring(1, end - 1);
             var literal = test.Substring(position);
             if (Integer(literal, out int number)) return AccessDataMacroStatement.If(field, comparison, number, children);
-            if (literal.Length < 2 || literal.Length > 512 || literal[0] != '"' || literal[literal.Length - 1] != '"') return null;
-            // Accept only doubled interior quotes. The complete XML must also round-trip exactly.
-            var value = literal.Substring(1, literal.Length - 2).Replace("\"\"", "\"");
-            var result = AccessDataMacroStatement.If(field, comparison, value, children);
-            return Test(result) == test ? result : null;
+            return ReadText(literal) is string value ? AccessDataMacroStatement.If(field, comparison, value, children) : null;
         }
 
         // The pre-write events use different names in the MR2 property map and XML.
@@ -121,9 +130,13 @@ namespace OfficeIMO.Access {
                 } else if (node.Name == Schema + "Action") {
                     var args = node.Elements(Schema + "Argument").Take(3).ToArray();
                     string? action = (string?)node.Attribute("Name");
-                    if (action == "SetLocalVar" && args.Length == 2 && Integer(args[1].Value, out int number))
-                        statements.Add(AccessDataMacroStatement.SetLocalVariable(args[0].Value, number));
-                    else if (action == "RaiseError" && args.Length is 1 or 2 && Integer(args[0].Value, out int error))
+                    if (action == "SetLocalVar" && args.Length == 2) {
+                        string name = args[0].Value, literal = args[1].Value;
+                        if (Integer(literal, out int number)) statements.Add(AccessDataMacroStatement.SetLocalVariable(name, number));
+                        else if (literal is "True" or "False") statements.Add(AccessDataMacroStatement.SetLocalVariable(name, literal == "True"));
+                        else if (ReadText(literal) is string text) statements.Add(AccessDataMacroStatement.SetLocalVariable(name, text));
+                        else return null;
+                    } else if (action == "RaiseError" && args.Length is 1 or 2 && Integer(args[0].Value, out int error))
                         statements.Add(AccessDataMacroStatement.RaiseError(error, args.Length == 2 ? args[1].Value : null));
                     else return null;
                 } else return null;

@@ -32,10 +32,19 @@ namespace OfficeIMO.Access {
         }
 
         /// <summary>Describe an assignment of an integer constant to a local variable.</summary>
-        public static AccessDataMacroAssignment SetLocalVariable(string name, int value) {
+        public static AccessDataMacroAssignment<int> SetLocalVariable(string name, int value) => new(Variable(name), value);
+
+        /// <summary>Assign a Yes/No literal to a local variable.</summary>
+        public static AccessDataMacroAssignment<bool> SetLocalVariable(string name, bool value) => new(Variable(name), value);
+
+        /// <summary>Assign literal text, including an empty string. The value is never parsed as an expression.</summary>
+        public static AccessDataMacroAssignment<string> SetLocalVariable(string name, string value) =>
+            new(Variable(name), TextLiteral(value));
+
+        private static string Variable(string name) {
             AccessDesign.ValidateName(name);
             if (!char.IsLetter(name[0])) throw new ArgumentException("Start the variable name with a letter.", nameof(name));
-            return new AccessDataMacroAssignment(name, value);
+            return name;
         }
 
         /// <summary>Store a validation error with an integer number and optional literal description.</summary>
@@ -63,11 +72,15 @@ namespace OfficeIMO.Access {
             AccessDesign.ValidateName(fieldName);
             if (comparison is not (AccessComparison.Equal or AccessComparison.NotEqual))
                 throw new ArgumentOutOfRangeException(nameof(comparison));
+            return new AccessDataMacroComparison<string>(fieldName, comparison, TextLiteral(value),
+                AccessDataMacroCondition.Branch(statements));
+        }
+
+        private static string TextLiteral(string value) {
             if (value == null) throw new ArgumentNullException(nameof(value));
             if (value.Length > 255 || value.Any(char.IsControl))
                 throw new ArgumentException("Supply at most 255 characters on one line.", nameof(value));
-            return new AccessDataMacroComparison<string>(fieldName, comparison, XmlConvert.VerifyXmlChars(value),
-                AccessDataMacroCondition.Branch(statements));
+            return XmlConvert.VerifyXmlChars(value);
         }
 
         /// <summary>Test whether a local field contains Null, distinct from an empty string.</summary>
@@ -84,13 +97,13 @@ namespace OfficeIMO.Access {
         public string Text { get; }
     }
 
-    /// <summary>A SetLocalVar action with a literal integer value.</summary>
-    public sealed class AccessDataMacroAssignment : AccessDataMacroStatement {
-        internal AccessDataMacroAssignment(string name, int value) { VariableName = name; Value = value; }
+    /// <summary>A SetLocalVar action with a typed literal value.</summary>
+    public sealed class AccessDataMacroAssignment<T> : AccessDataMacroStatement {
+        internal AccessDataMacroAssignment(string name, T value) { VariableName = name; Value = value; }
         /// <summary>Local variable name.</summary>
         public string VariableName { get; }
-        /// <summary>Assigned integer.</summary>
-        public int Value { get; }
+        /// <summary>Assigned literal.</summary>
+        public T Value { get; }
     }
 
     /// <summary>A stored RaiseError action. OfficeIMO never raises the described error.</summary>
