@@ -1,0 +1,102 @@
+namespace OfficeIMO.Access {
+    public sealed partial class AccessDesign {
+        /// <summary>Uses the local table directly, replacing a saved query over the same table.</summary>
+        public AccessDesign Bind(AccessTable table) {
+            if (table == null) throw new ArgumentNullException(nameof(table));
+            UseTable(table);
+            Query = null;
+            _projection = null;
+            return this;
+        }
+
+        /// <summary>Uses a saved SELECT or UNION. Its first projection must retain the layout’s source table
+        /// and expose every referenced field. Supply the query results explicitly.</summary>
+        public AccessDesign Bind(AccessQueryDefinition query) {
+            if (query == null) throw new ArgumentNullException(nameof(query));
+            query.EnsureAttached();
+            var projection = AccessNativeWriter.RequireRecordProjection(query.Document, query);
+            UseTable(projection[0].Table);
+            Query = query;
+            _projection = projection;
+            return this;
+        }
+
+        private AccessDesign UseTable(AccessTable table) {
+            table.EnsureAttached();
+            if (Source != null && Source != table) throw new ArgumentException("Bind to one table.", nameof(table));
+            Source = table;
+            return this;
+        }
+
+        /// <summary>Clears the source of a static layout. First remove field bindings, calculations, groups and ordering.</summary>
+        public AccessDesign Unbind() {
+            if (GroupField != null || OrderField != null || Controls.Any(c => c.Field != null || c.Expression != null))
+                throw new InvalidOperationException("Remove bound and calculated controls, grouping and ordering before clearing the record source.");
+            Source = null;
+            Query = null;
+            _projection = null;
+            return this;
+        }
+
+        /// <summary>Changes tables by mapping each referenced column to a distinct column of the same type.</summary>
+        public AccessDesign Bind(AccessTable table, IReadOnlyDictionary<AccessColumn, AccessColumn> fieldMap) {
+            if (table == null) throw new ArgumentNullException(nameof(table));
+            return MapSource(table, null, null, fieldMap);
+        }
+
+        /// <summary>Changes to a saved SELECT or UNION. Map each referenced column to a column of the first projection.</summary>
+        public AccessDesign Bind(AccessQueryDefinition query, IReadOnlyDictionary<AccessColumn, AccessColumn> fieldMap) {
+            if (query == null) throw new ArgumentNullException(nameof(query));
+            query.EnsureAttached();
+            var projection = AccessNativeWriter.RequireRecordProjection(query.Document, query);
+            return MapSource(projection[0].Table, query, projection, fieldMap);
+        }
+
+        private AccessDesign MapSource(AccessTable table, AccessQueryDefinition? query, AccessColumn[]? projection,
+            IReadOnlyDictionary<AccessColumn, AccessColumn> fieldMap) {
+            if (fieldMap == null) throw new ArgumentNullException(nameof(fieldMap));
+            if (Source == null) throw new InvalidOperationException("Bind the original record source before mapping fields.");
+            Source.EnsureAttached();
+            table.EnsureAttached();
+            if (table.Document != Source.Document || table.IsLinked || table.IsSystem)
+                throw new ArgumentException("Choose a local table in the same document.", nameof(table));
+
+            var required = RequiredFields();
+            if (fieldMap.Count != required.Count)
+                throw new ArgumentException("Map each required field exactly once.", nameof(fieldMap));
+            var columns = new Dictionary<AccessColumn, AccessColumn>();
+            var targets = new HashSet<AccessColumn>();
+            var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in fieldMap) {
+                var from = pair.Key;
+                var to = pair.Value;
+                if (from == null || to == null || !ProjectedFields.Contains(from) || !required.ContainsKey(from.Name) ||
+                    to.Table != table || (projection != null && !projection.Contains(to)) ||
+                    from.DataType != to.DataType || !targets.Add(to))
+                    throw new ArgumentException("Use required source columns and distinct projected targets of matching types.", nameof(fieldMap));
+                from.EnsureAttached();
+                to.EnsureAttached();
+                ValidateName(to.Name);
+                columns.Add(from, to);
+                names.Add(from.Name, to.Name);
+            }
+
+            // Stage all replacements before changing the layout. Parsing a longer
+            // expression can fail, and a caller may reuse this design after a failure.
+            var group = GroupField == null ? null : columns[GroupField];
+            var order = OrderField == null ? null : columns[OrderField];
+            var controls = Controls.ToArray();
+            for (int i = 0; i < controls.Length; i++) {
+                if (controls[i].Field is AccessColumn field) controls[i].Field = columns[field];
+                if (controls[i].Expression is AccessExpression expression) controls[i].Expression = expression.MapFields(names);
+            }
+            Source = table;
+            Query = query;
+            _projection = projection;
+            GroupField = group;
+            OrderField = order;
+            for (int i = 0; i < controls.Length; i++) Controls[i] = controls[i];
+            return this;
+        }
+    }
+}

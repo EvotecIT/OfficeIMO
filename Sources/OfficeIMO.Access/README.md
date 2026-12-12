@@ -191,7 +191,22 @@ var preview = form.CreateFormPreview("Items", row,
 
 ## Change controls in an existing layout
 
-In a simple Jet 4 or ACE 12 application with code-behind, `EditLayout` can add or remove controls and paired form, report and page sections when every module is a bound designer class containing only supported empty or comment-only event procedures. You can also change the form view, report grouping and detail ordering. Use `form.EditLayout(layout => layout.Bind(database.Queries["SelectedItems"]))` to change the record source. The first projection must use the current local table and include every field the layout needs. To return to the table, use `form.EditLayout(layout => layout.Bind(database.Tables["Items"]))`. Each procedure must match a form, report or control bound to `[Event Procedure]`, including its argument list. [Supported event bindings](SUPPORT.md#native-vba-persistence) to named macros stay attached to their controls or designer. Keep controls bound to event procedures. For a control bound to a named macro, clear its event with `SetEventBinding` before removing the control or its section. The callback receives a snapshot. All changes to the layout apply together once the callback returns successfully.
+In a simple Jet 4 or ACE 12 application with code-behind, `EditLayout` can add or remove controls and paired form, report and page sections when every module is a bound designer class containing only supported empty or comment-only event procedures. You can also change the form view, report grouping and detail ordering. Use `form.EditLayout(layout => layout.Bind(database.Queries["SelectedItems"]))` to change the record source. Without a field map, an existing binding requires the current local table in the first projection and every field the layout needs. To return to the table, use `form.EditLayout(layout => layout.Bind(database.Tables["Items"]))`. Each procedure must match a form, report or control bound to `[Event Procedure]`, including its argument list. [Supported event bindings](SUPPORT.md#native-vba-persistence) to named macros stay attached to their controls or designer. Keep controls bound to event procedures. For a control bound to a named macro, clear its event with `SetEventBinding` before removing the control or its section. The callback receives a snapshot. All changes to the layout apply together once the callback returns successfully.
+
+To change tables, map each referenced column to a distinct column of the same type. This example moves a form that uses two fields to a saved query whose first projection comes from `Archive`.
+
+```csharp
+var current = database.Tables["Items"].Columns;
+var archive = database.Tables["Archive"].Columns;
+var mapping = new Dictionary<AccessColumn, AccessColumn> {
+    [current["Item"]] = archive["ProductName"],
+    [current["Active"]] = archive["Enabled"]
+};
+database.Forms["Inventory"].EditLayout(layout =>
+    layout.Bind(database.Queries["SelectedItems"], mapping));
+```
+
+Use the same overload with a table to bind directly. The map applies to bound controls, calculations, groups and detail ordering. Quoted text stays unchanged. A static form or report can acquire its first source with `Bind`. To clear the source with `Unbind()`, first remove all bound and calculated controls, grouping and ordering.
 
 ```csharp
 database.Reports["GroupedItems"].EditLayout(layout => layout

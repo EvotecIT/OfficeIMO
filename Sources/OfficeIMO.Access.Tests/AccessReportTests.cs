@@ -325,6 +325,60 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void RebindingMapsControlAndExpressionIdentitiesWithoutChangingQuotedText(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var stock = model.Tables.Add("Stock").Columns;
+            stock.Add("Units", AccessDataType.Int32);
+            stock.Add("Batch", AccessDataType.Int32);
+            var archive = model.Tables.Add("Archive").Columns;
+            archive.Add("Counted", AccessDataType.Int32);
+            archive.Add("Lot", AccessDataType.Int32);
+            archive.Add("Cost", AccessDataType.Currency);
+            model.Queries.Add("OnlyLot", new AccessSelect(archive["Lot"]));
+            using var app = model.BuildApplication();
+            var source = app.Tables["Stock"].Columns;
+            var target = app.Tables["Archive"].Columns;
+            var design = new AccessDesign("Items", 7200, 420)
+                .GroupBy(source["Batch"], 420, 420).OrderBy(source["Units"])
+                .TextBox("Quantity", source["Units"], 0, 0, 1500, 360)
+                .CalculatedTextBox("Summary", AccessExpression.Parse(@"=""[Units] "" & [units]"), 1800, 0, 3000, 360)
+                .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Units]*[Batch]+[Units])"),
+                    0, 0, 1500, 360, AccessSection.GroupFooter);
+            var report = app.Reports.Add("Listing", design);
+            var map = new Dictionary<AccessColumn, AccessColumn> { [source["Batch"]] = target["Lot"] };
+            Assert.Throws<InvalidOperationException>(() => report.EditLayout(d => d.Unbind()));
+            Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.Bind(app.Tables["Archive"], map)));
+            map[source["Units"]] = target["Lot"];
+            Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.Bind(app.Tables["Archive"], map)));
+            map[source["Units"]] = target["Cost"];
+            Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.Bind(app.Tables["Archive"], map)));
+            map[source["Units"]] = target["Counted"];
+            Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.Bind(app.Queries["OnlyLot"], map)));
+            Assert.Equal("Stock", report.PrepareReport().RecordSource);
+            report.EditLayout(d => d.Bind(app.Tables["Archive"], map));
+            using var buffer = new MemoryStream();
+            app.Save(buffer);
+            buffer.Position = 0;
+            using var copy = AccessDocument.Load(buffer);
+            var listing = copy.Reports["Listing"];
+            var plan = listing.PrepareReport();
+            Assert.Equal("Lot", plan.GroupField);
+            Assert.Equal("Counted", plan.OrderField);
+            var rows = new[] { new AccessRowValues { ["Lot"] = 3, ["Counted"] = 5 } };
+            var sections = plan.Evaluate("Archive", rows, Culture, Clock).ToArray();
+            Assert.Equal(5, sections[1].Values["Quantity"]);
+            Assert.Equal("[Units] 5", sections[1].Values["Summary"]);
+            Assert.Equal(20d, sections[2].Values["Total"]);
+            Assert.DoesNotContain(copy.Dependencies, d => d.SourceObjectId == listing.Id &&
+                d.TargetObjectId == copy.Tables["Stock"].Columns["Units"].Id);
+            listing.EditLayout(d => d.RemoveGrouping().RemoveOrdering().RemoveControl("Summary").RemoveControl("Quantity").Unbind());
+            Assert.Null(listing.Definition!.RecordSource);
+            Assert.Throws<NotSupportedException>(() => listing.PrepareReport());
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void WildcardSourcesExposeLateFieldsToFormsAndReportsWithoutExecutingFilters(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var stock = model.Tables.Add("Stock");

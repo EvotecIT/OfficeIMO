@@ -24,7 +24,7 @@ namespace OfficeIMO.Access {
         public AccessDesignerNode? Definition { get; internal set; }
 
         /// <summary>Edits controls and adds sections on a simple inert layout. The callback receives a detached layout snapshot.</summary>
-        /// <remarks>With bound designer classes containing only supported empty or comment-only event procedures, keep the underlying table and event targets intact. A replacement query must project all referenced fields.</remarks>
+        /// <remarks>With bound designer classes containing only supported empty or comment-only event procedures, keep event targets intact. Map each referenced field explicitly when changing tables.</remarks>
         public void EditLayout(Action<AccessDesign> edit, CancellationToken cancellationToken = default) =>
             Document.EditLayout(this, edit, cancellationToken);
 

@@ -40,7 +40,7 @@ namespace OfficeIMO.Access {
     }
 
     /// <summary>A form or report layout. All measurements are in twips (1,440 per inch).</summary>
-    public sealed class AccessDesign {
+    public sealed partial class AccessDesign {
         internal readonly List<(short Kind, string Name, string? Caption, AccessColumn? Field, int Left, int Top, int Width, int Height, AccessSection Section, AccessExpression? Expression)> Controls = new();
         internal readonly HashSet<string> Removed = new(StringComparer.OrdinalIgnoreCase);
 
@@ -105,34 +105,6 @@ namespace OfficeIMO.Access {
         /// <summary>Bind a text box to an integer, Double, Short Text, Date/Time or Currency field in the record source.</summary>
         public AccessDesign TextBox(string name, AccessColumn field, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
             Add(109, name, null, field ?? throw new ArgumentNullException(nameof(field)), left, top, width, height, section);
-
-        /// <summary>Uses the local table directly, replacing a saved query over the same table.</summary>
-        public AccessDesign Bind(AccessTable table) {
-            if (table == null) throw new ArgumentNullException(nameof(table));
-            UseTable(table);
-            Query = null;
-            _projection = null;
-            return this;
-        }
-
-        /// <summary>Uses a saved SELECT or UNION. Its first projection must retain the layout’s source table
-        /// and expose every referenced field. Supply the query results explicitly.</summary>
-        public AccessDesign Bind(AccessQueryDefinition query) {
-            if (query == null) throw new ArgumentNullException(nameof(query));
-            query.EnsureAttached();
-            var projection = AccessNativeWriter.RequireRecordProjection(query.Document, query);
-            UseTable(projection[0].Table);
-            Query = query;
-            _projection = projection;
-            return this;
-        }
-
-        private AccessDesign UseTable(AccessTable table) {
-            table.EnsureAttached();
-            if (Source != null && Source != table) throw new ArgumentException("Bind to one table.", nameof(table));
-            Source = table;
-            return this;
-        }
 
         /// <summary>Adds a calculated text box in Detail, a form header or footer, or a group or report footer. References resolve against the record source.</summary>
         public AccessDesign CalculatedTextBox(string name, AccessExpression expression, int left, int top, int width, int height,

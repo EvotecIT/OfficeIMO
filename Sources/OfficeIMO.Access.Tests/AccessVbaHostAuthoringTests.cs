@@ -37,7 +37,13 @@ namespace OfficeIMO.Access.Tests {
                 Assert.Equal(AccessFormView.Single, form.DefaultView);
             }
             Assert.Equal(AccessFormView.Continuous, form.DefaultView);
-            Assert.Throws<NotSupportedException>(() => report.EditLayout(d => d.Bind(app.Tables["Items"])));
+            using (app.BeginUpdate()) {
+                report.EditLayout(d => d.Bind(app.Tables["Items"]));
+                Assert.Equal("Items", report.Definition!.RecordSource);
+                report.EditLayout(d => d.Unbind());
+                Assert.Null(report.Definition!.RecordSource);
+                Assert.DoesNotContain(app.Dependencies, d => d.SourceObjectId == report.Id && d.Kind == "record-source");
+            }
             Assert.Equal(before, Save(app));
             var streams = app.ApplicationStreams.Where(s => s.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase))
                 .ToDictionary(s => s.Path, s => s.Payload.GetBytes());

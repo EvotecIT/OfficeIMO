@@ -3,6 +3,21 @@ using System.Text;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessExpression {
+        // Reuse the grammar to locate references. Strings, including doubled
+        // quotes and bracketed text, must survive a record-source change verbatim.
+        internal AccessExpression MapFields(IReadOnlyDictionary<string, string> names) {
+            var result = new StringBuilder(Source.Length);
+            int offset = 0;
+            new Parser(Source, (start, name) => {
+                if (!names.TryGetValue(name, out var replacement))
+                    throw new ArgumentException($"Missing mapping for [{name}].", nameof(names));
+                result.Append(Source, offset, start - offset).Append(replacement);
+                offset = start + name.Length;
+            }).Parse();
+            if (offset == 0) return this;
+            return Parse(result.Append(Source, offset, Source.Length - offset).ToString());
+        }
+
         private sealed class Parser {
             private readonly string _source;
             private int _position;
@@ -15,7 +30,11 @@ namespace OfficeIMO.Access {
             internal readonly HashSet<string> NumericFields = new(StringComparer.OrdinalIgnoreCase);
             internal readonly HashSet<string> OrderedFields = new(StringComparer.OrdinalIgnoreCase);
 
-            internal Parser(string source) => _source = source;
+            private readonly Action<int, string>? _reference;
+            internal Parser(string source, Action<int, string>? reference = null) {
+                _source = source;
+                _reference = reference;
+            }
 
             internal EvaluateNode Parse() {
                 Require('=');
@@ -56,6 +75,7 @@ namespace OfficeIMO.Access {
                 }
                 if (Take('[')) {
                     string field = FieldName();
+                    _reference?.Invoke(start + 1, field);
                     (_argumentFields ?? Fields).Add(field);
                     return context => context.Resolve(field);
                 }

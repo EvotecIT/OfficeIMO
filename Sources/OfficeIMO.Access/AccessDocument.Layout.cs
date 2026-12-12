@@ -11,7 +11,7 @@ namespace OfficeIMO.Access {
             var options = new OfficeVbaWriteOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native application.");
-            var layout = ReadEditableLayout(host, native, cancellation, out bool hasClass);
+            var layout = ReadEditableLayout(host, native, cancellation);
             bool report = Reports.Contains(host);
             bool compact = Profile == AccessFormatProfile.Jet4;
             var blob = native.GetApplicationBlob(host);
@@ -21,9 +21,6 @@ namespace OfficeIMO.Access {
             if (!original.Blob.SequenceEqual(blob) || !original.TypeInfo.SequenceEqual(types))
                 throw new NotSupportedException("The existing layout or control index contains unqualified records.");
 
-            // Bind can change the projection, but retained class members must
-            // continue to resolve to fields on the same local table.
-            var source = layout.Source;
             _readingEdits = true;
             try { edit(layout); }
             finally { _readingEdits = false; }
@@ -33,8 +30,6 @@ namespace OfficeIMO.Access {
             if (!report && (layout.ReportHeaderHeight > 0 || layout.OrderField != null || layout.GroupField != null || layout.PageHeaderHeight != 0))
                 throw new ArgumentException("Ordering, grouping, page sections and report sections require a report.", nameof(edit));
             layout.Validate(this);
-            if (hasClass && source != layout.Source)
-                throw new NotSupportedException("Keep the underlying table unchanged when editing a layout with code-behind.");
             // LayoutState rejects every removed event target, including controls in
             // removed sections and controls replaced under their original names.
             foreach (var name in layout.Removed) state.Remove(name);
@@ -54,7 +49,7 @@ namespace OfficeIMO.Access {
         // A control can be referenced by an expression, an event procedure or another application object.
         // Require a complete, local reference inventory before changing the control namespace.
         private AccessDesign ReadEditableLayout(AccessDesigner host, AccessNativeDatabase native,
-            CancellationToken cancellation, out bool hasClass) {
+            CancellationToken cancellation) {
             if (NativeDatabase is not { SelectedTables: null, DecodeApplicationObjects: true } ||
                 Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) ||
                 Forms.CatalogStatus != AccessCatalogStatus.Decoded || Reports.CatalogStatus != AccessCatalogStatus.Decoded ||
@@ -62,7 +57,7 @@ namespace OfficeIMO.Access {
                 VbaProject.CatalogStatus != AccessCatalogStatus.Decoded ||
                 DataMacros.Count != 0 || Macros.Any(m => !m.HasDefinition))
                 throw new NotSupportedException("Use an inert Jet 4 or ACE 12 application without data macros or opaque macros.");
-            hasClass = VbaProject.Modules.Count != 0 ||
+            bool hasClass = VbaProject.Modules.Count != 0 ||
                 ApplicationStreams.Any(s => s.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase));
             var project = hasClass ? GetVbaProject(cancellationToken: cancellation) : null;
             var classes = project == null ? null : native.GetVbaHostNames(project);

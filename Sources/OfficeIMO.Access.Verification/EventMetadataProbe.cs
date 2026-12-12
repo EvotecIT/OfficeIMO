@@ -29,10 +29,13 @@ internal static class EventMetadataProbe {
             fields.Add("Batch", AccessDataType.Int32);
             fields.Add("Units", AccessDataType.Int32);
             var archive = model.Tables.Add("Archive").Columns;
-            model.Queries.Add("SelectedItems", new AccessSelect(fields["Active"], fields["Item"])
-                .WhereEqual(fields["Batch"], "WhichBatch"));
+            archive.Add("Enabled", AccessDataType.Boolean);
+            archive.Add("ProductName", AccessDataType.ShortText, 40);
+            archive.Add("BatchId", AccessDataType.Int32);
+            model.Queries.Add("SelectedItems", new AccessSelect(archive["Enabled"], archive["ProductName"])
+                .WhereEqual(archive["BatchId"], "WhichBatch"));
             model.Queries.Add("CombinedItems", new AccessUnion(new AccessSelect(fields["Units"], fields["Batch"]),
-                new AccessSelect(archive.Add("Counted", AccessDataType.Int32), archive.Add("BatchId", AccessDataType.Int32)), all: true));
+                new AccessSelect(archive.Add("Counted", AccessDataType.Int32), archive["BatchId"]), all: true));
             using var app = model.BuildApplication();
             var columns = app.Tables["Items"].Columns;
             var form = app.Forms.Add("Inventory", new AccessDesign("Items", 7200, 1440)
@@ -41,7 +44,6 @@ internal static class EventMetadataProbe {
                 .CheckBox("Available", columns["Active"], 3400, 60, 360, 360)
                 .Button("Done", "Close", 4000, 60, 1200, 360));
             var report = app.Reports.Add("Listing", new AccessDesign("List", 7200, 1440)
-                .Bind(app.Tables["Items"])
                 .Label("Heading", "Items", 60, 60, 1200, 360));
             const string mouse = " MouseDown MouseMove MouseUp";
             const string input = mouse + " KeyDown KeyUp KeyPress";
@@ -62,7 +64,10 @@ internal static class EventMetadataProbe {
             var project = app.GetVbaProject();
             var sources = new[] { "Form_Inventory", "Report_Listing" }.ToDictionary(name => name, name => project.GetModule(name).Source);
             var original = StreamHashes(app);
-            form.EditLayout(d => d.Bind(app.Queries["SelectedItems"]).FormView(AccessFormView.Single)
+            var archived = app.Tables["Archive"].Columns;
+            form.EditLayout(d => d.Bind(app.Queries["SelectedItems"], new Dictionary<AccessColumn, AccessColumn> {
+                [columns["Item"]] = archived["ProductName"], [columns["Active"]] = archived["Enabled"]
+            }).FormView(AccessFormView.Single)
                 .Label("Note", "Status", 60, 600, 1400, 320));
             report.EditLayout(d => d.Bind(app.Queries["CombinedItems"])
                 .GroupBy(columns["Batch"], 420, 420).OrderBy(columns["Units"])
@@ -80,7 +85,8 @@ internal static class EventMetadataProbe {
             var items = loaded.Tables["Items"].Columns;
             var formLinks = loaded.Dependencies.Where(d => d.SourceObjectId == loaded.Forms["Inventory"].Id &&
                 d.Kind == "control-source").Select(d => d.TargetObjectId).ToArray();
-            if (formLinks.Length != 2 || !formLinks.Contains(items["Item"].Id) || !formLinks.Contains(items["Active"].Id))
+            var target = loaded.Tables["Archive"].Columns;
+            if (formLinks.Length != 2 || !formLinks.Contains(target["ProductName"].Id) || !formLinks.Contains(target["Enabled"].Id))
                 throw new InvalidDataException("Form controls lost their field identities after rebinding.");
             var reportLinks = loaded.Dependencies.Where(d => d.SourceObjectId == loaded.Reports["Listing"].Id).ToArray();
             if (reportLinks.Single(d => d.Kind == "group-source").TargetObjectId != items["Batch"].Id ||
@@ -97,10 +103,11 @@ internal static class EventMetadataProbe {
                 report.StoragePath + "Blob", report.StoragePath + "TypeInfo"
             })) throw new InvalidDataException("Unexpected application stream changes during layout editing.");
 
-            loaded.Forms["Inventory"].EditLayout(d => d.Bind(loaded.Tables["Items"])
+            loaded.Forms["Inventory"].EditLayout(d => d.Bind(loaded.Tables["Items"], new Dictionary<AccessColumn, AccessColumn> {
+                [target["ProductName"]] = items["Item"], [target["Enabled"]] = items["Active"]
+            })
                 .RemoveControl("Note").FormView(AccessFormView.Continuous));
-            loaded.Reports["Listing"].EditLayout(d => d.Bind(loaded.Tables["Items"])
-                .RemoveControl("Note").RemoveGrouping().RemoveOrdering());
+            loaded.Reports["Listing"].EditLayout(d => d.RemoveControl("Note").RemoveGrouping().RemoveOrdering().Unbind());
             using var restored = new MemoryStream();
             loaded.Save(restored);
             restored.Position = 0;
