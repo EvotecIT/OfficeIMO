@@ -81,9 +81,11 @@ public sealed class ProjectNativeTests {
         Assert.Throws<InvalidDataException>(() => document.Clone(new ProjectSaveOptions { MaxOutputBytes = 128 }));
         Assert.Equal(0, destination.Length);
     }
-    [Fact]
-    public void BaselineFixedCostsRemainIndependentFromCurrentCostAcrossAllSlots() {
-        using var document = ProjectDocument.Load(Fixture("Plan.mpp", "Project2024BaselineCost"));
+    [Theory]
+    [InlineData("Plan.mpp")]
+    [InlineData("Slots12.mpp")]
+    public void BaselineFixedCostsRemainIndependentFromCurrentCostAcrossAllSlots(string file) {
+        using var document = ProjectDocument.Load(Fixture(file, "Project2024BaselineCost"));
         var task = document.Tasks.GetByUid(2);
         Assert.Equal(789m, task.FixedCost);
         Assert.Equal(11, task.Baselines.Count);

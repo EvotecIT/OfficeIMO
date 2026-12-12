@@ -75,7 +75,7 @@ internal sealed partial class ProjectNativeWriter {
                 AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_DURATION_FORMAT", OfficeDiagnosticSeverity.Error,
                     "Native task duration, actual duration, and remaining duration share one format. Use the same unit and flags.", path));
             WriteBaselines(editor, task.Uid, path, task.Baselines, 0);
-            if (_new && _profile == ProjectNativeProfile.Mpp14 && WriteBaselineCurves(editor, task, task.Baselines, task.TimephasedData))
+            if (_new && _profile.HasExtendedRecords && WriteBaselineCurves(editor, task, task.Baselines, task.TimephasedData))
                 HandleTree(path + "/Timephased");
             WriteCustomFields(editor, task.Uid, path, task.CustomFields, true);
         }
@@ -140,7 +140,7 @@ internal sealed partial class ProjectNativeWriter {
                 editor is ProjectNativeTableEditor modern) WriteRates(modern, resource, path);
             WriteNotes(editor, resource, path);
             WriteBaselines(editor, resource.Uid, path, resource.Baselines, 1);
-            if (_new && _profile == ProjectNativeProfile.Mpp14 && WriteBaselineCurves(editor, resource, resource.Baselines, resource.TimephasedData))
+            if (_new && _profile.HasExtendedRecords && WriteBaselineCurves(editor, resource, resource.Baselines, resource.TimephasedData))
                 HandleTree(path + "/Timephased");
             WriteCustomFields(editor, resource.Uid, path, resource.CustomFields, false);
         }
@@ -178,7 +178,7 @@ internal sealed partial class ProjectNativeWriter {
             if (_new && (_profile.HasExtendedRecords || _profile == ProjectNativeProfile.Mpp9 &&
                 assignment.TimephasedData.Count == 0 && assignment.Units?.Value == 1m) &&
                 editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
-                (_profile == ProjectNativeProfile.Mpp14
+                (_profile.HasExtendedRecords
                     ? WriteBaselineCurves(editor, assignment, assignment.Baselines, assignment.TimephasedData)
                     : assignment.TimephasedData.All(t => t.Type == 1)) &&
                 ProjectNativeSchedulingProfile.TryEncodeRemainingWork(assignment, _profile, _token, out var curve, out invalidDelay)) {

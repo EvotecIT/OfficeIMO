@@ -42,6 +42,24 @@ public sealed class ProjectNativeSchedulingProfileTests {
 
 
     [Fact]
+    public void Project2007BaselineIntervalsMatchAllOwnersAndShareTheReadBudget() {
+        string path = ProjectNativeTests.Fixture("Slots12.mpp", "Project2024BaselineCost");
+        using var oracle = ProjectDocument.Load(ProjectNativeTests.Fixture("Slots12.xml", "Project2024BaselineCost"));
+        // Eight owners with 11 pairs plus the three current work intervals.
+        using var native = ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 179 });
+        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 178 }));
+        static object Interval(ProjectTimephasedValue t) => (t.Type, t.Start, t.Finish, t.Value);
+        void Compare(IEnumerable<ProjectTimephasedValue> expected, IEnumerable<ProjectTimephasedValue> actual) =>
+            Assert.Equal(expected.Where(t => t.Type > 3).Select(Interval), actual.Where(t => t.Type > 3).Select(Interval));
+        foreach (var task in oracle.AllTasks)
+            Compare(task.TimephasedData, native.Tasks.GetByUid(task.Uid).TimephasedData);
+        foreach (var resource in oracle.Resources)
+            Compare(resource.TimephasedData, native.Resources.GetByUid(resource.Uid).TimephasedData);
+        foreach (var assignment in oracle.Assignments)
+            Compare(assignment.TimephasedData, native.Assignments.GetByUid(assignment.Uid).TimephasedData);
+    }
+
+    [Fact]
     public void SummaryBaselineCanStartBeforeItsFirstAssignedWork() {
         using var oracle = ProjectDocument.Load(ProjectNativeTests.Fixture("summary.xml", "Project2024BaselineSummary"));
         using var desktop = ProjectDocument.Load(ProjectNativeTests.Fixture("summary.mpp", "Project2024BaselineSummary"));
@@ -72,9 +90,11 @@ public sealed class ProjectNativeSchedulingProfileTests {
 
 
     [Theory]
-    [InlineData(125, "100000")]
-    [InlineData(0, "0")]
-    public void StrictCaptureWritesAllElevenBaselineSlotsWithoutInvalidatingCurrentWork(int rate, string expectedCost) {
+    [InlineData(125, "100000", ProjectFileFormat.Mpp14)]
+    [InlineData(0, "0", ProjectFileFormat.Mpp14)]
+    [InlineData(125, "100000", ProjectFileFormat.Mpp12)]
+    [InlineData(0, "0", ProjectFileFormat.Mpp12)]
+    public void StrictCaptureWritesAllElevenBaselineSlotsWithoutInvalidatingCurrentWork(int rate, string expectedCost, ProjectFileFormat format) {
         using var document = ProjectDocument.Create().StandardWorkingWeek();
         var start = new DateTime(2026, 10, 5, 8, 0, 0);
         document.Settings.StartDate = start;
@@ -89,7 +109,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
         Assert.False(document.IsScheduleStale);
         Assert.False(document.AreWorkCostTotalsStale);
 
-        var save = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 };
+        var save = new ProjectSaveOptions { Format = format };
         var first = assignment.TimephasedData.First(t => t.Type == 4);
         var original = first.Value;
         first.Value = "PT9H0M0S";

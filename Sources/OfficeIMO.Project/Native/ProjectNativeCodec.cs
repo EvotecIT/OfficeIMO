@@ -91,7 +91,7 @@ internal static partial class ProjectNativeCodec {
                 document.NativeSource.WeeklyAssignmentProfileQualified = ProjectNativeSchedulingProfile.ReadWeeklyAssignments(document, assignmentTable, options, token);
             if (profile.Version >= 9 && !document.NativeSource.WeeklyAssignmentProfileQualified)
                 ProjectNativeSchedulingProfile.ReadWorkIntervals(document, assignmentTable, options, token);
-            if (profile == ProjectNativeProfile.Mpp14) {
+            if (profile.HasExtendedRecords) {
                 for (int i = 0; i < document.BaselineSavedAt.Length; i++)
                     if (properties.TryGetValue(0x02401395u + (uint)i, out var saved) && saved.Length == 4)
                         document.BaselineSavedAt[i] = saved.Date();

@@ -87,7 +87,7 @@ internal static partial class ProjectNativeCodec {
 
     internal static (uint Work, uint Cost, uint Start, uint Finish, uint Duration, uint Format, uint FixedCost)
         TaskBaselineFields(int number, ProjectNativeProfile profile) {
-        bool modern = profile == ProjectNativeProfile.Mpp14;
+        bool modern = profile.HasExtendedRecords;
         if (number == 0) return (0x0b400001, 0x0b400006, 0x0b40002b, 0x0b40002c, 0x0b40001b, 0x0b4000b3,
             modern ? 0x0b4001e0u : 0u);
         uint first = 0x0b400000 | TaskBaselineStarts[number - 1];
