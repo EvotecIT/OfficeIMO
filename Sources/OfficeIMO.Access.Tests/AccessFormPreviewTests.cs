@@ -11,6 +11,41 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void FixedSectionsUseSelectedRecordAndTotalsAcrossSuppliedRows(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            schema.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);
+            using var app = schema.BuildApplication();
+            var units = app.Tables["Items"].Columns["Units"];
+            var form = app.Forms.Add("Inventory", new AccessDesign("Items", 3000, 720)
+                .FormSections(480, 540)
+                .TextBox("Selected", units, 120, 60, 1200, 360, AccessSection.FormHeader)
+                .TextBox("Total", units, 1500, 60, 1200, 360, AccessSection.FormHeader)
+                .TextBox("Quantity", units, 120, 60, 1200, 360)
+                .TextBox("DoubleUnits", units, 120, 60, 1200, 360, AccessSection.FormFooter));
+            form.SetTextBoxExpression("Total", AccessExpression.Parse("=Sum([Units])"));
+            form.SetTextBoxExpression("DoubleUnits", AccessExpression.Parse("=[Units]*2"));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var reopened = AccessDocument.Load(stream);
+            var saved = reopened.Forms["Inventory"];
+            var rows = new[] { new AccessRowValues { ["Units"] = 4 }, new AccessRowValues { ["Units"] = 8 },
+                new AccessRowValues { ["Units"] = null } };
+            static string[] Values(OfficeDrawing drawing) => XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing))
+                .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
+            var culture = CultureInfo.InvariantCulture;
+            Assert.Equal(new[] { "4", "12", "4", "8", "8" }, Values(saved.CreateContinuousFormPreview("Items", rows, culture, Clock)));
+            Assert.Equal(new[] { "8", "12", "4", "8", "16" }, Values(saved.CreateContinuousFormPreview("Items", rows, culture, Clock, 1)));
+            Assert.Equal(new[] { "12", "4", "8" }, Values(saved.CreateContinuousFormPreview("Items", rows, culture, Clock, 2)));
+            Assert.Equal(new[] { "8", "8", "8", "16" }, Values(saved.CreateFormPreview("Items", rows[1], culture, Clock)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => saved.CreateContinuousFormPreview("Items", rows, culture, Clock, -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => saved.CreateContinuousFormPreview("Items", rows, culture, Clock, rows.Length));
+        }
+
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void FormSectionsSurroundAllRowsAndProtectFooterEvents(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             schema.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);
@@ -21,7 +56,6 @@ namespace OfficeIMO.Access.Tests {
                 .FormSections(480, 540)
                 .Button("Done", "Close", 240, 60, 1200, 360, AccessSection.FormFooter)
                 .Label("Title", "Stock", 120, 60, 1200, 360, AccessSection.FormHeader);
-            Assert.Throws<NotSupportedException>(() => layout.TextBox("Current", units, 0, 0, 1200, 360, AccessSection.FormHeader));
             Assert.Throws<ArgumentException>(() => app.Reports.Add("Invalid", layout));
             var form = app.Forms.Add("Inventory", layout);
             form.SetSectionHeight(AccessSection.FormHeader, 600);

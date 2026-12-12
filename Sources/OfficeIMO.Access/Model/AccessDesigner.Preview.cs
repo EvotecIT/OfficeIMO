@@ -23,8 +23,9 @@ namespace OfficeIMO.Access {
         }
 
         /// <summary>Draws a continuous form for one to 1,000 supplied records in order, with up to 10,000 control instances.</summary>
+        /// <remarks>Fixed sections use the zero-based currentRecordIndex. Totals include all supplied rows.</remarks>
         public OfficeDrawing CreateContinuousFormPreview(string recordSource, IReadOnlyList<IReadOnlyDictionary<string, object?>> rows,
-            CultureInfo culture, DateTime asOf, OfficeFontInfo? font = null, CancellationToken cancellationToken = default) {
+            CultureInfo culture, DateTime asOf, int currentRecordIndex = 0, OfficeFontInfo? font = null, CancellationToken cancellationToken = default) {
             if (rows == null) throw new ArgumentNullException(nameof(rows));
             var layout = PreviewLayout(cancellationToken);
             if (layout.View != AccessFormView.Continuous) throw new InvalidOperationException("Select a continuous form.");
@@ -34,6 +35,8 @@ namespace OfficeIMO.Access {
             int details = layout.Controls.Count(c => c.Section == AccessSection.Detail);
             if (count is < 1 or > 1000 || layout.Controls.Count + (count - 1) * details > 10000)
                 throw new ArgumentOutOfRangeException(nameof(rows), "Supply 1 to 1,000 rows and at most 10,000 control instances.");
+            if (currentRecordIndex < 0 || currentRecordIndex >= count)
+                throw new ArgumentOutOfRangeException(nameof(currentRecordIndex));
             var fields = layout.RequiredFields();
             var inputs = new AccessExpressionContext(culture, asOf);
             AccessExpressionContext Record(int index) {
@@ -42,7 +45,7 @@ namespace OfficeIMO.Access {
                 context.ValidateRow(fields, index + 1, nameof(rows));
                 return context;
             }
-            return DrawForm(layout, count, Record, font, cancellationToken);
+            return DrawForm(layout, count, Record, font, cancellationToken, currentRecordIndex);
         }
 
         internal bool HasPreviewLayout() {
@@ -65,7 +68,7 @@ namespace OfficeIMO.Access {
         }
 
         private static OfficeDrawing DrawForm(AccessDesign layout, int count, Func<int, AccessExpressionContext?> record, OfficeFontInfo? font,
-            CancellationToken cancellation) {
+            CancellationToken cancellation, int currentRecordIndex = 0) {
             const double twipsPerPoint = 20;
             int footerTop = layout.FormHeaderHeight + count * layout.DetailHeight;
             var drawing = new OfficeDrawing(layout.Width / twipsPerPoint, (footerTop + layout.FormFooterHeight) / twipsPerPoint);
@@ -73,53 +76,76 @@ namespace OfficeIMO.Access {
             paper.FillColor = OfficeColor.White;
             drawing.AddShape(paper, 0, 0);
             int remainingText = 1000000;
-            if (layout.FormHeaderHeight > 0)
-                DrawSection(drawing, layout, AccessSection.FormHeader, 0, null, font, ref remainingText, cancellation);
+            var aggregates = layout.Controls.Where(c => c.Expression?.HasAggregate == true).Select(c => c.Expression!).ToArray();
+            var totals = aggregates.Length == 0 ? null : new AccessAggregateScope.Group(aggregates, cancellation);
+            AccessExpressionContext? current = null;
+            // Keep only bounded display values so even a header total needs just one pass over caller records.
+            var details = new Queue<(string? Text, bool Right, bool Checked)>();
             for (int i = 0; i < count; i++) {
                 cancellation.ThrowIfCancellationRequested();
-                DrawSection(drawing, layout, AccessSection.Detail, layout.FormHeaderHeight + i * layout.DetailHeight,
-                    record(i), font, ref remainingText, cancellation);
+                var row = record(i);
+                if (i == currentRecordIndex) current = row;
+                totals?.Add(row!);
+                Capture(AccessSection.Detail, row, details);
             }
-            if (layout.FormFooterHeight > 0)
-                DrawSection(drawing, layout, AccessSection.FormFooter, footerTop, null, font, ref remainingText, cancellation);
+            if (totals != null) current = new AccessExpressionContext(current!, totals.Finish());
+            var fixedValues = new Queue<(string? Text, bool Right, bool Checked)>();
+            if (layout.FormHeaderHeight > 0) {
+                Capture(AccessSection.FormHeader, current, fixedValues);
+                DrawSection(AccessSection.FormHeader, 0, fixedValues);
+            }
+            for (int i = 0; i < count; i++)
+                DrawSection(AccessSection.Detail, layout.FormHeaderHeight + i * layout.DetailHeight, details);
+            if (layout.FormFooterHeight > 0) {
+                Capture(AccessSection.FormFooter, current, fixedValues);
+                DrawSection(AccessSection.FormFooter, footerTop, fixedValues);
+            }
             return drawing;
-        }
 
-        private static void DrawSection(OfficeDrawing drawing, AccessDesign layout, AccessSection section, int offsetTwips,
-            AccessExpressionContext? context, OfficeFontInfo? font, ref int remainingText, CancellationToken cancellation) {
-            const double twipsPerPoint = 20;
-            foreach (var control in layout.Controls) {
-                cancellation.ThrowIfCancellationRequested();
-                if (control.Section != section) continue;
-                double x = control.Left / twipsPerPoint, y = (offsetTwips + control.Top) / twipsPerPoint;
-                double width = Math.Min(control.Width / twipsPerPoint, drawing.Width - x);
-                double height = Math.Min(control.Height / twipsPerPoint, drawing.Height - y);
-                if (control.Kind == 106) {
-                    DrawCheckBox(drawing, x, y, width, height, context!.Resolve(control.Field!.Name) is true);
-                    continue;
+            void Capture(AccessSection section, AccessExpressionContext? context, Queue<(string?, bool, bool)> values) {
+                foreach (var control in layout.Controls) {
+                    cancellation.ThrowIfCancellationRequested();
+                    if (control.Section != section) continue;
+                    object? value = control.Caption;
+                    if (control.Expression != null) value = control.Expression.Evaluate(context!);
+                    else if (control.Field != null) value = context!.Resolve(control.Field.Name);
+                    string? text = value == null || control.Kind == 106 ? null :
+                        AccessExpression.Text(value, context?.Culture ?? CultureInfo.InvariantCulture);
+                    remainingText -= text?.Length ?? 0;
+                    if (remainingText < 0) throw new InvalidOperationException("The form preview exceeds one million text characters.");
+                    values.Enqueue((text, value is int or double, value is true));
                 }
-                bool button = control.Kind == 104;
-                if (button || control.Kind == 109) {
-                    var frame = OfficeShape.Rectangle(width, height);
-                    frame.FillColor = button ? OfficeColor.FromRgb(231, 236, 241) : OfficeColor.White;
-                    frame.StrokeColor = OfficeColor.FromRgb(135, 148, 160);
-                    frame.StrokeWidth = 0.6;
-                    drawing.AddShape(frame, x, y);
+            }
+
+            void DrawSection(AccessSection section, int offsetTwips, Queue<(string? Text, bool Right, bool Checked)> values) {
+                foreach (var control in layout.Controls) {
+                    cancellation.ThrowIfCancellationRequested();
+                    if (control.Section != section) continue;
+                    var display = values.Dequeue();
+                    double x = control.Left / twipsPerPoint, y = (offsetTwips + control.Top) / twipsPerPoint;
+                    double width = Math.Min(control.Width / twipsPerPoint, drawing.Width - x);
+                    double height = Math.Min(control.Height / twipsPerPoint, drawing.Height - y);
+                    if (control.Kind == 106) {
+                        DrawCheckBox(drawing, x, y, width, height, display.Checked);
+                        continue;
+                    }
+                    bool button = control.Kind == 104;
+                    if (button || control.Kind == 109) {
+                        var frame = OfficeShape.Rectangle(width, height);
+                        frame.FillColor = button ? OfficeColor.FromRgb(231, 236, 241) : OfficeColor.White;
+                        frame.StrokeColor = OfficeColor.FromRgb(135, 148, 160);
+                        frame.StrokeWidth = 0.6;
+                        drawing.AddShape(frame, x, y);
+                    }
+                    string? text = display.Text;
+                    if (text == null || text.Length == 0) continue;
+                    var alignment = button ? OfficeTextAlignment.Center :
+                        display.Right ? OfficeTextAlignment.Right : OfficeTextAlignment.Left;
+                    double inset = control.Kind == 100 ? 0 : Math.Min(3, width / 4);
+                    drawing.AddClippedText(text, x, y, width, height, x, y, OfficeClipPath.Rectangle(width, height),
+                        font ?? OfficeFontInfo.Default, OfficeColor.FromRgb(32, 43, 54), alignment,
+                        verticalAlignment: OfficeTextVerticalAlignment.Center, padding: new OfficeTextPadding(inset, 0, inset, 0));
                 }
-                object? value = control.Caption;
-                if (control.Expression != null) value = control.Expression.Evaluate(context!);
-                else if (control.Field != null) value = context!.Resolve(control.Field.Name);
-                if (value == null) continue;
-                string text = AccessExpression.Text(value, context?.Culture ?? CultureInfo.InvariantCulture);
-                if (text.Length == 0) continue;
-                remainingText -= text.Length;
-                if (remainingText < 0) throw new InvalidOperationException("The form preview exceeds one million text characters.");
-                var alignment = button ? OfficeTextAlignment.Center :
-                    value is int or double ? OfficeTextAlignment.Right : OfficeTextAlignment.Left;
-                double inset = control.Kind == 100 ? 0 : Math.Min(3, width / 4);
-                drawing.AddClippedText(text, x, y, width, height, x, y, OfficeClipPath.Rectangle(width, height),
-                    font ?? OfficeFontInfo.Default, OfficeColor.FromRgb(32, 43, 54), alignment,
-                    verticalAlignment: OfficeTextVerticalAlignment.Center, padding: new OfficeTextPadding(inset, 0, inset, 0));
             }
         }
 

@@ -27,6 +27,13 @@ namespace OfficeIMO.Access {
             Capture(fields, nameof(fields));
         }
 
+        internal AccessExpressionContext(AccessExpressionContext row, AccessAggregateScope totals) {
+            Culture = row.Culture;
+            AsOf = row.AsOf;
+            Scope = totals;
+            _values = row._values;
+        }
+
         /// <summary>Read-only display culture used for numeric text.</summary>
         public CultureInfo Culture { get; }
         /// <summary>Explicit wall clock for Date() and Now().</summary>

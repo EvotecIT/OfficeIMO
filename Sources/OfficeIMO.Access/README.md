@@ -211,13 +211,15 @@ For an unbound form with only labels and buttons, use `form.CreateFormPreview()`
 
 Forms default to `AccessFormView.Continuous`. Use `FormView(AccessFormView.Single)` on the design for a single record. For an existing simple form, use `form.EditLayout(d => d.FormView(AccessFormView.Continuous))` to change the view.
 
-The following example uses the `Batches` table above. Each supplied row adds one Detail section. The header and footer appear once. Their controls use coordinates relative to their own section. Choose a nonempty window of up to 1,000 rows and 10,000 control instances.
+The following example uses the `Batches` table above. Each supplied row adds one Detail section. The header and footer appear once. The zero-based `currentRecordIndex` defaults to the first row. Here the header shows the second item and the footer sums both quantities to 18. Fixed controls use coordinates relative to their own section. Choose a nonempty window of up to 1,000 rows and 10,000 control instances.
 
 ```csharp
 var list = database.Forms.Add("StockList", new AccessDesign("Items", 4800, 720)
     .FormView(AccessFormView.Continuous)
     .FormSections(headerHeight: 540, footerHeight: 600)
     .Label("Heading", "Inventory", 120, 60, 3000, 420, AccessSection.FormHeader)
+    .TextBox("SelectedItem", database.Tables["Batches"].Columns["Item"], 3100, 60, 1300, 420, AccessSection.FormHeader)
+    .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Units])"), 120, 60, 2800, 480, AccessSection.FormFooter)
     .Button("Done", "Done", 3100, 60, 1300, 480, AccessSection.FormFooter)
     .TextBox("Product", database.Tables["Batches"].Columns["Item"], 120, 120, 2800, 480)
     .TextBox("Quantity", database.Tables["Batches"].Columns["Units"], 3100, 120, 1300, 480));
@@ -226,7 +228,7 @@ var supplied = new[] {
     new AccessRowValues { ["Item"] = "Papier", ["Units"] = 6 }
 };
 var inventory = list.CreateContinuousFormPreview("Batches", supplied,
-    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23));
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), currentRecordIndex: 1);
 ```
 
 ## Bind a report to a saved SELECT

@@ -94,8 +94,10 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Choose a unique text box in a report or form section.", nameof(controlName));
             var role = matches[0].section.NativeKind switch {
                 152 => AccessSection.Detail,
+                153 when Forms.Contains(host) => AccessSection.FormHeader,
+                154 when Forms.Contains(host) => AccessSection.FormFooter,
                 158 when Reports.Contains(host) && root.Children.Count(c => c.GroupSource != null) == 1 => AccessSection.GroupFooter,
-                _ => throw new NotSupportedException("Choose a Detail text box or a single group footer.")
+                _ => throw new NotSupportedException("Choose Detail, a form header or footer, or a single report group footer.")
             };
             AccessDesign.ValidateCalculation(expression, role);
             AccessDesign.ValidateCalculationFields(expression, fields, controlName);

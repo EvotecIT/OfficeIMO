@@ -25,6 +25,8 @@ namespace OfficeIMO.Access.Verification {
                         .Label("ItemHeading", "Item", 240, 90, 3100, 420, AccessSection.FormHeader)
                         .Label("UnitHeading", "Units", 3540, 90, 1300, 420, AccessSection.FormHeader)
                         .Label("PairHeading", "Double", 5040, 90, 1300, 420, AccessSection.FormHeader)
+                        .TextBox("CurrentItem", fields["Item"], 240, 60, 2700, 480, AccessSection.FormFooter)
+                        .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Units])"), 3540, 60, 1300, 480, AccessSection.FormFooter)
                         .Button("Done", "Done", 5400, 60, 1500, 480, AccessSection.FormFooter)
                         .TextBox("ItemText", fields["Item"], 240, 120, 3100, 480)
                         .TextBox("QuantityText", fields["Units"], 3540, 120, 1300, 480)
@@ -40,7 +42,7 @@ namespace OfficeIMO.Access.Verification {
                     new AccessRowValues { ["Item"] = "Ołówek", ["Units"] = 6, ["InStock"] = true }
                 };
                 var repeated = list.CreateContinuousFormPreview("Batches", rows, CultureInfo.InvariantCulture,
-                    new DateTime(2025, 1, 23), new OfficeFontInfo("Calibri", 11));
+                    new DateTime(2025, 1, 23), currentRecordIndex: 2, font: new OfficeFontInfo("Calibri", 11));
                 File.WriteAllText(path + ".list.svg", OfficeDrawingSvgExporter.ToSvg(repeated, 1, OfficeSvgSizeUnit.Point));
                 var text = new List<(string Name, int Section, int Row)>();
                 foreach (var section in list.Definition!.Children) {

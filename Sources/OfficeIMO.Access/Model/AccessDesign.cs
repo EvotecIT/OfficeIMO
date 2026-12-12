@@ -115,7 +115,7 @@ namespace OfficeIMO.Access {
             return this;
         }
 
-        /// <summary>Adds a calculated detail text box or a group footer total. References resolve against the record source.</summary>
+        /// <summary>Adds a calculated text box in Detail, a form header or footer, or a report group footer. References resolve against the record source.</summary>
         public AccessDesign CalculatedTextBox(string name, AccessExpression expression, int left, int top, int width, int height,
             AccessSection section = AccessSection.Detail) {
             ValidateCalculation(expression, section);
@@ -124,9 +124,10 @@ namespace OfficeIMO.Access {
 
         internal static void ValidateCalculation(AccessExpression expression, AccessSection section) {
             if (expression == null) throw new ArgumentNullException(nameof(expression));
-            if (section != AccessSection.Detail && section != AccessSection.GroupFooter ||
+            if (section is not (AccessSection.FormHeader or AccessSection.FormFooter) &&
+                (section != AccessSection.Detail && section != AccessSection.GroupFooter ||
                 expression.HasAggregate != (section == AccessSection.GroupFooter) ||
-                section == AccessSection.GroupFooter && expression.Fields.Count != 0)
+                section == AccessSection.GroupFooter && expression.Fields.Count != 0))
                 throw new NotSupportedException("Use row expressions in Detail and aggregate expressions in the group footer.");
             if (!expression.Source.StartsWith("=", StringComparison.Ordinal) || expression.Source.Any(char.IsControl))
                 throw new ArgumentException("Use a single-line expression beginning with '='.", nameof(expression));
@@ -159,7 +160,7 @@ namespace OfficeIMO.Access {
         internal int FormHeaderHeight { get; private set; }
         internal int FormFooterHeight { get; private set; }
 
-        /// <summary>Adds a form header and footer for static labels and buttons. Heights are in twips.</summary>
+        /// <summary>Adds a form header and footer for fixed controls, current record values and totals. Heights are in twips.</summary>
         public AccessDesign FormSections(int headerHeight, int footerHeight) {
             if (headerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(headerHeight));
             if (footerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(footerHeight));
@@ -285,8 +286,6 @@ namespace OfficeIMO.Access {
                 AccessSection.GroupHeader => throw new InvalidOperationException("Call GroupBy before adding group header controls."),
                 _ => throw new ArgumentOutOfRangeException(nameof(section))
             };
-            if (section is AccessSection.FormHeader or AccessSection.FormFooter && kind is not (100 or 104))
-                throw new NotSupportedException("Form headers and footers support static labels and buttons.");
             if (section is AccessSection.PageHeader or AccessSection.PageFooter && kind != 100)
                 throw new NotSupportedException("Page sections support static labels.");
             ValidateName(name);

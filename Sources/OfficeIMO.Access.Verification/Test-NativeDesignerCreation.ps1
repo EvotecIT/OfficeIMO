@@ -107,6 +107,8 @@ foreach ($extension in 'mdb','accdb') {
                                 if ($obj.Section(1).Height -ne 600 -or $obj.Section(2).Height -ne 630 -or
                                     $obj.Section(1).Controls.Item('FormTitle').Caption -cne 'Inventory' -or
                                     $obj.Section(1).Controls.Item('FormTitle').Left -ne 180 -or
+                                    $obj.Section(1).Controls.Item('CurrentItem').ControlSource -cne 'Item' -or
+                                    $obj.Section(2).Controls.Item('FormTotal').ControlSource -cne '=Sum([Units])' -or
                                     $obj.Section(2).Controls.Item('FormDone').Caption -cne 'Close' -or
                                     $obj.Section(2).Controls.Item('FormDone').OnClick -cne 'StopReview') {
                                     throw "Unexpected form sections in $phase."

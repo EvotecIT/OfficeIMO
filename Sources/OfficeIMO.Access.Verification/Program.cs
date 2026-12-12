@@ -320,6 +320,8 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
         form.EditLayout(formDesign => formDesign.FormView(AccessFormView.Single).RemoveControl("TemporaryLabel")
             .FormSections(480, 540)
             .Label("FormTitle", "Inventory", 120, 60, 3000, 360, AccessSection.FormHeader)
+            .TextBox("CurrentItem", field, 3300, 60, 2800, 360, AccessSection.FormHeader)
+            .TextBox("FormTotal", document.Tables["Batches"].Columns["Units"], 120, 60, 1800, 360, AccessSection.FormFooter)
             .Button("FormDone", "Close", 4500, 60, 1800, 360, AccessSection.FormFooter)
             .TextBox("UnitPair", document.Tables["Batches"].Columns["Units"], 1500, 650, 2600, 360)
             .CheckBox("Available", document.Tables["Batches"].Columns["InStock"], 4600, 650, 300, 300));
@@ -373,6 +375,7 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
         document.Save(buffer);
         buffer.Position = 0;
         using var loaded = AccessDocument.Load(buffer);
+        loaded.Forms["DirectoryForm"].SetTextBoxExpression("FormTotal", AccessExpression.Parse("=Sum([Units])"));
         loaded.Forms["DirectoryForm"].SetTextBoxExpression("UnitPair", AccessExpression.Parse("=[Units]*2"));
         loaded.Reports["DirectoryReport"].SetTextBoxExpression("GroupTotal", AccessExpression.Parse("=Sum([Units])"));
         loaded.Save(args[2]);
