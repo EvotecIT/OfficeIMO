@@ -9,7 +9,8 @@ internal static partial class PdfRedactionApplier {
     internal static void VerifySearchedTextRemoved(byte[] output, byte[] source, PdfRedactionPlan plan,
         PdfTextLayoutOptions? layoutOptions, PdfLoadOptions? readOptions,
         PdfGeneratedOutputGrowth generatedGrowth, CancellationToken cancellationToken) {
-        if (plan.Areas.Count == 0) return;
+        // Geometry-only decisions may deliberately leave other occurrences on the page.
+        if (!plan.IsSearchDriven || plan.Areas.Count == 0) return;
         var entitySearches = plan.Areas.Select(static area => area.SearchCriteria?.Entities).OfType<PdfRedactionEntitySearch>().Distinct().ToArray();
         Dictionary<int, PdfRedactionArea[]> areasByPage = plan.Areas.GroupBy(static area => area.PageNumber)
             .ToDictionary(static group => group.Key, static group => group.ToArray());

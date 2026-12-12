@@ -6,11 +6,16 @@ internal static partial class PdfRedactionPlanner {
     /// <summary>Derives reviewable redaction rectangles from literal text, bounded regex, logical element kinds, and AcroForm field names.</summary>
     public static PdfRedactionPlan Search(byte[] pdf, PdfRedactionSearchOptions search, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default) {
         search = PdfOperationCancellation.Bind(search, createWhenNull: false, cancellationToken)!;
+        Guard.NotNull(search, nameof(search));
+        if (search.Entities.Count > 0) {
+            search = (PdfRedactionSearchOptions)((IPdfOperationCancellation)search).CloneForOperation();
+            search.EntitySearch = new PdfRedactionEntitySearch(search.Entities, search.MinimumConfidence);
+        }
         try {
             return SearchCore(pdf, search, layoutOptions, readOptions);
         } catch (PdfUnsupportedTextMappingException error) {
             return CreateUnsupportedTextMappingPlan(pdf, error, readOptions,
-                "redaction-search-text-mapping-unsupported", search.CancellationToken);
+                "redaction-search-text-mapping-unsupported", search.EntitySearch, search.CancellationToken);
         }
     }
 
@@ -27,10 +32,6 @@ internal static partial class PdfRedactionPlanner {
             throw new ArgumentException("Logical-kind criteria select complete blocks and cannot be combined with matched-glyph selection.", nameof(search));
         if (search.LiteralText.Any(string.IsNullOrWhiteSpace))
             throw new ArgumentException("Literal search criteria must contain text.", nameof(search));
-        if (search.Entities.Count > 0) {
-            search = (PdfRedactionSearchOptions)((IPdfOperationCancellation)search).CloneForOperation();
-            search.EntitySearch = new PdfRedactionEntitySearch(search.Entities, search.MinimumConfidence);
-        }
         Regex[] expressions = search.RegularExpressions.Select(pattern => new Regex(pattern, search.RegexOptions, search.RegexTimeout)).ToArray();
         if (search.EntitySearch is null && search.LiteralText.Count == 0 && expressions.Length == 0 && search.FormFieldNames.Count == 0 && search.LogicalElementKinds.Count == 0) throw new ArgumentException("At least one redaction search criterion is required.", nameof(search));
 

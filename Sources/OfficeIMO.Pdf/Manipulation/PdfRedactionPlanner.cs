@@ -10,10 +10,10 @@ internal static partial class PdfRedactionPlanner {
     }
 
     private static PdfRedactionPlan CreateUnsupportedTextMappingPlan(byte[] pdf, PdfUnsupportedTextMappingException error,
-        PdfLoadOptions? options, string code, CancellationToken cancellationToken) =>
+        PdfLoadOptions? options, string code, PdfRedactionEntitySearch? entitySearch, CancellationToken cancellationToken) =>
         new(PdfInspector.Preflight(pdf, options, cancellationToken), Array.Empty<PdfRedactionArea>(),
             Array.Empty<PdfRedactionMatch>(), new[] { new PdfDiagnosticFinding(PdfDiagnosticSeverity.Error, code, error.Message) },
-            Array.Empty<string>(), PdfRedactionPlan.ComputeSourceSha256(pdf));
+            Array.Empty<string>(), PdfRedactionPlan.ComputeSourceSha256(pdf), entitySearch: entitySearch);
 
     internal static PdfRedactionPlan PlanForVerification(byte[] pdf, IEnumerable<PdfRedactionArea> areas, PdfLoadOptions? options, CancellationToken cancellationToken = default) {
         return Plan(pdf, areas, layoutOptions: null, options, includeHiddenOptionalContentText: true, excludeGeneratedRedactionMarks: true, cancellationToken);
@@ -27,33 +27,33 @@ internal static partial class PdfRedactionPlanner {
         bool includeHiddenOptionalContentText,
         bool excludeGeneratedRedactionMarks,
         CancellationToken cancellationToken) {
+        Guard.NotNull(pdf, nameof(pdf));
+        Guard.NotNull(areas, nameof(areas));
+        cancellationToken.ThrowIfCancellationRequested();
+        PdfRedactionArea[] areaArray = areas.ToArray();
+        if (areaArray.Length == 0) {
+            throw new ArgumentException("At least one redaction area is required.", nameof(areas));
+        }
+
         try {
-            return PlanCore(pdf, areas, layoutOptions, options, includeHiddenOptionalContentText,
+            return PlanCore(pdf, areaArray, layoutOptions, options, includeHiddenOptionalContentText,
                 excludeGeneratedRedactionMarks, cancellationToken);
         } catch (PdfUnsupportedTextMappingException error) {
             return CreateUnsupportedTextMappingPlan(pdf, error, options,
-                "redaction-source-text-mapping-unsupported", cancellationToken);
+                "redaction-source-text-mapping-unsupported",
+                areaArray.Select(static area => area.SearchCriteria?.Entities).FirstOrDefault(static search => search != null), cancellationToken);
         }
     }
 
     private static PdfRedactionPlan PlanCore(
         byte[] pdf,
-        IEnumerable<PdfRedactionArea> areas,
+        PdfRedactionArea[] areaArray,
         PdfTextLayoutOptions? layoutOptions,
         PdfLoadOptions? options,
         bool includeHiddenOptionalContentText,
         bool excludeGeneratedRedactionMarks,
         CancellationToken cancellationToken) {
-        Guard.NotNull(pdf, nameof(pdf));
-        Guard.NotNull(areas, nameof(areas));
         cancellationToken.ThrowIfCancellationRequested();
-
-        PdfRedactionArea[] areaArray = areas.ToArray();
-        cancellationToken.ThrowIfCancellationRequested();
-        if (areaArray.Length == 0) {
-            throw new ArgumentException("At least one redaction area is required.", nameof(areas));
-        }
-
         PdfDocumentPreflight preflight = PdfInspector.Preflight(pdf, options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var findings = new List<PdfDiagnosticFinding>();

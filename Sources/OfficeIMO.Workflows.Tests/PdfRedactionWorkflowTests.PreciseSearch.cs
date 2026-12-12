@@ -4,6 +4,33 @@ using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Workflows.Tests {
     public sealed partial class PdfRedactionWorkflowTests {
+        [Fact]
+        public async Task EntityApprovalKeepsRejectedAddressOnTheSamePage() {
+            using var scope = new RedactionTestDirectory();
+            string input = scope.PathFor("source.pdf"), output = scope.PathFor("reviewed.pdf");
+            PdfDocument.Create().Paragraph(p => p.AddText("one@example.org and two@example.org")).Save(input);
+            var recipe = CreateRecipe("EMAIL");
+            recipe.Rules[0].Kind = PdfRedactionRuleKind.Entity;
+            recipe.Rules[0].TextSelection = PdfRedactionTextSelection.MatchedGlyphs;
+            var runner = new OfficeWorkflowRunner();
+            var plan = await runner.RunRedactionAsync(new PdfRedactionWorkflowRequest {
+                Mode = PdfRedactionWorkflowMode.PlanOnly, InputPath = input, Recipe = recipe
+            });
+            Assert.True(plan.Succeeded, plan.Summary);
+            var ordered = plan.Candidates.OrderBy(candidate => candidate.X).ToArray();
+            var result = await runner.RunRedactionAsync(new PdfRedactionWorkflowRequest {
+                Mode = PdfRedactionWorkflowMode.ApplyAndVerify, InputPath = input, OutputPath = output,
+                Recipe = recipe, Decisions = new PdfRedactionDecisionManifest {
+                    SourceSha256 = plan.SourceSha256, RecipeSha256 = plan.RecipeSha256,
+                    ApprovedCandidateIds = { ordered[0].Id }, RejectedCandidateIds = { ordered[1].Id }
+                }
+            });
+            Assert.True(result.Succeeded, result.Summary);
+            var remaining = PdfDocument.Load(output).Read().ExtractMarkdown();
+            Assert.DoesNotContain("one@example.org", remaining);
+            Assert.Contains("two@example.org", remaining);
+        }
+
         [Theory]
         [InlineData(PdfRedactionTextSelection.LogicalBlocks)]
         [InlineData(PdfRedactionTextSelection.MatchedGlyphs)]
