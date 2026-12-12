@@ -23,7 +23,7 @@ try {
     $version = $app.Version
     $security = $app.AutomationSecurity
     $files = foreach ($extension in 'mdb','accdb') {
-        foreach ($count in 6,8,72,73) {
+        foreach ($count in 6,8,72,73,74,75) {
             $path = Join-Path $root "inventory-$count.$extension"
             $pdf = "$path.pdf"
             $hash = (Get-FileHash -LiteralPath $path).Hash
@@ -47,6 +47,8 @@ try {
                         throw "Report sections changed in $copy."
                     }
                     $level = if ($count -eq 8) { 0 } else { 1 }
+                    $keep = switch ($count) { 74 { 1 } 75 { 2 } default { 0 } }
+                    if ($level -and $report.GroupLevel(0).KeepTogether -ne $keep) { throw "Group page policy changed in $copy." }
                     if ($report.GroupLevel($level).ControlSource -cne 'Units' -or
                         $report.GroupLevel($level).SortOrder -or $report.GroupLevel($level).GroupHeader -or
                         $report.GroupLevel($level).GroupFooter) { throw "Detail sort changed in $copy." }
@@ -193,7 +195,7 @@ $results = foreach ($file in $files) {
         pages = $observations
     }
 }
-foreach ($count in 6,8,72,73) {
+foreach ($count in 6,8,72,73,74,75) {
     $jet = $results | Where-Object { $_.database -eq "inventory-$count.mdb" }
     $ace = $results | Where-Object { $_.database -eq "inventory-$count.accdb" }
     if (($jet.pages.rasterSha256 -join ',') -cne ($ace.pages.rasterSha256 -join ',')) {

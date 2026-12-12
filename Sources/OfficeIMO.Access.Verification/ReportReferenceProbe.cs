@@ -7,11 +7,11 @@ namespace OfficeIMO.Access.Verification {
     internal static class ReportReferenceProbe {
         internal static void Create(string directory) {
             foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
-                foreach (int count in new[] { 6, 8, 72, 73 }) {
+                foreach (int count in new[] { 6, 8, 72, 73, 74, 75 }) {
                     string extension = format == AccessFileFormat.Mdb ? "mdb" : "accdb";
                     string path = Path.Combine(directory, $"inventory-{count}.{extension}");
                     var rows = Enumerable.Range(1, count).Select(i => new AccessRowValues {
-                        ["Batch"] = (i - 1) / 12 + 1,
+                        ["Batch"] = count == 75 ? Math.Max(0, i - 2) / 14 + 1 : (i - 1) / 12 + 1,
                         ["Item"] = "Łódź-" + i.ToString("000", CultureInfo.InvariantCulture),
                         ["Units"] = i + 10,
                         ["Price"] = 3
@@ -84,7 +84,11 @@ namespace OfficeIMO.Access.Verification {
                 .PageSections(600, 480)
                 .Label("Heading", "Inventory", 120, 60, 3000, 420, AccessSection.PageHeader)
                 .Label("EndNote", "Warehouse", 120, 30, 3000, 390, AccessSection.PageFooter)
-                .GroupBy(fields["Batch"], 540, 540)
+                .GroupBy(fields["Batch"], 540, 540, rows.Length switch {
+                    74 => AccessGroupKeepTogether.WholeGroup,
+                    75 => AccessGroupKeepTogether.WithFirstDetail,
+                    _ => AccessGroupKeepTogether.None
+                })
                 .OrderBy(fields["Units"])
                 .Label("GroupLabel", "Batch", 120, 60, 1400, 390, AccessSection.GroupHeader)
                 .TextBox("BatchNumber", fields["Batch"], 1800, 60, 1200, 390, AccessSection.GroupHeader)

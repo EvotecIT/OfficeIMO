@@ -61,6 +61,8 @@ namespace OfficeIMO.Access {
                 writer.Write((short)159); // Group level
                 Property(1, 175, 1, 1, Array.Empty<byte>());
                 if (layout.GroupFooterHeight.HasValue) Property(2, 176, 1, 1, Array.Empty<byte>());
+                if (layout.KeepTogether != AccessGroupKeepTogether.None)
+                    Property(48, 75, 2, 1, new byte[] { (byte)layout.KeepTogether });
                 Property(220, 27, 12, 4, unicode.GetBytes(layout.GroupField.Name));
                 Marker(253);
             }

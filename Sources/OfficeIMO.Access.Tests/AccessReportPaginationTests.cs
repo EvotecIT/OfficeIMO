@@ -26,6 +26,29 @@ namespace OfficeIMO.Access.Tests {
 
         private static AccessRowValues Row(int units) => new AccessRowValues { ["Units"] = units };
 
+        [Theory]
+        [InlineData(AccessGroupKeepTogether.None, 1100, 3)]
+        [InlineData(AccessGroupKeepTogether.WithFirstDetail, 1100, 2)]
+        [InlineData(AccessGroupKeepTogether.WithFirstDetail, 1600, 4)]
+        [InlineData(AccessGroupKeepTogether.WholeGroup, 1600, 2)]
+        [InlineData(AccessGroupKeepTogether.WholeGroup, 1740, 5)]
+        public void GroupBreaksRespectAvailableSpaceAndKeepAllRecords(AccessGroupKeepTogether keep, int height, int firstCount) {
+            using var schema = AccessDocument.Create();
+            schema.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);
+            using var app = schema.BuildApplication();
+            var field = app.Tables["Items"].Columns["Units"];
+            var design = new AccessDesign("Items", 2400, 420)
+                .GroupBy(field, 240, keepTogether: keep)
+                .Label("Title", "Batch", 0, 0, 1200, 240, AccessSection.GroupHeader)
+                .TextBox("Quantity", field, 0, 0, 1200, 420);
+            var plan = app.Reports.Add("Inventory", design).PrepareReport();
+            Assert.Equal(keep, plan.KeepTogether);
+            var paper = new AccessReportPageSettings(2800, height + 240, 200, 120, 200, 120);
+            var pages = plan.Paginate("Items", new[] { Row(1), Row(2), Row(2) }, Culture, Clock, paper).ToArray();
+            Assert.Equal(firstCount, pages[0].Sections.Count);
+            Assert.Equal(new int?[] { 1, 1, 2, 2, 2 }, pages.SelectMany(p => p.Sections).Select(s => s.Content.GroupKey));
+        }
+
         [Fact]
         public void PlacesReportHeadingBeforePageHeadingAndKeepsTotalOnLastPage() {
             var plan = Plan(true, true);

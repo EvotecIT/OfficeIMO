@@ -9,6 +9,7 @@ namespace OfficeIMO.Access {
             RecordSource = layout.RecordSource!;
             IsQuery = layout.Query != null;
             GroupField = layout.GroupField?.Name;
+            KeepTogether = layout.KeepTogether;
             OrderField = layout.OrderField?.Name;
             RequiredFields = new System.Collections.ObjectModel.ReadOnlyDictionary<string, AccessDataType>(layout.RequiredFields());
             foreach (var control in layout.Controls)

@@ -18,6 +18,8 @@ namespace OfficeIMO.Access {
         public string RecordSource { get; }
         /// <summary>Ascending integer key, or null for an ungrouped report.</summary>
         public string? GroupField { get; }
+        /// <summary>Page break policy for the group heading.</summary>
+        public AccessGroupKeepTogether KeepTogether { get; }
         /// <summary>Ascending detail key within each group, or null for unspecified detail order.</summary>
         public string? OrderField { get; }
 

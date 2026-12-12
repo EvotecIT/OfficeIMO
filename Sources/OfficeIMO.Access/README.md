@@ -143,7 +143,8 @@ var grouped = new AccessDesign("Items by group")
     .PageSections(headerHeight: 480, footerHeight: 360)
     .Label("PageTitle", "Inventory", 100, 20, 2000, 400, AccessSection.PageHeader)
     .Label("PageNote", "Internal", 100, 20, 1800, 300, AccessSection.PageFooter)
-    .GroupBy(group, headerHeight: 480, footerHeight: 390)
+    .GroupBy(group, headerHeight: 480, footerHeight: 390,
+        keepTogether: AccessGroupKeepTogether.WithFirstDetail)
     .OrderBy(database.Tables["Batches"].Columns["Units"])
     .Label("GroupEnd", "End of batch", 120, 10, 2200, 340, AccessSection.GroupFooter)
     .CalculatedTextBox("GroupTotal", AccessExpression.Parse("=Sum([Units])"),

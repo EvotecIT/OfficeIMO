@@ -1,4 +1,14 @@
 namespace OfficeIMO.Access {
+    /// <summary>Page break policy for one report group.</summary>
+    public enum AccessGroupKeepTogether {
+        /// <summary>Allow a break after any section.</summary>
+        None,
+        /// <summary>Move the group to a fresh page if the complete group fits there.</summary>
+        WholeGroup,
+        /// <summary>Keep the heading with the first detail when both fit on a page.</summary>
+        WithFirstDetail
+    }
+
     /// <summary>Supported default views for a native form.</summary>
     public enum AccessFormView {
         /// <summary>Display one record at a time.</summary>
@@ -233,6 +243,7 @@ namespace OfficeIMO.Access {
             GroupField = null;
             GroupHeaderHeight = 0;
             GroupFooterHeight = null;
+            KeepTogether = AccessGroupKeepTogether.None;
             return this;
         }
 
@@ -268,10 +279,14 @@ namespace OfficeIMO.Access {
 
         internal AccessColumn? GroupField { get; private set; }
         internal int GroupHeaderHeight { get; private set; }
+        internal AccessGroupKeepTogether KeepTogether { get; private set; }
         internal int? GroupFooterHeight { get; private set; }
 
         /// <summary>Groups a report by one local integer field with a header and optional footer measured in twips.</summary>
-        public AccessDesign GroupBy(AccessColumn field, int headerHeight, int? footerHeight = null) {
+        public AccessDesign GroupBy(AccessColumn field, int headerHeight, int? footerHeight = null,
+            AccessGroupKeepTogether keepTogether = AccessGroupKeepTogether.None) {
+            if (keepTogether is < AccessGroupKeepTogether.None or > AccessGroupKeepTogether.WithFirstDetail)
+                throw new ArgumentOutOfRangeException(nameof(keepTogether));
             if (field == null) throw new ArgumentNullException(nameof(field));
             field.EnsureAttached();
             if (headerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(headerHeight));
@@ -280,6 +295,7 @@ namespace OfficeIMO.Access {
             if (field == OrderField) throw new ArgumentException("Choose a field distinct from the detail sort field.", nameof(field));
             if (field.DataType != AccessDataType.Int32) throw new NotSupportedException("Group by an Int32 field.");
             UseTable(field.Table);
+            KeepTogether = keepTogether;
             GroupField = field;
             GroupHeaderHeight = headerHeight;
             GroupFooterHeight = footerHeight;

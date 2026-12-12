@@ -19,10 +19,50 @@ namespace OfficeIMO.Access {
             var inputs = new AccessExpressionContext(culture, asOf);
             var header = PageHeader == null ? null : EvaluateSection(AccessSection.PageHeader, inputs, null, null, cancellationToken);
             var footer = PageFooter == null ? null : EvaluateSection(AccessSection.PageFooter, inputs, null, null, cancellationToken);
-            return Place(sections, settings, inputs.Culture, header, footer, cancellationToken);
+            return Place(MeasureGroups(sections, capacity), settings, inputs.Culture, header, footer, cancellationToken);
         }
 
-        private static IEnumerable<AccessReportPage> Place(IEnumerable<AccessReportSection> sections,
+        private IEnumerable<(AccessReportSection Section, int Required)> MeasureGroups(
+            IEnumerable<AccessReportSection> sections, int capacity) {
+            var pending = new List<AccessReportSection>();
+            int height = 0, items = 0, text = 0;
+            foreach (var section in sections) {
+                int size = section.Layout.Height!.Value;
+                if (pending.Count != 0 && section.Section is AccessSection.GroupHeader or AccessSection.ReportFooter) {
+                    foreach (var entry in Flush()) yield return entry;
+                }
+                if (KeepTogether == AccessGroupKeepTogether.WholeGroup &&
+                    (pending.Count != 0 || section.Section == AccessSection.GroupHeader)) {
+                    pending.Add(section);
+                    height += size;
+                    items += 1 + section.Layout.Children.Count;
+                    foreach (var value in section.Values.Values)
+                        if (value is string content) text += content.Length;
+                    // Stop reading ahead as soon as the group cannot fit on a single page.
+                    if (height > capacity || items > 10000 || text > 1000000) {
+                        height = 0;
+                    } else if (section.Section != AccessSection.GroupFooter) continue;
+                    foreach (var entry in Flush()) yield return entry;
+                } else {
+                    int required = size;
+                    if (section.Section == AccessSection.GroupHeader && KeepTogether == AccessGroupKeepTogether.WithFirstDetail)
+                        required += _sections[AccessSection.Detail].Height!.Value;
+                    yield return (section, required <= capacity ? required : size);
+                }
+            }
+            foreach (var entry in Flush()) yield return entry;
+
+            IEnumerable<(AccessReportSection, int)> Flush() {
+                foreach (var part in pending) {
+                    yield return (part, Math.Max(height, part.Layout.Height!.Value));
+                    height = 0;
+                }
+                pending.Clear();
+                items = text = 0;
+            }
+        }
+
+        private static IEnumerable<AccessReportPage> Place(IEnumerable<(AccessReportSection Section, int Required)> sections,
             AccessReportPageSettings settings, CultureInfo culture, AccessReportSection? header, AccessReportSection? footer,
             CancellationToken cancellation) {
             int number = 1, top = settings.TopMargin, items = 0, continued = 0;
@@ -50,7 +90,7 @@ namespace OfficeIMO.Access {
                 return new AccessReportPage(number, settings, culture, placements);
             }
 
-            foreach (var section in sections) {
+            foreach (var (section, required) in sections) {
                 cancellation.ThrowIfCancellationRequested();
                 int height = section.Layout.Height!.Value;
                 if (placements.Count == 0) {
@@ -61,7 +101,7 @@ namespace OfficeIMO.Access {
                 }
 
                 int remaining = bottom - top;
-                if (height > remaining) {
+                if (required > remaining) {
                     // Access can split the blank tail of a Detail, but never split a control.
                     bool carry = remaining > 0 && section.Section == AccessSection.Detail &&
                         section.Layout.Children.Count != 0 && section.Layout.Children.All(c => c.Top + c.Height <= remaining);
@@ -79,7 +119,7 @@ namespace OfficeIMO.Access {
                     top = settings.TopMargin;
                     if (header != null) Add(header, header.Layout.Height!.Value);
                     // A final blank tail never creates a page on its own.
-                    if (continued <= bottom - top - height) top += continued;
+                    if (continued <= bottom - top - required) top += continued;
                     continued = 0;
                 }
                 Add(section, height);

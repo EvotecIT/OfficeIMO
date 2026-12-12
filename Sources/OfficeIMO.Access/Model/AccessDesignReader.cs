@@ -108,9 +108,13 @@ namespace OfficeIMO.Access {
             if (group != null) {
                 if (group.Children.Count != 0 || group.GroupSource == null || Height(AccessSection.GroupHeader) is not int groupHeight)
                     throw new NotSupportedException("The report needs a field group and a group header.");
-                if (footer.HasValue) Check(group, 175, 176, 27);
-                else Check(group, 175, 27);
-                layout.GroupBy(RequireField(group.GroupSource), groupHeight, footer);
+                var codes = new List<ushort> { 175, 27 };
+                if (footer.HasValue) codes.Add(176);
+                var keep = group.Properties.FirstOrDefault(p => p.NativeCode == 75);
+                if (keep != null) codes.Add(75);
+                Check(group, codes.ToArray());
+                layout.GroupBy(RequireField(group.GroupSource), groupHeight, footer,
+                    keep == null ? AccessGroupKeepTogether.None : (AccessGroupKeepTogether)(byte)keep.Value!);
             } else if (footer.HasValue || Height(AccessSection.GroupHeader).HasValue)
                 throw new NotSupportedException("Missing group definition.");
 
@@ -145,7 +149,9 @@ namespace OfficeIMO.Access {
             var properties = node.Properties.Where(p => !AccessNativeDesigner.IsEventCode(p.NativeCode)).ToArray();
             if (properties.Length != codes.Length ||
                 !properties.Select(p => p.NativeCode).OrderBy(c => c).SequenceEqual(codes.OrderBy(c => c)) ||
-                properties.Any(p => !IsSupported(p)))
+                properties.Any(p => p.NativeCode == 75 && node.NativeKind == 159
+                    ? p.NativeId != 48 || p.NativeType != 2 || p.NativeDefaultWidth != 1 || p.Value is not byte mode || mode > 2
+                    : !IsSupported(p)))
                 throw new NotSupportedException($"Events or unqualified properties on {node.Name ?? "report"}.");
         }
 
