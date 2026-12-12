@@ -5085,6 +5085,15 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/TestOfficeExcelTemplateCommand.cs#L30"
     },
     {
+      "name": "Test-OfficePrintJob",
+      "kind": "Cmdlet",
+      "synopsis": "Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs",
+      "sourceLine": 41,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs#L41"
+    },
+    {
       "name": "Test-OfficeToml",
       "kind": "Cmdlet",
       "synopsis": "Tests whether TOML files or text load, without changing them.",
