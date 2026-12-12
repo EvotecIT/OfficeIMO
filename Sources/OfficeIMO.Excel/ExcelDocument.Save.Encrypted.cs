@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Write;
 using OfficeIMO.Excel.Xlsb.Write;
 using OfficeIMO.Excel.Xlsb;
@@ -17,16 +18,22 @@ public partial class ExcelDocument {
     /// <param name="format">Physical workbook format before encryption.</param>
     /// <param name="saveOptions">Format-specific save policy and limits.</param>
     internal void SaveEncrypted(Stream destination, string password, ExcelFileFormat format, ExcelSaveOptions? saveOptions = null) {
+        using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(password);
         if (!destination.CanWrite) throw new ArgumentException("Destination must be writable.", nameof(destination));
-        if (format == ExcelFileFormat.Xlsx) { SaveEncrypted(destination, password, saveOptions); return; }
+        if (format == ExcelFileFormat.Xlsx) {
+            SaveEncrypted(destination, password, saveOptions);
+            signatures.Complete();
+            return;
+        }
         EnsureEarlyBiffOutputStream(destination, format);
         BeginSave();
         var prepared = BuildEncryptedBinaryWorkbook(format, password, saveOptions);
         WriteEncryptedWorkbookToStream(destination, prepared.Bytes, saveOptions);
         AdoptEncryptedBinaryState(prepared);
         LastSaveDiagnostics = ExcelSaveDiagnostics.Standard("Encrypted output uses the selected native workbook encoder.");
+        signatures.Complete();
     }
 
     /// <summary>Disables plaintext copyback before the first encrypted destination mutation, including failing writes or flushes.</summary>

@@ -494,7 +494,6 @@ Static render profiles and bounded conversion jobs are part of the [HTML package
 ### OfficeIMO.Html rendering gaps from selected reftests
 
 - [ ] Resolve [root-box absolute positioning](../Build/HtmlWptReftests/REPRODUCTIONS.md#absolute-positioning-on-the-root-box) against the initial containing block and paint the root box border at the resolved bounds.
-- [ ] Paint [backgrounds clipped to the border area](../Build/HtmlWptReftests/REPRODUCTIONS.md#background-clipped-to-the-border-area), including a gradient behind a transparent border.
 
 ### Planned PR boundaries
 
@@ -631,7 +630,6 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Extend legacy RAR reading to more codec versions, methods and dictionary sizes, and additional compressed-volume layouts including padded footers and nonfinal volumes between complete members. Qualify RAR4 encryption, further encrypted RAR5 service layouts, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.
 - [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode.
 - [ ] Decode CAB Quantum folders once the specification decision allows it.
-- [ ] Train Zstandard dictionaries.
 
 PPMd and CAB Quantum need independently verified clean-room wire briefs as described in the design. Further legacy RAR compression and name-decoding profiles, RAR4 encryption, broader RAR5 encryption, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.
 
