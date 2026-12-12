@@ -95,4 +95,6 @@ Providing an explicit default paper size of A4 or Letter raised strict combined 
 
 Of the 97 loaded definitions that did not compile for both outputs, 19 first reported a printer font substitution, ten had an unresolved compact printer option and ten lacked a valid paper size. A further 12 required an approximation for chart presentation. These are first diagnostics. Resolving one can reveal another.
 
+With no fallback paper size, accepting presentation losses raised combined PDF and tabular XLSX compilation from 129 to 154. Enabling `CrystalReportOptions.UsePortablePrinterFonts` as well raised it to 167. All 13 additional definitions came from the 19 reports requesting device font substitution. Two exported saved data to PDF, three required child rows and eight had no saved-data run. The other six still had unsupported print features. The strict figures above exclude these approximations.
+
 The [external consumer](../../Build/Reporting/Consumer) exercises the installed packages. The [reporting roadmap](../../Docs/ROADMAP.md#paginated-reports-and-crystal-reports) tracks remaining qualification.
