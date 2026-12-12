@@ -98,6 +98,8 @@ namespace OfficeIMO.Access {
                 if (_argumentFields != null && first != '-' && first is not (>= '0' and <= '9')) {
                     string projection = ReadName().ToUpperInvariant();
                     Require('(');
+                    if (projection is "DATEPART" or "DATEDIFF" or "WEEKDAY")
+                        return AggregateCalendar(projection, depth + 1);
                     var operand = projection switch {
                         "LEN" => AggregateText(depth + 1),
                         "YEAR" or "MONTH" or "DAY" or "HOUR" or "MINUTE" or "SECOND" =>
@@ -209,6 +211,43 @@ namespace OfficeIMO.Access {
                 AggregateFields.Add(field);
                 requiredType.Add(field);
                 return context => context.Resolve(field);
+            }
+
+            // Calendar projections bind only date fields. Keep interval and week rules
+            // literal so every row uses the same calendar without host defaults.
+            private EvaluateNode AggregateCalendar(string name, int depth) {
+                var arguments = new List<EvaluateNode>();
+                if (name != "WEEKDAY") {
+                    CheckLimits(depth);
+                    Require('"');
+                    int start = _position;
+                    while (_position < _source.Length && _source[_position] != '"') _position++;
+                    string interval = _source.Substring(start, _position - start).ToLowerInvariant();
+                    if (interval is not ("yyyy" or "q" or "m" or "y" or "d" or "w" or "ww" or "h" or "n" or "s"))
+                        throw Invalid();
+                    Require('"');
+                    Require(',');
+                    arguments.Add(_ => interval);
+                }
+                arguments.Add(AggregateInput(depth, DateFields));
+                if (name == "DATEDIFF") {
+                    Require(',');
+                    arguments.Add(AggregateInput(depth, DateFields));
+                }
+                if (Take(',')) {
+                    arguments.Add(CalendarRule(7));
+                    if (name != "WEEKDAY" && Take(',')) arguments.Add(CalendarRule(3));
+                }
+                Require(')');
+                return Function(name, arguments);
+
+                EvaluateNode CalendarRule(int maximum) {
+                    CheckLimits(depth);
+                    int rule = Peek() - '0';
+                    if (rule < 1 || rule > maximum) throw Invalid();
+                    _position++;
+                    return _ => rule;
+                }
             }
 
             private EvaluateNode AggregateText(int depth) {

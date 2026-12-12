@@ -154,6 +154,45 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void CalendarAggregatesBindBothDatesAndRetainWeekRulesOnReopen(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var table = model.Tables.Add("Trips");
+            table.Columns.Add("Departure", AccessDataType.DateTime);
+            table.Columns.Add("Arrival", AccessDataType.DateTime);
+            table.Columns.Add("Seats", AccessDataType.Int32);
+            using var app = model.BuildApplication();
+            AccessDesign Layout() => new AccessDesign("Durations", 7200, 420).Bind(app.Tables["Trips"])
+                .TextBox("Capacity", app.Tables["Trips"].Columns["Seats"], 0, 0, 2200, 360)
+                .ReportSections(420, 420);
+            var invalid = Layout().CalculatedTextBox("Duration", AccessExpression.Parse("=Sum(DateDiff(\"n\",[Departure],[Seats]))"),
+                0, 0, 2200, 360, AccessSection.ReportFooter);
+            Assert.Throws<NotSupportedException>(() => app.Reports.Add("Invalid", invalid));
+            app.Reports.Add("Schedule", Layout()
+                .CalculatedTextBox("Minutes", AccessExpression.Parse("=Sum(DateDiff(\"n\",[Departure],[Arrival]))"),
+                    0, 0, 2200, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("WeekNumber", AccessExpression.Parse("=Max(DatePart(\"ww\",[Arrival],2,2))"),
+                    2400, 0, 2200, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("Departures", AccessExpression.Parse("=Sum(Weekday([Departure],2))"),
+                    4800, 0, 2200, 360, AccessSection.ReportFooter));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            var rows = new[] {
+                new AccessRowValues { ["Departure"] = new DateTime(2020, 12, 31, 23, 59, 59), ["Arrival"] = new DateTime(2021, 1, 1), ["Seats"] = 2 },
+                new AccessRowValues { ["Departure"] = new DateTime(2021, 1, 3), ["Arrival"] = null, ["Seats"] = 1 },
+                new AccessRowValues { ["Departure"] = null, ["Arrival"] = new DateTime(2021, 1, 4), ["Seats"] = 3 }
+            };
+            var footer = copy.Reports["Schedule"].PrepareReport().Evaluate("Trips", rows, CultureInfo.InvariantCulture, Clock)
+                .Single(section => section.Section == AccessSection.ReportFooter);
+            Assert.Equal(1d, footer.Values["Minutes"]);
+            Assert.Equal(53, footer.Values["WeekNumber"]);
+            Assert.Equal(11d, footer.Values["Departures"]);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void ShortTextCalculationsSurviveNativeFormAndReportStorage(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             model.Tables.Add("Samples").Columns.Add("Title", AccessDataType.ShortText, 80);

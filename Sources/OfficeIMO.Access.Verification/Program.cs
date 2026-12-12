@@ -52,6 +52,13 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
     };
     for (int i = 0; i < rows.Length; i++) {
         rows[i]["SampleId"] = i + 1;
+        rows[i]["CompletedAt"] = i switch {
+            0 => new DateTime(2024, 3, 1, 0, 1, 5),
+            1 => new DateTime(2024, 2, 28, 8, 29, 59),
+            2 => new DateTime(2023, 12, 31),
+            4 => new DateTime(2024, 12, 29),
+            _ => null
+        };
         rows[i]["RecordedAt"] = i switch {
             0 => new DateTime(2024, 2, 29, 17, 15, 30),
             1 => new DateTime(2024, 2, 29, 8, 30, 45),
@@ -68,6 +75,7 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         var table = model.Tables.Add("Samples");
         table.Columns.Add("SampleId", AccessDataType.Int32);
         table.Columns.Add("RecordedAt", AccessDataType.DateTime);
+        table.Columns.Add("CompletedAt", AccessDataType.DateTime);
         table.Columns.Add("ItemName", AccessDataType.ShortText, 40);
         table.Columns.Add("InStock", AccessDataType.Boolean);
         table.Columns.Add("GroupId", AccessDataType.Int32);
@@ -119,7 +127,17 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         "=Min(Year([RecordedAt]))", "=First(Month([RecordedAt]))", "=Sum(Day([RecordedAt]))",
         "=Max(Hour([RecordedAt]))", "=Avg(Minute([RecordedAt]))", "=Last(Second([RecordedAt]))",
         "=Count(Year([RecordedAt]))", "=Sum(Hour([RecordedAt])*60+Minute([RecordedAt]))",
-        "=Sum(Day([RecordedAt])*[Units])", "=Var(Year([RecordedAt]))"
+        "=Sum(Day([RecordedAt])*[Units])", "=Var(Year([RecordedAt]))",
+        "=Sum(DateDiff(\"n\",[RecordedAt],[CompletedAt]))",
+        "=Min(DateDiff(\"d\",[RecordedAt],[CompletedAt]))",
+        "=Avg(DateDiff(\"ww\",[RecordedAt],[CompletedAt],2,2))",
+        "=Count(DateDiff(\"s\",[RecordedAt],[CompletedAt]))",
+        "=Sum(DatePart(\"q\",[RecordedAt]))",
+        "=Max(DatePart(\"ww\",[RecordedAt],2,2))",
+        "=Avg(DatePart(\"y\",[CompletedAt]))",
+        "=Sum(Weekday([RecordedAt],2))",
+        "=First(Weekday([RecordedAt]))",
+        "=Sum(DateDiff(\"d\",[RecordedAt],[CompletedAt])*[Units])"
     }
         .Select(AccessExpression.Parse).ToArray();
     var results = new List<object>();

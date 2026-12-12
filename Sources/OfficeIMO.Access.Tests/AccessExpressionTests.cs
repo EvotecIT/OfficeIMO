@@ -467,6 +467,8 @@ namespace OfficeIMO.Access.Tests {
         [Fact]
         public void CalculatedAggregatesFailOnMissingOrUnsafeInputs() {
             foreach (var invalid in new[] { "=Sum(Len(UCase([Title])))", "=Sum(Len(HostCall()))", "=Sum(Len(First([Title])))",
+                "=Sum(DateDiff([Interval],[A],[B]))", "=Max(DatePart(\"invalid\",[A]))", "=Avg(Weekday([A],0))",
+                "=Sum(DateDiff(\"d\",[A],Now()))", "=Max(DatePart(\"ww\",[A],2,4))", "=Min(Weekday([A],[Rule]))",
                 "=Sum(Year(Now()))", "=Sum(Year(First([RecordedAt])))", "=Sum(Day([RecordedAt]+1))" })
                 Assert.Throws<FormatException>(() => AccessExpression.Parse(invalid));
             var expression = AccessExpression.Parse("=Sum([Units]*2)");
