@@ -83,10 +83,10 @@ internal static class ZstandardDictionaryTrainer {
         var encoder = new ZstandardBlockEncoder(Window, blockSize, level, dictionary) { Statistics = statistics };
         bool fresh = true;
         foreach (byte[] sample in samples) {
-            token.ThrowIfCancellationRequested();
             if (!fresh) encoder.RestartFromDictionary();
             fresh = false;
             for (int offset = 0; offset < sample.Length;) {
+                token.ThrowIfCancellationRequested();
                 int length = Math.Min(blockSize, sample.Length - offset);
                 ArraySegment<byte> input = encoder.Input;
                 Buffer.BlockCopy(sample, offset, input.Array!, input.Offset, length);
