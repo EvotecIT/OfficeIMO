@@ -103,7 +103,12 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         @"=Max([Units] Mod 3)", @"=First([InStock]/2)", @"=Avg([Distance] Mod 3)",
         @"=Sum([Units]\[GroupId])", @"=First(([Units]/2) Mod 3)", @"=Min([Price]/[GroupId])",
         @"=Max([Price]/([Distance]+3))", @"=First([Units] Mod 3\2)", @"=First([Units]\2*3)",
-        @"=Last([Distance]/3)"
+        @"=Last([Distance]/3)",
+        "=Var([Units])", "=VarP([Units])", "=StDev([Units])", "=StDevP([Units])",
+        "=Var([Price])", "=VarP([Price])", "=StDev([Price])", "=StDevP([Price])",
+        "=Var([Distance])", "=VarP([Distance])", "=StDev([Distance])", "=StDevP([Distance])",
+        "=Var([InStock])", "=StDevP([InStock])", "=Var([Units]/3)", "=StDev([Units]*[Price])",
+        "=Var([Units]+900000000)", "=VarP([Units]+1000000000)"
     }
         .Select(AccessExpression.Parse).ToArray();
     var results = new List<object>();

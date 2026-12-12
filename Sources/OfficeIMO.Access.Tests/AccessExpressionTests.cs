@@ -318,6 +318,46 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void StatisticsDistinguishSamplesFromPopulationsAndSkipNulls() {
+            object? Statistic(string function, params object?[] values) {
+                var rows = values.Select(value => new AccessRowValues { ["X"] = value });
+                var scope = new AccessAggregateScope(new[] { "X" }, rows);
+                return AccessExpression.Parse($"={function}([X])").Evaluate(
+                    new AccessExpressionContext(CultureInfo.InvariantCulture, DateTime.MinValue, scope: scope));
+            }
+
+            foreach (string function in new[] { "Var", "VarP", "StDev", "StDevP" }) {
+                Assert.Null(Statistic(function));
+                Assert.Null(Statistic(function, null, DBNull.Value));
+                Assert.Throws<NotSupportedException>(() => Statistic(function, "1", "2"));
+                Assert.Throws<NotSupportedException>(() => Statistic(function, 1, 2d));
+            }
+            Assert.Null(Statistic("Var", 7, null));
+            Assert.Null(Statistic("StDev", null, 7));
+            Assert.Equal(0d, Statistic("VarP", 7));
+            Assert.Equal(0d, Statistic("StDevP", 7));
+            Assert.Equal(24.5d, Statistic("Var", 5, null, -2));
+            Assert.Equal(12.25d, Statistic("VarP", 5, DBNull.Value, -2));
+            Assert.Equal(Math.Sqrt(24.5d), Statistic("StDev", 5, -2));
+            Assert.Equal(3.5d, Statistic("stdevp", 5, -2));
+            Assert.Equal(0.63065d, Statistic("Var", 1.1234m, 0.0003m));
+            Assert.Equal(0.25d, Statistic("VarP", true, false));
+            Assert.Equal(0d, Statistic("Var", 1000000005, 999999998, 1000000008));
+        }
+
+        [Fact]
+        public void OverflowInStatisticalMomentsDoesNotInvalidateOtherSummaries() {
+            foreach (object value in new object[] { 1e200d, 100000000m }) {
+                var row = new AccessRowValues { ["X"] = value };
+                var scope = new AccessAggregateScope(new[] { "X" }, new[] { row, row });
+                var context = new AccessExpressionContext(CultureInfo.InvariantCulture, DateTime.MinValue, scope: scope);
+                Assert.Throws<OverflowException>(() => AccessExpression.Parse("=Var([X])").Evaluate(context));
+                Assert.Equal(value, AccessExpression.Parse("=Min([X])").Evaluate(context));
+                Assert.Equal(2, AccessExpression.Parse("=Count([X])").Evaluate(context));
+            }
+        }
+
+        [Fact]
         public void GroupAndReportScopesAreExplicitSnapshotsWithTypedSummaries() {
             var a = new AccessRowValues { ["Units"] = (short)5 };
             var b = new AccessRowValues { ["Units"] = -2 };

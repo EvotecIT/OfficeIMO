@@ -123,7 +123,8 @@ namespace OfficeIMO.Access {
                     case "FALSE": return _ => false;
                 }
                 Require('(');
-                if (function is "COUNT" or "SUM" or "AVG" or "MIN" or "MAX" or "FIRST" or "LAST") {
+                bool statistic = function is "VAR" or "VARP" or "STDEV" or "STDEVP";
+                if (statistic || function is "COUNT" or "SUM" or "AVG" or "MIN" or "MAX" or "FIRST" or "LAST") {
                     HasAggregate = true;
                     string? key = null;
                     bool calculated = false;
@@ -142,7 +143,7 @@ namespace OfficeIMO.Access {
                             calculated = true;
                             Calculations[key] = operand;
                         }
-                        if (calculated || function is "SUM" or "AVG") NumericFields.UnionWith(references);
+                        if (calculated || statistic || function is "SUM" or "AVG") NumericFields.UnionWith(references);
                         else if (function is "MIN" or "MAX") OrderedFields.UnionWith(references);
                     }
                     Require(')');

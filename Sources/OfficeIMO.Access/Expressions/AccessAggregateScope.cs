@@ -115,10 +115,16 @@ namespace OfficeIMO.Access {
                 "MAX" => summary.Latest,
                 _ => throw new NotSupportedException("Date/Time fields support Count, Min and Max.")
             };
-            if (!summary.Numeric) throw new NotSupportedException("Use numeric values for Sum and Avg, and numeric or Date/Time values for Min and Max.");
+            if (!summary.Numeric) throw new NotSupportedException("Use numeric values for Sum, Avg, variance and standard deviation, and numeric or Date/Time values for Min and Max.");
+            if (summary.DoubleCount != 0 && summary.DoubleCount != summary.Count)
+                throw new NotSupportedException("Supply consistent Double values for a floating-point aggregate.");
+            if (function is "VAR" or "VARP" or "STDEV" or "STDEVP") {
+                bool sample = function is "VAR" or "STDEV";
+                if (summary.Count == 1) return sample ? null : 0d;
+                double variance = summary.Variance(sample);
+                return function is "STDEV" or "STDEVP" ? Math.Sqrt(variance) : variance;
+            }
             if (summary.DoubleCount != 0) {
-                if (summary.DoubleCount != summary.Count)
-                    throw new NotSupportedException("Supply consistent Double values for a floating-point aggregate.");
                 return function switch {
                     "SUM" => AccessExpression.Finite(summary.DoubleTotal),
                     "AVG" => AccessExpression.Finite(summary.DoubleTotal / summary.Count),
@@ -158,6 +164,27 @@ namespace OfficeIMO.Access {
             internal decimal Minimum = decimal.MaxValue;
             internal decimal Maximum = decimal.MinValue;
 
+            private double _squares;
+            private decimal _currencySquares;
+            private bool _currencyOverflow;
+
+            // Match DAO's raw moments, including cancellation for large, close inputs.
+            // Delay range checks so a failed square never invalidates unrelated aggregates.
+            internal double Variance(bool sample) {
+                double numerator;
+                if (Currency) {
+                    if (_currencyOverflow) throw new OverflowException("Currency square exceeds the supported range.");
+                    decimal total = AccessCurrency.Require(Total);
+                    decimal square = AccessCurrency.Require(decimal.Round(total * total, 4));
+                    numerator = (double)(AccessCurrency.Require(_currencySquares * Count) - square);
+                } else {
+                    double total = DoubleCount == 0 ? (double)Total : DoubleTotal;
+                    numerator = Count * _squares - total * total;
+                }
+                double denominator = (double)Count * (sample ? Count - 1 : Count);
+                return AccessExpression.Finite(Math.Abs(numerator) / denominator);
+            }
+
             private static readonly object Unsupported = new();
             private bool _hasRow;
             private object? _first;
@@ -193,6 +220,7 @@ namespace OfficeIMO.Access {
                     DoubleCount++;
                     // Sum can overflow without invalidating Count, Min or Max.
                     DoubleTotal += real;
+                    _squares += real * real;
                     DoubleMinimum = Math.Min(DoubleMinimum, real);
                     DoubleMaximum = Math.Max(DoubleMaximum, real);
                     return;
@@ -215,6 +243,12 @@ namespace OfficeIMO.Access {
                 };
                 Currency |= value is decimal;
                 Total += number;
+                double operand = (double)number;
+                _squares += operand * operand;
+                // Currency products round individually. Limit before multiplication
+                // to avoid overflowing decimal while collecting a plain Count or Min.
+                if (Math.Abs(number) > 30370005m) _currencyOverflow = true;
+                else _currencySquares += decimal.Round(number * number, 4);
                 Minimum = Math.Min(Minimum, number);
                 Maximum = Math.Max(Maximum, number);
             }
