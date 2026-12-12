@@ -3,19 +3,35 @@ using static OfficeIMO.Access.AccessNativeBinary;
 
 namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
+        internal sealed class LayoutState {
+            internal readonly Dictionary<string, byte[]> Identities = new(StringComparer.OrdinalIgnoreCase);
+            internal readonly Dictionary<string, AccessDesignerProperty[]> Events = new(StringComparer.OrdinalIgnoreCase);
+
+            internal void Capture(string key, AccessDesignerNode node) {
+                Identities.Add(key, node.Properties.Single(p => p.NativeCode == 376).Payload.GetBytes());
+                var events = node.Properties.Where(p => AccessNativeDesigner.IsEventCode(p.NativeCode)).ToArray();
+                if (events.Length != 0) Events.Add(key, events);
+            }
+
+            internal void Remove(string name) {
+                string key = "control:" + name;
+                if (Events.ContainsKey(key))
+                    throw new NotSupportedException($"Clear the event bindings on '{name}' before removing it.");
+                Identities.Remove(key);
+            }
+        }
+
         // TypeInfo lists controls in insertion order. The designer blob groups them by section.
         // Recover that order and the native GUIDs before verifying the complete pair of streams.
-        internal static Dictionary<string, byte[]> RestoreIdentities(AccessDesignerNode root, AccessDesign layout, byte[] types) {
+        internal static LayoutState RestoreIdentities(AccessDesignerNode root, AccessDesign layout, byte[] types) {
             NotSupportedException Unsupported() => new NotSupportedException("Unrecognized designer control index.");
             if (types.Length < 48 || U32(types, 0) != 0xaccdeaf7u) throw Unsupported();
-            byte[] Identity(AccessDesignerNode node) => node.Properties.Single(p => p.NativeCode == 376).Payload.GetBytes();
-            var ids = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase) {
-                ["$root"] = Identity(root),
-                ["$types"] = types.Skip(16).Take(16).ToArray()
-            };
+            var state = new LayoutState();
+            state.Capture("$root", root);
+            state.Identities.Add("$types", types.Skip(16).Take(16).ToArray());
             foreach (var section in root.Children.Where(n => n.NativeKind != 159)) {
-                ids.Add("section:" + section.Name, Identity(section));
-                foreach (var control in section.Children) ids.Add("control:" + control.Name, Identity(control));
+                state.Capture("section:" + section.Name, section);
+                foreach (var control in section.Children) state.Capture("control:" + control.Name, control);
             }
             var order = new Dictionary<string, int>(StringComparer.Ordinal);
             int offset = 48; // fixed prefix and Detail entry
@@ -31,7 +47,7 @@ namespace OfficeIMO.Access {
             }
             if (layout.Controls.Any(c => !order.ContainsKey(c.Name))) throw Unsupported();
             layout.Controls.Sort((x, y) => order[x.Name].CompareTo(order[y.Name]));
-            return ids;
+            return state;
         }
     }
 }

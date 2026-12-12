@@ -253,8 +253,13 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
         .TextBox("ReportItem", field, 1500, 200, 3000, 400);
     if (args[0] == "--new-application") layout.Button("TemporaryButton", "Remove", 5000, 200, 1000, 400);
     var summary = document.Reports.Add("DirectoryReport", layout);
+    var form = document.Forms["DirectoryForm"];
+    document.Macros.Add("StopReview", AccessMacroAction.StopMacro);
+    form.SetEventBinding(AccessEventKind.AfterUpdate, "StopReview", "ItemText");
+    summary.SetEventBinding(AccessEventKind.Open, "StopReview");
+    form.SetEventBinding(AccessEventKind.Click, "StopReview", "Done");
     if (args[0] == "--new-application") {
-        document.Forms["DirectoryForm"].EditLayout(formDesign => formDesign.RemoveControl("TemporaryLabel")
+        form.EditLayout(formDesign => formDesign.RemoveControl("TemporaryLabel")
             .TextBox("UnitPair", document.Tables["Batches"].Columns["Units"], 1500, 650, 2600, 360));
         var plain = document.Reports.Add("PlainReport", new AccessDesign("Items")
             .GroupBy(document.Tables["Batches"].Columns["GroupId"], 480, 390)
@@ -271,13 +276,8 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
             .Label("PageNote", "Internal", 140, 30, 1800, 270, AccessSection.PageFooter)
             .TextBox("GroupNumber", document.Tables["Batches"].Columns["GroupId"], 200, 20, 2000, 400, AccessSection.GroupHeader));
     }
-    var form = document.Forms["DirectoryForm"];
-    document.Macros.Add("StopReview", AccessMacroAction.StopMacro);
     form.CodeBehind("Private Sub Title_Click()\r\n    ' Inert fixture\r\nEnd Sub\r\n");
     form.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Title");
-    form.SetEventBinding(AccessEventKind.AfterUpdate, "StopReview", "ItemText");
-    document.Reports["DirectoryReport"].SetEventBinding(AccessEventKind.Open, "StopReview");
-    form.SetEventBinding(AccessEventKind.Click, "StopReview", "Done");
     form.SetCaption("Complete", "Done");
     form.SetControlBounds("ItemText", 1500, 170, 2600, 380);
     form.SetSectionHeight(AccessSection.Detail, 1320);

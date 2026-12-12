@@ -14,8 +14,8 @@ namespace OfficeIMO.Access {
             bool compact = Profile == AccessFormatProfile.Jet4;
             var blob = native.GetApplicationBlob(host);
             var types = host.Streams.Single(s => s.Path == host.StoragePath + "TypeInfo").Payload.GetBytes();
-            var identities = AccessNativeDesigner.RestoreIdentities(host.Definition!, layout, types);
-            var original = AccessNativeDesigner.Create(report, layout, compact, identities);
+            var state = AccessNativeDesigner.RestoreIdentities(host.Definition!, layout, types);
+            var original = AccessNativeDesigner.Create(report, layout, compact, state);
             if (!original.Blob.SequenceEqual(blob) || !original.TypeInfo.SequenceEqual(types))
                 throw new NotSupportedException("The existing layout or control index contains unqualified records.");
 
@@ -28,8 +28,8 @@ namespace OfficeIMO.Access {
             if (!report && (layout.GroupField != null || layout.PageHeaderHeight != 0))
                 throw new ArgumentException("Page and group sections require a report.", nameof(edit));
             layout.Validate(this);
-            foreach (var name in layout.Removed) identities.Remove("control:" + name);
-            var changed = AccessNativeDesigner.Create(report, layout, compact, identities);
+            foreach (var name in layout.Removed) state.Remove(name);
+            var changed = AccessNativeDesigner.Create(report, layout, compact, state);
             if (changed.Blob.SequenceEqual(blob) && changed.TypeInfo.SequenceEqual(types)) return;
 
             long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes));

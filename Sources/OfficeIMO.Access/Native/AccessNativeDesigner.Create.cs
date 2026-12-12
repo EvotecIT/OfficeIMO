@@ -12,8 +12,8 @@ namespace OfficeIMO.Access {
         }
 
         internal static (byte[] Blob, byte[] TypeInfo) Create(bool report, AccessDesign layout, bool compact,
-            IReadOnlyDictionary<string, byte[]>? identities = null) {
-            byte[] Identity(string key) => identities != null && identities.TryGetValue(key, out var value)
+            LayoutState? state = null) {
+            byte[] Identity(string key) => state != null && state.Identities.TryGetValue(key, out var value)
                 ? value : Guid.NewGuid().ToByteArray();
             var unicode = new UnicodeEncoding(false, false, true);
             using var blob = new MemoryStream();
@@ -30,6 +30,11 @@ namespace OfficeIMO.Access {
                 writer.Write(value.Length);
                 writer.Write(value);
             }
+            void Events(string key) {
+                if (state == null || !state.Events.TryGetValue(key, out var bindings)) return;
+                foreach (var binding in bindings)
+                    Property((int)binding.NativeId, (short)binding.NativeCode, 12, 4, binding.Payload.GetBytes());
+            }
             void Marker(byte value) {
                 if (compact) writer.Write(value);
                 else writer.Write((int)value);
@@ -42,6 +47,7 @@ namespace OfficeIMO.Access {
             Property(208, 376, 9, 0, Identity("$root"));
             if (layout.Source != null) Property(220, 156, 12, 4, unicode.GetBytes(layout.Source.Name));
             Property(221, 17, 12, 4, unicode.GetBytes(layout.Caption));
+            Events("$root");
             bool pages = layout.PageHeaderHeight > 0;
             int sectionCount = 1 + (layout.GroupFooterHeight.HasValue ? 1 : 0) + (pages ? 2 : 0) + (layout.GroupField != null ? 1 : 0);
             int childCount = sectionCount + (layout.GroupField != null ? 1 : 0);
@@ -86,8 +92,11 @@ namespace OfficeIMO.Access {
                     Property(220, 20, 10, 4, unicode.GetBytes(control.Name));
                     if (control.Kind == 109) Property(221, 27, 12, 4, unicode.GetBytes(control.Field?.Name ?? control.Expression!.Source));
                     else Property(221, 17, 12, 4, unicode.GetBytes(control.Caption!));
+                    // Compact records are sorted by ID. Expanded designers append event records after the GUID.
+                    if (compact) Events("control:" + control.Name);
                     Property(control.Kind switch { 100 => 234, 104 => 245, 109 => 250, _ => throw new InvalidDataException() },
                         376, 9, 0, Identity("control:" + control.Name));
+                    if (!compact) Events("control:" + control.Name);
                     Marker(253);
                 }
             }

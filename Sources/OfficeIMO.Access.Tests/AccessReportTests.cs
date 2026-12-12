@@ -164,11 +164,59 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("CloseMenu", Assert.Single(Assert.Single(form.Definition!.Children).Children).Name);
             app.Macros.Add("Halt", AccessMacroAction.StopMacro);
             form.SetEventBinding(AccessEventKind.Click, "Halt", "CloseMenu");
-            bool called = false;
-            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => { called = true; d.RemoveControl("CloseMenu"); }));
-            Assert.False(called);
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.RemoveControl("CloseMenu")));
             Assert.Equal("Halt", form.Definition!.Children.Single().Children.Single().EventBindings.Single().Expression);
-            Assert.Throws<NotSupportedException>(() => report.EditLayout(d => d.RemoveControl("Product")));
+            form.SetEventBinding(AccessEventKind.Click, "Unresolved", "CloseMenu");
+            bool called = false;
+            Assert.Throws<NotSupportedException>(() => report.EditLayout(d => { called = true; d.RemoveControl("Product"); }));
+            Assert.False(called);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void LayoutEditsRetainNamedMacrosAndProtectBoundControls(AccessFileFormat format) {
+            using var app = Create(format);
+            var report = app.Reports["Summary"];
+            var columns = app.Tables["Items"].Columns;
+            var form = app.Forms.Add("Menu", new AccessDesign("Items")
+                .Button("Done", "Done", 0, 0, 900, 360)
+                .TextBox("ItemText", columns["Item"], 1000, 0, 900, 360));
+            app.Macros.Add("Halt", AccessMacroAction.StopMacro);
+            app.Macros.Add("Notify", AccessMacroAction.MessageBox("Ready"));
+            form.SetEventBinding(AccessEventKind.Click, "Halt", "Done");
+            form.SetEventBinding(AccessEventKind.Click, "Notify", "ItemText");
+            form.SetEventBinding(AccessEventKind.AfterUpdate, "Halt", "ItemText");
+            report.SetEventBinding(AccessEventKind.Open, "Notify");
+            report.SetEventBinding(AccessEventKind.Click, "Halt", "Title");
+            Assert.Throws<NotSupportedException>(() => report.PrepareReport());
+            long revision = app.Revision;
+            Assert.Throws<NotSupportedException>(() => report.EditLayout(d => d.RemovePageSections()));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(d =>
+                d.RemoveControl("DONE").Button("Done", "Replacement", 0, 0, 900, 360)));
+            Assert.Equal(revision, app.Revision);
+            using (app.BeginUpdate()) {
+                form.SetEventBinding(AccessEventKind.Click, null, "Done");
+                form.EditLayout(d => d.RemoveControl("Done"));
+                Assert.Single(form.Definition!.Children.Single().Children);
+            }
+            form.EditLayout(d => d.Label("NewLabel", "Added", 2000, 0, 900, 360));
+            report.EditLayout(d => d.RemoveGrouping());
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var reopened = AccessDocument.Load(stream);
+            var controls = reopened.Forms["Menu"].Definition!.Children.Single().Children;
+            Assert.Equal("Added", controls.Single(c => c.Name == "NewLabel").Caption);
+            Assert.Equal("Halt", Assert.Single(controls.Single(c => c.Name == "Done").EventBindings).Expression);
+            var bindings = controls.Single(c => c.Name == "ItemText").EventBindings;
+            Assert.Equal("Notify", bindings.Single(b => b.Name == "Click").Expression);
+            Assert.Equal("Halt", bindings.Single(b => b.Name == "AfterUpdate").Expression);
+            var summary = reopened.Reports["Summary"].Definition!;
+            Assert.Equal("Notify", Assert.Single(summary.EventBindings).Expression);
+            Assert.DoesNotContain(summary.Children, c => c.GroupSource != null);
+            Assert.Equal("Halt", Assert.Single(summary.Children.Single(c => c.Name == "PageHeaderSection")
+                .Children.Single().EventBindings).Expression);
         }
 
         [Fact]

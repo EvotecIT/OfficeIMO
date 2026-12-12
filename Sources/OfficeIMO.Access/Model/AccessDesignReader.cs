@@ -10,7 +10,21 @@ namespace OfficeIMO.Access {
             var root = host.Definition;
             if (root == null || root.NativeKind != (host.Document.Reports.Contains(host) ? 151 : 150) || root.Width is not int width || root.Caption == null)
                 throw new NotSupportedException("The designer requires a decoded layout with explicit width and caption.");
-            if (root.EventBindings.Count != 0) throw new NotSupportedException("Designer events can change the layout.");
+            void Check(AccessDesignerNode node, params ushort[] codes) {
+                var events = node.Properties.Where(p => AccessNativeDesigner.IsEventCode(p.NativeCode)).ToArray();
+                if (events.Length != 0) {
+                    if (forEvaluation || events.Length != events.Select(p => p.NativeCode).Distinct().Count())
+                        throw new NotSupportedException("Designer events can change the layout.");
+                    foreach (var binding in events) {
+                        if (binding.NativeId != AccessNativeDesigner.PropertyId(node.NativeKind, binding.NativeCode) ||
+                            binding.NativeType != 12 || binding.NativeDefaultWidth != 4 || binding.Value is not string name ||
+                            !host.Document.Macros.Any(m => m.HasDefinition && m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                            throw new NotSupportedException("Layout edits require a resolved, inert named macro for every event.");
+                        AccessDesign.ValidateName(name);
+                    }
+                }
+                CheckProperties(node, codes);
+            }
             ValidateStorage(host);
             var table = host.Document.Tables.SingleOrDefault(t => t.Name.Equals(root.RecordSource, StringComparison.OrdinalIgnoreCase));
             if ((table == null && (forEvaluation || root.RecordSource != null)) || table?.IsLinked == true)
@@ -88,10 +102,11 @@ namespace OfficeIMO.Access {
             return layout;
         }
 
-        private static void Check(AccessDesignerNode node, params ushort[] codes) {
-            if (node.EventBindings.Count != 0 || node.Properties.Count != codes.Length ||
-                !node.Properties.Select(p => p.NativeCode).OrderBy(c => c).SequenceEqual(codes.OrderBy(c => c)) ||
-                node.Properties.Any(p => !IsSupported(p)))
+        private static void CheckProperties(AccessDesignerNode node, ushort[] codes) {
+            var properties = node.Properties.Where(p => !AccessNativeDesigner.IsEventCode(p.NativeCode)).ToArray();
+            if (properties.Length != codes.Length ||
+                !properties.Select(p => p.NativeCode).OrderBy(c => c).SequenceEqual(codes.OrderBy(c => c)) ||
+                properties.Any(p => !IsSupported(p)))
                 throw new NotSupportedException($"Events or unqualified properties on {node.Name ?? "report"}.");
         }
 

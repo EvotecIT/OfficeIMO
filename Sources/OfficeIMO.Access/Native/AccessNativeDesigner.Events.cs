@@ -4,6 +4,18 @@ using static OfficeIMO.Access.AccessNativeBinary;
 
 namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
+        internal static bool IsEventCode(ushort code) => code is 77 or 86 or 126;
+
+        // Access binds by the per-control property identity, not just the shared
+        // event code. A label's Click identity means RowSource on a combo box.
+        internal static uint PropertyId(ushort kind, ushort code) => (kind, code) switch {
+            (150, 17) or (151, 17) or (100, 17) or (104, 17) or (109, 27) => 221U,
+            (150, 77) or (151, 77) => 227U,
+            (100 or 104, 126) => 223U, (109, 126) => 242U, (111, 126) => 243U,
+            (109, 86) => 227U, (111, 86) => 229U,
+            _ => throw new NotSupportedException("This control/event combination is outside the qualified form/report, label, command-button, text-box and combo-box layouts.")
+        };
+
         /// <summary>Changes one qualified expanded-designer text record, copying all other records and terminators exactly.</summary>
         internal static byte[] ReplaceString(byte[] bytes, string? controlName, ushort code, string? expression,
             int maximumNodes, int maximumBytes, CancellationToken cancellation, byte[]? clickMacro = null) {
@@ -13,15 +25,7 @@ namespace OfficeIMO.Access {
                 : root.DescendantsAndSelf().Where(x => string.Equals(x.Name, controlName, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (targets.Length != 1) throw new ArgumentException("The designer control name is missing or ambiguous.", nameof(controlName));
             AccessDesignerNode target = targets[0];
-            // Access binds by the per-control property identity, not just the shared
-            // event code. A label's Click identity means RowSource on a combo box.
-            uint id = (target.NativeKind, code) switch {
-                (150, 17) or (151, 17) or (100, 17) or (104, 17) or (109, 27) => 221U,
-                (150, 77) or (151, 77) => 227U,
-                (100 or 104, 126) => 223U, (109, 126) => 242U, (111, 126) => 243U,
-                (109, 86) => 227U, (111, 86) => 229U,
-                _ => throw new NotSupportedException("This control/event combination is outside the qualified form/report, label, command-button, text-box and combo-box layouts.")
-            };
+            uint id = PropertyId(target.NativeKind, code);
             AccessDesignerProperty[] existing = target.Properties.Where(x => x.NativeCode == code).ToArray();
             if (code is 17 or 27 && (existing.Length != 1 || existing[0].Value is not string))
                 throw new NotSupportedException("This operation requires an existing explicit text property.");
@@ -35,16 +39,16 @@ namespace OfficeIMO.Access {
                 }
             }
             AccessDesignerProperty[] macro = target.Properties.Where(x => x.NativeCode == 491).ToArray();
-            if (target.NativeKind == 104 && code == 126 && (macro.Length != 0 ||
-                existing.Any(p => string.Equals(p.Value as string, "[Embedded Macro]", StringComparison.OrdinalIgnoreCase))))
-                throw new NotSupportedException("Embedded command button macros cannot be replaced.");
-            if (code == 126 && (macro.Length > 1 || macro.Any(x => x.NativeId != 275 || x.NativeType != 17 || x.NativeDefaultWidth != 4)))
+            bool embedded = existing.Any(p => string.Equals(p.Value as string, "[Embedded Macro]", StringComparison.OrdinalIgnoreCase));
+            if (code == 126 && (embedded || macro.Length != 0) &&
+                (!embedded || target.NativeKind != 100 || macro.Length != 1 || macro[0].NativeId != 275 ||
+                 macro[0].NativeType != 17 || macro[0].NativeDefaultWidth != 4 ||
+                 AccessNativeActionMacro.Read(macro[0].Payload.GetBytes()) == null))
                 throw new NotSupportedException("The associated Click macro is outside its qualified carrier layout.");
             if (clickMacro != null && (IsCompact(bytes) || target.NativeKind != 100 || code != 126 ||
-                target.Properties.Any(x => x.NativeId == 275 && x.NativeCode != 491) ||
-                macro.Any(x => AccessNativeActionMacro.Read(x.Payload.GetBytes()) == null)))
+                target.Properties.Any(x => x.NativeId == 275 && x.NativeCode != 491)))
                 throw new NotSupportedException("Choose an expanded label without unrecognized embedded actions.");
-            if (code is 77 or 86 && existing.Any(x => x.Value is string value && value.Equals("[Embedded Macro]", StringComparison.OrdinalIgnoreCase)))
+            if (code is 77 or 86 && embedded)
                 throw new NotSupportedException("The associated embedded event macro has no qualified replacement carrier.");
             byte[]? payload = string.IsNullOrEmpty(expression) ? null : new UnicodeEncoding(false, false, true).GetBytes(expression);
             if (IsCompact(bytes)) return ReplaceCompactProperty(bytes, target, id, payload, maximumBytes);
@@ -85,7 +89,7 @@ namespace OfficeIMO.Access {
                     if (ReferenceEquals(node, target) && propertyCode == code) { Property(record); changed = true; }
                     else if (ReferenceEquals(node, target) && code == 126 && propertyCode == 491) {
                         // Access prefers this active carrier over the text binding. Replacing
-                        // Click explicitly replaces its associated macro, including unknown actions.
+                        // Click explicitly replaces its qualified label macro.
                     }
                     else output.Write(bytes, start, offset - start);
                 }

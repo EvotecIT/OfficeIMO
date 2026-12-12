@@ -437,6 +437,31 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void UnknownEmbeddedActionCannotBeDiscardedThroughClickRebinding() {
+            string path = Fixture("Designer/designer-ace12.accdb");
+            using var original = AccessDocument.Load(path);
+            AccessDesignerEvent Click(AccessDesigner host) => host.Definition!.Children.Single(n => n.Name == "Detail")
+                .Children.Single(c => c.Name == "Title1").EventBindings.Single();
+            byte[] action = Click(original.Forms["BoundForm1"]).NativeEmbeddedMacro!.GetBytes();
+            byte[] bytes = File.ReadAllBytes(path);
+            // The standalone AutoExec macro has the same action bytes. Select the embedded property record.
+            var property = new byte[] { 19, 1, 0, 0, 235, 1, 17, 0, 0, 0, 4, 0, 0, 0, 76, 0, 0, 0 };
+            int offset = bytes.AsSpan().IndexOf(property.Concat(action).ToArray());
+            Assert.True(offset >= 0);
+            bytes[offset + property.Length + 40] = 255; // Unknown action in the version 33 record.
+            using var input = new MemoryStream(bytes);
+            using var document = AccessDocument.Load(input);
+            var form = document.Forms["BoundForm1"];
+            Assert.Null(Click(form).EmbeddedMacro);
+            Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Click, null, "Title1"));
+            Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Click, "Halt", "Title1"));
+            Assert.Throws<NotSupportedException>(() => form.SetClickMacro("Title1", AccessMacroAction.Beep));
+            Assert.False(document.IsModified);
+            form.SetCaption("New caption");
+            Assert.Equal(255, Click(form).NativeEmbeddedMacro!.GetBytes()[40]);
+        }
+
+        [Fact]
         public void DesignerEditsKeepEmbeddedEventsAndRefreshBindingsOnRollbackAndReopen() {
             using var document = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
             var form = document.Forms["BoundForm1"];

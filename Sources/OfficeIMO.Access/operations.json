@@ -124,12 +124,12 @@
     {
       "operation": "application.designer.edit",
       "supported": true,
-      "boundary": "Qualified compact version-19 or expanded version-21 form, report, label and button captions and local text box bindings in Jet 4, ACE 12 and 14. Jet 4 and ACE 12 support changing a text box to a calculated Detail value or group footer aggregate. EditLayout adds or removes controls and report sections in simple inert Jet 4 and ACE 12 applications. Simple Jet 4 and ACE 12 layouts with explicit dimensions support control bounds, designer width and Detail, page and group section heights."
+      "boundary": "Qualified compact version-19 or expanded version-21 form, report, label and button captions and local text box bindings in Jet 4, ACE 12 and 14. Jet 4 and ACE 12 support changing a text box to a calculated Detail value or group footer aggregate. EditLayout adds or removes controls and report sections in simple inert Jet 4 and ACE 12 applications, preserving supported named macro bindings on retained controls. Simple Jet 4 and ACE 12 layouts with explicit dimensions support control bounds, designer width and Detail, page and group section heights."
     },
     {
       "operation": "application.events.write",
       "supported": true,
-      "boundary": "Jet compact version-19 Detail layouts support Open, label/button/text-box Click and text-box AfterUpdate. Expanded version-21 form/report Open, label/button/text-box/combo-box Click and text-box/combo-box AfterUpdate binding/clearing without execution. Embedded button macros block replacement. Replacing a label Click removes its associated embedded macro. ACE 14 expanded form labels support 1 to 32 typed embedded Click actions. Other compact layouts, nonempty deltas and other control/event layouts reject edits."
+      "boundary": "Jet compact version-19 Detail layouts support Open, label/button/text-box Click and text-box AfterUpdate. Expanded version-21 form/report Open, label/button/text-box/combo-box Click and text-box/combo-box AfterUpdate binding/clearing without execution. Embedded button macros and unknown embedded actions block replacement. Replacing a label Click removes its supported embedded macro. ACE 14 expanded form labels support 1 to 32 typed embedded Click actions. Other compact layouts, nonempty deltas and other control/event layouts reject edits."
     },
     {
       "operation": "vba.inspect",

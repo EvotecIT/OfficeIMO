@@ -155,7 +155,7 @@ Each addition takes a snapshot of the layout. Later changes to the layout leave 
 
 ## Change controls in an existing layout
 
-For a simple Jet 4 or ACE 12 application, edit the layout before adding code or event bindings. The callback receives a snapshot. All changes to the layout apply together once the callback returns successfully.
+For a simple Jet 4 or ACE 12 application, edit the layout before adding VBA. Open, Click and AfterUpdate bindings to supported named macros stay attached to their controls or designer. Before removing a control with a binding, explicitly clear its event with `SetEventBinding`. This includes controls inside a section you remove. The callback receives a snapshot. All changes to the layout apply together once the callback returns successfully.
 
 ```csharp
 database.Reports["GroupedItems"].EditLayout(layout => layout
