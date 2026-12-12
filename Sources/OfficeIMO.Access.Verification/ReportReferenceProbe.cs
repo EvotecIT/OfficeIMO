@@ -7,7 +7,7 @@ namespace OfficeIMO.Access.Verification {
     internal static class ReportReferenceProbe {
         internal static void Create(string directory) {
             foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
-                foreach (int count in new[] { 6, 7, 8, 9, 10, 11, 12, 72, 73, 74, 75 }) {
+                foreach (int count in new[] { 6, 7, 8, 9, 10, 11, 12, 13, 72, 73, 74, 75 }) {
                     string extension = format == AccessFileFormat.Mdb ? "mdb" : "accdb";
                     string path = Path.Combine(directory, $"inventory-{count}.{extension}");
                     var rows = Enumerable.Range(1, count).Select(i => new AccessRowValues {
@@ -17,6 +17,16 @@ namespace OfficeIMO.Access.Verification {
                         ["Price"] = count == 7 ? (object)1.1234m : 3
                     }).ToArray();
                     if (count is >= 9 and <= 12) SetReportKeys(rows);
+                    if (count == 13) {
+                        for (int i = 0; i < count; i++) {
+                            rows[i]["RecordedAt"] = i switch {
+                                0 => new DateTime(2024, 2, 29),
+                                1 => new DateTime(1899, 12, 30, 13, 30, 45),
+                                _ => new DateTime(2024, 2, 29, 13, 30, i)
+                            };
+                            rows[i]["Cost"] = i switch { 1 => 0m, 2 => -3.1234m, _ => 1.1234m + i };
+                        }
+                    }
                     WriteDatabase(path, format, rows);
                     using var loaded = AccessDocument.Load(path);
                     if (loaded.Forms.Count != 0 || loaded.Macros.Count != 0 || loaded.VbaProject.Modules.Count != 0 ||
@@ -24,7 +34,13 @@ namespace OfficeIMO.Access.Verification {
                         throw new InvalidDataException("Expected a single, inert report.");
                     var plan = loaded.Reports["Inventory"].PrepareReport();
                     var paper = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360);
-                    var culture = count == 7 ? CultureInfo.CurrentCulture : CultureInfo.InvariantCulture;
+                    var culture = count is 7 or 13 ? CultureInfo.CurrentCulture : CultureInfo.InvariantCulture;
+                    object? Display(object? value) => value switch {
+                        DateTime date when date.Date == new DateTime(1899, 12, 30) => date.ToString("T", culture),
+                        DateTime date => date.ToString(date.TimeOfDay == TimeSpan.Zero ? "d" : "G", culture),
+                        decimal amount => amount.ToString("C", culture),
+                        _ => value
+                    };
                     var pages = plan.Paginate("Stock", rows, culture, new DateTime(2025, 1, 23), paper).ToArray();
                     foreach (var page in pages) {
                         var drawing = page.CreateDrawing();
@@ -40,7 +56,7 @@ namespace OfficeIMO.Access.Verification {
                         }
                         string svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
                         var expected = page.Sections.SelectMany(p => p.Content.Layout.Children.Select(c =>
-                            Convert.ToString(p.Content.Values[c.Name!], CultureInfo.InvariantCulture)));
+                            Convert.ToString(Display(p.Content.Values[c.Name!]), CultureInfo.InvariantCulture)));
                         var actual = XDocument.Parse(svg).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value);
                         if (!actual.SequenceEqual(expected)) throw new InvalidDataException($"Unexpected SVG text on page {page.Number}.");
                         File.WriteAllText($"{path}-page-{page.Number}.svg", svg);
@@ -51,7 +67,7 @@ namespace OfficeIMO.Access.Verification {
                             role = p.Content.Section.ToString(), p.Top, p.Height,
                             controls = p.Content.Layout.Children.Select(control => new {
                                 control.Name, left = paper.LeftMargin + control.Left, top = p.Top + control.Top,
-                                control.Width, control.Height, value = p.Content.Values[control.Name!]
+                                control.Width, control.Height, value = Display(p.Content.Values[control.Name!])
                             })
                         })
                     });
@@ -59,7 +75,7 @@ namespace OfficeIMO.Access.Verification {
                         .Select(section => new {
                             section = section.Section.ToString(), section.Layout.Height,
                             controls = section.Layout.Children.Select(control => new {
-                                control.Name, control.Left, control.Top, control.Width, control.Height, value = section.Values[control.Name!]
+                                control.Name, control.Left, control.Top, control.Width, control.Height, value = Display(section.Values[control.Name!])
                             })
                         });
                     File.WriteAllText(path + ".json", JsonSerializer.Serialize(new {
@@ -100,6 +116,10 @@ namespace OfficeIMO.Access.Verification {
             stock.Columns.Add("Item", AccessDataType.ShortText, 80);
             stock.Columns.Add("Units", AccessDataType.Int32);
             stock.Columns.Add("Price", rows.Length == 7 ? AccessDataType.Currency : AccessDataType.Int32);
+            if (rows.Length == 13) {
+                stock.Columns.Add("RecordedAt", AccessDataType.DateTime);
+                stock.Columns.Add("Cost", AccessDataType.Currency);
+            }
             bool typedKeys = rows.Length is >= 9 and <= 12;
             if (typedKeys) {
                 stock.Columns.Add("BatchKey", rows.Length switch {
@@ -130,7 +150,7 @@ namespace OfficeIMO.Access.Verification {
                 .OrderBy(fields[typedKeys ? "DetailKey" : "Units"])
                 .Label("GroupLabel", "Batch", 120, 60, 1400, 390, AccessSection.GroupHeader)
                 .TextBox("BatchNumber", fields["Batch"], 1800, 60, 1200, 390, AccessSection.GroupHeader)
-                .TextBox("Product", fields["Item"], 120, 0, 3300, 390)
+                .TextBox("Product", fields[rows.Length == 13 ? "RecordedAt" : "Item"], 120, 0, 3300, 390)
                 .TextBox("Quantity", fields["Units"], 3600, 0, 1500, 390)
                 .CalculatedTextBox("Amount", AccessExpression.Parse(rows.Length == 7 ?
                     "=Format([Units]*[Price], \"0.0000\")" : "=[Units]*[Price]"), 5700, 0, 2400, 390)
@@ -144,7 +164,8 @@ namespace OfficeIMO.Access.Verification {
                 .Label("GrandLabel", "Grand", 120, 60, 1800, 390, AccessSection.ReportFooter)
                 .CalculatedTextBox("GrandTotal", AccessExpression.Parse("=Sum([Units]*[Price])"),
                     5700, 60, 2400, 390, AccessSection.ReportFooter);
-            app.Reports.Add("Inventory", layout);
+            var report = app.Reports.Add("Inventory", layout);
+            if (rows.Length == 13) report.BindTextBox("Amount", fields["Cost"]);
             app.Save(path);
         }
     }

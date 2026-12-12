@@ -204,6 +204,8 @@ Use `RemoveGrouping()`, `RemoveReportSections()` or `RemovePageSections()` to re
 
 Use `OfficeIMO.Drawing` from the existing Core dependency. The drawing shows one Detail section in points, along with any form header and footer. Supply a record for the bound table, SELECT or UNION, a culture and a fixed local clock. The preview never fetches a record or invokes a button.
 
+On Jet 4 and ACE 12, bind a text box directly to a Date/Time or Currency column in a form or report. The drawing uses the supplied culture for dates, times and currency symbols. Midnight displays as a date and a time on 30 December 1899 displays as a time. Other timestamps show both parts. Report evaluation keeps the original DateTime and decimal values, including all four fractional digits of Currency.
+
 ```csharp
 var fields = database.Tables["Batches"].Columns;
 var card = database.Forms.Add("StockCard", new AccessDesign("Stock", 7200, 1440)

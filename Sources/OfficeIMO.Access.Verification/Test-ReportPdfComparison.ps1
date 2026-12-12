@@ -45,20 +45,27 @@ $results = foreach ($report in $manifest.reports) {
         }
         $expected = @($before.GetElementsByTagName('word'))
         $actual = @($after.GetElementsByTagName('word'))
-        $controls = @($layout.pages[$p].sections | ForEach-Object { $_.controls })
+        $controls = @($layout.pages[$p].sections | ForEach-Object {
+            foreach ($control in $_.controls) {
+                foreach ($part in ([string]$control.value -split '\s+')) {
+                    [pscustomobject]@{ bounds = $control; word = $part }
+                }
+            }
+        })
         if (!$actual.Count -or $expected.Count -ne $actual.Count -or $expected.Count -ne $report.pages[$p].words -or
             $expected.Count -ne $controls.Count) { throw "Word count differs for $name page $number." }
         $maxX = $maxY = 0.0
         for ($i = 0; $i -lt $actual.Count; $i++) {
             $a = $expected[$i]
             $b = $actual[$i]
-            $control = $controls[$i]
-            if ($a.InnerText -cne $b.InnerText -or $a.InnerText -cne [string]$control.value) {
+            $control = $controls[$i].bounds
+            if ($a.InnerText -cne $b.InnerText -or $a.InnerText -cne $controls[$i].word) {
                 throw "Text differs for $name page $number at $($control.Name)."
             }
             # Bound numbers and numeric totals align right. Detail calculations and
             # formatted amounts are text-aligned in the native Inventory design.
-            $right = $control.Name -in 'BatchNumber','Quantity','BatchTotal','GrandTotal' -and $control.value -isnot [string]
+            $right = ($control.Name -in 'BatchNumber','Quantity','BatchTotal','GrandTotal' -and $control.value -isnot [string]) -or
+                ($name -like 'inventory-13.*' -and $control.Name -in 'Product','Amount')
             $edge = if ($right) { 'xMax' } else { 'xMin' }
             $dx = [Math]::Abs([double]$a.$edge - [double]$b.$edge)
             $dy = [Math]::Abs([double]$a.yMin - [double]$b.yMin)

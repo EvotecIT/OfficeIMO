@@ -42,6 +42,7 @@ function Test-ApplicationData([string] $File) {
             try {
                 if ($rows.RecordCount -ne 1 -or $rows.Fields.Item('BatchId').Value -ne 11 -or
                     $rows.Fields.Item('InStock').Value -ne $true -or
+                    $rows.Fields.Item('Cost').Value -ne [decimal]1.1234 -or
                     $rows.Fields.Item('ReceivedOn').Value -ne [DateTime]::new(2024,1,31) -or
                     $rows.Fields.Item('Item').Value -cne 'Pear' -or $rows.Fields.Item('Units').Value -ne 12) {
                     throw 'Authored table data changed.'
@@ -180,6 +181,8 @@ foreach ($extension in 'mdb','accdb') {
                                 if ($obj.Properties.Item($eventName).Value -cne 'StopReview') { throw "Unexpected $eventName on $name in $phase." }
                             }
                             if ($kind -eq 2) {
+                                if ($obj.Controls.Item('Received').ControlSource -cne 'ReceivedOn' -or
+                                    $obj.Controls.Item('CostText').ControlSource -cne 'Cost') { throw "Incorrect field bindings in $phase." }
                                 if ($obj.Controls.Item('ClassNote').Caption -cne 'Inventory record') { throw "Missing code-behind layout change in $phase." }
                                 if ($obj.BeforeUpdate -cne 'StopReview' -or $obj.AfterUpdate -cne 'StopReview' -or
                                     $obj.Controls.Item('Title').OnDblClick -cne 'StopReview' -or

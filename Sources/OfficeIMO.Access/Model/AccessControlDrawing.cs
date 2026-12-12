@@ -1,7 +1,18 @@
 using OfficeIMO.Drawing;
+using System.Globalization;
 
 namespace OfficeIMO.Access {
     internal static class AccessControlDrawing {
+        // A bound text box uses the field's display defaults. This is separate
+        // from expression coercion, which still requires explicit date formatting.
+        internal static string DisplayText(object value, CultureInfo culture, bool bound) => value switch {
+            DateTime date when date.TimeOfDay == TimeSpan.Zero => date.ToString("d", culture),
+            DateTime date when date.Date == new DateTime(1899, 12, 30) => date.ToString("T", culture),
+            DateTime date => date.ToString("G", culture),
+            decimal amount when bound => amount.ToString("C", culture),
+            _ => AccessExpression.Text(value, culture)
+        };
+
         internal static void DrawCheckBox(OfficeDrawing drawing, double x, double y, double width, double height, bool selected) {
             double side = Math.Min(12, Math.Min(width, height));
             x += (width - side) / 2;

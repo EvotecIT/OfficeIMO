@@ -104,7 +104,10 @@ namespace OfficeIMO.Access {
             return Add(106, name, null, field, left, top, width, height, section);
         }
 
-        /// <summary>Bind a text box to a field. All bound fields must belong to the same local table.</summary>
+        internal static bool SupportsTextBox(AccessDataType type) => type is AccessDataType.Int32 or AccessDataType.AutoNumber
+            or AccessDataType.ShortText or AccessDataType.DateTime or AccessDataType.Currency;
+
+        /// <summary>Bind a text box to an Int32, AutoNumber, Short Text, Date/Time or Currency field in the record source.</summary>
         public AccessDesign TextBox(string name, AccessColumn field, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
             Add(109, name, null, field ?? throw new ArgumentNullException(nameof(field)), left, top, width, height, section);
 
@@ -424,8 +427,8 @@ namespace OfficeIMO.Access {
                         throw new NotSupportedException("Bind a Yes/No field from the same table.");
                     continue;
                 }
-                if (field.Table != Source || field.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText))
-                    throw new NotSupportedException("Bind an integer, AutoNumber or Short Text field from the same table.");
+                if (field.Table != Source || !SupportsTextBox(field.DataType))
+                    throw new NotSupportedException("Bind an Int32, AutoNumber, Short Text, Date/Time or Currency field from the same table.");
             }
             if (Query != null) {
                 var names = new HashSet<string>(ProjectedFields.Select(c => c.Name), StringComparer.OrdinalIgnoreCase);

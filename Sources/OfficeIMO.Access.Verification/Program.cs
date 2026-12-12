@@ -388,7 +388,10 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
             .TextBox("FormTotal", document.Tables["Batches"].Columns["Units"], 120, 60, 1800, 360, AccessSection.FormFooter)
             .Button("FormDone", "Close", 4500, 60, 1800, 360, AccessSection.FormFooter)
             .TextBox("UnitPair", document.Tables["Batches"].Columns["Units"], 1500, 650, 2600, 360)
-            .Label("ClassNote", "Inventory record", 120, 690, 1300, 360));
+            .Label("ClassNote", "Inventory record", 120, 690, 1300, 360)
+            .TextBox("Received", document.Tables["Batches"].Columns["ReceivedOn"], 120, 1060, 2700, 240)
+            .TextBox("CostText", field, 3300, 1060, 2400, 240));
+        form.BindTextBox("CostText", document.Tables["Batches"].Columns["Cost"]);
         form.SetSectionHeight(AccessSection.FormHeader, 600);
         form.SetSectionHeight(AccessSection.FormFooter, 630);
         form.SetControlBounds("FormTitle", 180, 90, 3000, 390);

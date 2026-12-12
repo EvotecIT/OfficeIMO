@@ -33,16 +33,21 @@ namespace OfficeIMO.Access {
                         drawing.AddShape(frame, x, y);
                     }
                     if (value == null) continue;
-                    string text = AccessExpression.Text(value, _culture);
+                    bool bound = control.ControlSource != null && !control.ControlSource.StartsWith("=", StringComparison.Ordinal);
+                    string text = AccessControlDrawing.DisplayText(value, _culture, bound);
                     if (text.Length == 0) continue;
                     remaining -= text.Length;
                     if (remaining < 0) throw new InvalidOperationException("The report drawing exceeds one million text characters.");
-                    bool numeric = value is int or double or decimal && (section.Section != AccessSection.Detail ||
-                        control.ControlSource?.StartsWith("=", StringComparison.Ordinal) != true);
+                    bool alignRight = value is int or double or decimal or DateTime && (section.Section != AccessSection.Detail || bound);
                     double inset = Math.Min(0.5, width / 4);
+                    // Access 16 reserves another 105 twips at the right of a bound
+                    // Currency value, including zero and negative values (Arial 8).
+                    double rightInset = bound && value is decimal
+                        ? Math.Min(inset + 105 / twips, width / 2)
+                        : inset;
                     drawing.AddClippedText(text, x, y, width, height, x, y, OfficeClipPath.Rectangle(width, height),
-                        font, OfficeColor.FromRgb(0, 0, 0), numeric ? OfficeTextAlignment.Right : OfficeTextAlignment.Left,
-                        verticalAlignment: OfficeTextVerticalAlignment.Top, padding: new OfficeTextPadding(inset, Math.Min(1, height / 4), inset, 0));
+                        font, OfficeColor.FromRgb(0, 0, 0), alignRight ? OfficeTextAlignment.Right : OfficeTextAlignment.Left,
+                        verticalAlignment: OfficeTextVerticalAlignment.Top, padding: new OfficeTextPadding(inset, Math.Min(1, height / 4), rightInset, 0));
                 }
             }
             return drawing;

@@ -134,8 +134,9 @@ namespace OfficeIMO.Access.Verification {
             batches.Columns.Add("Units", AccessDataType.Int32);
             var inStock = batches.Columns.Add("InStock", AccessDataType.Boolean);
             var received = batches.Columns.Add("ReceivedOn", AccessDataType.DateTime);
+            batches.Columns.Add("Cost", AccessDataType.Currency);
             batches.Indexes.AddPrimaryKey("BatchKey", "BatchId");
-            batches.AppendRow(new AccessRowValues { ["BatchId"] = 11, ["GroupId"] = 1, ["Item"] = "Pear", ["Units"] = 12, ["InStock"] = true, ["ReceivedOn"] = new DateTime(2024, 1, 31) });
+            batches.AppendRow(new AccessRowValues { ["BatchId"] = 11, ["GroupId"] = 1, ["Item"] = "Pear", ["Units"] = 12, ["InStock"] = true, ["ReceivedOn"] = new DateTime(2024, 1, 31), ["Cost"] = 1.1234m });
             model.Relationships.Add("GroupBatches", id, group);
             model.Queries.Add("StockByBatch", new AccessSelect(batch, item).WhereEqual(batch, "MatchId"));
             model.Queries.Add("ItemList", new AccessSelect(item, batch, received, inStock));

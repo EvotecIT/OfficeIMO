@@ -11,6 +11,65 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void DirectDateAndCurrencyBindingsFormatOnlyWhenDrawing(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var table = schema.Tables.Add("Items");
+            table.Columns.Add("RecordedAt", AccessDataType.DateTime);
+            table.Columns.Add("Cost", AccessDataType.Currency);
+            using var app = schema.BuildApplication();
+            var fields = app.Tables["Items"].Columns;
+            var layout = new AccessDesign("Items", 7200, 480)
+                .TextBox("Recorded", fields["RecordedAt"], 60, 30, 3600, 360)
+                .TextBox("Amount", fields["Cost"], 3900, 30, 2900, 360);
+            var form = app.Forms.Add("Inventory", layout);
+            form.BindTextBox("Recorded", fields["Cost"]);
+            form.BindTextBox("Recorded", fields["RecordedAt"]);
+            var report = app.Reports.Add("Listing", layout);
+            report.BindTextBox("Amount", fields["RecordedAt"]);
+            report.BindTextBox("Amount", fields["Cost"]);
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            var plan = copy.Reports["Listing"].PrepareReport();
+            var paper = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360);
+            var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+            culture.NumberFormat.CurrencySymbol = "USD";
+            culture.NumberFormat.CurrencyDecimalDigits = 2;
+            culture.DateTimeFormat.ShortDatePattern = "dd.MM.yyyy";
+            culture.DateTimeFormat.LongTimePattern = "HH:mm:ss";
+            var timestamp = new DateTime(2024, 2, 29, 13, 30, 45);
+            var row = new AccessRowValues { ["RecordedAt"] = timestamp, ["Cost"] = 1.1234m };
+            var values = Assert.Single(plan.Evaluate("Items", new[] { row }, culture, Clock)).Values;
+            Assert.Equal(timestamp, values["Recorded"]);
+            Assert.Equal(1.1234m, values["Amount"]);
+            static string[] Text(OfficeDrawing drawing) => XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing))
+                .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
+            void Check(params string[] expected) {
+                Assert.Equal(expected, Text(copy.Forms["Inventory"].CreateFormPreview("Items", row, culture, Clock)));
+                var page = Assert.Single(plan.Paginate("Items", new[] { row }, culture, Clock, paper));
+                Assert.Equal(expected, Text(page.CreateDrawing()));
+            }
+            Check("29.02.2024 13:30:45", "USD1.12");
+            var drawing = Assert.Single(plan.Paginate("Items", new[] { row }, culture, Clock, paper)).CreateDrawing();
+            var labels = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point))
+                .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).ToArray();
+            Assert.Equal("end", (string?)labels[1].Attribute("text-anchor"));
+            Assert.Equal(139.25, (double)labels[1].Attribute("x")!, 2); // 145 pt wide, including native Currency padding
+            row["RecordedAt"] = timestamp.Date;
+            row["Cost"] = null;
+            Check("29.02.2024");
+            row["RecordedAt"] = new DateTime(1899, 12, 30, 13, 30, 45);
+            Check("13:30:45");
+            row["RecordedAt"] = null;
+            Check();
+            row["Cost"] = 1.12345m;
+            Assert.Throws<OverflowException>(() => Check());
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void FixedSectionsUseSelectedRecordAndTotalsAcrossSuppliedRows(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             schema.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);

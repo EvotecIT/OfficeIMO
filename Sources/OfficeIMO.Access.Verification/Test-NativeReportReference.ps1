@@ -15,7 +15,7 @@ if ($LASTEXITCODE) { throw 'The verification consumer build failed.' }
 $probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.Access.Verification.dll'
 dotnet $probe --report-reference $root
 if ($LASTEXITCODE) { throw 'Report reference creation failed.' }
-$counts = 6,7,8,9,10,11,12,72,73,74,75
+$counts = 6,7,8,9,10,11,12,13,72,73,74,75
 $app = $null
 try {
     $app = New-Object -ComObject Access.Application
@@ -47,6 +47,8 @@ try {
                         $report.Section(2).Controls.Item('GrandTotal').ControlSource -cne '=Sum([Units]*[Price])')) {
                         throw "Report sections changed in $copy."
                     }
+                    if ($count -eq 13 -and ($report.Controls.Item('Product').ControlSource -cne 'RecordedAt' -or
+                        $report.Controls.Item('Amount').ControlSource -cne 'Cost')) { throw "Bound fields changed in $copy." }
                     $level = if ($count -eq 8) { 0 } else { 1 }
                     $keep = switch ($count) { 74 { 1 } 75 { 2 } default { 0 } }
                     if ($level -and $report.GroupLevel(0).KeepTogether -ne $keep) { throw "Group page policy changed in $copy." }
@@ -106,15 +108,17 @@ function Test-InventoryPages([string] $Path, [int] $Count) {
         $inset = [double]$words[0].yMin - ($expected.paper.TopMargin + 60) / 20
         foreach ($placed in $managed.sections) {
             foreach ($control in $placed.controls) {
-                if ($index -ge $words.Count) { throw "Missing $($control.Name) on page $number of $Path." }
-                $token = $words[$index++]
-                $delta = [Math]::Abs([double]$token.yMin - $inset - $control.top / 20)
-                $placementDelta = [Math]::Max($placementDelta, $delta)
-                if ($token.InnerText -cne [string]$control.value -or $delta -gt 0.5 -or
-                    [double]$token.xMin -lt ($control.left / 20 - 0.5) -or
-                    [double]$token.xMax -gt (($control.left + $control.Width) / 20 + 0.5) -or
-                    [double]$token.yMax -gt (($control.top + $control.Height) / 20 + 0.5)) {
-                    throw "Managed placement differs at $($control.Name) on page $number of $Path."
+                foreach ($part in ([string]$control.value -split '\s+')) {
+                    if ($index -ge $words.Count) { throw "Missing $($control.Name) on page $number of $Path." }
+                    $token = $words[$index++]
+                    $delta = [Math]::Abs([double]$token.yMin - $inset - $control.top / 20)
+                    $placementDelta = [Math]::Max($placementDelta, $delta)
+                    if ($token.InnerText -cne $part -or $delta -gt 0.5 -or
+                        [double]$token.xMin -lt ($control.left / 20 - 0.5) -or
+                        [double]$token.xMax -gt (($control.left + $control.Width) / 20 + 0.5) -or
+                        [double]$token.yMax -gt (($control.top + $control.Height) / 20 + 0.5)) {
+                        throw "Managed placement differs at $($control.Name) on page $number of $Path."
+                    }
                 }
             }
         }
@@ -149,18 +153,20 @@ function Test-InventoryPages([string] $Path, [int] $Count) {
             }
             if ($section.section -eq 'Detail') { $details++ }
             foreach ($control in $section.controls) {
-                $actual = $words[$word++]
-                if ($actual.InnerText -cne [string]$control.value) {
-                    throw "Unexpected $($control.Name) on page $number of $Path. Expected $($control.value), observed $($actual.InnerText)."
-                }
-                $left = $x + $control.Left / 20
-                $top = $y + $control.Top / 20
-                $delta = [Math]::Abs([double]$actual.yMin - $top)
-                $maxDelta = [Math]::Max($maxDelta, $delta)
-                if ($delta -gt 0.5 -or [double]$actual.xMin -lt ($left - 0.5) -or
-                    [double]$actual.xMax -gt ($left + $control.Width / 20 + 0.5) -or
-                    [double]$actual.yMax -gt ($top + $control.Height / 20 + 0.5)) {
-                    throw "Text outside expected bounds at $($control.Name) on page $number of $Path."
+                foreach ($part in ([string]$control.value -split '\s+')) {
+                    $actual = $words[$word++]
+                    if ($actual.InnerText -cne $part) {
+                        throw "Unexpected $($control.Name) on page $number of $Path. Expected $($control.value), observed $($actual.InnerText)."
+                    }
+                    $left = $x + $control.Left / 20
+                    $top = $y + $control.Top / 20
+                    $delta = [Math]::Abs([double]$actual.yMin - $top)
+                    $maxDelta = [Math]::Max($maxDelta, $delta)
+                    if ($delta -gt 0.5 -or [double]$actual.xMin -lt ($left - 0.5) -or
+                        [double]$actual.xMax -gt ($left + $control.Width / 20 + 0.5) -or
+                        [double]$actual.yMax -gt ($top + $control.Height / 20 + 0.5)) {
+                        throw "Text outside expected bounds at $($control.Name) on page $number of $Path."
+                    }
                 }
             }
             $y += $section.Height / 20
