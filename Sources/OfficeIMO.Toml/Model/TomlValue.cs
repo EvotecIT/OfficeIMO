@@ -5,6 +5,9 @@ namespace OfficeIMO.Toml;
 /// <c>'literal'</c>) and decodes it on first read.
 /// </summary>
 public sealed class TomlValue : TomlNode {
+    private static readonly object BoxedTrue = true;
+    private static readonly object BoxedFalse = false;
+
     internal TomlNodeKind _kind;
     internal TomlStringStyle _style;
     internal TomlIntegerBase _base;
@@ -16,6 +19,8 @@ public sealed class TomlValue : TomlNode {
         _kind = kind;
         _value = document;
     }
+
+    internal static object BoxBoolean(bool value) => value ? BoxedTrue : BoxedFalse;
 
     /// <inheritdoc />
     public override TomlNodeKind Kind => _kind;
@@ -50,7 +55,7 @@ public sealed class TomlValue : TomlNode {
             case TomlNodeKind.Float:
                 return TomlScalars.ParseFloat(raw);
             case TomlNodeKind.Boolean:
-                return raw[0] == 't';
+                return BoxBoolean(raw[0] == 't');
             default:
                 TomlScalars.TryParseDateTime(raw, out TomlDateTime dateTime, out _);
                 return dateTime;
