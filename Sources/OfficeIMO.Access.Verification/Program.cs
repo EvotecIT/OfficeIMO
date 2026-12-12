@@ -115,7 +115,11 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         "=Min([Reading])", "=Max([Reading])", "=First([Reading])", "=Last([Reading])",
         "=Sum([Reading])", "=Avg([Reading])", "=Var([Reading])", "=StDevP([Reading])",
         "=Sum([Reading]*[Reading])", "=Min([Reading]*[Reading])", "=First([Reading]*[Reading])",
-        "=Var([Reading]*[Reading])", "=Sum([Reading]*3)", "=Avg([Reading]/3)"
+        "=Var([Reading]*[Reading])", "=Sum([Reading]*3)", "=Avg([Reading]/3)",
+        "=Min(Year([RecordedAt]))", "=First(Month([RecordedAt]))", "=Sum(Day([RecordedAt]))",
+        "=Max(Hour([RecordedAt]))", "=Avg(Minute([RecordedAt]))", "=Last(Second([RecordedAt]))",
+        "=Count(Year([RecordedAt]))", "=Sum(Hour([RecordedAt])*60+Minute([RecordedAt]))",
+        "=Sum(Day([RecordedAt])*[Units])", "=Var(Year([RecordedAt]))"
     }
         .Select(AccessExpression.Parse).ToArray();
     var results = new List<object>();

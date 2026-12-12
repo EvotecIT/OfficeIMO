@@ -26,6 +26,7 @@ namespace OfficeIMO.Access {
             internal readonly HashSet<string> AggregateFields = new(StringComparer.OrdinalIgnoreCase);
             internal bool HasAggregate;
             internal readonly HashSet<string> TextFields = new(StringComparer.OrdinalIgnoreCase);
+            internal readonly HashSet<string> DateFields = new(StringComparer.OrdinalIgnoreCase);
             internal readonly HashSet<string> NonTextFields = new(StringComparer.OrdinalIgnoreCase);
             internal readonly Dictionary<string, EvaluateNode> Calculations = new(StringComparer.OrdinalIgnoreCase);
             private HashSet<string>? _argumentFields;
@@ -95,11 +96,16 @@ namespace OfficeIMO.Access {
                 }
                 // Only row-local, culture-independent operations can feed a summary.
                 if (_argumentFields != null && first != '-' && first is not (>= '0' and <= '9')) {
-                    if (ReadName().ToUpperInvariant() != "LEN") throw Invalid();
+                    string projection = ReadName().ToUpperInvariant();
                     Require('(');
-                    var text = AggregateText(depth + 1);
+                    var operand = projection switch {
+                        "LEN" => AggregateText(depth + 1),
+                        "YEAR" or "MONTH" or "DAY" or "HOUR" or "MINUTE" or "SECOND" =>
+                            AggregateInput(depth + 1, DateFields),
+                        _ => throw Invalid()
+                    };
                     Require(')');
-                    return Function("LEN", new List<EvaluateNode> { text });
+                    return Function(projection, new List<EvaluateNode> { operand });
                 }
                 if (Take('"')) {
                     var text = new StringBuilder();
@@ -193,17 +199,21 @@ namespace OfficeIMO.Access {
                 return _source.Substring(start, _position - start);
             }
 
-            private EvaluateNode AggregateText(int depth) {
+            // The aggregate consumes the numeric projection, not the underlying field.
+            private EvaluateNode AggregateInput(int depth, HashSet<string> requiredType) {
                 CheckLimits(depth);
-                if (Take('[')) {
-                    int start = _position;
-                    string field = FieldName();
-                    _reference?.Invoke(start, field);
-                    // The surrounding numeric argument consumes the length, never the text itself.
-                    AggregateFields.Add(field);
-                    TextFields.Add(field);
-                    return context => context.Resolve(field);
-                }
+                Require('[');
+                int start = _position;
+                string field = FieldName();
+                _reference?.Invoke(start, field);
+                AggregateFields.Add(field);
+                requiredType.Add(field);
+                return context => context.Resolve(field);
+            }
+
+            private EvaluateNode AggregateText(int depth) {
+                if (Peek() == '[') return AggregateInput(depth, TextFields);
+                CheckLimits(depth);
                 string name = ReadName().ToUpperInvariant();
                 if (name is not ("TRIM" or "LTRIM" or "RTRIM")) throw Invalid();
                 Require('(');

@@ -117,6 +117,43 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void DatePartsBindToDateFieldsAndSummarizeReopenedReportRows(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var table = model.Tables.Add("Samples");
+            table.Columns.Add("RecordedAt", AccessDataType.DateTime);
+            table.Columns.Add("Units", AccessDataType.Int32);
+            using var app = model.BuildApplication();
+            AccessDesign Layout() => new AccessDesign("Readings", 7200, 420).Bind(app.Tables["Samples"])
+                .TextBox("Quantity", app.Tables["Samples"].Columns["Units"], 0, 0, 2400, 360)
+                .ReportSections(420, 420);
+            foreach (string invalid in new[] { "=Sum(Year([Units]))", "=Sum(Year([RecordedAt])+[RecordedAt])" }) {
+                var layout = Layout().CalculatedTextBox("Result", AccessExpression.Parse(invalid),
+                    0, 0, 2400, 360, AccessSection.ReportFooter);
+                Assert.Throws<NotSupportedException>(() => app.Reports.Add("Invalid", layout));
+            }
+            app.Reports.Add("Listing", Layout()
+                .CalculatedTextBox("Minutes", AccessExpression.Parse("=Sum(Hour([RecordedAt])*60+Minute([RecordedAt]))"),
+                    0, 0, 2400, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("Weighted", AccessExpression.Parse("=Sum(Day([RecordedAt])*[Units])"),
+                    2600, 0, 2400, 360, AccessSection.ReportFooter));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            var rows = new[] {
+                new AccessRowValues { ["RecordedAt"] = new DateTime(2024, 2, 29, 13, 30, 45), ["Units"] = 2 },
+                new AccessRowValues { ["RecordedAt"] = null, ["Units"] = 100 },
+                new AccessRowValues { ["RecordedAt"] = new DateTime(2024, 3, 1, 0, 5, 0), ["Units"] = 3 }
+            };
+            var footer = copy.Reports["Listing"].PrepareReport().Evaluate("Samples", rows, CultureInfo.InvariantCulture, Clock)
+                .Single(section => section.Section == AccessSection.ReportFooter);
+            Assert.Equal(815d, footer.Values["Minutes"]);
+            Assert.Equal(61d, footer.Values["Weighted"]);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void ShortTextCalculationsSurviveNativeFormAndReportStorage(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             model.Tables.Add("Samples").Columns.Add("Title", AccessDataType.ShortText, 80);

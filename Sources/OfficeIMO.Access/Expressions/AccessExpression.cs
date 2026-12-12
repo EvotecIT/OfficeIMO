@@ -11,10 +11,12 @@ namespace OfficeIMO.Access {
         private readonly HashSet<string> _numericFields;
         private readonly HashSet<string> _orderedFields;
         private readonly HashSet<string> _textFields;
+        private readonly HashSet<string> _dateFields;
         private readonly HashSet<string> _nonTextFields;
         internal bool HasAggregate { get; }
 
         internal bool AcceptsField(string name, AccessDataType type) =>
+            (type == AccessDataType.DateTime || !_dateFields.Contains(name)) &&
             (type == AccessDataType.ShortText || !_textFields.Contains(name)) && type switch {
             AccessDataType.Byte or AccessDataType.Int16 or AccessDataType.Int32 or AccessDataType.AutoNumber
                 or AccessDataType.Currency or AccessDataType.Single or AccessDataType.Double or AccessDataType.Boolean => true,
@@ -29,6 +31,7 @@ namespace OfficeIMO.Access {
             Source = source;
             _root = parser.Parse();
             _textFields = parser.TextFields;
+            _dateFields = parser.DateFields;
             _nonTextFields = parser.NonTextFields;
             Fields = parser.Fields;
             _numericFields = parser.NumericFields;
