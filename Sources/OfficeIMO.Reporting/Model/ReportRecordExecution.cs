@@ -6,11 +6,13 @@ namespace OfficeIMO.Reporting.Model;
 internal sealed record ReportRecordGroup(string Field, StringComparer Comparer, Func<string, string>? OrderKey = null) {
     internal ReportRecordGroup? Child { get; init; }
     internal bool IgnoresSortPunctuation { get; init; }
+    internal ReportGroupMinimum? Minimum { get; init; }
     internal ReportTopGroups? TopGroups { get; init; }
     internal ReportNamedCurrencyGroups? NamedCurrency { get; init; }
     internal bool IsCalendarMonth { get; init; }
     internal ReportExpression? NumericKey { get; init; }
 }
+internal sealed record ReportGroupMinimum(string Field, decimal Amount);
 internal sealed record ReportTopGroups(string SummaryField, int Count);
 internal abstract record ReportRecordSelection(string Field) {
     internal sealed record NotNull(string Name) : ReportRecordSelection(Name);
@@ -18,6 +20,8 @@ internal abstract record ReportRecordSelection(string Field) {
     internal sealed record TextEqualsParameter(string Name, string Parameter) : ReportRecordSelection(Name);
     internal sealed record TextContainsPatternParameter(string Name, string Parameter) : ReportRecordSelection(Name);
     internal sealed record NumberAtLeastParameter(string Name, string Parameter) : ReportRecordSelection(Name);
+    internal sealed record TextSet(string Name, IReadOnlyList<string> Values, string? AmountField, decimal Minimum)
+        : ReportRecordSelection(Name);
     internal sealed record RowPredicate(string Name, ReportExpressionDefinition Test) : ReportRecordSelection(Name);
     internal sealed record OptionalConjunction(IReadOnlyList<OptionalMembership> Clauses) : ReportRecordSelection(Clauses[0].Field);
     internal sealed record OptionalMembership(string Field, string Parameter, bool IsCalendarDate);
@@ -257,6 +261,15 @@ internal sealed class ReportRecordExecution {
         SpendGroupSort(grouped.Length, scope);
         var displayGroups = grouped.OrderBy(TextOrderKey, group.Comparer).ThenBy(g => g.Key, StringComparer.Ordinal);
         preRankRows = null;
+        if (group.Minimum is { } minimum) {
+            // Group selection controls visible rows. Report summaries and the denominator
+            // of percentage columns still use the full set after record selection.
+            return displayGroups.Where(item => {
+                token.ThrowIfCancellationRequested();
+                scope.SpendWork(item.Count() + 1L);
+                return (decimal)SumValues(item, minimum.Field, floating: false, token) >= minimum.Amount;
+            });
+        }
         if (group.TopGroups is not { } top) return displayGroups;
 
         var textOrderedGroups = displayGroups.ToArray();

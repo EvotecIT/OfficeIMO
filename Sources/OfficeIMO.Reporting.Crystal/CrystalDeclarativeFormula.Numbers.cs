@@ -4,14 +4,14 @@ using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDeclarativeFormula {
-    private sealed partial class Parser {
-        private static decimal RequireCurrency(object value, string name) {
-            if (value is not decimal money || money is < -922337203685477.5808m or > 922337203685477.5807m ||
-                decimal.Round(money, 4) != money)
-                throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "Expected a four-place currency amount in range.");
-            return decimal.Round(money, 4);
-        }
+    internal static decimal RequireCurrency(object value, string name) {
+        if (value is not decimal money || money is < -922337203685477.5808m or > 922337203685477.5807m ||
+            decimal.Round(money, 4) != money)
+            throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "Expected a four-place currency amount in range.");
+        return decimal.Round(money, 4);
+    }
 
+    private sealed partial class Parser {
         // Keep currency in decimal throughout. RDL export must decline these expressions
         // until it can preserve the same precision and intermediate overflow behavior.
         private Operand CurrencyArithmetic(List<(Operand Value, bool Subtract)> terms, bool product) {

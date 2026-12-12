@@ -10,7 +10,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(11)]
     [InlineData(12)]
     [InlineData(14)]
-    public void SavedRecordOptionsKeepTypedRowsButNeverAuthorizePrintOrSelection(int major) {
+    public void SavedRecordOptionsKeepTypedRowsButRejectPrintAndUnqualifiedSelection(int major) {
         byte[] settings = major switch {
             11 => [0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, .. new byte[7], 1, .. new byte[11], 1, 0, 1],
             12 => [0, 1, 2, 0, 1, 0, 1, 0, 1, 0, 2, 0, 0, 0, 0, 0, 1, .. new byte[7], 1, 0, 1, .. new byte[9], 1, 0, 1, .. new byte[4]],
@@ -37,7 +37,6 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { 2, 30 }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<int>(row["Items.Code"])));
         var blocked = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", blocked.Code);
-        Assert.Contains("unfiltered record output", blocked.Message);
         var filtered = Data(Formula("Record Selection", 1, "{Items.Label} = \"Earlier\"", dependency: Reference("Items.Label", 0, 1),
             flags: [0, 0, 1, .. new byte[7], 1, .. new byte[8]]));
         Assert.Contains("tabular-only options", Assert.Throws<ReportException>(() => Compile(filtered)).Message);

@@ -159,6 +159,9 @@ internal sealed partial class RdlWriter {
     private XElement WritePositionedGroup(ReportPositionedGroupItem layout, ReportRecordGroup group, string name,
         IReadOnlyList<XElement> children, PositionedBinding binding) {
         var (groupElement, sorting) = WriteGroupAndSorts(group, name, binding, layout.BetweenGroups);
+        if (group.Minimum is not null) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_FILTER", group.Field, "A group selection requires totals over the pre-selection rows.");
+        }
         if (group.TopGroups is not null) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_TOP_GROUP_TIES", OfficeDiagnosticSeverity.Warning,
                 "The RDL Top N filter retains all groups tied at the cutoff. The report can contain more groups than the original limit.",

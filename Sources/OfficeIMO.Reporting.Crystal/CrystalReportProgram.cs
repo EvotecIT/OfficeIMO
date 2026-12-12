@@ -76,6 +76,7 @@ internal sealed partial class CrystalReportProgram {
         bool reportOptions = false;
         byte[]? savedOptions = null;
         bool tabularOnlyOptions = false;
+        bool xiSelectionOptions = false;
         bool isVersionTwelve = false;
         int compactXiOptionsEnd = -1;
         bool promptOptions = false;
@@ -162,6 +163,7 @@ internal sealed partial class CrystalReportProgram {
                     }
                     var tabularProfile = _isChild ? null : TabularOnlyOptions(record, compactXiOptions, isVersionTwelve, isVersionFourteen);
                     tabularOnlyOptions = tabularProfile is not null;
+                    xiSelectionOptions = compactXiOptions && tabularProfile is not null && tabularProfile[2] == 1;
                     Require(tabularProfile is not null ? record.Matches(tabularProfile) : ReadReportOptions(record, isLegacyTen, compactXiOptions),
                         "Unqualified report options");
                     reportOptions = true;
@@ -237,7 +239,9 @@ internal sealed partial class CrystalReportProgram {
         BindNamedGroupOrder();
         BindTopGroups();
         var runningSums = BindDeclarativeFormulas(token);
-        Require(!tabularOnlyOptions || (_include is null && _selection is null && _topGroupCount == 0
+        BindCurrencySelection(xiSelectionOptions);
+        Require(!tabularOnlyOptions || (((_include is null && _selection is null) || (_compactSelectionGroup && _selection is ReportRecordSelection.TextSet))
+            && _topGroupCount == 0
             && _readPassNumbers.Count == 0 && rootInvocations is null), "Unqualified record operations with tabular-only options");
         ValidateVariableDirectory();
         BindPrintConditions(token);
@@ -291,12 +295,15 @@ internal sealed partial class CrystalReportProgram {
         Require(direction == 0 && record.ReadNarrow() == 0, "Non-ascending group order");
         ReadString(record); // The catch-all label is serialized even when other groups are discarded.
         _topGroupCount = record.ReadUInt16();
-        Require(record.ReadUInt16() == 1 && (!(calendarMonth || calculated) || _topGroupCount == 0), "Top N group selection");
+        int topMode = record.ReadUInt16();
+        _compactSelectionGroup = topMode == 0 && _topGroupCount == 0 && isVersionEleven && !_isChild
+            && field?.Type == CrystalSavedFieldType.String && !_deferredReportGroupName;
+        Require((topMode == 1 || _compactSelectionGroup) && (!(calendarMonth || calculated) || _topGroupCount == 0), "Top N group selection");
         ReadString(record);
         ReadReportGroupReferences(record);
         _compactRootGroup = isVersionEleven && _deferredReportGroupName && (_nestedNameCount == 1 || integer || _mapAxes.Count != 0) && _topGroupCount == 0;
         Require(!integer || _compactRootGroup, "XI integer group options");
-        ReadGroupOptions(record, _topGroupCount, compactAxis: _compactRootGroup);
+        ReadGroupOptions(record, _topGroupCount, compactAxis: _compactRootGroup || _compactSelectionGroup);
         if (calculated) {
             _numericGroupSource = source;
             return new ReportRecordGroup(source.Name, StringComparer.Ordinal);
@@ -436,6 +443,12 @@ internal sealed partial class CrystalReportProgram {
                 && wrapper.Matches(new byte[4]), "Formula attributes");
             return;
         }
+        if (kind == 2 && isVersionEleven && !_isChild && sourceFlag == 1 && hasSource == 1 && references == 1) {
+            Require(attributeLength == 19 && formula.Matches([0, 1, .. new byte[14]]) && wrapper.Matches(new byte[4])
+                && dependencies[0].Pool == 2, "Group selection attributes");
+            _groupSelection = (source, dependencies[0].Name, dependencies[0].Index);
+            return;
+        }
         if (kind == 2 && emptySelection && sourceFlag == 1) {
             // This producer retains the two group-selection markers even after clearing its source.
             Require(attributeLength == 19 && formula.Matches([0, 1, .. new byte[14]]) && wrapper.Matches([0, 0, 0, 0]), "Formula attributes");
@@ -470,6 +483,8 @@ internal sealed partial class CrystalReportProgram {
             ReadOptionalSelection(source, dependencies);
             return;
         }
+        if (kind == 1 && isVersionEleven && !_isChild && references is 1 or 2 && dependencies.All(item => item.Pool == 0)
+            && Resolve(dependencies[0]).Type == CrystalSavedFieldType.String && TryReadTextSet(source, dependencies)) return;
         if (integerSelection || (kind == 1 && isVersionFourteen && dependencies.Length >= 2 && dependencies.All(reference => reference.Pool == 0))) {
             ReadFieldSelection(source, dependencies);
             return;
@@ -800,8 +815,8 @@ internal sealed partial class CrystalReportProgram {
     private string ReadString(CrystalRecordReader reader, bool allowWhitespace = false) =>
         reader.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowWhitespace);
 
-    // These saved-data profiles have different report flags. Only their unfiltered
-    // record path is qualified. Never infer rendering defaults from the option bytes.
+    // These option sets qualify only for data output. Check record and group
+    // selection separately and never infer rendering defaults from these bytes.
     private static byte[]? TabularOnlyOptions(CrystalRecordReader record, bool compactXi, bool versionTwelve, bool versionFourteen) {
         if (compactXi && record.PeekByte(20) == 1) {
             return [0, 1, 2, 0, 0, 0, 1, 0, 1, 0, 2, .. new byte[5], 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1,

@@ -72,7 +72,7 @@ internal sealed partial class CrystalLayoutReader {
         _runningSums = compiled.RunningSums;
         Require(!compiled.IsVersionEleven || _dataset.Execution?.Group?.NumericKey is null, "XI integer group print sections");
         Require(_dataset.Execution?.Group?.Child is null, "Nested group print sections");
-        Require(!compiled.HasTabularOnlyOptions, "Report options qualified only for unfiltered record output");
+        Require(!compiled.HasTabularOnlyOptions, "Report options qualified only for tabular output");
         _resources = resources;
         _limits = limits;
         _token = token;
