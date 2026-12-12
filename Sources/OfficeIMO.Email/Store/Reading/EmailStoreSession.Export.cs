@@ -13,16 +13,22 @@ public sealed partial class EmailStoreSession {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destinationPath);
         ThrowIfDisposed();
-        EmailStoreMboxExportOptions effective = options ?? new EmailStoreMboxExportOptions();
+        EmailStoreMboxExportOptions effective = EmailStoreMboxExportOptions.Snapshot(options);
+        return ExportToMbox(destinationPath, effective, new EmailStoreExportBudget(effective.MaxOutputBytes),
+            effective.LossPolicy == OfficeLossPolicy.Fail, cancellationToken);
+    }
+
+    private EmailStoreMboxExportReport ExportToMbox(string destinationPath, EmailStoreMboxExportOptions effective,
+        EmailStoreExportBudget budget, bool rejectLoss, CancellationToken cancellationToken) {
         string destination = Path.GetFullPath(destinationPath);
         ThrowIfStoreSourceDestination(destination, "Mbox export");
         string directory = Path.GetDirectoryName(destination) ?? Path.GetFullPath(".");
         Directory.CreateDirectory(directory);
         var reportDiagnostics = new List<EmailStoreDiagnostic>();
-        if (File.Exists(destination) && !effective.OverwriteExisting) {
+        if (File.Exists(destination) && effective.FileConflict == OfficeFileConflictPolicy.Fail) {
             reportDiagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_EXPORT_DESTINATION_EXISTS",
-                "The destination mailbox already exists and overwriteExisting is false.",
+                "The destination mailbox already exists and FileConflict is Fail.",
                 EmailStoreDiagnosticSeverity.Error,
                 destination));
             return new EmailStoreMboxExportReport(
@@ -37,27 +43,28 @@ public sealed partial class EmailStoreSession {
         try {
             using (var output = new FileStream(
                 temporary, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 64 * 1024)) {
-                var writer = new EmailMailboxWriter(effective.WriterOptions);
-                int enumerationLimit = effective.MaxItems == int.MaxValue
-                    ? int.MaxValue
-                    : effective.MaxItems + 1;
-                var enumeration = new EmailStoreEnumerationOptions(
-                    effective.FolderId,
-                    effective.IncludeDescendants,
-                    effective.IncludeAssociatedItems,
-                    effective.IncludeOrphanedItems,
-                    enumerationLimit);
+                var writer = new EmailMailboxWriter(new EmailMailboxWriterOptions {
+                    LossPolicy = effective.LossPolicy,
+                    MaxOutputBytes = long.MaxValue,
+                    MessageOptions = effective.MessageOptions,
+                    Variant = effective.Variant
+                });
                 int attempted = 0;
-                foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
+                foreach (EmailStoreItemReference reference in EnumerateItems(effective.Selection.ToEnumeration(), cancellationToken)) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (attempted >= effective.MaxItems) {
+                    if (attempted >= effective.Selection.MaxItems) {
                         truncated = true;
                         break;
                     }
                     attempted++;
                     EmailStoreMboxExportEntry entry = AppendMboxEntry(
-                        reference, writer, output, cancellationToken);
+                        reference, writer, output, budget, cancellationToken);
                     entries.Add(entry);
+                    budget.ReportItem(effective, entries.Count, destination);
+                    if (budget.Exceeded) {
+                        truncated = true;
+                        break;
+                    }
                     if (!entry.Succeeded && !effective.ContinueOnError) break;
                 }
                 output.Flush();
@@ -67,16 +74,18 @@ public sealed partial class EmailStoreSession {
                 Diagnostics.Concat(reportDiagnostics).ToArray();
             var candidateReport = new EmailStoreMboxExportReport(
                 destination, truncated, entries, candidateDiagnostics);
-            if (effective.FidelityPolicy == EmailStoreMboxExportFidelityPolicy.FailOnLoss &&
+            if (rejectLoss &&
                 candidateReport.HasLoss) {
                 reportDiagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_MBOX_STRICT_REJECTED",
-                    "The staged mailbox reported fidelity loss and was not committed under the selected strict policy.",
+                    "The staged mailbox reported fidelity loss and was not committed because LossPolicy is Fail.",
                     EmailStoreDiagnosticSeverity.Error,
                     destination));
             } else if (entries.Count == 0 || entries.Any(item => item.Succeeded)) {
-                CommitExportFile(temporary, destination, effective.OverwriteExisting);
+                OfficeFileCommit.CommitTemporaryFile(temporary, destination,
+                    OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict)));
                 commit = true;
+                budget.ReportCompleted(effective, entries.Count, destination);
             } else {
                 reportDiagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_EXPORT_NO_ITEMS_WRITTEN",
@@ -122,49 +131,47 @@ public sealed partial class EmailStoreSession {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destinationDirectory);
         ThrowIfDisposed();
-        EmailStoreExportOptions effective = options ?? new EmailStoreExportOptions();
+        EmailStoreExportOptions effective = EmailStoreExportOptions.Snapshot(options);
         string root = Path.GetFullPath(destinationDirectory);
         ThrowIfStoreSourceDestination(root, "Directory export");
         Directory.CreateDirectory(root);
-        var writer = new EmailDocumentWriter(effective.WriterOptions);
+        var writer = new EmailDocumentWriter(effective.MessageOptions);
+        var budget = new EmailStoreExportBudget(effective.MaxOutputBytes);
         var entries = new List<EmailStoreExportEntry>();
         var exportDiagnostics = new List<EmailStoreDiagnostic>();
-        var paths = new EmailStoreExportPathBuilder(root, Folders, effective.PreserveFolderHierarchy);
-        int enumerationLimit = effective.MaxItems == int.MaxValue
-            ? int.MaxValue
-            : effective.MaxItems + 1;
-        var enumeration = new EmailStoreEnumerationOptions(
-            effective.FolderId,
-            effective.IncludeDescendants,
-            effective.IncludeAssociatedItems,
-            effective.IncludeOrphanedItems,
-            enumerationLimit);
+        var paths = new EmailStoreExportPathBuilder(root, Folders, effective.Output.PreserveFolderHierarchy);
         bool truncated = false;
         int attempted = 0;
-        foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
+        foreach (EmailStoreItemReference reference in EnumerateItems(effective.Selection.ToEnumeration(), cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (attempted >= effective.MaxItems) {
+            if (attempted >= effective.Selection.MaxItems) {
                 truncated = true;
                 break;
             }
             attempted++;
-            EmailStoreExportEntry entry = ExportItem(reference, effective, writer, paths, cancellationToken);
+            EmailStoreExportEntry entry = ExportItem(reference, effective.Format, effective.Output.WriteManifest,
+                OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict)), writer, budget, paths, cancellationToken);
             entries.Add(entry);
-            if (!entry.Succeeded && !effective.ContinueOnError) break;
+            budget.ReportItem(effective, entries.Count, root);
+            if (budget.Exceeded) {
+                truncated = true;
+                break;
+            }
+            if (!entry.Succeeded && !effective.Output.ContinueOnError) break;
         }
 
         string? manifestPath = null;
-        if (effective.WriteManifest) {
+        if (effective.Output.WriteManifest) {
             string candidate = Path.Combine(root, "officeimo-email-store-export.tsv");
-            if (File.Exists(candidate) && !effective.OverwriteExisting) {
+            if (File.Exists(candidate) && effective.FileConflict == OfficeFileConflictPolicy.Fail) {
                 exportDiagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_EXPORT_MANIFEST_EXISTS",
-                    "The export manifest already exists and overwriteExisting is false.",
+                    "The export manifest already exists and FileConflict is Fail.",
                     EmailStoreDiagnosticSeverity.Warning,
                     candidate));
             } else {
                 try {
-                    WriteExportManifest(candidate, root, entries, effective.OverwriteExisting);
+                    WriteExportManifest(candidate, root, entries, effective.FileConflict == OfficeFileConflictPolicy.Replace);
                     manifestPath = candidate;
                 } catch (Exception exception) when (
                     exception is IOException || exception is UnauthorizedAccessException) {
@@ -177,6 +184,7 @@ public sealed partial class EmailStoreSession {
             }
         }
 
+        budget.ReportCompleted(effective, entries.Count, root);
         return new EmailStoreExportReport(
             root,
             truncated,
@@ -199,8 +207,8 @@ public sealed partial class EmailStoreSession {
     }
 
     private EmailStoreExportEntry ExportItem(EmailStoreItemReference reference,
-        EmailStoreExportOptions options, EmailDocumentWriter writer,
-        EmailStoreExportPathBuilder paths, CancellationToken cancellationToken) {
+        EmailFileFormat format, bool writesManifest, OfficeFileCommit.ConflictPolicy conflict, EmailDocumentWriter writer,
+        EmailStoreExportBudget budget, EmailStoreExportPathBuilder paths, CancellationToken cancellationToken) {
         var diagnostics = new List<EmailStoreDiagnostic>();
         string? destinationPath = null;
         long bytesWritten = 0;
@@ -209,14 +217,14 @@ public sealed partial class EmailStoreSession {
         try {
             EmailStoreItem item = ReadItem(reference, cancellationToken);
             receivedAt = item.Document.ReceivedDate;
-            AddReceivedDateExportDiagnostic(item.Document, options.Format, options.WriteManifest,
+            AddReceivedDateExportDiagnostic(item.Document, format, writesManifest,
                 reference.Id, diagnostics);
-            string path = paths.GetItemPath(reference, item.Document.Subject, options.Format);
+            string path = paths.GetItemPath(reference, item.Document.Subject, format);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            if (File.Exists(path) && !options.OverwriteExisting) {
+            if (File.Exists(path) && conflict == OfficeFileCommit.ConflictPolicy.FailIfExists) {
                 diagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_EXPORT_DESTINATION_EXISTS",
-                    "The destination artifact already exists and overwriteExisting is false.",
+                    "The destination artifact already exists and FileConflict is Fail.",
                     EmailStoreDiagnosticSeverity.Error,
                     path));
                 return new EmailStoreExportEntry(reference, null, 0, diagnostics);
@@ -225,16 +233,15 @@ public sealed partial class EmailStoreSession {
             temporaryPath = OfficeFileCommit.CreateStagingPath(path);
             EmailWriteResult result;
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
-                result = writer.Write(item.Document, stream, options.Format);
+                result = writer.Write(item.Document, stream, format);
                 stream.Flush();
             }
             foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
             }
             if (!result.HasErrors) {
-                OfficeFileCommit.CommitTemporaryFile(temporaryPath, path,
-                    options.OverwriteExisting ? OfficeFileCommit.ConflictPolicy.Replace :
-                        OfficeFileCommit.ConflictPolicy.FailIfExists);
+                budget.Reserve(result.BytesWritten);
+                OfficeFileCommit.CommitTemporaryFile(temporaryPath, path, conflict);
                 temporaryPath = null;
                 destinationPath = path;
                 bytesWritten = result.BytesWritten;
@@ -264,7 +271,7 @@ public sealed partial class EmailStoreSession {
     }
 
     private EmailStoreMboxExportEntry AppendMboxEntry(EmailStoreItemReference reference,
-        EmailMailboxWriter writer, Stream output, CancellationToken cancellationToken) {
+        EmailMailboxWriter writer, Stream output, EmailStoreExportBudget budget, CancellationToken cancellationToken) {
         var diagnostics = new List<EmailStoreDiagnostic>();
         long bytesWritten = 0;
         long initialLength = output.Length;
@@ -282,6 +289,7 @@ public sealed partial class EmailStoreSession {
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));
             }
             if (!result.HasErrors) {
+                budget.Reserve(result.BytesWritten);
                 bytesWritten = result.BytesWritten;
             } else {
                 RollBackMboxEntry(output, initialLength);
@@ -346,17 +354,6 @@ public sealed partial class EmailStoreSession {
         output.Position = initialLength;
     }
 
-    private static void CommitExportFile(string temporary, string destination, bool overwriteExisting) {
-        if (!File.Exists(destination)) {
-            File.Move(temporary, destination);
-            return;
-        }
-        if (!overwriteExisting) {
-            throw new IOException("The destination was created while the export was running.");
-        }
-        File.Replace(temporary, destination, destinationBackupFileName: null);
-    }
-
     internal static EmailStoreDiagnostic ConvertDiagnostic(EmailDiagnostic diagnostic, string itemId) =>
         new EmailStoreDiagnostic(
             diagnostic.Code,
@@ -373,7 +370,6 @@ public sealed partial class EmailStoreSession {
             diagnostic.MaximumValue, diagnostic.Disposition, ResolveDataLossRisk(diagnostic),
             diagnostic.SuggestedAction, diagnostic.IsRetryable);
 
-    // Loss accepted under the Allow policy arrives as information; keep its loss evidence so reports still show it.
     private static EmailDataLossRisk ResolveDataLossRisk(EmailDiagnostic diagnostic) {
         if (diagnostic.DataLossRisk != EmailDataLossRisk.None) return diagnostic.DataLossRisk;
         return diagnostic.LossKind switch {

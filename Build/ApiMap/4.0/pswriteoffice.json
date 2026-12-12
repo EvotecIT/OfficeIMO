@@ -358,6 +358,30 @@
         "before": "New-OfficePowerPointPdfOptions -NoCharts -IncludeHiddenSlides",
         "after": "New-OfficePowerPointPdfOptions -Content Pictures, AutoShapes, TextBoxes, SlideBackgrounds, Tables, SmartArt, SpeakerNotes, HiddenSlides"
       }
+    },
+    {
+      "id": "email-option-cmdlets",
+      "title": "Email option cmdlets and mailbox loss policy",
+      "action": "change",
+      "old": [
+        "New-OfficeEmailWriterOptions -UsePreservedRawSource",
+        "Convert-OfficeEmailStore -LossPolicy Block",
+        "officeimo mailbox --loss-policy block"
+      ],
+      "new": [
+        "-PreserveRawSource",
+        "-FileConflict",
+        "-LossPolicy Fail",
+        "-LossPolicy Report",
+        "--loss-policy fail",
+        "--loss-policy report"
+      ],
+      "replacement": "- `New-OfficeEmailWriterOptions -UsePreservedRawSource` → `-PreserveRawSource`; new `-FileConflict Replace|Fail`. `-MaxOutputBytes` defaults to 1 GiB (was 512 MiB).\n- `Get-OfficeEmailMigrationPlan` and `Convert-OfficeEmailStore`: `-LossPolicy Block` → `Fail`, still the default; `Warn` and `Allow` → `Report`.\n- `officeimo mailbox plan` and `migrate`: `--loss-policy block|warn|allow` → `fail|report`.",
+      "example": {
+        "language": "powershell",
+        "before": "Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPolicy Warn",
+        "after": "Convert-OfficeEmailStore -LiteralPath ./Mail.pst -OutputDirectory ./Mail -LossPolicy Report"
+      }
     }
   ]
 }

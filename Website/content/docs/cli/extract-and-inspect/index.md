@@ -215,7 +215,7 @@ officeimo mailbox verify ./Migrated
 checking the staged output. After an interruption, use `migrate --resume` if the checkpoint directory or the
 published bundle exists. Reuse the same source, destination, `--loss-policy`, and `--max-items`. If both the
 checkpoint and destination are absent, rerun `migrate` without `--resume`. Known fidelity loss blocks publication
-by default. Choose `--loss-policy warn` to accept and report omissions. `verify` reports whether the published
+by default. Choose `--loss-policy report` to accept and report omissions. `verify` reports whether the published
 bundle matches its manifest.
 
 The commands return JSON with `schema` and `result` fields. PowerShell exposes the same operations through

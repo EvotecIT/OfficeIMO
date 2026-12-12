@@ -1,44 +1,67 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Discovery, preservation, and failure policy for recoverable-index item export.</summary>
-public sealed class EmailStoreRecoveryExportOptions {
-    /// <summary>Creates recovery-export options.</summary>
-    public EmailStoreRecoveryExportOptions(
-        EmailStoreRecoveryOptions? discoveryOptions = null,
-        EmailFileFormat format = EmailFileFormat.OutlookMsg,
-        bool preserveFolderHierarchy = true,
-        bool overwriteExisting = false,
-        bool continueOnItemError = true,
-        bool writeManifest = true,
-        EmailWriterOptions? writerOptions = null) {
-        if (format != EmailFileFormat.Eml && format != EmailFileFormat.OutlookMsg &&
-            format != EmailFileFormat.OutlookTemplate && format != EmailFileFormat.Tnef) {
-            throw new ArgumentException(
-                "Recovery export supports EML, MSG, OFT, or TNEF output.", nameof(format));
-        }
-        DiscoveryOptions = discoveryOptions ?? new EmailStoreRecoveryOptions();
-        Format = format;
-        PreserveFolderHierarchy = preserveFolderHierarchy;
-        OverwriteExisting = overwriteExisting;
-        ContinueOnItemError = continueOnItemError;
-        WriteManifest = writeManifest;
-        WriterOptions = writerOptions ?? EmailWriterOptions.Default;
+/// <summary>Settings for exporting items that are only recoverable from source indexes.</summary>
+/// <remarks>
+/// A message that would lose content is not written under <see cref="OfficeLossPolicy.Fail"/>; its entry in the report says why.
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> covers the whole export and has no limit by default.
+/// </remarks>
+[PowerForge.Fluent.Fluent]
+public sealed class EmailStoreRecoveryExportOptions : OfficeOutputOptions {
+    /// <summary>Creates options with the defaults.</summary>
+    public EmailStoreRecoveryExportOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
+        MaxOutputBytes = long.MaxValue;
     }
 
     /// <summary>Bounds and folder scope used to discover indexed orphans.</summary>
-    public EmailStoreRecoveryOptions DiscoveryOptions { get; }
-    /// <summary>Per-item preservation format. MSG is the default to retain Outlook/MAPI semantics.</summary>
-    public EmailFileFormat Format { get; }
-    /// <summary>Whether original folder evidence is represented in destination directories.</summary>
-    public bool PreserveFolderHierarchy { get; }
-    /// <summary>Whether an existing artifact or manifest may be replaced.</summary>
-    public bool OverwriteExisting { get; }
-    /// <summary>Whether isolated unreadable items are diagnosed and skipped.</summary>
-    public bool ContinueOnItemError { get; }
-    /// <summary>Whether a recovery manifest with source folder and item evidence is written.</summary>
-    public bool WriteManifest { get; }
-    /// <summary>Underlying item writer bounds and conversion policy.</summary>
-    public EmailWriterOptions WriterOptions { get; }
+    public EmailStoreRecoveryOptions DiscoveryOptions { get; set; } = new EmailStoreRecoveryOptions();
+
+    /// <summary>Destination format: EML, MSG, OFT or TNEF. MSG is the default because it keeps Outlook and MAPI semantics.</summary>
+    public EmailFileFormat Format { get; set; } = EmailFileFormat.OutlookMsg;
+
+    /// <summary>Directory layout, manifest and failure handling.</summary>
+    public EmailStoreOutput Output { get; set; } = new EmailStoreOutput();
+
+    /// <summary>
+    /// Settings for each message. The export's own loss policy, file conflict and progress settings replace the ones here, and
+    /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> here limits one message.
+    /// </summary>
+    public EmailWriterOptions MessageOptions { get; set; } = new EmailWriterOptions();
+
+    /// <summary>Creates an independent copy, including nested settings.</summary>
+    public EmailStoreRecoveryExportOptions Clone() => (EmailStoreRecoveryExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new EmailStoreRecoveryExportOptions {
+            DiscoveryOptions = DiscoveryOptions?.Clone()!,
+            Format = Format,
+            Output = Output?.Clone()!,
+            MessageOptions = MessageOptions?.Clone()!
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Email store");
+        OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
+        EmailStoreExportOptions.ValidateFormat(Format, nameof(Format));
+        ArgumentNullException.ThrowIfNull(DiscoveryOptions, nameof(DiscoveryOptions));
+        ArgumentNullException.ThrowIfNull(Output, nameof(Output));
+        ArgumentNullException.ThrowIfNull(MessageOptions, nameof(MessageOptions));
+        MessageOptions.Validate();
+    }
+
+    /// <summary>The validated copy one export works with.</summary>
+    internal static EmailStoreRecoveryExportOptions Snapshot(EmailStoreRecoveryExportOptions? options) {
+        EmailStoreRecoveryExportOptions copy = options?.Clone() ?? new EmailStoreRecoveryExportOptions();
+        copy.Validate();
+        copy.MessageOptions.UseContainer(copy);
+        return copy;
+    }
 }

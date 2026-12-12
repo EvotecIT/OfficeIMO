@@ -77,7 +77,7 @@ public sealed class OutlookTemplateTests {
         var reader = new EmailDocumentReader(new EmailReaderOptions(preserveRawSource: true));
 
         EmailDocument document = reader.ReadDocument(bytes, "preserved.oft").Document;
-        byte[] preserved = new EmailDocumentWriter(new EmailWriterOptions(usePreservedRawSource: true))
+        byte[] preserved = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true })
             .ToBytes(document, EmailFileFormat.OutlookTemplate);
 
         Assert.Equal(bytes, preserved);

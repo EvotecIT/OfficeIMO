@@ -2,6 +2,14 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Projects Store-specific diagnostics into the common fidelity contract.</summary>
 internal static class EmailStoreFidelityProjection {
+    /// <summary>Explains which loss stopped an operation whose policy is Fail, and how to accept it.</summary>
+    internal static string BlockedMessage(string operation, IEnumerable<EmailStoreDiagnostic> diagnostics) {
+        EmailStoreDiagnostic? loss = diagnostics.FirstOrDefault(HasLoss);
+        return string.Concat(operation, " reported a loss and LossPolicy is Fail, so nothing was written.",
+            loss == null ? string.Empty : string.Concat(" ", loss.Code, ": ", loss.Message),
+            " Set LossPolicy to Report to keep the result and its loss report.");
+    }
+
     internal static IReadOnlyList<OfficeDiagnostic> Project(
         IReadOnlyList<EmailStoreDiagnostic> diagnostics) =>
         Project((IEnumerable<EmailStoreDiagnostic>)diagnostics);

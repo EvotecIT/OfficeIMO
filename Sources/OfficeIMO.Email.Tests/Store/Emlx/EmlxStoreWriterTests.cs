@@ -93,7 +93,9 @@ public sealed class EmlxStoreWriterTests {
         document.Properties["Emlx:Flag:AttachmentCount"] = 37;
         document.Properties["Emlx:IsPartial"] = true;
 
-        byte[] bytes = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions(new EmailWriterOptions(conversionLossPolicy: EmailConversionLossPolicy.Warn))).ToBytes(document);
+        byte[] bytes = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions {
+            LossPolicy = OfficeLossPolicy.Report
+        }).ToBytes(document);
         using var stream = new MemoryStream(bytes);
         EmailDocument loaded = new EmailStoreReader().Read(stream, "partial.emlx")
             .Store.Folders.Single().Items.Single().Document;
@@ -126,8 +128,7 @@ public sealed class EmlxStoreWriterTests {
     public void WriterEnforcesCompleteArtifactLimit() {
         var document = new EmailDocument { Subject = "Bounded EMLX" };
         document.Body.Text = new string('x', 2048);
-        var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions(
-            includeMetadata: false, maxOutputBytes: 128));
+        var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { IncludeMetadata = false, MaxOutputBytes = 128 });
 
         EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
             writer.ToBytes(document));
@@ -138,7 +139,7 @@ public sealed class EmlxStoreWriterTests {
     [Fact]
     public void WriterBoundsMetadataBeforeMaterializingTheMessage() {
         var document = new EmailDocument { Subject = new string('x', 2048) };
-        var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions(maxOutputBytes: 128));
+        var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { MaxOutputBytes = 128 });
 
         EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
             writer.ToBytes(document));
@@ -184,15 +185,14 @@ public sealed class EmlxStoreWriterTests {
     [Fact]
     public void DefaultWriterMetadataPropertyLimitMatchesTheDefaultReaderLimit() {
         Assert.Equal(EmailStoreReaderOptions.Default.MaxPropertiesPerItem,
-            EmailStoreEmlxWriterOptions.Default.MaxMetadataProperties);
+            new EmailStoreEmlxWriterOptions().MaxMetadataProperties);
     }
 
     [Fact]
     public void WriterMetadataPropertyLimitMatchesReaderCountingAtTheBoundary() {
         var document = new EmailDocument();
         document.Properties["Emlx:Metadata:items"] = new object?[] { "one", "two", "three" };
-        var boundaryWriter = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions(
-            maxMetadataProperties: 5));
+        var boundaryWriter = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { MaxMetadataProperties = 5 });
 
         byte[] bytes = boundaryWriter.ToBytes(document);
         using (var stream = new MemoryStream(bytes)) {
@@ -201,8 +201,7 @@ public sealed class EmlxStoreWriterTests {
             Assert.Single(result.Store.Folders.Single().Items);
         }
 
-        var overflowingWriter = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions(
-            maxMetadataProperties: 4));
+        var overflowingWriter = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { MaxMetadataProperties = 4 });
         EmailStoreLimitExceededException exception = Assert.Throws<EmailStoreLimitExceededException>(() =>
             overflowingWriter.ToBytes(document));
         Assert.Equal(nameof(EmailStoreEmlxWriterOptions.MaxMetadataProperties), exception.LimitName);

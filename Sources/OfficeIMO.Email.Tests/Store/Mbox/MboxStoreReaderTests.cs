@@ -201,7 +201,7 @@ public sealed class MboxStoreReaderTests {
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 session.ExportToMbox(source,
-                    new EmailStoreMboxExportOptions(overwriteExisting: true)));
+                    new EmailStoreMboxExportOptions()));
 
             Assert.Contains("source store", exception.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(original, File.ReadAllBytes(source));
@@ -225,13 +225,9 @@ public sealed class MboxStoreReaderTests {
             }));
             using var stream = new MemoryStream(sourceMailbox.ToBytes());
             using EmailStoreSession session = EmailStoreSession.Open(stream, "source.mbox");
-            var writerOptions = new EmailMailboxWriterOptions(
-                new EmailWriterOptions(maxOutputBytes: 4_096));
 
             EmailStoreMboxExportReport report = session.ExportToMbox(destination,
-                new EmailStoreMboxExportOptions(
-                    continueOnError: true,
-                    writerOptions: writerOptions));
+                new EmailStoreMboxExportOptions { LossPolicy = OfficeLossPolicy.Report, MessageOptions = { MaxOutputBytes = 4_096 } });
 
             Assert.Equal(2, report.Entries.Count);
             Assert.Equal(1, report.SucceededCount);

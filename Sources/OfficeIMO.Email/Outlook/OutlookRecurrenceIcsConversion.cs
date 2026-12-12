@@ -75,16 +75,39 @@ public sealed class OutlookRecurrenceIcsConversionReport : OfficeConversionRepor
 }
 
 /// <summary>Options controlling recurrence export to iCalendar data.</summary>
+/// <remarks>
+/// The export returns a model and writes no file or stream, so the file, size and progress settings must keep their defaults.
+/// <see cref="OfficeLossPolicy.Fail"/> throws when the recurrence cannot be represented exactly.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class OutlookRecurrenceIcsExportOptions {
-    /// <summary>Embedded Outlook rules used to convert an end date to UTC.</summary>
+public sealed class OutlookRecurrenceIcsExportOptions : OfficeOutputOptions {
+    /// <summary>
+    /// Embedded Outlook rules used to convert an end date to UTC. Local values carry the recurrence's own
+    /// <see cref="OutlookRecurrence.TimeZoneId"/> as TZID, or this definition's key when the recurrence has none.
+    /// </summary>
     public OutlookTimeZoneDefinition? TimeZone { get; set; }
-    /// <summary>TZID written on local recurrence values. Defaults to the recurrence or definition key.</summary>
-    public string? TimeZoneId { get; set; }
     /// <summary>Whether temporal values use RFC 5545 DATE rather than DATE-TIME.</summary>
     public bool DateOnly { get; set; }
     /// <summary>Policy for a series end that lands in an ambiguous local time.</summary>
     public OutlookAmbiguousTimePolicy AmbiguousTimePolicy { get; set; } = OutlookAmbiguousTimePolicy.EarlierUtc;
+
+    /// <summary>Creates a copy. <see cref="TimeZone"/> is source data and is shared, not copied.</summary>
+    public OutlookRecurrenceIcsExportOptions Clone() => (OutlookRecurrenceIcsExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new OutlookRecurrenceIcsExportOptions { TimeZone = TimeZone, DateOnly = DateOnly, AmbiguousTimePolicy = AmbiguousTimePolicy };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Recurrence");
+        if (FileConflict != OfficeFileConflictPolicy.Replace || MaxOutputBytes != DefaultMaxOutputBytes || Progress != null)
+            throw new ArgumentException("A recurrence export returns a model and writes no output, so FileConflict, MaxOutputBytes and Progress must keep their defaults.");
+        if (!Enum.IsDefined(typeof(OutlookAmbiguousTimePolicy), AmbiguousTimePolicy)) throw new ArgumentOutOfRangeException(nameof(AmbiguousTimePolicy));
+    }
 }
 
 /// <summary>Portable data for one recurrence exception component.</summary>

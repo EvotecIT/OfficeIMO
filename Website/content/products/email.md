@@ -46,16 +46,18 @@ message.Save("message.msg");
 ## Convert a mailbox store to a new PST
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Email.Store;
 
 using EmailStoreSession source = EmailStoreSession.Open("mailbox.ost");
 
 EmailStorePstConversionReport report = source.ExportToPst(
     "mailbox-export.pst",
-    new EmailStorePstConversionOptions(
-        continueOnItemError: true,
-        includeAssociatedItems: true,
-        includeOrphanedItems: true));
+    new EmailStorePstConversionOptions {
+        LossPolicy = OfficeLossPolicy.Report,
+        IncludeAssociatedItems = true,
+        IncludeOrphanedItems = true
+    });
 
 Console.WriteLine($"Converted: {report.ConvertedItems}");
 Console.WriteLine($"Skipped: {report.SkippedItems}");

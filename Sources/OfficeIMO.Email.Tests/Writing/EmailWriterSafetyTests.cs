@@ -17,7 +17,7 @@ public sealed class EmailWriterSafetyTests {
             Content = payload,
             Length = payload.Length
         });
-        var writer = new EmailDocumentWriter(new EmailWriterOptions(maxOutputBytes: 1024));
+        var writer = new EmailDocumentWriter(new EmailWriterOptions { MaxOutputBytes = 1024 });
 
         EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
             writer.ToBytes(document, format));
@@ -31,7 +31,7 @@ public sealed class EmailWriterSafetyTests {
     public void RejectsLargeBodyBeforeBase64Materialization() {
         var document = new EmailDocument { Format = EmailFileFormat.Eml };
         document.Body.Text = new string('x', 4096);
-        var writer = new EmailDocumentWriter(new EmailWriterOptions(maxOutputBytes: 1024));
+        var writer = new EmailDocumentWriter(new EmailWriterOptions { MaxOutputBytes = 1024 });
 
         EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
             writer.ToBytes(document));
@@ -59,7 +59,7 @@ public sealed class EmailWriterSafetyTests {
             IsProjectedSemanticContent = true,
             IsMimeBodyPart = true
         });
-        var writer = new EmailDocumentWriter(new EmailWriterOptions(maxOutputBytes: maxOutputBytes));
+        var writer = new EmailDocumentWriter(new EmailWriterOptions { MaxOutputBytes = maxOutputBytes });
 
         byte[] output = writer.ToBytes(document, format);
 
@@ -83,7 +83,7 @@ public sealed class EmailWriterSafetyTests {
             IsProjectedSemanticContent = true,
             IsMimeBodyPart = true
         });
-        var writer = new EmailDocumentWriter(new EmailWriterOptions(maxOutputBytes: maxOutputBytes));
+        var writer = new EmailDocumentWriter(new EmailWriterOptions { MaxOutputBytes = maxOutputBytes });
 
         byte[] output = writer.ToBytes(document, EmailFileFormat.Eml);
 

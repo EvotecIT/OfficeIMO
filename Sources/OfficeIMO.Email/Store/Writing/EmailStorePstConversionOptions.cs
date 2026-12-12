@@ -1,143 +1,124 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Controls safe conversion of a supported mailbox store into a newly created Unicode PST.</summary>
-public sealed class EmailStorePstConversionOptions {
-    /// <summary>Creates conversion options.</summary>
-    public EmailStorePstConversionOptions(
-        bool overwriteExisting = false,
-        bool failOnLoss = false,
-        bool continueOnItemError = true,
-        bool includeAssociatedItems = true,
-        bool includeOrphanedItems = true,
-        bool includeSearchFolders = true,
-        int maxItems = int.MaxValue,
-        int maxNestedMessageDepth = 32,
-        string? displayName = null,
-        bool verifyAfterWrite = true,
-        EmailSemanticComparisonOptions? verificationOptions = null,
-        string? verificationManifestPath = null,
-        int maxVerificationIssues = 1_000) : this(
-            checkpointPath: null,
-            overwriteExisting: overwriteExisting,
-            failOnLoss: failOnLoss,
-            continueOnItemError: continueOnItemError,
-            includeAssociatedItems: includeAssociatedItems,
-            includeOrphanedItems: includeOrphanedItems,
-            includeSearchFolders: includeSearchFolders,
-            maxItems: maxItems,
-            maxNestedMessageDepth: maxNestedMessageDepth,
-            displayName: displayName,
-            verifyAfterWrite: verifyAfterWrite,
-            verificationOptions: verificationOptions,
-            verificationManifestPath: verificationManifestPath,
-            maxVerificationIssues: maxVerificationIssues) { }
-
-    /// <summary>Creates resumable conversion options bound to a durable checkpoint path.</summary>
-    public EmailStorePstConversionOptions(
-        string? checkpointPath,
-        bool overwriteExisting = false,
-        bool failOnLoss = false,
-        bool continueOnItemError = true,
-        bool includeAssociatedItems = true,
-        bool includeOrphanedItems = true,
-        bool includeSearchFolders = true,
-        int maxItems = int.MaxValue,
-        int maxNestedMessageDepth = 32,
-        string? displayName = null,
-        bool verifyAfterWrite = true,
-        EmailSemanticComparisonOptions? verificationOptions = null,
-        string? verificationManifestPath = null,
-        int maxVerificationIssues = 1_000,
-        int checkpointIntervalItems = 1_000,
-        EmailStorePartialResultPolicy partialResultPolicy =
-            EmailStorePartialResultPolicy.RetainResumableState,
-        IProgress<EmailStorePstMigrationProgress>? progress = null) {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxItems);
-        ArgumentOutOfRangeException.ThrowIfNegative(maxNestedMessageDepth);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxVerificationIssues);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(checkpointIntervalItems);
-        if (!Enum.IsDefined(typeof(EmailStorePartialResultPolicy), partialResultPolicy)) {
-            throw new ArgumentOutOfRangeException(nameof(partialResultPolicy));
-        }
-        if (!string.IsNullOrWhiteSpace(verificationManifestPath) &&
-            verificationOptions != null && !verificationOptions.UsesKeyedDigest) {
-            throw new ArgumentException(
-                "A persisted verification manifest requires keyed semantic fingerprints.",
-                nameof(verificationOptions));
-        }
-        if (!verifyAfterWrite && !string.IsNullOrWhiteSpace(verificationManifestPath)) {
-            throw new ArgumentException(
-                "A verification manifest requires verifyAfterWrite to be enabled.",
-                nameof(verificationManifestPath));
-        }
-        OverwriteExisting = overwriteExisting;
-        FailOnLoss = failOnLoss;
-        ContinueOnItemError = continueOnItemError;
-        IncludeAssociatedItems = includeAssociatedItems;
-        IncludeOrphanedItems = includeOrphanedItems;
-        IncludeSearchFolders = includeSearchFolders;
-        MaxItems = maxItems;
-        MaxNestedMessageDepth = maxNestedMessageDepth;
-        DisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName;
-        VerifyAfterWrite = verifyAfterWrite;
-        VerificationOptions = verificationOptions;
-        VerificationManifestPath = string.IsNullOrWhiteSpace(verificationManifestPath)
-            ? null
-            : verificationManifestPath;
-        MaxVerificationIssues = maxVerificationIssues;
-        CheckpointPath = string.IsNullOrWhiteSpace(checkpointPath) ? null : Path.GetFullPath(checkpointPath);
-        CheckpointIntervalItems = checkpointIntervalItems;
-        PartialResultPolicy = partialResultPolicy;
-        Progress = progress;
+/// <summary>Settings for converting a supported mailbox store into a new Unicode PST.</summary>
+/// <remarks>
+/// Under <see cref="OfficeLossPolicy.Fail"/> any fidelity warning or error blocks completion, and with
+/// <see cref="VerifyAfterWrite"/> the destination changes only after the staged PST passes semantic verification.
+/// <see cref="OfficeOutputOptions.FileConflict"/> covers the PST and its verification manifest.
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> covers the PST file and has no limit by default. Progress counts inspected items
+/// and never carries message content.
+/// </remarks>
+[PowerForge.Fluent.Fluent]
+public sealed class EmailStorePstConversionOptions : OfficeOutputOptions {
+    /// <summary>Creates options with the defaults.</summary>
+    public EmailStorePstConversionOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
+        MaxOutputBytes = long.MaxValue;
     }
 
-    /// <summary>Whether an existing destination may be atomically replaced.</summary>
-    public bool OverwriteExisting { get; }
-    /// <summary>
-    /// Whether any fidelity warning or error blocks completion. When verification is enabled, the destination is
-    /// changed only after the staged PST passes semantic verification.
-    /// </summary>
-    public bool FailOnLoss { get; }
-    /// <summary>Whether unreadable individual items are reported and skipped instead of aborting immediately.</summary>
-    public bool ContinueOnItemError { get; }
+    /// <summary>Whether unreadable items are reported and skipped instead of stopping the conversion. Defaults to true.</summary>
+    public bool ContinueOnError { get; set; } = true;
+
     /// <summary>Whether folder-associated information items are copied.</summary>
-    public bool IncludeAssociatedItems { get; }
+    public bool IncludeAssociatedItems { get; set; }
+
     /// <summary>Whether items recovered from source indexes but absent from contents tables are copied.</summary>
-    public bool IncludeOrphanedItems { get; }
-    /// <summary>Whether search-folder results are copied as static folders and items.</summary>
-    public bool IncludeSearchFolders { get; }
-    /// <summary>Maximum source items inspected by one conversion.</summary>
-    public int MaxItems { get; }
-    /// <summary>Maximum embedded-message nesting depth written.</summary>
-    public int MaxNestedMessageDepth { get; }
+    public bool IncludeOrphanedItems { get; set; }
+
+    /// <summary>Whether search-folder results are copied as static folders and items. They repeat items of other folders. Defaults to false.</summary>
+    public bool IncludeSearchFolders { get; set; }
+
+    /// <summary>Maximum source items inspected by one conversion. There is no limit by default.</summary>
+    public int MaxItems { get; set; } = int.MaxValue;
+
+    /// <summary>Maximum embedded-message nesting depth written. Defaults to 32.</summary>
+    public int MaxNestedMessageDepth { get; set; } = 32;
+
     /// <summary>Optional destination display name. The source display name is used when null.</summary>
-    public string? DisplayName { get; }
-    /// <summary>Whether the completed PST is reopened and compared item by item.</summary>
-    public bool VerifyAfterWrite { get; }
+    public string? DisplayName { get; set; }
+
+    /// <summary>Whether the completed PST is reopened and compared item by item. Defaults to true.</summary>
+    public bool VerifyAfterWrite { get; set; } = true;
+
     /// <summary>
-    /// Optional semantic policy. A migration profile with an ephemeral HMAC key is used when null so report
-    /// fingerprints cannot be correlated outside the conversion run.
+    /// Optional semantic policy. Null uses a migration profile with a one-time HMAC key, so report fingerprints cannot be
+    /// correlated outside the conversion run.
     /// </summary>
-    public EmailSemanticComparisonOptions? VerificationOptions { get; }
+    public EmailSemanticComparisonOptions? VerificationOptions { get; set; }
+
     /// <summary>
     /// Optional path for an aggregate TSV manifest containing ordinals, statuses, keyed source/destination
     /// fingerprints, an aggregate digest, and keyed difference-path tokens. Message subjects, addresses, content,
     /// filenames, and store identifiers are never written. Supply a keyed <see cref="VerificationOptions"/> policy
-    /// to make the manifest reproducible; the default ephemeral key intentionally prevents cross-run correlation.
+    /// to make the manifest reproducible; the default one-time key intentionally prevents cross-run correlation.
     /// </summary>
-    public string? VerificationManifestPath { get; }
-    /// <summary>Maximum mismatch/failure details retained in memory.</summary>
-    public int MaxVerificationIssues { get; }
+    public string? VerificationManifestPath { get; set; }
+
+    /// <summary>Maximum mismatch and failure details retained in memory. Defaults to 1,000.</summary>
+    public int MaxVerificationIssues { get; set; } = 1_000;
+
     /// <summary>Optional durable checkpoint. An existing checkpoint resumes the exact bound source migration.</summary>
-    public string? CheckpointPath { get; }
-    /// <summary>Number of inspected source items between atomic migration checkpoints.</summary>
-    public int CheckpointIntervalItems { get; }
-    /// <summary>Policy for incomplete writer state after cancellation or failure.</summary>
-    public EmailStorePartialResultPolicy PartialResultPolicy { get; }
-    /// <summary>Optional privacy-safe migration progress sink.</summary>
-    public IProgress<EmailStorePstMigrationProgress>? Progress { get; }
+    public string? CheckpointPath { get; set; }
+
+    /// <summary>Inspected source items between atomic migration checkpoints. Defaults to 1,000.</summary>
+    public int CheckpointIntervalItems { get; set; } = 1_000;
+
+    /// <summary>What happens to incomplete writer state after cancellation or failure.</summary>
+    public EmailStorePartialResultPolicy PartialResultPolicy { get; set; } = EmailStorePartialResultPolicy.RetainResumableState;
+
+    /// <summary>Creates an independent copy, including nested settings.</summary>
+    public EmailStorePstConversionOptions Clone() => (EmailStorePstConversionOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new EmailStorePstConversionOptions {
+            ContinueOnError = ContinueOnError,
+            IncludeAssociatedItems = IncludeAssociatedItems,
+            IncludeOrphanedItems = IncludeOrphanedItems,
+            IncludeSearchFolders = IncludeSearchFolders,
+            MaxItems = MaxItems,
+            MaxNestedMessageDepth = MaxNestedMessageDepth,
+            DisplayName = DisplayName,
+            VerifyAfterWrite = VerifyAfterWrite,
+            VerificationOptions = VerificationOptions,
+            VerificationManifestPath = VerificationManifestPath,
+            MaxVerificationIssues = MaxVerificationIssues,
+            CheckpointPath = CheckpointPath,
+            CheckpointIntervalItems = CheckpointIntervalItems,
+            PartialResultPolicy = PartialResultPolicy
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("PST");
+        OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems, nameof(MaxItems));
+        ArgumentOutOfRangeException.ThrowIfNegative(MaxNestedMessageDepth, nameof(MaxNestedMessageDepth));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxVerificationIssues, nameof(MaxVerificationIssues));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(CheckpointIntervalItems, nameof(CheckpointIntervalItems));
+        if (!Enum.IsDefined(typeof(EmailStorePartialResultPolicy), PartialResultPolicy)) throw new ArgumentOutOfRangeException(nameof(PartialResultPolicy));
+        if (string.IsNullOrWhiteSpace(VerificationManifestPath)) return;
+        if (VerificationOptions != null && !VerificationOptions.UsesKeyedDigest)
+            throw new ArgumentException("A persisted verification manifest requires keyed semantic fingerprints.", nameof(VerificationOptions));
+        if (!VerifyAfterWrite)
+            throw new ArgumentException("A verification manifest requires VerifyAfterWrite.", nameof(VerificationManifestPath));
+    }
+
+    /// <summary>The validated copy one export works with.</summary>
+    internal static EmailStorePstConversionOptions Snapshot(EmailStorePstConversionOptions? options) {
+        EmailStorePstConversionOptions copy = options?.Clone() ?? new EmailStorePstConversionOptions();
+        copy.Validate();
+        if (string.IsNullOrWhiteSpace(copy.DisplayName)) copy.DisplayName = null;
+        if (string.IsNullOrWhiteSpace(copy.VerificationManifestPath)) copy.VerificationManifestPath = null;
+        copy.CheckpointPath = string.IsNullOrWhiteSpace(copy.CheckpointPath) ? null : Path.GetFullPath(copy.CheckpointPath!);
+        return copy;
+    }
 
     internal string GetMigrationFingerprint(string destinationPath) {
         EmailSemanticComparisonOptions? verification = VerificationOptions;
@@ -152,9 +133,9 @@ public sealed class EmailStorePstConversionOptions {
             }
             finally { Array.Clear(digestKey, 0, digestKey.Length); }
         }
-        string value = string.Join("|", "OfficeIMO.StoreMigration.Options.v1",
-            Path.GetFullPath(destinationPath), OverwriteExisting, FailOnLoss,
-            ContinueOnItemError, IncludeAssociatedItems, IncludeOrphanedItems,
+        string value = string.Join("|", "OfficeIMO.StoreMigration.Options.v2",
+            Path.GetFullPath(destinationPath), FileConflict == OfficeFileConflictPolicy.Replace, LossPolicy == OfficeLossPolicy.Fail,
+            ContinueOnError, IncludeAssociatedItems, IncludeOrphanedItems,
             IncludeSearchFolders, MaxItems, MaxNestedMessageDepth, DisplayName ?? string.Empty,
             VerifyAfterWrite, VerificationManifestPath == null ? string.Empty :
                 Path.GetFullPath(VerificationManifestPath), MaxVerificationIssues,
@@ -164,7 +145,8 @@ public sealed class EmailStorePstConversionOptions {
             verification?.MaxTotalAttachmentBytes.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
             verification?.MaxEmbeddedMessageDepth.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
             verification?.MaxDifferences.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-            digestKeyFingerprint);
+            digestKeyFingerprint,
+            MaxOutputBytes);
         return EmailHashing.ComputeSha256HexLower(value);
     }
 }

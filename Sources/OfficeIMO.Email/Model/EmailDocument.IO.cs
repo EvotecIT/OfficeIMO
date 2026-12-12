@@ -49,54 +49,29 @@ public sealed partial class EmailDocument {
         return GetDocumentOrThrow(result);
     }
 
-    /// <summary>Saves the document as EML, MSG, OFT, or TNEF, inferred from the destination filename.</summary>
+    /// <summary>
+    /// Saves the document as EML, MSG, OFT, or TNEF, inferred from the destination filename. The file is replaced only after the
+    /// message was written completely; <see cref="OfficeOutputOptions.FileConflict"/> refuses to replace an existing file.
+    /// </summary>
     public EmailWriteResult Save(string filePath, EmailWriterOptions? options = null) =>
         Save(filePath, InferOutputFormat(filePath), options);
-
-    /// <summary>
-    /// Saves the document as EML, MSG, OFT, or TNEF, inferred from the destination filename,
-    /// using a strict atomic destination conflict policy.
-    /// </summary>
-    public EmailWriteResult SaveWithConflictPolicy(string filePath, EmailFileConflictPolicy conflictPolicy,
-        EmailWriterOptions? options = null) =>
-        SaveWithConflictPolicy(filePath, InferOutputFormat(filePath), conflictPolicy, options);
 
     /// <summary>Saves the document in the explicitly selected artifact format.</summary>
     public EmailWriteResult Save(string filePath, EmailFileFormat format, EmailWriterOptions? options = null) {
         ArgumentNullException.ThrowIfNull(filePath);
-        return SaveToPath(filePath, format, OfficeFileCommit.ConflictPolicy.Replace, options,
-            requireAtomicCommit: false);
-    }
-
-    /// <summary>
-    /// Saves the document in the explicitly selected artifact format using a strict atomic destination conflict policy.
-    /// </summary>
-    public EmailWriteResult SaveWithConflictPolicy(string filePath, EmailFileFormat format,
-        EmailFileConflictPolicy conflictPolicy, EmailWriterOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(filePath);
-        OfficeFileCommit.ConflictPolicy commitPolicy = GetCommitConflictPolicy(conflictPolicy);
-        return SaveToPath(filePath, format, commitPolicy, options, requireAtomicCommit: true);
-    }
-
-    private EmailWriteResult SaveToPath(string filePath, EmailFileFormat format,
-        OfficeFileCommit.ConflictPolicy commitPolicy, EmailWriterOptions? options,
-        bool requireAtomicCommit) {
-        EmailDocumentWriter writer = new EmailDocumentWriter(options ?? EmailWriterOptions.Default);
+        EmailWriterOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), filePath);
         string stagingPath = string.Empty;
         try {
             EmailWriteResult result;
             using (FileStream staging = OfficeFileCommit.CreateTemporaryFile(
                        filePath, FileOptions.SequentialScan, out stagingPath)) {
-                result = writer.Write(this, staging, format);
+                result = new EmailDocumentWriter(effective).Write(this, staging, format);
                 EnsureWriteSucceeded(result);
             }
-            if (requireAtomicCommit) {
-                OfficeFileCommit.CommitTemporaryFileAtomically(stagingPath, filePath, commitPolicy);
-            } else {
-                OfficeFileCommit.CommitTemporaryFile(stagingPath, filePath, commitPolicy);
-            }
+            OfficeFileCommit.CommitTemporaryFile(stagingPath, filePath, conflict);
             stagingPath = string.Empty;
-            return result;
+            return Completed(result, progress, Path.GetFullPath(filePath));
         } finally {
             DeleteStagedFile(stagingPath);
         }
@@ -107,13 +82,13 @@ public sealed partial class EmailDocument {
         EmailWriterOptions? options = null) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
-        EmailDocumentWriter writer = new EmailDocumentWriter(options ?? EmailWriterOptions.Default);
+        EmailWriterOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
         using FileStream staging = OfficeTemporaryFile.Create(
             "officeimo-email-write-", ".tmp", FileOptions.SequentialScan, out _);
-        EmailWriteResult result = writer.Write(this, staging, format);
+        EmailWriteResult result = new EmailDocumentWriter(effective).Write(this, staging, format);
         EnsureWriteSucceeded(result);
         OfficeStreamWriter.Write(stream, output => CopyStagedOutput(staging, output));
-        return result;
+        return Completed(result, progress);
     }
 
     /// <summary>Asynchronously saves the document, inferring the format from the destination filename.</summary>
@@ -121,59 +96,26 @@ public sealed partial class EmailDocument {
         CancellationToken cancellationToken = default) =>
         SaveAsync(filePath, InferOutputFormat(filePath), options, cancellationToken);
 
-    /// <summary>
-    /// Asynchronously saves the document, inferring the format from the destination filename and using the requested
-    /// strict atomic destination conflict policy.
-    /// </summary>
-    public Task<EmailWriteResult> SaveWithConflictPolicyAsync(string filePath,
-        EmailFileConflictPolicy conflictPolicy, EmailWriterOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        SaveWithConflictPolicyAsync(filePath, InferOutputFormat(filePath), conflictPolicy, options,
-            cancellationToken);
-
     /// <summary>Asynchronously saves the document in the explicitly selected artifact format.</summary>
     public async Task<EmailWriteResult> SaveAsync(string filePath, EmailFileFormat format,
         EmailWriterOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(filePath);
-        return await SaveToPathAsync(filePath, format, OfficeFileCommit.ConflictPolicy.Replace, options,
-            requireAtomicCommit: false, cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Asynchronously saves the document in the explicitly selected artifact format using the requested destination
-    /// conflict policy.
-    /// </summary>
-    public async Task<EmailWriteResult> SaveWithConflictPolicyAsync(string filePath, EmailFileFormat format,
-        EmailFileConflictPolicy conflictPolicy, EmailWriterOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(filePath);
-        OfficeFileCommit.ConflictPolicy commitPolicy = GetCommitConflictPolicy(conflictPolicy);
-        return await SaveToPathAsync(filePath, format, commitPolicy, options,
-            requireAtomicCommit: true, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<EmailWriteResult> SaveToPathAsync(string filePath, EmailFileFormat format,
-        OfficeFileCommit.ConflictPolicy commitPolicy, EmailWriterOptions? options,
-        bool requireAtomicCommit, CancellationToken cancellationToken) {
+        EmailWriterOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), filePath);
         cancellationToken.ThrowIfCancellationRequested();
-        EmailDocumentWriter writer = new EmailDocumentWriter(options ?? EmailWriterOptions.Default);
         string stagingPath = string.Empty;
         try {
             EmailWriteResult result;
             using (FileStream staging = OfficeFileCommit.CreateTemporaryFile(
                        filePath, FileOptions.Asynchronous | FileOptions.SequentialScan, out stagingPath)) {
-                result = await writer.WriteAsync(this, staging, format, cancellationToken)
+                result = await new EmailDocumentWriter(effective).WriteAsync(this, staging, format, cancellationToken)
                     .ConfigureAwait(false);
                 EnsureWriteSucceeded(result);
             }
             cancellationToken.ThrowIfCancellationRequested();
-            if (requireAtomicCommit) {
-                OfficeFileCommit.CommitTemporaryFileAtomically(stagingPath, filePath, commitPolicy);
-            } else {
-                OfficeFileCommit.CommitTemporaryFile(stagingPath, filePath, commitPolicy);
-            }
+            OfficeFileCommit.CommitTemporaryFile(stagingPath, filePath, conflict);
             stagingPath = string.Empty;
-            return result;
+            return Completed(result, progress, Path.GetFullPath(filePath));
         } finally {
             DeleteStagedFile(stagingPath);
         }
@@ -184,23 +126,23 @@ public sealed partial class EmailDocument {
         EmailWriterOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
+        EmailWriterOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
         cancellationToken.ThrowIfCancellationRequested();
-        EmailDocumentWriter writer = new EmailDocumentWriter(options ?? EmailWriterOptions.Default);
         using FileStream staging = OfficeTemporaryFile.Create(
             "officeimo-email-write-", ".tmp",
             FileOptions.Asynchronous | FileOptions.SequentialScan, out _);
-        EmailWriteResult result = await writer.WriteAsync(this, staging, format, cancellationToken)
+        EmailWriteResult result = await new EmailDocumentWriter(effective).WriteAsync(this, staging, format, cancellationToken)
             .ConfigureAwait(false);
         EnsureWriteSucceeded(result);
         await OfficeStreamWriter.WriteAsync(stream,
             (output, token) => CopyStagedOutputAsync(staging, output, token), cancellationToken)
             .ConfigureAwait(false);
-        return result;
+        return Completed(result, progress);
     }
 
     /// <summary>Serializes the document to memory.</summary>
     public byte[] ToBytes(EmailFileFormat format = EmailFileFormat.Eml, EmailWriterOptions? options = null) {
-        EmailDocumentWriter writer = new EmailDocumentWriter(options ?? EmailWriterOptions.Default);
+        EmailDocumentWriter writer = new EmailDocumentWriter(options ?? new EmailWriterOptions());
         byte[] data = writer.ToBytes(this, format, out EmailWriteResult result);
         EnsureWriteSucceeded(result);
         return data;
@@ -209,6 +151,19 @@ public sealed partial class EmailDocument {
     /// <summary>Serializes the document to a new writable memory stream positioned at the beginning.</summary>
     public MemoryStream ToStream(EmailFileFormat format = EmailFileFormat.Eml, EmailWriterOptions? options = null) =>
         new MemoryStream(ToBytes(format, options));
+
+    // The writer fills a staging file here, so the save reports completion itself once the destination holds the message.
+    private static EmailWriterOptions PrepareSave(EmailWriterOptions? options, out IProgress<OfficeProgress>? progress) {
+        EmailWriterOptions effective = EmailWriterOptions.Snapshot(options);
+        progress = effective.Progress;
+        effective.Progress = null;
+        return effective;
+    }
+
+    private static EmailWriteResult Completed(EmailWriteResult result, IProgress<OfficeProgress>? progress, string? path = null) {
+        progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, destinationPath: path, completedBytes: result.BytesWritten));
+        return result;
+    }
 
     private static EmailDocument GetDocumentOrThrow(EmailReadResult result) {
         if (!result.HasErrors) return result.Document;
@@ -245,19 +200,6 @@ public sealed partial class EmailDocument {
             int read = source.Read(buffer, 0, buffer.Length);
             if (read == 0) return;
             destination.Write(buffer, 0, read);
-        }
-    }
-
-    private static OfficeFileCommit.ConflictPolicy GetCommitConflictPolicy(
-        EmailFileConflictPolicy conflictPolicy) {
-        switch (conflictPolicy) {
-            case EmailFileConflictPolicy.FailIfExists:
-                return OfficeFileCommit.ConflictPolicy.FailIfExists;
-            case EmailFileConflictPolicy.Replace:
-                return OfficeFileCommit.ConflictPolicy.Replace;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(conflictPolicy), conflictPolicy,
-                    "The email file conflict policy is not supported.");
         }
     }
 

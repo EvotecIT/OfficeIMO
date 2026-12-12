@@ -40,9 +40,9 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     }
 
     [Theory]
-    [InlineData(EmailConversionLossPolicy.Block, false)]
-    [InlineData(EmailConversionLossPolicy.Warn, true)]
-    public void DiagnosticLimitRetainsTheFirstOverflowSourceError(EmailConversionLossPolicy policy, bool publishes) {
+    [InlineData(OfficeLossPolicy.Fail, false)]
+    [InlineData(OfficeLossPolicy.Report, true)]
+    public void DiagnosticLimitRetainsTheFirstOverflowSourceError(OfficeLossPolicy policy, bool publishes) {
         using var fixture = new Fixture(withoutMessageProperties: true, overflowingDiagnostics: true);
 
         EmailStoreMailboxMigrationReport result = EmailStoreConverter.MigrateMailbox(fixture.Source,
@@ -164,7 +164,7 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
     }
 
     private static EmailStoreMailboxMigrationOptions Options(bool resume) =>
-        new EmailStoreMailboxMigrationOptions(EmailConversionLossPolicy.Warn, resume: resume, checkpointInterval: 1);
+        new EmailStoreMailboxMigrationOptions(OfficeLossPolicy.Report, resume: resume, checkpointInterval: 1);
 
     private static EmailStoreMailboxMigrationReport Migrate(Fixture fixture, bool resume = false) =>
         EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options(resume));

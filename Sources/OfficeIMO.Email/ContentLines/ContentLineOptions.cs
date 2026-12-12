@@ -37,25 +37,43 @@ public sealed class ContentLineReaderOptions {
     public Encoding Encoding { get; }
 }
 
-/// <summary>Deterministic content-line serialization policy.</summary>
-public sealed class ContentLineWriterOptions {
-    /// <summary>Default RFC-compatible writer policy.</summary>
-    public static ContentLineWriterOptions Default { get; } = new ContentLineWriterOptions();
-
-    /// <summary>Creates a writer policy.</summary>
-    public ContentLineWriterOptions(int foldAtOctets = 75, long maxOutputBytes = 16L * 1024L * 1024L,
-        Encoding? encoding = null) {
-        ArgumentOutOfRangeException.ThrowIfLessThan(foldAtOctets, 4);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxOutputBytes);
-        FoldAtOctets = foldAtOctets;
-        MaxOutputBytes = maxOutputBytes;
-        Encoding = encoding ?? new UTF8Encoding(false);
+/// <summary>Settings for writing iCalendar and vCard documents.</summary>
+/// <remarks>The document is already in content-line form, so writing it loses nothing and <see cref="OfficeOutputOptions.LossPolicy"/> has no effect.</remarks>
+[PowerForge.Fluent.Fluent]
+public sealed class ContentLineWriterOptions : OfficeOutputOptions {
+    /// <summary>Creates writer options with the RFC-compatible defaults: UTF-8, lines folded at 75 octets and at most 16 MiB.</summary>
+    public ContentLineWriterOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
+        MaxOutputBytes = 16L * 1024L * 1024L;
     }
 
-    /// <summary>Maximum physical line length in encoded octets before folding.</summary>
-    public int FoldAtOctets { get; }
-    /// <summary>Maximum serialized bytes produced by one document.</summary>
-    public long MaxOutputBytes { get; }
+    /// <summary>Maximum physical line length in encoded octets before folding. At least 4; defaults to 75.</summary>
+    public int FoldAtOctets { get; set; } = 75;
+
     /// <summary>Output encoding. UTF-8 without a byte-order mark is the default.</summary>
-    public Encoding Encoding { get; }
+    public Encoding Encoding { get; set; } = new UTF8Encoding(false);
+
+    /// <summary>Creates an independent copy.</summary>
+    public ContentLineWriterOptions Clone() => (ContentLineWriterOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new ContentLineWriterOptions { FoldAtOctets = FoldAtOctets, Encoding = Encoding };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Calendar and contact");
+        ArgumentOutOfRangeException.ThrowIfLessThan(FoldAtOctets, 4, nameof(FoldAtOctets));
+        ArgumentNullException.ThrowIfNull(Encoding, nameof(Encoding));
+    }
+
+    /// <summary>The validated copy one save works with.</summary>
+    internal static ContentLineWriterOptions Snapshot(ContentLineWriterOptions? options) {
+        ContentLineWriterOptions copy = options?.Clone() ?? new ContentLineWriterOptions();
+        copy.Validate();
+        return copy;
+    }
 }

@@ -25,7 +25,8 @@ public sealed class EmailStoreMailboxConversionTests {
             }
             string destination = Path.Combine(root, "converted");
 
-            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(pst, destination, format);
+            EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(pst, destination, format,
+                options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
 
             AssertCommitted(report);
             Assert.Equal(EmailStoreFormat.Pst, report.SourceFormat);
@@ -178,7 +179,7 @@ public sealed class EmailStoreMailboxConversionTests {
 
             EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(pst, destination,
                 EmailStoreMailboxFormat.Mbox,
-                options: new EmailStoreMailboxConversionOptions(EmailConversionLossPolicy.Warn));
+                options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
 
             AssertCommitted(report);
             Assert.DoesNotContain(report.Folders.SelectMany(folder => folder.Diagnostics), diagnostic =>
@@ -191,16 +192,19 @@ public sealed class EmailStoreMailboxConversionTests {
     }
 
     [Theory]
-    [InlineData(EmailConversionLossPolicy.Block, false)]
-    [InlineData(EmailConversionLossPolicy.Warn, true)]
-    public void LossPolicyDecidesWhetherTruncatedOutputIsCommitted(EmailConversionLossPolicy policy, bool committed) {
+    [InlineData(OfficeLossPolicy.Fail, false)]
+    [InlineData(OfficeLossPolicy.Report, true)]
+    public void LossPolicyDecidesWhetherTruncatedOutputIsCommitted(OfficeLossPolicy policy, bool committed) {
         string root = CreateRoot();
         try {
             string mbox = WriteTwoMessageMbox(root);
             string destination = Path.Combine(root, "out");
 
             EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(mbox, destination,
-                EmailStoreMailboxFormat.Maildir, options: new EmailStoreMailboxConversionOptions(policy, maxItems: 1));
+                EmailStoreMailboxFormat.Maildir, options: new EmailStoreMailboxConversionOptions {
+                    LossPolicy = policy,
+                    MaxItems = 1
+                });
 
             Assert.True(report.WasTruncated);
             Assert.True(report.HasLoss);
@@ -234,10 +238,9 @@ public sealed class EmailStoreMailboxConversionTests {
     }
 
     [Theory]
-    [InlineData(EmailConversionLossPolicy.Warn)]
-    [InlineData(EmailConversionLossPolicy.Allow)]
-    [InlineData(EmailConversionLossPolicy.Block)]
-    public void MaildirFlagsBecomeMboxHeadersAndInvalidatedSignaturesFollowLossPolicy(EmailConversionLossPolicy policy) {
+    [InlineData(OfficeLossPolicy.Report)]
+    [InlineData(OfficeLossPolicy.Fail)]
+    public void MaildirFlagsBecomeMboxHeadersAndInvalidatedSignaturesFollowLossPolicy(OfficeLossPolicy policy) {
         if (Array.IndexOf(Path.GetInvalidFileNameChars(), ':') >= 0) return;
         string root = CreateRoot();
         try {
@@ -251,9 +254,9 @@ public sealed class EmailStoreMailboxConversionTests {
             string destination = Path.Combine(root, "out");
 
             EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(maildir, destination,
-                EmailStoreMailboxFormat.Mbox, options: new EmailStoreMailboxConversionOptions(policy));
+                EmailStoreMailboxFormat.Mbox, options: new EmailStoreMailboxConversionOptions { LossPolicy = policy });
 
-            if (policy == EmailConversionLossPolicy.Block) {
+            if (policy == OfficeLossPolicy.Fail) {
                 Assert.False(report.Committed);
                 Assert.Equal(1, report.FailedCount);
                 Assert.False(Directory.Exists(destination));
@@ -285,7 +288,7 @@ public sealed class EmailStoreMailboxConversionTests {
             string destination = Path.Combine(root, "out");
 
             EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(source, destination,
-                EmailStoreMailboxFormat.Maildir, options: new EmailStoreMailboxConversionOptions(EmailConversionLossPolicy.Block));
+                EmailStoreMailboxFormat.Maildir, options: new EmailStoreMailboxConversionOptions());
 
             AssertCommitted(report);
             string message = Assert.Single(Directory.GetFiles(destination, "*", SearchOption.AllDirectories),
@@ -332,7 +335,8 @@ public sealed class EmailStoreMailboxConversionTests {
             string destination = Path.Combine(root, "out");
 
             EmailStoreMailboxConversionReport report =
-                EmailStoreConverter.ConvertMailbox(pst, destination, EmailStoreMailboxFormat.Mbox);
+                EmailStoreConverter.ConvertMailbox(pst, destination, EmailStoreMailboxFormat.Mbox,
+                    options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
 
             AssertCommitted(report);
             string[] directories = report.Folders.Select(folder => Path.GetFileName(Path.GetDirectoryName(folder.DestinationPath))!).ToArray();
@@ -370,7 +374,7 @@ public sealed class EmailStoreMailboxConversionTests {
             string destination = Path.Combine(root, "out");
 
             EmailStoreMailboxConversionReport report = session.ConvertMailbox(destination, EmailStoreMailboxFormat.Maildir,
-                options: new EmailStoreMailboxConversionOptions(EmailConversionLossPolicy.Allow, maxItems: 1));
+                options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report, MaxItems = 1 });
 
             Assert.Equal(1, report.SucceededCount);
             Assert.True(report.WasTruncated);

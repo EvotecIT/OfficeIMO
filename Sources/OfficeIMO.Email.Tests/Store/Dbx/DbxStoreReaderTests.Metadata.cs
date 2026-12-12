@@ -105,7 +105,7 @@ public sealed partial class DbxStoreReaderTests {
             foreach (EmailStoreNativeDirectoryFormat format in new[] {
                          EmailStoreNativeDirectoryFormat.Maildir, EmailStoreNativeDirectoryFormat.Emlx }) {
                 reports.Add(session.ExportToNativeDirectory(Path.Combine(root, format.ToString()),
-                    new EmailStoreNativeDirectoryExportOptions(format)));
+                    new EmailStoreNativeDirectoryExportOptions { Format = format }));
             }
             foreach (EmailStoreExportReport report in reports) {
                 EmailStoreExportEntry entry = Assert.Single(report.Entries);
@@ -248,11 +248,11 @@ public sealed partial class DbxStoreReaderTests {
             foreach (EmailStoreNativeDirectoryFormat format in new[] {
                          EmailStoreNativeDirectoryFormat.Maildir, EmailStoreNativeDirectoryFormat.Emlx }) {
                 EmailStoreExportReport native = session.ExportToNativeDirectory(Path.Combine(root, format.ToString()),
-                    new EmailStoreNativeDirectoryExportOptions(format));
+                    new EmailStoreNativeDirectoryExportOptions { Format = format });
                 AssertReceivedManifest(native, reference.Id, expected);
             }
             EmailStoreExportReport withoutManifest = session.ExportToDirectory(Path.Combine(root, "no-manifest"),
-                new EmailStoreExportOptions(writeManifest: false));
+                new EmailStoreExportOptions { Output = { WriteManifest = false } });
             Assert.Equal(!hasMimeReceived, withoutManifest.Entries.SelectMany(entry => entry.Diagnostics)
                 .Any(diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_RECEIVED_TIME_OMITTED"));
 
@@ -291,9 +291,11 @@ public sealed partial class DbxStoreReaderTests {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-emlx-carriers-" + Guid.NewGuid().ToString("N"));
         try {
             EmailStoreExportReport export = session.ExportToNativeDirectory(root,
-                new EmailStoreNativeDirectoryExportOptions(EmailStoreNativeDirectoryFormat.Emlx,
-                    writeManifest: writeManifest,
-                    emlxOptions: new EmailStoreEmlxWriterOptions(includeMetadata: includeMetadata)));
+                new EmailStoreNativeDirectoryExportOptions {
+                    Format = EmailStoreNativeDirectoryFormat.Emlx,
+                    IncludeEmlxMetadata = includeMetadata,
+                    Output = { WriteManifest = writeManifest }
+                });
             EmailStoreExportEntry entry = export.Entries.Last();
             Assert.True(entry.Succeeded);
             EmailDocument reopened = new EmailStoreReader().Read(entry.DestinationPath!).Store.Folders.Single().Items.Single().Document;

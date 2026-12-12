@@ -6,14 +6,14 @@ namespace OfficeIMO.Email.Store;
 internal sealed partial class PstStoreWriterCore {
     private static readonly byte[] CheckpointMagic = Encoding.ASCII.GetBytes("OIMOPSTC");
     private const int MinimumCheckpointVersion = 1;
-    private const int CheckpointVersion = 4;
+    private const int CheckpointVersion = 5;
     private const long MaxCheckpointPayloadBytes = 128L * 1024 * 1024;
     private const int MaxApplicationStateBytes = 16 * 1024 * 1024;
 
     internal string? CheckpointPath => _options.CheckpointPath;
 
     internal static PstStoreWriterCore Resume(string checkpointPath,
-        IProgress<EmailStorePstWriteProgress>? progress, out byte[]? applicationState) {
+        IProgress<OfficeProgress>? progress, out byte[]? applicationState) {
         string fullCheckpointPath = Path.GetFullPath(checkpointPath);
         WriterCheckpointState state = ReadCheckpointFile(fullCheckpointPath);
         state.ValidateOwnership(fullCheckpointPath);
@@ -21,8 +21,8 @@ internal sealed partial class PstStoreWriterCore {
         CleanupCheckpointCommitFiles(fullCheckpointPath);
         EmailStorePstWriterOptions options = state.CreateOptions(
             fullCheckpointPath, progress);
-        if (File.Exists(state.DestinationPath) && !options.OverwriteExisting) {
-            throw new IOException("The checkpoint destination now exists and overwrite is disabled.");
+        if (File.Exists(state.DestinationPath) && options.FileConflict == OfficeFileConflictPolicy.Fail) {
+            throw new IOException("The checkpoint destination now exists and FileConflict is Fail.");
         }
         applicationState = state.ApplicationState == null
             ? null
@@ -82,7 +82,7 @@ internal sealed partial class PstStoreWriterCore {
         if (checkpointPath == null) {
             throw new InvalidOperationException("This PST writer was not configured with a checkpoint path.");
         }
-        ReportProgress(EmailStorePstWriteStage.Checkpointing);
+        ReportProgress(OfficeProgressStage.Saving);
         PstWriterFileCheckpoint fileState = _file.CaptureCheckpoint();
         _nodes.Flush(durable: true);
         _items.Flush(durable: true);
@@ -125,22 +125,23 @@ internal sealed partial class PstStoreWriterCore {
             TryDelete(temporary);
         }
         _lastCheckpointItemCount = _itemCount;
-        ReportProgress(EmailStorePstWriteStage.WritingItems);
+        ReportProgress(OfficeProgressStage.Rendering);
     }
 
     private void WriteCheckpointPayload(BinaryWriter writer, PstWriterFileCheckpoint file) {
         writer.Write(_destinationPath);
         writer.Write(_temporaryPath);
-        writer.Write(_options.DisplayName);
-        writer.Write(_options.OverwriteExisting);
-        writer.Write(_options.FailOnLoss);
-        writer.Write(_options.MaxFolderCount);
-        writer.Write(_options.MaxItemCount);
+        writer.Write(_options.DisplayName!);
+        writer.Write(_options.FileConflict == OfficeFileConflictPolicy.Replace);
+        writer.Write(_options.LossPolicy == OfficeLossPolicy.Fail);
+        writer.Write(_options.MaxFolders);
+        writer.Write(_options.MaxItems);
         writer.Write(_options.MaxNestedMessageDepth);
         writer.Write(_options.CheckpointIntervalItems);
         writer.Write(_options.MaxIndexRecordsInMemory);
         writer.Write(_options.RetainCheckpointOnDispose);
         writer.Write(_options.MaxDiagnostics);
+        writer.Write(_options.MaxOutputBytes);
         writer.Write(_providerUid.ToByteArray());
         writer.Write(_nextFolderIndex);
         writer.Write(_nextMessageIndex);
@@ -255,7 +256,8 @@ internal sealed partial class PstStoreWriterCore {
             CheckpointIntervalItems = reader.ReadInt32(),
             MaxIndexRecordsInMemory = reader.ReadInt32(),
             RetainCheckpointOnDispose = reader.ReadBoolean(),
-            MaxDiagnostics = reader.ReadInt32()
+            MaxDiagnostics = reader.ReadInt32(),
+            MaxOutputBytes = version >= 5 ? reader.ReadInt64() : long.MaxValue
         };
         byte[] provider = reader.ReadBytes(16);
         if (provider.Length != 16) throw new EndOfStreamException("The PST checkpoint provider UID is truncated.");
@@ -349,13 +351,13 @@ internal sealed partial class PstStoreWriterCore {
         return (EmailStoreSpecialFolderKind)value;
     }
 
-    private void ReportProgress(EmailStorePstWriteStage stage) {
+    private void ReportProgress(OfficeProgressStage stage) {
         if (_options.Progress == null) return;
-        long bytes = stage == EmailStorePstWriteStage.Completed && File.Exists(_destinationPath)
+        long bytes = stage == OfficeProgressStage.Completed && File.Exists(_destinationPath)
             ? new FileInfo(_destinationPath).Length
             : _file.Length;
-        _options.Progress.Report(new EmailStorePstWriteProgress(stage,
-            _userFolderCount, _itemCount, bytes, _options.CheckpointPath));
+        _options.Progress.Report(new OfficeProgress(stage, _itemCount,
+            destinationPath: _destinationPath, completedBytes: bytes));
     }
 
     private void DeleteCheckpointFile() {
@@ -495,6 +497,7 @@ internal sealed partial class PstStoreWriterCore {
         internal int MaxIndexRecordsInMemory { get; set; }
         internal bool RetainCheckpointOnDispose { get; set; }
         internal int MaxDiagnostics { get; set; }
+        internal long MaxOutputBytes { get; set; }
         internal Guid ProviderUid { get; set; }
         internal uint NextFolderIndex { get; set; }
         internal uint NextMessageIndex { get; set; }
@@ -511,17 +514,27 @@ internal sealed partial class PstStoreWriterCore {
         internal List<EmailStoreDiagnostic> Diagnostics { get; } = new List<EmailStoreDiagnostic>();
 
         internal EmailStorePstWriterOptions CreateOptions(string checkpointPath,
-            IProgress<EmailStorePstWriteProgress>? progress) => new EmailStorePstWriterOptions(
-                DisplayName, OverwriteExisting, FailOnLoss, MaxFolderCount,
-                MaxItemCount, MaxNestedMessageDepth, checkpointPath,
-                CheckpointIntervalItems, MaxIndexRecordsInMemory,
-                RetainCheckpointOnDispose, MaxDiagnostics, progress);
+            IProgress<OfficeProgress>? progress) => EmailStorePstWriterOptions.Snapshot(new EmailStorePstWriterOptions {
+                DisplayName = DisplayName,
+                FileConflict = OverwriteExisting ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
+                LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report,
+                MaxOutputBytes = MaxOutputBytes,
+                MaxFolders = MaxFolderCount,
+                MaxItems = MaxItemCount,
+                MaxNestedMessageDepth = MaxNestedMessageDepth,
+                CheckpointPath = checkpointPath,
+                CheckpointIntervalItems = CheckpointIntervalItems,
+                MaxIndexRecordsInMemory = MaxIndexRecordsInMemory,
+                RetainCheckpointOnDispose = RetainCheckpointOnDispose,
+                MaxDiagnostics = MaxDiagnostics,
+                Progress = progress
+            });
 
         internal void Validate() {
             if (string.IsNullOrWhiteSpace(DestinationPath) || string.IsNullOrWhiteSpace(TemporaryPath) ||
                 string.IsNullOrWhiteSpace(DisplayName) || MaxFolderCount <= 0 || MaxItemCount <= 0 ||
                 MaxNestedMessageDepth < 0 || CheckpointIntervalItems <= 0 ||
-                MaxIndexRecordsInMemory <= 0 || MaxDiagnostics <= 0 ||
+                MaxIndexRecordsInMemory <= 0 || MaxDiagnostics <= 0 || MaxOutputBytes <= 0 ||
                 UserFolderCount < 0 || ItemCount < 0 ||
                 UserFolderCount > MaxFolderCount || ItemCount > MaxItemCount ||
                 NodeCount < 0 || ItemJournalCount < 0 || ItemPayloadLength < 0 ||

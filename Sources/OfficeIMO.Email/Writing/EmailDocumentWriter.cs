@@ -7,28 +7,30 @@ public sealed class EmailDocumentWriter {
     private readonly bool _preservesAppleMailMetadata;
 
     /// <summary>Creates a writer with the default deterministic policy.</summary>
-    public EmailDocumentWriter() : this(EmailWriterOptions.Default) { }
+    public EmailDocumentWriter() : this(new EmailWriterOptions()) { }
 
-    /// <summary>Creates a writer with an immutable serialization policy.</summary>
+    /// <summary>Creates a writer that works on its own validated copy of the options.</summary>
     public EmailDocumentWriter(EmailWriterOptions options) : this(options, preservesAppleMailMetadata: false) { }
 
     // Only the EMLX envelope writer can account for its out-of-band Apple Mail metadata.
     internal EmailDocumentWriter(EmailWriterOptions options, bool preservesAppleMailMetadata) {
-        _options = options ?? throw new ArgumentNullException(nameof(options));
+        ArgumentNullException.ThrowIfNull(options);
+        _options = EmailWriterOptions.Snapshot(options);
         _preservesAppleMailMetadata = preservesAppleMailMetadata;
     }
 
-    /// <summary>Writer policy used by this instance.</summary>
-    public EmailWriterOptions Options => _options;
+    /// <summary>A copy of the settings this writer uses.</summary>
+    public EmailWriterOptions Options => _options.Clone();
 
     /// <summary>Writes an artifact to a file.</summary>
     public EmailWriteResult Write(EmailDocument document, string filePath, EmailFileFormat format = EmailFileFormat.Eml) {
         ArgumentNullException.ThrowIfNull(filePath);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
         WritePreparation preparation = Prepare(document, format);
         if (!preparation.CanWrite) return preparation.CreateBlockedResult();
         EmailWriteResult? result = null;
-        OfficeFileCommit.Write(filePath, stream => result = WritePrepared(preparation, stream));
-        return result!;
+        OfficeFileCommit.Write(filePath, stream => result = WritePrepared(preparation, stream), conflict);
+        return Completed(result!, Path.GetFullPath(filePath));
     }
 
     /// <summary>Writes an artifact to a stream without closing it.</summary>
@@ -39,7 +41,7 @@ public sealed class EmailDocumentWriter {
         if (!preparation.CanWrite) return preparation.CreateBlockedResult();
         EmailWriteResult? result = null;
         OfficeStreamWriter.Write(stream, output => result = WritePrepared(preparation, output));
-        return result!;
+        return Completed(result!);
     }
 
     /// <summary>Writes an artifact to memory.</summary>
@@ -53,6 +55,7 @@ public sealed class EmailDocumentWriter {
     public async Task<EmailWriteResult> WriteAsync(EmailDocument document, string filePath,
         EmailFileFormat format = EmailFileFormat.Eml, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(filePath);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
         cancellationToken.ThrowIfCancellationRequested();
         WritePreparation preparation = Prepare(document, format);
         if (!preparation.CanWrite) return preparation.CreateBlockedResult();
@@ -66,8 +69,8 @@ public sealed class EmailDocumentWriter {
             await OfficeFileCommit.WriteAsync(filePath,
                 async (output, token) => result = await WritePreparedAsync(preparation, output, token)
                     .ConfigureAwait(false),
-                cancellationToken: cancellationToken).ConfigureAwait(false);
-            return result!;
+                conflictPolicy: conflict, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return Completed(result!, Path.GetFullPath(filePath));
         }
     }
 
@@ -89,7 +92,7 @@ public sealed class EmailDocumentWriter {
             await OfficeStreamWriter.WriteAsync(stream,
                 async (output, token) => result = await WritePreparedAsync(preparation, output, token)
                     .ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
-            return result!;
+            return Completed(result!);
         }
     }
 
@@ -106,14 +109,20 @@ public sealed class EmailDocumentWriter {
 #if NET8_0_OR_GREATER
         if (format == EmailFileFormat.Eml && preparation.PreservedSource == null) {
             using var output = new OfficePooledWriteStream();
-            result = WritePrepared(preparation, output);
+            result = Completed(WritePrepared(preparation, output));
             return output.ToArray();
         }
 #endif
         using (var output = new MemoryStream()) {
-            result = WritePrepared(preparation, output);
+            result = Completed(WritePrepared(preparation, output));
             return output.ToArray();
         }
+    }
+
+    private EmailWriteResult Completed(EmailWriteResult result, string? path = null) {
+        _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, destinationPath: path,
+            completedBytes: result.BytesWritten));
+        return result;
     }
 
     private WritePreparation Prepare(EmailDocument document, EmailFileFormat format) {
@@ -125,7 +134,7 @@ public sealed class EmailDocumentWriter {
 
         List<EmailDiagnostic> diagnostics = new List<EmailDiagnostic>();
         bool protectedPassThrough = EmailConversionAnalyzer.CanPassThroughProtectedSource(document, format);
-        if ((_options.UsePreservedRawSource || protectedPassThrough) && document.Format == format && document.RawSource != null) {
+        if ((_options.PreserveRawSource || protectedPassThrough) && document.Format == format && document.RawSource != null) {
             byte[]? baseline = document.RawSourceModelFingerprint;
             if (baseline != null && EmailDocumentStateFingerprint.Matches(document, baseline)) {
                 EnsureOutputLimit(document.RawSource.LongLength);

@@ -6,14 +6,14 @@ public static class EmailPortableContentCollection {
     public static EmailPortableContentExportResult<IcsDocument> ToCalendars(IEnumerable<EmailDocument> documents,
         EmailPortableContentExportOptions? options = null, int maxItems = 1000, CancellationToken cancellationToken = default) {
         var combined = new IcsDocument(); combined.Calendars.Clear();
-        var policy = options ?? new EmailPortableContentExportOptions();
+        var policy = EmailPortableContentExportOptions.Snapshot(options);
         var diagnostics = new List<EmailDiagnostic>();
         bool retained = Collect(documents, policy, maxItems, diagnostics, cancellationToken, (document, itemPolicy) => {
             var item = EmailPortableContentExport.ToCalendar(document, itemPolicy, cancellationToken);
             foreach (ContentLineComponent calendar in item.Document.Calendars) combined.Calendars.Add(calendar);
             return (item.ToBytes().LongLength, item.RetainedSemanticSource, item.Diagnostics);
         });
-        byte[] bytes = combined.ToBytes(new ContentLineWriterOptions(maxOutputBytes: policy.MaxOutputBytes));
+        byte[] bytes = combined.ToBytes(new ContentLineWriterOptions { MaxOutputBytes = policy.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();
         return new EmailPortableContentExportResult<IcsDocument>(combined, bytes, retained, diagnostics.AsReadOnly());
     }
@@ -22,14 +22,14 @@ public static class EmailPortableContentCollection {
     public static EmailPortableContentExportResult<VCardDocument> ToVCards(IEnumerable<EmailDocument> documents,
         EmailPortableContentExportOptions? options = null, int maxItems = 1000, CancellationToken cancellationToken = default) {
         var combined = new VCardDocument(); combined.Cards.Clear();
-        var policy = options ?? new EmailPortableContentExportOptions();
+        var policy = EmailPortableContentExportOptions.Snapshot(options);
         var diagnostics = new List<EmailDiagnostic>();
         bool retained = Collect(documents, policy, maxItems, diagnostics, cancellationToken, (document, itemPolicy) => {
             var item = EmailPortableContentExport.ToVCard(document, itemPolicy, cancellationToken);
             foreach (ContentLineComponent card in item.Document.Cards) combined.Cards.Add(card);
             return (item.ToBytes().LongLength, item.RetainedSemanticSource, item.Diagnostics);
         });
-        byte[] bytes = combined.ToBytes(new ContentLineWriterOptions(maxOutputBytes: policy.MaxOutputBytes));
+        byte[] bytes = combined.ToBytes(new ContentLineWriterOptions { MaxOutputBytes = policy.MaxOutputBytes });
         cancellationToken.ThrowIfCancellationRequested();
         return new EmailPortableContentExportResult<VCardDocument>(combined, bytes, retained, diagnostics.AsReadOnly());
     }
@@ -44,12 +44,14 @@ public static class EmailPortableContentCollection {
             cancellationToken.ThrowIfCancellationRequested();
             if (count == maxItems) throw new EmailLimitExceededException(nameof(maxItems), count + 1, maxItems);
             if (bytes == policy.MaxOutputBytes) throw new EmailLimitExceededException(nameof(policy.MaxOutputBytes), bytes + 1, policy.MaxOutputBytes);
-            var item = project(document, new EmailPortableContentExportOptions(policy.LossPolicy,
-                policy.MaxSourceBytes, policy.MaxOutputBytes - bytes));
+            var item = project(document, new EmailPortableContentExportOptions {
+                LossPolicy = policy.LossPolicy, MaxSourceBytes = policy.MaxSourceBytes, MaxOutputBytes = policy.MaxOutputBytes - bytes
+            });
             bytes += item.Bytes; retained &= item.Retained;
             diagnostics.AddRange(item.Diagnostics.Select(diagnostic => new EmailDiagnostic(diagnostic.Code, diagnostic.Message,
                 diagnostic.Severity, "items/" + count.ToString(CultureInfo.InvariantCulture) + "/" + diagnostic.Location, diagnostic.LossKind)));
             count++;
+            policy.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, count, completedBytes: bytes));
         }
         if (count == 0) throw new ArgumentException("At least one portable item is required.", nameof(documents));
         return retained;

@@ -2,39 +2,64 @@ using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Deterministic policy for writing Apple Mail EMLX artifacts.</summary>
-public sealed class EmailStoreEmlxWriterOptions {
-    /// <summary>Default EMLX writer policy.</summary>
-    public static EmailStoreEmlxWriterOptions Default { get; } = new EmailStoreEmlxWriterOptions();
+/// <summary>Settings for writing Apple Mail EMLX files.</summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> covers the message and its metadata trailer, and
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> the complete file. Of the shared settings on <see cref="MessageOptions"/>, only
+/// its <see cref="OfficeOutputOptions.MaxOutputBytes"/> counts here: it limits the message inside the file.
+/// </remarks>
+[PowerForge.Fluent.Fluent]
+public sealed class EmailStoreEmlxWriterOptions : OfficeOutputOptions {
+    /// <summary>Creates EMLX writer options with the defaults.</summary>
+    public EmailStoreEmlxWriterOptions() => LossPolicy = OfficeLossPolicy.Fail;
 
-    /// <summary>Creates an EMLX writer policy.</summary>
-    public EmailStoreEmlxWriterOptions(EmailWriterOptions? messageOptions = null,
-        bool includeMetadata = true, long maxOutputBytes = 512L * 1024L * 1024L,
-        int maxMetadataDepth = 32, int maxMetadataProperties = 16_384) {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxOutputBytes);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxMetadataDepth);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxMetadataProperties);
-        MessageOptions = messageOptions ?? EmailWriterOptions.Default;
-        IncludeMetadata = includeMetadata;
-        MaxOutputBytes = maxOutputBytes;
-        MaxMetadataDepth = maxMetadataDepth;
-        MaxMetadataProperties = maxMetadataProperties;
-    }
+    /// <summary>EML settings for the message inside the file.</summary>
+    public EmailWriterOptions MessageOptions { get; set; } = new EmailWriterOptions();
 
-    /// <summary>EML serialization policy.</summary>
-    public EmailWriterOptions MessageOptions { get; }
-    /// <summary>Whether an Apple property-list metadata trailer is emitted.</summary>
-    public bool IncludeMetadata { get; }
-    /// <summary>Maximum complete EMLX artifact bytes.</summary>
-    public long MaxOutputBytes { get; }
+    /// <summary>Whether an Apple property-list metadata trailer is written. Defaults to true.</summary>
+    public bool IncludeMetadata { get; set; } = true;
+
     /// <summary>
     /// Maximum retained property-list value depth, measured from the root dictionary at depth zero.
     /// The default matches <see cref="EmailStoreReaderOptions.MaxBTreeDepth"/>.
     /// </summary>
-    public int MaxMetadataDepth { get; }
+    public int MaxMetadataDepth { get; set; } = 32;
+
     /// <summary>
-    /// Maximum dictionary entries and array elements emitted in the property-list metadata trailer.
+    /// Maximum dictionary entries and array elements written in the property-list metadata trailer.
     /// The default matches <see cref="EmailStoreReaderOptions.MaxPropertiesPerItem"/>.
     /// </summary>
-    public int MaxMetadataProperties { get; }
+    public int MaxMetadataProperties { get; set; } = 16_384;
+
+    /// <summary>Creates an independent copy, including the message settings.</summary>
+    public EmailStoreEmlxWriterOptions Clone() => (EmailStoreEmlxWriterOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new EmailStoreEmlxWriterOptions {
+            MessageOptions = MessageOptions?.Clone()!,
+            IncludeMetadata = IncludeMetadata,
+            MaxMetadataDepth = MaxMetadataDepth,
+            MaxMetadataProperties = MaxMetadataProperties
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("EMLX");
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxMetadataDepth, nameof(MaxMetadataDepth));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxMetadataProperties, nameof(MaxMetadataProperties));
+        ArgumentNullException.ThrowIfNull(MessageOptions, nameof(MessageOptions));
+        MessageOptions.Validate();
+    }
+
+    /// <summary>The validated copy one writer works with.</summary>
+    internal static EmailStoreEmlxWriterOptions Snapshot(EmailStoreEmlxWriterOptions? options) {
+        EmailStoreEmlxWriterOptions copy = options?.Clone() ?? new EmailStoreEmlxWriterOptions();
+        copy.Validate();
+        copy.MessageOptions.UseContainer(copy);
+        return copy;
+    }
 }

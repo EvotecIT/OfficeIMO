@@ -17,7 +17,7 @@ public static partial class EmailSmime {
         ValidateCreationArguments(document, securityProvider);
         ArgumentNullException.ThrowIfNull(signingCertificate);
         options ??= new CmsSigningOptions();
-        EmailWriterOptions writer = writerOptions ?? EmailWriterOptions.Default;
+        EmailWriterOptions writer = EmailWriterOptions.Snapshot(writerOptions);
         var diagnostics = new List<EmailDiagnostic>();
         byte[] content = MimeWriter.WriteMimeEntity(document, writer, diagnostics);
         return CreateSignedResult(document, signingCertificate, securityProvider, mode, options,
@@ -35,7 +35,7 @@ public static partial class EmailSmime {
         ArgumentNullException.ThrowIfNull(recipients);
         options ??= new CmsEnvelopeOptions();
         X509Certificate2[] recipientArray = MaterializeRecipients(recipients, options.MaxRecipients);
-        EmailWriterOptions writer = writerOptions ?? EmailWriterOptions.Default;
+        EmailWriterOptions writer = EmailWriterOptions.Snapshot(writerOptions);
         var diagnostics = new List<EmailDiagnostic>();
         byte[] content = MimeWriter.WriteMimeEntity(document, writer, diagnostics);
         byte[] cms = securityProvider.EncryptCms(content, recipientArray, options);
@@ -63,7 +63,7 @@ public static partial class EmailSmime {
         signingOptions ??= new CmsSigningOptions();
         envelopeOptions ??= new CmsEnvelopeOptions();
         X509Certificate2[] recipientArray = MaterializeRecipients(recipients, envelopeOptions.MaxRecipients);
-        EmailWriterOptions writer = writerOptions ?? EmailWriterOptions.Default;
+        EmailWriterOptions writer = EmailWriterOptions.Snapshot(writerOptions);
         var diagnostics = new List<EmailDiagnostic>();
         byte[] content = MimeWriter.WriteMimeEntity(document, writer, diagnostics);
         byte[] signedEntity = CreateSignedEntity(signingCertificate, securityProvider, signatureMode, signingOptions,

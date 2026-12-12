@@ -248,7 +248,7 @@ internal static partial class MsgWriter {
         properties.Set(MapiKnownProperties.PidTag.ReplyRecipientNames, JoinRecipients(document, EmailRecipientKind.ReplyTo));
         properties.Set(MapiKnownProperties.PidName.Keywords,
             metadata.Categories.Count == 0 ? null : metadata.Categories.Cast<object>().ToArray());
-        string? headers = MimeWriter.CreateTransportHeaders(document, options ?? EmailWriterOptions.Default);
+        string? headers = MimeWriter.CreateTransportHeaders(document, options ?? new EmailWriterOptions());
         properties.Set(MapiKnownProperties.PidTag.TransportMessageHeaders, headers);
         AddTypedProperties(properties, document);
         OutlookMessageSemanticsWriter.Apply(properties, document, codePage, diagnostics, location);

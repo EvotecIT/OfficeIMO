@@ -40,7 +40,7 @@ public sealed class EmailStoreSalvageOptions {
         MaxRecoveredItems = maxRecoveredItems;
         IncludeUnindexedFragmentChains = includeUnindexedFragmentChains;
         ReaderOptions = readerOptions ?? EmailStoreReaderOptions.Default;
-        WriterOptions = writerOptions ?? new EmailWriterOptions(EmailConversionLossPolicy.Warn);
+        WriterOptions = EmailWriterOptions.Snapshot(writerOptions ?? new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     /// <summary>Requested output format, or null for the source's native preservation format.</summary>

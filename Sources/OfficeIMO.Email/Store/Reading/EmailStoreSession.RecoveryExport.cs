@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.Store;
@@ -14,46 +15,41 @@ public sealed partial class EmailStoreSession {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destinationDirectory);
         ThrowIfDisposed();
-        EmailStoreRecoveryExportOptions effective = options ??
-            new EmailStoreRecoveryExportOptions();
+        EmailStoreRecoveryExportOptions effective = EmailStoreRecoveryExportOptions.Snapshot(options);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict));
         string root = Path.GetFullPath(destinationDirectory);
         ThrowIfStoreSourceDestination(root, "Recovery export");
         Directory.CreateDirectory(root);
 
         EmailStoreRecoveryReport discovery = DiscoverRecoverableItems(
             effective.DiscoveryOptions, cancellationToken);
-        var exportOptions = new EmailStoreExportOptions(
-            effective.Format,
-            preserveFolderHierarchy: effective.PreserveFolderHierarchy,
-            overwriteExisting: effective.OverwriteExisting,
-            continueOnError: effective.ContinueOnItemError,
-            writeManifest: false,
-            maxItems: effective.DiscoveryOptions.MaxRecoveredItems,
-            writerOptions: effective.WriterOptions);
-        var writer = new EmailDocumentWriter(effective.WriterOptions);
-        var paths = new EmailStoreExportPathBuilder(root, Folders, effective.PreserveFolderHierarchy);
+        var writer = new EmailDocumentWriter(effective.MessageOptions);
+        var budget = new EmailStoreExportBudget(effective.MaxOutputBytes);
+        var paths = new EmailStoreExportPathBuilder(root, Folders, effective.Output.PreserveFolderHierarchy);
         var entries = new List<EmailStoreExportEntry>(discovery.RecoveredItems.Count);
         foreach (EmailStoreItemReference reference in discovery.RecoveredItems) {
             cancellationToken.ThrowIfCancellationRequested();
             EmailStoreExportEntry entry = ExportItem(
-                reference, exportOptions, writer, paths, cancellationToken);
+                reference, effective.Format, effective.Output.WriteManifest, conflict, writer, budget, paths, cancellationToken);
             entries.Add(entry);
-            if (!entry.Succeeded && !effective.ContinueOnItemError) break;
+            budget.ReportItem(effective, entries.Count, root);
+            // The failed entry names the size limit; the report keeps the discovered items that were not attempted.
+            if (budget.Exceeded || !entry.Succeeded && !effective.Output.ContinueOnError) break;
         }
 
         var diagnostics = new List<EmailStoreDiagnostic>();
         string? manifestPath = null;
-        if (effective.WriteManifest) {
+        if (effective.Output.WriteManifest) {
             string candidate = Path.Combine(root, "officeimo-email-store-recovery.tsv");
-            if (File.Exists(candidate) && !effective.OverwriteExisting) {
+            if (File.Exists(candidate) && conflict == OfficeFileCommit.ConflictPolicy.FailIfExists) {
                 diagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_RECOVERY_MANIFEST_EXISTS",
-                    "The recovery manifest already exists and overwriteExisting is false.",
+                    "The recovery manifest already exists and FileConflict is Fail.",
                     EmailStoreDiagnosticSeverity.Warning,
                     candidate));
             } else {
                 try {
-                    WriteExportManifest(candidate, root, entries, effective.OverwriteExisting);
+                    WriteExportManifest(candidate, root, entries, conflict == OfficeFileCommit.ConflictPolicy.Replace);
                     manifestPath = candidate;
                 } catch (Exception exception) when (
                     exception is IOException || exception is UnauthorizedAccessException) {
@@ -65,6 +61,7 @@ public sealed partial class EmailStoreSession {
                 }
             }
         }
+        budget.ReportCompleted(effective, entries.Count, root);
         return new EmailStoreRecoveryExportReport(root, discovery, manifestPath,
             entries.AsReadOnly(), discovery.Diagnostics.Concat(diagnostics).ToArray());
     }

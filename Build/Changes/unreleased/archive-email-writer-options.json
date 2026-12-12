@@ -1,0 +1,20 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Archives",
+    "OfficeIMO.Email",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Archive writers, email messages, mailboxes, store exports and PST creation now share `OfficeOutputOptions`, so `LossPolicy`, `FileConflict`, `MaxOutputBytes` and `Progress` work the same way everywhere and the options have a public `Clone()`. Email store exports and PST conversion stop on a loss by default and name it; set `LossPolicy` to `Report` to write the result with a loss report. `OfficeProgress` also reports completed bytes.",
+  "pr": 4441,
+  "breaking": [
+    "archives/archive-writer-options-base",
+    "email/email-writer-options-base",
+    "email/email-store-export-options-base",
+    "email/email-pst-options-base",
+    "pswriteoffice/email-option-cmdlets"
+  ]
+}

@@ -62,13 +62,13 @@ For an offline Outlook PST, plan the migration to Thunderbird Local Folders, pub
 bundle, and reopen it to check folder, message, and attachment evidence.
 
 ```powershell
-Get-OfficeEmailMigrationPlan -LiteralPath ./Outlook.pst -OutputDirectory ./ImportedMail -LossPolicy Warn
-Convert-OfficeEmailStore -LiteralPath ./Outlook.pst -OutputDirectory ./ImportedMail -LossPolicy Warn
+Get-OfficeEmailMigrationPlan -LiteralPath ./Outlook.pst -OutputDirectory ./ImportedMail -LossPolicy Report
+Convert-OfficeEmailStore -LiteralPath ./Outlook.pst -OutputDirectory ./ImportedMail -LossPolicy Report
 Test-OfficeEmailMigration -LiteralPath ./ImportedMail
 ```
 
 The default loss policy blocks publication when conversion would lose information. Choose
-`-LossPolicy Warn` to accept the reported losses. To continue from a checkpoint, repeat
+`-LossPolicy Report` to accept the reported losses. To continue from a checkpoint, repeat
 `Convert-OfficeEmailStore` with the same source, destination, loss policy and `-MaxItems` value,
 and add `-Resume`.
 

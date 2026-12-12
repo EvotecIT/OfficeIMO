@@ -25,7 +25,9 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
         Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(entry.OutputPath!));
         Assert.Equal("Invoice", view.Subject);
         Assert.False(view.Save(Path.Combine(_root, "copy." + extension)).HasErrors);
-        Assert.False(view.Save(Path.Combine(_root, "portable.eml"), options: new EmailWriterOptions(EmailConversionLossPolicy.Warn)).HasErrors);
+        Assert.False(view.Save(Path.Combine(_root, "portable.eml"), options: new EmailWriterOptions {
+            LossPolicy = OfficeLossPolicy.Report
+        }).HasErrors);
     }
 
     [Fact]
@@ -100,8 +102,8 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
         document.Attachments[1].Content = null;
         document.Attachments[1].ContentSource = source;
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => document.SaveWithConflictPolicyAsync(
-            destination, EmailFileConflictPolicy.Replace, cancellationToken: cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => document.SaveAsync(
+            destination, cancellationToken: cancellation.Token));
 
         Assert.Equal(1, source.OpenCount);
         Assert.Equal(1, source.DisposeCount);

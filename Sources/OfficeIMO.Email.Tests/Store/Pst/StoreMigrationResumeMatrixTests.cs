@@ -21,15 +21,17 @@ public sealed class StoreMigrationResumeMatrixTests {
         string checkpoint = Path.Combine(directory, "migration.checkpoint");
         try {
             using (var cancellation = new CancellationTokenSource()) {
-                var progress = new InlineProgress<EmailStorePstMigrationProgress>(value => {
-                    if (value.InspectedItems == 1) cancellation.Cancel();
+                var progress = new InlineProgress<OfficeProgress>(value => {
+                    if (value.CompletedCount == 1) cancellation.Cancel();
                 });
                 Assert.ThrowsAny<OperationCanceledException>(() =>
                     EmailStoreConverter.ConvertToPst(source, destination,
-                        conversionOptions: new EmailStorePstConversionOptions(
-                            checkpointPath: checkpoint,
-                            checkpointIntervalItems: 1,
-                            progress: progress),
+                        conversionOptions: new EmailStorePstConversionOptions {
+                            LossPolicy = OfficeLossPolicy.Report,
+                            CheckpointPath = checkpoint,
+                            CheckpointIntervalItems = 1,
+                            Progress = progress
+                        },
                         cancellationToken: cancellation.Token));
             }
 
@@ -37,9 +39,11 @@ public sealed class StoreMigrationResumeMatrixTests {
             Assert.True(File.Exists(checkpoint + ".verify-map"));
             EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
                 source, destination,
-                conversionOptions: new EmailStorePstConversionOptions(
-                    checkpointPath: checkpoint,
-                    checkpointIntervalItems: 1));
+                conversionOptions: new EmailStorePstConversionOptions {
+                    LossPolicy = OfficeLossPolicy.Report,
+                    CheckpointPath = checkpoint,
+                    CheckpointIntervalItems = 1
+                });
 
             Assert.True(report.WasResumed);
             Assert.Equal(format, report.SourceFormat);

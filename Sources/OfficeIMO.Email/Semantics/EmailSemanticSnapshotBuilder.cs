@@ -90,7 +90,7 @@ internal sealed partial class EmailSemanticSnapshotBuilder {
 
         var diagnostics = new List<EmailDiagnostic>();
         MsgPropertyBuilder messageProperties = MsgWriter.CreateMessageProperties(
-            document, diagnostics, prefix, EmailWriterOptions.Default,
+            document, diagnostics, prefix, new EmailWriterOptions(),
             document.Format == EmailFileFormat.OutlookTemplate);
         AddMapiProperties(prefix + "/mapi", messageProperties.Properties);
 

@@ -15,9 +15,11 @@ internal sealed partial class PstStoreWriterCore {
         emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeArchiveMetadata(document));
         MsgPropertyBuilder messageBuilder = MsgWriter.CreateMessageProperties(
             document, emailDiagnostics, string.Concat("message/", FormatId(messageNid)),
-            new EmailWriterOptions(EmailConversionLossPolicy.Allow,
-                maxNestedMessageDepth: _options.MaxNestedMessageDepth,
-                maxOutputBytes: uint.MaxValue));
+            new EmailWriterOptions {
+                LossPolicy = OfficeLossPolicy.Report,
+                MaxNestedMessageDepth = _options.MaxNestedMessageDepth,
+                MaxOutputBytes = uint.MaxValue
+            });
         // PidTagMessageSize is calculated from the serialized PC and all of its
         // recursively referenced subnode data after those objects are written.
         messageBuilder.Set(MapiKnownProperties.PidTag.MessageSize, 0);

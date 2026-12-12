@@ -13,15 +13,16 @@ public sealed class EmailStoreEmlxWriter {
     private readonly EmailStoreEmlxWriterOptions _options;
 
     /// <summary>Creates a writer with the default policy.</summary>
-    public EmailStoreEmlxWriter() : this(EmailStoreEmlxWriterOptions.Default) { }
+    public EmailStoreEmlxWriter() : this(new EmailStoreEmlxWriterOptions()) { }
 
-    /// <summary>Creates a writer with an explicit policy.</summary>
+    /// <summary>Creates a writer that works on its own validated copy of the options.</summary>
     public EmailStoreEmlxWriter(EmailStoreEmlxWriterOptions options) {
-        _options = options ?? throw new ArgumentNullException(nameof(options));
+        ArgumentNullException.ThrowIfNull(options);
+        _options = EmailStoreEmlxWriterOptions.Snapshot(options);
     }
 
-    /// <summary>Writer policy.</summary>
-    public EmailStoreEmlxWriterOptions Options => _options;
+    /// <summary>A copy of the settings this writer uses.</summary>
+    public EmailStoreEmlxWriterOptions Options => _options.Clone();
 
     /// <summary>Serializes one message to complete EMLX bytes.</summary>
     public byte[] ToBytes(EmailDocument document) {
@@ -32,15 +33,18 @@ public sealed class EmailStoreEmlxWriter {
         }
         using var output = new EmailBoundedMemoryStream(Math.Min(_options.MaxOutputBytes, int.MaxValue));
         artifact.CopyTo(output);
+        Completed(artifact.Result);
         return output.ToArray();
     }
 
     /// <summary>Atomically writes one EMLX file using a bounded, owner-only staging file.</summary>
     public EmailWriteResult Write(EmailDocument document, string filePath) {
         ArgumentNullException.ThrowIfNull(filePath);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
         using EmlxArtifact artifact = Stage(document);
-        if (!artifact.Result.HasErrors) OfficeFileCommit.Write(filePath, artifact.CopyTo);
-        return artifact.Result;
+        if (artifact.Result.HasErrors) return artifact.Result;
+        OfficeFileCommit.Write(filePath, artifact.CopyTo, conflict);
+        return Completed(artifact.Result, Path.GetFullPath(filePath));
     }
 
     /// <summary>Writes one EMLX artifact to a caller-owned stream without closing it.</summary>
@@ -48,20 +52,21 @@ public sealed class EmailStoreEmlxWriter {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
         using EmlxArtifact artifact = Stage(document);
-        if (!artifact.Result.HasErrors) OfficeStreamWriter.Write(stream, artifact.CopyTo);
-        return artifact.Result;
+        if (artifact.Result.HasErrors) return artifact.Result;
+        OfficeStreamWriter.Write(stream, artifact.CopyTo);
+        return Completed(artifact.Result);
     }
 
     /// <summary>Asynchronously stages message and attachment I/O and atomically writes one EMLX file.</summary>
     public async Task<EmailWriteResult> WriteAsync(EmailDocument document, string filePath,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(filePath);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
         using EmlxArtifact artifact = await StageAsync(document, cancellationToken).ConfigureAwait(false);
-        if (!artifact.Result.HasErrors) {
-            await OfficeFileCommit.WriteAsync(filePath, artifact.CopyToAsync,
-                cancellationToken: cancellationToken).ConfigureAwait(false);
-        }
-        return artifact.Result;
+        if (artifact.Result.HasErrors) return artifact.Result;
+        await OfficeFileCommit.WriteAsync(filePath, artifact.CopyToAsync, conflictPolicy: conflict,
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        return Completed(artifact.Result, Path.GetFullPath(filePath));
     }
 
     /// <summary>Asynchronously writes to a caller-owned stream without closing it.</summary>
@@ -70,10 +75,15 @@ public sealed class EmailStoreEmlxWriter {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
         using EmlxArtifact artifact = await StageAsync(document, cancellationToken).ConfigureAwait(false);
-        if (!artifact.Result.HasErrors) {
-            await OfficeStreamWriter.WriteAsync(stream, artifact.CopyToAsync, cancellationToken).ConfigureAwait(false);
-        }
-        return artifact.Result;
+        if (artifact.Result.HasErrors) return artifact.Result;
+        await OfficeStreamWriter.WriteAsync(stream, artifact.CopyToAsync, cancellationToken).ConfigureAwait(false);
+        return Completed(artifact.Result);
+    }
+
+    private EmailWriteResult Completed(EmailWriteResult result, string? path = null) {
+        _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, destinationPath: path,
+            completedBytes: result.BytesWritten));
+        return result;
     }
 
     private EmlxArtifact Stage(EmailDocument document) {
@@ -114,10 +124,9 @@ public sealed class EmailStoreEmlxWriter {
             throw new EmailLimitExceededException(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes),
                 fixedBytes + 1L, _options.MaxOutputBytes);
         }
-        EmailWriterOptions source = _options.MessageOptions;
-        return new EmailDocumentWriter(new EmailWriterOptions(source.ConversionLossPolicy, source.UsePreservedRawSource,
-            source.IncludeBccHeader, source.Base64LineLength, source.MaxNestedMessageDepth,
-            Math.Min(source.MaxOutputBytes, _options.MaxOutputBytes - fixedBytes)), preservesAppleMailMetadata: true);
+        EmailWriterOptions message = _options.MessageOptions.Clone();
+        message.MaxOutputBytes = Math.Min(message.MaxOutputBytes, _options.MaxOutputBytes - fixedBytes);
+        return new EmailDocumentWriter(message, preservesAppleMailMetadata: true);
     }
 
     private EmlxArtifact Complete(EmailDocument document, FileStream message, byte[] metadata, bool addSeparator,
@@ -153,15 +162,13 @@ public sealed class EmailStoreEmlxWriter {
             document.Properties.Keys.Any(key => key.StartsWith(MetadataPropertyPrefix, StringComparison.OrdinalIgnoreCase));
         bool opaque = PropertyFlag(document, "Emlx:MetadataOpaque");
         if (hasMetadata && (!_options.IncludeMetadata || opaque)) {
-            EmailConversionLossPolicy policy = _options.MessageOptions.ConversionLossPolicy;
             diagnostics.Add(new EmailDiagnostic(opaque && _options.IncludeMetadata ? "EMAIL_EMLX_METADATA_OPAQUE" : "EMAIL_EMLX_METADATA_OMITTED",
                 opaque && _options.IncludeMetadata
                     ? "The original opaque metadata trailer is retained without reconciling edited message fields or flags."
                     : "The source Apple Mail metadata trailer is omitted by the writer policy.",
-                policy == EmailConversionLossPolicy.Block ? EmailDiagnosticSeverity.Error :
-                    policy == EmailConversionLossPolicy.Allow ? EmailDiagnosticSeverity.Information : EmailDiagnosticSeverity.Warning,
+                _options.LossPolicy == OfficeLossPolicy.Fail ? EmailDiagnosticSeverity.Error : EmailDiagnosticSeverity.Warning,
                 "Emlx:Metadata", opaque && _options.IncludeMetadata ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.Omission));
-            if (policy == EmailConversionLossPolicy.Block) return Array.Empty<byte>();
+            if (_options.LossPolicy == OfficeLossPolicy.Fail) return Array.Empty<byte>();
         }
         if (!_options.IncludeMetadata) return Array.Empty<byte>();
         if (opaque && document.Properties.TryGetValue("Emlx:RawMetadata", out object? raw) && raw is byte[] bytes) {

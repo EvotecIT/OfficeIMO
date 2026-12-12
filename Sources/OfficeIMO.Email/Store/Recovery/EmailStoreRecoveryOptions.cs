@@ -32,4 +32,7 @@ public sealed class EmailStoreRecoveryOptions {
 
     /// <summary>Maximum recovered references retained in the report.</summary>
     public int MaxRecoveredItems { get; }
+
+    internal EmailStoreRecoveryOptions Clone() =>
+        new EmailStoreRecoveryOptions(FolderId, IncludeDescendants, IncludeAssociatedItems, MaxItemsScanned, MaxRecoveredItems);
 }

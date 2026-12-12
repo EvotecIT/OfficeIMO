@@ -96,8 +96,7 @@ public sealed class PstAllocationMapRegistrationTests {
         byte[] expectedState = System.Text.Encoding.UTF8.GetBytes("synthetic-ordinal=40");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions(failOnLoss: true, checkpointPath: checkpoint,
-                    checkpointIntervalItems: int.MaxValue))) {
+                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = int.MaxValue })) {
                 string folder = writer.AddFolder("Original");
                 for (int index = 0; index < 40; index++) writer.AddItem(folder, CreateMessage(index));
                 writer.Checkpoint(expectedState);
@@ -145,7 +144,7 @@ public sealed class PstAllocationMapRegistrationTests {
         string folder;
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions(checkpointPath: checkpoint))) {
+                new EmailStorePstWriterOptions { CheckpointPath = checkpoint })) {
                 folder = writer.AddFolder("Free Map");
                 var message = new EmailDocument { Subject = subject, MessageClass = "IPM.Note" };
                 message.Attachments.Add(new EmailAttachment {
