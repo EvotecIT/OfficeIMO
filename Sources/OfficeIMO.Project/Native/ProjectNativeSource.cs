@@ -6,23 +6,34 @@ namespace OfficeIMO.Project;
 /// <summary>Read-only native-container facts. Presence does not imply semantic or execution support.</summary>
 public sealed class ProjectNativeInfo {
     /// <summary>Reads the MPP or MPT container and generation metadata without loading task, resource or assignment records.</summary>
-    /// <remarks>The input remains open. This checks container limits and protection, not schedule validity.</remarks>
+    /// <remarks>Seekable input is read selectively and its position restored. Forward-only input is buffered within the configured limit. Both remain open. No schedule validation is performed.</remarks>
     public static ProjectNativeInfo Read(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         options ??= ProjectLoadOptions.UntrustedDefaults;
         options.ValidateLimits();
         cancellationToken.ThrowIfCancellationRequested();
+        if (stream.CanSeek) {
+            long position = stream.Position;
+            try {
+                stream.Position = 0;
+                return ProjectNativeCodec.InspectContainer(stream, options, cancellationToken);
+            } finally { stream.Position = position; }
+        }
         byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes);
-        return ProjectNativeCodec.ReadContainer(bytes, options, cancellationToken).Info;
+        using var buffered = new MemoryStream(bytes, writable: false);
+        return ProjectNativeCodec.InspectContainer(buffered, options, cancellationToken);
     }
 
-    internal ProjectNativeInfo(string? producer, OfficeCompoundFile compound) {
+    internal ProjectNativeInfo(string? producer, OfficeCompoundFile compound, bool inventoryOnly = false) {
         ProducerVersion = producer;
         Profile = ProjectNativeProfile.Detect(compound);
         IsTemplate = compound.Streams.TryGetValue("\u0001CompObj", out var identifier)
             && OfficeOleCompoundObjectReader.ClipboardFormat(identifier) == "MSProject.MPT" + Profile.Version;
-        Streams = new ReadOnlyCollection<ProjectNativeStreamInfo>(compound.Streams.OrderBy(s => s.Key, StringComparer.Ordinal)
-            .Select(s => new ProjectNativeStreamInfo(s.Key, s.Value.Length, Profile)).ToArray());
+        var streams = inventoryOnly
+            ? compound.Entries.Where(e => e.ObjectType == 2 && !e.IsFallback).Select(e => (e.Path, Length: checked((int)e.Size)))
+            : compound.Streams.Select(s => (Path: s.Key, s.Value.Length));
+        Streams = new ReadOnlyCollection<ProjectNativeStreamInfo>(streams.OrderBy(e => e.Path, StringComparer.Ordinal)
+            .Select(s => new ProjectNativeStreamInfo(s.Path, s.Length, Profile)).ToArray());
         HasMacroStorage = compound.Entries.Any(e => e.Name.IndexOf("VBA", StringComparison.OrdinalIgnoreCase) >= 0 || e.Name.Equals("_VBA_PROJECT", StringComparison.OrdinalIgnoreCase));
         HasSignatureStorage = Streams.Any(s => s.Path.IndexOf("signature", StringComparison.OrdinalIgnoreCase) >= 0);
         HasEmbeddedContent = compound.Entries.Any(e => e.Name.Equals("ObjectPool", StringComparison.OrdinalIgnoreCase) || e.Name.Equals("Attachments", StringComparison.OrdinalIgnoreCase));

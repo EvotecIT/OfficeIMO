@@ -2,6 +2,20 @@ namespace OfficeIMO.Project.Tests;
 
 public class LifecycleContracts {
     [Fact]
+    public void ForwardOnlyInventoryPreservesOwnershipAndEnforcesByteLimit() {
+        var bytes = File.ReadAllBytes(ProjectNativeTests.Fixture("delivery.mpp"));
+        using var input = new ForwardStream(bytes);
+        var inventory = ProjectNativeInfo.Read(input);
+        Assert.True(input.CanRead);
+        Assert.Equal("MPP14", inventory.Generation);
+        using var shortBudget = new ForwardStream(bytes);
+        var limits = ProjectLoadOptions.UntrustedDefaults;
+        limits.MaxInputBytes = bytes.Length - 1;
+        Assert.Throws<InvalidDataException>(() => ProjectNativeInfo.Read(shortBudget, limits));
+        Assert.True(shortBudget.CanRead);
+    }
+
+    [Fact]
     public void ReadOnlyDisposeAndSaveOnDisposeRespectCallerStreamOwnership() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(XmlContracts.Wrap(XmlContracts.TaskXml())));
         var restricted = ProjectLoadOptions.UntrustedDefaults;
