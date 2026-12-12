@@ -16,7 +16,7 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | [OfficeIMO conversion, validation and workflows](conversion.md) | `OfficeIMO`, `OfficeIMO.Workflows` | 4 |
 | [OfficeIMO.Word](word.md) | `OfficeIMO.Word` | 29 |
 | [Signing](signing.md) | `OfficeIMO.Security`, `OfficeIMO.Word`, `OfficeIMO.Excel`, `OfficeIMO.PowerPoint` | 2 |
-| [OfficeIMO.Excel](excel.md) | `OfficeIMO.Excel` | 32 |
+| [OfficeIMO.Excel](excel.md) | `OfficeIMO.Excel` | 33 |
 | [OfficeIMO.PowerPoint](powerpoint.md) | `OfficeIMO.PowerPoint` | 13 |
 | [OfficeIMO.Visio](visio.md) | `OfficeIMO.Visio` | 10 |
 | [OfficeIMO.Pdf](pdf.md) | `OfficeIMO.Pdf` | 27 |

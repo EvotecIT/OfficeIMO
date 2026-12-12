@@ -55,7 +55,7 @@ namespace OfficeIMO.Excel {
                     if (first == '+' || first == '-') {
                         _position++;
                         if (!Parse(7, out value)) return false;
-                        value = NumericUnary(value, first == '-' ? -1 : 1);
+                        value = NumericUnary(_sheet, value, first == '-' ? -1 : 1);
                         _lastOperationWasAddition = false;
                     } else if (first == '(') {
                         _position++;
@@ -75,7 +75,7 @@ namespace OfficeIMO.Excel {
                         if (precedence < minimumPrecedence) break;
                         _position += op.Length;
                         if (op == "%") {
-                            value = NumericUnary(value, 0.01);
+                            value = NumericUnary(_sheet, value, 0.01);
                             _lastOperationWasAddition = false;
                             continue;
                         }
@@ -139,26 +139,28 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            internal static bool TryNumber(FormulaArgumentValue value, out double number) {
+            internal static bool TryNumber(FormulaArgumentValue value, out double number, ExcelSheet? sheet = null) {
                 number = value.Number ?? 0;
                 if (value.Number.HasValue || !value.HasValue) return true;
-                return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out number);
+                if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out number)) return true;
+                string text = (value.Text ?? string.Empty).Trim();
+                return sheet != null && (sheet.TryParseValueCalendarText(text, out number) || TryParseValueTimeText(text, out number));
             }
 
             private static FormulaArgumentValue Numeric(double number) =>
                 double.IsNaN(number) || double.IsInfinity(number) ? FormulaArgumentValue.Error("#NUM!")
                     : FormulaArgumentValue.FromNumber(number);
 
-            internal static FormulaArgumentValue NumericUnary(FormulaArgumentValue value, double factor) {
+            internal static FormulaArgumentValue NumericUnary(ExcelSheet sheet, FormulaArgumentValue value, double factor) {
                 if (value.IsError || value.IsUnresolvedFormula) return value;
-                return TryNumber(value, out double number) ? Numeric(number * factor) : FormulaArgumentValue.Error("#VALUE!");
+                return TryNumber(value, out double number, sheet) ? Numeric(number * factor) : FormulaArgumentValue.Error("#VALUE!");
             }
 
             private bool Apply(FormulaArgumentValue left, string op, FormulaArgumentValue right,
                 out FormulaArgumentValue value) =>
-                ApplyOperator(left, op, right, out value, ref _lastOperationWasAddition, ref _lastLeft, ref _lastRight);
+                ApplyOperator(_sheet, left, op, right, out value, ref _lastOperationWasAddition, ref _lastLeft, ref _lastRight);
 
-            internal static bool ApplyOperator(FormulaArgumentValue left, string op, FormulaArgumentValue right,
+            internal static bool ApplyOperator(ExcelSheet sheet, FormulaArgumentValue left, string op, FormulaArgumentValue right,
                 out FormulaArgumentValue value, ref bool lastOperationWasAddition, ref double lastLeft, ref double lastRight,
                 bool allowTextTruncation = true) {
                 value = default;
@@ -185,7 +187,7 @@ namespace OfficeIMO.Excel {
                     value = new FormulaArgumentValue(comparison ? 1 : 0, comparison ? "1" : "0", isBoolean: true);
                     return true;
                 }
-                if (!TryNumber(left, out double a) || !TryNumber(right, out double b)) {
+                if (!TryNumber(left, out double a, sheet) || !TryNumber(right, out double b, sheet)) {
                     value = FormulaArgumentValue.Error("#VALUE!"); return true;
                 }
                 switch (op) {

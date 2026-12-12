@@ -31,6 +31,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode sourceDefaults = sourceStyles.Child(W, "docDefaults");
             if (sameDefaultParagraphStyle && sourceStyles.Exists && targetStyles.Exists) {
                 OfficeXmlNode targetDefaults = targetStyles.Child(W, "docDefaults");
+                KeepInsertedListSpacing(sourceMain, targetMain, sourceDefaults, targetDefaults);
                 // An original without document defaults gives the redline none either, so nothing the edited document
                 // set as a default stays.
                 if (sourceDefaults.Exists) {
@@ -84,6 +85,38 @@ namespace OfficeIMO.Word {
             spacing.SetAttribute(W, "line", "278");
             spacing.SetAttribute(W, "lineRule", "auto");
             WordSettingsXml.SetChild(paragraphProperties, spacing, ParagraphDefaultsOrder);
+        }
+
+        // A list inserted into a document with looser defaults must keep its original single
+        // spacing. Leave explicit spacing on the paragraph, its style or its level in control.
+        private static void KeepInsertedListSpacing(WordPartView original, WordPartView main, OfficeXmlNode sourceDefaults, OfficeXmlNode targetDefaults) {
+            static OfficeXmlNode Spacing(OfficeXmlNode defaults) =>
+                defaults.Child(W, "pPrDefault").Child(W, "pPr").Child(W, "spacing");
+
+            OfficeXmlNode source = Spacing(sourceDefaults);
+            if (!source.Exists || Spacing(targetDefaults).Exists) return;
+            // Limit this to new lists. Existing lists can continue the original numbering
+            // and take their formatting from its levels.
+            if (BodyOf(original).Children(W, "p").ToList().Any(p => p.Child(W, "pPr").Child(W, "numPr").Exists)) return;
+            foreach (OfficeXmlNode paragraph in BodyOf(main).Children(W, "p")) {
+                OfficeXmlNode properties = paragraph.Child(W, "pPr");
+                if (!properties.Child(W, "numPr").Exists || properties.Child(W, "spacing").Exists ||
+                    !properties.Child(W, "rPr").Child(W, "ins").Exists) continue;
+
+                OfficeXmlNode level = GetEffectiveFormattingContext(main).NumberingLevel(paragraph);
+                if (level.IsNone || level.Child(W, "pPr").Child(W, "spacing").Exists) continue;
+                var inherited = new List<OfficeXmlNode>();
+                MergeStyleProperties(inherited, GetComparisonStyles(main), "paragraph", GetParagraphStyleId(paragraph),
+                    "pPr", node => node.Is(W, "spacing"), new HashSet<string>(StringComparer.Ordinal));
+                if (inherited.Count != 0) continue;
+
+                OfficeXmlNode spacing = properties.CreateElement(W, "spacing");
+                if (source.Attribute(W, "before") != null) spacing.SetAttribute(W, "before", "0");
+                spacing.SetAttribute(W, "after", "0");
+                spacing.SetAttribute(W, "line", "240");
+                spacing.SetAttribute(W, "lineRule", "auto");
+                properties.InsertOrdered(spacing, WPPrView.Order);
+            }
         }
 
         private static readonly OfficeXmlChildOrder DocumentDefaultsOrder = WordXml.ChildOrder(W, "rPrDefault", "pPrDefault");

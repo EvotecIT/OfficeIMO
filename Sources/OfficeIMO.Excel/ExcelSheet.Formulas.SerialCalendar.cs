@@ -44,7 +44,9 @@ namespace OfficeIMO.Excel {
                 startDay = Math.Min(startDay, 30);
                 endDay = Math.Min(endDay, 30);
             } else {
-                if (startDay == 31 || (startDate.Month == 2 && startDay == GetFormulaMonthLength(startDate.Year, 2))) startDay = 30;
+                bool startsAtFebruaryEnd = startDate.Month == 2 && startDay == GetFormulaMonthLength(startDate.Year, 2);
+                if (startsAtFebruaryEnd && endDate.Month == 2 && endDay == GetFormulaMonthLength(endDate.Year, 2)) endDay = 30;
+                if (startDay == 31 || startsAtFebruaryEnd) startDay = 30;
                 if (endDay == 31 && startDay >= 30) endDay = 30;
             }
             return (endDate.Year - startDate.Year) * 360 + (endDate.Month - startDate.Month) * 30 + endDay - startDay;

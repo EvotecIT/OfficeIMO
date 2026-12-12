@@ -293,3 +293,15 @@ ExcelDocument.CreateWriter(path, new ExcelWriterOptions { FileConflict = OfficeF
 ## `GoogleSheetsSaveOptions`
 
 `GoogleSheetsSaveOptions` derives from `OfficeOutputOptions`. `Location` and `Replace` still pick the target, `FidelityPolicy` still decides what happens to unsupported content and `Execution.Progress` still reports progress, so the export rejects a non-default `FileConflict`, `MaxOutputBytes`, `LossPolicy`, `Culture` or `Progress`. Exports work on a validated copy of the options.
+
+## Null values clear individual Excel cells
+
+Passing `null` or `DBNull.Value` to `sheet.Cell(row, column).Value(...)` clears the cell. Excel treats it as blank for `ISBLANK` and excludes it from `COUNTA`. Pass `string.Empty` to keep the previous empty-text behavior.
+
+```csharp
+// Before
+sheet.Cell(1, 1).Value(DBNull.Value);
+
+// After
+sheet.Cell(1, 1).Value(string.Empty);
+```
