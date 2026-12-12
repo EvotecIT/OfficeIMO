@@ -2,5 +2,5 @@
   "pr": 4459,
   "kind": "performance",
   "packages": ["OfficeIMO.Yaml", "OfficeIMO.Toml"],
-  "description": "Use `YamlNode.Descendants<YamlMapping>()` or another node type to skip unrelated branches. Simple YAML edits can reuse the replacement text directly. TOML loads reuse key storage and scan strings and comments in bulk on .NET 10."
+  "description": "Use `YamlNode.Descendants<YamlMapping>()` or another node type to skip unrelated branches. Simple YAML edits reuse replacement text, and TOML loads reuse key storage and scan strings and comments in bulk on .NET 10."
 }
