@@ -77,7 +77,7 @@ namespace OfficeIMO.Access {
         }
 
         internal void EditGeometry(AccessDesigner host, string operation, Func<byte[], int, byte[]> edit,
-            CancellationToken cancellation) {
+            CancellationToken cancellation, AccessNativeDatabase.CompactEdit compactEdit = AccessNativeDatabase.CompactEdit.Property) {
             EnsureMutationAllowed();
             cancellation.ThrowIfCancellationRequested();
             ValidateVbaHost(host);
@@ -87,7 +87,7 @@ namespace OfficeIMO.Access {
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");
             var options = new OfficeVbaWriteOptions();
             ValidateNativeApplicationMutation(options);
-            var blob = GetDesignerBlob(host, native, AccessNativeDatabase.CompactEdit.Property, options, cancellation);
+            var blob = GetDesignerBlob(host, native, compactEdit, options, cancellation);
             var changed = edit(blob, native.MaxCatalogObjects);
             ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation);
         }
@@ -180,7 +180,7 @@ namespace OfficeIMO.Access {
         private void EditDesignerString(AccessDesigner host, AccessNativeDatabase native, string? controlName,
             ushort code, string? expression, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation, byte[]? clickMacro = null) {
             ValidateNativeApplicationMutation(options);
-            var edit = code == 17 && host.CanEditAdditiveCaption ? AccessNativeDatabase.CompactEdit.AdditiveCaption :
+            var edit = code == 17 && host.CanEditAdditiveBaseProperties ? AccessNativeDatabase.CompactEdit.AdditiveCaption :
                 code is 17 or 27 or 91 ? AccessNativeDatabase.CompactEdit.Property :
                 AccessNativeDesigner.IsEventCode(code) ? AccessNativeDatabase.CompactEdit.Event : AccessNativeDatabase.CompactEdit.None;
             byte[] blob = GetDesignerBlob(host, native, edit, options, cancellation);

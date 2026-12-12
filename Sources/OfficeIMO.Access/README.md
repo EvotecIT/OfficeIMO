@@ -423,7 +423,7 @@ report.SetPageSettings(new AccessReportPageSettings(
 database.Save("labels.mdb");
 ```
 
-Omit the columns argument to restore ordinary single-column printing. To change only the margins of a multi-column sheet, pass `paper.Columns` as the last argument. Reports with pending designer changes reject print edits.
+Omit the columns argument to restore ordinary single-column printing. To change only the margins of a multi-column sheet, pass `paper.Columns` as the last argument. Classless Jet 4 reports with matching additive properties, such as `FixtureReport` in `objects-jet4.mdb`, can also use this method. If both ANSI and Unicode printer modes are present, they must agree on paper geometry. Unresolved designer changes block the edit.
 
 ## Evaluate a control expression
 

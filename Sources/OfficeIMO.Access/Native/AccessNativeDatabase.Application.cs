@@ -74,9 +74,9 @@ namespace OfficeIMO.Access {
                 var diagnostic = model switch {
                     AccessMacro { HasDefinition: true } => new AccessDiagnostic("access.application.action-macro-inert",
                         "Argument-free actions are read without execution. Other layouts remain preserve-only.", model.Id),
-                    AccessDesigner { CanEditAdditiveCaption: true } => new AccessDiagnostic(
+                    AccessDesigner { CanEditAdditiveBaseProperties: true } => new AccessDiagnostic(
                         "access.application.compact-captions",
-                        "Explicit host and label captions can change while retaining the additive designer properties.", model.Id),
+                        "Explicit host and label captions and qualified report print settings can change while retaining the additive designer properties.", model.Id),
                     AccessDesigner { CanEditCompactProperties: true } => new AccessDiagnostic(
                         "access.application.compact-properties",
                         "This compact layout supports inert events. Caption and dimension edits validate any attached class and its event procedures first.", model.Id),

@@ -1,9 +1,11 @@
 namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
-        internal static byte[] SetPageSettings(byte[] blob, AccessReportPageSettings settings, int limit,
-            CancellationToken cancellation) {
+        internal static byte[] SetPageSettings(byte[] blob, AccessDesignerNode definition, AccessReportPageSettings settings,
+            int limit, CancellationToken cancellation) {
+            // Validate both printer modes on the complete tree. The Unicode mode can live in
+            // BlobDelta, whose payload offsets must never be used to write the base stream.
+            var saved = AccessNativeReportSettings.Read(definition);
             var report = ReadReport(blob, limit, cancellation);
-            var saved = AccessNativeReportSettings.Read(report);
             if (settings.Width != saved.Width || settings.Height != saved.Height)
                 throw new NotSupportedException("Retain the saved paper size and orientation when editing margins or columns.");
             ValidatePrintLayout(report, settings);

@@ -14,8 +14,8 @@ namespace OfficeIMO.Access {
         internal bool HasPendingDelta => Streams.Any(IsDesignerDelta) && Definition?.IncludesDelta != true;
 
         // The v21 overlay contributes only disjoint properties to the v19 tree.
-        // Caption changes keep all node identities and ordinals, including TypeInfo.
-        internal bool CanEditAdditiveCaption => Document.Profile == AccessFormatProfile.Jet4 &&
+        // Captions and print settings retain node identities and ordinals, including TypeInfo.
+        internal bool CanEditAdditiveBaseProperties => Document.Profile == AccessFormatProfile.Jet4 &&
             Definition is { ExtendedCompact: true, IncludesDelta: true, Caption: not null } root &&
             StoragePath != null && Streams.Count == 4 &&
             Streams.Any(s => s.Path == StoragePath + "Blob") &&
@@ -99,9 +99,10 @@ namespace OfficeIMO.Access {
         /// <remarks>Retains the saved paper size, orientation and printer. Omit columns to restore single-column printing.</remarks>
         public void SetPageSettings(AccessReportPageSettings settings, CancellationToken cancellationToken = default) {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
-            ReportForPrintSettings();
+            var report = ReportForPrintSettings();
             Document.EditGeometry(this, "designer.page-settings", (bytes, limit) =>
-                AccessNativeDesigner.SetPageSettings(bytes, settings, limit, cancellationToken), cancellationToken);
+                AccessNativeDesigner.SetPageSettings(bytes, report, settings, limit, cancellationToken), cancellationToken,
+                report.IncludesDelta ? AccessNativeDatabase.CompactEdit.AdditivePageSettings : AccessNativeDatabase.CompactEdit.Property);
         }
 
         private AccessDesignerNode ReportForPrintSettings() {

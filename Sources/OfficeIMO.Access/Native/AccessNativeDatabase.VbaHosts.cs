@@ -2,18 +2,19 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
-        internal enum CompactEdit { None, Property, Event, AdditiveCaption }
+        internal enum CompactEdit { None, Property, Event, AdditiveCaption, AdditivePageSettings }
 
         internal byte[] GetApplicationBlob(AccessApplicationObject host, CompactEdit edit = CompactEdit.None) {
-            bool additiveCaption = edit == CompactEdit.AdditiveCaption && host is AccessDesigner { CanEditAdditiveCaption: true };
-            if (host is AccessDesigner { Definition: { ExtendedCompact: true } } designer && !additiveCaption &&
+            bool additive = host is AccessDesigner { CanEditAdditiveBaseProperties: true } &&
+                (edit == CompactEdit.AdditiveCaption || edit == CompactEdit.AdditivePageSettings && host.CatalogEntry.NativeType == -32764);
+            if (host is AccessDesigner { Definition: { ExtendedCompact: true } } designer && !additive &&
                 !(edit == CompactEdit.Property && designer.CanEditCompactProperties) &&
                 !(edit == CompactEdit.Event && designer.CanEditCompactEvents))
                 throw new NotSupportedException("The requested edit is unsupported for this compact designer.");
             if (host.StoragePath == null || !_applicationStreams.TryGetValue(host.StoragePath + "Blob", out AccessStorageStream? blob))
                 throw new NotSupportedException("The native designer is unavailable.");
             if (_applicationStreams.Any(x => x.Key.StartsWith(host.StoragePath, StringComparison.OrdinalIgnoreCase)
-                && !(additiveCaption && x.Key == host.StoragePath + "BlobDelta")
+                && !(additive && x.Key == host.StoragePath + "BlobDelta")
                 && (x.Key.EndsWith("BlobDelta", StringComparison.OrdinalIgnoreCase) || x.Key.EndsWith("DeltaBytes", StringComparison.OrdinalIgnoreCase)) && x.Value.Payload.Length != 0))
                 throw new NotSupportedException("Designer edits do not rewrite opaque incremental deltas.");
             return blob.Payload.GetBytes();

@@ -17,6 +17,7 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData("Designer/designer-jet4.mdb")]
         [InlineData("Application/objects-ace12.accdb")]
+        [InlineData("Application/objects-jet4.mdb")]
         public void SavedLabelSheetsChangeOnlyPrintFieldsAndCanReturnToSingleColumn(string file) {
             using var document = Load(file);
             var report = Assert.Single(document.Reports);
@@ -131,13 +132,23 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
-        public void ExistingDesignerDeltasStayReadOnly() {
-            using var document = Load("Application/objects-jet4.mdb");
+        public void ConflictingPrinterModeInOverlayBlocksBasePrintEdits() {
+            using var original = Load("Application/objects-jet4.mdb");
+            var bytes = Save(original);
+            var mode = original.Reports[0].Definition!.Properties.Single(p => p.NativeCode == 679).Payload.GetBytes();
+            // DEVMODEW has dmOrientation at byte 76. The ANSI mode in Blob remains portrait.
+            var header = mode.AsSpan(68, 24);
+            int start = bytes.AsSpan().IndexOf(header);
+            Assert.True(start >= 0);
+            Assert.Equal(start, bytes.AsSpan().LastIndexOf(header));
+            Assert.Equal(1, BitConverter.ToInt16(bytes, start + 8));
+            bytes[start + 8] = 2;
+            using var document = AccessDocument.Load(new MemoryStream(bytes));
             var report = document.Reports[0];
-            Assert.Null(report.ReadPageSettings().Columns);
-            var before = Save(document);
-            Assert.Throws<NotSupportedException>(() => report.SetPageSettings(Labels()));
-            Assert.Equal(before, Save(document));
+            Assert.Throws<InvalidDataException>(() => report.ReadPageSettings());
+            Assert.Throws<InvalidDataException>(() => report.SetPageSettings(Labels()));
+            Assert.False(document.IsModified);
+            Assert.Equal(bytes, Save(document));
         }
     }
 }
