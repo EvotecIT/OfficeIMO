@@ -67363,9 +67363,25 @@ and an existing destination is never replaced.</maml:para>
       <command:syntaxItem parameterSetName="__AllParameterSets">
         <maml:name>Compress-OfficeArchive</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CabCompression</maml:name>
+          <maml:description>
+            <maml:para>Compression for CAB files only. MsZip is the default. Lzx uses a 32 KiB window.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveCompression</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">MsZip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzx</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveCompression</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>MsZip</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>CompressionLevel</maml:name>
           <maml:description>
-            <maml:para>Encoder effort.</maml:para>
+            <maml:para>Encoder effort. For CAB this applies only to MsZip.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
           <command:parameterValueGroup>
@@ -67521,9 +67537,25 @@ name.002, ...). Every volume is returned.</maml:para>
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CabCompression</maml:name>
+        <maml:description>
+          <maml:para>Compression for CAB files only. MsZip is the default. Lzx uses a 32 KiB window.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveCompression</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">MsZip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Lzx</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ArchiveCompression</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>MsZip</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>CompressionLevel</maml:name>
         <maml:description>
-          <maml:para>Encoder effort.</maml:para>
+          <maml:para>Encoder effort. For CAB this applies only to MsZip.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
         <command:parameterValueGroup>
@@ -67677,6 +67709,14 @@ name.002, ...). Every volume is returned.</maml:para>
       <command:example>
         <maml:title>Archive a folder and a file as .tar.gz.</maml:title>
         <dev:code>Compress-OfficeArchive -Path ./reports, ./summary.xlsx -DestinationPath ./reports.tar.gz</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Create an LZX cabinet and extract its files.</maml:title>
+        <dev:code>Compress-OfficeArchive -Path ./reports -DestinationPath ./reports.cab -CabCompression Lzx
+            Expand-OfficeArchive -LiteralPath ./reports.cab -Destination ./restored</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

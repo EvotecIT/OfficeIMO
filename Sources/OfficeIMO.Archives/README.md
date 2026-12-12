@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and 7z AES-256 archives, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP or LZX CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and 7z AES-256 archives, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -222,7 +222,7 @@ inert. Supply every cabinet explicitly. The qualified set profile covers
 Store, MSZIP, and LZX with a 32 KiB window. See the [CAB support matrix](SUPPORT.md)
 for the profile and limits.
 
-## Write MSZIP cabinets
+## Write MSZIP and LZX cabinets
 
 ```csharp
 using (ArchiveWriter writer = ArchiveWriter.Create("report.cab", ArchiveFormat.Cab)) {
@@ -232,7 +232,11 @@ using (ArchiveWriter writer = ArchiveWriter.Create("report.cab", ArchiveFormat.C
 }
 ```
 
-The CAB writer creates one self-contained CAB with one MSZIP folder. Files may share 32 KiB compression frames, and each frame carries its CAB checksum. Portable member names can use Unicode and contain up to 255 UTF-8 bytes. Nested paths and empty files are preserved. Directory input records files in ordinal path order and omits empty directories. CAB stores DOS timestamps with two-second precision, starting at 1980-01-01 UTC by default.
+The CAB writer creates one self-contained CAB with one folder. MSZIP is the default. Pass `new ArchiveWriterOptions { CabCompression = ArchiveCompression.Lzx }` as the third argument to `ArchiveWriter.Create` for LZX. The encoder uses a 32 KiB window, searches within each frame and stores blocks uncompressed when that takes fewer bytes. Set `OFFICEIMO_CABEXTRACT_TOOL` to the path of `cabextract` to run the independent extraction test in `OfficeIMO.Archives.Tests`.
+
+In PSWriteOffice, run `Compress-OfficeArchive -Path ./reports -DestinationPath ./reports.cab -CabCompression Lzx` and `Expand-OfficeArchive -LiteralPath ./reports.cab -Destination ./restored`.
+
+Files may share 32 KiB compression frames, and each frame carries its CAB checksum. Portable member names can use Unicode and contain up to 255 UTF-8 bytes. Nested paths and empty files are preserved. Directory input records files in ordinal path order and omits empty directories. CAB stores DOS timestamps with two-second precision, starting at 1980-01-01 UTC by default.
 
 The writer stages compressed data in memory and spills to a private temporary file above 8 MiB. File destinations are published atomically, and an existing path is preserved. Stream destinations may be nonseekable and remain caller-owned. Cancellation before final publication leaves the stream untouched. Once publication begins, a destination I/O failure can leave a partial write on that stream.
 

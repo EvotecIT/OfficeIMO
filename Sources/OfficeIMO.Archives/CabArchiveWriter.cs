@@ -4,12 +4,12 @@ using OfficeIMO.Core.Internal.Cabinet;
 
 namespace OfficeIMO.Archives;
 
-/// <summary>Settings for a single MSZIP cabinet. CAB stores DOS timestamps with two-second precision.
+/// <summary>Settings for a single cabinet. CAB stores DOS timestamps with two-second precision.
 /// Unix execute permissions cannot be carried by this writer.</summary>
 internal sealed class CabArchiveWriterOptions : ArchiveWriterOptions {
 }
 
-/// <summary>Creates a deterministic, standalone Microsoft cabinet with one MSZIP folder.</summary>
+/// <summary>Creates a deterministic, standalone Microsoft cabinet with one folder.</summary>
 /// <remarks>Member order follows the source sequence. Cabinet members are files, with portable relative names
 /// containing up to 255 UTF-8 bytes. File sources are consumed once and compressed into private staging storage
 /// before the destination receives any data.</remarks>
@@ -89,7 +89,7 @@ internal sealed class CabArchiveWriter : ArchiveWriter {
 
         using var fileTable = new MemoryStream();
         using var fileRecords = new BinaryWriter(fileTable, Encoding.UTF8, leaveOpen: true);
-        using var folder = new MsZipFolder(level);
+        using var folder = new Folder(options.CabCompression ?? ArchiveCompression.MsZip, level);
         foreach (Member member in members) {
             token.ThrowIfCancellationRequested();
             int offset = folder.ExpandedBytes;
@@ -111,7 +111,7 @@ internal sealed class CabArchiveWriter : ArchiveWriter {
         if (cabinetSize > int.MaxValue) throw new InvalidDataException("The encoded cabinet exceeds the CAB size limit.");
 
         token.ThrowIfCancellationRequested();
-        WriteHeader(destination, (uint)cabinetSize, (ushort)members.Count, folderOffset, (ushort)folder.FrameCount);
+        WriteHeader(destination, (uint)cabinetSize, (ushort)members.Count, folderOffset, (ushort)folder.FrameCount, folder.Type);
         fileTable.WriteTo(destination);
         folder.CopyTo(destination, publicationToken);
     }
@@ -150,7 +150,7 @@ internal sealed class CabArchiveWriter : ArchiveWriter {
         return members;
     }
 
-    private static void WriteHeader(Stream destination, uint cabinetSize, ushort fileCount, uint folderOffset, ushort frameCount) {
+    private static void WriteHeader(Stream destination, uint cabinetSize, ushort fileCount, uint folderOffset, ushort frameCount, ushort type) {
         using var writer = new BinaryWriter(destination, Encoding.UTF8, leaveOpen: true);
         writer.Write(0x4643534Du); // MSCF
         writer.Write(0u); // reserved1
@@ -167,20 +167,26 @@ internal sealed class CabArchiveWriter : ArchiveWriter {
         writer.Write((ushort)0); // iCabinet
         writer.Write(folderOffset);
         writer.Write(frameCount);
-        writer.Write((ushort)1); // tcompTYPE_MSZIP
+        writer.Write(type); // CFFOLDER.typeCompress
     }
 
     private sealed record Member(ArchiveWriteEntry Source, byte[] Name, ushort Date, ushort Time, ushort Attributes);
 
-    private sealed class MsZipFolder : IDisposable {
+    private sealed class Folder : IDisposable {
         private readonly ArchiveSpillStream _encoded = new();
         private readonly MemoryStream _payload = new(FrameSize + 32);
-        private readonly ArchiveDeflateEncoder _deflater;
+        private readonly ArchiveDeflateEncoder? _deflater;
+        private readonly CabLzxEncoder? _lzx;
         private readonly byte[] _plain = new byte[FrameSize];
         private readonly byte[] _frameHeader = new byte[8];
         private int _pending;
 
-        internal MsZipFolder(ArchiveCompressionLevel level) => _deflater = new ArchiveDeflateEncoder(_payload, level);
+        internal Folder(ArchiveCompression compression, ArchiveCompressionLevel level) {
+            if (compression == ArchiveCompression.Lzx) _lzx = new CabLzxEncoder(_payload);
+            else _deflater = new ArchiveDeflateEncoder(_payload, level);
+        }
+
+        internal ushort Type => _lzx == null ? (ushort)1 : (ushort)0x0F03; // LZX, log2(window) = 15
 
         internal int ExpandedBytes { get; private set; }
         internal int FrameCount { get; private set; }
@@ -206,13 +212,12 @@ internal sealed class CabArchiveWriter : ArchiveWriter {
 
         internal void CopyTo(Stream destination, CancellationToken token) => _encoded.CopyTo(destination, token);
 
-        private void WriteFrame() {
-            _payload.SetLength(0);
+        private void WriteMsZip(ArchiveDeflateEncoder deflater) {
             _payload.WriteByte(0x43);
             _payload.WriteByte(0x4B);
-            if (FrameCount != 0) _deflater.Restart();
-            _deflater.Write(_plain, 0, _pending);
-            _deflater.Finish();
+            if (FrameCount != 0) deflater.Restart();
+            deflater.Write(_plain, 0, _pending);
+            deflater.Finish();
 
             // MSZIP permits a stored Deflate block. Use it when the encoder's block splits cost more.
             if (_payload.Length > _pending + 7) {
@@ -222,6 +227,12 @@ internal sealed class CabArchiveWriter : ArchiveWriter {
                 WriteStoredLength(_payload, unchecked((ushort)~_pending));
                 _payload.Write(_plain, 0, _pending);
             }
+        }
+
+        private void WriteFrame() {
+            _payload.SetLength(0);
+            if (_lzx != null) _lzx.WriteFrame(_plain, _pending, FrameCount == 0);
+            else WriteMsZip(_deflater!);
 
             int payloadLength = (int)_payload.Length;
             byte[] payload = _payload.GetBuffer();
