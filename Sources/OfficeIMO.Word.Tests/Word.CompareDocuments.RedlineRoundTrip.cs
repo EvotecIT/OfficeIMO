@@ -224,6 +224,7 @@ namespace OfficeIMO.Tests {
         [InlineData(false, false)]
         [InlineData(true, false, true)]
         [InlineData(true, false, false, true, true)]
+        [InlineData(false, false, false, true, true)]
         [InlineData(true, false, false, false)]
         [InlineData(false, false, false, false)]
         public void CompareRedlineRoundTripsWholeTableWithNestedContent(bool insert, bool surroundingText, bool customXml = false, bool trackText = true, bool wrappedRow = false) {
@@ -272,6 +273,60 @@ namespace OfficeIMO.Tests {
                     Assert.Empty(body.Elements<Table>());
                     Assert.Equal("Introduction", body.InnerText);
                 }
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineTracksNestedTextWhenOuterTableIsFiltered(bool insert) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_filtered_table_{insert}");
+            string plain = prefix + "_plain.docx", nested = prefix + "_nested.docx", output = prefix + "_output.docx";
+            using (WordDocument document = WordDocument.Create(plain)) {
+                document.AddParagraph();
+                document.Save();
+            }
+            CreateDocumentWithCellParagraphAndNestedTable(nested, nestedTableFirst: false);
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(nested, true)) {
+                package.MainDocumentPart!.Document.Body!.Descendants<Text>().First().Text = "Formatting";
+            }
+            WordDocumentComparer.Compare(insert ? plain : nested, insert ? nested : plain, output, new WordComparisonOptions {
+                IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Table },
+                TrackFormattingFindings = false
+            });
+            foreach (bool accept in new[] { true, false }) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, accept), false);
+                string text = package.MainDocumentPart!.Document.Body!.InnerText;
+                if (insert == accept) Assert.Contains("Nested value", text);
+                else Assert.DoesNotContain("Nested value", text);
+            }
+        }
+
+        [Fact]
+        public void CompareRedlineRejectsOnlyTheInsertedDrawingInASharedRun() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_shared_drawing_run");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph();
+                original.AddParagraph().AddTextBox("Kept", WordImageTextWrapping.Square);
+                WordParagraph holder = edited.AddParagraph();
+                holder.AddTextBox("New", WordImageTextWrapping.Square);
+                holder.AddTextBox("Kept", WordImageTextWrapping.Square);
+                original.Save();
+                edited.Save();
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(target, true)) {
+                var body = package.MainDocumentPart!.Document.Body!;
+                var drawings = body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Select(node => node.CloneNode(true)).ToArray();
+                body.Elements<Paragraph>().Single().RemoveAllChildren();
+                body.Elements<Paragraph>().Single().Append(new Run(drawings));
+            }
+            WordDocumentComparer.Compare(source, target, output);
+            foreach (bool accept in new[] { true, false }) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, accept), false);
+                var text = package.MainDocumentPart!.Document.Body!.Descendants<Text>().Select(node => node.Text);
+                Assert.Equal(accept ? new[] { "New", "Kept" } : new[] { "Kept" }, text);
             }
         }
 

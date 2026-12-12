@@ -712,7 +712,7 @@ namespace OfficeIMO.Word {
             // A plain row is placed with empty cells and filled in the target part, as a deleted table's rows are.
             bool rebuild = targetPart != null && CanRebuildDeletedRow(sourceRow);
             if (rebuild) {
-                foreach (OfficeXmlNode cell in ChildrenW(deletedRow, "tc")) {
+                foreach (OfficeXmlNode cell in RowCells(deletedRow)) {
                     foreach (OfficeXmlNode child in cell.Children().ToList()) {
                         if (!child.Is(W, "tcPr")) child.Remove();
                     }

@@ -296,19 +296,32 @@ namespace OfficeIMO.Word {
             }
             if (targetHolder != target && source.Parent.Is(W, "body") && GetParagraphText(source).Length == 0 &&
                 GetParagraphText(targetHolder).Length == 0 && HasImageContent(targetHolder)) {
-                // The word diff leaves anchored drawings for the picture pass, which has no
-                // picture to track for a text-only shape. Track the run owning this box.
-                OfficeXmlNode run = TopLevelChild(targetHolder, box);
-                if (run.Is(W, "r") && run.Child(W, "drawing").Exists) {
-                    if (trackedNodes.Add(run)) {
-                        WrapUntrackedRuns(targetHolder, "ins", options, options.RevisionDate ?? DateTime.Now, candidate => candidate == run);
-                    }
-                } else if (trackedNodes.Add(targetHolder)) {
-                    TrackInsertedParagraphContent(targetHolder, options);
+                // Track only the inserted shape. Other drawings may share its run.
+                OfficeXmlNode run = box.AncestorOrSelf(W, "r");
+                if (run.IsNone) return false;
+                OfficeXmlNode drawing = TopLevelChild(run, box);
+                if (trackedNodes.Add(drawing)) {
+                    OfficeXmlNode inserted = IsolateDrawingRun(run, drawing);
+                    WrapUntrackedRuns(targetHolder, "ins", options, options.RevisionDate ?? DateTime.Now, candidate => candidate == inserted);
                 }
                 return true;
             }
             return false;
+        }
+
+        private static OfficeXmlNode IsolateDrawingRun(OfficeXmlNode run, OfficeXmlNode drawing) {
+            var content = run.Children().ToList().Where(child => !child.Is(W, "rPr")).ToList();
+            if (content.Count == 1) return run;
+            OfficeXmlNode properties = run.Child(W, "rPr");
+            OfficeXmlNode inserted = default;
+            foreach (OfficeXmlNode child in content) {
+                OfficeXmlNode part = run.Parent.InsertBefore(run.CreateElement(W, "r"), run);
+                if (properties.Exists) part.Append(properties.Clone(preserveMarkup: true));
+                run.Tree!.MoveWithLeadingMarkup(child.Node, part.Node, OfficeXmlTree.NoNode);
+                if (child == drawing) inserted = part;
+            }
+            run.Remove();
+            return inserted;
         }
 
         // Equations have no plain paragraph text but their runs still belong to the insertion.
