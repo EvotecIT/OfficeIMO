@@ -15,6 +15,10 @@ namespace OfficeIMO.Access {
         public void SetCaption(string caption, string? controlName = null, CancellationToken cancellationToken = default) =>
             Document.EditDesigner(this, controlName, null, caption, cancellationToken);
 
+        /// <summary>Moves and resizes a label, text box or button within its section. All dimensions are in twips.</summary>
+        public void SetControlBounds(string controlName, int left, int top, int width, int height, CancellationToken cancellationToken = default) =>
+            Document.SetControlBounds(this, controlName, left, top, width, height, cancellationToken);
+
         /// <summary>Binds an existing text box to a field of the form or report's local record source.</summary>
         public void BindTextBox(string controlName, AccessColumn field, CancellationToken cancellationToken = default) {
             if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a text box name.", nameof(controlName));

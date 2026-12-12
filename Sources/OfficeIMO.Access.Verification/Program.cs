@@ -179,6 +179,10 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
     form.SetEventBinding(AccessEventKind.AfterUpdate, "StopReview", "ItemText");
     document.Reports["DirectoryReport"].SetEventBinding(AccessEventKind.Open, "StopReview");
     form.SetCaption("Complete", "Done");
+    form.SetControlBounds("ItemText", 1500, 170, 2600, 380);
+    document.Reports["DirectoryReport"].SetControlBounds("ReportItem", 1700, 250, 3200, 420);
+    if (args[0] == "--new-application")
+        document.Reports["DirectoryReport"].SetControlBounds("GroupNumber", 240, 30, 2100, 390);
     document.Reports["DirectoryReport"].BindTextBox("ReportItem", document.Tables["Batches"].Columns["Units"]);
     document.Save(args[2]);
     return;

@@ -82,19 +82,23 @@ foreach ($extension in 'mdb','accdb') {
                         if ($kind -eq 2) {
                             if ($obj.Caption -cne 'Customer directory' -or $obj.Width -ne 7200 -or $obj.Section(0).Height -ne 1440 -or
                                 $obj.Controls.Item('Title').Caption -cne 'Item name' -or $obj.Controls.Item('ItemText').ControlSource -cne 'Item' -or
-                                $obj.Controls.Item('ItemText').Left -ne 1400 -or $obj.Controls.Item('Done').Caption -cne 'Complete' -or
+                                $obj.Controls.Item('ItemText').Left -ne 1500 -or $obj.Controls.Item('ItemText').Top -ne 170 -or
+                                $obj.Controls.Item('ItemText').Width -ne 2600 -or $obj.Controls.Item('ItemText').Height -ne 380 -or
+                                $obj.Controls.Item('Done').Caption -cne 'Complete' -or
                                 $obj.Controls.Item('Title').OnClick -cne '[Event Procedure]' -or
                                 $obj.Controls.Item('ItemText').AfterUpdate -cne 'StopReview' -or
                                 $obj.Controls.Item('Done').ControlType -ne 104) { throw "Unexpected form in $phase." }
                         } else {
                             if ($NewApplication -and ($obj.GroupLevel(0).ControlSource -cne 'GroupId' -or
                                 !$obj.GroupLevel(0).GroupHeader -or $obj.Section(5).Height -ne 480 -or
+                                $obj.Section(5).Controls.Item('GroupNumber').Top -ne 30 -or
                                 $obj.Section(5).Controls.Item('GroupNumber').ControlSource -cne 'GroupId' )) {
                                 throw "Unexpected grouping in $phase."
                             }
                             if ($obj.Caption -cne 'Directory summary' -or $obj.OnOpen -cne 'StopReview' -or $obj.Width -ne 8100 -or $obj.Section(0).Height -ne 1800 -or
                                 $obj.Controls.Item('Heading').Caption -cne 'Item' -or $obj.Controls.Item('ReportItem').ControlSource -cne 'Units' -or
-                                $obj.Controls.Item('ReportItem').Width -ne 3000) { throw "Unexpected report in $phase." }
+                                $obj.Controls.Item('ReportItem').Left -ne 1700 -or $obj.Controls.Item('ReportItem').Top -ne 250 -or
+                                $obj.Controls.Item('ReportItem').Width -ne 3200 -or $obj.Controls.Item('ReportItem').Height -ne 420) { throw "Unexpected report in $phase." }
                         }
                         if ($phase -eq 'edited') {
                             $obj.Controls.Item(0).Tag = 'NativeEdit'

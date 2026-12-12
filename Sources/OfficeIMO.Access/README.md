@@ -120,6 +120,8 @@ var grouped = new AccessDesign("Items by group")
 database.Reports.Add("GroupedItems", grouped);
 ```
 
+To move and resize an existing control on a simple Jet 4 or ACE 12 designer, call `database.Forms["ItemsForm"].SetControlBounds("ItemText", left: 1500, top: 170, width: 2600, height: 380)` before saving. Bounds must fit within the owning section.
+
 Each addition takes a snapshot of the layout. Later changes to the layout leave the saved report definition unchanged.
 
 ## Define a table data macro

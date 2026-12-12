@@ -81,10 +81,7 @@ namespace OfficeIMO.Access {
             if (name.Equals("Detail", StringComparison.OrdinalIgnoreCase) || Controls.Any(c => name.Equals(c.Name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("Choose a unique control name.", nameof(name));
             if (Controls.Count >= 754) throw new NotSupportedException("The designer control limit was reached.");
-            if (left < 0 || left >= Width) throw new ArgumentOutOfRangeException(nameof(left));
-            if (top < 0 || top >= sectionHeight) throw new ArgumentOutOfRangeException(nameof(top));
-            if (width < 1 || width > Width - left) throw new ArgumentOutOfRangeException(nameof(width));
-            if (height < 1 || height > sectionHeight - top) throw new ArgumentOutOfRangeException(nameof(height));
+            ValidateBounds(Width, sectionHeight, left, top, width, height);
             if (field == null) ValidateCaption(caption!);
             else {
                 field.EnsureAttached();
@@ -93,6 +90,13 @@ namespace OfficeIMO.Access {
             }
             Controls.Add((kind, name, caption, field, left, top, width, height, section));
             return this;
+        }
+
+        internal static void ValidateBounds(int sectionWidth, int sectionHeight, int left, int top, int width, int height) {
+            if (left < 0 || left >= sectionWidth) throw new ArgumentOutOfRangeException(nameof(left));
+            if (top < 0 || top >= sectionHeight) throw new ArgumentOutOfRangeException(nameof(top));
+            if (width < 1 || width > sectionWidth - left) throw new ArgumentOutOfRangeException(nameof(width));
+            if (height < 1 || height > sectionHeight - top) throw new ArgumentOutOfRangeException(nameof(height));
         }
 
         internal void Validate(AccessDocument document) {

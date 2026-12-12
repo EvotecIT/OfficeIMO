@@ -19,15 +19,11 @@ namespace OfficeIMO.Access {
         }
 
         private static byte[] ReplaceCompactProperty(byte[] bytes, AccessDesignerNode target, uint id,
-            Dictionary<AccessDesignerProperty, int> offsets, byte[]? value, int maximumBytes) {
-            int End(AccessDesignerProperty property) {
-                int start = offsets[property];
-                int prefix = property.NativeId < 206 ? 1 : bytes[start + 1] == 255 ? 4 : 2;
-                return checked(start + prefix + property.Payload.Length);
-            }
+            byte[]? value, int maximumBytes) {
+            int End(AccessDesignerProperty property) => checked(property.PayloadOffset + property.Payload.Length);
             if (target.Properties.Count == 0) throw new NotSupportedException("A compact designer requires an explicit property list.");
             var next = target.Properties.FirstOrDefault(x => x.NativeId >= id);
-            int offset = next == null ? End(target.Properties.Last()) : offsets[next];
+            int offset = next == null ? End(target.Properties.Last()) : next.RecordOffset;
             int end = next != null && next.NativeId == id ? End(next) : offset;
             using var output = new OfficeBoundedMemoryStream(maximumBytes);
             using var writer = new BinaryWriter(output);
@@ -38,10 +34,7 @@ namespace OfficeIMO.Access {
             return output.ToArray();
         }
 
-        private static AccessDesignerNode? ReadCompact(byte[] bytes, int limit, CancellationToken cancellation,
-            out Dictionary<AccessDesignerProperty, int> offsets) {
-            var positions = new Dictionary<AccessDesignerProperty, int>();
-            offsets = positions;
+        private static AccessDesignerNode? ReadCompact(byte[] bytes, int limit, CancellationToken cancellation) {
             int offset = 8, count = 0;
             int Take(int length) {
                 if (length < 0 || length > bytes.Length - offset) throw new InvalidDataException("Compact designer record is truncated.");
@@ -91,8 +84,7 @@ namespace OfficeIMO.Access {
                     if (length == 255) length = U16(bytes, Take(2));
                     var payload = new byte[length];
                     Buffer.BlockCopy(bytes, Take(length), payload, 0, length);
-                    var property = new AccessDesignerProperty(id, (ushort)code, (uint)type, type == 1 ? 1U : type == 9 ? 0U : 4U, payload, Decode((uint)type, payload));
-                    positions.Add(property, start);
+                    var property = new AccessDesignerProperty(id, (ushort)code, (uint)type, type == 1 ? 1U : type == 9 ? 0U : 4U, payload, Decode((uint)type, payload), start, offset - length);
                     properties.Add(property);
                 }
             }

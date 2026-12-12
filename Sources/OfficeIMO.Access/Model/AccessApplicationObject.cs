@@ -62,6 +62,10 @@ namespace OfficeIMO.Access {
         public string? RowSource => Properties.FirstOrDefault(x => x.NativeCode == 91)?.Value as string;
         /// <summary>Inert combo/list row-source kind, such as Table/Query.</summary>
         public string? RowSourceType => Properties.FirstOrDefault(x => x.NativeCode == 93)?.Value as string;
+        /// <summary>Horizontal position relative to the owning section, in twips.</summary>
+        public int? Left => Integer(54);
+        /// <summary>Vertical position relative to the owning section, in twips.</summary>
+        public int? Top => Integer(141);
         /// <summary>Persisted control width in twips, when explicitly stored with a qualified type.</summary>
         public int? Width => Integer(150);
         /// <summary>Persisted section/control height in twips, when explicitly stored with a qualified type.</summary>
@@ -94,10 +98,14 @@ namespace OfficeIMO.Access {
 
     /// <summary>One native designer property and its exact payload.</summary>
     public sealed class AccessDesignerProperty {
-        internal AccessDesignerProperty(uint id, ushort code, uint type, uint width, byte[] bytes, object? value) {
+        internal AccessDesignerProperty(uint id, ushort code, uint type, uint width, byte[] bytes, object? value, int start, int payloadOffset) {
+            RecordOffset = start;
+            PayloadOffset = payloadOffset;
             NativeId = id; NativeCode = code; NativeType = type; NativeDefaultWidth = width;
             Payload = new AccessOpaqueValue(type, bytes, "Exact designer property payload."); Value = value;
         }
+        internal int RecordOffset { get; }
+        internal int PayloadOffset { get; }
         /// <summary>Native record identity, used by base/delta representations.</summary>
         public uint NativeId { get; }
         /// <summary>Native property code.</summary>

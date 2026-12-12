@@ -172,6 +172,15 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<InvalidOperationException>(() => discarded.SetCaption("Detached"));
             var form = document.Forms.Add("DirectoryForm", design);
             form.SetCaption("Complete", "Done");
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.SetControlBounds("ItemText", 1400, 1300, 2800, 360));
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.SetControlBounds("ItemText", 5000, 120, int.MaxValue, 360));
+            var original = form.Definition;
+            using (document.BeginUpdate()) {
+                form.SetControlBounds("Done", 4800, 300, 1400, 360);
+                Assert.Equal(300, form.Definition!.Children.Single().Children.Single(c => c.Name == "Done").Top);
+            }
+            Assert.Same(original, form.Definition);
+            form.SetControlBounds("ItemText", 1490, 210, 2300, 420);
             document.Reports.Add("DirectoryReport", design).BindTextBox("ItemText", batches.Columns["Units"]);
             Assert.Same(form, document.Forms["DirectoryForm"]);
             using var stream = new MemoryStream();
@@ -181,7 +190,12 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Batches", root.RecordSource);
             var controls = Assert.Single(root.Children).Children;
             Assert.Equal("Complete", controls.Single(c => c.Name == "Done").Caption);
-            Assert.Equal("Item", controls.Single(c => c.Name == "ItemText").ControlSource);
+            var text = controls.Single(c => c.Name == "ItemText");
+            Assert.Equal("Item", text.ControlSource);
+            Assert.Equal(1490, text.Left);
+            Assert.Equal(210, text.Top);
+            Assert.Equal(2300, text.Width);
+            Assert.Equal(420, text.Height);
             Assert.Equal("Units", reopened.Reports["DirectoryReport"].Definition!.Children.Single().Children.Single(c => c.Name == "ItemText").ControlSource);
         }
 
