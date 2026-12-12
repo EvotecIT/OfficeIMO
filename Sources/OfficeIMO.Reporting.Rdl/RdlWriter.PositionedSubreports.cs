@@ -121,8 +121,8 @@ internal sealed partial class RdlWriter {
     }
 
     private static string InactiveParameterValue(ReportParameter parameter) {
-        if (parameter.Choices.Count > 0) {
-            return parameter.Choices[0].Value switch {
+        if (parameter.GetChoices().Count > 0) {
+            return parameter.GetChoices()[0].Value switch {
                 double number => RdlNumber(number) + "R",
                 string text => VbString(text),
                 _ => throw UnsupportedLinkedSubreport(parameter.Name)

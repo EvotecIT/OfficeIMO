@@ -7,3 +7,11 @@ OfficeIMO.Reporting.ReportResult.DatasetNames.get -> System.Collections.Generic.
 OfficeIMO.Reporting.ReportDefinition.CreateDataTable<T>(string! datasetName, System.Collections.Generic.IEnumerable<T>! rows, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? columnMap = null, int maxRows = 100000, int maxCells = 2000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Data.DataTable!
 OfficeIMO.Reporting.ReportRunOptions.SetData(System.Data.DataSet! data) -> void
 OfficeIMO.Reporting.ReportSubreportRequest.CreateDataTable() -> System.Data.DataTable!
+OfficeIMO.Reporting.ReportParameter.GetChoices() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reporting.ReportParameterChoice!>!
+OfficeIMO.Reporting.ReportParameter.MaxLength.get -> int?
+OfficeIMO.Reporting.ReportParameter.Maximum.get -> double?
+OfficeIMO.Reporting.ReportParameter.Minimum.get -> double?
+OfficeIMO.Reporting.ReportParameter.RestrictsToChoices.get -> bool
+OfficeIMO.Reporting.ReportParameterChoice
+OfficeIMO.Reporting.ReportParameterChoice.Label.get -> string!
+OfficeIMO.Reporting.ReportParameterChoice.Value.get -> object!

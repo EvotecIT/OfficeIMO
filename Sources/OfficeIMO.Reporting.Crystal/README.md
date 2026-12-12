@@ -24,6 +24,8 @@ For a page header linked only to report parameters, preparation makes one reques
 
 `ReadParameters` returns the declared root inputs in order, including their CLR value types and support for optional, multiple or range values. It can inspect a report with unsupported formulas. It does not read saved parameter values or validate the selection logic. An unsupported declaration fails the inventory.
 
+Use `Minimum`, `Maximum` and `MaxLength` for the effective input limits. Call `GetChoices()` for the typed values and display labels in declaration order. When `RestrictsToChoices` is true, bind a listed value. Otherwise the list offers suggestions. Treat values and labels as potentially sensitive.
+
 `ReadFormulas` returns root slots with source and declared dependencies, including unsupported expressions. Treat the text as untrusted and potentially sensitive. A declaration can reference unused fields.
 
 `ExtractSavedRecords` reads the **unfiltered root snapshot**. It can expose data omitted by report selection or suppression. Use it only when access to all stored rows is appropriate. It does not evaluate formulas or include child rows. The result supports data exports only.
@@ -33,6 +35,11 @@ using OfficeIMO.Reporting.Excel;
 
 var options = new CrystalReportOptions { FormatKey = callerKey };
 var parameters = CrystalReportImport.ReadParameters("orders.rpt", options);
+foreach (var parameter in parameters) {
+    var choices = parameter.GetChoices();
+    Console.WriteLine($"{parameter.Name} ({parameter.ValueType.Name}), {choices.Count} choices");
+}
+
 var slots = CrystalReportImport.ReadFormulas("orders.rpt", options);
 var snapshot = CrystalReportImport.ExtractSavedRecords("orders.rpt", options);
 using var rows = snapshot.CopyData("SavedRecords");

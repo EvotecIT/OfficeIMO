@@ -13,7 +13,7 @@ public sealed partial class CrystalReportProgramTests {
         var compiled = Compile(DeclarativeDefinition(includeDependencies: includeDependencies), promptLength: 16);
         var parameter = Assert.Single(compiled.Parameters);
         Assert.Equal("LanguageCode", parameter.Name);
-        Assert.Equal(new[] { 11d, 9d, 3d }, parameter.Choices.Select(choice => Assert.IsType<double>(choice.Value)));
+        Assert.Equal(new[] { 11d, 9d, 3d }, parameter.GetChoices().Select(choice => Assert.IsType<double>(choice.Value)));
         Assert.False(parameter.AcceptsValue(5d));
         Assert.True(parameter.AcceptsValue(11d));
 
@@ -92,7 +92,7 @@ public sealed partial class CrystalReportProgramTests {
                 CrystalSavedFieldType.String, false, false, [Reference("?" + canonical, 5, 1)]));
         var program = Compile(Program("LANGUAGE"), promptLength: 16);
         Assert.Equal(canonical, program.Parameters[1].Name);
-        Assert.Equal(3, program.Parameters[1].Choices.Count);
+        Assert.Equal(3, program.Parameters[1].GetChoices().Count);
         Assert.Contains("Parameter identity", Assert.Throws<ReportException>(() =>
             Compile(Program("Items"), promptLength: 16)).Message);
     }
@@ -105,7 +105,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.True(compiled.CommandUsesParameters);
         var document = Assert.Single(compiled.Parameters, parameter => parameter.Name == "Document@");
         Assert.Equal(typeof(double), document.ValueType);
-        Assert.Empty(document.Choices);
+        Assert.Empty(document.GetChoices());
     }
 
     [Fact]
@@ -577,7 +577,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] Parameter(string stored) => LanguageParameter(canonical, 1, command, stored, promptLabel: alias);
         var native = Compile(DeclarativeDefinition(additionalParameter: Parameter(alias)), promptLength: 16);
         Assert.Equal(canonical, native.Parameters[1].Name);
-        Assert.Equal(command ? 0 : 3, native.Parameters[1].Choices.Count);
+        Assert.Equal(command ? 0 : 3, native.Parameters[1].GetChoices().Count);
         var error = Assert.Throws<ReportException>(() => Compile(
             DeclarativeDefinition(additionalParameter: Parameter("$[Other_Code]")), promptLength: 16));
         Assert.Contains("Parameter identity", error.Message);

@@ -17,7 +17,7 @@ public sealed class ReportParameter {
         AllowsRange = allowsRange;
         AllowsCustomValues = allowsCustomValues;
         var ordered = choices?.ToArray() ?? Array.Empty<ReportParameterChoice>();
-        Choices = Array.AsReadOnly(ordered);
+        _choices = Array.AsReadOnly(ordered);
         if (ordered.Length != 0 && !allowsCustomValues) _choiceValues = new HashSet<object>(ordered.Select(choice => choice.Value));
     }
 
@@ -35,14 +35,24 @@ public sealed class ReportParameter {
     /// <summary>Gets whether supplied date values and endpoints must have no time component.</summary>
     public bool IsDateOnly { get; internal init; }
     internal bool AllowsCustomValues { get; }
-    internal double? Minimum { get; }
-    internal double? Maximum { get; }
-    internal int? MaxLength { get; }
-    internal IReadOnlyList<ReportParameterChoice> Choices { get; }
+    /// <summary>Gets the inclusive lower bound for each numeric value, or null when none applies.</summary>
+    public double? Minimum { get; }
+    /// <summary>Gets the inclusive upper bound for each numeric value, or null when none applies.</summary>
+    public double? Maximum { get; }
+    /// <summary>Gets the maximum number of UTF-16 code units per text value, or null when none applies.</summary>
+    public int? MaxLength { get; }
+    /// <summary>Gets whether each supplied value must be one of the declared choices.</summary>
+    public bool RestrictsToChoices => _choiceValues is not null;
+
+    private readonly IReadOnlyList<ReportParameterChoice> _choices;
+
+    /// <summary>Returns the declared choices in order. Values and labels may contain sensitive report data.</summary>
+    public IReadOnlyList<ReportParameterChoice> GetChoices() => _choices;
+
     internal (object Value, bool IsFixed)? SavedValue { get; private init; }
 
     internal ReportParameter WithSavedValue(object value, bool isFixed) =>
-        new(Name, ValueType, Minimum, Maximum, MaxLength, Choices, IsOptional, AllowsMultipleValues, AllowsRange, AllowsCustomValues) {
+        new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, IsOptional, AllowsMultipleValues, AllowsRange, AllowsCustomValues) {
             SavedValue = (value, isFixed), IsDateOnly = IsDateOnly
         };
 
@@ -54,4 +64,13 @@ public sealed class ReportParameter {
     }
 }
 
-internal sealed record ReportParameterChoice(object Value, string Label);
+/// <summary>One input option declared by a report, independent of any saved selection.</summary>
+public sealed class ReportParameterChoice {
+    internal ReportParameterChoice(object value, string label) => (Value, Label) = (value, label);
+
+    /// <summary>Gets the typed value to supply when binding the parameter.</summary>
+    public object Value { get; }
+
+    /// <summary>Gets the display label, or an empty string when the report provides no label.</summary>
+    public string Label { get; }
+}

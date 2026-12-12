@@ -101,21 +101,21 @@ internal sealed partial class RdlWriter {
             string type;
             if (parameter.ValueType == typeof(double)) type = "Float";
             else if (parameter.ValueType == typeof(string)) type = "String";
-            else if (parameter.ValueType == typeof(DateTime) && parameter.Choices.Count == 0) type = "DateTime";
+            else if (parameter.ValueType == typeof(DateTime) && parameter.GetChoices().Count == 0) type = "DateTime";
             else throw new ReportException("RDL_EXPORT_CRYSTAL_PARAMETER", parameter.Name,
                 "The parameter type or choices have no qualified RDL representation.");
             var item = new XElement(_ns + "ReportParameter", new XAttribute("Name", binding.Parameters[parameter.Name]),
                 new XElement(_ns + "DataType", type), new XElement(_ns + "Prompt", parameter.Name));
             if (type == "String" && parameter.AcceptsValue(string.Empty)) item.Add(new XElement(_ns + "AllowBlank", true));
-            if (parameter.Choices.Count > 0) {
-                item.Add(new XElement(_ns + "ValidValues", new XElement(_ns + "ParameterValues", parameter.Choices.Select(choice =>
+            if (parameter.GetChoices().Count > 0) {
+                item.Add(new XElement(_ns + "ValidValues", new XElement(_ns + "ParameterValues", parameter.GetChoices().Select(choice =>
                     new XElement(_ns + "ParameterValue", new XElement(_ns + "Value", choice.Value is double number
                         ? RdlNumber(number) : ParameterText((string)choice.Value)),
                         new XElement(_ns + "Label", ParameterText(choice.Label)))))));
             }
             bool hasBounds = parameter.Minimum is not null || parameter.Maximum is not null || parameter.MaxLength is not null;
             bool numeric = type == "Float";
-            if (hasBounds || (numeric && parameter.Choices.Count == 0)) {
+            if (hasBounds || (numeric && parameter.GetChoices().Count == 0)) {
                 string requirement = numeric
                     ? hasBounds ? "Supply a finite value within the original Crystal bounds." : "Supply a finite numeric value."
                     : "Supply a value within the original Crystal bounds.";

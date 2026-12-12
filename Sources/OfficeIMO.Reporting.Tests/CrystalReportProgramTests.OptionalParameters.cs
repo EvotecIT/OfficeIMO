@@ -14,6 +14,14 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { "LanguageCode", "Transport", "Market", "Booked" }, parameters.Select(parameter => parameter.Name));
         Assert.False(parameters[0].IsOptional);
         Assert.Equal(typeof(double), parameters[0].ValueType);
+        Assert.True(parameters[0].RestrictsToChoices);
+        var languages = parameters[0].GetChoices();
+        Assert.Equal(new[] { (11d, "Danish"), (9d, "German"), (3d, "English") },
+            languages.Select(item => (Assert.IsType<double>(item.Value), item.Label)));
+        Assert.Throws<NotSupportedException>(() => ((IList<ReportParameterChoice>)languages).RemoveAt(0));
+        Assert.False(parameters[1].RestrictsToChoices);
+        Assert.Equal(65534, parameters[1].MaxLength);
+        Assert.Equal(new[] { "Air", "Sea" }, parameters[1].GetChoices().Select(item => Assert.IsType<string>(item.Value)));
         Assert.All(parameters.Skip(1).Take(2), choice => {
             Assert.True(choice.IsOptional);
             Assert.True(choice.AllowsMultipleValues);
@@ -21,6 +29,18 @@ public sealed partial class CrystalReportProgramTests {
         });
         Assert.True(parameters[3].IsOptional && parameters[3].IsDateOnly && parameters[3].AllowsRange);
         Assert.Equal(typeof(DateTime), parameters[3].ValueType);
+    }
+
+    [Fact]
+    public void ParameterInventoryReturnsInclusiveCommandLimitsWithoutSelectingAValue() {
+        using var source = BlankSectionReport(DeclarativeDefinition(
+            additionalParameter: LanguageParameter("Quantity", 1, command: true, bounds: (-3.5, 42))));
+        var quantity = Assert.Single(CrystalReportImport.ReadParameters(source), item => item.Name == "Quantity");
+        Assert.Equal(-3.5d, quantity.Minimum);
+        Assert.Equal(42d, quantity.Maximum);
+        Assert.Null(quantity.MaxLength);
+        Assert.False(quantity.RestrictsToChoices);
+        Assert.Empty(quantity.GetChoices());
     }
 
     [Fact]

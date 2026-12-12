@@ -25,7 +25,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { 5, 6, 7 }, program.ParameterBindings.Where(binding => binding.IsCommand).Select(binding => binding.Identifier));
         var basis = Assert.Single(program.Parameters, parameter => parameter.Name == "Posting basis");
         Assert.Equal(new[] { ("Due", "Due date"), ("Document", "Document date") },
-            basis.Choices.Select(choice => (Assert.IsType<string>(choice.Value), choice.Label)));
+            basis.GetChoices().Select(choice => (Assert.IsType<string>(choice.Value), choice.Label)));
 
         var definition = new ReportDefinition("Crystal-Classic-Records", [program.Dataset], [], CultureInfo.InvariantCulture,
             parameters: program.Parameters);
