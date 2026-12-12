@@ -7450,7 +7450,7 @@ Opcja 2</value>
     <value>Oceń obsługiwane zapisy pochodzenia i wyniki analizy Unicode, przejrzyj usuwanie wybranych nośników i wyeksportuj raport.</value>
   </data>
   <data name="PrintPreview.Partial" xml:space="preserve">
-    <value>Podgląd obejmuje pierwsze {0} z {1} stron. Wydrukowane zostaną wszystkie strony ({1}).</value>
+    <value>Podgląd obejmuje pierwsze {0} z {1} stron wydruku. Wydrukowane zostaną wszystkie strony wydruku ({1}).</value>
   </data>
   <data name="PrintPreview.Ignored" xml:space="preserve">
     <value>Drukarka pominęła lub zmieniła ustawienia: {0}.</value>

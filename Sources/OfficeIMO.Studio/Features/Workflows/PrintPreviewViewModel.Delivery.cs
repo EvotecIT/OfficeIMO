@@ -119,7 +119,13 @@ public sealed partial class PrintPreviewViewModel {
             Status = _localizer.Format("PrintPreview.Accepted",
                 receipt.JobId, receipt.SheetCount, receipt.Copies);
             if (receipt.IgnoredAttributes.Count > 0)
-                Status += " " + _localizer.Format("PrintPreview.Ignored", string.Join(", ", receipt.IgnoredAttributes));
+                Status += " " + _localizer.Format("PrintPreview.Ignored", string.Join(", ", receipt.IgnoredAttributes.Select(attribute => attribute switch {
+                    "sides" => T("Duplex"),
+                    "copies" => T("Copies"),
+                    "print-color-mode" => T("Color"),
+                    "media-source" => T("PaperSource"),
+                    _ => attribute
+                })));
             if (!string.IsNullOrWhiteSpace(receipt.CleanupWarning)) Status += " " + receipt.CleanupWarning;
             job?.PrinterAccepted(Status, receipt.IgnoredAttributes.Count > 0 || !string.IsNullOrWhiteSpace(receipt.CleanupWarning));
         } catch (PdfPrintDeliveryException error) {
