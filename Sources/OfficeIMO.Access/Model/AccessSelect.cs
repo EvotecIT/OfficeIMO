@@ -40,8 +40,11 @@ namespace OfficeIMO.Access {
 
         internal void CheckSort(AccessColumn field) {
             CheckField(field);
-            if (field.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText))
-                throw new NotSupportedException("Sort by an integer key or Short Text field.");
+            if (field.DataType is not (AccessDataType.AutoNumber or AccessDataType.Byte or AccessDataType.Int16 or
+                AccessDataType.Int32 or AccessDataType.Single or AccessDataType.Double or AccessDataType.Decimal or
+                AccessDataType.Currency or AccessDataType.DateTime or AccessDataType.Boolean or AccessDataType.Guid or
+                AccessDataType.ShortText))
+                throw new NotSupportedException("The field type is unsupported for saved query ordering.");
         }
 
         private void CheckField(AccessColumn field) {

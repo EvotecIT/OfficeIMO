@@ -52,7 +52,7 @@ The [Access guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/office
 
 ## Save a parameter query
 
-Bind the projection and filter to columns in a new database. Each call to `WhereEqual` or `OrderBy` returns a new definition, so you can reuse the projection. Saving leaves the query inert.
+Bind the projection and filter to columns in a new database. Each call to `WhereEqual` or `OrderBy` returns a new definition, so you can reuse the projection. Saving leaves the query inert. For example, `new AccessSelect(price, recorded).OrderBy(recorded).ThenBy(price)` orders by a Date/Time column and breaks ties by Currency. The same columns can serve as report grouping and detail keys. Supply the ordered rows when evaluating the report.
 
 ```csharp
 using OfficeIMO.Access;

@@ -107,7 +107,7 @@ namespace OfficeIMO.Access.Verification {
             foreach (string extension in new[] { "mdb", "accdb" }) {
                 foreach (string kind in new[] { "native", "application" }) {
                     using var database = AccessDocument.Load(Path.Combine(directory, $"{kind}.{extension}"));
-                    if (database.Queries.Count != 3 || database.Tables.Count != 2 ||
+                    if (database.Queries.Count != 7 || database.Tables.Count != 2 ||
                         !database.Queries["ByPosition"].Sql.EndsWith("ORDER BY 2 DESC, 1;", StringComparison.Ordinal) ||
                         !database.Queries["ByTitle"].Sql.EndsWith("ORDER BY [Item label] DESC, [Code];", StringComparison.Ordinal) ||
                         !database.Queries["AddedByDao"].Sql.EndsWith("ORDER BY [Item label], [Code] DESC;", StringComparison.Ordinal))
@@ -118,10 +118,42 @@ namespace OfficeIMO.Access.Verification {
                         var select = new AccessSelect(items["Item label"], items["Code"]);
                         var union = new AccessUnion(select, new AccessSelect(archive["Title"], archive["RefId"]));
                         database.Queries["AddedByDao"].Replace(union.OrderBy(items["Code"], true).ThenBy(items["Item label"]));
+                        SetScalarOrdering(database, replace: true);
                         database.Queries.Add("Listing", select.OrderBy(items["Code"]).ThenBy(items["Item label"], true));
                         database.Save(Path.Combine(directory, $"edited.{extension}"));
                     }
                 }
+            }
+        }
+
+        private static void SetScalarOrdering(AccessDocument document, bool replace) {
+            var fields = document.Tables["Items"].Columns;
+            if (!replace) {
+                fields.Add("Recorded", AccessDataType.DateTime);
+                fields.Add("Price", AccessDataType.Currency);
+                fields.Add("Sold", AccessDataType.Boolean);
+                fields.Add("Token", AccessDataType.Guid);
+                fields.Add("LevelId", AccessDataType.Byte);
+                fields.Add("Weight", AccessDataType.Int16);
+                fields.Add("Rate", AccessDataType.Single);
+                fields.Add("Distance", AccessDataType.Double);
+                fields.AddDecimal("Quantity", 12, 3);
+            }
+            var keys = new[] { "Recorded", "Price", "Sold", "Token", "LevelId", "Weight", "Rate", "Distance", "Quantity" }
+                .Select(name => fields[name]).ToArray();
+            var projection = new AccessSelect(keys);
+            var select = projection.OrderBy(keys[0], descending: replace);
+            var union = new AccessUnion(projection, projection, all: true).OrderByOrdinal(1, descending: replace);
+            for (int i = 1; i < keys.Length; i++) {
+                select = select.ThenBy(keys[i], descending: replace);
+                union = union.ThenBy(keys[i], descending: replace);
+            }
+            if (replace) {
+                document.Queries["DaoScalarSelect"].Replace(select);
+                document.Queries["DaoScalarUnion"].Replace(union);
+            } else {
+                document.Queries.Add("ScalarSelect", select);
+                document.Queries.Add("ScalarUnion", union);
             }
         }
 
@@ -146,6 +178,7 @@ namespace OfficeIMO.Access.Verification {
                     document.Queries["NativeOrder"].Replace(union.Union(new AccessSelect(item, code), all: true).OrderBy(code).ThenBy(item, descending: true));
                     document.Queries["ByTitle"].Replace(union.OrderBy(item));
                 } else {
+                    SetScalarOrdering(document, replace: false);
                     document.Queries.Add("ByPosition", union.OrderByOrdinal(2, descending: true).ThenByOrdinal(1));
                     document.Queries.Add("ByTitle", union.Union(new AccessSelect(item, code)).OrderBy(item, descending: true).ThenBy(code));
                     using var application = document.BuildApplication();

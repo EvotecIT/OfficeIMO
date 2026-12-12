@@ -700,13 +700,15 @@ namespace OfficeIMO.Access.Tests {
             var id = document.Tables.Add("Items").Columns.Add("Id", AccessDataType.Int32);
             var other = foreign.Tables.Add("Items").Columns.Add("Id", AccessDataType.Int32);
             var select = new AccessSelect(id);
-            var small = id.Table.Columns.Add("Small", AccessDataType.Int16);
             AccessSelect stale;
             using (document.BeginUpdate()) {
-                small.ChangeType(AccessDataType.Int32);
-                stale = select.OrderBy(small);
+                var temporary = id.Table.Columns.Add("Small", AccessDataType.Int16);
+                stale = select.OrderBy(temporary);
             }
-            Assert.Throws<NotSupportedException>(() => document.Queries.Add("Stale", stale));
+            id.Table.Columns.Add("Small", AccessDataType.Int16);
+            Assert.Throws<InvalidOperationException>(() => document.Queries.Add("Stale", stale));
+            var memo = id.Table.Columns.Add("Memo", AccessDataType.LongText);
+            Assert.Throws<NotSupportedException>(() => select.OrderBy(memo));
             var blob = id.Table.Columns.Add("Blob", AccessDataType.Binary);
             Assert.Throws<NotSupportedException>(() => select.OrderBy(blob));
             Assert.Throws<ArgumentException>(() => select.OrderBy(other));

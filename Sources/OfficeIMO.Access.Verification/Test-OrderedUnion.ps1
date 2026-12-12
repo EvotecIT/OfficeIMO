@@ -15,15 +15,33 @@ if ($LASTEXITCODE) { throw 'The verification consumer build failed.' }
 $probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.Access.Verification.dll'
 
 # Inspect definitions only. The saved queries are never opened as recordsets.
-function Test-UnionDefinition($Database, $Name, $Expected) {
+function Test-QueryDefinition($Database, $Name, $Expected, $Type = 128) {
     $query = $Database.QueryDefs.Item($Name)
     try {
         $sql = ($query.SQL -replace '\s+', ' ' -replace ' DESC ,', ' DESC,').Trim()
-        if ($query.Type -ne 128 -or $query.Parameters.Count -ne 0 -or $sql -cne $Expected) {
-            throw "Unexpected UNION definition for $Name ($sql)."
+        if ($query.Type -ne $Type -or $query.Parameters.Count -ne 0 -or $sql -cne $Expected) {
+            throw "Unexpected query definition for $Name ($sql)."
         }
         return [ordered]@{ file = [IO.Path]::GetFileName($Database.Name); name = $Name; sql = $sql }
     } finally { $query.Close() }
+}
+
+function Get-ScalarOrdering($Direction) {
+    $keys = 'Recorded','Price','Sold','Token','LevelId','Weight','Rate','Distance','Quantity'
+    $columns = ($keys | ForEach-Object { "[Items].[$_]" }) -join ', '
+    $projection = "SELECT $columns FROM [Items]"
+    $qualified = ($keys | ForEach-Object { "[Items].[$_]$Direction" }) -join ', '
+    $combined = ($keys | ForEach-Object { if ($_ -eq 'Recorded') { "1$Direction" } else { "[$_]$Direction" } }) -join ', '
+    return [ordered]@{
+        ScalarSelect = "SELECT $columns FROM Items ORDER BY $qualified;"
+        ScalarUnion = "$projection UNION ALL $projection ORDER BY $combined;"
+    }
+}
+
+function Test-ScalarOrdering($Database, $Direction, $Prefix = '') {
+    $expected = Get-ScalarOrdering $Direction
+    Test-QueryDefinition $Database "${Prefix}ScalarSelect" $expected.ScalarSelect 0
+    Test-QueryDefinition $Database "${Prefix}ScalarUnion" $expected.ScalarUnion
 }
 
 dotnet $probe --ordered-union $root
@@ -35,7 +53,7 @@ try {
     $observations = foreach ($extension in 'mdb','accdb') {
         $db = Open-AccessFixture $dao (Join-Path $root "native.$extension")
         try {
-            Test-UnionDefinition $db 'ByTitle' "$first UNION ALL $second UNION $first ORDER BY [Item label] DESC, [Code];"
+            Test-QueryDefinition $db 'ByTitle' "$first UNION ALL $second UNION $first ORDER BY [Item label] DESC, [Code];"
         } finally { $db.Close() }
 
         # DAO must also be able to extend a new catalog before any desktop initialization.
@@ -43,15 +61,21 @@ try {
             $path = Join-Path $root "$kind.$extension"
             $db = Open-AccessFixture $dao $path -Writable -Exclusive
             try {
+                foreach ($entry in (Get-ScalarOrdering '').GetEnumerator()) {
+                    $query = $db.CreateQueryDef("Dao$($entry.Key)", $entry.Value)
+                    $query.Close()
+                }
                 $query = $db.CreateQueryDef('AddedByDao', "$first UNION ALL $second UNION ALL $second ORDER BY [Item label], [Code] DESC;")
                 $query.Close()
             } finally { $db.Close() }
             $db = Open-AccessFixture $dao $path
             try {
-                if ($db.QueryDefs.Count -ne 3) { throw 'DAO did not persist all definitions.' }
-                Test-UnionDefinition $db 'ByPosition' "$first UNION ALL $second ORDER BY 2 DESC, 1;"
-                Test-UnionDefinition $db 'ByTitle' "$first UNION ALL $second UNION $first ORDER BY [Item label] DESC, [Code];"
-                Test-UnionDefinition $db 'AddedByDao' "$first UNION ALL $second UNION ALL $second ORDER BY [Item label], [Code] DESC;"
+                if ($db.QueryDefs.Count -ne 7) { throw 'DAO did not persist all definitions.' }
+                Test-ScalarOrdering $db ''
+                Test-ScalarOrdering $db '' 'Dao'
+                Test-QueryDefinition $db 'ByPosition' "$first UNION ALL $second ORDER BY 2 DESC, 1;"
+                Test-QueryDefinition $db 'ByTitle' "$first UNION ALL $second UNION $first ORDER BY [Item label] DESC, [Code];"
+                Test-QueryDefinition $db 'AddedByDao' "$first UNION ALL $second UNION ALL $second ORDER BY [Item label], [Code] DESC;"
             } finally { $db.Close() }
         }
 
@@ -78,9 +102,11 @@ try {
     $reopened = foreach ($extension in 'mdb','accdb') {
         $db = Open-AccessFixture $dao (Join-Path $root "edited.$extension")
         try {
-            Test-UnionDefinition $db 'ByPosition' "$first UNION ALL $second ORDER BY 2 DESC, 1;"
-            Test-UnionDefinition $db 'AddedByDao' "$first UNION $second ORDER BY [Code] DESC, [Item label];"
-            Test-UnionDefinition $db 'ByTitle' "$first UNION ALL $second UNION $first ORDER BY [Item label] DESC, [Code];"
+            Test-QueryDefinition $db 'ByPosition' "$first UNION ALL $second ORDER BY 2 DESC, 1;"
+            Test-QueryDefinition $db 'AddedByDao' "$first UNION $second ORDER BY [Code] DESC, [Item label];"
+            Test-QueryDefinition $db 'ByTitle' "$first UNION ALL $second UNION $first ORDER BY [Item label] DESC, [Code];"
+            Test-ScalarOrdering $db ''
+            Test-ScalarOrdering $db ' DESC' 'Dao'
             $listing = $db.QueryDefs.Item('Listing')
             try {
                 $sql = ($listing.SQL -replace '\s+', ' ').Trim()
@@ -92,9 +118,9 @@ try {
         $db = Open-AccessFixture $dao (Join-Path $root "replaced.$extension")
         try {
             if ($db.QueryDefs.Count -ne 3) { throw 'Unexpected query catalog size.' }
-            Test-UnionDefinition $db 'ByPosition' "$first UNION $second ORDER BY [Item label], 2 DESC;"
-            Test-UnionDefinition $db 'ByTitle' "$first UNION $second ORDER BY [Item label];"
-            Test-UnionDefinition $db 'NativeOrder' "$first UNION $second UNION ALL $first ORDER BY [Code], [Item label] DESC;"
+            Test-QueryDefinition $db 'ByPosition' "$first UNION $second ORDER BY [Item label], 2 DESC;"
+            Test-QueryDefinition $db 'ByTitle' "$first UNION $second ORDER BY [Item label];"
+            Test-QueryDefinition $db 'NativeOrder' "$first UNION $second UNION ALL $first ORDER BY [Code], [Item label] DESC;"
         } finally { $db.Close() }
     }
     [ordered]@{ dao = $dao.Version; definitions = $observations; replaced = $reopened } |

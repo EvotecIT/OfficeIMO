@@ -354,6 +354,47 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void QueryOrderingAndReportKeysShareDateAndCurrencyFields(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var fields = schema.Tables.Add("Stock").Columns;
+            var date = fields.Add("Recorded", AccessDataType.DateTime);
+            var price = fields.Add("Price", AccessDataType.Currency);
+            var projection = new AccessSelect(price, date);
+            schema.Queries.Add("CurrentStock", projection.OrderBy(date).ThenBy(price));
+            schema.Queries.Add("CombinedStock", new AccessUnion(projection, projection, all: true)
+                .OrderByOrdinal(2).ThenBy(price));
+            using var app = schema.BuildApplication();
+            var source = app.Tables["Stock"].Columns;
+            foreach (var name in new[] { "CurrentStock", "CombinedStock" }) {
+                var layout = new AccessDesign("Items").Bind(app.Queries[name])
+                    .GroupBy(source["Recorded"], 420, 420).OrderBy(source["Price"])
+                    .TextBox("UnitPrice", source["Price"], 0, 0, 1200, 360);
+                app.Reports.Add(name + "Report", layout);
+            }
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            Assert.EndsWith("ORDER BY [Stock].[Recorded], [Stock].[Price];", copy.Queries["CurrentStock"].Sql);
+            Assert.EndsWith("ORDER BY 2, [Price];", copy.Queries["CombinedStock"].Sql);
+            var rows = new[] {
+                new AccessRowValues { ["Recorded"] = Clock, ["Price"] = 1.0001m },
+                new AccessRowValues { ["Recorded"] = Clock, ["Price"] = 1.0002m },
+                new AccessRowValues { ["Recorded"] = Clock.AddSeconds(1), ["Price"] = 0m }
+            };
+            foreach (var name in new[] { "CurrentStock", "CombinedStock" }) {
+                var plan = copy.Reports[name + "Report"].PrepareReport();
+                var sections = plan.Evaluate(name, rows, Culture, Clock).ToArray();
+                Assert.Equal(new object?[] { Clock, Clock.AddSeconds(1) },
+                    sections.Where(s => s.Section == AccessSection.GroupHeader).Select(s => s.GroupKey));
+                Assert.Equal(new object?[] { 1.0001m, 1.0002m, 0m },
+                    sections.Where(s => s.Section == AccessSection.Detail).Select(s => s.Values["UnitPrice"]));
+            }
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void DateCalculationsUseTypedProjectedValuesAndRejectImplicitConversions(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var stock = schema.Tables.Add("Stock");
