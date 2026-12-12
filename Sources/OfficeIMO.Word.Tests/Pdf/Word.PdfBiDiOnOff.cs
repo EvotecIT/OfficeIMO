@@ -106,12 +106,12 @@ public sealed class WordPdfBiDiOnOffTests {
             IncludePageNumbers = false,
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(300)),
             Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
-            FontFamily = "Helvetica"
+            PdfOptions = { FontFamily = "Helvetica" }
         };
         if (viewerDirection.HasValue)
-            options.PdfOptions = new PdfCreateOptions {
+            options.PdfOptions = (new PdfCreateOptions {
                 ViewerPreferences = new PdfViewerPreferencesOptions { Direction = viewerDirection.Value }
-            };
+            }).KeepingResourcesOf(options.PdfOptions);
         byte[] bytes = document.ConvertToPdfWithEvidence(options).ToBytes();
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));
         Assert.Equal(bodyBefore, WordPartXml.Document(document).OuterXml);

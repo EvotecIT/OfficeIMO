@@ -43,7 +43,7 @@ public sealed class PdfImageOcrTests {
         }, new OcrEngineCapabilities { SupportsWordSpans = true, SupportedMediaTypes = new[] { "image/png" } });
         var image = new PdfImageDocumentSource(png, id + ".png");
         PdfSearchableOcrReview review = await image.PrepareSearchableOcrAsync(engine,
-            new PdfOcrMergeOptions { Dpi = 72, MinimumConfidence = 0, ReconstructLayout = true });
+            new PdfOcrMergeOptions { Dpi = 72, MinConfidence = 0, ReconstructLayout = true });
         Assert.Equal(Normalize(string.Join(" ", expectedOrder)), Normalize(review.Ocr.Text));
         Assert.True(review.Ocr.HasAcceptedOcrContent);
         using (JsonDocument exported = JsonDocument.Parse(review.Ocr.Document.ExportStructured(PdfStructuredExportFormat.Json))) {
@@ -74,14 +74,14 @@ public sealed class PdfImageOcrTests {
                 Assert.Equal(expectedTable.Length, preserved.Report.Entries[0].RowCount);
                 Assert.Equal("Description", preserved.Value.Sheets[0].Cell(2, 1).GetValue<string>());
             }
-            var limited = review.Ocr.Document.ConvertToExcelWithEvidence(new PdfExcelExportOptions { UseFirstRowAsHeader = true, MaxRows = 1 });
+            var limited = review.Ocr.Document.ConvertToExcelWithEvidence(new PdfExcelExportOptions { HeaderRow = PdfExcelHeaderRow.FirstRow, MaxRows = 1 });
             using (limited.Value) {
                 var entry = Assert.Single(limited.Report.Entries);
                 Assert.Equal(1, entry.RowCount);
                 Assert.Equal(expectedTable.Length - 1, entry.TotalRowCount);
                 Assert.True(entry.Truncated);
             }
-            var imported = review.Ocr.Document.ConvertToExcelWithEvidence(new PdfExcelExportOptions { UseFirstRowAsHeader = true });
+            var imported = review.Ocr.Document.ConvertToExcelWithEvidence(new PdfExcelExportOptions { HeaderRow = PdfExcelHeaderRow.FirstRow });
             Assert.True(Assert.Single(imported.Report.Entries).FirstRowUsedAsHeader);
             using var workbook = imported.Value;
             using var bytes = new MemoryStream();

@@ -9,8 +9,7 @@ public static partial class PowerPointPdfConverterExtensions {
     /// </summary>
     /// <remarks>
     /// Text overflow and auto-fit checks then lay out each text box with the same font registrations, substitutions,
-    /// <see cref="PowerPointPdfExportOptions.FontFamily"/>, text fallbacks and <see cref="PowerPointPdfExportOptions.ResourcePolicy"/>
-    /// as PDF export, so a finding means the text clips in that PDF. The options are copied when this method is called.
+    /// body font, text fallbacks and resource policy in <see cref="PowerPointPdfExportOptions.PdfOptions"/> as PDF export, so a finding means the text clips in that PDF. The options are copied when this method is called.
     /// Without this selection, preflight measures with installed system fonts.
     /// </remarks>
     /// <param name="options">Preflight settings to copy; the caller's instance is unchanged.</param>
@@ -23,7 +22,7 @@ public static partial class PowerPointPdfConverterExtensions {
         PowerPointPdfExportOptions export = pdfOptions.Clone();
         PptCore.PowerPointDeckPreflightOptions selected = options.Clone();
         selected.TextMeasurementProvider = presentation => {
-            PowerPointPdfExportOptions operation = export.CloneForConversion();
+            PowerPointPdfExportOptions operation = PowerPointPdfExportOptions.CreateEffective(export);
             PdfCore.PdfCreateOptions created = CreatePdfOptions(presentation, operation);
             return new PptCore.PowerPointTextMeasurement(PdfCore.PdfWriter.CreateDrawingTextMeasure(created),
                 ResolveNativeTextDefaultFontFamily(operation, created));

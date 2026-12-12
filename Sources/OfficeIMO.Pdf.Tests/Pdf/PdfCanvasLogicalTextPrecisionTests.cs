@@ -26,7 +26,7 @@ public class PdfCanvasLogicalTextPrecisionTests {
         byte[] bytes = PdfDocument.Create(options)
             .Canvas(canvas => canvas.ActualText("Logical marker", global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(50D), global::OfficeIMO.OfficeLength.Emus(heightEmus),
                 paint => paint.Text("PaintOnly", global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(50D), global::OfficeIMO.OfficeLength.Points(12D))))
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PdfReadPage page = Assert.Single(PdfReadDocument.Open(bytes).Pages);
         PdfTextSpan span = Assert.Single(page.GetTextSpans());
         Assert.Equal("Logical marker", span.Text);

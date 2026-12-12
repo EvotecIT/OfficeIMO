@@ -61,7 +61,7 @@ internal static class IWorkConvertCommand {
                 if (route != "keynote-pdf") throw new ConvertUsageException("--keynote-pdf-layout requires Keynote-to-PDF conversion.");
                 settings = new IWorkWorkflowOptions { ConversionOptions = policy };
                 settings.KeynotePdfOptions.PageLayout = layout;
-                settings.KeynotePdfOptions.IncludeSpeakerNotes = layout == PowerPointPdfPageLayout.NotesPages;
+                if (layout != PowerPointPdfPageLayout.NotesPages) settings.KeynotePdfOptions.Content &= ~PowerPointPdfContent.SpeakerNotes;
             }
             OfficeWorkflowResult result = await runner.RunAsync(new OfficeWorkflowRequest {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = Path.GetFullPath(input!),

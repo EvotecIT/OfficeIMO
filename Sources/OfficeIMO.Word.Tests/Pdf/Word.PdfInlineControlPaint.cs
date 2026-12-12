@@ -213,7 +213,7 @@ public sealed partial class WordPdfInlineContentControlTests {
         return (bitmap.Width, bitmap.Height, pixels);
     }
 
-    private static WordPdfExportOptions InlinePaintOptions() => new() {
+    private static WordPdfExportOptions InlinePaintOptions() => new WordPdfExportOptions {
         IncludePageNumbers = false, PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(160)),
         Margins = new PdfCore.PdfPageMargins(OfficeIMO.OfficeLength.Points(24),OfficeIMO.OfficeLength.Points(24),OfficeIMO.OfficeLength.Points(24),OfficeIMO.OfficeLength.Points(24))
     };

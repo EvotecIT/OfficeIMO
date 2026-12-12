@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Comic"
+  ],
+  "description": "CBZ, CBR, CB7 and CBT readers exclude previews in hidden directories before assigning page numbers, bookmarks and covers.",
+  "pr": 4431
+}

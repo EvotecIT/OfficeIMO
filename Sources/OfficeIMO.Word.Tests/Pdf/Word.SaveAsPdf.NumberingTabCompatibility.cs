@@ -41,8 +41,9 @@ public sealed class PdfNumberingTabCompatibilityTests {
         if (table) paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
             new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, FontFamily = "Courier"
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = { FontFamily = "Courier" }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         Assert.Equal("1.BODYNEXT", string.Concat(letters.Select(letter => letter.Value)));
         Assert.InRange(Math.Abs(letters[2].StartBaseLine.X - letters[0].StartBaseLine.X - bodyOffset), 0D, 0.03D);

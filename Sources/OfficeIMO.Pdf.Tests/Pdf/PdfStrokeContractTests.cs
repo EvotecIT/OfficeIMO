@@ -168,7 +168,7 @@ public sealed class PdfStrokeContractTests {
         if (footer) page.Footer(content => content.Shape(shape));
         else page.Header(content => content.Shape(shape));
         page.Content(content => content.Spacer(global::OfficeIMO.OfficeLength.Points(10)));
-    })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+    })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
     private static byte[] PaintAtPlacement(PdfCreateOptions options, OfficeShape shape, int placement) => placement == 0
         ? PdfDocument.Create(options).Compose(compose => compose.Page(page => page.Canvas(canvas =>

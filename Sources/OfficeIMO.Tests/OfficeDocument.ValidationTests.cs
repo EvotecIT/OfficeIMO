@@ -29,7 +29,7 @@ public sealed class OfficeDocumentValidationTests {
                 case ".pdf":
                     using (var pdf = PdfDocument.Create()) {
                         pdf.Compose(builder => builder.Content(content => content.Paragraph("Structure")));
-                        pdf.Save(path, new PdfSaveOptions { AllowLoss = true });
+                        pdf.Save(path, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
                     }
                     break;
             }

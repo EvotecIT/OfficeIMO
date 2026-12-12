@@ -16,9 +16,9 @@ public sealed partial class HtmlRenderingTests {
         const string uri = "https://example.test/empty-glyphs";
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             LossPolicy = OfficeLossPolicy.Fail,
-            TextShapingProvider = new ManagedTextShapingTestAssets.RecordingProvider()
+            TextShapingProvider = new ManagedTextShapingTestAssets.RecordingProvider(),
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.Fonts.Add("Empty Glyphs", ManagedTextShapingTestAssets.CreateFontWithEmptyGlyphs(
             2, text.Select(character => (int)character).ToArray()));
@@ -39,9 +39,9 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlDirectionalProvider_EmptySpaceContoursRetainLogicalTextWithoutPdfLoss() {
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             LossPolicy = OfficeLossPolicy.Report,
-            TextShapingProvider = new ManagedTextShapingTestAssets.RecordingProvider()
+            TextShapingProvider = new ManagedTextShapingTestAssets.RecordingProvider(),
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.Fonts.Add("Ink", ManagedTextShapingTestAssets.CreateFont("אבג123".Select(c => (int)c).ToArray()));
         options.Fonts.Add("Empty Space", ManagedTextShapingTestAssets.CreateFontWithEmptyGlyphs(2, ' '));

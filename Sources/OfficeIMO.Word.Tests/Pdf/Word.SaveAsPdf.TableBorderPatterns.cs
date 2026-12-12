@@ -16,7 +16,7 @@ public partial class Word {
         using WordDocument document = CreatePatternedTableDocument(borderStyle, inherited);
         WordTable table = document.Tables[0];
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Patterned border";
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Contains("Patterned border", string.Concat(pdf.GetPages().Select(page => page.Text)));
         string raw = PdfOperatorSearchText.From(bytes);
@@ -38,7 +38,7 @@ public partial class Word {
                 cell.Paragraphs[0].Text = $"gyp{row}{column}";
                 if (row == 1) cell.ShadingFillColor = OfficeColor.Parse("FFE6A0");
             }
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var page = pdf.GetPage(1);
         var lines = page.Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle())
             .Where(bounds => bounds.HasValue).Select(bounds => bounds!.Value).ToArray();
@@ -97,7 +97,7 @@ public partial class Word {
         cell.Borders.TopStyle = borderStyle;
         cell.Borders.TopColor = OfficeColor.Parse("FF0000");
         cell.Borders.TopSize = global::OfficeIMO.OfficeLength.Points(1.5);
-        string raw = PdfOperatorSearchText.From(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        string raw = PdfOperatorSearchText.From(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Contains(pattern, raw, StringComparison.Ordinal);
     }
 }

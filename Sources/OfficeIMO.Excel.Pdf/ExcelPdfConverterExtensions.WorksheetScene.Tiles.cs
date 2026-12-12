@@ -64,10 +64,10 @@ namespace OfficeIMO.Excel.Pdf {
             double tileHeight = availableHeight / scale;
             double right = Math.Max(tableWidth, bounds.Right);
             double bottom = Math.Max(tableHeight, bounds.Bottom);
-            IReadOnlyList<double> columnBreaks = options.UseWorksheetPageBreaks && !IsFitToWidth(plan.PageSetup)
+            IReadOnlyList<double> columnBreaks = options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && !IsFitToWidth(plan.PageSetup)
                 ? GetUnmappedSceneBreakPositions(plan, chunk, columnWidths, rowHeights, columns: true)
                 : Array.Empty<double>();
-            IReadOnlyList<double> rowBreaks = options.UseWorksheetPageBreaks && !IsFitToHeight(plan.PageSetup)
+            IReadOnlyList<double> rowBreaks = options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && !IsFitToHeight(plan.PageSetup)
                 ? GetUnmappedSceneBreakPositions(plan, chunk, columnWidths, rowHeights, columns: false)
                 : Array.Empty<double>();
             // Tile in source-column coordinates, whose page grid starts at the sheet's

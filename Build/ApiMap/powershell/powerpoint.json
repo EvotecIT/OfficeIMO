@@ -5335,50 +5335,8 @@
               "pipeline": "none"
             },
             {
-              "name": "NoPictures",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoAutoShapes",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoTextBoxes",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoSlideBackgrounds",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoTables",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoCharts",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoSmartArt",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IncludeHiddenSlides",
-              "type": "switch",
+              "name": "Content",
+              "type": "OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -5391,12 +5349,6 @@
             {
               "name": "HandoutSlidesPerPage",
               "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoSpeakerNotes",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -5461,7 +5413,7 @@
         {
           "title": "Print handouts for a workshop",
           "description": "Converts every workshop deck to three-slides-per-page handouts without speaker notes.",
-          "code": "$options = New-OfficePowerPointPdfOptions -PageLayout Handouts -HandoutSlidesPerPage 3 -NoSpeakerNotes\nGet-ChildItem -Path .\\Workshop -Filter *.pptx | Convert-OfficeDocument -To Pdf -OutputDirectory .\\Workshop\\Handouts -Options $options"
+          "code": "$options = New-OfficePowerPointPdfOptions -PageLayout Handouts -HandoutSlidesPerPage 3 -Content Pictures, AutoShapes, TextBoxes, SlideBackgrounds, Tables, Charts, SmartArt\nGet-ChildItem -Path .\\Workshop -Filter *.pptx | Convert-OfficeDocument -To Pdf -OutputDirectory .\\Workshop\\Handouts -Options $options"
         }
       ]
     },
@@ -6441,16 +6393,16 @@
       "parameterSet": "Default",
       "parameters": {
         "FontFamily": "Font",
-        "IncludePictures": "NoPictures",
-        "IncludeAutoShapes": "NoAutoShapes",
-        "IncludeTextBoxes": "NoTextBoxes",
-        "IncludeSlideBackgrounds": "NoSlideBackgrounds",
-        "IncludeTables": "NoTables",
-        "IncludeCharts": "NoCharts",
-        "IncludeSmartArt": "NoSmartArt",
-        "IncludeSpeakerNotes": "NoSpeakerNotes"
+        "IncludePictures": "Content",
+        "IncludeAutoShapes": "Content",
+        "IncludeTextBoxes": "Content",
+        "IncludeSlideBackgrounds": "Content",
+        "IncludeTables": "Content",
+        "IncludeCharts": "Content",
+        "IncludeSmartArt": "Content",
+        "IncludeSpeakerNotes": "Content"
       },
-      "reason": "Switches whose default is on become No*; -Font replaces -FontFamily; used with Convert-OfficeDocument -To Pdf -Options."
+      "reason": "Slide content is chosen with one -Content flags parameter (Default leaves out hidden slides and shapes); -Font replaces -FontFamily; used with Convert-OfficeDocument -To Pdf -Options."
     },
     {
       "old": "Remove-OfficePowerPointSlide",

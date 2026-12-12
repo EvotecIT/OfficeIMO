@@ -59,6 +59,6 @@ public sealed class PdfTrackedBidiRunTests {
         } else {
             document.Paragraph(paragraph => paragraph.AddText(Text));
         }
-        return document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        return document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 }

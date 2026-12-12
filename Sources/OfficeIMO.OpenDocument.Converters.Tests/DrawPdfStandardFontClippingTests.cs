@@ -57,9 +57,9 @@ public sealed class DrawPdfStandardFontClippingTests {
         var report = Assert.IsType<OdfConversionReport>(Assert.Single(result.SourceConversionReports));
         Assert.Equal(clipped, report.Mappings.Any(m => m.Feature.EndsWith(":text-clipped", StringComparison.Ordinal)
             && m.Status == OdfConversionMappingStatus.Unsupported));
-        var strict = new OdgPdfExportOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported };
-        if (clipped) Assert.Throws<OdfConversionLossException>(() => source.ToPdf(strict).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        else Assert.Contains(text, PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf(strict).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText());
+        var strict = new OdgPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+        if (clipped) Assert.Throws<OdfConversionLossException>(() => source.ToPdf(strict).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        else Assert.Contains(text, PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText());
         Assert.Equal(before, XmlState(source));
     }
 

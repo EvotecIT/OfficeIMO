@@ -138,7 +138,7 @@ public sealed partial class PdfRuntimeWorkload {
 
     private void GenerateBytes(bool allowLoss) {
         using PdfDocument document = PdfRuntimeCorpus.Create(Pages, PdfObjectSerializationMode.Buffered, _textOnly);
-        _output = document.ToBytes(options: new PdfSaveOptions { AllowLoss = allowLoss });
+        _output = document.ToBytes(options: new PdfSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
     }
 
     private void Render(global::OfficeIMO.Drawing.OfficeImageExportFormat format, int count) {

@@ -119,7 +119,7 @@ public sealed class PdfOpenLifecycleWorkflowTests : IDisposable {
         using var document = PdfDocument.Create();
         document.Compose(compose => compose.Content(content => content.Paragraph(p => p.AddText("First page")).PageBreak()
             .Paragraph(p => p.AddText("Second page")).PageBreak().Paragraph(p => p.AddText("Last page"))));
-        document.Save(path, new PdfSaveOptions { AllowLoss = true, Encryption = password == null ? null : new PdfStandardEncryptionOptions(password) });
+        document.Save(path, new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report, Encryption = password == null ? null : new PdfStandardEncryptionOptions(password) });
         return path;
     }
     private static Runspace Open() {

@@ -17,20 +17,18 @@ public sealed class OpenDocumentPdfConversionContracts {
         source.AddTrackedParagraphInsertion("Tracked source", "Reviewer");
 
         using PdfDocument pdf = source.ToPdf(null, out OfficeConversionReport report);
-        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
         Assert.Contains("Direct ODT PDF", PdfDocument.Load(new System.IO.MemoryStream(bytes)).ExtractText(), StringComparison.Ordinal);
         Assert.Contains(report.Diagnostics, diagnostic =>
             diagnostic.Location == "source-tracked-changes" && diagnostic.LossKind != OfficeConversionLossKind.None);
         Assert.True(report.HasLoss);
-        OdfConversionLossException loss = Assert.Throws<OdfConversionLossException>(() => source.ToPdf(new OdtPdfExportOptions {
-            ConversionOptions = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported }
-        }, out _));
+        OdfConversionLossException loss = Assert.Throws<OdfConversionLossException>(() => source.ToPdf(new OdtPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out _));
         Assert.Contains(loss.Report.Mappings, mapping =>
             mapping.Feature == "source-tracked-changes" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OfficeConversionException>(() => source.ToPdf(new OdtPdfExportOptions { FailOnLoss = true }, out _));
+        Assert.ThrowsAny<OfficeConversionException>(() => source.ToPdf(new OdtPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out _));
     }
 
     [Fact]
@@ -39,7 +37,7 @@ public sealed class OpenDocumentPdfConversionContracts {
         source.AddSheet("Revenue").Cell(0, 0).Text("Quarter total");
 
         using PdfDocument pdf = source.ToPdf(null, out OfficeConversionReport report);
-        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         string text = PdfDocument.Load(new System.IO.MemoryStream(bytes)).ExtractText();
 
         Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
@@ -57,7 +55,7 @@ public sealed class OpenDocumentPdfConversionContracts {
         slide.AddFadeInAnimation(animated, TimeSpan.FromSeconds(1));
 
         using PdfDocument pdf = source.ToPdf(null, out OfficeConversionReport report);
-        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         string text = PdfDocument.Load(new System.IO.MemoryStream(bytes)).ExtractText();
 
         Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));

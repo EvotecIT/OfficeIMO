@@ -11,7 +11,7 @@ Creates native PowerPoint-to-PDF options for Convert-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePowerPointPdfOptions [-PdfOptions <PdfCreateOptions>] [-Font <string>] [-NoPictures] [-NoAutoShapes] [-NoTextBoxes] [-NoSlideBackgrounds] [-NoTables] [-NoCharts] [-NoSmartArt] [-IncludeHiddenSlides] [-PageLayout <PowerPointPdfPageLayout>] [-HandoutSlidesPerPage <Int32>] [-NoSpeakerNotes] [-MaxGroupShapeDepth <Int32>] [-PictureFit <OfficeImageFit>] [-WarnOnPictureAspectRatioDistortion] [-ChartStyle <OfficeChartStyle>] [-ChartLayout <OfficeChartLayout>] [-ChartFidelity <OfficeChartFidelity>] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [<CommonParameters>]
+New-OfficePowerPointPdfOptions [-PdfOptions <PdfCreateOptions>] [-Font <string>] [-Content <PowerPointPdfContent>] [-PageLayout <PowerPointPdfPageLayout>] [-HandoutSlidesPerPage <Int32>] [-MaxGroupShapeDepth <Int32>] [-PictureFit <OfficeImageFit>] [-WarnOnPictureAspectRatioDistortion] [-ChartStyle <OfficeChartStyle>] [-ChartLayout <OfficeChartLayout>] [-ChartFidelity <OfficeChartFidelity>] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,14 +21,14 @@ Creates native PowerPoint-to-PDF options for Convert-OfficeDocument.
 
 ### EXAMPLE 1
 ```powershell
-$options = New-OfficePowerPointPdfOptions -PageLayout Handouts -HandoutSlidesPerPage 3 -IncludeHiddenSlides
+$options = New-OfficePowerPointPdfOptions -PageLayout Handouts -HandoutSlidesPerPage 3 -Content Default, HiddenSlides
 Convert-OfficeDocument -Path ./Briefing.pptx -To Pdf -OutputPath ./Briefing.pdf -Options $options
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-$options = New-OfficePowerPointPdfOptions -NoCharts -NoSmartArt -Font Aptos
+$options = New-OfficePowerPointPdfOptions -Content Pictures, AutoShapes, TextBoxes, SlideBackgrounds, Tables, SpeakerNotes -Font Aptos
 Convert-OfficeDocument -Path ./Briefing.pptx -To Pdf -OutputPath ./Review.pdf -Options $options
 ```
 
@@ -115,6 +115,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Content
+Slide content drawn in the PDF: Pictures, AutoShapes, TextBoxes, SlideBackgrounds, Tables, Charts, SmartArt,
+SpeakerNotes, HiddenSlides and HiddenShapes. Defaults to Default (everything except hidden slides and shapes);
+All adds them.
+
+```yaml
+Type: PowerPointPdfContent
+Parameter Sets: Default
+Aliases: None
+Possible values: None, Pictures, AutoShapes, TextBoxes, SlideBackgrounds, Tables, Charts, SmartArt, SpeakerNotes, Default, HiddenSlides, HiddenShapes, All
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Font
 Default font family used when the presentation does not specify one.
 
@@ -147,155 +165,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -IncludeHiddenSlides
-Include slides marked hidden.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -MaxGroupShapeDepth
 Maximum nested group-shape depth to render.
 
 ```yaml
 Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoAutoShapes
-Omit automatic shapes.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoCharts
-Omit charts.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoPictures
-Omit pictures.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoSlideBackgrounds
-Omit slide backgrounds.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoSmartArt
-Omit SmartArt.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoSpeakerNotes
-Omit speaker notes.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoTables
-Omit tables.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoTextBoxes
-Omit text boxes.
-
-```yaml
-Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
 Possible values:

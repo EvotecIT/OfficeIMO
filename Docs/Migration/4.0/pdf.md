@@ -288,3 +288,41 @@ options.PageSelector = OfficePageSelector.Parse("2");
 options.Scale = 2;
 PdfPageRenderResult page = pdf.Render.Pages(options)[0];
 ```
+
+## `PdfSaveOptions` and `PdfAConversionOptions`
+
+- `PdfSaveOptions` derives from `OfficeOutputOptions` and defaults to `LossPolicy = Fail`, as `AllowLoss = false` did: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`.
+- `ToBytes` and `Save` check `MaxOutputBytes`; `Culture` and `Progress` are rejected.
+- `PdfAConversionOptions` derives from `OfficeOutputOptions`; `LossPolicy = Fail` throws when the PDF/A conversion reports loss, and the result is checked against `MaxOutputBytes`.
+- `PdfLogicalTableTextExportOptions` is internal; no public method took it.
+
+```csharp
+// Before
+pdf.Save(path, new PdfSaveOptions { AllowLoss = true });
+
+// After
+pdf.Save(path, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+```
+
+## Conversion settings on `PdfCreateOptions`
+
+Font, resource and metadata settings that each converter repeated now live once on `PdfCreateOptions`: `FontFamily`, `ResourcePolicy` (never null, `PdfResourcePolicy.CreateDefault()` by default), `TextFallbacks` and `Metadata` (`PdfDocumentMetadata` with `Title`, `Author`, `Subject` and `Keywords`). Converters read them from their `PdfOptions`.
+
+## PDF limit names
+
+Limits on OfficeIMO.Pdf and OfficeIMO.Pdf.Ocr options use `Min...` and `Max...`: for example `PdfOcrMergeOptions.MinimumConfidence` → `MinConfidence`, `PdfAssetExtractionOptions.MaximumPages` → `MaxPages` and `MaximumOutputBytes` → `MaxOutputBytes`, Bates `MinimumDigits` → `MinDigits`, text draft `MinimumFontSize` → `MinFontSize`, and the logical table continuation `MaximumSegmentsPerTable` → `MaxSegmentsPerTable` and `MinimumConfidence` → `MinConfidence`.
+
+## PDF to Word, Excel and PowerPoint options
+
+- `Dpi` → `PageImages`, a `PdfImageExportOptions` whose `Scale` is DPI / 96 (default 1.5, 144 DPI).
+- `TableContinuation` is a `PdfLogicalTableContinuationOptions`; image import and placement, reading order, typed columns and header rows are enums.
+- Row and column limits are `int?`; `MaxPages` limits both the editable and the visual lanes.
+- `ReadOptions` stays nullable: null uses the opened document's own settings, including its password.
+
+```csharp
+// Before
+pdf.ToWord(new PdfWordExportOptions { Mode = WordPdfImportMode.VisualPages, Dpi = 200 });
+
+// After
+pdf.ToWord(new PdfWordExportOptions { Mode = WordPdfImportMode.VisualPages, PageImages = { Scale = 200 / 96D } });
+```

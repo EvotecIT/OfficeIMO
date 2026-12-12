@@ -37,8 +37,8 @@ namespace OfficeIMO.Word {
         /// <inheritdoc />
         protected override void ValidateCore() {
             base.ValidateCore();
-            if (LayoutOptions.FailOnLoss) {
-                throw new ArgumentException("Image export reads loss handling from LossPolicy; leave LayoutOptions.FailOnLoss false.",
+            if (LayoutOptions.LossPolicy != OfficeLossPolicy.Report) {
+                throw new ArgumentException("Image export reads loss handling from LossPolicy; leave LayoutOptions.LossPolicy at Report.",
                     nameof(LayoutOptions));
             }
             if (LayoutOptions.ChartRendering.Fidelity != OfficeChartFidelity.Strict) {

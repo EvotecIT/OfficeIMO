@@ -14,7 +14,7 @@ internal static partial class RtfPdfConverter {
     /// <summary>Uses the same effective story selection as running-text projection.</summary>
     private static void RecordHeaderFooterFrameDiagnostics(RtfDocument document, RtfPageSetup setup,
         IReadOnlyList<RtfHeaderFooter> declarations, RtfPdfExportOptions options) {
-        if (!options.IncludeHeaderFooters) return;
+        if (!options.Includes(RtfPdfContent.HeaderFooters)) return;
         Record(GetDefaultHeaderFooter(declarations, isFooter: false), isFooter: false);
         Record(GetDefaultHeaderFooter(declarations, isFooter: true), isFooter: true);
         if (setup.DifferentFirstPageHeaderFooter) {

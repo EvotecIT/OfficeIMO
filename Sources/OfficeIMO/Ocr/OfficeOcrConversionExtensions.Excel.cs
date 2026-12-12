@@ -24,7 +24,7 @@ public static partial class OfficeOcrConversionExtensions {
         try {
             report = PdfConversionEvidence.CreateReport("Pdf", new OfficeConversionReport[] { converted.Report },
                 elapsed: timer.Elapsed, itemsWritten: value.Sheets.Count, target: "Excel");
-            if (options?.FailOnLoss == true) report.ThrowIfLoss();
+            if (options?.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             return value;
         } catch { value.Dispose(); throw; }
     }
@@ -32,7 +32,7 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Asynchronously reconstructs Excel content and returns the model with its report.</summary>
     public static async Task<OfficeConversionResult<ExcelDocument>> ToExcelAsync(this PdfOcrMergeResult source,
         PdfExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfExcelExportOptions()).Snapshot();
+        options = (options ?? new PdfExcelExportOptions()).Clone();
         return await Task.Run(() => {
             ExcelDocument value = source.ToExcel(options, out OfficeConversionReport report, cancellationToken);
             try { cancellationToken.ThrowIfCancellationRequested(); }
@@ -44,11 +44,11 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Saves accepted OCR content as Excel, retaining reconstruction findings.</summary>
     public static OfficeConversionReport SaveAsExcel(this PdfOcrMergeResult source, string path,
         PdfExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfExcelExportOptions()).Snapshot();
+        options = (options ?? new PdfExcelExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         using ExcelDocument value = source.ToExcel(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => value.Save(path));
+        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => global::OfficeIMO.Core.Internal.OfficeBoundedDocumentSave.ToStagedPath(path, staged => value.Save(staged), (options ?? new PdfExcelExportOptions()), cancellationToken));
         return new OfficeConversionReport("Pdf", "Excel", Path.GetFullPath(path), report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 
@@ -58,27 +58,27 @@ public static partial class OfficeOcrConversionExtensions {
         var timer = Stopwatch.StartNew();
         using ExcelDocument value = source.ToExcel(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => value.Save(stream));
+        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => global::OfficeIMO.Core.Internal.OfficeBoundedDocumentSave.ToStream(stream, buffer => value.Save(buffer), (options ?? new PdfExcelExportOptions()), cancellationToken));
         return new OfficeConversionReport("Pdf", "Excel", itemsWritten: report.ItemsWritten, elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
     }
 
     /// <summary>Asynchronously saves accepted OCR content as Excel.</summary>
     public static async Task<OfficeConversionReport> SaveAsExcelAsync(this PdfOcrMergeResult source, string path,
         PdfExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfExcelExportOptions()).Snapshot();
+        options = (options ?? new PdfExcelExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         using ExcelDocument value = source.ToExcel(options, out OfficeConversionReport report, cancellationToken);
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(path, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => global::OfficeIMO.Core.Internal.OfficeBoundedDocumentSave.ToStagedPathAsync(path, staged => value.SaveAsync(staged, cancellationToken: cancellationToken), (options ?? new PdfExcelExportOptions()), cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Excel", Path.GetFullPath(path), report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 
     /// <summary>Asynchronously writes accepted OCR content as Excel to a caller-owned stream.</summary>
     public static async Task<OfficeConversionReport> SaveAsExcelAsync(this PdfOcrMergeResult source, Stream stream,
         PdfExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfExcelExportOptions()).Snapshot();
+        options = (options ?? new PdfExcelExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         using ExcelDocument value = source.ToExcel(options, out OfficeConversionReport report, cancellationToken);
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(stream, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => global::OfficeIMO.Core.Internal.OfficeBoundedDocumentSave.ToStreamAsync(stream, buffer => value.Save(buffer), (options ?? new PdfExcelExportOptions()), cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Excel", itemsWritten: report.ItemsWritten, elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
     }
 }

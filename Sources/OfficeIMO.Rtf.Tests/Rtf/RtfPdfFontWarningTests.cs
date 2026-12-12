@@ -107,10 +107,14 @@ public sealed class RtfPdfFontWarningTests {
         new PdfCore.PdfEmbeddedFontFamily(family, CreateFont(advance));
 
     private static RtfPdfExportOptions ConvertOptions(PdfCore.PdfCreateOptions caller) => new RtfPdfExportOptions {
-        PdfOptions = caller,
-        ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-        TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+        PdfOptions = WithPortableResources(caller)
     };
+
+    private static PdfCore.PdfCreateOptions WithPortableResources(PdfCore.PdfCreateOptions caller) {
+        caller.ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic();
+        caller.TextFallbacks = PdfCore.PdfTextFallbackFeatures.None;
+        return caller;
+    }
 
     private static void AssertPaintedFamilyAndAdvance(byte[] bytes, string family, double expectedAdvance) {
         using PdfPigDocument actual = PdfPigDocument.Open(bytes);

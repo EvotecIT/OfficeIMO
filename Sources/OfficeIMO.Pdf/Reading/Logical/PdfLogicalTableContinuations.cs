@@ -12,27 +12,27 @@ public sealed class PdfLogicalTableContinuationOptions {
     public bool SuppressRepeatedBodyHeaderRows { get; init; } = true;
 
     /// <summary>Maximum adjacent segments in one recovered table. Default: 64.</summary>
-    public int MaximumSegmentsPerTable { get; init; } = 64;
+    public int MaxSegmentsPerTable { get; init; } = 64;
 
     /// <summary>Maximum per-column geometry difference in visual PDF points. Default: 4.</summary>
     public OfficeLength GeometryTolerance { get; init; } = OfficeIMO.OfficeLength.Points(4D);
 
     /// <summary>Minimum normalized continuation confidence required for a merge. Default: 0.75.</summary>
-    public double MinimumConfidence { get; init; } = 0.75D;
+    public double MinConfidence { get; init; } = 0.75D;
 
     internal static PdfLogicalTableContinuationOptions Resolve(PdfLogicalTableContinuationOptions? options) {
         PdfLogicalTableContinuationOptions effective = options ?? new PdfLogicalTableContinuationOptions();
-        if (effective.MaximumSegmentsPerTable < 1) {
-            throw new ArgumentOutOfRangeException(nameof(options), effective.MaximumSegmentsPerTable, "Maximum table segments must be positive.");
+        if (effective.MaxSegmentsPerTable < 1) {
+            throw new ArgumentOutOfRangeException(nameof(options), effective.MaxSegmentsPerTable, "Maximum table segments must be positive.");
         }
         if (effective.GeometryTolerance.ToEmus() < 0) {
             throw new ArgumentOutOfRangeException(nameof(options), effective.GeometryTolerance.ToPoints(), "Table geometry tolerance must be finite and nonnegative.");
         }
-        if (double.IsNaN(effective.MinimumConfidence) ||
-            double.IsInfinity(effective.MinimumConfidence) ||
-            effective.MinimumConfidence < 0D ||
-            effective.MinimumConfidence > 1D) {
-            throw new ArgumentOutOfRangeException(nameof(options), effective.MinimumConfidence, "Table continuation confidence must be between zero and one.");
+        if (double.IsNaN(effective.MinConfidence) ||
+            double.IsInfinity(effective.MinConfidence) ||
+            effective.MinConfidence < 0D ||
+            effective.MinConfidence > 1D) {
+            throw new ArgumentOutOfRangeException(nameof(options), effective.MinConfidence, "Table continuation confidence must be between zero and one.");
         }
         return effective;
     }
@@ -107,9 +107,9 @@ internal static class PdfLogicalTableContinuations {
             MaxRows = maxRows,
             MergePageContinuations = mergePageContinuations,
             SuppressRepeatedBodyHeaderRows = suppressRepeatedBodyHeaderRows,
-            MaximumSegmentsPerTable = maximumSegmentsPerTable,
+            MaxSegmentsPerTable = maximumSegmentsPerTable,
             GeometryTolerance = OfficeIMO.OfficeLength.Points(geometryTolerancePoints),
-            MinimumConfidence = 0D
+            MinConfidence = 0D
         }, cancellationToken);
     }
 
@@ -171,9 +171,9 @@ internal static class PdfLogicalTableContinuations {
             bool TryContinue(int groupIndex, out ContinuationBoundary found) {
                 List<PdfLogicalTableExtraction> segments = openGroups[groupIndex].Segments;
                 found = default;
-                return segments.Count < effective.MaximumSegmentsPerTable &&
+                return segments.Count < effective.MaxSegmentsPerTable &&
                     CanContinue(document, segments[segments.Count - 1], current, tolerance, cancellationToken, out found) &&
-                    found.Confidence >= effective.MinimumConfidence;
+                    found.Confidence >= effective.MinConfidence;
             }
         }
 

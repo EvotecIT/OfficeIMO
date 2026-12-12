@@ -25,9 +25,11 @@ public partial class Word {
             ? source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }) : source.ToBytes()));
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(-5.4), reopened.Tables[1].StyleDetails!.TableIndentation);
         byte[] bytes = reopened.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
-            PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(400)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            IncludePageNumbers = false,
+            PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(400)),
+            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var pdf = PdfPigDocument.Open(bytes);
         var words = pdf.GetPage(1).GetWords().ToArray();
         var original = Assert.Single(words, word => word.Text == "MarkerDefault");

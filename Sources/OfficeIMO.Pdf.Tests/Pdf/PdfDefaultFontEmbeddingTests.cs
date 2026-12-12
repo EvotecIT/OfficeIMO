@@ -77,7 +77,7 @@ public class PdfDefaultFontEmbeddingTests {
         document.AddParagraph("Total €12");
         document.AddTable(new[] { new[] { "Cost" }, new[] { "€12" } });
 
-        using var pdf = PdfPigDocument.Open(document.ToBytes(options: new PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToBytes(options: new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(2, Regex.Matches(pdf.GetPage(1).Text, "€12").Count);
         Assert.Contains(report.Warnings, warning => warning.LossKind == OfficeIMO.OfficeConversionLossKind.Unassessed &&
             warning.Code.EndsWith("paint-bounds-unmeasured", StringComparison.Ordinal));

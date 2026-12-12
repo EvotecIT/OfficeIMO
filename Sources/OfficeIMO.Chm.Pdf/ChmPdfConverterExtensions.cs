@@ -6,27 +6,28 @@ namespace OfficeIMO.Chm;
 /// <summary>Renders each selected topic independently and merges its pages through the first-party PDF engine.</summary>
 public static partial class ChmPdfConverterExtensions {
     // Topics render through the asynchronous archive resolver; the synchronous form waits on it off the caller's context.
-    internal static PdfDocumentConversionResult ConvertToPdfWithEvidence(this ChmDocument document, ChmPdfExportOptions? options,
+    internal static PdfDocumentConversionResult ConvertToPdfWithEvidence(this ChmDocument document, ChmPdfExportOptions effective,
         CancellationToken cancellationToken) =>
-        Task.Run(() => document.ConvertToPdfWithEvidenceAsync(options, cancellationToken), cancellationToken).GetAwaiter().GetResult();
+        Task.Run(() => document.ConvertToPdfWithEvidenceAsync(effective, cancellationToken), cancellationToken).GetAwaiter().GetResult();
 
-    internal static async Task<PdfDocumentConversionResult> ConvertToPdfWithEvidenceAsync(this ChmDocument document, ChmPdfExportOptions? exportOptions,
+    /// <summary>Converts with the validated snapshot from <see cref="ChmPdfExportOptions.CreateEffective"/>.</summary>
+    internal static async Task<PdfDocumentConversionResult> ConvertToPdfWithEvidenceAsync(this ChmDocument document, ChmPdfExportOptions effective,
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(document);
-        ChmConversionOptions? options = exportOptions?.ConversionOptions;
-        HtmlPdfExportOptions? pdfOptions = exportOptions?.PdfOptions;
-        ChmConversionOptions configured = options?.Clone() ?? new ChmConversionOptions();
+        ChmConversionOptions configured = effective.ConversionOptions;
         IReadOnlyList<ChmTopic> topics = document.SelectTopics(configured);
         var diagnostics = document.SourceDiagnostics();
-        HtmlPdfExportOptions template = pdfOptions?.Clone() ?? new HtmlPdfExportOptions();
+        HtmlPdfExportOptions template = effective.HtmlPdfOptions;
         if (topics.Count > 1 && template.PdfOptions.TaggedStructureMode != PdfTaggedStructureMode.None) {
             // The PDF owner blocks full rewrites of tagged structure. Preserve topic CSS and page
             // boundaries through an explicitly reported untagged merge instead of bypassing that gate.
             template.PdfOptions.TaggedStructureMode(PdfTaggedStructureMode.None);
             diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("CHM_PDF_TAGGED_STRUCTURE_OMITTED", global::OfficeIMO.OfficeDiagnosticSeverity.Warning, "Multi-topic PDF uses untagged pages because the PDF owner cannot preserve a merged structure tree. Select one topic for tagged output.", null, "OfficeIMO.Chm.Pdf", OfficeConversionLossKind.Omission));
         }
-        PdfStandardEncryptionOptions? encryption = template.PdfOptions.Encryption;
-        template.PdfOptions.ClearEncryption();
+        // One topic is encrypted by its own conversion. Several topics are merged first, so the merged document is
+        // encrypted once with the same settings.
+        PdfStandardEncryptionOptions? mergedEncryption = topics.Count > 1 ? template.PdfOptions.Encryption : null;
+        if (mergedEncryption != null) template.PdfOptions.ClearEncryption();
         var pdfs = new List<PdfDocument>();
         long characters = 0, retainedBytes = 0;
         int nodes = 0;
@@ -35,13 +36,14 @@ public static partial class ChmPdfConverterExtensions {
             string html = topic.ReadHtml(cancellationToken); ChmDocument.ReserveCharacters(ref characters, html.Length, configured);
             HtmlPdfExportOptions rendering = template.Clone();
             document.ConfigureRenderOptions(rendering, topic.Path);
-            rendering.EmbeddedPackageResourceResolver = rendering.ResourcePolicy.AllowEmbeddedPackageResources ? document.CreateResourceResolver() : null;
+            rendering.EmbeddedPackageResourceResolver = rendering.PdfOptions.ResourcePolicy.AllowEmbeddedPackageResources ? document.CreateResourceResolver() : null;
             rendering.ResourceResolver = rendering.EmbeddedPackageResourceResolver;
             PdfDocumentConversionResult converted = await document.ParseConversionTopic(html, topic.Path, configured, ref nodes, cancellationToken)
                 .ConvertToPdfWithEvidenceAsync(rendering, cancellationToken).ConfigureAwait(false);
             // Bound retained merge inputs before accumulating the entire publication.
             retainedBytes += converted.ToBytes(cancellationToken).LongLength;
             ChmDocument.EnforceOutput(retainedBytes, configured);
+            EnforceOutputLimit(retainedBytes, effective);
             pdfs.Add(converted.Value);
                 diagnostics.AddRange(converted.Diagnostics.Select(item => new global::OfficeIMO.OfficeDiagnostic(item.Code, item.Severity, item.Message, topic.Path, item.Format, item.LossKind)));
         }
@@ -56,9 +58,9 @@ public static partial class ChmPdfConverterExtensions {
                 diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("CHM_PDF_MERGE_OMISSION", global::OfficeIMO.OfficeDiagnosticSeverity.Warning, decision.Action, decision.Structure, "OfficeIMO.Pdf", OfficeConversionLossKind.Omission));
         }
         cancellationToken.ThrowIfCancellationRequested();
-        if (encryption != null) {
+        if (mergedEncryption != null) {
             PdfSecurityMutationResult encrypted = PdfSecurityEditor.Encrypt(new PdfDocumentConversionResult(value, new PdfConversionReport()).ToBytes(cancellationToken),
-                encryption, maximumOutputBytes: configured.MaxOutputBytes, cancellationToken: cancellationToken);
+                mergedEncryption, maximumOutputBytes: Math.Min(configured.MaxOutputBytes, effective.MaxOutputBytes), cancellationToken: cancellationToken);
             if (!encrypted.PreservationReport.IsPreserved) throw new InvalidOperationException("CHM PDF encryption did not preserve the merged document.");
             value = encrypted.ToDocument();
         }
@@ -69,4 +71,10 @@ public static partial class ChmPdfConverterExtensions {
         return result;
     }
 
+    private static void EnforceOutputLimit(long bytes, ChmPdfExportOptions options) {
+        if (bytes > options.MaxOutputBytes) {
+            throw new InvalidDataException("The CHM PDF output is " + bytes.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + " bytes, more than MaxOutputBytes (" + options.MaxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
+        }
+    }
 }

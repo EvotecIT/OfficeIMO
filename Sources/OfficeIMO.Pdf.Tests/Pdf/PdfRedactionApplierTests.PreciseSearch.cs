@@ -352,7 +352,7 @@ namespace OfficeIMO.Tests.Pdf {
                 pdf.Page(page => page.Content(content => content.Paragraph("Alpha SECRET Omega")));
             });
             PdfRedactionSearchOptions options = PreciseOptions().AddLiteral("secret");
-            options.MaximumCandidates = 1;
+            options.MaxCandidates = 1;
             Assert.Throws<InvalidOperationException>(() => source.Redactions.Search(options));
             options.PageNumbers.Add(2);
             Assert.Equal(2, Assert.Single(source.Redactions.Search(options).Areas).PageNumber);

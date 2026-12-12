@@ -6,48 +6,50 @@ using OfficeIMO.Reader.DjVu;
 namespace OfficeIMO.DjVu.Pdf;
 
 internal static class DjVuPdfConversionEngine {
-    internal static PdfDocumentConversionResult Convert(DjVuDocument document, DjVuPdfExportOptions? options, CancellationToken token) {
+    // Entry points pass the validated snapshot from DjVuPdfExportOptions.CreateEffective.
+    internal static PdfDocumentConversionResult Convert(DjVuDocument document, DjVuPdfExportOptions settings, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(document);
         token.ThrowIfCancellationRequested();
-        var settings = (options ?? new DjVuPdfExportOptions()).Clone();
         if (settings.OcrEngine != null) throw new InvalidOperationException("An explicit OCR engine requires ToPdfAsync, SaveAsPdfAsync or another asynchronous conversion entrypoint.");
-        return Build(document, settings, Select(document, settings, token), null, token);
+        PdfCreateOptions pdfOptions = settings.CreatePdfSnapshot();
+        return Build(document, settings, pdfOptions, Select(document, settings, pdfOptions, token), null, token);
     }
 
-    internal static async Task<PdfDocumentConversionResult> ConvertAsync(DjVuDocument document, DjVuPdfExportOptions? options, CancellationToken token) {
+    internal static async Task<PdfDocumentConversionResult> ConvertAsync(DjVuDocument document, DjVuPdfExportOptions settings, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(document);
         token.ThrowIfCancellationRequested();
-        var settings = (options ?? new DjVuPdfExportOptions()).Clone();
-        var pages = Select(document, settings, token);
+        PdfCreateOptions pdfOptions = settings.CreatePdfSnapshot();
+        var pages = Select(document, settings, pdfOptions, token);
         OfficeDocumentOcrExecutionResult? ocr = null;
         if (settings.OcrEngine != null) {
             int[] missing = pages.Where(p => p.GetText(token).Status == DjVuTextStatus.Absent || p.GetText(token).Status == DjVuTextStatus.Empty)
                 .Select(p => p.Number).ToArray();
             var readerOptions = ReaderOptions.CreateSafeIngestion();
-            readerOptions.ResourceLimits!.MaxAssets = settings.MaxPages;
+            readerOptions.ResourceLimits!.MaxAssets = pages.Length;
             readerOptions.ResourceLimits.MaxAssetBytes = settings.MaxTotalImageBytes;
             var input = document.ToReadResult(new ReaderDjVuOptions {
                 PageNumbers = missing, ImageMode = ReaderDjVuImageMode.MissingTextPages, RenderOptions = settings.RenderOptions,
-                ReadOptions = document.ReadOptions, MaxPageImages = settings.MaxPages, MaxPageImageBytes = settings.MaxImageBytesPerPage,
+                ReadOptions = document.ReadOptions, MaxPageImages = pages.Length, MaxPageImageBytes = settings.MaxImageBytesPerPage,
                 MaxTotalPageImageBytes = settings.MaxTotalImageBytes
             }, readerOptions, cancellationToken: token);
             ocr = await input.ApplyOcrAsync(settings.OcrEngine, settings.OcrOptions, token).ConfigureAwait(false);
         }
-        return Build(document, settings, pages, ocr, token);
+        return Build(document, settings, pdfOptions, pages, ocr, token);
     }
 
-    private static DjVuPage[] Select(DjVuDocument document, DjVuPdfExportOptions settings, CancellationToken token) {
-        var pages = DjVuPageSelection.Select(document, settings.PageNumbers, Math.Min(settings.MaxPages, settings.PdfOptions!.MaxGeneratedPages!.Value), token);
+    // Each selected page becomes one PDF page, so the generated page limit bounds the selection before any page is rendered.
+    private static DjVuPage[] Select(DjVuDocument document, DjVuPdfExportOptions settings, PdfCreateOptions pdfOptions, CancellationToken token) {
+        var pages = DjVuPageSelection.Select(document, settings.PageNumbers, pdfOptions.MaxGeneratedPages ?? int.MaxValue, token);
         if (pages.Length == 0) throw new ArgumentException("PDF conversion requires at least one selected page.", nameof(settings.PageNumbers));
         return pages;
     }
 
-    private static PdfDocumentConversionResult Build(DjVuDocument document, DjVuPdfExportOptions settings, DjVuPage[] pages,
-        OfficeDocumentOcrExecutionResult? ocr, CancellationToken token) {
+    private static PdfDocumentConversionResult Build(DjVuDocument document, DjVuPdfExportOptions settings, PdfCreateOptions pdfOptions,
+        DjVuPage[] pages, OfficeDocumentOcrExecutionResult? ocr, CancellationToken token) {
         var pdfReport = new PdfConversionReport();
-        settings.PdfOptions!.UseContentStreamCompressionByDefault();
-        settings.PdfOptions.ReportDiagnosticsTo(pdfReport, "OfficeIMO.DjVu.Pdf");
-        var pdf = PdfDocument.CreateForImportedLayout(settings.PdfOptions);
+        pdfOptions.UseContentStreamCompressionByDefault();
+        pdfOptions.ReportDiagnosticsTo(pdfReport, "OfficeIMO.DjVu.Pdf");
+        var pdf = PdfDocument.CreateForImportedLayout(pdfOptions);
         var pageReports = new List<DjVuPdfPageReport>();
         var diagnostics = new List<OfficeDiagnostic>();
         var textBudget = new DjVuPdfTextBudget(settings);

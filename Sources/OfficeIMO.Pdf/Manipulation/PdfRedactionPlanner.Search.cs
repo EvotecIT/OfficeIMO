@@ -18,7 +18,7 @@ internal static partial class PdfRedactionPlanner {
         Guard.NotNull(pdf, nameof(pdf)); Guard.NotNull(search, nameof(search));
         search.CancellationToken.ThrowIfCancellationRequested();
         if (search.RegexTimeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(search), "Regex timeout must be positive.");
-        if (search.MaximumCandidates <= 0) throw new ArgumentOutOfRangeException(nameof(search), "Maximum candidates must be positive.");
+        if (search.MaxCandidates <= 0) throw new ArgumentOutOfRangeException(nameof(search), "Maximum candidates must be positive.");
         if (search.TextSelection is < PdfRedactionTextSelection.LogicalBlocks or > PdfRedactionTextSelection.MatchedGlyphs)
             throw new ArgumentOutOfRangeException(nameof(search), "Text selection must identify a supported policy.");
         if (search.ContentScope is < PdfRedactionContentScope.TextOnly or > PdfRedactionContentScope.TextAndUnderlay)
@@ -45,7 +45,7 @@ internal static partial class PdfRedactionPlanner {
         var blockKeys = new HashSet<(int, double, double, double, double)>();
         void AddBlock(PdfRedactionBlockCandidate block) {
             if (blockKeys.Add((block.PageNumber, block.Bounds.Left, block.Bounds.Bottom, block.Bounds.Right, block.Bounds.Top))) {
-                if (blocks.Count >= search.MaximumCandidates) throw new InvalidOperationException("Redaction search exceeded the configured candidate limit.");
+                if (blocks.Count >= search.MaxCandidates) throw new InvalidOperationException("Redaction search exceeded the configured candidate limit.");
                 blocks.Add(block);
             }
         }
@@ -105,7 +105,7 @@ internal static partial class PdfRedactionPlanner {
         IReadOnlyList<PdfDiagnosticFinding> selectionFindings = Array.Empty<PdfDiagnosticFinding>();
         if (blocks.Count > 0) {
             foreach (PdfRedactionArea area in PdfTextEditor.SelectBlockGlyphs(pdf, blocks, search, readOptions, workBudget, out selectionFindings)) {
-                AddArea(areas, keys, area, search.MaximumCandidates, area.ContentScope);
+                AddArea(areas, keys, area, search.MaxCandidates, area.ContentScope);
             }
         }
         PdfRedactionSearchCriteria? textCriteria = AddAnnotationOnlyAreas(readDocument, search,
@@ -114,7 +114,7 @@ internal static partial class PdfRedactionPlanner {
         foreach (PdfLogicalFormWidget widget in logical.FormWidgets) {
             search.CancellationToken.ThrowIfCancellationRequested();
             if (search.PageNumbers.Count > 0 && !search.PageNumbers.Contains(widget.PageNumber)) continue;
-            if (widget.FieldName is not null && requestedFields.Contains(widget.FieldName)) AddArea(areas, keys, new PdfRedactionArea(widget.PageNumber, widget.X1, widget.Y1, widget.Width, widget.Height, "field:" + widget.FieldName), search.MaximumCandidates, search.ContentScope);
+            if (widget.FieldName is not null && requestedFields.Contains(widget.FieldName)) AddArea(areas, keys, new PdfRedactionArea(widget.PageNumber, widget.X1, widget.Y1, widget.Width, widget.Height, "field:" + widget.FieldName), search.MaxCandidates, search.ContentScope);
         }
         if (areas.Count > 0 && textCriteria is not null) {
             // Earlier areas were made before the affected fields were known.
@@ -143,7 +143,7 @@ internal static partial class PdfRedactionPlanner {
             AddArea(areas, keys, new PdfRedactionArea(pageNumber, hasRectangle ? carrier.X1 : 0D, hasRectangle ? carrier.Y1 : 0D,
                 hasRectangle ? carrier.Width : 1D, hasRectangle ? carrier.Height : 1D, "annotation", PdfRedactionContentScope.TextOnly)
                 .WithGlyphSelection(new PdfRedactionGlyphSelection(Array.Empty<PdfRedactionSelectedGlyph>(), isHiddenOnly: true, isCompleteBlock: true))
-                .WithSearchCriteria(criteria), search.MaximumCandidates, PdfRedactionContentScope.TextOnly);
+                .WithSearchCriteria(criteria), search.MaxCandidates, PdfRedactionContentScope.TextOnly);
         }
 
         // Form fields can be the only place a page holds the word, so they earn a page its place in the plan too.
@@ -155,7 +155,7 @@ internal static partial class PdfRedactionPlanner {
                 if (areas.Any(area => area.PageNumber == pageNumber)) continue;
                 AddArea(areas, keys, new PdfRedactionArea(pageNumber, 0D, 0D, 1D, 1D, "field-value", PdfRedactionContentScope.TextOnly)
                     .WithGlyphSelection(new PdfRedactionGlyphSelection(Array.Empty<PdfRedactionSelectedGlyph>(), isHiddenOnly: true, isCompleteBlock: true))
-                    .WithSearchCriteria(criteria), search.MaximumCandidates, PdfRedactionContentScope.TextOnly);
+                    .WithSearchCriteria(criteria), search.MaxCandidates, PdfRedactionContentScope.TextOnly);
             }
         }
         var metadata = PdfRedactionApplier.SearchMetadataHolders(document.Objects, document.CatalogDictionary, document.TrailerRaw,
@@ -165,7 +165,7 @@ internal static partial class PdfRedactionPlanner {
             int page = search.PageNumbers.Count > 0 ? search.PageNumbers.Min() : 1;
             AddArea(areas, keys, new PdfRedactionArea(page, 0D, 0D, 1D, 1D, "document-data", PdfRedactionContentScope.TextOnly)
                 .WithGlyphSelection(new PdfRedactionGlyphSelection(Array.Empty<PdfRedactionSelectedGlyph>(), isHiddenOnly: true, isCompleteBlock: true))
-                .WithSearchCriteria(criteria), search.MaximumCandidates, PdfRedactionContentScope.TextOnly);
+                .WithSearchCriteria(criteria), search.MaxCandidates, PdfRedactionContentScope.TextOnly);
         }
         return criteria.WithAffectedFields(forms.Fields.Select(static field => field.Name));
     }

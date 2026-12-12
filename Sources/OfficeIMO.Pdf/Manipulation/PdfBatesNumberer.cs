@@ -63,7 +63,7 @@ public sealed class PdfBatesNumberingOptions : IPdfOperationCancellation {
     public string Suffix { get; set; } = string.Empty;
 
     /// <summary>Minimum number of decimal digits. Defaults to six.</summary>
-    public int MinimumDigits { get; set; } = 6;
+    public int MinDigits { get; set; } = 6;
 
     /// <summary>Default page selection applied when an input does not provide its own selector.</summary>
     public OfficePageSelector? TargetPages { get; set; }
@@ -248,7 +248,7 @@ public static class PdfBatesNumberer {
     }
 
     private static string BuildText(long number, PdfBatesNumberingOptions options) =>
-        options.Prefix + number.ToString("D" + options.MinimumDigits.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture) + options.Suffix;
+        options.Prefix + number.ToString("D" + options.MinDigits.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture) + options.Suffix;
 
     private static void AddNumber(PdfPageCanvas canvas, PdfStampPageContext context, string text, PdfBatesNumberingOptions options) {
         double availableWidth = context.Width.ToPoints() - (2D * options.HorizontalMargin.ToPoints());
@@ -273,7 +273,7 @@ public static class PdfBatesNumberer {
 
     private static void ValidateOptions(PdfBatesNumberingOptions options) {
         if (options.StartNumber < 0L) throw new ArgumentOutOfRangeException(nameof(options), "The first Bates number cannot be negative.");
-        if (options.MinimumDigits < 1 || options.MinimumDigits > 18) throw new ArgumentOutOfRangeException(nameof(options), "Minimum digits must be between 1 and 18.");
+        if (options.MinDigits < 1 || options.MinDigits > 18) throw new ArgumentOutOfRangeException(nameof(options), "Minimum digits must be between 1 and 18.");
         if (options.Prefix is null || options.Suffix is null) throw new ArgumentException("Bates prefix and suffix cannot be null.", nameof(options));
         if (options.Prefix.Length + options.Suffix.Length > 512) throw new ArgumentException("Bates prefix and suffix are too long.", nameof(options));
         if (options.Position < PdfBatesPosition.BottomLeft || options.Position > PdfBatesPosition.TopRight) throw new ArgumentOutOfRangeException(nameof(options), "Bates position must be a defined value.");

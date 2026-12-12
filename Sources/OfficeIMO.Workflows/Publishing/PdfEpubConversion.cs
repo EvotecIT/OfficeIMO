@@ -1,24 +1,27 @@
 using OfficeIMO.Epub;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.Ocr;
 
 namespace OfficeIMO.Workflows;
 
 internal static partial class PdfEpubConversion {
     internal static async Task<OfficeConversionReport> ConvertAsync(Stream input, Stream output,
-        OfficeConversionOptions conversion, PdfEpubOptions options, CancellationToken token) {
+        OfficeConversionOptions conversion, PdfEpubOptions? settings, CancellationToken token) {
+        // The conversion fills in the title, author and language, so it works on its own copy.
+        PdfEpubOptions options = (settings ?? new PdfEpubOptions()).Clone();
         ValidateOptions(options);
         PdfLoadOptions load = (conversion.PdfLoad ?? new()).Clone(conversion.MaximumInputBytes,
             conversion.PdfLoad?.Password ?? conversion.SourcePassword);
         PdfPageSelection? selection = load.PageSelection;
-        if (selection != null) CheckSelectionBudget(selection, options.MaximumPages, token);
+        if (selection != null) CheckSelectionBudget(selection, options.MaxPages, token);
         using PdfDocument document = await PdfDocument.LoadAsync(input, load, token).ConfigureAwait(false);
         var source = document.GetReadSnapshot(load, token).Document;
         source.DemandContentExtraction("EPUB publication");
         int pageCount = source.Pages.Count;
         if (options.OcrPages?.Ranges.Any(range => range.LastPage > pageCount) == true)
             throw new ArgumentOutOfRangeException(nameof(options.OcrPages), "OCR page selection exceeds the source page count.");
-        if (selection == null && pageCount > options.MaximumPages)
-            throw PdfReadLimitException.Create(PdfReadLimitKind.Pages, options.MaximumPages, pageCount);
+        if (selection == null && pageCount > options.MaxPages)
+            throw PdfReadLimitException.Create(PdfReadLimitKind.Pages, options.MaxPages, pageCount);
         int[] selected = selection?.ToPageNumbers(pageCount, nameof(load.PageSelection))
             ?? Enumerable.Range(1, pageCount).ToArray();
         if (selected.Length == 0) throw new InvalidDataException("PDF-to-EPUB requires at least one selected page.");
@@ -86,13 +89,15 @@ internal static partial class PdfEpubConversion {
     private static void ValidateOptions(PdfEpubOptions options) {
         if (options.Layout is not (PdfEpubLayout.Auto or PdfEpubLayout.Reflowable or PdfEpubLayout.FixedLayout))
             throw new ArgumentOutOfRangeException(nameof(options.Layout));
-        if (options.MaximumPages < 1)
-            throw new ArgumentOutOfRangeException(nameof(options.MaximumPages));
+        if (options.MaxPages < 1)
+            throw new ArgumentOutOfRangeException(nameof(options.MaxPages));
         if (double.IsNaN(options.RenderDpi) || double.IsInfinity(options.RenderDpi) || options.RenderDpi <= 0)
             throw new ArgumentOutOfRangeException(nameof(options.RenderDpi));
-        if (double.IsNaN(options.OcrDpi) || double.IsInfinity(options.OcrDpi) || options.OcrDpi <= 0)
-            throw new ArgumentOutOfRangeException(nameof(options.OcrDpi));
-        if (options.OcrEngine == null && (!string.IsNullOrWhiteSpace(options.OcrLanguage) || options.OcrPages != null))
+        if (double.IsNaN(options.OcrOptions.Dpi) || double.IsInfinity(options.OcrOptions.Dpi) || options.OcrOptions.Dpi <= 0)
+            throw new ArgumentOutOfRangeException(nameof(options.OcrOptions) + "." + nameof(PdfOcrMergeOptions.Dpi));
+        if (options.OcrOptions.Regions.Count > 0)
+            throw new ArgumentException("PDF-to-EPUB recognizes whole pages; choose them with OcrPages instead of OcrOptions.Regions.", nameof(options));
+        if (options.OcrEngine == null && (!string.IsNullOrWhiteSpace(options.OcrOptions.Language) || options.OcrPages != null))
             throw new ArgumentException("OCR language and page selection require a configured OCR engine.", nameof(options));
         if (options.Layout == PdfEpubLayout.FixedLayout && options.OcrEngine != null)
             throw new ArgumentException("OCR is used only when reconstructing reflowable content.", nameof(options));

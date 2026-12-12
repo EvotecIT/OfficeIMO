@@ -27,6 +27,11 @@ public sealed class VisioDocumentProjectionOptions {
 
     internal VisioDocumentProjectionOptions Snapshot() {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTableRows);
+        return Clone();
+    }
+
+    // An unvalidated copy for options types that hold these settings.
+    internal VisioDocumentProjectionOptions Clone() {
         return new VisioDocumentProjectionOptions {
             MaxTableRows = MaxTableRows,
             IncludeSvgPreviewAssets = IncludeSvgPreviewAssets,

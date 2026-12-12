@@ -12,9 +12,10 @@ public sealed partial class PdfCreateOptions {
     private OfficeColor? _defaultTextColor;
 
     /// <summary>
-    /// Supplies defaults for new PDF composition. Null selects OfficeTheme.Default.
-    /// Explicit option styles, fonts and sizes, and block/run formatting take precedence.
-    /// Loading a PDF and source-format layout imports do not apply this theme.
+    /// Palette and typography for new content. A document composed with <see cref="PdfDocument.Create(PdfCreateOptions?)"/>
+    /// uses <see cref="OfficeTheme.Default"/> when this is null. Conversions from other formats are neutral unless this is set,
+    /// the same way for every source format. Explicit option styles, fonts and sizes, and block or run formatting take
+    /// precedence. Loading a PDF does not apply a theme.
     /// </summary>
     public OfficeTheme? Theme {
         get => _theme;

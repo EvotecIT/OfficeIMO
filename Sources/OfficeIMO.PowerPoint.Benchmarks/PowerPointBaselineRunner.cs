@@ -199,7 +199,7 @@ internal static class PowerPointBaselineRunner {
         if (string.Equals(operation, "OpenPdfExport", StringComparison.OrdinalIgnoreCase)) {
             using var input = new MemoryStream(source, writable: false);
             using PowerPointDocument presentation = PowerPointDocument.Load(input);
-            byte[] pdf = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            byte[] pdf = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             return PowerPointOperationResult.Pdf(pdf,
                 presentation.Slides.Sum(slide => slide.Shapes.Count));
         }

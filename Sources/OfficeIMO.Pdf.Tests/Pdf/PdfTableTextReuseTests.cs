@@ -210,7 +210,7 @@ public sealed class PdfTableTextReuseTests {
         } else {
             document.Table(rows, style: style);
         }
-        return document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        return document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     private static byte[] CreateTable(bool rowColumn, byte[]? fontData, bool explicitSize, Func<string, IReadOnlyList<int>>? lineBreaks = null) {
@@ -246,7 +246,7 @@ public sealed class PdfTableTextReuseTests {
         } else {
             document.Table(rows, style: style);
         }
-        return document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        return document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     private static void AssertSameLetters(byte[] expected, byte[] actual) {

@@ -80,11 +80,8 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
         Assert.Contains("Leaf content", Assert.Single(result.Chunks, chunk => chunk.Location.Path == leafPath).Markdown, StringComparison.Ordinal);
     }
 
-    // Limits apply whether they arrive with the load contract or only with the semantic read contract.
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ReadDocument_EnforcesThePdfAggregateAttachmentLimitAcrossAttachments(bool throughReadOptions) {
+    [Fact]
+    public void ReadDocument_EnforcesThePdfAggregateAttachmentLimitAcrossAttachments() {
         byte[] first = CreatePdf("First attachment");
         byte[] second = CreatePdf("Second attachment");
         PdfDocument outer = PdfDocument.Create(new PdfCreateOptions()
@@ -93,7 +90,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
         outer.Paragraph(paragraph => paragraph.AddText("Cover page"));
         // Each attachment fits on its own; together they exceed the document's attachment allowance.
         var limited = new PdfLoadOptions { Limits = new PdfReadLimits { MaxTotalAttachmentBytes = Math.Max(first.Length, second.Length) + 16 } };
-        var pdfOptions = throughReadOptions ? new ReaderPdfOptions { ReadOptions = limited } : new ReaderPdfOptions { LoadOptions = limited };
+        var pdfOptions = new ReaderPdfOptions { LoadOptions = limited };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPdfHandler(pdfOptions).Build();
 
         ReaderAdmissionLimitException error = Assert.Throws<ReaderAdmissionLimitException>(() => reader.ReadDocument(outer.ToBytes(), "outer.pdf"));
@@ -109,7 +106,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
         byte[] outer = BuildPdfWithFlateAttachment("notes.md", markdown);
         Assert.True(outer.Length < limit && markdown.Length > limit);
         var pdfOptions = new ReaderPdfOptions {
-            ReadOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedStreamBytes = limit } }
+            LoadOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedStreamBytes = limit } }
         };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPdfHandler(pdfOptions).AddMarkdownHandler().Build();
 
@@ -125,7 +122,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
         PdfDocument outer = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile("inner.pdf", inner, "application/pdf"));
         outer.Paragraph(paragraph => paragraph.AddText("Cover page"));
         var pdfOptions = new ReaderPdfOptions {
-            ReadOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedStreamBytes = inner.Length - 1 } }
+            LoadOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedStreamBytes = inner.Length - 1 } }
         };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPdfHandler(pdfOptions).Build();
 

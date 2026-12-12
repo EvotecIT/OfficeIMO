@@ -3,6 +3,7 @@ using System.Management.Automation;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
 using PSWriteOffice.Foundation;
+using PSWriteOffice.Services.Pdf;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
@@ -20,28 +21,28 @@ public sealed class NewOfficePdfPowerPointOptionsCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Default")] public PowerPointPdfImportMode? Mode { get; set; }
     /// <summary>Optional one-based page ranges such as 1-3,5.</summary>
     [Parameter, OfficePageRangeTransformation] public OfficePageRange? Page { get; set; }
-    /// <summary>Raster resolution used by visual import.</summary>
-    [Parameter] [ValidateRange(double.Epsilon, double.MaxValue)] public double? Dpi { get; set; }
+    /// <summary>Raster resolution used by visual and hybrid imports, from 72 to 288 DPI; defaults to 144.</summary>
+    [Parameter] [ValidateRange(72D, 288D)] public double? Dpi { get; set; }
     /// <summary>Maximum pages imported.</summary>
     [Parameter] [ValidateRange(1, int.MaxValue)] public int? MaxPages { get; set; }
     /// <summary>Maximum pixels per rendered page.</summary>
     [Parameter] [ValidateRange(1, long.MaxValue)] public long? MaximumPixelCountPerPage { get; set; }
     /// <summary>Maximum encoded bytes per rendered page.</summary>
     [Parameter] [ValidateRange(1, long.MaxValue)] public long? MaxOutputBytesPerPage { get; set; }
-    /// <summary>Maximum aggregate encoded output bytes.</summary>
-    [Parameter] [ValidateRange(1, long.MaxValue)] public long? MaxTotalOutputBytes { get; set; }
+    /// <summary>Maximum bytes for the rendered page images together and for the saved presentation.</summary>
+    [Parameter] [ValidateRange(1, long.MaxValue)] public long? MaxOutputBytes { get; set; }
     /// <summary>Maximum editable objects reconstructed per page.</summary>
     [Parameter] [ValidateRange(1, int.MaxValue)] public int? MaxEditableObjectsPerPage { get; set; }
-    /// <summary>Maximum body rows imported per table; zero means unlimited.</summary>
-    [Parameter] [ValidateRange(0, int.MaxValue)] public int? MaxRows { get; set; }
+    /// <summary>Maximum body rows imported per table; omit to import all rows.</summary>
+    [Parameter] [ValidateRange(1, int.MaxValue)] public int? MaxRows { get; set; }
     /// <summary>Merge compatible table segments across pages.</summary>
     [Parameter] public SwitchParameter MergePageContinuations { get; set; }
     /// <summary>Suppress repeated body header rows.</summary>
     [Parameter] public SwitchParameter SuppressRepeatedBodyHeaderRows { get; set; }
-    /// <summary>Maximum rows written to one slide; zero means unlimited.</summary>
-    [Parameter] [ValidateRange(0, int.MaxValue)] public int? MaxRowsPerSlide { get; set; }
-    /// <summary>Maximum columns written to one slide; zero means unlimited.</summary>
-    [Parameter] [ValidateRange(0, int.MaxValue)] public int? MaxColumnsPerSlide { get; set; }
+    /// <summary>Maximum rows written to one slide; omit to keep all rows on one slide.</summary>
+    [Parameter] [ValidateRange(1, int.MaxValue)] public int? MaxRowsPerSlide { get; set; }
+    /// <summary>Maximum columns written to one slide; omit to keep all columns on one slide.</summary>
+    [Parameter] [ValidateRange(1, int.MaxValue)] public int? MaxColumnsPerSlide { get; set; }
     /// <summary>PowerPoint table style.</summary>
     [Parameter] public PowerPointTableStylePreset? TableStyle { get; set; }
     /// <summary>Add source-page titles.</summary>
@@ -65,18 +66,18 @@ public sealed class NewOfficePdfPowerPointOptionsCommand : OfficeCmdlet {
         {
             options.ReadOptions = new PdfLoadOptions { PageSelection = Page.Selection };
         }
-        if (Dpi.HasValue) options.Dpi = Dpi.Value;
+        if (Dpi.HasValue) options.PageImages.Scale = Dpi.Value / 96D;
         if (MaxPages.HasValue) options.MaxPages = MaxPages.Value;
-        if (MaximumPixelCountPerPage.HasValue) options.MaxPixelsPerPage = MaximumPixelCountPerPage.Value;
-        if (MaxOutputBytesPerPage.HasValue) options.MaxOutputBytesPerPage = MaxOutputBytesPerPage.Value;
-        if (MaxTotalOutputBytes.HasValue) options.MaxTotalOutputBytes = MaxTotalOutputBytes.Value;
+        if (MaximumPixelCountPerPage.HasValue) options.PageImages.MaxRasterPixels = MaximumPixelCountPerPage.Value;
+        if (MaxOutputBytesPerPage.HasValue) options.PageImages.MaxOutputBytesPerPage = MaxOutputBytesPerPage.Value;
+        if (MaxOutputBytes.HasValue) options.MaxOutputBytes = MaxOutputBytes.Value;
         if (MaxEditableObjectsPerPage.HasValue) options.MaxEditableObjectsPerPage = MaxEditableObjectsPerPage.Value;
-        if (MaxRows.HasValue) options.MaxRows = MaxRows.Value;
-        if (MaxRowsPerSlide.HasValue) options.MaxRowsPerSlide = MaxRowsPerSlide.Value;
-        if (MaxColumnsPerSlide.HasValue) options.MaxColumnsPerSlide = MaxColumnsPerSlide.Value;
+        options.MaxRows = MaxRows ?? options.MaxRows;
+        options.MaxRowsPerSlide = MaxRowsPerSlide ?? options.MaxRowsPerSlide;
+        options.MaxColumnsPerSlide = MaxColumnsPerSlide ?? options.MaxColumnsPerSlide;
         if (TableStyle.HasValue) options.TableStyle = TableStyle.Value;
-        Apply(nameof(MergePageContinuations), value => options.MergePageContinuations = value);
-        Apply(nameof(SuppressRepeatedBodyHeaderRows), value => options.SuppressRepeatedBodyHeaderRows = value);
+        options.TableContinuation = PdfTableContinuation.Create(options.TableContinuation, BoundSwitch(nameof(MergePageContinuations)),
+            BoundSwitch(nameof(SuppressRepeatedBodyHeaderRows)), null, null);
         Apply(nameof(IncludeSourceTitles), value => options.IncludeSourceTitles = value);
         Apply(nameof(IncludeColumnHeaderRows), value => options.IncludeColumnHeaderRows = value);
         Apply(nameof(BandedRows), value => options.BandedRows = value);

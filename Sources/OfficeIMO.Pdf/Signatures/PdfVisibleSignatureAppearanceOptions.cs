@@ -75,13 +75,13 @@ public sealed class PdfVisibleSignatureAppearanceOptions {
     public byte[]? ImageBytes {
         get => _imageBytes is null ? null : (byte[])_imageBytes.Clone();
         set {
-            if (value is not null) PdfImageInput.EnsureWithinLimit(value.LongLength, MaximumEncodedImageBytes);
+            if (value is not null) PdfImageInput.EnsureWithinLimit(value.LongLength, MaxEncodedImageBytes);
             _imageBytes = value is null ? null : (byte[])value.Clone();
         }
     }
 
     /// <summary>Maximum encoded appearance image bytes, 128 MiB by default.</summary>
-    public long MaximumEncodedImageBytes {
+    public long MaxEncodedImageBytes {
         get => _maximumEncodedImageBytes;
         set {
             PdfImageInput.ValidateMaximum(value);
@@ -101,7 +101,7 @@ public sealed class PdfVisibleSignatureAppearanceOptions {
 
     internal byte[]? GetImageBytes() {
         if (_imageBytes is null) return null;
-        PdfImageInput.EnsureWithinLimit(_imageBytes.LongLength, MaximumEncodedImageBytes);
+        PdfImageInput.EnsureWithinLimit(_imageBytes.LongLength, MaxEncodedImageBytes);
         return (byte[])_imageBytes.Clone();
     }
 

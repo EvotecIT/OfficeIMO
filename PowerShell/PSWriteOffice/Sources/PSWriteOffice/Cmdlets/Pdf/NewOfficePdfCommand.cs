@@ -142,7 +142,7 @@ public sealed class NewOfficePdfCommand : OfficeNewLifecycleCmdlet<PdfDocument> 
         PdfCreateOptions options = CreateOptions();
         RunDocument(Path, isNew: true, Force.IsPresent,
             path => path == null ? PdfDocument.Create(options) : PdfDocument.Create(path, options),
-            (document, path, allowLoss) => { document.Save(path, new PdfSaveOptions { AllowLoss = allowLoss }); return null; });
+            (document, path, allowLoss) => { document.Save(path, new PdfSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }); return null; });
     }
 
     /// <inheritdoc />

@@ -26,7 +26,7 @@ public sealed class ImageConversionTests
             int calls = 0;
             var engine = new DelegateOcrEngine("table-contract", (_, _) => { calls++; return Task.FromResult(TableResult()); });
             var review = await Source().PrepareSearchableOcrAsync(engine);
-            var options = new PdfExcelExportOptions { UseFirstRowAsHeader = true };
+            var options = new PdfExcelExportOptions { HeaderRow = PdfExcelHeaderRow.FirstRow };
             string output = Path.Combine(directory, "ledger.xlsx");
             var result = OfficeImageExporter.Export(review, output, false, options, null, default);
             Assert.Same(review, result.Review);
@@ -132,19 +132,19 @@ public sealed class ImageConversionTests
             var options = new PdfExcelExportOptions();
             shell.AddCommand("Convert-OfficeDocument").AddParameter("Document", review)
                 .AddParameter("OutputPath", Path.Combine(directory, "preview.xlsx"))
-                .AddParameter("Options", new object[] { options, new System.Collections.Hashtable { ["UseFirstRowAsHeader"] = true } }).AddParameter("WhatIf");
+                .AddParameter("Options", new object[] { options, new System.Collections.Hashtable { ["HeaderRow"] = "FirstRow" } }).AddParameter("WhatIf");
             shell.Invoke();
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
             Assert.Empty(Directory.GetFiles(directory));
-            Assert.False(options.UseFirstRowAsHeader);
+            Assert.Equal(PdfExcelHeaderRow.Detected, options.HeaderRow);
             shell.Commands.Clear();
             shell.AddCommand("Convert-OfficeDocument").AddParameter("Document", review)
                 .AddParameter("OutputPath", Path.Combine(directory, "actual.xlsx"))
-                .AddParameter("Options", new object[] { options, new System.Collections.Hashtable { ["UseFirstRowAsHeader"] = true } });
+                .AddParameter("Options", new object[] { options, new System.Collections.Hashtable { ["HeaderRow"] = "FirstRow" } });
             var result = Assert.IsType<OfficeImageConversionResult>(Assert.Single(shell.Invoke()).BaseObject);
             Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
             Assert.True(result.File.Exists);
-            Assert.False(options.UseFirstRowAsHeader);
+            Assert.Equal(PdfExcelHeaderRow.Detected, options.HeaderRow);
         }
         finally { Directory.Delete(directory, recursive: true); }
     }

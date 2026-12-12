@@ -8,10 +8,10 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 
 /// <summary>Creates native PowerPoint-to-PDF options for Convert-OfficeDocument.</summary>
 /// <example><summary>Create a three-slide handout.</summary>
-/// <code>$options = New-OfficePowerPointPdfOptions -PageLayout Handouts -HandoutSlidesPerPage 3 -IncludeHiddenSlides
+/// <code>$options = New-OfficePowerPointPdfOptions -PageLayout Handouts -HandoutSlidesPerPage 3 -Content Default, HiddenSlides
 /// Convert-OfficeDocument -Path ./Briefing.pptx -To Pdf -OutputPath ./Briefing.pdf -Options $options</code></example>
 /// <example><summary>Omit charts and SmartArt from a review copy.</summary>
-/// <code>$options = New-OfficePowerPointPdfOptions -NoCharts -NoSmartArt -Font Aptos
+/// <code>$options = New-OfficePowerPointPdfOptions -Content Pictures, AutoShapes, TextBoxes, SlideBackgrounds, Tables, SpeakerNotes -Font Aptos
 /// Convert-OfficeDocument -Path ./Briefing.pptx -To Pdf -OutputPath ./Review.pdf -Options $options</code></example>
 [Cmdlet(VerbsCommon.New, "OfficePowerPointPdfOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PowerPointPdfExportOptions))]
@@ -24,37 +24,13 @@ public sealed class NewOfficePowerPointPdfOptionsCommand : OfficeCmdlet {
     [Parameter]
     public string? Font { get; set; }
 
-    /// <summary>Omit pictures.</summary>
+    /// <summary>
+    /// Slide content drawn in the PDF: Pictures, AutoShapes, TextBoxes, SlideBackgrounds, Tables, Charts, SmartArt,
+    /// SpeakerNotes, HiddenSlides and HiddenShapes. Defaults to Default (everything except hidden slides and shapes);
+    /// All adds them.
+    /// </summary>
     [Parameter]
-    public SwitchParameter NoPictures { get; set; }
-
-    /// <summary>Omit automatic shapes.</summary>
-    [Parameter]
-    public SwitchParameter NoAutoShapes { get; set; }
-
-    /// <summary>Omit text boxes.</summary>
-    [Parameter]
-    public SwitchParameter NoTextBoxes { get; set; }
-
-    /// <summary>Omit slide backgrounds.</summary>
-    [Parameter]
-    public SwitchParameter NoSlideBackgrounds { get; set; }
-
-    /// <summary>Omit tables.</summary>
-    [Parameter]
-    public SwitchParameter NoTables { get; set; }
-
-    /// <summary>Omit charts.</summary>
-    [Parameter]
-    public SwitchParameter NoCharts { get; set; }
-
-    /// <summary>Omit SmartArt.</summary>
-    [Parameter]
-    public SwitchParameter NoSmartArt { get; set; }
-
-    /// <summary>Include slides marked hidden.</summary>
-    [Parameter]
-    public SwitchParameter IncludeHiddenSlides { get; set; }
+    public PowerPointPdfContent Content { get; set; }
 
     /// <summary>PDF page layout, such as slides, notes, or handouts.</summary>
     [Parameter]
@@ -64,10 +40,6 @@ public sealed class NewOfficePowerPointPdfOptionsCommand : OfficeCmdlet {
     [Parameter]
     [ValidateRange(1, 9)]
     public int? HandoutSlidesPerPage { get; set; }
-
-    /// <summary>Omit speaker notes.</summary>
-    [Parameter]
-    public SwitchParameter NoSpeakerNotes { get; set; }
 
     /// <summary>Maximum nested group-shape depth to render.</summary>
     [Parameter]
@@ -105,27 +77,19 @@ public sealed class NewOfficePowerPointPdfOptionsCommand : OfficeCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var options = new PowerPointPdfExportOptions();
-        if (PdfOptions != null) options.PdfOptions = PdfOptions;
-        if (!string.IsNullOrWhiteSpace(Font)) options.FontFamily = Font;
-        options.IncludePictures = FeatureEnabled("Pictures");
-        options.IncludeAutoShapes = FeatureEnabled("AutoShapes");
-        options.IncludeTextBoxes = FeatureEnabled("TextBoxes");
-        options.IncludeSlideBackgrounds = FeatureEnabled("SlideBackgrounds");
-        options.IncludeTables = FeatureEnabled("Tables");
-        options.IncludeCharts = FeatureEnabled("Charts");
-        options.IncludeSmartArt = FeatureEnabled("SmartArt");
-        if (BoundSwitch(nameof(IncludeHiddenSlides)) is bool hidden) options.IncludeHiddenSlides = hidden;
+        if (PdfOptions != null) options.PdfOptions = PdfOptions.Clone();
+        if (!string.IsNullOrWhiteSpace(Font)) options.PdfOptions.FontFamily = Font;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Content))) options.Content = Content;
         if (PageLayout.HasValue) options.PageLayout = PageLayout.Value;
         if (HandoutSlidesPerPage.HasValue) options.HandoutSlidesPerPage = HandoutSlidesPerPage.Value;
-        options.IncludeSpeakerNotes = FeatureEnabled("SpeakerNotes");
         if (MaxGroupShapeDepth.HasValue) options.MaxGroupShapeDepth = MaxGroupShapeDepth.Value;
         if (PictureFit.HasValue) options.PictureFit = PictureFit.Value;
         if (BoundSwitch(nameof(WarnOnPictureAspectRatioDistortion)) is bool warn) options.WarnOnPictureAspectRatioDistortion = warn;
         if (ChartStyle != null) options.ChartStyle = ChartStyle;
         if (ChartLayout != null) options.ChartLayout = ChartLayout;
         if (ChartFidelity.HasValue) options.ChartRendering.Fidelity = ChartFidelity.Value;
-        if (BoundSwitch(nameof(AllowSystemFontEmbedding)) is bool systemFonts) options.ResourcePolicy.AllowSystemFontEmbedding = systemFonts;
-        if (BoundSwitch(nameof(AllowDocumentFontEmbedding)) is bool documentFonts) options.ResourcePolicy.AllowDocumentFontEmbedding = documentFonts;
+        if (BoundSwitch(nameof(AllowSystemFontEmbedding)) is bool systemFonts) options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding = systemFonts;
+        if (BoundSwitch(nameof(AllowDocumentFontEmbedding)) is bool documentFonts) options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding = documentFonts;
         WriteObject(options);
     }
 

@@ -394,8 +394,8 @@ OfficeIMO.Markdown.MarkdownDoc.Load("README.md").SaveAsPdf("README.pdf");
             var options = new MarkdownPdfExportOptions {
                 DefaultImageWidth = global::OfficeIMO.OfficeLength.Points(104),
                 DefaultImageHeight = global::OfficeIMO.OfficeLength.Points(36),
-                ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreateTrustedHost(),
-                BaseDirectory = workDir
+                BaseDirectory = workDir,
+                PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreateTrustedHost() }
             };
 
             byte[] pdf = (OfficeIMO.Markdown.MarkdownDocument.Load(markdownPath).ToPdf(options)).ToBytes();

@@ -30,7 +30,7 @@ public sealed class WordPdfKerningTests {
         }
 
         byte[] bytes = document.ToPdf(ConversionOptions(
-            FontOptions(ManagedTextShapingTestAssets.CreateFontWithPairPositioning('1', '.', includeSpace: true)))).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            FontOptions(ManagedTextShapingTestAssets.CreateFontWithPairPositioning('1', '.', includeSpace: true)))).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         if (Environment.GetEnvironmentVariable("OFFICEIMO_PDF_VISUAL_OUTPUT") is { Length: > 0 } output) {
             Directory.CreateDirectory(output);
             File.WriteAllBytes(Path.Combine(output, $"decimal-kerning-{inTable}-{characterScale}-{spacingTwips}.pdf"), bytes);
@@ -94,7 +94,7 @@ public sealed class WordPdfKerningTests {
             }));
         PdfCreateOptions options = FontOptions(ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', scriptTag: "latn"));
         if (managedProvider) options.UseManagedTextShaping();
-        using var pdf = PdfPigDocument.Open(document.ToPdf(ConversionOptions(options)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(ConversionOptions(options)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Letter ligature = Assert.Single(pdf.GetPage(1).Letters);
         Assert.Equal("fi", ligature.Value);
         Assert.Equal(5D, ligature.Width, 3);
@@ -149,7 +149,7 @@ public sealed class WordPdfKerningTests {
             ? ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', scriptTag: "latn")
             : ManagedTextShapingTestAssets.CreateFontWithPairPositioning('A', 'V'));
         options.UseManagedTextShaping();
-        using var pdf = PdfPigDocument.Open(document.ToPdf(ConversionOptions(options)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(ConversionOptions(options)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return Assert.Single(pdf.GetPages()).Letters.ToArray();
     }
 
@@ -167,7 +167,7 @@ public sealed class WordPdfKerningTests {
         paragraph.KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(threshold);
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(ConversionOptions(
-            FontOptions(ManagedTextShapingTestAssets.CreateFontWithPairPositioning('A', ' ')))).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            FontOptions(ManagedTextShapingTestAssets.CreateFontWithPairPositioning('A', ' ')))).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
 
         Letter[] letters = pdf.GetPage(1).Letters.Where(letter => letter.Value == "A").ToArray();
         Assert.Equal(2, letters.Length);
@@ -192,7 +192,7 @@ public sealed class WordPdfKerningTests {
                 run.KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(threshold);
             }
             using var pdf = PdfPigDocument.Open(document.ToPdf(ConversionOptions(FontOptions(font)))
-                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             Letter[] letters = pdf.GetPage(1).Letters.Where(letter => letter.Value == "A").ToArray();
             return letters[1].StartBaseLine.X - letters[0].StartBaseLine.X;
         }
@@ -213,7 +213,7 @@ public sealed class WordPdfKerningTests {
             run.KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(threshold);
             run.Superscript();
             using var pdf = PdfPigDocument.Open(document.ToPdf(ConversionOptions(FontOptions(font)))
-                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             Letter[] letters = pdf.GetPage(1).Letters.Where(letter => letter.Value == "A").ToArray();
             return letters[1].StartBaseLine.X - letters[0].StartBaseLine.X;
         }
@@ -241,7 +241,7 @@ public sealed class WordPdfKerningTests {
                 if (text == "V" && !sameScript) run.Subscript(); else run.Superscript();
             }
             using var pdf = PdfPigDocument.Open(document.ToPdf(ConversionOptions(FontOptions(font)))
-                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             Letter[] letters = pdf.GetPage(1).Letters.Where(letter => letter.Value == "A").ToArray();
             return letters[1].StartBaseLine.X - letters[0].StartBaseLine.X;
         }
@@ -263,7 +263,7 @@ public sealed class WordPdfKerningTests {
             paragraph.FontFamily = ManagedTextShapingTestAssets.FamilyName;
             paragraph.KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(threshold);
             using var pdf = PdfPigDocument.Open(document.ToPdf(ConversionOptions(FontOptions(font)))
-                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             Letter[] letters = pdf.GetPage(1).Letters.Where(letter => letter.Value == "A").ToArray();
             Assert.Equal(3, letters.Length);
             return letters[2].StartBaseLine.X - letters[0].StartBaseLine.X;
@@ -338,7 +338,7 @@ public sealed class WordPdfKerningTests {
             following.KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(0D);
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(ConversionOptions(
-            FontOptions(ManagedTextShapingTestAssets.CreateFontWithPairPositioning('A', 'V')))).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            FontOptions(ManagedTextShapingTestAssets.CreateFontWithPairPositioning('A', 'V')))).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPage(1).Letters.Where(letter => letter.Value is "A" or "V").ToArray();
     }
 
@@ -348,8 +348,8 @@ public sealed class WordPdfKerningTests {
         return options;
     }
 
-    private static WordPdfExportOptions ConversionOptions(PdfCreateOptions options) => new() {
-        IncludePageNumbers = false, PdfOptions = options,
-        ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+    private static WordPdfExportOptions ConversionOptions(PdfCreateOptions options) => new WordPdfExportOptions {
+        IncludePageNumbers = false,
+        PdfOptions = (options).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
     };
 }

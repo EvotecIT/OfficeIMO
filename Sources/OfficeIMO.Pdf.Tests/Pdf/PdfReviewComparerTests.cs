@@ -451,9 +451,9 @@ public sealed class PdfReviewComparerTests {
         var pageOptions = new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400D), global::OfficeIMO.OfficeLength.Points(180D)) } };
         PdfDocument scanned = PdfDocument.Load(PdfDocument.Create(pageOptions)
             .Canvas(canvas => canvas.Image(white, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(360D), global::OfficeIMO.OfficeLength.Points(180D))
-                .Text("Anchor", global::OfficeIMO.OfficeLength.Points(370D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(28D), global::OfficeIMO.OfficeLength.Points(20D))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+                .Text("Anchor", global::OfficeIMO.OfficeLength.Points(370D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(28D), global::OfficeIMO.OfficeLength.Points(20D))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         PdfDocument blank = PdfDocument.Load(PdfDocument.Create(pageOptions)
-            .Canvas(canvas => canvas.Text("Anchor", global::OfficeIMO.OfficeLength.Points(370D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(28D), global::OfficeIMO.OfficeLength.Points(20D))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .Canvas(canvas => canvas.Text("Anchor", global::OfficeIMO.OfficeLength.Points(370D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(28D), global::OfficeIMO.OfficeLength.Points(20D))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var options = new PdfReviewComparisonOptions();
         options.Visual.IgnoredRegions.Add(new PdfPixelRegion(0, 0, 360, 180));
 

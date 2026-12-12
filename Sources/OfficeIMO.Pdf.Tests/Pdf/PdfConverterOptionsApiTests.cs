@@ -1,3 +1,4 @@
+using OfficeIMO.Markdown;
 using OfficeIMO.Markdown.Pdf;
 using OfficeIMO.Pdf;
 using Xunit;
@@ -32,18 +33,18 @@ public sealed class PdfConverterOptionsApiTests {
         var asciiDoc = new OfficeIMO.AsciiDoc.Pdf.AsciiDocPdfExportOptions();
         var latex = new OfficeIMO.Latex.Pdf.LatexPdfExportOptions();
 
-        Assert.Equal(PdfTextFallbackFeatures.Default, markdown.TextFallbacks);
-        Assert.Equal(PdfTextFallbackFeatures.Default, word.TextFallbacks);
-        Assert.Equal(PdfTextFallbackFeatures.Default, excel.TextFallbacks);
-        Assert.Equal(PdfTextFallbackFeatures.Default, powerPoint.TextFallbacks);
-        AssertResourceDefaults(markdown.ResourcePolicy);
-        AssertResourceDefaults(word.ResourcePolicy);
-        AssertResourceDefaults(excel.ResourcePolicy);
-        AssertResourceDefaults(powerPoint.ResourcePolicy);
-        AssertResourceDefaults(html.ResourcePolicy, allowDocumentFonts: false);
-        AssertResourceDefaults(rtf.ResourcePolicy);
-        AssertResourceDefaults(asciiDoc.MarkdownOptions.ResourcePolicy);
-        AssertResourceDefaults(latex.MarkdownOptions.ResourcePolicy);
+        Assert.Equal(PdfTextFallbackFeatures.Default, markdown.PdfOptions.TextFallbacks);
+        Assert.Equal(PdfTextFallbackFeatures.Default, word.PdfOptions.TextFallbacks);
+        Assert.Equal(PdfTextFallbackFeatures.Default, excel.PdfOptions.TextFallbacks);
+        Assert.Equal(PdfTextFallbackFeatures.Default, powerPoint.PdfOptions.TextFallbacks);
+        AssertResourceDefaults(markdown.PdfOptions.ResourcePolicy);
+        AssertResourceDefaults(word.PdfOptions.ResourcePolicy);
+        AssertResourceDefaults(excel.PdfOptions.ResourcePolicy);
+        AssertResourceDefaults(powerPoint.PdfOptions.ResourcePolicy);
+        AssertResourceDefaults(html.PdfOptions.ResourcePolicy);
+        AssertResourceDefaults(rtf.PdfOptions.ResourcePolicy);
+        AssertResourceDefaults(asciiDoc.MarkdownOptions.PdfOptions.ResourcePolicy);
+        AssertResourceDefaults(latex.MarkdownOptions.PdfOptions.ResourcePolicy);
         AssertPortable(PdfResourcePolicy.CreatePortableDeterministic());
     }
 
@@ -51,18 +52,18 @@ public sealed class PdfConverterOptionsApiTests {
     public void MarkdownProfileMapsToSingleOptionsObject() {
         var options = new MarkdownPdfExportOptions {
             IncludeImages = true,
-            ResourcePolicy = PdfResourcePolicy.CreateTrustedHost(),
-            ApplyDefaultTheme = true
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
         };
+        options.Profile(PdfExportProfile.Faithful);
 
         MarkdownPdfExportOptions returned = options.Profile(PdfExportProfile.TextOnly);
 
         Assert.Same(options, returned);
         Assert.False(options.IncludeImages);
-        Assert.True(options.ResourcePolicy.AllowDataUris);
-        Assert.True(options.ResourcePolicy.AllowLocalFileAccess);
-        Assert.True(options.ResourcePolicy.AllowDocumentFontEmbedding);
-        Assert.False(options.ApplyDefaultTheme);
+        Assert.True(options.PdfOptions.ResourcePolicy.AllowDataUris);
+        Assert.True(options.PdfOptions.ResourcePolicy.AllowLocalFileAccess);
+        Assert.True(options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding);
+        Assert.Null(options.Theme);
         Assert.Equal(MarkdownPdfFrontMatterRenderMode.Hidden, options.FrontMatterRenderMode);
     }
 
@@ -73,7 +74,7 @@ public sealed class PdfConverterOptionsApiTests {
         var fresh = new MarkdownPdfExportOptions().Profile(PdfExportProfile.Lightweight);
 
         Assert.Equal(fresh.IncludeImages, reused.IncludeImages);
-        Assert.Equal(fresh.ApplyDefaultTheme, reused.ApplyDefaultTheme);
+        Assert.Equal(fresh.Theme?.Name, reused.Theme?.Name);
         Assert.Equal(fresh.CreateOutlineFromHeadings, reused.CreateOutlineFromHeadings);
         Assert.Equal(fresh.FrontMatterRenderMode, reused.FrontMatterRenderMode);
     }
@@ -94,20 +95,16 @@ public sealed class PdfConverterOptionsApiTests {
 
     [Fact]
     public void ExcelProfileMapsLightweightChoices() {
-        var options = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions {
-            UseWorksheetImages = true,
-            UseWorksheetCharts = true,
-            UseWorksheetHyperlinks = true
-        };
+        var options = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions();
 
         OfficeIMO.Excel.Pdf.ExcelPdfExportOptions returned = options.Profile(PdfExportProfile.Lightweight);
 
         Assert.Same(options, returned);
-        Assert.False(options.UseWorksheetHeaderFooterImages);
-        Assert.False(options.UseWorksheetImages);
-        Assert.False(options.UseWorksheetCharts);
-        Assert.False(options.UseWorksheetHyperlinks);
-        Assert.True(options.UseWorksheetCellStyles);
+        const OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures media = OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.HeaderFooterImages |
+            OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.Images | OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.Charts |
+            OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.Hyperlinks;
+        Assert.Equal(OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.None, options.WorksheetFeatures & media);
+        Assert.True(options.WorksheetFeatures.HasFlag(OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures.CellStyles));
     }
 
     [Fact]
@@ -121,20 +118,15 @@ public sealed class PdfConverterOptionsApiTests {
 
     [Fact]
     public void PowerPointProfileMapsTextOnlyChoices() {
-        var options = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions {
-            IncludePictures = true,
-            IncludeAutoShapes = true,
-            IncludeCharts = true
-        };
+        var options = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions();
 
         OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions returned = options.Profile(PdfExportProfile.TextOnly);
 
         Assert.Same(options, returned);
-        Assert.False(options.IncludePictures);
-        Assert.False(options.IncludeAutoShapes);
-        Assert.True(options.IncludeTextBoxes);
-        Assert.True(options.IncludeTables);
-        Assert.False(options.IncludeCharts);
+        Assert.Equal(OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent.TextBoxes | OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent.Tables,
+            options.Content & (OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent.Pictures | OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent.AutoShapes |
+                OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent.TextBoxes | OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent.Tables |
+                OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent.Charts));
     }
 
     [Fact]
@@ -278,22 +270,6 @@ public sealed class PdfConverterOptionsApiTests {
         Assert.True(policy.AllowEmbeddedPackageResources);
     }
 
-    private static bool[] GetExcelProfileState(OfficeIMO.Excel.Pdf.ExcelPdfExportOptions options) => new[] {
-        options.RespectWorkbookSheetVisibility,
-        options.UseWorksheetPrintAreas,
-        options.UseWorksheetPageSetup,
-        options.UseWorksheetPrintTitleRows,
-        options.UseWorksheetPageBreaks,
-        options.UseWorksheetHeadersAndFooters,
-        options.UseWorksheetHeaderFooterImages,
-        options.UseWorksheetCellStyles,
-        options.UseWorksheetHyperlinks,
-        options.UseWorksheetImages,
-        options.UseWorksheetCharts,
-        options.UseWorksheetMergedCells,
-        options.UseWorksheetColumnWidths,
-        options.UseWorksheetRowHeights,
-        options.RespectWorksheetHiddenRowsAndColumns,
-        options.IncludeSheetHeadings
-    };
+    private static (OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures Features, bool Headings) GetExcelProfileState(
+        OfficeIMO.Excel.Pdf.ExcelPdfExportOptions options) => (options.WorksheetFeatures, options.IncludeSheetHeadings);
 }

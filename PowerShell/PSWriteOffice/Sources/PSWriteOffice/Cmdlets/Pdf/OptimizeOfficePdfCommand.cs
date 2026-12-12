@@ -159,7 +159,7 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
                     RemoveUnreferencedObjects = !KeepUnreferencedObject,
                     DeduplicateIdenticalStreams = !KeepDuplicateStream,
                     KeepOriginalWhenNotSmaller = !AllowLarger,
-                    MinimumStreamCompressionBytes = MinimumStreamCompressionSize ?? 128
+                    MinStreamCompressionBytes = MinimumStreamCompressionSize ?? 128
                 });
                 PdfCommandUtilities.EnsureDirectory(pair.Output);
                 using (var output = result.ToDocument()) {

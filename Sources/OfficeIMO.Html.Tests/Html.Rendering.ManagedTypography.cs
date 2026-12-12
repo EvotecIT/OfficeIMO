@@ -22,9 +22,8 @@ public sealed partial class HtmlRenderingTests {
         byte[] fontBytes = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), fontPath));
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            FontFamily = new PdfCore.PdfEmbeddedFontFamily("Typography", fontBytes)
-        };
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
+        }.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily("Typography", fontBytes));
         options.Fonts.Add("Typography", fontBytes,
             bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular);
 

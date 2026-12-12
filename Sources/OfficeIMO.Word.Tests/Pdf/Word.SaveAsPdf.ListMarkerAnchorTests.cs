@@ -27,8 +27,9 @@ public sealed class PdfListMarkerAnchorTests {
         paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
             new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, FontFamily = "Courier"
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = { FontFamily = "Courier" }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var lines = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value))
             .GroupBy(letter => Math.Round(letter.StartBaseLine.Y, 2))
             .Select(line => string.Concat(line.Select(letter => letter.Value))).ToArray();
@@ -90,8 +91,9 @@ public sealed class PdfListMarkerAnchorTests {
                 .Elements<NumberingInstance>().Single().Append(new LevelOverride(replacement) { LevelIndex = 0 }));
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, FontFamily = "Courier"
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = { FontFamily = "Courier" }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         Assert.Equal("12.BODY", string.Concat(letters.Select(letter => letter.Value)));
         double expectedOffset = mode switch { 1 or 3 => 28D, 2 or 4 => 36D, _ => 78D };
@@ -137,8 +139,9 @@ public sealed class PdfListMarkerAnchorTests {
                 new TabStop { Val = TabStopValues.Left, Position = explicitTabTwips });
         });
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, FontFamily = "Courier"
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = { FontFamily = "Courier" }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         Assert.Equal("12.BODYNEXT", string.Concat(letters.Select(letter => letter.Value)));
         double markerAnchor = alignment switch {
@@ -171,12 +174,12 @@ public sealed class PdfListMarkerAnchorTests {
         if (inline) paragraph.CharacterScale = 95;
         if (table) paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
             new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
-        var options = new WordPdfExportOptions { IncludePageNumbers = false, FontFamily = "Courier" };
-        using var explicitPdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        var options = new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = { FontFamily = "Courier" } };
+        using var explicitPdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var expected = explicitPdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         // Remove last: the public getter can materialize Word's left default.
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.LevelJustification = null);
-        using var omittedPdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var omittedPdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var actual = omittedPdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         Assert.Equal("12.BODY", string.Concat(actual.Select(letter => letter.Value)));
         Assert.InRange(Math.Abs(actual[0].StartBaseLine.X - expected[0].StartBaseLine.X), 0D, 0.03D);
@@ -215,8 +218,9 @@ public sealed class PdfListMarkerAnchorTests {
             });
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, FontFamily = "Courier"
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = { FontFamily = "Courier" }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var lines = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value))
             .GroupBy(letter => Math.Round(letter.StartBaseLine.Y, 2)).ToArray();
         Assert.Equal(2, lines.Length);
@@ -261,8 +265,9 @@ public sealed class PdfListMarkerAnchorTests {
         });
         Assert.Empty(document.ValidateDocument());
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, FontFamily = "Courier"
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = { FontFamily = "Courier" }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         Assert.Equal("12.MARKERBODY", string.Concat(letters.Select(letter => letter.Value)));
         double markerAdvance = letters[1].StartBaseLine.X - letters[0].StartBaseLine.X;
@@ -294,8 +299,9 @@ public sealed class PdfListMarkerAnchorTests {
         paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
             new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, FontFamily = "Courier"
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = { FontFamily = "Courier" }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         Assert.Equal("12.MARKERBODY", string.Concat(letters.Select(letter => letter.Value)));
         Assert.InRange(Math.Abs(letters[3].StartBaseLine.Y - letters[0].StartBaseLine.Y), 0D, 0.03D);
@@ -334,8 +340,9 @@ public sealed class PdfListMarkerAnchorTests {
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         if (inline) paragraph.CharacterScale = 95;
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, FontFamily = "Courier"
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = { FontFamily = "Courier" }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         Assert.Equal("12.MARKERBODY", string.Concat(letters.Select(letter => letter.Value)));
         double start = letters[0].StartBaseLine.X;

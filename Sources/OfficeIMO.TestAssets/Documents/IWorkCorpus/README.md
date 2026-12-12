@@ -211,6 +211,12 @@ The [Keynote rectangular crop reference](native-exports/keynote-rectangle-mask-v
 
 The Numbers 16.0 shared-factor fixture (`numbers-lcm-shared-factors-v16.numbers`) and its direct XLSX export qualify 12 calculated cells, including six shared-factor LCMs admitted by the exact fifteen-digit result bound. Two true overflow expressions retain their numeric caches under partial acceptance. A direct edit in Numbers and a saved/reopened OfficeIMO XLSX both recalculate the selected reference to 300,000,000.
 
+### Harbor examples
+
+The [register](native-exports/harbor-v16/flow.json), [charges](native-exports/harbor-v16/charges.json) and [briefing](native-exports/harbor-v16/harbor.json) contain original MIT-licensed content. Pages, Numbers and Keynote 16.0 saved the native documents and exported the Office references. Unused theme and preset artwork was removed from the Pages and Keynote packages. Both retained files reopened in their native applications. Each manifest identifies the fonts, file hashes, preparation and observed differences.
+
+The tests reopen each saved Office file independently and compare it with the Apple export. They repeat the conversion after extracting the native ZIP and after repacking its Index directory as Index.zip. The retained PDFs are native references. For the visual comparison the Apple applications opened the converted files and exported new PDFs. Inspection covered every page and slide, including the third page of the converted register. The currency test uses Polish display conventions. The recalculation check changed A2 to 8 in a disposable Numbers import after rendering.
+
 ## Pages editable body output
 
 The unchanged Pages 14.1 `iwork-converter/a.pages` fixture exercises a 45-paragraph source body through explicitly accepted partial DOCX conversion, save and reopen. The corpus test compares non-empty body paragraphs in order and checks the title's centered alignment, bold styling, 26-point size and declared `SimSun` font family. It validates the saved Open XML document. The fixture declares the font name; this test does not distribute or render that font. Inline objects remain incomplete, and native Apple DOCX export, page count and rendered equivalence remain unqualified.
@@ -535,7 +541,7 @@ With independent numbers-parser 4.19.0 installed, reproduce its hash-pinned mani
 python Build/IWork/extract-cell-comments.py OfficeIMO.TestAssets/Documents/IWorkCorpus/cell-comments/native-roots.numbers OfficeIMO.TestAssets/Documents/IWorkCorpus/cell-comments/native-roots.json
 ```
 
-The three selected roots qualify exact text, display author, timestamps, source record identities and saved/reopened XLSX cell anchors. Synthetic packages cover empty commented cells in all three formats, unresolved references, duplicate keys/text, unsupported replies and text/catalog limits. The fixture contains no replies and is not an Apple export or rendered-appearance oracle.
+The three selected roots qualify exact text, display author, timestamps, source record identities and saved/reopened XLSX cell anchors. Synthetic packages cover empty commented cells in all three formats, unresolved references, duplicate keys/text, unsupported replies and text/catalog limits. The adjacent `apple-roots-v16.xlsx` is a Numbers 16.0 export of a copy of that fixture under the same MIT notice. Its notes include an author prefix and a one-row offset. It provides no timestamp, reply or rendered-appearance comparison.
 
 ## Table catalog type and kind evidence
 

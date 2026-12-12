@@ -35,7 +35,7 @@ public static partial class OfficeConverter {
         OfficeIMO.Email.EmailDocument message = OfficeIMO.Email.EmailDocument.Load(source,
             new OfficeIMO.Email.EmailReaderOptions(maxInputBytes: options.MaximumInputBytes), token);
         OfficeIMO.Email.EmailPdfExportOptions rendering = options.EmailPdf?.Clone() ?? new();
-        if (options.FailOnLoss) rendering.Pdf.LossPolicy = OfficeLossPolicy.Fail;
+        if (options.FailOnLoss) rendering.LossPolicy = OfficeLossPolicy.Fail;
         return await OfficeIMO.Email.EmailImageExportExtensions.SaveAsPdfAsync(message, destination, rendering, token).ConfigureAwait(false);
     }
 }

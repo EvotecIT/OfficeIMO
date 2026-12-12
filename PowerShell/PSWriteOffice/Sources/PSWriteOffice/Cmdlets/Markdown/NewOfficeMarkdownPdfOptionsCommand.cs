@@ -53,7 +53,7 @@ public sealed class NewOfficeMarkdownPdfOptionsCommand : PSCmdlet {
     [Parameter]
     public string? BaseDirectory { get; set; }
 
-    /// <summary>Skip the native default Markdown PDF theme.</summary>
+    /// <summary>Clear the visual theme carried by BaseOptions, such as the Word-like theme an export profile selects, so pages stay neutral. Ignored when Theme is supplied.</summary>
     [Parameter]
     public SwitchParameter NoDefaultTheme { get; set; }
 
@@ -107,23 +107,23 @@ public sealed class NewOfficeMarkdownPdfOptionsCommand : PSCmdlet {
         var options = BaseOptions?.Clone() ?? new MarkdownPdfExportOptions();
         if (PdfOptions != null) options.PdfOptions = PdfOptions.Clone();
         if (Theme != null) options.Theme = MarkdownVisualTheme.FromOfficeTheme(Theme.Resolve(OfficeTheme.FromDocument));
-        if (Font != null) options.FontFamily = Font;
-        if (Title != null) options.Title = Title;
-        if (Author != null) options.Author = Author;
-        if (Subject != null) options.Subject = Subject;
-        if (Keywords != null) options.Keywords = Keywords;
+        if (Font != null) options.PdfOptions.FontFamily = Font;
+        if (Title != null) options.PdfOptions.Metadata.Title = Title;
+        if (Author != null) options.PdfOptions.Metadata.Author = Author;
+        if (Subject != null) options.PdfOptions.Metadata.Subject = Subject;
+        if (Keywords != null) options.PdfOptions.Metadata.Keywords = Keywords;
         if (BaseDirectory != null) options.BaseDirectory = SessionState.Path.GetUnresolvedProviderPathFromPSPath(BaseDirectory);
-        if (GetBoundSwitch(nameof(NoDefaultTheme), NoDefaultTheme) is bool noTheme) options.ApplyDefaultTheme = !noTheme;
-        if (GetBoundSwitch(nameof(IncludeLocalImages), IncludeLocalImages) is bool local) options.ResourcePolicy.AllowLocalFileAccess = local;
-        if (GetBoundSwitch(nameof(IncludeDataUriImages), IncludeDataUriImages) is bool data) options.ResourcePolicy.AllowDataUris = data;
+        if (Theme == null && NoDefaultTheme.IsPresent) options.Theme = null;
+        if (GetBoundSwitch(nameof(IncludeLocalImages), IncludeLocalImages) is bool local) options.PdfOptions.ResourcePolicy.AllowLocalFileAccess = local;
+        if (GetBoundSwitch(nameof(IncludeDataUriImages), IncludeDataUriImages) is bool data) options.PdfOptions.ResourcePolicy.AllowDataUris = data;
         if (GetBoundSwitch(nameof(NoLocalImageRestriction), NoLocalImageRestriction) is bool noRestriction) options.RestrictLocalImagesToBaseDirectory = !noRestriction;
-        if (MaximumDataUriImageBytes.HasValue) options.MaximumDataUriImageBytes = MaximumDataUriImageBytes.Value;
+        if (MaximumDataUriImageBytes.HasValue) options.MaxDataUriImageBytes = MaximumDataUriImageBytes.Value;
         if (DefaultImageWidth.HasValue) options.DefaultImageWidth = DefaultImageWidth.Value;
         if (DefaultImageHeight.HasValue) options.DefaultImageHeight = DefaultImageHeight.Value;
         if (FrontMatterRenderMode.HasValue) options.FrontMatterRenderMode = FrontMatterRenderMode.Value;
-        if (GetBoundSwitch(nameof(NoFrontMatterTheme), NoFrontMatterTheme) is bool noFrontTheme) options.UseFrontMatterTheme = !noFrontTheme;
-        if (GetBoundSwitch(nameof(NoFrontMatterMetadata), NoFrontMatterMetadata) is bool noMetadata) options.UseFrontMatterMetadata = !noMetadata;
-        if (GetBoundSwitch(nameof(NoFirstHeadingTitle), NoFirstHeadingTitle) is bool noHeading) options.UseFirstHeadingAsTitle = !noHeading;
+        if (GetBoundSwitch(nameof(NoFrontMatterTheme), NoFrontMatterTheme) is bool noFrontTheme) options.ThemeFromFrontMatter = !noFrontTheme;
+        if (GetBoundSwitch(nameof(NoFrontMatterMetadata), NoFrontMatterMetadata) is bool noMetadata) options.MetadataFromFrontMatter = !noMetadata;
+        if (GetBoundSwitch(nameof(NoFirstHeadingTitle), NoFirstHeadingTitle) is bool noHeading) options.TitleFromFirstHeading = !noHeading;
         if (GetBoundSwitch(nameof(NoOutline), NoOutline) is bool noOutline) options.CreateOutlineFromHeadings = !noOutline;
         WriteObject(options);
     }

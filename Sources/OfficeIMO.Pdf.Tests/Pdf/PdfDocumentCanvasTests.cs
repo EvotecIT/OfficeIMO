@@ -306,7 +306,7 @@ public class PdfDocumentCanvasTests {
             .Canvas(canvas => canvas.ActualText("VerticalWeb", global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(30D), logical => logical
                 .Effect(OfficeIMO.Drawing.OfficeTransform.RotateDegrees(90D), 1D, effect => effect
                     .Text("VerticalWeb", global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(80D), global::OfficeIMO.OfficeLength.Points(20D)))))
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Contains("VerticalWeb", PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);
     }
@@ -513,7 +513,7 @@ public class PdfDocumentCanvasTests {
                     .Table(new[] { new[] { "Decorative header" }, new[] { "Decorative cell" } }, global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(40D))
                     .Figure("Decorative figure", figure => figure.Text("Figure decoration", global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(85D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(20D))))
                 .Structure(PdfCanvasStructureRole.Paragraph, paragraph => paragraph.Text("Meaningful", global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(20D))))
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string raw = Encoding.ASCII.GetString(bytes);
         PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfInspector.Inspect(bytes).TaggedContent);
@@ -1126,7 +1126,7 @@ public class PdfDocumentCanvasTests {
 
         Assert.Null(diagnostic);
 
-        document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.NotNull(diagnostic);
         Assert.Equal(PdfLayoutDiagnosticKind.ClippedContent, diagnostic!.Kind);
@@ -1356,7 +1356,7 @@ public class PdfDocumentCanvasTests {
 
         Assert.Empty(diagnostics);
 
-        document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         PdfLayoutDiagnostic diagnostic = Assert.Single(diagnostics);
         Assert.Equal(PdfLayoutDiagnosticKind.ClippedContent, diagnostic.Kind);
@@ -1582,7 +1582,7 @@ public class PdfDocumentCanvasTests {
                 .HighlightAnnotation("Visible highlight", global::OfficeIMO.OfficeLength.Points(25D), global::OfficeIMO.OfficeLength.Points(45D), global::OfficeIMO.OfficeLength.Points(15D), global::OfficeIMO.OfficeLength.Points(8D))
                 .HighlightAnnotation("Hidden highlight", global::OfficeIMO.OfficeLength.Points(90D), global::OfficeIMO.OfficeLength.Points(65D), global::OfficeIMO.OfficeLength.Points(15D), global::OfficeIMO.OfficeLength.Points(8D))
                 .Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(50D), global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(30D), linkUri: "https://example.com/partial")))
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         PdfDocumentInfo info = PdfInspector.Inspect(bytes);
         Assert.Equal("Visible text", Assert.Single(info.GetAnnotationsBySubtype("Text")).Contents);

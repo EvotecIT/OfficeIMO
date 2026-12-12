@@ -196,7 +196,7 @@ internal sealed partial class StudioNativeDocument {
         if (edit.Start < 0) throw new ArgumentOutOfRangeException(nameof(edit), "Bates numbers start at zero or more.");
         var options = new PdfBatesNumberingOptions {
             Prefix = edit.Prefix ?? string.Empty, Suffix = edit.Suffix ?? string.Empty, StartNumber = edit.Start ?? 1L,
-            MinimumDigits = (int)Bounded(edit.Digits ?? 6, 1, 15, "number of digits"),
+            MinDigits = (int)Bounded(edit.Digits ?? 6, 1, 15, "number of digits"),
             Position = edit.Position switch {
                 null or "bottomRight" => PdfBatesPosition.BottomRight, "bottomCenter" => PdfBatesPosition.BottomCenter,
                 "bottomLeft" => PdfBatesPosition.BottomLeft, "topLeft" => PdfBatesPosition.TopLeft, "topCenter" => PdfBatesPosition.TopCenter,

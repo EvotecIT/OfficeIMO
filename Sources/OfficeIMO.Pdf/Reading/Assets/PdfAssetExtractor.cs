@@ -7,13 +7,13 @@ internal static class PdfAssetExtractor {
     internal static IReadOnlyList<string> Extract(PdfReadDocument document, Func<string, Stream> create,
         PdfAssetExtractionOptions options, CancellationToken token) {
         document.DemandContentExtraction("PDF asset");
-        if (document.Pages.Count > options.MaximumPages) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPages, options.MaximumPages, document.Pages.Count);
+        if (document.Pages.Count > options.MaxPages) {
+            throw PdfReadLimitException.Create(PdfReadLimitKind.RenderPages, options.MaxPages, document.Pages.Count);
         }
 
-        var output = new PdfAssetOutput(create, options.MaximumOutputBytes, token);
+        var output = new PdfAssetOutput(create, options.MaxOutputBytes, token);
         var report = new PdfAssetReport();
-        var work = new PdfAssetInspectionBudget(options.MaximumInspectionWork, token);
+        var work = new PdfAssetInspectionBudget(options.MaxInspectionWork, token);
         var inventory = new PdfAssetResourceInventory(document, output, report, work);
         var resourceSets = new List<IReadOnlyList<PdfDictionary>>(document.Pages.Count);
         inventory.InspectOutputIntents();
@@ -33,7 +33,7 @@ internal static class PdfAssetExtractor {
         ExtractFonts(document, resourceSets, output, report, token);
         int svgPage = 0;
         PdfImageExportEngine.ExportEach(document,
-            new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, MaxOutputs = options.MaximumPages, MaxOutputBytes = options.MaximumOutputBytes }, image => {
+            new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, MaxOutputs = options.MaxPages, MaxOutputBytes = options.MaxOutputBytes }, image => {
                 int pageNumber = ++svgPage;
                 string file = "pages/" + pageNumber.ToString("D4", CultureInfo.InvariantCulture) + ".svg";
                 output.Write(file, image.Bytes);
@@ -50,7 +50,7 @@ internal static class PdfAssetExtractor {
 
     internal static void ExtractStandaloneFonts(PdfReadDocument document, PdfAssetOutput output, CancellationToken token) {
         document.DemandContentExtraction("font resource");
-        var work = new PdfAssetInspectionBudget(new PdfAssetExtractionOptions().MaximumInspectionWork, token);
+        var work = new PdfAssetInspectionBudget(new PdfAssetExtractionOptions().MaxInspectionWork, token);
         var inventory = new PdfAssetResourceInventory(document, null, null, work);
         IReadOnlyList<IReadOnlyList<PdfDictionary>> resourceSets = document.Pages
             .Select((page, index) => inventory.InspectPage(page, index + 1)).ToArray();

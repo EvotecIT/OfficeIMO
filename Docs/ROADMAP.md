@@ -252,8 +252,8 @@ Completion evidence: result APIs and downstream workflow evidence distinguish re
 
 Owners: the licensed iWork corpus and its executable checks, with the relevant source and destination libraries. Apple applications and independent decoders/renderers are qualification tools.
 
-- [ ] Extend the [everyday Apple export references](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/README.md#everyday-apple-export-references) beyond the tested Apple 16.0 templates and Numbers formula pair. Include multi-page Pages tables, Keynote auto-height text geometry, broader Numbers formula and formatting semantics, and ZIP, nested-index and directory-container parity where supported.
-- [ ] Compare saved-and-reopened editable outputs with native Apple exports for complete content and order, table dimensions and merges, formulas and recalculated values, comments, geometry, and rendered appearance. Cover DOCX, XLSX, and PPTX using independent destination readers/renderers and explicit font inputs; establish fixture-specific acceptance and known losses. Keep parser-boundary tests separate from document-level quality evidence; run the iWork contract on macOS as well as Windows and Linux.
+- [ ] Extend the [Apple export references](officeimo.iwork-support-matrix.md#qualified-everyday-subset) to additional producer versions and locales. Compare pagination, multiline text geometry and formula-result formatting on each new fixture.
+- [ ] Extend the native comment comparison to Pages and Keynote, including rendered annotations, and check recalculation after edits to cross-table dependencies in additional Numbers workbooks.
 
 Completion evidence: each admitted feature has a source fixture, independent expected content and a saved destination check. Appearance claims additionally require inspected rendered comparisons across every affected page or slide. Keep source-reading evidence, Apple export equivalence, destination recalculation and native application acceptance distinct.
 
@@ -628,11 +628,10 @@ Qualify complete script-free HtmlForgeX reports through the shared HTML scene an
 
 - [ ] Qualify native Windows Shell production of Polish-filename ZIPs on a suitable Windows target with the [opt-in qualification runner](../Build/Archives/README.md#verified-cabmsi-copy-evidence), retaining the fixture, producer/Windows version, input hash, raw encoding policy and complete expected member bytes. Qualify interactive Explorer UI behavior separately. Keep both distinct from required Windows runtime CI, the existing Windows-labelled ASCII corpus and CPython CP1250 fixtures.
 - [ ] Extend named native MSI/CAB producer profiles beyond the qualified makecab and 7-Zip MSI inputs, retaining exact package/fixture hashes and complete expected bytes. Keep installed .NET Framework 4.7.2 runtime evidence distinct from the net472 consumer qualified on .NET Framework 4.8.
-- [ ] Measure the managed Deflate encoder's throughput and ratio against the runtime's zlib on representative payloads.
+- [ ] Bring managed Deflate decoding closer to the runtime's zlib (0.58 to 0.75 times its speed on 4 MiB and larger inputs, a third to a half on 64 KiB inputs) and cut the encoder's fixed state of about 1 MiB per stream, which dominates small payloads. See the [Deflate measurement](../Build/Archives/DeflateZlib/README.md).
 
 The [archive codecs and containers design](officeimo.archives-codecs-design.md) sets the codec set, package placement, specifications and proof for the items below. Each lands with reference-tool fixtures from a committed script, typed malformed-input errors with offsets, default-on limits and, for encoders, determinism pins.
 
-- [ ] Report MSI compound-file corruption with byte offsets, as the ZIP, 7z, CAB, TAR and gzip readers do.
 - [ ] Read additional 7z branch filters. Reuse verified simple filters in xz with its own start offsets and reset rules.
 - [ ] Add 7z PPMd data coders.
 - [ ] Extend legacy RAR reading to more codec versions, methods and dictionary sizes, and additional compressed-volume layouts including padded footers and nonfinal volumes between complete members. Qualify RAR4 encryption, further encrypted RAR5 service layouts, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.

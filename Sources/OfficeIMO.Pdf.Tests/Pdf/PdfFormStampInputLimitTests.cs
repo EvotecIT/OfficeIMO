@@ -102,7 +102,7 @@ public class PdfFormStampInputLimitTests {
             .ToBytes();
         byte[] image = PdfPngTestImages.CreateRgbPng(25, 50, 75);
         using var imageStream = new ChunkedNonSeekableStream(image, maximumChunkSize: 3);
-        var options = new PdfImageStampOptions { MaximumEncodedImageBytes = 16 };
+        var options = new PdfImageStampOptions { MaxEncodedImageBytes = 16 };
 
         Assert.Throws<InvalidDataException>(() => watermark
             ? PdfStamper.WatermarkImage(pdf, imageStream, options)

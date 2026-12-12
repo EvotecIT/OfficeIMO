@@ -26,7 +26,7 @@ public partial class Excel {
             drawing.Save();
         }
         using var loaded = ExcelDocument.Load(path);
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(loaded.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(loaded.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letter = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == "V");
         Assert.InRange(letter.FontSize, 24D * percent / 100D - 0.01D, 24D * percent / 100D + 0.01D);
         // SVG geometry is in CSS pixels: authored 24 points occupy 32 pixels.

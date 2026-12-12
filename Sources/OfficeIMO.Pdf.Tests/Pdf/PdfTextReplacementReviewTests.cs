@@ -15,7 +15,7 @@ public sealed class PdfTextReplacementReviewTests {
         Assert.Throws<NotSupportedException>(() => source.Text.Replace(match, "AAAAA",
             new PdfTextEditOptions { RegionWidthPolicy = PdfTextRegionWidthPolicy.RejectOverflow }));
         PdfTextEditResult result = source.Text.Replace(match, "AAAAA", new PdfTextEditOptions {
-            RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit, MinimumFontSize = 1
+            RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit, MinFontSize = 1
         });
         PdfTextMatch changed = Assert.Single(result.Document.Text.Find("AAAAA"));
         Assert.InRange(changed.FontSize, 9.58, 9.62);
@@ -62,7 +62,7 @@ public sealed class PdfTextReplacementReviewTests {
         Assert.Throws<NotSupportedException>(() => source.Text.Replace(match, replacement,
             new PdfTextEditOptions { RegionWidthPolicy = PdfTextRegionWidthPolicy.RejectOverflow }));
         PdfTextEditResult result = source.Text.Replace(match, replacement, new PdfTextEditOptions {
-            RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit, MinimumFontSize = 1
+            RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit, MinFontSize = 1
         });
         PdfTextMatch changed = Assert.Single(result.Document.Text.Find(replacement));
         Assert.True(changed.FontSize < match.FontSize);
