@@ -40,9 +40,7 @@ internal sealed partial class ProjectNativeWriter {
             var props = source == null ? new ProjectNativePropertySet() : new ProjectNativePropertySet(source, _token);
             var records = new Dictionary<uint, byte[]>(); byte[] trailer;
             if (source != null && ProjectNativeProperties.Read(source, _token).TryGetValue(0x04400001, out var data)) {
-                int end = checked(data.Int32() + 4), count = data.Int32(8);
-                if (end != 12 + count * 112 || end > data.Length || data.Int32() != data.Int32(4)) throw new InvalidDataException("Unqualified native alias envelope.");
-                for (int i = 0; i < count; i++) records.Add(data.UInt32(12 + i * 112), data.Slice(12 + i * 112, 112).Copy());
+                records = ProjectNativeAliases.Read(data, _token, out int end).ToDictionary(pair => pair.Key, pair => pair.Value.Copy());
                 trailer = data.Slice(end, data.Length - end).Copy();
             } else {
                 // Legacy field metadata has three length/count envelopes. MPP14
@@ -80,12 +78,12 @@ internal sealed partial class ProjectNativeWriter {
                 try { alias = Text(definition.Alias ?? string.Empty); }
                 catch (ArgumentException ex) { AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_ALIAS_VALUE", OfficeDiagnosticSeverity.Error, ex.Message, path)); continue; }
                 if (alias.Length > 104) { AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_ALIAS_LENGTH", OfficeDiagnosticSeverity.Error, "Native aliases allow at most 51 UTF-16 code units.", path)); continue; }
-                if (!records.TryGetValue(id, out var record)) { record = new byte[112]; Put(record, 0, unchecked((int)id)); Put(record, 4, 16); records.Add(id, record); }
-                Array.Clear(record, 8, 104); Buffer.BlockCopy(alias, 0, record, 8, alias.Length);
+                var slot = new byte[104];
+                Buffer.BlockCopy(alias, 0, slot, 0, alias.Length);
+                records[id] = slot;
             }
             using var buffer = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(_options.MaxOutputBytes); using var writer = new BinaryWriter(buffer);
-            writer.Write(checked(8 + records.Count * 112)); writer.Write(checked(8 + records.Count * 112)); writer.Write(records.Count);
-            foreach (var record in records.Values) { _token.ThrowIfCancellationRequested(); writer.Write(record); }
+            ProjectNativeAliases.Write(writer, records, _token);
             writer.Write(trailer); props.Set(0x04400001, 0, buffer.ToArray());
             if (source == null && task) props.Set(0x04400000, 2, new byte[2]);
             _replacements[stream] = props.Serialize(_options.MaxOutputBytes, _token);

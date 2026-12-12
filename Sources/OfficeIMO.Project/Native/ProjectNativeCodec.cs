@@ -88,6 +88,8 @@ internal static partial class ProjectNativeCodec {
                 document.NativeSource.WeeklyAssignmentProfileQualified = ProjectNativeSchedulingProfile.ReadWeeklyAssignments(document, assignmentTable, options, token);
             if (profile == ProjectNativeProfile.Mpp14 && !document.NativeSource.WeeklyAssignmentProfileQualified)
                 ProjectNativeSchedulingProfile.ReadFlatAssignments(document, assignmentTable, options, token);
+            if (profile == ProjectNativeProfile.Mpp14)
+                ProjectNativeSchedulingProfile.ReadAssignmentBaselines(document, assignmentTable, options, token);
             if (profile == ProjectNativeProfile.Mpp14 && document.NativeSource.CreatedByOfficeIMO) {
                 document.Settings.ExternallyEdited = false;
                 foreach (var task in document.AllTasks)

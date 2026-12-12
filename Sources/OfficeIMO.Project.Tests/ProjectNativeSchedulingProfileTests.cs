@@ -4,6 +4,47 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeSchedulingProfileTests {
     [Fact]
+    public void SingleSpanBaselinePairsMatchTheProducerAndShareTheIntervalBudget() {
+        string path = ProjectNativeTests.Fixture("rich-fields.mpp", "Project2024Semantics");
+        using var oracle = ProjectDocument.Load(ProjectNativeTests.Fixture("rich-fields.xml", "Project2024Semantics"));
+        using var native = ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 23 });
+        var expected = oracle.Assignments.GetByUid(4).TimephasedData.Where(t => t.Type > 3).ToArray();
+        Assert.Equal(22, expected.Length);
+        var actual = native.Assignments.GetByUid(4).TimephasedData;
+        Assert.Equal(expected.Select(Interval), actual.Where(t => t.Type > 3).Select(Interval));
+        Assert.Single(actual, t => t.Type == 1);
+        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 22 }));
+
+        native.Tasks.GetByUid(3).Name = "Review build";
+        using var output = new MemoryStream();
+        native.Save(output);
+        using var saved = ProjectDocument.Load(new MemoryStream(output.ToArray()));
+        Assert.Equal(expected.Select(Interval), saved.Assignments.GetByUid(4).TimephasedData.Where(t => t.Type > 3).Select(Interval));
+
+        static object Interval(ProjectTimephasedValue item) => (item.Type, item.Uid, item.Unit, item.Start, item.Finish, item.Value);
+    }
+
+    [Fact]
+    public void ConflictingBaselineWorkBoundaryKeepsBothRecordsOpaque() {
+        var file = File.ReadAllBytes(ProjectNativeTests.Fixture("delivery.mpp"));
+        Assert.True(OfficeCompoundFileReader.TryRead(file, out OfficeCompoundFile? compound, out var error), error);
+        const string prefix = "   114/TBkndAssn/";
+        var metadata = compound!.Streams[prefix + "VarMeta"];
+        int entry = Enumerable.Range(0, (metadata.Length - 24) / 12).Select(i => 24 + i * 12)
+            .Single(offset => BitConverter.ToInt32(metadata, offset) == 4 && BitConverter.ToUInt32(metadata, offset + 8) == 0x0f400034);
+        var bytes = (byte[])compound.Streams[prefix + "Var2Data"].Clone();
+        bytes[BitConverter.ToInt32(metadata, entry + 4) + 4 + 44] ^= 1;
+        var changed = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> { [prefix + "Var2Data"] = bytes });
+        using var document = ProjectDocument.Load(new MemoryStream(changed));
+        var assignment = document.Assignments.GetByUid(4);
+        Assert.Equal(2400m, Assert.Single(assignment.Baselines).Work?.Minutes);
+        Assert.Equal(1, Assert.Single(assignment.TimephasedData).Type);
+        using var output = new MemoryStream();
+        document.Save(output);
+        Assert.Equal(changed, output.ToArray());
+    }
+
+    [Fact]
     public void StrictDateCalculationMatchesFlatProducerDatesWithoutChangingSourceBytes() {
         string path = ProjectNativeTests.Fixture("delivery.mpp");
         var sourceBytes = File.ReadAllBytes(path);
