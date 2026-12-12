@@ -28,6 +28,21 @@ namespace OfficeIMO.Access.Verification {
                 return expressions.Select(expression => expression.Evaluate(context)).ToArray();
             });
             File.WriteAllText(Path.Combine(directory, "text.json"), JsonSerializer.Serialize(results));
+
+            var summaries = new[] {
+                "=Sum(Len([Title]))", "=Avg(Len(Trim([Title])))", "=Count(Len([Title]))",
+                "=Min(Len([Title]))", "=Max(Len([Title]))", "=Sum(Len([Title])*[RowId])",
+                "=Sum(Len(LTrim([Title])))", "=Sum(Len(RTrim([Title])))"
+            }.Select(AccessExpression.Parse).ToArray();
+            var totals = new[] { 0, 1, 2, rows.Length }.Select(limit => {
+                var scope = AccessAggregateScope.ForExpressions(summaries, rows.Take(limit));
+                var context = new AccessExpressionContext(CultureInfo.CurrentCulture, new DateTime(2024, 1, 1), scope: scope);
+                return new { limit, values = summaries.Select(expression => {
+                    var value = expression.Evaluate(context);
+                    return new { value, type = value?.GetType().Name };
+                }).ToArray() };
+            }).ToArray();
+            File.WriteAllText(Path.Combine(directory, "text-totals.json"), JsonSerializer.Serialize(totals));
         }
     }
 }

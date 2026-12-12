@@ -50,8 +50,7 @@ namespace OfficeIMO.Access {
             // Track direct field operands through parentheses. A function result
             // such as Len([Title]) has its own type, independent of the field.
             private EvaluateNode Expression(int minimum, int depth, out string? direct) {
-                if (depth > 32 || ++_operands > 128)
-                    throw new NotSupportedException("The expression exceeds the nesting or operand limit.");
+                CheckLimits(depth);
                 var result = Primary(depth, out direct);
                 while (true) {
                     char op = Peek();
@@ -94,8 +93,14 @@ namespace OfficeIMO.Access {
                     (_argumentFields ?? Fields).Add(field);
                     return context => context.Resolve(field);
                 }
-                // Aggregate operands can only read this row and apply checked numeric arithmetic.
-                if (_argumentFields != null && first != '-' && first is not (>= '0' and <= '9')) throw Invalid();
+                // Only row-local, culture-independent operations can feed a summary.
+                if (_argumentFields != null && first != '-' && first is not (>= '0' and <= '9')) {
+                    if (ReadName().ToUpperInvariant() != "LEN") throw Invalid();
+                    Require('(');
+                    var text = AggregateText(depth + 1);
+                    Require(')');
+                    return Function("LEN", new List<EvaluateNode> { text });
+                }
                 if (Take('"')) {
                     var text = new StringBuilder();
                     while (_position < _source.Length) {
@@ -126,9 +131,7 @@ namespace OfficeIMO.Access {
                         CultureInfo.InvariantCulture, out int number)) throw Invalid();
                     return _ => number;
                 }
-                while (_position < _source.Length && _source[_position] is >= 'a' and <= 'z' or >= 'A' and <= 'Z') _position++;
-                if (_position == start) throw Invalid();
-                string name = _source.Substring(start, _position - start);
+                string name = ReadName();
                 string function = name.ToUpperInvariant();
                 switch (function) {
                     case "NULL": return _ => null;
@@ -176,6 +179,37 @@ namespace OfficeIMO.Access {
                     Require(')');
                 }
                 return Function(name, args);
+            }
+
+            private void CheckLimits(int depth) {
+                if (depth > 32 || ++_operands > 128)
+                    throw new NotSupportedException("The expression exceeds the nesting or operand limit.");
+            }
+
+            private string ReadName() {
+                int start = _position;
+                while (_position < _source.Length && _source[_position] is >= 'a' and <= 'z' or >= 'A' and <= 'Z') _position++;
+                if (_position == start) throw Invalid();
+                return _source.Substring(start, _position - start);
+            }
+
+            private EvaluateNode AggregateText(int depth) {
+                CheckLimits(depth);
+                if (Take('[')) {
+                    int start = _position;
+                    string field = FieldName();
+                    _reference?.Invoke(start, field);
+                    // The surrounding numeric argument consumes the length, never the text itself.
+                    AggregateFields.Add(field);
+                    TextFields.Add(field);
+                    return context => context.Resolve(field);
+                }
+                string name = ReadName().ToUpperInvariant();
+                if (name is not ("TRIM" or "LTRIM" or "RTRIM")) throw Invalid();
+                Require('(');
+                var value = AggregateText(depth + 1);
+                Require(')');
+                return Function(name, new List<EvaluateNode> { value });
             }
 
             private string FieldName() {

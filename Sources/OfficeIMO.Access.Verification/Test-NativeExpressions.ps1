@@ -193,9 +193,32 @@ try {
         'Left(Trim([Title]),1) & "-" & [RowId]'
     )
     $textValues = Get-Content -LiteralPath (Join-Path $root 'text.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $lengthColumns = @(
+        'Sum(Len([Title]))', 'Avg(Len(Trim([Title])))', 'Count(Len([Title]))',
+        'Min(Len([Title]))', 'Max(Len([Title]))', 'Sum(Len([Title])*[RowId])',
+        'Sum(Len(LTrim([Title])))', 'Sum(Len(RTrim([Title])))'
+    )
+    $totals = Get-Content -LiteralPath (Join-Path $root 'text-totals.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    if (($totals.limit -join ',') -ne '0,1,2,12') { throw 'Incomplete text summary cases.' }
     $textChecks = foreach ($name in 'text.mdb','text.accdb') {
         $database = Open-AccessFixture $dao (Join-Path $root $name)
         try {
+            foreach ($case in $totals) {
+                $limit = [int]$case.limit
+                $cursor = $database.OpenRecordset("SELECT $($lengthColumns -join ',') FROM TextSamples WHERE RowId <= $limit", 4)
+                try {
+                    if ($cursor.EOF -or $case.values.Count -ne $lengthColumns.Count -or $cursor.Fields.Count -ne $lengthColumns.Count) {
+                        throw 'Incomplete text summaries.'
+                    }
+                    for ($i = 0; $i -lt $lengthColumns.Count; $i++) {
+                        $observed = $cursor.Fields.Item($i).Value
+                        $expected = $case.values[$i]
+                        $matchesValue = if ($null -eq $expected.value) { $observed -is [DBNull] }
+                            else { $observed.GetType().Name -eq $expected.type -and $observed -eq $expected.value }
+                        if (!$matchesValue) { throw "$name limit $limit $($lengthColumns[$i]) differs from its expected value." }
+                    }
+                } finally { $cursor.Close() }
+            }
             $cursor = $database.OpenRecordset("SELECT $($textColumns -join ',') FROM TextSamples ORDER BY RowId", 4)
             try {
                 $index = 0
@@ -214,7 +237,7 @@ try {
                     $cursor.MoveNext()
                 }
                 if (!$index -or $index -ne $textValues.Count) { throw 'Incomplete text comparison.' }
-                [ordered]@{ file = $name; rows = $index; expressions = $textColumns; values = $index * $textColumns.Count }
+                [ordered]@{ file = $name; rows = $index; expressions = $textColumns; values = $index * $textColumns.Count; summaries = $totals.Count * $lengthColumns.Count }
             } finally { $cursor.Close() }
         } finally { $database.Close() }
     }
