@@ -204,7 +204,7 @@ Use `RemoveGrouping()`, `RemoveReportSections()` or `RemovePageSections()` to re
 
 Use `OfficeIMO.Drawing` from the existing Core dependency. The drawing shows one Detail section in points, along with any form header and footer. Supply a record for the bound table, SELECT or UNION, a culture and a fixed local clock. The preview never fetches a record or invokes a button.
 
-On Jet 4 and ACE 12, bind a text box directly to a Date/Time or Currency column in a form or report. The drawing uses the supplied culture for dates, times and currency symbols. Midnight displays as a date and a time on 30 December 1899 displays as a time. Other timestamps show both parts. Report evaluation keeps the original DateTime and decimal values, including all four fractional digits of Currency.
+On Jet 4 and ACE 12, bind a text box directly to a Short Text, Byte, Int16, Int32, AutoNumber, Double, Date/Time or Currency column in a form or report. Double values retain their full precision during evaluation and display up to 15 significant digits. The drawing uses the supplied culture for dates, times and currency symbols. Midnight displays as a date and a time on 30 December 1899 displays as a time. Other timestamps show both parts. Report evaluation keeps the original DateTime and decimal values, including all four fractional digits of Currency.
 
 ```csharp
 var fields = database.Tables["Batches"].Columns;
@@ -297,7 +297,7 @@ Supply the final query result. The evaluator preserves supplied duplicates for e
 
 For the grouped report above, supply rows ordered by `GroupId`, then `Units`, with nulls first. `OrderBy` stores a native detail sort level. Without it, Access can rearrange rows with the same group key. The streaming evaluator checks the supplied order and leaves sorting to the caller. The plan checks the report before reading any data. Each section exposes its layout in twips and values keyed by control name.
 
-Group and detail sort keys can be Int32, AutoNumber, Date/Time or Currency. For example, `.GroupBy(fields["RecordedAt"], 420).OrderBy(fields["Price"])` groups by exact timestamp and sorts prices within each group. `section.GroupKey` returns the original `int`, `DateTime` or `decimal` value, or null. Use `plan.RequiredFields` to check the declared types.
+Group and detail sort keys can be Byte, Int16, Int32, AutoNumber, Double, Date/Time or Currency. For example, `.GroupBy(fields["RecordedAt"], 420).OrderBy(fields["Price"])` groups by exact timestamp and sorts prices within each group. `section.GroupKey` returns an `int` (including widened Byte and Int16), `double`, `DateTime`, `decimal` or null. Use `plan.RequiredFields` to check the declared types.
 
 ```csharp
 var plan = database.Reports["GroupedItems"].PrepareReport();

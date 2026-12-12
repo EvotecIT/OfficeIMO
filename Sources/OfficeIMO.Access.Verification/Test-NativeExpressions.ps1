@@ -181,14 +181,18 @@ try {
     $orders = foreach ($name in 'order.mdb','order.accdb') {
         $database = Open-AccessFixture $dao (Join-Path $root $name)
         try {
-            foreach ($report in 'ByTime','ByPrice','ByNumber') {
-                $sql = if ($report -eq 'ByTime') {
-                    'SELECT RecordedAt, LineId FROM Samples ORDER BY RecordedAt, Price'
-                } elseif ($report -eq 'ByPrice') {
-                    'SELECT Price, LineId FROM Samples ORDER BY Price, RecordedAt'
-                } else {
-                    'SELECT Price, LineId FROM Samples ORDER BY Price, LineId'
-                }
+            $layouts = [ordered]@{
+                ByTime = 'RecordedAt', 'Price'
+                ByPrice = 'Price', 'RecordedAt'
+                ByNumber = 'Price', 'LineId'
+                ByDistance = 'Distance', 'ShiftId'
+                ByShift = 'ShiftId', 'Distance'
+                ByZone = 'ZoneId', 'LineId'
+                ByZoneDetail = 'Price', 'ZoneId'
+            }
+            foreach ($report in $layouts.Keys) {
+                $group, $detail = $layouts[$report]
+                $sql = "SELECT [$group], LineId FROM Samples ORDER BY [$group], [$detail]"
                 $cursor = $database.OpenRecordset($sql, 4)
                 try {
                     $first = $true
@@ -204,7 +208,25 @@ try {
                     if (!$lines -or ($lines -join ',') -ne ($expected -join ',')) {
                         throw "Unexpected group or detail order in $name $report ($lines)."
                     }
-                    [ordered]@{ file = $name; report = $report; lines = $lines }
+                } finally { $cursor.Close() }
+
+                # Confirm that the engine itself groups adjacent keys the same way.
+                $cursor = $database.OpenRecordset("SELECT [$group], Count(*) FROM Samples GROUP BY [$group] ORDER BY [$group]", 4)
+                try {
+                    $offset = 0
+                    $sizes = while (!$cursor.EOF) {
+                        $size = [int]$cursor.Fields.Item(1).Value
+                        if ($offset -ge $expected.Count -or $expected[$offset] -ne 0 -or $size -le 0) {
+                            throw "Unexpected DAO group boundary in $name $report at $offset."
+                        }
+                        $offset += $size + 1
+                        $size
+                        $cursor.MoveNext()
+                    }
+                    if ($offset -ne $expected.Count -or @($sizes).Count -ne @($expected | Where-Object { $_ -eq 0 }).Count) {
+                        throw "Incomplete DAO grouping in $name $report."
+                    }
+                    [ordered]@{ file = $name; report = $report; lines = $lines; sizes = $sizes }
                 } finally { $cursor.Close() }
             }
         } finally { $database.Close() }

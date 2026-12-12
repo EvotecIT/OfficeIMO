@@ -13,7 +13,8 @@ namespace OfficeIMO.Access {
         internal bool HasAggregate { get; }
 
         internal bool AcceptsField(string name, AccessDataType type) => type switch {
-            AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.Currency or AccessDataType.Double or AccessDataType.Boolean => true,
+            AccessDataType.Byte or AccessDataType.Int16 or AccessDataType.Int32 or AccessDataType.AutoNumber
+                or AccessDataType.Currency or AccessDataType.Double or AccessDataType.Boolean => true,
             AccessDataType.DateTime => !_numericFields.Contains(name),
             AccessDataType.ShortText => !Fields.Contains(name, StringComparer.OrdinalIgnoreCase)
                 && !_numericFields.Contains(name) && !_orderedFields.Contains(name),

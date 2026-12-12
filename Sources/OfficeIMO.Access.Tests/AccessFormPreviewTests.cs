@@ -11,6 +11,53 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void DirectNumericControlsKeepTypesAndUseCultureOnlyForDisplay(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var columns = model.Tables.Add("Samples").Columns;
+            columns.Add("Distance", AccessDataType.Double);
+            columns.Add("ZoneId", AccessDataType.Byte);
+            columns.Add("ShiftId", AccessDataType.Int16);
+            using var app = model.BuildApplication();
+            var fields = app.Tables["Samples"].Columns;
+            var layout = new AccessDesign("Readings", 7200, 480)
+                .TextBox("Reading", fields["Distance"], 0, 0, 2200, 360)
+                .TextBox("Zone", fields["ZoneId"], 2400, 0, 2200, 360)
+                .TextBox("Shift", fields["ShiftId"], 4800, 0, 2200, 360);
+            var form = app.Forms.Add("Entry", layout);
+            form.BindTextBox("Reading", fields["ShiftId"]);
+            form.BindTextBox("Reading", fields["Distance"]);
+            var report = app.Reports.Add("Listing", layout);
+            report.BindTextBox("Zone", fields["Distance"]);
+            report.BindTextBox("Zone", fields["ZoneId"]);
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            var plan = copy.Reports["Listing"].PrepareReport();
+            var paper = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360);
+            var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+            culture.NumberFormat.NumberDecimalSeparator = ",";
+            var row = new AccessRowValues { ["Distance"] = -12.375d, ["ZoneId"] = byte.MaxValue, ["ShiftId"] = short.MinValue };
+            var values = Assert.Single(plan.Evaluate("Samples", new[] { row }, culture, Clock)).Values;
+            Assert.Equal(-12.375d, values["Reading"]);
+            Assert.Equal(255, values["Zone"]);
+            Assert.Equal(-32768, values["Shift"]);
+            static string[] Text(OfficeDrawing drawing) => XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing))
+                .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
+            var expected = new[] { "-12,375", "255", "-32768" };
+            Assert.Equal(expected, Text(copy.Forms["Entry"].CreateFormPreview("Samples", row, culture, Clock)));
+            var page = Assert.Single(plan.Paginate("Samples", new[] { row }, culture, Clock, paper));
+            Assert.Equal(expected, Text(page.CreateDrawing()));
+            row["ZoneId"] = 256;
+            Assert.Throws<ArgumentException>(() => copy.Forms["Entry"].CreateFormPreview("Samples", row, culture, Clock));
+            row["ZoneId"] = null;
+            row["ShiftId"] = -32769;
+            Assert.Throws<ArgumentException>(() => plan.Evaluate("Samples", new[] { row }, culture, Clock).ToArray());
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void DirectDateAndCurrencyBindingsFormatOnlyWhenDrawing(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var table = schema.Tables.Add("Items");

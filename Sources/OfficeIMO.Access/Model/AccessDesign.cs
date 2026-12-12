@@ -104,10 +104,9 @@ namespace OfficeIMO.Access {
             return Add(106, name, null, field, left, top, width, height, section);
         }
 
-        internal static bool SupportsTextBox(AccessDataType type) => type is AccessDataType.Int32 or AccessDataType.AutoNumber
-            or AccessDataType.ShortText or AccessDataType.DateTime or AccessDataType.Currency;
+        internal static bool SupportsTextBox(AccessDataType type) => type == AccessDataType.ShortText || IsReportKey(type);
 
-        /// <summary>Bind a text box to an Int32, AutoNumber, Short Text, Date/Time or Currency field in the record source.</summary>
+        /// <summary>Bind a text box to an integer, Double, Short Text, Date/Time or Currency field in the record source.</summary>
         public AccessDesign TextBox(string name, AccessColumn field, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
             Add(109, name, null, field ?? throw new ArgumentNullException(nameof(field)), left, top, width, height, section);
 
@@ -264,16 +263,17 @@ namespace OfficeIMO.Access {
 
         internal AccessColumn? OrderField { get; private set; }
 
-        private static bool IsReportKey(AccessColumn field) => field.DataType is AccessDataType.Int32
-            or AccessDataType.AutoNumber or AccessDataType.DateTime or AccessDataType.Currency;
+        private static bool IsReportKey(AccessDataType type) => type is AccessDataType.Byte or AccessDataType.Int16
+            or AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.Double
+            or AccessDataType.DateTime or AccessDataType.Currency;
 
-        /// <summary>Orders details by an ascending Int32, AutoNumber, Date/Time or Currency field within each group or the entire report.</summary>
+        /// <summary>Orders details by an ascending integer, Double, Date/Time or Currency field within each group or the entire report.</summary>
         public AccessDesign OrderBy(AccessColumn field) {
             if (field == null) throw new ArgumentNullException(nameof(field));
             field.EnsureAttached();
             if (OrderField != null) throw new InvalidOperationException("Only one detail sort field is supported.");
             if (field == GroupField) throw new ArgumentException("Choose a field distinct from the group key.", nameof(field));
-            if (!IsReportKey(field)) throw new ArgumentException("Order by an Int32, AutoNumber, Date/Time or Currency field.", nameof(field));
+            if (!IsReportKey(field.DataType)) throw new ArgumentException("Order by an integer, Double, Date/Time or Currency field.", nameof(field));
             UseTable(field.Table);
             OrderField = field;
             return this;
@@ -291,7 +291,7 @@ namespace OfficeIMO.Access {
         internal AccessGroupKeepTogether KeepTogether { get; private set; }
         internal int? GroupFooterHeight { get; private set; }
 
-        /// <summary>Groups a report by exact Int32, AutoNumber, Date/Time or Currency values with a header and optional footer measured in twips.</summary>
+        /// <summary>Groups a report by exact integer, Double, Date/Time or Currency values with a header and optional footer measured in twips.</summary>
         public AccessDesign GroupBy(AccessColumn field, int headerHeight, int? footerHeight = null,
             AccessGroupKeepTogether keepTogether = AccessGroupKeepTogether.None) {
             if (keepTogether is < AccessGroupKeepTogether.None or > AccessGroupKeepTogether.WithFirstDetail)
@@ -302,7 +302,7 @@ namespace OfficeIMO.Access {
             if (footerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(footerHeight));
             if (GroupField != null) throw new InvalidOperationException("Only one group level is supported.");
             if (field == OrderField) throw new ArgumentException("Choose a field distinct from the detail sort field.", nameof(field));
-            if (!IsReportKey(field)) throw new NotSupportedException("Group by an Int32, AutoNumber, Date/Time or Currency field.");
+            if (!IsReportKey(field.DataType)) throw new NotSupportedException("Group by an integer, Double, Date/Time or Currency field.");
             UseTable(field.Table);
             KeepTogether = keepTogether;
             GroupField = field;
@@ -428,7 +428,7 @@ namespace OfficeIMO.Access {
                     continue;
                 }
                 if (field.Table != Source || !SupportsTextBox(field.DataType))
-                    throw new NotSupportedException("Bind an Int32, AutoNumber, Short Text, Date/Time or Currency field from the same table.");
+                    throw new NotSupportedException("Bind an integer, Double, Short Text, Date/Time or Currency field from the same table.");
             }
             if (Query != null) {
                 var names = new HashSet<string>(ProjectedFields.Select(c => c.Name), StringComparer.OrdinalIgnoreCase);

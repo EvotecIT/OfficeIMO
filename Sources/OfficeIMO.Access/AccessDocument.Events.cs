@@ -122,7 +122,8 @@ namespace OfficeIMO.Access {
                     !AccessDesign.ResolveFields(this, host.Definition?.RecordSource).Contains(field) ||
                     field.Name.StartsWith("=", StringComparison.Ordinal) ||
                     !AccessDesign.SupportsTextBox(field.DataType) ||
-                    (Profile == AccessFormatProfile.Ace14 && field.DataType is AccessDataType.DateTime or AccessDataType.Currency))
+                    (Profile == AccessFormatProfile.Ace14 && field.DataType is not
+                        (AccessDataType.ShortText or AccessDataType.Int32 or AccessDataType.AutoNumber)))
                     throw new ArgumentException("Choose a supported local text box field in the record source.", nameof(field));
             }
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");

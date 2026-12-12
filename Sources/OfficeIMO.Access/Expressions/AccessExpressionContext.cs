@@ -72,6 +72,8 @@ namespace OfficeIMO.Access {
                 if (value != null && !(field.Value switch {
                     AccessDataType.ShortText => value is string,
                     AccessDataType.DateTime => value is DateTime,
+                    AccessDataType.Byte => value is int b && b >= byte.MinValue && b <= byte.MaxValue,
+                    AccessDataType.Int16 => value is int n && n >= short.MinValue && n <= short.MaxValue,
                     AccessDataType.Int32 or AccessDataType.AutoNumber => value is int,
                     AccessDataType.Double => value is double,
                     AccessDataType.Currency => value is decimal,
