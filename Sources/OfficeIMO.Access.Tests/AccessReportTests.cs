@@ -524,6 +524,51 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void UnionAliasesRetainTermTypesWhenIntegerDivisionAndRemainderMixWithMeasures(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var fields = model.Tables.Add("Samples").Columns;
+            var weight = fields.Add("Weight", AccessDataType.Int16);
+            var active = fields.Add("Active", AccessDataType.Boolean);
+            var level = fields.Add("LevelId", AccessDataType.Byte);
+            var price = fields.Add("Price", AccessDataType.Currency);
+            var number = fields.Add("NumberId", AccessDataType.Int32);
+            var distance = fields.Add("Distance", AccessDataType.Double);
+            fields.Add("Rate", AccessDataType.Single);
+            var computed = new AccessSelect(weight, active, level, price)
+                .As(weight, "Bucket", AccessExpression.Parse("=[Weight]*[Price] Mod 10"))
+                .As(active, "Adjusted", AccessExpression.Parse("=[Active]*[LevelId]+[Distance]/2"))
+                .As(level, "Units", AccessExpression.Parse(@"=[LevelId]+[Rate]\3"))
+                .As(price, "Amount", AccessExpression.Parse("=[Price]+[Distance] Mod 2"));
+            var archive = model.Tables.Add("Archive").Columns;
+            var previous = archive.Add("Prior", AccessDataType.Int32);
+            var projection = new AccessSelect(number, distance, level, price);
+            Assert.Throws<ArgumentException>(() => new AccessUnion(computed, projection));
+            var other = new AccessSelect(previous, archive.Add("Length", AccessDataType.Double),
+                archive.Add("Total", AccessDataType.Int32), archive.Add("Cost", AccessDataType.Currency));
+            model.Queries.Add("Listing", new AccessUnion(computed, other, all: true).OrderBy(weight).ThenBy(active));
+            using var app = model.BuildApplication();
+            var columns = app.Tables["Samples"].Columns;
+            app.Reports.Add("Summary", new AccessDesign("Readings", 7200, 420).Bind(app.Queries["Listing"])
+                .TextBox("Bin", columns["Weight"], 0, 0, 1200, 360)
+                .TextBox("Value", columns["Active"], 1400, 0, 1200, 360)
+                .TextBox("Counted", columns["LevelId"], 2800, 0, 1200, 360)
+                .TextBox("Charge", columns["Price"], 4200, 0, 1200, 360));
+            using var output = new MemoryStream();
+            app.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var plan = copy.Reports["Summary"].PrepareReport();
+            Assert.Equal(AccessDataType.Int32, plan.RequiredFields["Bucket"]);
+            Assert.Equal(AccessDataType.Double, plan.RequiredFields["Adjusted"]);
+            Assert.Equal(AccessDataType.Int32, plan.RequiredFields["Units"]);
+            Assert.Equal(AccessDataType.Currency, plan.RequiredFields["Amount"]);
+            var row = new AccessRowValues { ["Bucket"] = 3, ["Adjusted"] = 1.5d, ["Units"] = 400, ["Amount"] = 9.5m };
+            Assert.Equal(1.5d, Assert.Single(plan.Evaluate("Listing", new[] { row }, Culture, Clock)).Values["Value"]);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void ComputedUnionPreservesCurrencyAndDoubleTypesThroughReportBinding(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var fields = model.Tables.Add("Lines").Columns;
@@ -532,11 +577,11 @@ namespace OfficeIMO.Access.Tests {
             var factor = fields.Add("Factor", AccessDataType.Single);
             fields.Add("Units", AccessDataType.Int32);
             var projection = new AccessSelect(price, distance);
-            foreach (var invalid in new[] { "=[Price]/0", "=[Price]/[Units]", "=[Price] Mod 2" })
+            foreach (var invalid in new[] { "=[Price]/0", "=[Price]/[Units]", "=[Price] Mod 0" })
                 Assert.Throws<NotSupportedException>(() => projection.As(price, "Amount", AccessExpression.Parse(invalid)));
-            foreach (var invalid in new[] { "=[Distance]+[Price] Mod 2", "=[Distance]/0", "=[Distance]/[Units]", @"=[Distance]\2" })
+            foreach (var invalid in new[] { "=[Distance]+[Price] Mod 2*0", "=[Distance]/0", "=[Distance]/[Units]", @"=[Distance]\0" })
                 Assert.Throws<NotSupportedException>(() => projection.As(distance, "Length", AccessExpression.Parse(invalid)));
-            Assert.Throws<NotSupportedException>(() => new AccessSelect(factor).As(factor, "Scaled", AccessExpression.Parse("=[Factor]*[Price] Mod 3")));
+            Assert.Throws<NotSupportedException>(() => new AccessSelect(factor).As(factor, "Scaled", AccessExpression.Parse("=[Factor]*[Price] Mod [Units]")));
             var computed = projection.As(price, "Amount", AccessExpression.Parse("=[Price]+[Units]/2"))
                 .As(distance, "Length", AccessExpression.Parse("=[Distance]+[Price]*[Factor]"));
             model.Queries.Add("Listing", new AccessUnion(computed, projection, all: true).OrderBy(price).ThenBy(distance));

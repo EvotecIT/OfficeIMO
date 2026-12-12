@@ -24,10 +24,11 @@ namespace OfficeIMO.Access {
         }
 
         internal static AccessProjectionCalculation Parse(AccessColumn first, string suffix, bool qualified) {
+            static bool Supports(AccessColumn field) => field.DataType is AccessDataType.Byte or AccessDataType.Int16
+                or AccessDataType.Int32 or AccessDataType.Boolean or AccessDataType.Currency or AccessDataType.Single or AccessDataType.Double;
             NotSupportedException Invalid() => new NotSupportedException(
-                "Use arithmetic on an Int32, Currency, Single or Double field with local numeric operands and positive literal divisors.");
-            if (first.DataType is not (AccessDataType.Int32 or AccessDataType.Currency or AccessDataType.Single or AccessDataType.Double))
-                throw Invalid();
+                "Use local numeric or Yes/No operands and positive literal divisors.");
+            if (!Supports(first)) throw Invalid();
             var terms = new List<(string, AccessColumn?, string?)>();
             string prefix = qualified ? $"[{first.Table.Name}].[" : "[";
             int position = 0;
@@ -47,8 +48,7 @@ namespace OfficeIMO.Access {
                     if (end <= position || end - position > 64) throw Invalid();
                     string name = suffix.Substring(position, end - position);
                     var field = first.Table.Columns.FirstOrDefault(c => c.Name == name);
-                    if (field == null || field.DataType is not (AccessDataType.Byte or AccessDataType.Int16 or AccessDataType.Int32
-                        or AccessDataType.Currency or AccessDataType.Single or AccessDataType.Double)) throw Invalid();
+                    if (field == null || !Supports(field)) throw Invalid();
                     AccessNativeWriter.ValidateName(field.Name);
                     terms.Add((op, field, null));
                     position = end + 1;
@@ -84,21 +84,15 @@ namespace OfficeIMO.Access {
                 return multiply ? AccessDataType.Double : AccessDataType.Currency;
             }
 
-            // Integer division and Mod have different precedence. Keep their
-            // existing integer-only grammar independent of floating arithmetic.
-            if (terms.Any(t => t.Operator is "\\" or " Mod ")) {
-                if (first != AccessDataType.Int32 || terms.Any(t => t.Operator == "/" ||
-                    (t.Field != null && Numeric(t.Field.DataType) != AccessDataType.Int32)))
-                    throw new NotSupportedException("Integer division and Mod require integer-only calculations.");
-                return AccessDataType.Int32;
-            }
-
             var product = Numeric(first);
             var sum = AccessDataType.Int32;
             foreach (var term in terms) {
                 var operand = Numeric(term.Field?.DataType ?? AccessDataType.Int32);
                 if (term.Operator == "*") product = Combine(product, operand, multiply: true);
                 else if (term.Operator == "/") product = AccessDataType.Double;
+                // The grammar requires a positive literal ending the product here.
+                // DAO converts only this term, leaving earlier summands intact.
+                else if (term.Operator is "\\" or " Mod ") product = AccessDataType.Int32;
                 else {
                     sum = Combine(sum, product, multiply: false);
                     product = operand;

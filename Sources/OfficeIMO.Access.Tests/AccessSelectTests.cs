@@ -253,7 +253,8 @@ namespace OfficeIMO.Access.Tests {
             var cost = items.Columns.Add("UnitCost", AccessDataType.Int32);
             var tax = items.Columns.Add("Tax", AccessDataType.Byte);
             var discount = items.Columns.Add("Discount", AccessDataType.Int16);
-            Assert.Throws<NotSupportedException>(() => new AccessSelect(tax).As(tax, "Total", AccessExpression.Parse("=[Tax]+1")));
+            var incremented = new AccessSelect(tax).As(tax, "Total", AccessExpression.Parse("=[Tax]+1"));
+            Assert.Throws<ArgumentException>(() => new AccessUnion(incremented, new AccessSelect(tax)));
             var amount = new AccessSelect(units).As(units, "Amount", AccessExpression.Parse("=[Units]*[UnitCost]+2+[Tax]-[Discount]"));
             var union = new AccessUnion(amount, new AccessSelect(units), all: true).OrderBy(units);
             var totals = model.Queries.Add("Totals", union);

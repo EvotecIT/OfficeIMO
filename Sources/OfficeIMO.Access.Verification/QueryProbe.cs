@@ -107,7 +107,7 @@ namespace OfficeIMO.Access.Verification {
             foreach (string extension in new[] { "mdb", "accdb" }) {
                 foreach (string kind in new[] { "native", "application" }) {
                     using var database = AccessDocument.Load(Path.Combine(directory, $"{kind}.{extension}"));
-                    if (database.Queries.Count != 21 || database.Tables.Count != 2 ||
+                    if (database.Queries.Count != 25 || database.Tables.Count != 2 ||
                         !database.Queries["ByPosition"].Sql.EndsWith("ORDER BY 2 DESC, 1;", StringComparison.Ordinal) ||
                         !database.Queries["ByTitle"].Sql.EndsWith("ORDER BY [Item label] DESC, [Code];", StringComparison.Ordinal) ||
                         !database.Queries["AddedByDao"].Sql.EndsWith("ORDER BY [Item label], [Code] DESC;", StringComparison.Ordinal))
@@ -158,7 +158,16 @@ namespace OfficeIMO.Access.Verification {
                 .As(rate, "Scaled", AccessExpression.Parse(replace ? "=[Rate]+[Distance]" : "=[Rate]*2"));
             var divided = new AccessSelect(basis).As(basis, "Ratio", AccessExpression.Parse(replace ? "=[Code]/2" : "=[Price]/1000"));
             var ratios = new AccessUnion(divided, new AccessSelect(distance), all: true).OrderBy(basis, replace);
+            var weight = fields["Weight"];
+            var sold = fields["Sold"];
+            var buckets = new AccessSelect(weight, sold)
+                .As(weight, "Bucket", AccessExpression.Parse(replace ? @"=[Weight]+[Rate]\3" : "=[Weight]*[Price] Mod 10"))
+                .As(sold, "Adjusted", AccessExpression.Parse(replace ? "=[Sold]+[Price] Mod 4+[Distance]" : @"=[Sold]*[LevelId]+[Distance]/2"));
+            var grouped = new AccessUnion(buckets, new AccessSelect(fields["Code"], distance), all: true)
+                .OrderBy(weight, replace).ThenBy(sold);
             if (replace) {
+                document.Queries["DaoBucketSelect"].Replace(buckets.OrderBy(weight, true));
+                document.Queries["DaoBucketUnion"].Replace(grouped);
                 document.Queries["DaoScaledSelect"].Replace(scaled.OrderBy(rate, true));
                 document.Queries["DaoRatioUnion"].Replace(ratios);
                 document.Queries["DaoMeasureSelect"].Replace(measures.OrderBy(price, true));
@@ -168,6 +177,8 @@ namespace OfficeIMO.Access.Verification {
             } else {
                 document.Queries.Add("ScaledSelect", scaled.OrderBy(rate));
                 document.Queries.Add("RatioUnion", ratios);
+                document.Queries.Add("BucketSelect", buckets.OrderBy(weight));
+                document.Queries.Add("BucketUnion", grouped);
                 document.Queries.Add("MeasureSelect", measures.OrderBy(price));
                 document.Queries.Add("MeasureUnion", combined);
                 document.Queries.Add("NamedSelect", named.OrderBy(fields["Code"]));
