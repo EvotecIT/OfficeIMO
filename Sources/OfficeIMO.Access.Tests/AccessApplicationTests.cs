@@ -101,9 +101,11 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(source, reopened.VbaProject.Modules.Single().Source);
         }
 
-        [Fact]
-        public void CreatedDesignersRetainBindingsAndDetachRolledBackControls() {
-            using var document = AccessDocument.Load(Fixture("DesktopOracle/Batches.accdb"));
+        [Theory]
+        [InlineData("DesktopOracle/Batches.accdb")]
+        [InlineData("DesktopOracle/Batches.mdb")]
+        public void CreatedDesignersRetainBindingsAndDetachRolledBackControls(string file) {
+            using var document = AccessDocument.Load(Fixture(file));
             var batches = document.Tables["Batches"];
             var item = batches.Columns["Item"];
             var design = new AccessDesign("Items", 7200, 1440)
@@ -133,6 +135,40 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Complete", controls.Single(c => c.Name == "Done").Caption);
             Assert.Equal("Item", controls.Single(c => c.Name == "ItemText").ControlSource);
             Assert.Equal("Units", reopened.Reports["DirectoryReport"].Definition!.Children.Single().Children.Single(c => c.Name == "ItemText").ControlSource);
+        }
+
+        [Theory]
+        [InlineData("DesktopOracle/Batches.mdb")]
+        [InlineData("DesktopOracle/Batches.accdb")]
+        public void DesignerEventEditsPreserveLongCaptionsVbaAndSiblingMacros(string file) {
+            using var document = AccessDocument.Load(Fixture(file));
+            var field = document.Tables["Batches"].Columns["Item"];
+            var caption = new string('Ł', 130);
+            var form = document.Forms.Add("Inventory", new AccessDesign(caption)
+                .Label("Title", "Title", 0, 0, 1200, 400)
+                .TextBox("ItemText", field, 1500, 0, 2800, 400));
+            Assert.True(document.Capabilities.Single(x => x.Operation == "application.events.write").IsSupported);
+            document.Macros.Add("StopReview", AccessMacroAction.StopMacro);
+            form.CodeBehind("Private Sub Title_Click()\r\n    ' Inert fixture\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Title");
+            form.SetEventBinding(AccessEventKind.AfterUpdate, "StopReview", "ItemText");
+            form.SetEventBinding(AccessEventKind.Open, "StopReview");
+            using (document.BeginUpdate()) {
+                form.SetEventBinding(AccessEventKind.Click, null, "Title");
+                form.SetCaption("Changed");
+            }
+            form.SetEventBinding(AccessEventKind.Open, null);
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            using var reopened = AccessDocument.Load(stream);
+            var root = reopened.Forms["Inventory"].Definition!;
+            Assert.Equal(caption, root.Caption);
+            Assert.Empty(root.EventBindings);
+            var controls = Assert.Single(root.Children).Children;
+            Assert.Equal("[Event Procedure]", Assert.Single(controls.Single(c => c.Name == "Title").EventBindings).Expression);
+            Assert.Equal("StopReview", Assert.Single(controls.Single(c => c.Name == "ItemText").EventBindings).Expression);
+            Assert.Contains("Title_Click", reopened.GetVbaProject().GetModule("Form_Inventory").Source);
+            Assert.Single(reopened.Macros["StopReview"].ActionMacro!.Actions, AccessMacroAction.StopMacro);
         }
 
         [Fact]

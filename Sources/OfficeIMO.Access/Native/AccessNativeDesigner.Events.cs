@@ -7,8 +7,10 @@ namespace OfficeIMO.Access {
         /// <summary>Changes one qualified expanded-designer text record, copying all other records and terminators exactly.</summary>
         internal static byte[] ReplaceString(byte[] bytes, string? controlName, ushort code, string? expression,
             int maximumNodes, int maximumBytes, CancellationToken cancellation) {
-            AccessDesignerNode root = Read(bytes, maximumNodes, cancellation)
-                ?? throw new NotSupportedException("Designer editing requires the qualified expanded version-21 designer.");
+            Dictionary<AccessDesignerProperty, int>? offsets = null;
+            AccessDesignerNode root = (IsCompact(bytes) ? ReadCompact(bytes, maximumNodes, cancellation, out offsets)
+                : Read(bytes, maximumNodes, cancellation))
+                ?? throw new NotSupportedException("Designer editing requires a qualified compact or expanded designer.");
             IEnumerable<AccessDesignerNode> Walk(AccessDesignerNode node) => new[] { node }.Concat(node.Children.SelectMany(Walk));
             AccessDesignerNode[] targets = controlName == null ? new[] { root }
                 : Walk(root).Where(x => string.Equals(x.Name, controlName, StringComparison.OrdinalIgnoreCase)).ToArray();
@@ -34,6 +36,7 @@ namespace OfficeIMO.Access {
             if (code is 77 or 86 && existing.Any(x => x.Value is string value && value.Equals("[Embedded Macro]", StringComparison.OrdinalIgnoreCase)))
                 throw new NotSupportedException("The associated embedded event macro has no qualified replacement carrier.");
             byte[]? payload = string.IsNullOrEmpty(expression) ? null : new UnicodeEncoding(false, false, true).GetBytes(expression);
+            if (offsets != null) return ReplaceCompactProperty(bytes, target, id, offsets, payload, maximumBytes);
             using OfficeBoundedMemoryStream output = new OfficeBoundedMemoryStream(maximumBytes);
             using BinaryWriter writer = new BinaryWriter(output, Encoding.Unicode, true);
             output.Write(bytes, 0, 8); int offset = 8, count = 0;

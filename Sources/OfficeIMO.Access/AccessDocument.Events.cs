@@ -30,13 +30,13 @@ namespace OfficeIMO.Access {
             if (objects.Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("Choose a unique object name.", nameof(name));
             layout.Validate(this);
-            if (objects.CatalogStatus != AccessCatalogStatus.Decoded || Profile != AccessFormatProfile.Ace12)
-                throw new NotSupportedException("Load an ACE 12 application with a decoded catalog.");
+            if (objects.CatalogStatus != AccessCatalogStatus.Decoded || Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
+                throw new NotSupportedException("Load a Jet 4 or ACE 12 application with a decoded catalog.");
             ValidateSourceIdentity(default);
             var options = new OfficeVbaWriteOptions();
             ValidateNativeApplicationMutation(options);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native application.");
-            var design = AccessNativeDesigner.Create(report, layout);
+            var design = AccessNativeDesigner.Create(report, layout, Profile == AccessFormatProfile.Jet4);
             long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes));
             short type = (short)(report ? -32764 : -32768);
             AccessNativeWriter plan;
@@ -52,8 +52,8 @@ namespace OfficeIMO.Access {
             EnsureMutationAllowed();
             cancellation.ThrowIfCancellationRequested();
             ValidateVbaHost(host);
-            if (Profile is not (AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14))
-                throw new NotSupportedException("Designer edits require an ACE 12 or 14 application.");
+            if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14))
+                throw new NotSupportedException("Designer edits require a Jet 4 or ACE 12 or 14 application.");
             AccessDesign.ValidateCaption(text);
             if (field != null) {
                 field.EnsureAttached();

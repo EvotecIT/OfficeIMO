@@ -144,7 +144,12 @@ if (args.Length == 2 && args[0] == "--verify-created-designers") {
     var form = document.Forms["DirectoryForm"].Definition!;
     var report = document.Reports["DirectoryReport"].Definition!;
     var controls = form.Children.Single(x => x.Name == "Detail").Children;
-    if (form.RecordSource != "Batches" || report.RecordSource != "Batches" ||
+    if (document.Macros["StopReview"].ActionMacro?.Actions.Single() != AccessMacroAction.StopMacro ||
+        !document.GetVbaProject().GetModule("Form_DirectoryForm").Source.Contains("Private Sub Title_Click()") ||
+        !controls.Single(x => x.Name == "Title").EventBindings.Any(x => x.Name == "Click" && x.Expression == "[Event Procedure]") ||
+        !controls.Single(x => x.Name == "ItemText").EventBindings.Any(x => x.Name == "AfterUpdate" && x.Expression == "StopReview") ||
+        !report.EventBindings.Any(x => x.Name == "Open" && x.Expression == "StopReview") ||
+        form.RecordSource != "Batches" || report.RecordSource != "Batches" ||
         controls.Single(x => x.Name == "Done").Caption != "Complete" ||
         controls.Single(x => x.Name == "ItemText").ControlSource != "Item" ||
         report.Children.Single(x => x.Name == "Detail").Children.Single(x => x.Name == "ReportItem").ControlSource != "Units")
@@ -162,7 +167,13 @@ if (args.Length == 3 && args[0] == "--create-designers") {
     document.Reports.Add("DirectoryReport", new AccessDesign("Directory summary", 8100, 1800)
         .Label("Heading", "Item", 200, 200, 1200, 400)
         .TextBox("ReportItem", field, 1500, 200, 3000, 400));
-    document.Forms["DirectoryForm"].SetCaption("Complete", "Done");
+    var form = document.Forms["DirectoryForm"];
+    document.Macros.Add("StopReview", AccessMacroAction.StopMacro);
+    form.CodeBehind("Private Sub Title_Click()\r\n    ' Inert fixture\r\nEnd Sub\r\n");
+    form.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Title");
+    form.SetEventBinding(AccessEventKind.AfterUpdate, "StopReview", "ItemText");
+    document.Reports["DirectoryReport"].SetEventBinding(AccessEventKind.Open, "StopReview");
+    form.SetCaption("Complete", "Done");
     document.Reports["DirectoryReport"].BindTextBox("ReportItem", document.Tables["Batches"].Columns["Units"]);
     document.Save(args[2]);
     return;

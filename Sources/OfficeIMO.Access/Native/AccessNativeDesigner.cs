@@ -5,6 +5,7 @@ namespace OfficeIMO.Access {
     /// <summary>Bounded expanded Access designer layout. Unsupported versions remain inert opaque payloads.</summary>
     internal static partial class AccessNativeDesigner {
         internal static AccessDesignerNode? Read(byte[] bytes, int maximumNodes, CancellationToken cancellation) {
+            if (IsCompact(bytes)) return ReadCompact(bytes, maximumNodes, cancellation, out _);
             if (bytes.Length < 10 || U16(bytes, 0) != 21 || U16(bytes, 2) != 20 || U32(bytes, 4) != 0) return null;
             int offset = 8, count = 0;
             try { AccessDesignerNode node = ReadNode(new OfficeByteView(bytes), ref offset, ref count, maximumNodes, 0, cancellation); return offset == bytes.Length ? node : null; }

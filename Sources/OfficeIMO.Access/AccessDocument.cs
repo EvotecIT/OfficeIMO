@@ -120,13 +120,15 @@ namespace OfficeIMO.Access {
                         && CatalogStatus == AccessCatalogStatus.Decoded && Macros.CatalogStatus == AccessCatalogStatus.Decoded
                         && (Profile == AccessFormatProfile.Jet4 || Profile == AccessFormatProfile.Ace12);
                     if (operation.Operation == "application.designer.create") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
-                        && CatalogStatus == AccessCatalogStatus.Decoded && Forms.CatalogStatus == AccessCatalogStatus.Decoded && Profile == AccessFormatProfile.Ace12;
-                    if (operation.Operation == "application.designer.edit") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && Forms.CatalogStatus == AccessCatalogStatus.Decoded
-                        && (Profile == AccessFormatProfile.Ace12 || Profile == AccessFormatProfile.Ace14);
-                    if (operation.Operation == "application.events.write") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
-                        && CatalogStatus == AccessCatalogStatus.Decoded && Forms.CatalogStatus == AccessCatalogStatus.Decoded
-                        && (Profile == AccessFormatProfile.Ace12 || Profile == AccessFormatProfile.Ace14);
+                        && (Profile == AccessFormatProfile.Jet4 || Profile == AccessFormatProfile.Ace12);
+                    if (operation.Operation is "application.designer.edit" or "application.events.write")
+                        enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
+                            && CatalogStatus == AccessCatalogStatus.Decoded && Forms.CatalogStatus == AccessCatalogStatus.Decoded
+                            && (Profile == AccessFormatProfile.Jet4 || Profile == AccessFormatProfile.Ace12 || Profile == AccessFormatProfile.Ace14)
+                            && Forms.Concat(Reports).Any(host => host.Definition != null && !host.Streams.Any(stream =>
+                                (stream.Path.EndsWith("/BlobDelta", StringComparison.OrdinalIgnoreCase) ||
+                                 stream.Path.EndsWith("/DeltaBytes", StringComparison.OrdinalIgnoreCase)) && stream.Payload.Length != 0));
                     if (operation.Operation == "vba.inspect") enabled &= VbaProject.CatalogStatus == AccessCatalogStatus.Decoded;
                     if (operation.Operation == "vba.edit") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && VbaProject.CatalogStatus == AccessCatalogStatus.Decoded

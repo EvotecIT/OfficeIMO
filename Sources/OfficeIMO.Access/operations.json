@@ -84,7 +84,7 @@
     {
       "operation": "application.objects.read",
       "supported": true,
-      "boundary": "Jet3 catalog identities and exact catalog payloads with preserve-only definitions; Jet4/ACE application inventory and exact payloads; qualified ACE version-21 designer sections/controls/sources/event metadata, one or two argument-free Beep, StopMacro or StopAllMacros actions, table data-macro XML and resource metadata. Jet version-19 designers and unknown definitions are preserve-only. Dependency references are partial and inert."
+      "boundary": "Jet3 catalog identities and exact catalog payloads with preserve-only definitions; Jet4/ACE application inventory and exact payloads; qualified ACE version-21 designer sections/controls/sources/event metadata, one or two argument-free Beep, StopMacro or StopAllMacros actions, table data-macro XML and resource metadata. Jet version-19 Detail layouts have bounded decoding. Unknown definitions are preserve-only. Dependency references are partial and inert."
     },
     {
       "operation": "application.objects.write",
@@ -104,17 +104,17 @@
     {
       "operation": "application.designer.create",
       "supported": true,
-      "boundary": "Create a form or report in a loaded ACE 12 application with one Detail section, labels, buttons and local text box bindings."
+      "boundary": "Create a form or report in a loaded Jet 4 or ACE 12 application with one Detail section, labels, buttons and local text box bindings."
     },
     {
       "operation": "application.designer.edit",
       "supported": true,
-      "boundary": "Existing expanded version-21 form, report, label and button captions and local text box bindings in ACE 12 and 14."
+      "boundary": "Qualified compact version-19 or expanded version-21 form, report, label and button captions and local text box bindings in Jet 4, ACE 12 and 14."
     },
     {
       "operation": "application.events.write",
       "supported": true,
-      "boundary": "ACE expanded version-21 form/report Open, label/text-box/combo-box Click and text-box/combo-box AfterUpdate binding/clearing without execution. Replacing Click removes its associated embedded macro. Jet version-19, nonempty deltas and other control/event layouts reject edits."
+      "boundary": "Jet compact version-19 Detail layouts support Open, label/text-box Click and text-box AfterUpdate. Expanded version-21 form/report Open, label/text-box/combo-box Click and text-box/combo-box AfterUpdate binding/clearing without execution. Replacing Click removes its associated embedded macro. Other compact layouts, nonempty deltas and other control/event layouts reject edits."
     },
     {
       "operation": "vba.inspect",

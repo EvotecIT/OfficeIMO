@@ -82,7 +82,7 @@ The pass-through definition stores SQL with an unconfigured ODBC connection. Kee
 
 ## Create a bound form and report
 
-Load an ACE 12 application containing the local `Batches` table. Dimensions and positions use twips (1,440 per inch). Each bound text box takes an `AccessColumn` from the same table. The button has no event handler.
+Load a Jet 4 or ACE 12 application containing the local `Batches` table. Dimensions and positions use twips (1,440 per inch). Each bound text box takes an `AccessColumn` from the same table. The button has no event handler.
 
 ```csharp
 using var database = AccessDocument.Load("Batches.accdb");
