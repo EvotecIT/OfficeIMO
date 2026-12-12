@@ -2,9 +2,9 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
-        internal byte[] GetApplicationBlob(AccessApplicationObject host, bool caption = false) {
+        internal byte[] GetApplicationBlob(AccessApplicationObject host, bool compactProperty = false) {
             if (host is AccessDesigner { Definition: { ExtendedCompact: true } } designer &&
-                !(caption && designer.CanEditCompactCaption))
+                !(compactProperty && designer.CanEditCompactProperties))
                 throw new NotSupportedException("The requested edit is unsupported for this compact designer.");
             if (host.StoragePath == null || !_applicationStreams.TryGetValue(host.StoragePath + "Blob", out AccessStorageStream? blob))
                 throw new NotSupportedException("The native designer is unavailable.");

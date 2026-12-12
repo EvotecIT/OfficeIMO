@@ -475,7 +475,15 @@ Console.WriteLine(choice.ControlSource); // GroupId
 Console.WriteLine(choice.RowSource);     // SELECT Id, Label FROM Groups;
 ```
 
-The same sample includes `document.Reports["BoundReport"]`. Inspect its `Definition` for the page sections or use `ReadPageSettings(11908, 16840)` to read its saved margins. On these Jet 4 layouts without code-behind, events or incremental changes, use `SetCaption("Customer summary")` for the report or `SetCaption("Customer records", "Label0")` for its label. Other layout edits remain unavailable.
+The same sample includes `document.Reports["BoundReport"]`. Inspect its `Definition` for the page sections or use `ReadPageSettings(11908, 16840)` to read its saved margins. On these Jet 4 layouts without code-behind, events or incremental changes, use `SetCaption("Customer summary")` for the report or `SetCaption("Customer records", "Label0")` for its label. The form supports moving its bound combo box and resizing the Detail section. Set the bounds before reducing the section height so the controls always fit.
+
+```csharp
+var contacts = document.Forms["BoundForm1"];
+contacts.SetControlBounds("GroupChoice1", left: 160, top: 1350, width: 3080, height: 410);
+contacts.SetSectionHeight(AccessSection.Detail, 1800);
+contacts.SetWidth(3400);
+document.Save("contacts.mdb");
+```
 
 ## Edit an existing form or report
 

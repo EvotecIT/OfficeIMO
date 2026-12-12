@@ -53,7 +53,7 @@ namespace OfficeIMO.Access.Tests {
             using var document = Load(file);
             var report = Assert.Single(document.Reports);
             var root = Assert.IsType<AccessDesignerNode>(report.Definition);
-            var diagnostic = source == null ? "access.application.compact-inspection" : "access.application.compact-captions";
+            var diagnostic = source == null ? "access.application.compact-inspection" : "access.application.compact-properties";
             Assert.Contains(report.Diagnostics, d => d.Code == diagnostic && d.ObjectId == report.Id);
             Assert.Equal(6994, root.Width);
             Assert.Equal(caption, root.Caption);
@@ -71,7 +71,11 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(100, label.Top);
             Assert.Equal(4000, label.Width);
             Assert.Equal(400, label.Height);
-            if (source == null) Assert.Throws<NotSupportedException>(() => report.SetCaption("Changed"));
+            if (source == null) {
+                Assert.Throws<NotSupportedException>(() => report.SetCaption("Changed"));
+                Assert.Throws<NotSupportedException>(() => report.SetWidth(8000));
+                Assert.Throws<NotSupportedException>(() => report.SetControlBounds("Label0", 100, 100, 2000, 400));
+            }
             Assert.Throws<NotSupportedException>(() => report.PrepareReport());
             Assert.False(document.IsModified);
         }

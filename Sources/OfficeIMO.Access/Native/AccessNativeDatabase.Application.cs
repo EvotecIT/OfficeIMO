@@ -74,9 +74,9 @@ namespace OfficeIMO.Access {
                 var diagnostic = model switch {
                     AccessMacro { HasDefinition: true } => new AccessDiagnostic("access.application.action-macro-inert",
                         "Argument-free actions are read without execution. Other layouts remain preserve-only.", model.Id),
-                    AccessDesigner { CanEditCompactCaption: true } => new AccessDiagnostic(
-                        "access.application.compact-captions",
-                        "This compact layout supports explicit form, report and label caption replacements only.", model.Id),
+                    AccessDesigner { CanEditCompactProperties: true } => new AccessDiagnostic(
+                        "access.application.compact-properties",
+                        "This compact layout supports explicit captions and qualified control and section dimensions.", model.Id),
                     AccessDesigner { Definition: { ExtendedCompact: true } layout } => new AccessDiagnostic(
                         "access.application.compact-inspection",
                         layout.IncludesDelta

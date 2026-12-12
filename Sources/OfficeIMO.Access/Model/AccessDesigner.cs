@@ -13,7 +13,7 @@ namespace OfficeIMO.Access {
 
         // Qualified Jet 4 desktop layouts have an explicit caption, no class
         // or event handlers, and no data outside the four original streams.
-        internal bool CanEditCompactCaption {
+        internal bool CanEditCompactProperties {
             get {
                 if (Document.Profile != AccessFormatProfile.Jet4 ||
                     Definition is not { ExtendedCompact: true, IncludesDelta: false, Caption: not null } root ||
@@ -92,7 +92,7 @@ namespace OfficeIMO.Access {
             Document.EditGeometry(this, "designer.height", (bytes, limit) =>
                 AccessNativeDesigner.Resize(bytes, section, height, limit, cancellationToken), cancellationToken);
 
-        /// <summary>Moves and resizes a label, text box, check box or button within its section. All dimensions are in twips.</summary>
+        /// <summary>Moves and resizes a label, text box, check box, button or qualified compact combo box within its section. All dimensions are in twips.</summary>
         public void SetControlBounds(string controlName, int left, int top, int width, int height, CancellationToken cancellationToken = default) =>
             Document.EditGeometry(this, "designer.bounds", (bytes, limit) =>
                 AccessNativeDesigner.SetControlBounds(bytes, controlName, left, top, width, height, limit, cancellationToken), cancellationToken);

@@ -644,11 +644,69 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains(document.Dependencies, d => d.SourceObjectId == form.Id && d.Kind == "row-source" && d.TargetObjectId == null);
             Assert.Throws<NotSupportedException>(() => form.SetCaption("Changed", "GroupChoice" + number));
             Assert.Throws<NotSupportedException>(() => form.BindTextBox("DisplayName" + number, document.Tables["Contacts"].Columns["Id"]));
-            Assert.Throws<NotSupportedException>(() => form.SetControlBounds("GroupChoice" + number, 0, 0, 100, 100));
+            Assert.Throws<NotSupportedException>(() => form.SetControlBounds("GroupChoice" + number, 120, 720, 100, 100));
             Assert.False(document.IsModified);
             using var output = new MemoryStream();
             document.Save(output);
             Assert.Equal(File.ReadAllBytes(path), output.ToArray());
+        }
+
+        [Fact]
+        public void CompactControlBoundsHonorTemplatesAndPreserveBindingsAcrossResizes() {
+            using var document = AccessDocument.Load(Fixture("Designer/designer-jet4.mdb"));
+            var form = document.Forms["BoundForm1"];
+            var report = document.Reports["BoundReport"];
+            using (document.BeginUpdate()) {
+                form.SetControlBounds("GroupChoice1", 160, 1350, 3080, 410);
+                Assert.Throws<ArgumentOutOfRangeException>(() => form.SetWidth(3239));
+                Assert.Throws<ArgumentOutOfRangeException>(() => form.SetSectionHeight(AccessSection.Detail, 1759));
+            }
+            Assert.False(document.IsModified);
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.SetControlBounds("Title1", 4799, 0, 2, 100));
+            Assert.Throws<NotSupportedException>(() => form.SetControlBounds("DisplayName1", 120, 1320, 3000, 360));
+            Assert.Throws<ArgumentException>(() => form.SetSectionHeight(AccessSection.PageHeader, 500));
+            Assert.False(document.IsModified);
+
+            form.SetControlBounds("Title1", 150, 140, 3100, 380);
+            form.SetControlBounds("DisplayName1", 155, 750, 3090, 400);
+            form.SetControlBounds("GroupChoice1", 160, 1350, 3080, 410);
+            form.SetWidth(3250);
+            form.SetSectionHeight(AccessSection.Detail, 1760);
+            report.SetControlBounds("Label0", 110, 150, 3910, 410);
+            report.SetWidth(4020);
+            report.SetSectionHeight(AccessSection.Detail, 560);
+            report.SetSectionHeight(AccessSection.PageHeader, 800);
+            report.SetSectionHeight(AccessSection.PageFooter, 900);
+
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            var layout = copy.Forms["BoundForm1"].Definition!;
+            Assert.Equal(3250, layout.Width);
+            var detail = layout.Children.Single(c => c.Name == "Detail");
+            Assert.Equal(1760, detail.Height);
+            var title = detail.Children.Single(c => c.Name == "Title1");
+            Assert.Equal(150, title.Left);
+            Assert.Equal(3100, title.Width);
+            var text = detail.Children.Single(c => c.Name == "DisplayName1");
+            Assert.Equal("DisplayName", text.ControlSource);
+            Assert.Equal(750, text.Top);
+            Assert.Equal(400, text.Height);
+            var combo = detail.Children.Single(c => c.Name == "GroupChoice1");
+            Assert.Equal("GroupId", combo.ControlSource);
+            Assert.Equal("SELECT Id, Label FROM Groups; ", combo.RowSource);
+            Assert.Equal(160, combo.Left);
+            Assert.Equal(1350, combo.Top);
+            Assert.Equal(3080, combo.Width);
+            Assert.Equal(410, combo.Height);
+            var printed = copy.Reports["BoundReport"].Definition!;
+            Assert.Equal(4020, printed.Width);
+            Assert.Equal(800, printed.Children.Single(c => c.Name == "PageHeaderSection").Height);
+            Assert.Equal(900, printed.Children.Single(c => c.Name == "PageFooterSection").Height);
+            var body = printed.Children.Single(c => c.Name == "Detail");
+            Assert.Equal(560, body.Height);
+            Assert.Equal(3910, Assert.Single(body.Children).Width);
         }
 
         [Fact]
