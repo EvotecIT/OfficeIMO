@@ -140,7 +140,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(categoryText, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double numeric)) {
-                throw new ArgumentException($"Category '{categoryText}' is not numeric. Scatter charts require numeric X values. Use AddScatterChartFromRanges for non-numeric categories.");
+                throw new ArgumentException($"Category '{categoryText}' is not numeric. Scatter charts require numeric X values. Chart ExcelChartSeriesRange series to reference the X values on the worksheet instead.");
             }
 
             return numeric;
@@ -247,47 +247,6 @@ namespace OfficeIMO.Excel {
                 .Skip(1).ToArray();
             return AddChartFromRange(sourceRange, row, column, width.Value, height.Value, type, hasHeaders, title,
                 includeCachedData, nativeSeriesNames);
-        }
-
-        /// <summary>
-        /// Adds a chart using an A1 range and marks it as sourced from an existing pivot table.
-        /// </summary>
-        public ExcelChart AddPivotChartFromRange(string pivotTableName, string dataRangeA1, int row, int column, OfficeLength? width = null, OfficeLength? height = null,
-            OfficeChartType type = OfficeChartType.ColumnClustered, bool hasHeaders = true, string? title = null, bool includeCachedData = true, uint formatId = 0U) {
-            width ??= OfficeLength.Pixels(640);
-            height ??= OfficeLength.Pixels(360);
-            if (string.IsNullOrWhiteSpace(pivotTableName)) throw new ArgumentNullException(nameof(pivotTableName));
-
-            string? resolvedName = GetPivotTables()
-                .FirstOrDefault(p => string.Equals(p.Name, pivotTableName, StringComparison.OrdinalIgnoreCase))
-                ?.Name;
-            if (string.IsNullOrWhiteSpace(resolvedName)) {
-                throw new InvalidOperationException($"Pivot table '{pivotTableName}' was not found on sheet '{Name}'.");
-            }
-
-            ExcelChart chart = AddChartFromRange(dataRangeA1, row, column, width.Value, height.Value, type, hasHeaders, title, includeCachedData);
-            chart.SetPivotSource(resolvedName!, formatId);
-            return chart;
-        }
-
-        /// <summary>
-        /// Adds a scatter chart using explicit X/Y ranges.
-        /// </summary>
-        public ExcelChart AddScatterChartFromRanges(IEnumerable<ExcelChartSeriesRange> seriesRanges, int row, int column, OfficeLength? width = null,
-            OfficeLength? height = null, string? title = null) {
-            width ??= OfficeLength.Pixels(640);
-            height ??= OfficeLength.Pixels(360);
-            return AddChartFromSeriesRanges(seriesRanges, row, column, width.Value, height.Value, OfficeChartType.Scatter, title);
-        }
-
-        /// <summary>
-        /// Adds a bubble chart using explicit X/Y/size ranges.
-        /// </summary>
-        public ExcelChart AddBubbleChartFromRanges(IEnumerable<ExcelChartSeriesRange> seriesRanges, int row, int column, OfficeLength? width = null,
-            OfficeLength? height = null, string? title = null) {
-            width ??= OfficeLength.Pixels(640);
-            height ??= OfficeLength.Pixels(360);
-            return AddChartFromSeriesRanges(seriesRanges, row, column, width.Value, height.Value, OfficeChartType.Bubble, title);
         }
 
         private ExcelChart AddChartFromSeriesRanges(IEnumerable<ExcelChartSeriesRange> seriesRanges, int row, int column, OfficeLength width,

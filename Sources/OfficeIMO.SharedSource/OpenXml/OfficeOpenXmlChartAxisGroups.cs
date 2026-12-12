@@ -51,7 +51,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 secondary.Add(pairedValues.Single(id => id != firstValues[0]));
             }
             var axes = plotArea.Children().ToList()
-                .Where(axis => (axis.IsChart("valAx") || axis.IsChart("catAx") || axis.IsChart("dateAx")) &&
+                .Where(axis => (axis.IsChart("valAx") || axis.IsChart("catAx") || axis.IsChart("dateAx") || axis.IsChart("serAx")) &&
                     axis.Child(NsC, "axId").UIntVal() != null)
                 .GroupBy(axis => axis.Child(NsC, "axId").UIntVal()!.Value)
                 .ToDictionary(group => group.Key, group => group.ToArray());

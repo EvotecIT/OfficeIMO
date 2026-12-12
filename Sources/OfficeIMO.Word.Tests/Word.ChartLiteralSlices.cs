@@ -10,7 +10,7 @@ public sealed class WordChartLiteralSliceTests {
     [Fact]
     public void AGroupAddedToAnAreaChartStaysBeforeTheSharedAxes() {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddChart();
+        WordChart chart = document.AddEmptyChart();
         chart.AddCategories(new System.Collections.Generic.List<string> { "a", "b" });
         chart.AddArea("Area", new System.Collections.Generic.List<int> { 1, 2 }, OfficeColor.Red);
         chart.AddBar("Bar", new System.Collections.Generic.List<int> { 3, 4 }, OfficeColor.Blue);
@@ -35,7 +35,7 @@ public sealed class WordChartLiteralSliceTests {
     [InlineData(2)]
     public void RepeatedSliceAppendsKeepAlignedNativeCaches(int family) {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddChart();
+        WordChart chart = document.AddEmptyChart();
         for (int index = 0; index < 256; index++)
             Append(chart, family, index.ToString(), index + 1);
 
@@ -55,7 +55,7 @@ public sealed class WordChartLiteralSliceTests {
     [InlineData(2)]
     public void SliceAppend_CreatesMissingDataSourcesBeforeSeriesExtensions(int family) {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddChart();
+        WordChart chart = document.AddEmptyChart();
         Append(chart, family, "A", 8);
         WordChartXml.Edit(document, chart, space => {
             PieChartSeries edited = space.Descendants<PieChartSeries>().Single();
@@ -83,7 +83,7 @@ public sealed class WordChartLiteralSliceTests {
     [InlineData(2)]
     public void SliceAppend_RejectsAdditionalPlotGroupsBeforeMutation(int family) {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddChart();
+        WordChart chart = document.AddEmptyChart();
         Append(chart, family, "A", 8);
         WordChartXml.Edit(document, chart, space => {
             PlotArea plot = space.GetFirstChild<Chart>()!.PlotArea!;
@@ -104,7 +104,7 @@ public sealed class WordChartLiteralSliceTests {
     [InlineData(2, true)]
     public void SliceAppend_PreservesSparsePositionsNumericCategoriesAndDisabledLabels(int family, bool numeric) {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddChart();
+        WordChart chart = document.AddEmptyChart();
         Append(chart, family, "1", 8);
         Append(chart, family, "2", 2);
         Append(chart, family, "3", 1);
@@ -170,7 +170,7 @@ public sealed class WordChartLiteralSliceTests {
     [InlineData(2)]
     public void SliceCreation_PreservesDefaultValueAndPercentLabels(int family) {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddChart();
+        WordChart chart = document.AddEmptyChart();
         Append(chart, family, "A", 8);
         DataLabels labels = WordChartXml.Read(chart).Descendants<DataLabels>().Single();
         Assert.True(labels.GetFirstChild<ShowValue>()!.Val!.Value);
@@ -184,7 +184,7 @@ public sealed class WordChartLiteralSliceTests {
     [InlineData(2)]
     public void SliceAppend_AcceptsAValueOnlyGapAtAnExistingCategory(int family) {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddChart();
+        WordChart chart = document.AddEmptyChart();
         Append(chart, family, "A", 8);
         Append(chart, family, "B", 2);
         WordChartXml.Edit(document, chart, space => space.Descendants<PieChartSeries>().Single()
@@ -212,7 +212,7 @@ public sealed class WordChartLiteralSliceTests {
     [InlineData(2)]
     public void SliceAppend_RejectsMisalignedPositionsBeforeMutatingNativeData(int family) {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddChart();
+        WordChart chart = document.AddEmptyChart();
         Append(chart, family, "A", 8);
         Append(chart, family, "B", 2);
         WordChartXml.Edit(document, chart, space =>

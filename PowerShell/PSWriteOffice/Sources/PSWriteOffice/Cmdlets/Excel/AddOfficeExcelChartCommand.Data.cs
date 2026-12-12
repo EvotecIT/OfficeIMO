@@ -71,7 +71,7 @@ public sealed partial class AddOfficeExcelChartCommand {
         options.CachedData = includeCachedData
             ? new ExcelChartData(plan.Data.Categories, plan.Data.Series.Select(series => new ExcelChartSeries(series.Name, series.Values)))
             : null;
-        return sheet.AddChartFromRanges(kind, plan.SeriesRanges!, options);
+        return sheet.AddChart(kind, plan.SeriesRanges!, options);
     }
 
     /// <summary>Normalizes pipeline input through the shared table owner and reserves unused worksheet rows.</summary>

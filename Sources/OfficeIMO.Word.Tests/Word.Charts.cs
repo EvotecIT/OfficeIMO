@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
 
                 // adding charts to document
                 document.AddParagraph("This is a bar chart");
-                var barChart1 = document.AddChart();
+                var barChart1 = document.AddEmptyChart();
                 barChart1.AddCategories(categories);
                 barChart1.AddBar("Brazil", new List<int>() { 10, 35, 18, 23 }, OfficeIMO.OfficeColor.Brown);
                 barChart1.AddBar("Poland", new List<int>() { 13, 20, 230, 150 }, OfficeIMO.OfficeColor.Green);
@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Sections[0].Charts.Count == 1);
                 Assert.True(document.Charts.Count == 1);
 
-                var lineChart = paragraphToTest.AddChart();
+                var lineChart = paragraphToTest.AddEmptyChart();
                 lineChart.AddCategories(categories);
                 lineChart.AddLine("USA", new List<int>() { 10, 35, 18, 23 }, OfficeIMO.OfficeColor.AliceBlue);
                 lineChart.AddLine("Brazil", new List<int>() { 10, 35, 300, 18 }, OfficeIMO.OfficeColor.Brown);
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Charts.Count == 2);
 
                 var paragraph2 = document.AddParagraph("This is a pie chart - but assigned to paragraph");
-                var pieChart1 = paragraph2.AddChart();
+                var pieChart1 = paragraph2.AddEmptyChart();
                 pieChart1.AddPie("Poland", 1);
                 pieChart1.AddPie("Poland", 10);
                 pieChart1.AddPie("Poland", 20);
@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
                 document.AddSection();
 
                 var paragraph4 = document.AddParagraph("Adding a line chart as required 2 - but assigned to paragraph");
-                var lineChart4 = paragraph4.AddChart();
+                var lineChart4 = paragraph4.AddEmptyChart();
                 lineChart4.AddCategories(categories);
                 lineChart4.AddLine("USA", new List<int>() { 10, 35, 18, 23 }, OfficeIMO.OfficeColor.AliceBlue);
                 lineChart4.AddLine("Brazil", new List<int>() { 10, 35, 300, 18 }, OfficeIMO.OfficeColor.Brown);
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Charts.Count == 4);
                 Assert.True(document.ParagraphsCharts.Count == 4);
 
-                var areaChart = document.AddChart("AreaChart");
+                var areaChart = document.AddEmptyChart("AreaChart");
                 areaChart.AddCategories(categories);
 
                 areaChart.AddArea("USA", new List<int>() { 10, 35, 18, 23 }, OfficeIMO.OfficeColor.Brown);
@@ -104,24 +104,24 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Charts.Count == 5);
                 Assert.True(document.ParagraphsCharts.Count == 5);
 
-                var scatter = document.AddChart();
+                var scatter = document.AddEmptyChart();
                 scatter.AddScatter("data", new List<double> { 1, 2 }, new List<double> { 2, 1 }, Color.Red);
                 var scatterXml = WordChartXml.Read(scatter).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<ScatterChart>();
                 Assert.NotNull(scatterXml);
 
-                var radar = document.AddChart();
+                var radar = document.AddEmptyChart();
                 radar.AddCategories(categories);
                 radar.AddRadar("USA", new List<int> { 1, 2, 3, 4 }, Color.Green);
                 var radarXml = WordChartXml.Read(radar).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<RadarChart>();
                 Assert.NotNull(radarXml);
 
-                var bar3d = document.AddChart();
+                var bar3d = document.AddEmptyChart();
                 bar3d.AddCategories(categories);
                 bar3d.AddBar3D("USA", new List<int> { 1, 2, 3, 4 }, Color.Blue);
                 var bar3dXml = WordChartXml.Read(bar3d).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<Bar3DChart>();
                 Assert.NotNull(bar3dXml);
 
-                var pie3d = document.AddChart();
+                var pie3d = document.AddEmptyChart();
                 pie3d.AddPie3D("Poland", 10);
                 pie3d.AddPie3D("USA", 20);
                 var pie3dXml = WordChartXml.Read(pie3d).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<Pie3DChart>();
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
                 // "The element has unexpected child element 'ser'" - appears to be a discrepancy
                 // between Microsoft documentation and actual schema implementation
                 /*
-                var line3d = document.AddChart();
+                var line3d = document.AddEmptyChart();
                 line3d.AddCategories(categories);
                 line3d.AddLine3D("USA", new List<int> { 1, 2, 3, 4 }, Color.Purple);
                 var line3dXml = WordChartXml.Read(line3d).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<Line3DChart>();
@@ -156,7 +156,7 @@ namespace OfficeIMO.Tests {
                       .Descendants<AxisId>())
                     .Max(a => a.Val!.Value);
 
-                  var chart = document.AddChart();
+                  var chart = document.AddEmptyChart();
                 chart.AddCategories(new List<string> { "A", "B" });
                 chart.AddBar("T", new List<int> { 1, 2 }, Color.Blue);
 
@@ -180,7 +180,7 @@ namespace OfficeIMO.Tests {
 
         //    using (WordDocument document = WordDocument.Create(filePath)) {
         //        var categories = new List<string> { "A", "B", "C" };
-        //        var chart = document.AddChart();
+        //        var chart = document.AddEmptyChart();
         //        chart.AddCategories(categories);
         //        chart.AddLine3D("Series", new List<int> { 1, 2, 3 }, Color.Blue);
 
@@ -201,11 +201,11 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var categories = new List<string> { "A", "B", "C" };
-                var bar = document.AddChart();
+                var bar = document.AddEmptyChart();
                 bar.AddCategories(categories);
                 bar.AddBar("Series", new List<int> { 1, 2, 3 }, Color.Blue);
 
-                var scatter = document.AddChart();
+                var scatter = document.AddEmptyChart();
                 scatter.AddScatter("Data", new List<double> { 1, 2, 3 }, new List<double> { 3, 2, 1 }, Color.Red);
 
                 document.Save();
@@ -229,20 +229,20 @@ namespace OfficeIMO.Tests {
 
                 // Test Pie Chart with decimal values
                 document.AddParagraph("Pie Chart with Decimal Values:");
-                var pieChart = document.AddChart("Pie Chart Test");
+                var pieChart = document.AddEmptyChart("Pie Chart Test");
                 pieChart.AddPie("Category A", decimalValues[0]);
                 pieChart.AddPie("Category B", decimalValues[1]);
                 pieChart.AddPie("Category C", decimalValues[2]);
 
                 // Test Bar Chart with decimal values
                 document.AddParagraph("Bar Chart with Decimal Values:");
-                var barChart = document.AddChart("Bar Chart Test");
+                var barChart = document.AddEmptyChart("Bar Chart Test");
                 barChart.AddCategories(new List<string> { "Q1", "Q2", "Q3", "Q4" });
                 barChart.AddBar("Sales", new List<double> { decimalValues[0], decimalValues[1], decimalValues[2], decimalValues[3] }, Color.Blue);
 
                 // Test Line Chart with decimal values
                 document.AddParagraph("Line Chart with Decimal Values:");
-                var lineChart = document.AddChart("Line Chart Test");
+                var lineChart = document.AddEmptyChart("Line Chart Test");
                 lineChart.AddCategories(new List<string> { "Jan", "Feb", "Mar", "Apr" });
                 lineChart.AddLine("Growth", new List<double> { decimalValues[0], decimalValues[1], decimalValues[2], decimalValues[3] }, Color.Red);
 
@@ -270,7 +270,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var table = document.AddTable(2, 2);
                 var paragraph = table.Rows[0].Cells[1].AddParagraph();
-                var chart = paragraph.AddChart("Revenue");
+                var chart = paragraph.AddEmptyChart("Revenue");
                 chart.AddPie("North America", 125000);
                 chart.AddPie("EMEA", 98000);
                 chart.AddPie("APAC", 143000);
@@ -296,7 +296,7 @@ namespace OfficeIMO.Tests {
                 var categories = new List<string> { "Food", "Housing", "Mix", "Data" };
 
                 // Create area chart with legend (this was causing validation errors before the fix)
-                var areaChart = document.AddChart("Area Chart");
+                var areaChart = document.AddEmptyChart("Area Chart");
                 areaChart.AddCategories(categories);
                 areaChart.AddArea("Brazil", new List<int> { 100, 1, 18, 230 }, Color.Brown);
                 areaChart.AddArea("Poland", new List<int> { 13, 20, 230, 150 }, Color.Green);
@@ -332,7 +332,7 @@ namespace OfficeIMO.Tests {
                 };
 
                 foreach (var position in positions) {
-                    var chart = document.AddChart($"Chart with {position} Legend");
+                    var chart = document.AddEmptyChart($"Chart with {position} Legend");
                     chart.AddCategories(categories);
                     chart.AddBar("Data", new List<int> { 1, 2, 3 }, Color.Blue);
                     chart.AddLegend(position);
@@ -357,7 +357,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var categories = new List<string> { "A", "B" };
-                var chart = document.AddChart();
+                var chart = document.AddEmptyChart();
                 chart.AddCategories(categories);
                 chart.AddBar("Data", new List<int> { 1, 2 }, Color.Blue);
                 chart.XAxisTitle("X Axis");
@@ -404,7 +404,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var categories = new List<string> { "A", "B", "C" };
-                var chart = document.AddComboChart();
+                var chart = document.AddEmptyChart();
                 chart.AddCategories(categories);
                 chart.AddBar("Sales", new List<int> { 1, 2, 3 }, Color.Blue);
                 chart.AddLine("Trend", new List<int> { 3, 2, 1 }, Color.Red);
