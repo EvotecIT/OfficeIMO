@@ -551,6 +551,10 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
         return CsvRowWriter.CreateFile(_resolvedPath!, options, append: appendToContent, bufferSize: StreamWriterBufferSize);
     }
 
+    // A new file appears at its path only when its writer closes, so an open writer is judged by its settings.
+    private bool StreamingWriterCompresses() =>
+        CsvRowWriter.ResolveCompression(CompressionType, _resolvedPath!) != CsvCompressionType.None;
+
     private static bool IsCompressedAppendTarget(CsvCompressionType requestedCompressionType, string path)
     {
         if (requestedCompressionType == CsvCompressionType.None)
