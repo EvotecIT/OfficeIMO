@@ -7,6 +7,24 @@ namespace OfficeIMO.Web.Converter.Tests;
 /// <summary>Runs the engine's tool handlers in-process, the same way engine-worker.js calls them in the browser.</summary>
 public sealed class EngineToolTests {
     [Fact]
+    public void MpxExportReopensExpandedCustomFieldsWithoutRaisingUploadLimits() {
+        var input = new System.Text.StringBuilder("MPX,Fixture,4.0,ANSI\r\n61,90,98,1,4,5,6,7,8,9,10,11,12,13\r\n");
+        for (int id = 1; id <= 7000; id++)
+            input.Append(FormattableString.Invariant($"70,{id},{id},Task,A,B,C,D,E,F,G,H,I,J\r\n"));
+        var session = new ToolSession();
+        session.Stage(0, System.Text.Encoding.ASCII.GetBytes(input.ToString()), "custom.mpx");
+        var result = ProjectTool.Run(session, Options(("output", "xml"), ("currency", "EUR")));
+        Assert.True(result.Ok, result.Verdict.Title);
+        byte[] bytes = session.Artifact(0);
+        Assert.True(bytes.Length <= Project.ProjectLoadOptions.UntrustedDefaults.MaxInputBytes);
+        using var xml = Project.ProjectDocument.Load(new MemoryStream(bytes));
+        Assert.Equal(7000, xml.Inspect().TaskCount);
+        Assert.Equal("ABCDEFGHIJ", string.Concat(xml.Tasks.GetByUid(7000).CustomFields.Select(field => field.Value)));
+        session.Stage(0, bytes, "custom.xml");
+        Assert.Throws<InvalidDataException>(() => ProjectTool.Run(session, Options()));
+    }
+
+    [Fact]
     public void MpxExportRequiresAnExplicitCurrencyAndWritesItToXml() {
         var session = new ToolSession();
         session.Stage(0, System.Text.Encoding.ASCII.GetBytes("MPX,Fixture,4.0,ANSI\r\n61,90,98,1,40\r\n70,1,1,Task,1d\r\n"), "task.mpx");

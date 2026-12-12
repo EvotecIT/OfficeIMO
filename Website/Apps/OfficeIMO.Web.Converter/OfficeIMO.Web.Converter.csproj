@@ -29,6 +29,7 @@
     <ProjectReference Include="..\OfficeIMO.Web.Fonts.Notebook\OfficeIMO.Web.Fonts.Notebook.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Core\OfficeIMO.Core.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Project\OfficeIMO.Project.csproj" />
+    <Compile Include="..\..\..\Sources\OfficeIMO.SharedSource\Project\ProjectOutputVerification.cs" Link="Internal\ProjectOutputVerification.cs" />
     <Content Include="../../../Sources/OfficeIMO.Project.Tests/Fixtures/Project2024/delivery.mpp" Link="wwwroot/samples/delivery.mpp" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Workflows\OfficeIMO.Workflows.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Drawing.HarfBuzz\OfficeIMO.Drawing.HarfBuzz.csproj" />

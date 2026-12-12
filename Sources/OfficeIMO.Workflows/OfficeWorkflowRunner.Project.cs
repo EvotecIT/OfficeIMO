@@ -14,18 +14,9 @@ public sealed partial class OfficeWorkflowRunner {
     internal static async Task ValidateProjectOutputAsync(Stream stream, string route, OfficeConversionOptions? options, long maximum, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         stream.Position = 0;
-        var limits = ProjectLoadOptions.UntrustedDefaults;
-        limits.MaxInputBytes = Math.Min(maximum, int.MaxValue);
-        limits.MaxCharacters = limits.MaxInputBytes;
-        // The workflow reopens its own generated XML. A single MPX task can expand into many XML entities.
-        if (route == "project-xml") {
-            var outputLimits = new ProjectLoadOptions();
-            limits.MaxEntities = outputLimits.MaxEntities;
-            limits.MaxElements = outputLimits.MaxElements;
-            limits.MaxAttributes = outputLimits.MaxAttributes;
-        }
-        using var project = await ProjectDocument.LoadAsync(stream, limits, token).ConfigureAwait(false);
         var expected = ProjectTarget(route, options);
+        var limits = OfficeIMO.Internal.ProjectOutputVerification.CreateLoadOptions(expected, maximum);
+        using var project = await ProjectDocument.LoadAsync(stream, limits, token).ConfigureAwait(false);
         if (project.Inspect(token).DefaultSaveFormat != expected)
             throw new InvalidDataException("Staged Project output has the wrong format.");
         project.Validate(token).ThrowIfErrors();

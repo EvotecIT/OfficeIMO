@@ -9,7 +9,7 @@
     "validationProjectCount": 105,
     "apiReferenceCount": 172,
     "conceptualPageCount": 247,
-    "conceptualWordCount": 157635
+    "conceptualWordCount": 157632
   },
   "categories": [
     {
@@ -622,7 +622,7 @@
       "description": "Shared document, security, drawing, color, image, and font primitives for OfficeIMO projects.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Core/OfficeIMO.Core.csproj",
-      "sourceFileCount": 1573,
+      "sourceFileCount": 1575,
       "referencingTestProjectCount": 14,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/core/",
@@ -640,7 +640,7 @@
       "description": "A fluent, strongly-typed CSV document model for OfficeIMO.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Csv/OfficeIMO.Csv.csproj",
-      "sourceFileCount": 145,
+      "sourceFileCount": 146,
       "referencingTestProjectCount": 6,
       "docsUrl": "/docs/csv/",
       "apiUrl": "/api/csv/",
@@ -3371,7 +3371,7 @@
       "description": "An Open Source cross-platform .NET library providing an easy way to create\n            Microsoft Visio documents.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Visio/OfficeIMO.Visio.csproj",
-      "sourceFileCount": 464,
+      "sourceFileCount": 465,
       "referencingTestProjectCount": 6,
       "docsUrl": "/docs/visio/",
       "apiUrl": "/api/visio/",
