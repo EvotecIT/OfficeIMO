@@ -112,8 +112,23 @@ internal static class NativeCorpus {
                 Compare(actual.Value.IsEstimated, expected.Value.IsEstimated, field + "/IsEstimated", baseline && actual.Value.IsEstimated && !expected.Value.IsEstimated ? "xml-baseline-omits-estimate-marker" : null);
                 Compare(actual.Value.Unit, expected.Value.Unit, field + "/Unit", actualMinutes == expectedMinutes ? "equivalent-duration-display-units" : null);
             }
+            // MPXJ writes the true flag values and omits the false defaults on sibling
+            // tasks. Only classify the omission when the same flag is exported as true.
+            var exportedTaskFlags = new HashSet<string?>(xml.AllTasks.SelectMany(t => t.CustomFields)
+                .Where(v => v.Value == "1" && v.ValueId == null && v.ValueGuid == null)
+                .Select(v => v.FieldId), StringComparer.Ordinal);
             void Custom(IEnumerable<ProjectCustomFieldValue> actuals, IEnumerable<ProjectCustomFieldValue> expecteds, string owner) {
-                foreach (var expected in expecteds.Where(v => v.Value != null && v.ValueId == null && v.ValueGuid == null)) {
+                var scalars = expecteds.Where(v => v.Value != null && v.ValueId == null && v.ValueGuid == null).ToArray();
+                var exported = new HashSet<string?>(scalars.Select(v => v.FieldId), StringComparer.Ordinal);
+                foreach (var actual in actuals) {
+                    if (actual.Value == null || actual.ValueId != null || actual.ValueGuid != null || exported.Contains(actual.FieldId)) continue;
+                    bool omittedFalse = independent && actual.Value == "0" && exportedTaskFlags.Contains(actual.FieldId) &&
+                        uint.TryParse(actual.FieldId, out uint id) &&
+                        ProjectCustomFieldIdentity.TaskFields.Any(f => f.Id == id && f.Kind == "Flag");
+                    Compare(actual.Value, null, owner + "/Custom[" + actual.FieldId + "]",
+                        omittedFalse ? "mpxj-omits-false-task-flag" : null);
+                }
+                foreach (var expected in scalars) {
                     var actual = actuals.SingleOrDefault(v => v.FieldId == expected.FieldId);
                     if (native.MpxSource != null && actual?.Value != null) {
                         var mapping = ProjectMpxFields.CustomMappings(true).Concat(ProjectMpxFields.CustomMappings(false)).FirstOrDefault(f => f.FieldId == expected.FieldId);
