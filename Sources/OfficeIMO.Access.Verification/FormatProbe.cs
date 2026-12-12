@@ -6,8 +6,12 @@ namespace OfficeIMO.Access.Verification {
         internal static void Create(string directory, AccessRowValues[] rows) {
             var expressions = new List<AccessExpression>();
             foreach (string field in new[] { "Distance", "Price", "InStock", "Units" })
-                foreach (string mask in new[] { "Fixed", "Standard", "Percent", "Scientific", "Currency" })
-                    expressions.Add(AccessExpression.Parse($@"=Format([{field}],""{mask}"")"));
+                foreach (string mask in new[] { "Fixed", "Standard", "Percent", "Scientific", "Currency",
+                    "0.00", "0.##", "0.0##", "0.00;(0.00);\"-\";\"n/a\"",
+                    "0;(0);\"zero\";\"none\"", "#,##0.###", "000.00", "0.0%",
+                    "0.##%", "0.00 \"USD\"", "0.00;(0.00)", "0.00;;\"zero\"",
+                    "0.00;0.00-;0.00", "0.##;(0.##);\"0\"", "0.00%;(0.00%);\"-\"", "\"EUR \"0.00" })
+                    expressions.Add(AccessExpression.Parse($"=Format([{field}],\"{mask.Replace("\"", "\"\"")}\")"));
             foreach (string source in new[] { "[RecordedAt]", "TimeSerial(0,0,0)", "TimeSerial(13,15,0)" })
                 foreach (string mask in new[] { "General Date", "Short Date", "Medium Date", "Long Date", "Long Time", "Medium Time", "Short Time",
                     "d", "dd", "ddd", "dddd",

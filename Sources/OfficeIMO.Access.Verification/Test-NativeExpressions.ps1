@@ -144,7 +144,11 @@ try {
     $formats = Get-Content -LiteralPath (Join-Path $root 'formats.json') -Raw | ConvertFrom-Json
     $projections = @(
         foreach ($field in 'Distance','Price','InStock','Units') {
-            foreach ($mask in 'Fixed','Standard','Percent','Scientific','Currency') {
+            foreach ($mask in 'Fixed','Standard','Percent','Scientific','Currency',
+                '0.00', '0.##', '0.0##', '0.00;(0.00);"-";"n/a"',
+                '0;(0);"zero";"none"', '#,##0.###', '000.00', '0.0%',
+                '0.##%', '0.00 "USD"', '0.00;(0.00)', '0.00;;"zero"',
+                '0.00;0.00-;0.00', '0.##;(0.##);"0"', '0.00%;(0.00%);"-"', '"EUR "0.00') {
                 "Format([$field],'$mask')"
             }
         }

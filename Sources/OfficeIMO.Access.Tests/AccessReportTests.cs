@@ -122,6 +122,27 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void NativeReportRetainsQuotedZeroAndNullLabels(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            model.Tables.Add("Payments").Columns.Add("Amount", AccessDataType.Currency);
+            using var app = model.BuildApplication();
+            var expression = AccessExpression.Parse("=Format([Amount],\"0.00;(0.00);\"\"paid\"\";\"\"n;a\"\"\")");
+            app.Reports.Add("Ledger", new AccessDesign("Ledger", 3600, 420).Bind(app.Tables["Payments"])
+                .CalculatedTextBox("Balance", expression, 0, 0, 3200, 360));
+            using var buffer = new MemoryStream();
+            app.Save(buffer);
+            buffer.Position = 0;
+            using var copy = AccessDocument.Load(buffer);
+            var rows = new decimal?[] { 1.125m, -1.125m, -0.0001m, 0m, null }
+                .Select(amount => new AccessRowValues { ["Amount"] = amount });
+            var values = copy.Reports["Ledger"].PrepareReport().Evaluate("Payments", rows, CultureInfo.InvariantCulture, new DateTime(2024, 1, 1))
+                .Where(section => section.Section == AccessSection.Detail).Select(section => section.Values["Balance"]).ToArray();
+            Assert.Equal(new object?[] { "1.13", "(1.13)", "paid", "paid", "n;a" }, values);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void DatedReportRetainsTimeOfDayAndCountsNonNullValues(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var stock = model.Tables.Add("Stock");

@@ -213,6 +213,31 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void NumericMasksSelectSectionsAfterRoundingAndKeepOptionalDecimalSeparators() {
+            var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+            culture.NumberFormat.NumberDecimalSeparator = ",";
+            culture.NumberFormat.NumberGroupSeparator = "_";
+            var context = new AccessExpressionContext(culture, Clock, new AccessRowValues {
+                ["Negative"] = -0.049m, ["Rate"] = 0.0125m, ["Minimum"] = int.MinValue
+            });
+            object? Display(string input, string mask) =>
+                AccessExpression.Parse($"=Format({input},\"{mask.Replace("\"", "\"\"")}\")").Evaluate(context);
+            Assert.Equal("zero", Display("[Negative]", "0.00;(0.0);\"zero\""));
+            Assert.Equal("(0,05)", Display("[Negative]", "0.00;(0.00);\"zero\""));
+            Assert.Equal("-0,05", Display("[Negative]", "0.00;;\"zero\""));
+            Assert.Equal("1,25%", Display("[Rate]", "0.0##%"));
+            Assert.Equal("12_345,", Display("12345", "#,##0.###"));
+            Assert.Equal("EUR 001,00", Display("1", "\"EUR \"000.00"));
+            Assert.Equal("(1)", Display("True", "0;(0)"));
+            Assert.Equal("2147483648-", Display("[Minimum]", "0;0-"));
+            Assert.Equal("missing", Display("Null", "0;;;\"missing\""));
+            Assert.Equal("", Display("0", "0;;\"\""));
+            foreach (string invalid in new[] { "0.##0", "0;0;0;0;0", "0.00;[Red]0", "0.00\"bad", "0.0,0", "0.00E+00" }) {
+                Assert.Throws<NotSupportedException>(() => Display("Null", invalid));
+            }
+        }
+
+        [Fact]
         public void CustomDateMasksDistinguishMinutesMonthFormsAndClockPeriods() {
             var culture = new CultureInfo("pl-PL", false);
             culture.DateTimeFormat.DateSeparator = ".";

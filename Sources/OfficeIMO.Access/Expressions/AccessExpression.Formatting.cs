@@ -68,17 +68,7 @@ namespace OfficeIMO.Access {
                     _ => FormatCurrency(number, culture)
                 };
             }
-            if (pattern is "0" or "0.0" or "0.00" or "0.000" or "0.0000" or "#,##0" or "#,##0.00" or "0%" or "0.00%" ||
-                (pattern.Length is >= 2 and <= 10 && pattern.All(c => c == '0'))) {
-                return value switch {
-                    null => "",
-                    int number => number.ToString(pattern, culture),
-                    float single => single.ToString(pattern, culture),
-                    double number => number.ToString(pattern, culture),
-                    decimal amount => amount.ToString(pattern, culture),
-                    _ => throw new NotSupportedException("This format requires a number.")
-                };
-            }
+            if (pattern.IndexOf('0') >= 0) return FormatNumberMask(value, pattern, culture);
             return FormatDateMask(value, pattern, culture);
         }
 
