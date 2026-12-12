@@ -82,7 +82,7 @@ namespace OfficeIMO.Word {
                 out Dictionary<int, string> movedTo, out Dictionary<int, string> movedFrom);
 
             bool replacedDrawingPage = TrackReplacedDrawingPage(sourceDocument, targetDocument, targetEntries, result, options,
-                rewrittenParagraphs, deletedCopies);
+                rewrittenParagraphs, deletedCopies, out var sharedOriginal);
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (!ShouldTrackFinding(finding, options) ||
                     finding.Scope != WordComparisonScope.Paragraph ||
@@ -235,6 +235,12 @@ namespace OfficeIMO.Word {
             ApplyParagraphFormattingFindings(sourceParagraphs, targetParagraphs, result, options,
                 new HashSet<(int, int)>(unrelated.Select(finding => (finding.SourceIndex!.Value, finding.TargetIndex!.Value))), deletedParagraphPlaces);
             TrackPairedMarkFormatting(sourceParagraphs, targetParagraphs, result, options, gaps, pairedInsertions);
+            // A formatting finding can pair the shared paragraph with text inside a
+            // drawing. Record the properties of the actual paragraph it replaces.
+            if (sharedOriginal.Exists && options.TrackFormattingFindings &&
+                deletedCopies.TryGetValue(sharedOriginal, out var shared) && !SameParagraphProperties(sharedOriginal, shared, options)) {
+                ApplyParagraphFormattingFinding(sharedOriginal, shared, options);
+            }
             return rewrittenParagraphs;
         }
 
@@ -312,7 +318,8 @@ namespace OfficeIMO.Word {
         // Copying individual text box paragraphs would flatten the page and lose the fallback drawings.
         private static bool TrackReplacedDrawingPage(WordPackageView source, WordPackageView target,
             IReadOnlyList<RedlineParagraphEntry> targets, WordComparisonResult result, WordComparisonOptions options,
-            HashSet<int> rewritten, Dictionary<OfficeXmlNode, OfficeXmlNode> deletedCopies) {
+            HashSet<int> rewritten, Dictionary<OfficeXmlNode, OfficeXmlNode> deletedCopies, out OfficeXmlNode sharedOriginal) {
+            sharedOriginal = default;
             if (!options.TrackTextFindings || !RedlineStories.TracksImages(options) ||
                 !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return false;
             var body = BodyOf(source.Main);
@@ -366,15 +373,26 @@ namespace OfficeIMO.Word {
             for (int i = 0; i < targets.Count; i++) {
                 if (targets[i].PartKey == BodyPartKey) rewritten.Add(i);
             }
-            foreach (var copy in CreateDeletedContent(originals[0], last, options, options.RevisionDate ?? DateTime.Now, keepPictures: true)) {
+            // Keep a final section break at the end of the edited body. Rejecting
+            // the inserted mark drops the break, leaving the last drawing in place.
+            bool finalSection = originals.Count > 1 && last.Child(W, "pPr").Child(W, "sectPr").Exists;
+            int sharedIndex = finalSection ? originals.Count - 1 : 0;
+            if (finalSection) TrackParagraphMark(last, "ins", options);
+            if (originals.Count > 1) sharedOriginal = originals[sharedIndex];
+            foreach (var copy in CreateDeletedContent(originals[sharedIndex], last, options, options.RevisionDate ?? DateTime.Now, keepPictures: true)) {
                 last.Append(copy);
             }
-            deletedCopies.Add(originals[0], last);
-            for (int i = 1; i < originals.Count; i++) {
+            deletedCopies.Add(originals[sharedIndex], last);
+            for (int i = 0; i < originals.Count; i++) {
+                if (i == sharedIndex) continue;
                 var paragraph = CreateDeletedParagraph(last, originals[i], string.Empty, options);
                 CopyDeletedParagraphProperties(target, paragraph, originals[i]);
-                AppendRedlineParagraph(edited, paragraph);
-                PlaceDeletedParagraphMark(paragraph, options);
+                if (finalSection) {
+                    edited.InsertBefore(paragraph, last);
+                } else {
+                    AppendRedlineParagraph(edited, paragraph);
+                    PlaceDeletedParagraphMark(paragraph, options);
+                }
                 deletedCopies.Add(originals[i], paragraph);
             }
             return true;
