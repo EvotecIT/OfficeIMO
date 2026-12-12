@@ -12,7 +12,9 @@
     "OfficeIMO.Pdf.Excel",
     "OfficeIMO.Pdf.PowerPoint",
     "OfficeIMO.Pdf.Word",
-    "OfficeIMO.Reader.Core"
+    "OfficeIMO.Reader.Core",
+    "OfficeIMO.Workflows",
+    "OfficeIMO.Workflows.IWork"
   ],
   "description": "`Clone()` on `OfficeConversionOptions` and `DjVuRenderOptions` copies without validating, and `OfficeVisualConversionOptions.Clone()` keeps the font fallback families and font providers. PDF to Word, Excel and PowerPoint options always have `ReadOptions`, and HTML rendering's `AllowSystemFontFallback` is `SystemFontFallback`, also on the HTML to PDF, email image and EPUB image options.",
   "pr": 4438,
