@@ -27,7 +27,7 @@ document.Set("tool.ruff.line-length", 100);                      // adds [tool.r
 document.Save();                                                 // back to pyproject.toml
 ```
 
-`TomlDocument.Load` reads a file or stream, `LoadAsync` does the same asynchronously, and `Parse` takes a string. `Create()` starts an empty document. `Save()` writes to the document's `FilePath`, the file it was loaded from, created for or last saved to; `Save(path)` replaces a file atomically and makes it the `FilePath`. `Save(stream)`, `SaveAsync` and `ToString()` are also available. Saving an unchanged document reproduces the input byte for byte, including comments, blank lines, quoting, key order, alignment, line endings, a UTF-8 byte-order mark and the original spelling of every value (`0xFF`, `1_000`, `1979-05-27 07:32:00Z`).
+`TomlDocument.Load` reads a file or stream, `LoadAsync` does the same asynchronously, and `Parse` takes a string. For a UTF-8 byte array or a slice of a buffer, use `TomlDocument.ParseUtf8(bytes)` or `TomlDocument.ParseUtf8(bytes.AsMemory(start, length))`. The byte limit includes any byte-order mark. You can reuse the buffer as soon as the call returns. `Create()` starts an empty document. `Save()` writes to the document's `FilePath`, the file it was loaded from, created for or last saved to; `Save(path)` replaces a file atomically and makes it the `FilePath`. `Save(stream)`, `SaveAsync` and `ToString()` are also available. Saving an unchanged document reproduces the input byte for byte, including comments, blank lines, quoting, key order, alignment, line endings, a UTF-8 byte-order mark and the original spelling of every value (`0xFF`, `1_000`, `1979-05-27 07:32:00Z`).
 
 `Root` is the root table. Nodes are:
 

@@ -71,7 +71,7 @@ using (var settings = TomlDocument.Parse("service = {port = 80}")) {
     Require(preview.Contains("8080", StringComparison.Ordinal) && settings.Select("service.port")!.AsString() == "80",
         "Preview must describe the edit without applying it.");
     settings.ApplyJsonPatch(patch);
-    using var updated = TomlDocument.Parse(settings.ToString());
+    using var updated = TomlDocument.ParseUtf8(System.Text.Encoding.UTF8.GetBytes(settings.ToString()));
     Require(updated.Query("service.port").Count == 1 && updated.Select("service.port")!.AsString() == "8080",
         "The patched setting did not survive a save and reload.");
     var schema = OfficeIMO.Json.JsonSchema.Parse("""

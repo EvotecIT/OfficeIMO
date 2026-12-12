@@ -68,6 +68,15 @@ public class TomlReaderInputTests {
         TomlException error = Assert.ThrowsAny<TomlException>(() => { while (reader.Read()) { } });
         Assert.Equal(TomlErrorCodes.InvalidEncoding, error.Code);
         Assert.Equal((line, column), (error.Line, error.Column));
+
+        // Surround the slice with bytes that could change the position or complete a truncated sequence.
+        var packet = new byte[bytes.Length + 2];
+        packet[0] = 0xff;
+        bytes.CopyTo(packet, 1);
+        packet[packet.Length - 1] = 0xac;
+        var direct = Assert.Throws<TomlException>(() => TomlDocument.ParseUtf8(new ReadOnlyMemory<byte>(packet, 1, bytes.Length)));
+        Assert.Equal(TomlErrorCodes.InvalidEncoding, direct.Code);
+        Assert.Equal((line, column), (direct.Line, direct.Column));
     }
 
     [Theory]

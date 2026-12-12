@@ -1,1 +1,2 @@
 #nullable enable
+static OfficeIMO.Toml.TomlDocument.ParseUtf8(System.ReadOnlyMemory<byte> utf8, OfficeIMO.Toml.TomlLoadOptions? options = null) -> OfficeIMO.Toml.TomlDocument!

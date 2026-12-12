@@ -24,7 +24,7 @@ dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Toml.Benchmarks -- 
 
 The CSV compares acceptance of the same text. Exception names show how each loader rejected a case. TomlynValidated enables semantic validation and CsToml110 selects TOML 1.1 explicitly. The harness skips malformed UTF-8 for all text comparisons. The engine conformance tests check those bytes and compare decoded values with the typed JSON oracle. Only unexpected OfficeIMO results fail the acceptance command.
 
-The UTF-8 benchmarks start from identical byte arrays. OfficeIMO wraps each in a read-only memory stream inside the measurement. CsToml consumes the array directly. CsToml decodes values during loading. The OfficeIMO measurement walks every leaf to force value decoding before disposal. Setup compares every leaf and path with Tomlyn. The separate text benchmarks include a lazy load for diagnostics.
+The UTF-8 benchmarks start from identical byte arrays. `OfficeIMOTomlUtf8WithValues` and `CsTomlBytes` consume each array directly. For comparison, `OfficeIMOTomlBytesWithValues` wraps each array in a read-only memory stream inside the measurement. CsToml decodes values during loading. Each OfficeIMO measurement walks every leaf to force value decoding before disposal. Setup compares every leaf and path with Tomlyn. The separate text benchmarks include a lazy load for diagnostics.
 
 ## Operations
 
