@@ -17,6 +17,7 @@ namespace OfficeIMO.Excel {
                 lock (_deferredOpenGate) {
                     _editableWorkbookPackage?.Dispose();
                     _editableWorkbookPackage = null;
+                    _worksheetWithoutCells = null;
                     _recordedCellsSnapshot = null;
                     Volatile.Write(ref _ownedWorkbookSnapshot, value);
                 }
@@ -117,24 +118,26 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private OfficeXmlNode ReadWorksheetRootWithoutCells(OfficeOpcEditablePackage package, string partName) {
             object? state = package.GetPartContentState(partName, out int version);
-            if (state is OfficeXmlTree parsed) return new OfficeXmlNode(parsed, parsed.Root);
+            if (state is OfficeXmlTree parsed) {
+                _worksheetWithoutCells = null;
+                return new OfficeXmlNode(parsed, parsed.Root);
+            }
             WorksheetWithoutCells? cached = _worksheetWithoutCells;
             if (cached != null && ReferenceEquals(cached.Package, package) && ReferenceEquals(cached.State, state) &&
                 cached.Version == version && string.Equals(cached.PartName, partName, StringComparison.Ordinal)) return cached.Root;
 
             if (!package.TryReadUnparsed(partName, out OfficeXmlPullReader reader, out OfficePooledBytes content, processMarkupCompatibility: false))
                 return ReadPartRoot(package, partName);
-            byte[] withoutRows;
+            byte[]? withoutRows = null;
             using (content) {
-                if (reader.Transcoded || !TryFindRowsMarkup(reader, out int start, out int end)) {
-                    withoutRows = new byte[content.Length];
-                    Buffer.BlockCopy(content.Array, 0, withoutRows, 0, content.Length);
-                } else {
+                if (!reader.Transcoded && TryFindRowsMarkup(reader, out int start, out int end)) {
                     withoutRows = new byte[content.Length - (end - start)];
                     Buffer.BlockCopy(content.Array, 0, withoutRows, 0, start);
                     Buffer.BlockCopy(content.Array, end, withoutRows, start, content.Length - end);
                 }
             }
+            // With no rows to leave out, the package's own tree serves this read and any later edit.
+            if (withoutRows == null) return ReadPartRoot(package, partName);
             OfficeXmlTree tree = OfficeXmlTree.Parse(withoutRows, withoutRows.Length, package.Namespaces);
             var root = new OfficeXmlNode(tree, tree.Root);
             _worksheetWithoutCells = new WorksheetWithoutCells(package, partName, state, version, root);
