@@ -1671,6 +1671,38 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareKeepsPicturesInSourceOrderBeforeTextFollowingABox() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_picture_order_after_box");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument document = WordDocument.Create(source)) {
+                document.AddParagraph("Before");
+                document.AddParagraph("First").AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(40));
+                var second = document.AddParagraph();
+                second.AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                second.Text("Second");
+                document.AddParagraph("Caption");
+                document.AddParagraph("After");
+                document.Save();
+            }
+            using (WordDocument document = WordDocument.Create(target)) {
+                document.AddParagraph("Before").AddTextBox("Caption", WordImageTextWrapping.Square);
+                document.AddParagraph("After");
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                OutputMode = WordComparisonOutputMode.TrackedChanges,
+                IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Image }
+            });
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var after = rejected.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Single(p => p.InnerText == "After");
+            var sequence = after.Descendants().Where(e => e is DW.Extent or Text)
+                .Select(e => e is DW.Extent extent ? extent.Cx!.Value.ToString() : e.InnerText);
+            Assert.Equal(new[] { "381000", "762000", "After" }, sequence);
+        }
+
+        [Fact]
         public void CompareStructureCreatesInPlaceTargetRedlineForDeletedImages() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_image_deleted_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {

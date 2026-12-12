@@ -397,18 +397,22 @@ namespace OfficeIMO.Word {
                     if (index < 0 || index >= targetParagraphs.Count || HasAncestorW(targetParagraphs[index], "txbxContent") ||
                         IsInTextOnlyContentControl(targetParagraphs[index])) continue;
                     OfficeXmlNode paragraph = targetParagraphs[index];
-                    if (index > targetParagraphIndex && HasAncestorW(targetParagraphs[targetParagraphIndex], "txbxContent") &&
-                        !HasTextBeforeImage(sourceEntry)) {
-                        // A picture that led the text still precedes it after skipping the
-                        // text box. Keep pictures sharing that gap in source order.
-                        if (insertedBeforeImageAnchors.TryGetValue(paragraph, out OfficeXmlNode prior) && prior.IsAttached) {
-                            insertedBeforeImageAnchors[paragraph] = prior.InsertAfterSelf(deleted);
-                        } else {
-                            var content = paragraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
-                            insertedBeforeImageAnchors[paragraph] = paragraph.InsertBefore(deleted, content);
-                        }
-                    } else {
+                    bool followsBox = index > 0 && HasAncestorW(targetParagraphs[index - 1], "txbxContent");
+                    if (!followsBox) {
                         paragraph.Append(deleted);
+                        return true;
+                    }
+
+                    // A picture can follow its own text, but must precede an unrelated
+                    // paragraph after the box. Both placements advance the same cursor.
+                    if (HasTextBeforeImage(sourceEntry) &&
+                        string.Equals(GetParagraphText(sourceParagraph), GetParagraphText(paragraph), StringComparison.Ordinal)) {
+                        insertedBeforeImageAnchors[paragraph] = paragraph.Append(deleted);
+                    } else if (insertedBeforeImageAnchors.TryGetValue(paragraph, out OfficeXmlNode prior) && prior.IsAttached) {
+                        insertedBeforeImageAnchors[paragraph] = prior.InsertAfterSelf(deleted);
+                    } else {
+                        var content = paragraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
+                        insertedBeforeImageAnchors[paragraph] = paragraph.InsertBefore(deleted, content);
                     }
                     return true;
                 }
