@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.ChartForgeX"],
+  "description": "Editable Visio diagrams retain Mermaid node alignment supplied by the renderer and use authored font settings on topology shapes and connectors. Connector labels without prepared bounds resize to fit the selected font."
+}

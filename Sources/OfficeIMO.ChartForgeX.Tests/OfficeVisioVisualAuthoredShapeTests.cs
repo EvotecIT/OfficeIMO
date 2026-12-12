@@ -9,6 +9,58 @@ using Xunit;
 namespace OfficeIMO.ChartForgeX.Tests;
 
 public sealed partial class OfficeVisioVisualIntegrationTests {
+    [Fact]
+    public void ConnectorWithoutPreparedBoundsResizesForTheSelectedFont() {
+        var envelope = PlacementEnvelope();
+        var edge = envelope.Edges[0];
+        edge.Label = "Large\nLabel";
+        var options = new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve };
+        double Height() {
+            var result = envelope.ToOfficeVisio(options);
+            var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
+            var bounds = Assert.Single(page.Connectors).GetLabelBounds();
+            return bounds.Top.ToInches() - bounds.Bottom.ToInches();
+        }
+        var original = Height();
+        edge.Topology!.TextStyle = new global::ChartForgeX.Typography.TextStyleOverride { FontSize = 32 };
+        Assert.True(Height() > original);
+    }
+
+    [Fact]
+    public void NodeAndConnectorCaptionsKeepSeparateFontOverridesAfterSave() {
+        var envelope = PlacementEnvelope();
+        var caption = envelope.Nodes[0];
+        caption.Extensions["mermaid.captionAlignment"] = "right";
+        caption.LabelColor = "#002244";
+        caption.Topology!.TextStyle = new global::ChartForgeX.Typography.TextStyleOverride {
+            FontFamily = "Arial, sans-serif", FontSize = 20, FontWeight = 700, Italic = true,
+            Color = ChartColor.FromHex("#663399")
+        };
+        var edge = envelope.Edges[0];
+        edge.Label = "Read";
+        edge.Topology!.TextStyle = new global::ChartForgeX.Typography.TextStyleOverride {
+            FontSize = 15, FontWeight = 400,
+            UnderlineStyle = global::ChartForgeX.Typography.TextDecorationStyle.Double,
+            StrikethroughStyle = global::ChartForgeX.Typography.TextDecorationStyle.Double
+        };
+        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions {
+            LayoutMode = OfficeVisioVisualLayoutMode.Preserve, PixelsPerInch = 120
+        });
+        var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
+        var node = Assert.Single(page.Shapes, item => item.Id == "api").TextStyle!;
+        Assert.Equal(OfficeAlignment.Right, node.HorizontalAlignment);
+        Assert.Equal(OfficeColor.FromRgb(102, 51, 153), node.Color);
+        Assert.Equal("Arial", node.FontFamily);
+        Assert.Equal(12, node.Size!.Value, 5);
+        Assert.True(node.Bold);
+        Assert.True(node.Italic);
+        var link = Assert.Single(page.Connectors).TextStyle!;
+        Assert.Equal(9, link.Size!.Value, 5);
+        Assert.Equal(Drawing.OfficeTextDecorationStyle.Double, link.UnderlineStyle);
+        Assert.Equal(Drawing.OfficeTextDecorationStyle.Double, link.StrikethroughStyle);
+        Assert.False(link.Bold == true);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
