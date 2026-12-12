@@ -63,6 +63,10 @@ internal static partial class PdfWriter {
                 underlineStyle: text.UnderlineStyle,
                 strikethroughStyle: text.StrikethroughStyle,
                 baseline: text.Baseline);
+            // Padding routes plain drawing text through rich layout. Measure and
+            // paint with the same nominal advances requested by the source run.
+            if (text.FeatureSettings.TryGetValue("kern", out int kern) && kern == 0)
+                run = run.WithAutomaticPairKerningThreshold(0D);
             var richText = new OfficeDrawingRichText(
                 new[] { run },
                 text.X,
