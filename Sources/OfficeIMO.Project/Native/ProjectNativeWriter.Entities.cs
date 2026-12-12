@@ -163,7 +163,8 @@ internal sealed partial class ProjectNativeWriter {
         Removed(editor, "Assignment", _document.AssignmentIndex.Keys);
         foreach (var assignment in _document.Assignments) {
             _token.ThrowIfCancellationRequested(); string path = Path(assignment, "Assignment");
-            if (!editor.Contains(assignment.Uid)) {
+            bool added = !editor.Contains(assignment.Uid);
+            if (added) {
                 editor.Add(assignment.Uid); editor.Integer(assignment.Uid, 0x0f400000, assignment.Uid);
                 Identity(editor, assignment.Uid, 0x0f40027c, EntityGuid(assignment, 3));
                 if (assignment.Task != null) Identity(editor, assignment.Uid, 0x0f40027d, EntityGuid(assignment.Task, 1));
@@ -174,12 +175,16 @@ internal sealed partial class ProjectNativeWriter {
             }
             Handle(path + "/Uid"); WriteAssignmentFields(editor, assignment.Uid, path);
             bool invalidDelay = false;
-            if (_new && _profile.HasExtendedRecords && editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
+            if (_new && (_profile.HasExtendedRecords || _profile == ProjectNativeProfile.Mpp9 &&
+                assignment.TimephasedData.Count == 0 && assignment.Units?.Value == 1m) &&
+                editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
                 (_profile == ProjectNativeProfile.Mpp14
                     ? WriteBaselineCurves(editor, assignment, assignment.Baselines, assignment.TimephasedData)
-                    : ProjectNativeSchedulingProfile.IsMpp12FlatAssignment(assignment) && assignment.TimephasedData.All(t => t.Type == 1)) &&
+                    : ProjectNativeSchedulingProfile.IsMpp12FlatAssignment(assignment, assignment.TimephasedData.Count == 0) && assignment.TimephasedData.All(t => t.Type == 1)) &&
                 ProjectNativeSchedulingProfile.TryEncodeRemainingWork(assignment, _token, out var curve, out invalidDelay)) {
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.RemainingWorkCurve, curve);
+                if (!assignment.RemainingWork.HasValue)
+                    Loss("PROJECT_NATIVE_REMAINING_WORK", "Project reads absent remaining work as zero. For unstarted flat assignments set RemainingWork to Work or calculate assignments before saving.", path + "/RemainingWork");
                 if (assignment.WorkContour == ProjectWorkContour.Custom)
                     editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.AssignmentContourFlag, new byte[] { 1 });
                 HandleTree(path + "/Timephased");
@@ -198,6 +203,10 @@ internal sealed partial class ProjectNativeWriter {
                 Handle(path + "/PercentWorkComplete");
                 Handle(path + "/ActualStart");
                 Handle(path + "/ActualFinish");
+            } else if (added && (assignment.Resource?.Type ?? ProjectResourceType.Work) == ProjectResourceType.Work &&
+                (assignment.Work?.Minutes > 0 || assignment.ActualWork?.Minutes > 0 || assignment.RemainingWork?.Minutes > 0)) {
+                // Project can reset the task duration and work on open even when the scalar fields survive a binary read.
+                Loss("PROJECT_NATIVE_WORK_CURVE", "Project can discard assignment work and change task dates without dated work records. Supply supported progress data or calculate unstarted assignments before saving.", path + "/Work");
             }
             if (invalidDelay)
                 Loss("PROJECT_NATIVE_ASSIGNMENT_DELAY", "The assignment start does not match the task start and working delay. Recalculate with CalculateAssignments enabled before saving.", path + "/DelayMinutes");

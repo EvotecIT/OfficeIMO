@@ -34,9 +34,9 @@ internal static partial class ProjectNativeSchedulingProfile {
         }
     }
 
-    internal static bool IsMpp12FlatAssignment(ProjectAssignment assignment) =>
+    internal static bool IsMpp12FlatAssignment(ProjectAssignment assignment, bool allowMissingActual = false) =>
         assignment.Units?.Value is .5m or 1m && assignment.WorkContour is null or ProjectWorkContour.Flat &&
-        assignment.DelayMinutes is null or 0 && IsUnstarted(assignment) &&
+        assignment.DelayMinutes is null or 0 && IsUnstarted(assignment, allowMissingActual) &&
         assignment.Start is DateTime start && assignment.Finish is DateTime finish &&
         assignment.Task?.Start == start && assignment.Task.Finish == finish && (finish.Date - start.Date).Days < 366;
 

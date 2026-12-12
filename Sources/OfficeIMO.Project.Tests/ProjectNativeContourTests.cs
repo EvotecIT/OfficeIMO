@@ -3,6 +3,57 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeContourTests {
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp9)]
+    [InlineData(ProjectFileFormat.Mpt9)]
+    [InlineData(ProjectFileFormat.Mpp12)]
+    [InlineData(ProjectFileFormat.Mpt12)]
+    [InlineData(ProjectFileFormat.Mpp14)]
+    [InlineData(ProjectFileFormat.Mpt14)]
+    public void ScalarProgressWithoutDatedWorkWarnsBeforeProjectCanDiscardIt(ProjectFileFormat format) {
+        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        var task = project.Tasks.Add("Design");
+        task.Start = project.Settings.StartDate;
+        task.Finish = task.Start!.Value.AddHours(9);
+        task.Duration = ProjectDuration.WorkingDays(1);
+        var assignment = project.Assignments.Add(task, project.Resources.AddWork("Engineer"));
+        assignment.Start = task.Start;
+        assignment.Finish = task.Finish;
+        assignment.Work = ProjectWork.Hours(8);
+        assignment.ActualWork = ProjectWork.Hours(2);
+        var options = new ProjectSaveOptions { Format = format };
+        var report = project.AssessSave(options);
+        Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_NATIVE_WORK_CURVE" &&
+            d.Location == "/Assignment[UID=1]/Work" && d.LossKind != OfficeConversionLossKind.None);
+        using var target = new MemoryStream();
+        target.WriteByte(42);
+        Assert.Throws<OfficeConversionException>(() => project.Save(target, options));
+        Assert.Equal(new byte[] { 42 }, target.ToArray());
+    }
+
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp12)]
+    [InlineData(ProjectFileFormat.Mpp14)]
+    public void FlatTotalsMatchingTheShiftCreateDatedWorkWithoutScheduling(ProjectFileFormat format) {
+        using var project = ProjectNativeAuthoringTests.Create();
+        var assignment = project.Assignments.Single();
+        assignment.ActualWork = ProjectWork.Hours(0);
+        var options = new ProjectSaveOptions { Format = format };
+        using var output = new MemoryStream();
+        project.Save(output, options);
+        Assert.Empty(assignment.TimephasedData);
+        output.Position = 0;
+        using var copy = ProjectDocument.Load(output);
+        var interval = Assert.Single(copy.Assignments.Single().TimephasedData);
+        Assert.Equal(1, interval.Type);
+        Assert.Equal(assignment.Start, interval.Start);
+        Assert.Equal(assignment.Finish, interval.Finish);
+        Assert.Equal("PT8H0M0S", interval.Value);
+
+        assignment.Finish = assignment.Finish!.Value.AddMinutes(-1);
+        Assert.Contains(project.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_WORK_CURVE");
+    }
+
     private static string Fixture(string extension, string name = "Contour") => ProjectNativeTests.Fixture(name + "." + extension, "Project2024Contours");
 
     [Theory]

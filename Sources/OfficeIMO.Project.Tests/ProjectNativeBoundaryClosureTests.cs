@@ -261,6 +261,7 @@ public sealed class ProjectNativeBoundaryClosureTests {
     [InlineData(ProjectFileFormat.Mpt14)]
     public void NewNativeTasksKeepAbsentStoredValuesAndReportBooleanDefaults(ProjectFileFormat format) {
         using var document = ProjectNativeAuthoringTests.Create();
+        document.Assignments.Single().RemainingWork = null;
         foreach (var item in document.AllTasks) { item.IsManual = null; item.IsActive = null; }
         var task = document.Tasks.GetByUid(2); var assignment = document.Assignments.Single();
         Assert.Null(task.Priority); Assert.Null(task.Type); Assert.Null(task.ConstraintType);
@@ -268,6 +269,9 @@ public sealed class ProjectNativeBoundaryClosureTests {
         Assert.NotNull(task.Duration); Assert.NotNull(assignment.Work); Assert.Null(assignment.RemainingWork);
 
         var report = document.AssessSave(Native(format));
+        if (format is not (ProjectFileFormat.Mpp8 or ProjectFileFormat.Mpt8))
+            Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_REMAINING_WORK" &&
+                diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location == "/Assignment[UID=1]/RemainingWork");
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_TASK_DEFAULT"
             && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location?.EndsWith("/IsManual", StringComparison.Ordinal) == true);
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_TASK_DEFAULT"

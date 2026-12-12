@@ -69,8 +69,8 @@ internal static partial class ProjectNativeSchedulingProfile {
         && assignment.Start == task.Start && assignment.Finish == task.Finish && IsUnstarted(assignment)
         && assignment.Work?.Minutes == 0 && assignment.RemainingWork?.Minutes == 0;
 
-    private static bool IsUnstarted(ProjectAssignment assignment) =>
-        assignment.ActualWork?.Minutes == 0 && !assignment.ActualStart.HasValue && !assignment.ActualFinish.HasValue
+    private static bool IsUnstarted(ProjectAssignment assignment, bool allowMissingActual = false) =>
+        (assignment.ActualWork?.Minutes == 0 || allowMissingActual && !assignment.ActualWork.HasValue) && !assignment.ActualStart.HasValue && !assignment.ActualFinish.HasValue
         && assignment.PercentWorkComplete is null or 0 && (assignment.OvertimeWork?.Minutes ?? 0m) == 0
         && (assignment.ActualOvertimeWork?.Minutes ?? 0m) == 0;
 

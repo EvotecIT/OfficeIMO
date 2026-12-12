@@ -365,7 +365,7 @@ public sealed class ProjectNativeAuthoringTests {
         var resource = document.Resources.AddWork("Engineer"); resource.DisplayId = 1; resource.IsNull = false; resource.Calendar = document.Calendars.Add("Engineer", document.Calendar);
         resource.StandardRate = 100; resource.MaxUnits = ProjectUnits.Percent(100);
         var assignment = document.Assignments.Add(task, resource); assignment.Units = ProjectUnits.Percent(100); assignment.Work = ProjectWork.Hours(8);
-        assignment.Start = task.Start; assignment.Finish = task.Finish;
+        assignment.Start = task.Start; assignment.Finish = task.Finish; assignment.RemainingWork = assignment.Work;
         var baseline = task.Baselines.Add(); baseline.Number = 0; baseline.Start = task.Start; baseline.Finish = task.Finish;
         baseline.Duration = task.Duration; baseline.Work = ProjectWork.Hours(8); baseline.Cost = 800;
         var definition = document.CustomFields.Add(); definition.FieldId = "188743731"; definition.FieldName = "Text1"; definition.Alias = "Work area";

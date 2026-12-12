@@ -6,10 +6,12 @@ internal static partial class ProjectNativeSchedulingProfile {
     internal static bool TryEncodeRemainingWork(ProjectAssignment assignment, CancellationToken token, out byte[] bytes, out bool invalidDelay) {
         invalidDelay = false;
         bytes = Array.Empty<byte>();
-        if (assignment.TimephasedData.Count == 0 || assignment.Task == null ||
-            assignment.Resource?.Type != ProjectResourceType.Work || !IsUnstarted(assignment) ||
+        bool scalar = assignment.TimephasedData.Count == 0;
+        if (scalar && !IsMpp12FlatAssignment(assignment, allowMissingActual: true)) return false;
+        if (assignment.Task == null ||
+            assignment.Resource?.Type != ProjectResourceType.Work || !IsUnstarted(assignment, scalar) ||
             assignment.Work is not ProjectWork total || total.Minutes <= 0 ||
-            total.Minutes != assignment.RemainingWork?.Minutes ||
+            (!scalar || assignment.RemainingWork.HasValue) && total.Minutes != assignment.RemainingWork?.Minutes ||
             assignment.Units?.Value is not decimal units || units <= 0 || units > 1 ||
             assignment.Start is not DateTime start || assignment.Finish is not DateTime finish ||
             finish <= start || (finish.Date - start.Date).Days >= 366) return false;
@@ -38,8 +40,8 @@ internal static partial class ProjectNativeSchedulingProfile {
             var runs = split ? new List<(decimal End, decimal Work, decimal Weight)>(7) : null;
             decimal cumulative = 0;
             int index = 0;
-            decimal minutes = 0;
-            DateTime cursor = start;
+            decimal minutes = scalar ? calendar.Between(start, finish) : 0;
+            DateTime cursor = scalar ? finish : start;
             foreach (var part in assignment.TimephasedData) {
                 token.ThrowIfCancellationRequested();
                 if (part.Type != 1) continue; // Caller has already validated and encoded all baseline intervals.
