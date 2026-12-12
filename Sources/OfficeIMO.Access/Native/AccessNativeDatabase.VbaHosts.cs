@@ -3,6 +3,8 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
         internal byte[] GetApplicationBlob(AccessApplicationObject host) {
+            if (host is AccessDesigner { Definition: { InspectionOnly: true } })
+                throw new NotSupportedException("This compact designer supports inspection and preservation only.");
             if (host.StoragePath == null || !_applicationStreams.TryGetValue(host.StoragePath + "Blob", out AccessStorageStream? blob))
                 throw new NotSupportedException("The native designer is unavailable.");
             if (_applicationStreams.Any(x => x.Key.StartsWith(host.StoragePath, StringComparison.OrdinalIgnoreCase)

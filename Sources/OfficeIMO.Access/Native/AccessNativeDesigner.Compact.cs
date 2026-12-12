@@ -36,6 +36,52 @@ namespace OfficeIMO.Access {
 
         private static AccessDesignerNode? ReadCompact(byte[] bytes, int limit, CancellationToken cancellation) {
             int offset = 8, count = 0;
+            bool inspectionOnly = false;
+            (int Code, int Type) AdditionalProperty(ushort kind, byte id) {
+                // Compact version 19 bound forms have control defaults before the
+                // Detail section. Their property IDs are local to the node kind.
+                var record = (kind, id) switch {
+                    (150, 20) => (314, 1),
+                    (150, 28) => (373, 1),
+                    (150, 61) => (309, 2),
+                    (150, 66) => (318, 2),
+                    (150, 98) => (42, 3),
+                    (150, 101) => (161, 3),
+                    (150, 103) => (158, 3),
+                    (150, 106) => (129, 3),
+                    (150, 107) => (12, 3),
+                    (150, 160) => (319, 4),
+                    (150, 206) => (364, 8),
+                    (150, 209) => (377, 11),
+                    (150, 231) => (160, 10),
+                    (100, 50) => (29, 2),
+                    (100, 56) or (109, 60) or (111, 58) => (243, 2),
+                    (100, 100) or (109, 105) or (111, 108) => (35, 3),
+                    (100 or 109, 157) or (111, 158) => (8, 4),
+                    (100, 158) or (109, 159) or (111, 160) => (204, 4),
+                    (100, 222) or (109, 232) or (111, 234) => (34, 10),
+                    (109, 17) => (358, 1),
+                    (109, 61) or (111, 59) => (11, 2),
+                    (109, 103) or (111, 106) => (52, 3),
+                    (100 or 111, 53) or (109, 55) => (159, 2),
+                    (109, 70) or (111, 68) => (379, 2),
+                    (111, 99) => (54, 3),
+                    (111, 100) => (141, 3),
+                    (111, 101) => (150, 3),
+                    (111, 102) => (44, 3),
+                    (111, 110) => (261, 3),
+                    (111, 188) => (346, 12),
+                    (111, 190) => (376, 9),
+                    (111, 220) => (20, 10),
+                    (111, 221) => (27, 12),
+                    (111, 222) => (93, 10),
+                    (111, 223) => (91, 12),
+                    _ => (0, 0)
+                };
+                if (record == (0, 0)) return (CompactEventCode(kind, id), 12);
+                inspectionOnly = true;
+                return record;
+            }
             int Take(int length) {
                 if (length < 0 || length > bytes.Length - offset) throw new InvalidDataException("Compact designer record is truncated.");
                 int start = offset;
@@ -55,7 +101,7 @@ namespace OfficeIMO.Access {
                         int n = id == 253 ? 0 : id == 254 ? 1 : U16(bytes, Take(2));
                         if (n > limit - count) throw new InvalidDataException("Compact child limit exceeded.");
                         for (int i = 0; i < n; i++) children.Add(Node(depth + 1));
-                        return new AccessDesignerNode(kind, properties.ToArray(), children.ToArray());
+                        return new AccessDesignerNode(kind, properties.ToArray(), children.ToArray(), inspectionOnly);
                     }
                     if (++count > limit) throw new InvalidDataException("Compact property limit exceeded.");
                     if (properties.Count != 0 && properties.Last().NativeId >= id)
@@ -78,19 +124,26 @@ namespace OfficeIMO.Access {
                         (100 or 104 or 106 or 109, 98) => (150, 3),
                         (100 or 104 or 106 or 109, 99) => (44, 3),
                         (106 or 109, 221) => (27, 12),
-                        _ => (CompactEventCode(kind, id), 12)
+                        _ => AdditionalProperty(kind, id)
                     };
-                    int length = type == 1 ? 0 : type == 2 ? 1 : id < 206 ? 2 : bytes[Take(1)];
+                    int length = type switch { 1 => 0, 2 => 1, 3 => 2, 4 => 4, _ => bytes[Take(1)] };
                     if (length == 255) length = U16(bytes, Take(2));
+                    if ((type == 8 && length != 8) || (type == 9 && length != 16) ||
+                        (type is 10 or 12 && (length & 1) != 0))
+                        throw new InvalidDataException("Invalid compact designer property length.");
                     var payload = new byte[length];
                     Buffer.BlockCopy(bytes, Take(length), payload, 0, length);
-                    var property = new AccessDesignerProperty(id, (ushort)code, (uint)type, type is 1 or 2 ? 1U : type == 9 ? 0U : 4U, payload, Decode((uint)type, payload), start, offset - length);
+                    var property = new AccessDesignerProperty(id, (ushort)code, (uint)type, type switch {
+                        1 or 2 => 1U, 8 => 8U, 9 => 0U, 10 when code is 34 or 160 => 64U, _ => 4U
+                    }, payload, Decode((uint)type, payload), start, offset - length);
                     properties.Add(property);
                 }
             }
             try {
                 var root = Node(0);
-                return offset == bytes.Length && root.NativeKind is 150 or 151 ? root : null;
+                if (offset != bytes.Length || root.NativeKind is not (150 or 151)) return null;
+                if (inspectionOnly && root.NativeKind != 150) return null;
+                return root;
             } catch (InvalidDataException) { return null; }
         }
     }

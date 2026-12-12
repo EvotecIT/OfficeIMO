@@ -462,6 +462,19 @@ Read `database.DataMacros` to inspect definitions. `EventKind` identifies the ta
 
 Use `If` with a local Int32 or AutoNumber field and an `AccessComparison` operator. The comparison uses the field on the left and the constant on the right. `RaiseError` stores an integer error number and an optional literal description. The example describes a validation error for nonpositive IDs and different batch sizes for the two positive ranges. To inspect the definition, match each statement in `Body` against `AccessDataMacroCondition`, `AccessDataMacroError`, `AccessDataMacroAssignment` or `AccessDataMacroComment`. A condition exposes its true branch through `Statements` and its optional false branch through `ElseStatements`. Calling `Else` returns a new condition. Each event accepts up to eight levels of nesting and 32 statements in total, including conditions and both branches.
 
+## Inspect a bound form
+
+The Jet 4 designer sample includes control defaults and a combo box. Read its field binding and row source without executing the SQL. These compact forms support inspection and byte-preserving saves.
+
+```csharp
+using var document = AccessDocument.Load("designer-jet4.mdb");
+var form = document.Forms["BoundForm1"].Definition!;
+var detail = form.Children.Single(section => section.Name == "Detail");
+var choice = detail.Children.Single(control => control.Name == "GroupChoice1");
+Console.WriteLine(choice.ControlSource); // GroupId
+Console.WriteLine(choice.RowSource);     // SELECT Id, Label FROM Groups;
+```
+
 ## Edit an existing form or report
 
 With the designer sample (ACE 14 after Access saved the embedded macro), change the heading and bind the existing text box to another local field. Saving leaves the embedded Click macro inert.

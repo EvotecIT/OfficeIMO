@@ -610,6 +610,46 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Customer summary", reopened.Reports["BoundReport"].Definition!.Caption);
         }
 
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        public void CompactJetFormsExposeBoundControlsWithoutEnablingEdits(int number) {
+            var path = Fixture("Designer/designer-jet4.mdb");
+            using var document = AccessDocument.Load(path);
+            var form = document.Forms["BoundForm" + number];
+            var root = Assert.IsType<AccessDesignerNode>(form.Definition);
+            Assert.Equal(AccessFormView.Single, form.DefaultView);
+            Assert.Equal("Synthetic form " + number, root.Caption);
+            Assert.Equal("Contacts", root.RecordSource);
+            Assert.Equal(4800, root.Width);
+            var detail = Assert.Single(root.Children, n => n.Name == "Detail");
+            Assert.Equal(3600, detail.Height);
+            Assert.Collection(detail.Children,
+                label => Assert.Equal("Caption 1", label.Caption),
+                text => Assert.Equal("DisplayName", text.ControlSource),
+                combo => {
+                    Assert.Equal("GroupChoice" + number, combo.Name);
+                    Assert.Equal((ushort)111, combo.NativeKind);
+                    Assert.Equal("GroupId", combo.ControlSource);
+                    Assert.Equal("Table/Query", combo.RowSourceType);
+                    Assert.Equal("SELECT Id, Label FROM Groups; ", combo.RowSource);
+                    Assert.Empty(combo.EventBindings);
+                    Assert.Equal(120, combo.Left);
+                    Assert.Equal(1320, combo.Top);
+                    Assert.Equal(3000, combo.Width);
+                    Assert.Equal(360, combo.Height);
+                });
+            Assert.Contains(document.Dependencies, d => d.SourceObjectId == form.Id &&
+                d.Kind == "control-source" && d.TargetObjectId == document.Tables["Contacts"].Columns["GroupId"].Id);
+            Assert.Contains(document.Dependencies, d => d.SourceObjectId == form.Id && d.Kind == "row-source" && d.TargetObjectId == null);
+            Assert.Throws<NotSupportedException>(() => form.SetCaption("Changed"));
+            Assert.Throws<NotSupportedException>(() => form.SetControlBounds("GroupChoice" + number, 0, 0, 100, 100));
+            Assert.False(document.IsModified);
+            using var output = new MemoryStream();
+            document.Save(output);
+            Assert.Equal(File.ReadAllBytes(path), output.ToArray());
+        }
+
         [Fact]
         public void ExpandedAceDesignerTreeAgreesWithIndependentNamedControlsAndSections() {
             using AccessDocument document = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));

@@ -28,7 +28,9 @@ namespace OfficeIMO.Access {
 
     /// <summary>A qualified form/report node. Numeric identifiers preserve native property identity without inventing unknown semantics.</summary>
     public sealed class AccessDesignerNode {
-        internal AccessDesignerNode(ushort kind, AccessDesignerProperty[] properties, AccessDesignerNode[] children) {
+        internal bool InspectionOnly { get; }
+        internal AccessDesignerNode(ushort kind, AccessDesignerProperty[] properties, AccessDesignerNode[] children, bool inspectionOnly = false) {
+            InspectionOnly = inspectionOnly;
             NativeKind = kind; Properties = Array.AsReadOnly(properties); Children = Array.AsReadOnly(children);
             EventBindings = AccessNativeDesigner.ReadBindings(properties);
         }
