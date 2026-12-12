@@ -149,7 +149,7 @@
     {
       "operation": "expression.evaluate",
       "supported": true,
-      "boundary": "Explicit evaluation of bounded control expressions with supplied fields, parameters, culture, clock and optional group or report summaries. No SQL, VBA, host calls or automatic document evaluation."
+      "boundary": "Explicit evaluation of bounded control expressions with supplied fields, parameters, culture, clock and optional group or report summaries over fields or checked integer expressions. No SQL, VBA, host calls or automatic document evaluation."
     },
     {
       "operation": "form.preview",

@@ -241,6 +241,23 @@ var count = AccessExpression.Parse("=Count([Units])").Evaluate(footer); // 2
 
 `Count(*)` includes the row containing Null. An aggregate without a supplied scope fails. An explicitly empty scope returns zero counts and Null numeric summaries.
 
+To total an expression, prepare all required aggregates together. The scope reads each row once. Report plans do this automatically for each group footer.
+
+```csharp
+var amount = AccessExpression.Parse("=Sum([Units]*[Price])");
+var lines = new[] {
+    new AccessRowValues { ["Units"] = 2, ["Price"] = 30 },
+    new AccessRowValues { ["Units"] = 3, ["Price"] = 10 }
+};
+var amounts = AccessAggregateScope.ForExpressions(new[] { amount }, lines);
+var inputs = new AccessExpressionContext(
+    System.Globalization.CultureInfo.InvariantCulture,
+    new DateTime(2025, 1, 23), scope: amounts);
+var invoiceTotal = amount.Evaluate(inputs); // 90.0
+```
+
+Use the same parsed expressions when evaluating the scope. Aggregate arguments accept checked integer arithmetic. A missing field or overflow fails the operation. Null results are skipped.
+
 ## Define a table data macro
 
 In an ACE 14 application, set an AfterInsert, AfterUpdate or AfterDelete definition on a local table. The definition stays inert. Access can execute it later when someone inserts a record with active content enabled. OfficeIMO refuses offline row edits to tables with data macros.

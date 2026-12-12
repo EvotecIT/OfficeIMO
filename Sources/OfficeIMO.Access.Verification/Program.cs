@@ -25,11 +25,15 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         foreach (var row in rows) table.AppendRow(row);
         model.Save(Path.Combine(args[1], format == AccessFileFormat.Mdb ? "samples.mdb" : "samples.accdb"));
     }
-    var expressions = new[] { "=Count(*)", "=Count([Units])", "=Sum([Units])", "=Min([Units])", "=Max([Units])", "=Avg([Units])" }
+    var expressions = new[] {
+        "=Count(*)", "=Count([Units])", "=Sum([Units])", "=Min([Units])", "=Max([Units])", "=Avg([Units])",
+        "=Count([Units]*[GroupId])", "=Sum([Units]*[GroupId])", "=Min([Units]+[GroupId])",
+        "=Max([Units]-[GroupId])", "=Avg(([Units]+2)*[GroupId])"
+    }
         .Select(AccessExpression.Parse).ToArray();
     var results = new List<object>();
     for (int group = 0; group <= 3; group++) {
-        var scope = new AccessAggregateScope(new[] { "Units" }, rows.Where(r => group == 0 || Equals(r["GroupId"], group)));
+        var scope = AccessAggregateScope.ForExpressions(expressions, rows.Where(r => group == 0 || Equals(r["GroupId"], group)));
         var context = new AccessExpressionContext(System.Globalization.CultureInfo.InvariantCulture, new DateTime(2024, 12, 23), scope: scope);
         foreach (var expression in expressions) {
             var value = expression.Evaluate(context);
@@ -231,6 +235,7 @@ if (args.Length == 2 && args[0] is "--verify-created-designers" or "--verify-new
         (args[0] == "--verify-new-application" && (!report.Children.Any(n => n.GroupSource == "GroupId") ||
             controls.Single(c => c.Name == "UnitPair").ControlSource != "=[Units]*2" ||
             report.Children.Single(n => n.Name == "GroupFooter1").Children.Single(c => c.Name == "GroupTotal").ControlSource != "=Sum([Units])" ||
+            report.Children.Single(n => n.Name == "GroupFooter1").Children.Single(c => c.Name == "Weighted").ControlSource != "=Sum([Units]*[GroupId])" ||
             !report.Children.Any(n => n.Name == "PageHeaderSection" && n.Height == 540 && n.Children.Any(c => c.Caption == "Batch summary")) ||
             !report.Children.Any(n => n.Name == "PageFooterSection" && n.Height == 420 && n.Children.Any(c => c.Caption == "Internal")) ||
             !report.Children.Any(n => n.Name == "GroupFooter1" && n.Height == 450 && n.Children.Any(c => c.Caption == "End of batch" && c.Top == 30)) ||
@@ -275,6 +280,7 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
         plain.EditLayout(d => d.RemoveGrouping().RemovePageSections());
         summary.EditLayout(reportDesign => reportDesign.RemoveControl("TemporaryButton").GroupBy(document.Tables["Batches"].Columns["GroupId"], 480, 390)
             .CalculatedTextBox("GroupTotal", AccessExpression.Parse("=Count(*)"), 2800, 20, 2400, 360, AccessSection.GroupFooter)
+            .CalculatedTextBox("Weighted", AccessExpression.Parse("=Sum([Units]*[GroupId])"), 5300, 20, 2200, 360, AccessSection.GroupFooter)
             .Label("GroupEnd", "End of batch", 120, 10, 2200, 340, AccessSection.GroupFooter)
             .PageSections(480, 420)
             .Label("PageTitle", "Batch summary", 120, 20, 2200, 360, AccessSection.PageHeader)

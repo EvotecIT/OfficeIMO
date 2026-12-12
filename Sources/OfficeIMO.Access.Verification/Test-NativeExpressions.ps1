@@ -60,10 +60,10 @@ try {
         try {
             $index = 0
             foreach ($filter in '', ' WHERE GroupId = 1', ' WHERE GroupId = 2', ' WHERE GroupId = 3') {
-                $cursor = $database.OpenRecordset("SELECT Count(*), Count(Units), Sum(Units), Min(Units), Max(Units), Avg(Units) FROM Samples$filter", 4)
+                $cursor = $database.OpenRecordset("SELECT Count(*), Count(Units), Sum(Units), Min(Units), Max(Units), Avg(Units), Count(Units*GroupId), Sum(Units*GroupId), Min(Units+GroupId), Max(Units-GroupId), Avg((Units+2)*GroupId) FROM Samples$filter", 4)
                 try {
-                    if ($cursor.EOF -or $cursor.Fields.Count -ne 6) { throw 'Missing aggregate values.' }
-                    for ($i = 0; $i -lt 6; $i++) {
+                    if ($cursor.EOF -or $cursor.Fields.Count -ne 11) { throw 'Missing aggregate values.' }
+                    for ($i = 0; $i -lt 11; $i++) {
                         $item = $expected[$index++]
                         $value = $cursor.Fields.Item($i).Value
                         if ($value -is [DBNull]) { $value = $null }

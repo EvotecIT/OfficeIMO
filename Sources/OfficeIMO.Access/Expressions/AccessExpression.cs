@@ -3,12 +3,13 @@ using System.Globalization;
 namespace OfficeIMO.Access {
     /// <summary>An immutable, explicitly evaluated Access control expression in the supported pure subset.</summary>
     public sealed partial class AccessExpression {
-        private delegate object? EvaluateNode(AccessExpressionContext context);
+        internal delegate object? EvaluateNode(AccessExpressionContext context);
         private readonly EvaluateNode _root;
 
         internal IReadOnlyCollection<string> Fields { get; }
         internal IReadOnlyCollection<string> AggregateFields { get; }
         internal bool HasAggregate { get; }
+        internal IReadOnlyDictionary<string, EvaluateNode> Calculations { get; }
 
         private AccessExpression(string source, Parser parser) {
             Source = source;
@@ -16,6 +17,7 @@ namespace OfficeIMO.Access {
             Fields = parser.Fields;
             AggregateFields = parser.AggregateFields;
             HasAggregate = parser.HasAggregate;
+            Calculations = parser.Calculations;
         }
 
         /// <summary>Original expression text, including the leading equals sign.</summary>

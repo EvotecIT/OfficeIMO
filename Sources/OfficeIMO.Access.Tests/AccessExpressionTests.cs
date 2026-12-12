@@ -94,6 +94,55 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void CalculatedAggregatesShareOnePassAndKeepRowAndGroupInputsSeparate() {
+            var total = AccessExpression.Parse("=Sum([Units]*[Price])");
+            var count = AccessExpression.Parse("=Count([units]*[price])");
+            var mixed = AccessExpression.Parse("=[Units]+Max(([Units]+2)*[Price])-Min([Price]-[Units])");
+            var average = AccessExpression.Parse("=Avg([Units]*[Price])");
+            int passes = 0;
+            IEnumerable<AccessRowValues> Rows() {
+                passes++;
+                var row = new AccessRowValues { ["Units"] = 2, ["Price"] = 3 };
+                yield return row;
+                row["Units"] = -1;
+                row["Price"] = 5;
+                yield return row;
+                row["Price"] = null;
+                yield return row;
+            }
+            var scope = AccessAggregateScope.ForExpressions(new[] { total, count, mixed, average }, Rows());
+            var context = new AccessExpressionContext(CultureInfo.InvariantCulture, Clock,
+                fields: new AccessRowValues { ["Units"] = 10 }, scope: scope);
+            Assert.Equal(1d, total.Evaluate(context));
+            Assert.Equal(2, count.Evaluate(context));
+            Assert.Equal(21, mixed.Evaluate(context));
+            Assert.Equal(0.5d, average.Evaluate(context));
+            Assert.Equal(1, passes);
+            Assert.Equal(3, scope.RowCount);
+            var empty = AccessAggregateScope.ForExpressions(new[] { total, count }, Array.Empty<AccessRowValues>());
+            var emptyContext = new AccessExpressionContext(CultureInfo.InvariantCulture, Clock, scope: empty);
+            Assert.Null(total.Evaluate(emptyContext));
+            Assert.Equal(0, count.Evaluate(emptyContext));
+        }
+
+        [Fact]
+        public void CalculatedAggregatesFailOnMissingOrUnsafeInputs() {
+            var expression = AccessExpression.Parse("=Sum([Units]*2)");
+            var inputs = new[] { expression };
+            var row = new AccessRowValues();
+            Assert.Throws<KeyNotFoundException>(() => AccessAggregateScope.ForExpressions(inputs, new[] { row }));
+            row["Units"] = int.MaxValue;
+            Assert.Throws<OverflowException>(() => AccessAggregateScope.ForExpressions(inputs, new[] { row }));
+            row["Units"] = "5";
+            Assert.Throws<NotSupportedException>(() => AccessAggregateScope.ForExpressions(inputs, new[] { row }));
+            var plain = new AccessAggregateScope(new[] { "Units" }, new[] { row });
+            Assert.Throws<KeyNotFoundException>(() => expression.Evaluate(new AccessExpressionContext(CultureInfo.InvariantCulture, Clock, scope: plain)));
+            Assert.Throws<OperationCanceledException>(() => AccessAggregateScope.ForExpressions(inputs, new[] { row }, new System.Threading.CancellationToken(true)));
+            foreach (string source in new[] { "=Sum([Units]+Avg([Price]))", "=Max(Now())", "=Count([Units]>0)", "=Min(HostCall())" })
+                Assert.Throws<FormatException>(() => AccessExpression.Parse(source));
+        }
+
+        [Fact]
         public void AggregateScopesRejectMissingFieldsAmbiguousInputsAndUnsupportedCalls() {
             var fields = new[] { "Units" };
             Assert.Throws<KeyNotFoundException>(() => new AccessAggregateScope(fields, new[] { new AccessRowValues() }));

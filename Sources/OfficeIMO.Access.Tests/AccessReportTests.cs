@@ -242,6 +242,27 @@ namespace OfficeIMO.Access.Tests {
             Assert.False(loaded.IsModified);
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void CalculatedArgumentsUseTheCurrentGroupAndTrackBothInputColumns(AccessFileFormat format) {
+            using var app = Create(format);
+            var report = app.Reports["Summary"];
+            report.SetTextBoxExpression("Total", AccessExpression.Parse("=Sum([Units]*[Batch])"));
+            Assert.Contains(app.Dependencies, d => d.Kind == "expression-field" && d.TargetObjectId == app.Tables["Items"].Columns["Batch"].Id);
+            Assert.Throws<ArgumentException>(() => report.SetTextBoxExpression("Total", AccessExpression.Parse("=Sum([Units]*[Missing])")));
+            Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Doubled", AccessExpression.Parse("=Sum([Units]*2)")));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var loaded = AccessDocument.Load(stream);
+            var plan = loaded.Reports["Summary"].PrepareReport();
+            var rows = new[] { Row(null, 3), Row(2, 4), Row(2, -1), Row(3, 5), Row(3, null) };
+            var totals = plan.Evaluate("Items", rows, Culture, Clock).Where(s => s.Section == AccessSection.GroupFooter)
+                .Select(s => s.Values["Total"]);
+            Assert.Equal(new object?[] { null, 6d, 15d }, totals);
+        }
+
         [Fact]
         public void UngroupedReportsBindCallerValuesAndRejectUnresolvedOrInteractiveLayouts() {
             using var app = Create(AccessFileFormat.Accdb);

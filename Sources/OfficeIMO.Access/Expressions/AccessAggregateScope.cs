@@ -3,6 +3,26 @@ namespace OfficeIMO.Access {
     public sealed class AccessAggregateScope {
         private readonly Dictionary<string, Summary> _summaries = new(StringComparer.OrdinalIgnoreCase);
 
+        private readonly Dictionary<string, Summary> _calculations = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Summarizes plain fields and calculated aggregate arguments from the supplied expressions in one pass.</summary>
+        public static AccessAggregateScope ForExpressions(IEnumerable<AccessExpression> expressions,
+            IEnumerable<IReadOnlyDictionary<string, object?>> rows, CancellationToken cancellationToken = default) {
+            if (expressions == null) throw new ArgumentNullException(nameof(expressions));
+            if (rows == null) throw new ArgumentNullException(nameof(rows));
+            cancellationToken.ThrowIfCancellationRequested();
+            var group = new Group(expressions, cancellationToken);
+            // Aggregate arguments cannot consult culture, parameters, the clock or another scope.
+            var inputs = new AccessExpressionContext(System.Globalization.CultureInfo.InvariantCulture, DateTime.MinValue);
+            foreach (var row in rows) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (row == null) throw new ArgumentException("A scope cannot contain a missing row.", nameof(rows));
+                group.Add(new AccessExpressionContext(inputs, row));
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            return group.Finish();
+        }
+
         /// <summary>Summarizes the named fields without retaining the rows. Pass an empty sequence for a known empty scope.</summary>
         public AccessAggregateScope(IEnumerable<string> fields, IEnumerable<IReadOnlyDictionary<string, object?>> rows,
             CancellationToken cancellationToken = default) {
@@ -40,16 +60,34 @@ namespace OfficeIMO.Access {
         internal sealed class Group {
             private readonly string[] _fields;
             private AccessAggregateScope _current;
-            internal Group(string[] fields) {
-                _fields = fields;
+            private readonly Dictionary<string, AccessExpression.EvaluateNode> _calculations = new(StringComparer.OrdinalIgnoreCase);
+
+            internal Group(IEnumerable<AccessExpression> expressions, CancellationToken cancellation) {
+                var fields = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                int count = 0;
+                foreach (var expression in expressions) {
+                    cancellation.ThrowIfCancellationRequested();
+                    if (expression == null || ++count > 754)
+                        throw new ArgumentException("Supply at most 754 non-null expressions.", nameof(expressions));
+                    fields.UnionWith(expression.AggregateFields);
+                    foreach (var item in expression.Calculations) _calculations[item.Key] = item.Value;
+                    if (fields.Count > 255 || _calculations.Count > 255)
+                        throw new ArgumentException("Supply at most 255 fields and 255 calculated arguments.", nameof(expressions));
+                }
+                _fields = fields.ToArray();
                 _current = Start();
             }
 
-            private AccessAggregateScope Start() => new(_fields, Array.Empty<IReadOnlyDictionary<string, object?>>());
+            private AccessAggregateScope Start() {
+                var scope = new AccessAggregateScope(_fields, Array.Empty<IReadOnlyDictionary<string, object?>>());
+                foreach (string key in _calculations.Keys) scope._calculations.Add(key, new Summary());
+                return scope;
+            }
 
             internal void Add(AccessExpressionContext row) {
                 _current.CountRow();
                 foreach (var pair in _current._summaries) pair.Value.Add(row.Resolve(pair.Key));
+                foreach (var pair in _calculations) _current._calculations[pair.Key].Add(pair.Value(row));
             }
 
             internal AccessAggregateScope Finish() {
@@ -64,9 +102,10 @@ namespace OfficeIMO.Access {
 
         internal bool Contains(string name) => _summaries.ContainsKey(name);
 
-        internal object? Evaluate(string function, string? field) {
+        internal object? Evaluate(string function, string? field, bool calculated) {
             if (field == null) return RowCount;
-            if (!_summaries.TryGetValue(field, out var summary))
+            var summaries = calculated ? _calculations : _summaries;
+            if (!summaries.TryGetValue(field, out var summary))
                 throw new KeyNotFoundException($"The supplied scope has no aggregate field [{field}].");
             if (function == "COUNT") return summary.Count;
             if (summary.Count == 0) return null;

@@ -10,6 +10,8 @@ namespace OfficeIMO.Access {
             internal readonly HashSet<string> Fields = new(StringComparer.OrdinalIgnoreCase);
             internal readonly HashSet<string> AggregateFields = new(StringComparer.OrdinalIgnoreCase);
             internal bool HasAggregate;
+            internal readonly Dictionary<string, EvaluateNode> Calculations = new(StringComparer.OrdinalIgnoreCase);
+            private bool _inAggregate;
 
             internal Parser(string source) => _source = source;
 
@@ -28,6 +30,7 @@ namespace OfficeIMO.Access {
                     char op = Peek();
                     int precedence = op switch { '=' or '<' or '>' => 1, '&' => 2, '+' or '-' => 3, '*' => 4, _ => 0 };
                     if (precedence < minimum) return result;
+                    if (_inAggregate && op is not ('+' or '-' or '*')) throw Invalid();
                     _position++;
                     var left = result;
                     var right = Expression(precedence + 1, depth + 1);
@@ -45,9 +48,11 @@ namespace OfficeIMO.Access {
                 }
                 if (Take('[')) {
                     string field = FieldName();
-                    Fields.Add(field);
+                    (_inAggregate ? AggregateFields : Fields).Add(field);
                     return context => context.Resolve(field);
                 }
+                // Aggregate operands can only read this row and apply checked integer arithmetic.
+                if (_inAggregate && first != '-' && first is not (>= '0' and <= '9')) throw Invalid();
                 if (Take('"')) {
                     var text = new StringBuilder();
                     while (_position < _source.Length) {
@@ -82,15 +87,25 @@ namespace OfficeIMO.Access {
                 Require('(');
                 if (function is "COUNT" or "SUM" or "AVG" or "MIN" or "MAX") {
                     HasAggregate = true;
-                    string? field = null;
+                    string? key = null;
+                    bool calculated = false;
                     if (function != "COUNT" || !Take('*')) {
-                        Require('[');
-                        field = FieldName();
-                        AggregateFields.Add(field);
+                        int argumentStart = _position;
+                        _inAggregate = true;
+                        var operand = Expression(1, depth + 1);
+                        _inAggregate = false;
+                        string argument = _source.Substring(argumentStart, _position - argumentStart).Trim();
+                        if (argument[0] == '[' && argument.IndexOf(']') == argument.Length - 1) {
+                            key = argument.Substring(1, argument.Length - 2);
+                        } else {
+                            key = argument;
+                            calculated = true;
+                            Calculations[key] = operand;
+                        }
                     }
                     Require(')');
                     return context => (context.Scope ?? throw new InvalidOperationException(
-                        "Supply a group or report scope to evaluate an aggregate.")).Evaluate(function, field);
+                        "Supply a group or report scope to evaluate an aggregate.")).Evaluate(function, key, calculated);
                 }
                 var args = new List<EvaluateNode>();
                 if (!Take(')')) {

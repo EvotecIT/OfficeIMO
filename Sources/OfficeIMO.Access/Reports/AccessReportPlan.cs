@@ -26,7 +26,7 @@ namespace OfficeIMO.Access {
             AccessExpressionContext inputs, CancellationToken cancellation) {
             cancellation.ThrowIfCancellationRequested();
             bool footer = _sections.ContainsKey(AccessSection.GroupFooter);
-            var totals = footer ? new AccessAggregateScope.Group(_aggregates) : null;
+            var totals = footer ? new AccessAggregateScope.Group(_expressions.Values, cancellation) : null;
             AccessExpressionContext? previous = null;
             int? key = null;
             int count = 0;

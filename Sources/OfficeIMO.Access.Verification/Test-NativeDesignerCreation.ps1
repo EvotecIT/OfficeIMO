@@ -115,6 +115,7 @@ foreach ($extension in 'mdb','accdb') {
                                 $obj.Section(4).Controls.Item('PageNote').Left -ne 170 -or
                                 !$obj.GroupLevel(0).GroupFooter -or $obj.Section(6).Height -ne 450 -or
                                 $obj.Section(6).Controls.Item('GroupTotal').ControlSource -cne '=Sum([Units])' -or
+                                $obj.Section(6).Controls.Item('Weighted').ControlSource -cne '=Sum([Units]*[GroupId])' -or
                                 $obj.Section(6).Controls.Item('GroupEnd').Caption -cne 'End of batch' -or
                                 $obj.Section(6).Controls.Item('GroupEnd').Top -ne 30 -or
                                 !$obj.GroupLevel(0).GroupHeader -or $obj.Section(5).Height -ne 600 -or
