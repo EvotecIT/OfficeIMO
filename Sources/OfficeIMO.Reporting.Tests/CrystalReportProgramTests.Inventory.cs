@@ -100,12 +100,67 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Throws<ReportException>(() => CrystalReportImport.ReadParameters(source));
     }
 
+    [Fact]
+    public void ReadParametersUsesCanonicalScalarNamesForSpacedCaptions() {
+        using var source = BlankSectionReport([.. Record(0x64, Word(12), new byte[3]),
+            .. InventoryInput("OrderYear", 0, 6, caption: "Order Year", tail: 4),
+            .. InventoryInput("MarketCode", 1, 11, caption: "Market Code", tail: 4)]);
+        var inputs = CrystalReportImport.ReadParameters(source);
+        Assert.Equal(new[] { "OrderYear", "MarketCode" }, inputs.Select(input => input.Name));
+        Assert.Equal(new[] { typeof(double), typeof(string) }, inputs.Select(input => input.ValueType));
+        Assert.All(inputs, input => Assert.Empty(input.GetChoices()));
+    }
+
+    [Theory]
+    [InlineData(12, "Order  Year", "Other", false)]
+    [InlineData(12, "Order Year", "ORDER YEAR", false)]
+    [InlineData(12, "Order Year", "order year", true)]
+    [InlineData(12, "Order Year", "OrderYear", false)]
+    [InlineData(12, "Order year", "Other", false)]
+    [InlineData(12, "Or derYear", "Other", false)]
+    [InlineData(14, "Order Year", "Other", false)]
+    public void ReadParametersRejectsAmbiguousOrUnqualifiedCaptions(int version, string caption, string other, bool reverse) {
+        var scalar = InventoryInput("OrderYear", reverse ? 1 : 0, 6, caption: caption, tail: 4);
+        var second = InventoryInput(other, reverse ? 0 : 1, 6, tail: 4);
+        using var source = BlankSectionReport([.. Record(0x64, Word(version), new byte[3]),
+            .. (reverse ? second : scalar), .. (reverse ? scalar : second)]);
+        Assert.Throws<ReportException>(() => CrystalReportImport.ReadParameters(source));
+    }
+
+    [Theory]
+    [InlineData(11, 2)]
+    [InlineData(12, 4)]
+    public void ReadParametersPreservesNumericSuggestionsWithoutRestrictingInput(int version, int length) {
+        using var source = BlankSectionReport([.. Record(0x64, Word(version), new byte[3]),
+            .. InventoryInput("Fiscal period", 0, 6, suggestions: true, tail: length)]);
+        var input = Assert.Single(CrystalReportImport.ReadParameters(source));
+        Assert.False(input.RestrictsToChoices);
+        Assert.False(input.AllowsMultipleValues);
+        Assert.False(input.IsOptional);
+        var choice = Assert.Single(input.GetChoices());
+        Assert.Equal(12d, Assert.IsType<double>(choice.Value));
+        Assert.Equal("Year", choice.Label);
+    }
+
+    [Theory]
+    [InlineData(11, true, 2)]
+    [InlineData(11, false, 4)]
+    [InlineData(12, false, 2)]
+    [InlineData(14, false, 4)]
+    public void ReadParametersRejectsUnqualifiedSuggestionProfiles(int version, bool descriptions, int length) {
+        using var source = BlankSectionReport([.. Record(0x64, Word(version), new byte[3]),
+            .. InventoryInput("Period", 0, 6, descriptions: descriptions, tail: length, suggestions: true)]);
+        Assert.Throws<ReportException>(() => CrystalReportImport.ReadParameters(source));
+    }
+
     private static byte[] InventoryInput(string name, int ordinal, byte type, bool multiple = false, bool command = false,
-        string lookup = "", bool descriptions = false, int? tail = null, bool modern = false, int seconds = 0) {
+        string lookup = "", bool descriptions = false, int? tail = null, bool modern = false, int seconds = 0,
+        string? caption = null, bool suggestions = false) {
         bool text = type == 11;
-        bool numericChoice = type == 6 && descriptions;
+        bool numericChoice = type == 6 && (descriptions || suggestions);
         bool timestamp = type == 15 && modern;
-        int choiceCount = text ? 2 : numericChoice ? 1 : 0;
+        bool textChoices = text && caption is null;
+        int choiceCount = textChoices ? 2 : numericChoice ? 1 : 0;
         bool procedure = name.StartsWith("@", StringComparison.Ordinal);
         byte width = type == 9 ? (byte)4 : (byte)8;
         byte[] limits = type switch {
@@ -118,13 +173,13 @@ public sealed partial class CrystalReportProgramTests {
                 ? [11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254]
                 : [type, 0, width, 0, 0, 0, 1, 0, 0, 0, 0, width]),
             Word(ordinal), Name(command || modern ? "" : "Please select"), Word(0), Reference(lookup, 0, lookup == "" ? 0xffff : 0),
-            [type], Word(choiceCount), text ? [.. Dword(2), .. Name("E"), .. Dword(2), .. Name("W")] : numericChoice ? NumberChoice(12) : [],
+            [type], Word(choiceCount), textChoices ? [.. Dword(2), .. Name("E"), .. Dword(2), .. Name("W")] : numericChoice ? NumberChoice(12) : [],
             Word(0), limits, [0, 0, 0, 1, 0], Enumerable.Repeat(byte.MaxValue, timestamp ? 16 : 32).ToArray(),
             timestamp ? [.. Dword(0x24d9aa), .. Dword(seconds), .. Dword(0x24d9aa), .. Dword(0)] : [],
-            [command ? (byte)2 : (byte)0], Word(procedure || (modern && multiple) ? 1 : 0), Word(choiceCount > 0 ? 1 : 0), Word(multiple ? 1 : 0),
-            Word(1), new byte[6], Word(modern ? 1 : 0), Name(name), [0, 0, 0, 0, descriptions ? (byte)1 : (byte)0,
+            [command ? (byte)2 : (byte)0], Word(procedure || (modern && multiple) ? 1 : 0), Word(choiceCount > 0 && !suggestions ? 1 : 0), Word(multiple ? 1 : 0),
+            Word(1), new byte[6], Word(modern ? 1 : 0), Name(caption ?? name), [0, 0, 0, 0, descriptions ? (byte)1 : (byte)0,
                 multiple && !text && !modern ? (byte)1 : (byte)0, 0, 0],
-            text ? [.. Name("East"), .. Name("West")] : numericChoice ? Name("Year") : [], [0], Name(lookup),
+            textChoices ? [.. Name("East"), .. Name("West")] : numericChoice ? Name("Year") : [], [0], Name(lookup),
             Name("crobj://{11111111-2222-2222-2222-222222222222}"), modern ? [0, 0, 0, multiple ? (byte)1 : (byte)0] : new byte[tail ?? (procedure ? 4 : 2)]);
         parameter[3] = 1;
         return parameter;

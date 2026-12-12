@@ -31,7 +31,8 @@ internal static class CrystalParameterReader {
             var declaration = ReadDeclaration(record, fields, limits, ref characters, ref items,
                 out _, allowLinkedProfile: false, childBand: null, isChild: false, allowModernOptional: inventoryMajor == 14,
                 lookupByDeclaration: true, inventoryMajor: inventoryMajor);
-            Require(names.Add(declaration.Parameter.Name), "Duplicate report parameter");
+            Require(names.Add(declaration.Parameter.Name)
+                && (declaration.RetainedAlias is null || names.Add(declaration.RetainedAlias)), "Duplicate report parameter or caption");
             parameters.Add(declaration.Parameter);
         }
         return new ReportReadOnlyList<ReportParameter>(parameters);
@@ -140,6 +141,8 @@ internal static class CrystalParameterReader {
             && promptLabel.Length == 0 && type == 6 && choiceCount == 0 && !boundedCommand && !optionalNumber
             && record.Remaining >= 16 && record.PeekByte(5) == 1;
         bool isOptional = optionalText || optionalDate || optionalNumber || modernList;
+        bool suggestions = inventoryMajor is 11 or 12 && type == 6 && commandBinding == 0 && rootCommand && promptLabel.Length > 0
+            && choiceCount > 0 && record.Remaining >= 16 && record.PeekByte(3) == 0;
         bool qualifiedSettings;
         if (procedure) {
             qualifiedSettings = commandBinding == 2 && rootCommand && promptLabel.Length == 0 && !boundedCommand
@@ -159,7 +162,7 @@ internal static class CrystalParameterReader {
                     : [.. new byte[9], 1, .. new byte[5], 1]);
         } else {
             qualifiedSettings = (commandBinding == 0 || (commandBinding == 2 && (rootCommand || linkedCommand)))
-                && record.Consume([0, 0, 0, choiceCount == 0 ? (byte)0 : (byte)1, 0, 0, 0, 1, .. new byte[8]]);
+                && record.Consume([0, 0, 0, choiceCount == 0 || suggestions ? (byte)0 : (byte)1, 0, 0, 0, 1, .. new byte[8]]);
         }
         Require(qualifiedSettings, $"Parameter value settings for '{name}'");
 
@@ -183,6 +186,13 @@ internal static class CrystalParameterReader {
             && IsQualifiedChoiceName(name, storedName);
         // The text command choice profile can display the descriptions in place of the underlying values.
         byte[] nameOptions = record.ReadBytes(8);
+        // Some v12 scalar captions separate two words in the canonical identifier.
+        // Reserve both spellings during inventory, but never treat a caption as a binding.
+        int space = storedName.IndexOf(' ');
+        bool spacedCaption = inventoryMajor == 12 && !isChild && !allowLinkedProfile && rootCommand
+            && type is 6 or 11 && commandBinding == 0 && choiceCount == 0 && !boundedCommand && !isOptional
+            && promptLabel.Length > 0 && storedName.Length == name.Length + 1 && space > 0 && space < name.Length
+            && char.IsUpper(name[space]) && name.All(char.IsLetter) && storedName.Remove(space, 1) == name;
         bool descriptionFlag = nameOptions.SequenceEqual(new byte[] { 0, 0, 0, 0, 1, 0, 0, 0 });
         bool xiDescription = xi && rootCommand && commandBinding == 0 && type is 6 or 11 && choices.Length > 0 && descriptionFlag;
         bool xiNumberList = xiMultiple && type == 6 && nameOptions.SequenceEqual(new byte[] { 0, 0, 0, 0, 0, 1, 0, 0 });
@@ -190,8 +200,9 @@ internal static class CrystalParameterReader {
         bool scalarText = allowModernOptional && rootCommand && commandBinding == 0 && type == 11 && choices.Length == 0
             && storedName == name && nameOptions.SequenceEqual(new byte[] { 0, 0, 0, 0, 0, 1, 0, 0 });
         Require((string.Equals(storedName, name, allowLinkedProfile ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
-                || retainedPromptAlias || retainedFooterAlias || choicePromptAlias || commandLabel || qualifiedChoice)
+                || retainedPromptAlias || retainedFooterAlias || choicePromptAlias || commandLabel || qualifiedChoice || spacedCaption)
             && (displaysDescriptions || scalarText || xiDescription || xiNumberList || nameOptions.All(value => value == 0))
+            && (!suggestions || (storedName == name && nameOptions.All(value => value == 0)))
             && (!(procedure || modernScalar || modernList) || storedName == name), "Parameter identity");
         var labeledChoices = new ReportParameterChoice[choices.Length];
         for (int i = 0; i < choices.Length; i++) {
@@ -200,11 +211,11 @@ internal static class CrystalParameterReader {
         Require(record.ReadNarrow() == 0 && record.ReadName(limits.MaxTextCharacters, ref remainingCharacters) == lookup,
             "Parameter lookup identity");
         string promptGroup = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
-        bool compactNumeric = !isOptional && rootCommand && !isChild && type == 6 && commandBinding == 0 && choiceCount == 0 && record.Remaining == 2;
-        bool compactXi = xi && record.Remaining == 2 && storedName == name && (xiNumberList || xiDescription ||
+        bool compactNumeric = !spacedCaption && !isOptional && rootCommand && !isChild && type == 6 && commandBinding == 0 && choiceCount == 0 && record.Remaining == 2;
+        bool compactXi = xi && record.Remaining == 2 && storedName == name && (xiNumberList || xiDescription || suggestions ||
             (type == 11 && choices.Length > 0 && commandBinding == 0) ||
             (rootCommand && choices.Length == 0 && (type is 7 or 9 && commandBinding == 0 || type == 6 && commandBinding == 2)));
-        if (xiDescription || xiMultiple || xi && type == 7) {
+        if (xiDescription || xiMultiple || xi && (suggestions || type == 7)) {
             Require(compactXi && (!xiMultiple || type != 6 || xiNumberList), "Compact prompt settings");
         }
         const string prefix = "crobj://";
@@ -215,13 +226,13 @@ internal static class CrystalParameterReader {
         usesCommandBinding = commandBinding == 2;
         return (identifier, type switch {
             6 => new ReportParameter(name, typeof(double), isOptional: optionalNumber || modernList, minimum: minimum, maximum: maximum,
-                choices: labeledChoices, allowsMultipleValues: xiMultiple || modernList),
+                choices: labeledChoices, allowsMultipleValues: xiMultiple || modernList, allowsCustomValues: suggestions),
             7 => new ReportParameter(name, typeof(decimal)),
             9 => new ReportParameter(name, typeof(DateTime), isOptional: optionalDate, allowsRange: optionalDate) { IsDateOnly = optionalDate || compactXi },
             15 => new ReportParameter(name, typeof(DateTime)),
             _ => new ReportParameter(name, typeof(string), maxLength: 65534, choices: labeledChoices, isOptional: optionalText,
                 allowsMultipleValues: optionalText || xiMultiple, allowsCustomValues: optionalText)
-        }, retainedFooterAlias ? storedName : null);
+        }, retainedFooterAlias || spacedCaption ? storedName : null);
     }
 
     private static void ReadDefaultMarkers(CrystalRecordReader record, bool optionalDate, bool timestamp) {
