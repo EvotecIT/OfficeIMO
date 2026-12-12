@@ -491,9 +491,11 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         var baseline = y + _ascender * scale;
         int pointCount = 0;
         OfficeTrueTypeVariations.WorkBudget? variationWorkBudget = _variations?.CreateWorkBudget();
-        var glyphIds = new List<int>(text.Length);
-        var scalars = new List<int>(text.Length);
-        List<int>? textIndexes = tracking == 0D ? null : new List<int>(text.Length);
+        // Sized for an ordinary run; long text can consist of characters that map to no glyph or paint nothing.
+        int capacity = Math.Min(text.Length, 256);
+        var glyphIds = new List<int>(capacity);
+        var scalars = new List<int>(capacity);
+        List<int>? textIndexes = tracking == 0D ? null : new List<int>(capacity);
         for (int index = 0; index < text.Length;) {
             cancellationToken.ThrowIfCancellationRequested();
             int textIndex = index;
@@ -507,7 +509,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         bool[]? missingSpaces = FindMissingEmSpaces(glyphIds, scalars);
         OfficeOpenTypeGlyphPositioning[] positioning = _kerning.PositionRun(glyphIds, scalars, synthesizedSpaces: missingSpaces);
 
-        var contours = new List<List<OfficePoint>>(glyphIds.Count * 2);
+        var contours = new List<List<OfficePoint>>(Math.Min(glyphIds.Count, capacity) * 2);
         for (int index = 0; index < glyphIds.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             ushort glyph = (ushort)glyphIds[index];
