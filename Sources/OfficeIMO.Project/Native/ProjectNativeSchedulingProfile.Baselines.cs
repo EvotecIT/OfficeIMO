@@ -91,7 +91,7 @@ internal static partial class ProjectNativeSchedulingProfile {
         if (hours.UInt32(44) != money.UInt32(32 + prefix) || hours.UInt32(64) != money.UInt32(52 + prefix) ||
             hours.UInt32(84) != 0x340a75f7 || money.UInt32(72 + prefix) != 0x340a75f7) return false;
         if (hours.Int32(20) <= 0 || hours.Int32(20) != hours.Int32(56) || hours.Int32(76) != 0 ||
-            hours.Double(8) != (double)minutes * 1000 || hours.Double(48) != hours.Double(8) ||
+            minutes > decimal.MaxValue / 1000 || hours.Double(8) != (double)(minutes * 1000m) || hours.Double(48) != hours.Double(8) ||
             hours.Double(68) != hours.Double(8) || money.Double(44 + prefix) != money.Double(64 + prefix)) return false;
         // Project's cost accumulator may differ from the scalar by one floating-point step.
         double expected = (double)(cost * 100);

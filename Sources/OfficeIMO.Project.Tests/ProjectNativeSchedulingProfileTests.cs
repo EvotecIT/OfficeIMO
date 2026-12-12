@@ -4,6 +4,44 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeSchedulingProfileTests {
     [Fact]
+    public void FractionalMinutesKeepAllBaselineIntervalsAfterReopeningAndAddingATask() {
+        var duration = ProjectDuration.WorkingMinutes(16.1m);
+        var calculate = new ProjectScheduleOptions { CalculateAssignments = true };
+        var save = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 };
+        using var project = ProjectDocument.Create().StandardWorkingWeek().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0));
+        var task = project.Tasks.Add("Install");
+        task.Duration = duration;
+        var engineer = project.Resources.AddWork("Engineer");
+        engineer.StandardRate = 0;
+        var assignment = project.Assignments.Add(task, engineer, ProjectUnits.Percent(50));
+        project.CaptureBaseline(project.Recalculate(calculate));
+        using var first = new MemoryStream();
+        project.Save(first, save);
+        first.Position = 0;
+        using var edited = ProjectDocument.Load(first);
+        Check(edited);
+        edited.Tasks.Add("Review").Duration = duration;
+        edited.Recalculate(calculate);
+        using var second = new MemoryStream();
+        edited.Save(second, save);
+        second.Position = 0;
+        using var reopened = ProjectDocument.Load(second);
+        Check(reopened);
+
+        void Check(ProjectDocument plan) {
+            var end = new DateTime(2026, 10, 5, 8, 16, 6);
+            foreach (var intervals in new[] { plan.Tasks.GetByUid(task.Uid).TimephasedData,
+                         plan.Resources.GetByUid(engineer.Uid).TimephasedData,
+                         plan.Assignments.GetByUid(assignment.Uid).TimephasedData }) {
+                var pair = intervals.Where(t => t.Type > 3).ToArray();
+                Assert.Equal(new[] { "PT0H8M3S", "0" }, pair.Select(t => t.Value));
+                Assert.All(pair, t => Assert.Equal(end, t.Finish));
+            }
+        }
+    }
+
+
+    [Fact]
     public void SummaryBaselineCanStartBeforeItsFirstAssignedWork() {
         using var oracle = ProjectDocument.Load(ProjectNativeTests.Fixture("summary.xml", "Project2024BaselineSummary"));
         using var desktop = ProjectDocument.Load(ProjectNativeTests.Fixture("summary.mpp", "Project2024BaselineSummary"));
