@@ -50,6 +50,9 @@ public sealed partial class ArchiveReader {
     private long TarReadExpansion(ArchiveEntry entry) => _tar!.SeekTable != null ? 0
         : _tarMembers?[entry.Ordinal].ReadExpansion(_tar.Compressed) ?? (_tar.Compressed ? 0 : entry.Length);
 
+    // The bytes a read decodes: a seekable file decodes all of its frames even though it reserves nothing ahead of them.
+    private long TarDecodedBytes(ArchiveEntry entry) => _tar!.SeekTable != null ? entry.Length : TarReadExpansion(entry);
+
     private Stream OpenTarPayload(ArchiveEntry entry, CancellationToken token) =>
         _tarMembers?[entry.Ordinal].OpenPayload(_tar!.Stream, token)
         // A seekable file gets its own view, so this operation's token reaches the frame being decoded.

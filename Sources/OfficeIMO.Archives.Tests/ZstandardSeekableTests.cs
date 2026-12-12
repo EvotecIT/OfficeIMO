@@ -252,6 +252,18 @@ public sealed class ZstandardSeekableTests {
     }
 
     [Fact]
+    public void PlanAndBatchReportTheBytesASeekableFileDecodes() {
+        byte[] input = Input();
+        using var reader = ArchiveReader.Open(new MemoryStream(Compress(input, threads: 1)));
+
+        Assert.Equal(input.Length, reader.PlanRead(new[] { 0 }).DecodedBytes);
+        foreach (ArchiveMemberStorage storage in new[] { ArchiveMemberStorage.Memory, ArchiveMemberStorage.TemporaryFile }) {
+            using ArchiveReadBatch batch = reader.ReadMembers(new[] { 0 }, input.Length, storage);
+            Assert.Equal(input.Length, batch.DecodedBytes);
+        }
+    }
+
+    [Fact]
     public void TableListingAFrameTooLargeForMemoryIsDecodedWhole() {
         byte[] input = Input();
         byte[] output = Compress(input, threads: 1);
