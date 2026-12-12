@@ -27,7 +27,7 @@ internal sealed partial class ProjectNativeWriter {
         _checkingReproduction = checkingReproduction;
         _document = document; _options = options; _token = token; _profile = ProjectNativeProfile.ForFormat(options.Format);
         _new = checkingReproduction || document.NativeSource == null || document.NativeInfo!.Profile != _profile || document.NativeSource.CanRecalculate;
-        _current = ProjectModelSnapshot.Capture(document, token);
+        _current = ProjectModelSnapshot.Capture(document, token, native: true);
         _original = _new ? new Dictionary<string, object?>() : document.NativeSource!.Snapshot;
         foreach (string key in _current.Keys.Concat(_original.Keys.Where(k => !_current.ContainsKey(k)))) {
             token.ThrowIfCancellationRequested(); string group = Group(key);

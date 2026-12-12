@@ -111,7 +111,7 @@ internal static partial class ProjectNativeCodec {
             Warn(document, "PROJECT_NATIVE_OPAQUE", "Source streams and unmodeled records are retained. Unchanged native save preserves the whole file; native edits and conversion require a separately qualified writer.", "/");
             Warn(document, "PROJECT_NATIVE_TIMEPHASED_PRESERVED", "Native curves, rates, custom fields and presentation records outside the supported profiles remain in source streams.", "/");
             document.FinishRead(options);
-            document.NativeSource.Snapshot = ProjectModelSnapshot.Capture(document, token);
+            document.NativeSource.Snapshot = ProjectModelSnapshot.Capture(document, token, native: true);
             document.NativeSource.ModelRevision = document.Revision;
             document.NativeSource.SchedulingProfileInspected = profile == ProjectNativeProfile.Mpp14;
             if (profile.HasExtendedRecords && options.AccessMode != DocumentAccessMode.ReadOnly)

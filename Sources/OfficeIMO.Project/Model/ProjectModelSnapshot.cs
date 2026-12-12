@@ -1,7 +1,14 @@
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectModelSnapshot {
-    internal static Dictionary<string, object?> Capture(ProjectDocument document, CancellationToken token, ProjectComparisonIndex? comparison = null) {
+    // Native custom values are independently keyed fields. Removing one must not turn
+    // every following value into an edit of the previous field.
+    internal static string NativeCustomPath(string prefix, ProjectCustomFieldValue value, int index) =>
+        uint.TryParse(value.FieldId, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out uint id)
+            ? FormattableString.Invariant($"{prefix}[FieldId={id}]") : prefix + "[" + index + "]";
+
+    internal static Dictionary<string, object?> Capture(ProjectDocument document, CancellationToken token,
+        ProjectComparisonIndex? comparison = null, bool native = false) {
         var values = new ProjectModelValues();
         comparison?.Register("/Project", document);
         comparison?.Register("/Settings", document.Settings);
@@ -20,7 +27,8 @@ internal static partial class ProjectModelSnapshot {
             int index = 0;
             foreach (var item in items) {
                 token.ThrowIfCancellationRequested();
-                string key = comparison == null ? path + "[" + index + "]" : comparison.Item(path, item!, index);
+                string key = native && item is ProjectCustomFieldValue custom ? NativeCustomPath(path, custom, index)
+                    : comparison == null ? path + "[" + index + "]" : comparison.Item(path, item!, index);
                 visitor(item, key, values);
                 index++;
             }

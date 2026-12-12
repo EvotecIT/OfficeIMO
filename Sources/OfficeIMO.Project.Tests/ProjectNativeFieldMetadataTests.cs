@@ -2,6 +2,30 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeFieldMetadataTests {
     [Fact]
+    public void ClearingAndRestoringATaskSelectionRetainsSiblingFormulaValues() {
+        using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas"));
+        var task = native.Tasks.GetByUid(1);
+        var field = native.CustomFields.Single(f => f.FieldName == "Text2");
+        var selected = task.CustomFields.Single(v => v.FieldId == field.FieldId);
+        task.CustomFields.Remove(selected);
+        Assert.Contains(native.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_STORED_TOTALS");
+        native.ApplyCustomFields(native.CalculateCustomFields());
+        using var cleared = native.Clone();
+        var original = task.CustomFields.Select(v => (v.FieldId, v.Value)).ToArray();
+        var target = cleared.Tasks.GetByUid(1);
+        Assert.Equal(original, target.CustomFields.Select(v => (v.FieldId, v.Value)));
+        var definition = cleared.CustomFields.Single(f => f.FieldId == field.FieldId);
+        var entry = cleared.GetCustomFieldLookupTable(definition)!.Values.Single(v => v.Value == "Waiting");
+        cleared.SetCustomFieldLookupValue(target, definition, entry);
+        cleared.ApplyCustomFields(cleared.CalculateCustomFields());
+        using var restored = cleared.Clone();
+        var values = restored.Tasks.GetByUid(1).CustomFields;
+        Assert.Equal(original, values.Where(v => v.FieldId != field.FieldId).Select(v => (v.FieldId, v.Value)));
+        var saved = values.Single(v => v.FieldId == field.FieldId);
+        Assert.Equal("Waiting", saved.Value);
+        Assert.Equal(entry.Guid, saved.ValueGuid);
+    }
+    [Fact]
     public void InactiveTasksStillReceiveLocalFormulaResults() {
         using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
         project.Tasks.Add("Design").Duration = ProjectDuration.WorkingDays(1);

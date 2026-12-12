@@ -200,7 +200,7 @@ public sealed partial class ProjectDocument {
                     throw new InvalidDataException("Prepared native output could not be read: " + error);
                 var preparedProfile = ProjectNativeProfile.Detect(file);
                 var preparedHeader = ProjectNativeProperties.Read(file.Streams[preparedProfile.Header], token);
-                var snapshot = ProjectModelSnapshot.Capture(this, token);
+                var snapshot = ProjectModelSnapshot.Capture(this, token, native: true);
                 native = new ProjectNativeSource(bytes, new ProjectNativeInfo(preparedHeader.TryGetValue(0x35400010, out var producer) ? producer.Unicode() : null, file, token: token)) {
                     Snapshot = snapshot, ModelRevision = revision,
                     CanRebuildFromModel = preparedProfile.HasExtendedRecords && HasAuthoredModel &&
