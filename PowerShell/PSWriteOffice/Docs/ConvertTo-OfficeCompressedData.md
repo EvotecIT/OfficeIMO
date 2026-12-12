@@ -11,12 +11,12 @@ Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4
 ## SYNTAX
 ### Data (Default)
 ```powershell
-ConvertTo-OfficeCompressedData [-InputObject] <Object> [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-Encoding <string>] [<CommonParameters>]
+ConvertTo-OfficeCompressedData [-InputObject] <Object> [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-ZstandardDictionary <ZstandardDictionary>] [-Encoding <string>] [<CommonParameters>]
 ```
 
 ### File
 ```powershell
-ConvertTo-OfficeCompressedData -LiteralPath <string> -DestinationPath <string> [-Force] [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [<CommonParameters>]
+ConvertTo-OfficeCompressedData -LiteralPath <string> -DestinationPath <string> [-Force] [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-ZstandardDictionary <ZstandardDictionary>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -34,11 +34,18 @@ ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.
 
 ### EXAMPLE 2
 ```powershell
-ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8
+$dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json
+$bytes = ConvertTo-OfficeCompressedData -InputObject $json -Method Zstandard -ZstandardDictionary $dictionary
 ```
 
 
 ### EXAMPLE 3
+```powershell
+ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8
+```
+
+
+### EXAMPLE 4
 ```powershell
 ConvertTo-OfficeCompressedData -LiteralPath ./app.log -DestinationPath ./app.log.zst -Method Zstandard -PartSize 1MB -SeekTable
 ```
@@ -200,6 +207,24 @@ How many parts -PartSize gives are encoded at once. Defaults to 1. It never chan
 
 ```yaml
 Type: Int32
+Parameter Sets: Data, File
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ZstandardDictionary
+For Zstandard: compresses against this dictionary, from New-OfficeZstandardDictionary or a dictionary file
+such as one zstd --train wrote, so small inputs like its samples compress far smaller. Reading the result needs the
+same dictionary. It can't be combined with -PartSize.
+
+```yaml
+Type: ZstandardDictionary
 Parameter Sets: Data, File
 Aliases: None
 Possible values:

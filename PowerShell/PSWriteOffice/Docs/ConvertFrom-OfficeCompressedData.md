@@ -11,12 +11,12 @@ Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or
 ## SYNTAX
 ### Data (Default)
 ```powershell
-ConvertFrom-OfficeCompressedData [-InputObject] <byte[]> [-Method <ArchiveCompression>] [-AsString] [-Encoding <string>] [-Options <ArchiveDecompressionOptions>] [<CommonParameters>]
+ConvertFrom-OfficeCompressedData [-InputObject] <byte[]> [-Method <ArchiveCompression>] [-AsString] [-Encoding <string>] [-ZstandardDictionary <ZstandardDictionary>] [-Options <ArchiveDecompressionOptions>] [<CommonParameters>]
 ```
 
 ### File
 ```powershell
-ConvertFrom-OfficeCompressedData -LiteralPath <string> -DestinationPath <string> [-Force] [-Method <ArchiveCompression>] [-Options <ArchiveDecompressionOptions>] [<CommonParameters>]
+ConvertFrom-OfficeCompressedData -LiteralPath <string> -DestinationPath <string> [-Force] [-Method <ArchiveCompression>] [-ZstandardDictionary <ZstandardDictionary>] [-Options <ArchiveDecompressionOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -30,6 +30,12 @@ to -DestinationPath.
 ```powershell
 ConvertFrom-OfficeCompressedData -InputObject $bytes -AsString
             ConvertFrom-OfficeCompressedData -LiteralPath ./data.json.zst -DestinationPath ./data.json
+```
+
+
+### EXAMPLE 2
+```powershell
+ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.json -ZstandardDictionary ./records.dict
 ```
 
 
@@ -152,6 +158,23 @@ Finite limits for the decoded size and decoder memory.
 
 ```yaml
 Type: ArchiveDecompressionOptions
+Parameter Sets: Data, File
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ZstandardDictionary
+The Zstandard dictionary the data was compressed with, from New-OfficeZstandardDictionary or a dictionary
+file. It takes precedence over the one in -Options.
+
+```yaml
+Type: ZstandardDictionary
 Parameter Sets: Data, File
 Aliases: None
 Possible values:

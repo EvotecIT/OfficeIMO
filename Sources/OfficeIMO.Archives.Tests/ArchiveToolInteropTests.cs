@@ -119,6 +119,29 @@ public sealed class ArchiveToolInteropTests {
         }
     }
 
+    [ZstandardToolInteropFact]
+    public void ReferenceZstandardReadsDictionaryFramesAndOurTrainedDictionaries() {
+        using var fixture = new ArchiveFixtures();
+        List<byte[]> records = ZstandardDictionaryTrainingTests.Records(500, seed: 11);
+        ZstandardDictionary dictionary = ZstandardDictionary.Train(records.Take(400), maxSize: 8192);
+        string dictionaryPath = Path.Combine(fixture.Root, "trained.dict");
+        File.WriteAllBytes(dictionaryPath, dictionary.ToArray());
+        byte[] record = records[450];
+        string recordPath = Path.Combine(fixture.Root, "record.json");
+        File.WriteAllBytes(recordPath, record);
+        foreach (ArchiveCompressionLevel level in Enum.GetValues<ArchiveCompressionLevel>()) {
+            string compressed = Path.Combine(fixture.Root, level + ".zst");
+            string decoded = Path.Combine(fixture.Root, level + ".json");
+            File.WriteAllBytes(compressed, ZstandardDictionaryTrainingTests.Compress(record, dictionary, level));
+            Run("zstd", "-q", "-d", "-D", dictionaryPath, "-o", decoded, compressed);
+            Assert.Equal(record, File.ReadAllBytes(decoded));
+        }
+        // zstd compresses with the dictionary's tables and repeat offsets, which the reader takes from the same file.
+        string reference = Path.Combine(fixture.Root, "reference.zst");
+        Run("zstd", "-q", "-19", "-D", dictionaryPath, "-o", reference, recordPath);
+        Assert.Equal(record, ZstandardDictionaryTrainingTests.Decompress(File.ReadAllBytes(reference), dictionary));
+    }
+
     [BrotliToolInteropFact]
     public void ReferenceBrotliReadsEveryWriterLevelAndTarWrapper() {
         using var fixture = new ArchiveFixtures();

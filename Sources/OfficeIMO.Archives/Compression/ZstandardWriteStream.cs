@@ -19,6 +19,7 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
     // One entry per frame when the output carries a seek table: compressed size, decompressed size and checksum.
     private readonly List<(uint Compressed, uint Plain, uint Checksum)>? _frames;
     private readonly byte _windowDescriptor;
+    private readonly ZstandardDictionaryData? _dictionary;
     // The first block, before the encoder exists.
     private byte[]? _first;
     private ZstandardBlockEncoder? _encoder;
@@ -27,12 +28,15 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
     private bool _disposed;
 
     internal ZstandardWriteStream(Stream destination, bool leaveOpen, ArchiveCompressionLevel level,
-        ArchivePartEncoding parts = default, CancellationToken token = default) {
+        ArchivePartEncoding parts = default, CancellationToken token = default, ZstandardDictionaryData? dictionary = null) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         _destination = destination;
         _leaveOpen = leaveOpen;
         _level = ArchiveCompressionLevels.Validate(level);
+        // A dictionary is history before the frame, which a part after the first could not reach.
+        if (dictionary != null && parts.Enabled) throw new ArgumentException("A Zstandard dictionary can't be combined with PartSize.", nameof(parts));
+        _dictionary = dictionary;
         int windowLog = _level switch {
             ArchiveCompressionLevel.Fastest => 16,
             ArchiveCompressionLevel.Fast => 18,
@@ -54,8 +58,15 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
             _frames = new List<(uint, uint, uint)>();
             return;
         }
-        // RFC 8878 frame header without a declared source length, with a content checksum.
-        var header = new byte[] { 0x28, 0xB5, 0x2F, 0xFD, 0x04, _windowDescriptor };
+        // RFC 8878 frame header without a declared source length, with a content checksum and, for a dictionary that has
+        // one, the dictionary ID in as few bytes as hold it.
+        uint id = dictionary?.Id ?? 0;
+        int idBytes = id == 0 ? 0 : id <= byte.MaxValue ? 1 : id <= ushort.MaxValue ? 2 : 4;
+        var header = new byte[6 + idBytes];
+        header[0] = 0x28; header[1] = 0xB5; header[2] = 0x2F; header[3] = 0xFD;
+        header[4] = (byte)(0x04 | (idBytes == 4 ? 3 : idBytes));
+        header[5] = _windowDescriptor;
+        for (int index = 0; index < idBytes; index++) header[6 + index] = (byte)(id >> (8 * index));
         _destination.Write(header, 0, header.Length);
     }
 
@@ -268,7 +279,7 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
                     capacity = 4;
                     while (capacity < _count) capacity <<= 1;
                 }
-                _encoder = new ZstandardBlockEncoder(_window, capacity, _level);
+                _encoder = new ZstandardBlockEncoder(_window, capacity, _level, _dictionary);
                 ArraySegment<byte> input = _encoder.Input;
                 Buffer.BlockCopy(data, start, input.Array!, input.Offset, _count);
                 _first = null;

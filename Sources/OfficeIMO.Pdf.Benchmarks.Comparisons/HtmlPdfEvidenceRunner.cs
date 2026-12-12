@@ -258,12 +258,12 @@ internal static class HtmlPdfEvidenceRunner {
 
             stage = "ManagedPreview";
             PdfPageRenderResult visual = pdfDocument.Render.Pages(
-                "1",
-                new PdfPageRenderOptions {
+                new PdfImageExportOptions {
+                    PageSelector = OfficePageSelector.Parse("1"),
                     Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-                    Dpi = 120D,
+                    Scale = 120D / 96D,
                     ContinueOnError = false,
-                    MaxPages = 1
+                    MaxOutputs = 1
                 }).Single();
             byte[] visualBytes = visual.Bytes
                 ?? throw new InvalidDataException($"{engine} page-one visual preview did not render.");
