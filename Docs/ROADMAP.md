@@ -973,10 +973,10 @@ The delivered A00–A05 baseline is maintained in the [public API examples](../S
 
 The [offline editing contract](../Sources/OfficeIMO.Access/SUPPORT.md#offline-row-editing) covers keyed changes across related Jet 4 and ACE 12 tables, column additions, rollback, save-back and copies. ACE 12, 14, 16 and 17 also support selected scalar changes with retained indexes.
 
-- [ ] Extend editing to additional key and field layouts, complex values, supported cascades, schema changes in application databases, composite relationship edits, additional type changes, descending keys and properties beyond Required and AllowZeroLength. Validate affected query/control/module references, AutoNumber/index state, declared schema rules and unknown dependency blockers.
+- [ ] Extend editing to additional key and field layouts, complex values, transitive cascades, schema changes in application databases, composite relationship edits, additional type changes, descending keys and properties beyond Required and AllowZeroLength. Validate affected query/control/module references, AutoNumber/index state, declared schema rules and unknown dependency blockers.
 - [ ] Preserve untouched objects and rebuild changed storage without dangling references. Native row edits never trigger data macros implicitly; block paths whose required validation/calculation/macro semantics cannot be preserved under the explicit edit policy.
-- [ ] Add strict default assess/save/copy, exclusive offline source checks, atomic staged path commits and fault/cancellation proof. Reject stale or concurrently changed sources and active database writers without overriding database locks.
-- [ ] Extend [Jet 4 and ACE 12 table conversion](../Sources/OfficeIMO.Access/SUPPORT.md#mdb-and-accdb-feature-assessment) through the common model with operation-level reports for attachments, multivalued/lookup values, unsupported types, protection, signatures and application objects. An allowed omission/flattening remains explicit in the result.
+- [ ] Extend the [Windows and Linux offline save checks](../Sources/OfficeIMO.Access/SUPPORT.md#offline-row-editing) to additional filesystem sharing semantics, including network volumes and macOS.
+- [ ] Qualify additional mappings for [Jet 4 and ACE 12 table conversion](../Sources/OfficeIMO.Access/SUPPORT.md#mdb-and-accdb-feature-assessment), including explicit attachment, multivalued and lookup policies. Test signature handling with an independent signed fixture. Keep unqualified protection, application storage and field types blocked.
 
 Acceptance: Access opens changed/generated files without repair, independently observes the edit, and preserves unrelated application objects after re-save. Exercise row and structural edits separately, rollback, destination failure, cancellation and stale-source conflicts. Strict conversion blocks known loss; explicit-loss conversion reports every accepted loss.
 
@@ -1012,11 +1012,14 @@ Acceptance: protection and legacy operations have independent producer/consumer 
 
 The [audit and extraction contract](../Sources/OfficeIMO.Access/SUPPORT.md#audit-comparison-and-extraction) covers CLI inspection, semantic comparison, scalar table export, and attachment extraction. The [CLI](../Sources/OfficeIMO.Tool/README.md#access-databases) also assesses and converts qualified table databases.
 
-- [ ] Add `OfficeIMO.Reader.Access` over the native owner, with bounded selected-table/object extraction, provenance and diagnostics. Wire native capabilities into the existing format/operation/conversion catalogs and command discovery.
-- [ ] Expose qualified table and attachment export in the shared Workflows surfaces and implement supported schema/application/report-to-Word/HTML/PDF workflows using existing destination owners. Distinguish row export, object inventory, static preview and evaluated report output.
-- [ ] Extend the CLI and integrate qualified inspect/extract/convert/edit operations into Workflows, MCP and Studio with appropriate file authorization, previews, diagnostics and confirmation for meaningful mutations. Validate runnable UI and error/empty/protected states; qualify browser operations separately from desktop/.NET registration.
+The [Reader adapter](../Sources/OfficeIMO.Reader.Access/README.md) provides bounded table and object extraction, provenance and diagnostics.
+
+[Workflows](../Sources/OfficeIMO.Workflows/README.md#access-databases) exposes table and attachment export, operation discovery and strict file conversion in both directions. The CLI and MCP tools support keyed row batches in a new copy. MCP also inspects, exports and converts within authorized roots and requires a preview for row edits. PSWriteOffice supports keyed changes and save assessment. The Windows Studio workbench converts supported table databases to a new file.
+
+- [ ] Implement supported schema/application/report-to-Word/HTML/PDF workflows using existing destination owners. Distinguish row export, object inventory, static preview and evaluated report output.
+- [ ] Add Studio inventory, extraction and edit previews with authorization and confirmation. Extend host operations as native schema and application editing mature. Qualify error, empty and protected states and verify Linux, Apple and browser operations independently.
 - [ ] Define the optional DbaClientX Access provider/bridge for a named query or data-movement consumer. Present driver/dependency/license/architecture/host constraints for approval before production integration; reuse provider-neutral reader/transaction contracts and avoid a second native parser. If no provider is approved, native scans and document conversion still ship, and provider execution remains explicitly unavailable.
-- [ ] Prove packed owner/adapter consumers and package ordering independently. Published-package lag holds only dependent consumer steps; no version probes or local compatibility bridges are added to hosts.
+- [ ] Extend the packed Access and Reader.Access consumer proof to the remaining hosts and verify coordinated package ordering.
 
 Acceptance: installed/packed consumers exercise the advertised native workflows through thin hosts, with runtime evidence for each claimed UI/platform. Optional provider execution has its own live/transaction and package proof when adopted. A host capability listing does not establish execution support.
 
