@@ -292,7 +292,7 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
             .Label("DropPage", "Header", 120, 10, 1200, 340, AccessSection.PageHeader)
             .Label("DropGroup", "Group", 120, 10, 1200, 340, AccessSection.GroupHeader)
             .TextBox("KeptItem", field, 100, 100, 2400, 360));
-        plain.EditLayout(d => d.RemoveGrouping().RemovePageSections());
+        plain.EditLayout(d => d.RemoveGrouping().RemovePageSections().Bind(document.Queries["ItemList"]));
         summary.EditLayout(reportDesign => reportDesign.RemoveControl("TemporaryButton").GroupBy(document.Tables["Batches"].Columns["GroupId"], 480, 390)
             .CalculatedTextBox("GroupTotal", AccessExpression.Parse("=Count(*)"), 2800, 20, 2400, 360, AccessSection.GroupFooter)
             .CalculatedTextBox("Weighted", AccessExpression.Parse("=Sum([Units]*[GroupId])"), 5300, 20, 2200, 360, AccessSection.GroupFooter)

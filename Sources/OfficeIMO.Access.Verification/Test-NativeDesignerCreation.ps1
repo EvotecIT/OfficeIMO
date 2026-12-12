@@ -70,7 +70,8 @@ foreach ($extension in 'mdb','accdb') {
                         $definition -notmatch 'Name ="KeptItem"') { throw "Unexpected sections on PlainReport in $phase." }
                     $app.DoCmd.OpenReport('PlainReport', 1)
                     try {
-                        if ($app.Reports.Item('PlainReport').Controls.Item('KeptItem').ControlSource -cne 'Item') {
+                        if ($app.Reports.Item('PlainReport').RecordSource -cne 'ItemList' -or
+                            $app.Reports.Item('PlainReport').Controls.Item('KeptItem').ControlSource -cne 'Item') {
                             throw "PlainReport field changed in $phase."
                         }
                         if ($phase -ne 'reopened') { $app.DoCmd.Save(3,'PlainReport') }

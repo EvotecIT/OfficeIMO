@@ -45,7 +45,7 @@ namespace OfficeIMO.Access {
             writer.Write((short)(report ? 151 : 150));
             Property(99, 150, 3, 4, BitConverter.GetBytes(checked((short)layout.Width)));
             Property(208, 376, 9, 0, Identity("$root"));
-            if (layout.Source != null) Property(220, 156, 12, 4, unicode.GetBytes(layout.Source.Name));
+            if (layout.Source != null) Property(220, 156, 12, 4, unicode.GetBytes(layout.RecordSource!));
             Property(221, 17, 12, 4, unicode.GetBytes(layout.Caption));
             Events("$root");
             bool pages = layout.PageHeaderHeight > 0;
@@ -112,7 +112,7 @@ namespace OfficeIMO.Access {
             types.Write(0xaccdeaf7u);
             types.Write(report ? 407 : 150);
             types.Write(-1);
-            types.Write(sectionCount + layout.Controls.Count + (layout.Source?.Columns.Count ?? 0));
+            types.Write(sectionCount + layout.Controls.Count + layout.ProjectedFields.Count);
             types.Write(Identity("$types"));
             types.Write((byte)152);
             types.Write((byte)(report ? 25 : 24));
@@ -129,7 +129,7 @@ namespace OfficeIMO.Access {
                 types.Write((byte)0);
                 types.Write((byte)0);
             }
-            if (layout.Source != null) foreach (var column in layout.Source.Columns) {
+            foreach (var column in layout.ProjectedFields) {
                 types.Write((byte)255);
                 types.Write((byte)30);
                 types.Write((short)0);

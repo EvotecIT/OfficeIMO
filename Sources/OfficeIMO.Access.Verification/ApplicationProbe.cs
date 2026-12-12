@@ -17,6 +17,7 @@ namespace OfficeIMO.Access.Verification {
             batches.AppendRow(new AccessRowValues { ["BatchId"] = 11, ["GroupId"] = 1, ["Item"] = "Pear", ["Units"] = 12 });
             model.Relationships.Add("GroupBatches", id, group);
             model.Queries.Add("StockByBatch", new AccessSelect(batch, item).WhereEqual(batch, "MatchId"));
+            model.Queries.Add("ItemList", new AccessSelect(item, batch));
             return model.BuildApplication();
         }
     }

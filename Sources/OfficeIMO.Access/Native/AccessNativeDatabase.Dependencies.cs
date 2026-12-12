@@ -9,12 +9,28 @@ namespace OfficeIMO.Access {
             }
             foreach (AccessQueryDefinition query in _document.Queries) foreach (AccessQueryRecord? reference in query.NativeRecords.Where(x => x.Attribute == 5 && x.Name1 != null))
                 Add(query.Id, "query-table", reference.Name1!);
+            var projections = new Dictionary<string, AccessNamedObject[]>(StringComparer.OrdinalIgnoreCase);
+            AccessNamedObject[] Fields(string name) {
+                if (projections.TryGetValue(name, out var cached)) return cached;
+                var matches = rowSources.Where(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+                var result = Array.Empty<AccessNamedObject>();
+                if (matches.Length == 1 && matches[0] is AccessTable table)
+                    result = table.Columns.Cast<AccessNamedObject>().ToArray();
+                if (matches.Length == 1 && matches[0] is AccessQueryDefinition query) {
+                    try {
+                        result = AccessNativeWriter.RequireCanonicalSelect(_document, query).Columns;
+                    } catch (Exception ex) when (ex is NotSupportedException or ArgumentException or InvalidOperationException) {
+                        // Opaque query definitions do not establish local field identities.
+                    }
+                }
+                projections.Add(name, result);
+                return result;
+            }
             foreach (AccessDesigner? obj in _document.Forms.Concat(_document.Reports)) {
                 if (obj.Definition == null) continue;
                 string? recordSource = obj.Definition.RecordSource;
                 if (recordSource != null) Add(obj.Id, "record-source", recordSource);
-                AccessTable[] sources = _document.Tables.Where(x => StringComparer.OrdinalIgnoreCase.Equals(x.Name, recordSource)).ToArray();
-                AccessNamedObject[] columns = sources.Length == 1 ? sources[0].Columns.Cast<AccessNamedObject>().ToArray() : Array.Empty<AccessNamedObject>();
+                var columns = recordSource == null ? Array.Empty<AccessNamedObject>() : Fields(recordSource);
                 foreach (AccessDesignerNode node in obj.Definition.DescendantsAndSelf()) {
                     if (node.GroupSource != null) Add(obj.Id, "group-source", node.GroupSource, columns);
                     else if (node.OrderSource != null) Add(obj.Id, "order-source", node.OrderSource, columns);

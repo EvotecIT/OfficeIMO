@@ -86,8 +86,7 @@ namespace OfficeIMO.Access {
             if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) || host.Definition is not AccessDesignerNode root)
                 throw new NotSupportedException("Editing calculated text boxes requires a decoded Jet 4 or ACE 12 layout.");
             ValidateSourceIdentity(cancellation);
-            var table = Tables.SingleOrDefault(t => t.Name.Equals(root.RecordSource, StringComparison.OrdinalIgnoreCase));
-            if (table == null || table.IsLinked) throw new NotSupportedException("Use a local table as the record source.");
+            var fields = AccessDesign.ResolveFields(this, root.RecordSource);
             var matches = root.Children.SelectMany(section => section.Children
                 .Where(c => string.Equals(c.Name, controlName, StringComparison.OrdinalIgnoreCase))
                 .Select(control => (section, control))).ToArray();
@@ -99,7 +98,7 @@ namespace OfficeIMO.Access {
                 _ => throw new NotSupportedException("Choose a Detail text box or a single group footer.")
             };
             AccessDesign.ValidateCalculation(expression, role);
-            AccessDesign.ValidateCalculationFields(expression, table, controlName);
+            AccessDesign.ValidateCalculationFields(expression, fields, controlName);
             var references = new HashSet<string>(expression.Fields.Concat(expression.AggregateFields), StringComparer.OrdinalIgnoreCase);
             if (root.DescendantsAndSelf().Any(n => n.Name != null && references.Contains(n.Name)))
                 throw new NotSupportedException("A calculated field name conflicts with a section or control name.");
@@ -119,10 +118,10 @@ namespace OfficeIMO.Access {
             if (field != null) {
                 field.EnsureAttached();
                 if (field.Document != this || !Tables.Contains(field.Table) || field.Table.IsLinked ||
-                    !StringComparer.OrdinalIgnoreCase.Equals(field.Table.Name, host.Definition?.RecordSource) ||
+                    !AccessDesign.ResolveFields(this, host.Definition?.RecordSource).Contains(field) ||
                     field.Name.StartsWith("=", StringComparison.Ordinal) ||
                     field.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText))
-                    throw new ArgumentException("Choose a local integer or Short Text field in the bound table.", nameof(field));
+                    throw new ArgumentException("Choose a local integer or Short Text field in the record source.", nameof(field));
             }
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");
             EditDesignerString(host, native, controlName, (ushort)(field == null ? 17 : 27), text,

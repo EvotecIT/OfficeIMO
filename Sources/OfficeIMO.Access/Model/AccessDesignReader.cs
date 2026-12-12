@@ -32,9 +32,11 @@ namespace OfficeIMO.Access {
             }
             ValidateStorage(host);
             var table = host.Document.Tables.SingleOrDefault(t => t.Name.Equals(root.RecordSource, StringComparison.OrdinalIgnoreCase));
-            if ((table == null && (purpose == Purpose.Report || root.RecordSource != null)) || table?.IsLinked == true)
-                throw new NotSupportedException("The layout requires a local table.");
-            if (table == null) Check(root, 150, 376, 17);
+            var query = host.Document.Queries.SingleOrDefault(q => q.Name.Equals(root.RecordSource, StringComparison.OrdinalIgnoreCase));
+            if (table?.IsLinked == true || (table != null && query != null) ||
+                (table == null && query == null && (purpose == Purpose.Report || root.RecordSource != null)))
+                throw new NotSupportedException("The layout requires a local table or a saved single-table SELECT.");
+            if (root.RecordSource == null) Check(root, 150, 376, 17);
             else Check(root, 150, 376, 156, 17);
             if (root.NativeKind == 150 && root.Children.Count != 1)
                 throw new NotSupportedException("A form requires a single Detail section.");
@@ -68,6 +70,10 @@ namespace OfficeIMO.Access {
             var layout = new AccessDesign(root.Caption, width, Height(AccessSection.Detail)
                 ?? throw new NotSupportedException("Missing Detail section."));
             if (table != null) layout.Bind(table);
+            if (query != null) {
+                layout.Bind(query);
+                table = layout.Source;
+            }
             if (Height(AccessSection.PageHeader).HasValue != Height(AccessSection.PageFooter).HasValue)
                 throw new NotSupportedException("Page headers and footers must be paired.");
             if (Height(AccessSection.PageHeader) is int header)

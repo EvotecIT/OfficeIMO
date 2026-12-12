@@ -6,7 +6,8 @@ namespace OfficeIMO.Access {
         internal AccessReportPlan(AccessDesigner report) {
             var layout = AccessDesignReader.ReadForEvaluation(report, _sections);
             Definition = report.Definition!;
-            RecordSource = layout.Source!.Name;
+            RecordSource = layout.RecordSource!;
+            IsQuery = layout.Query != null;
             GroupField = layout.GroupField?.Name;
             OrderField = layout.OrderField?.Name;
             RequiredFields = new System.Collections.ObjectModel.ReadOnlyDictionary<string, AccessDataType>(layout.RequiredFields());

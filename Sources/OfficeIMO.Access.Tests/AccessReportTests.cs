@@ -30,6 +30,65 @@ namespace OfficeIMO.Access.Tests {
             return AccessDocument.Load(stream);
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void SavedSelectBindsOnlyProjectedFieldsAndConsumesSuppliedResults(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var table = schema.Tables.Add("Stock");
+            var item = table.Columns.Add("Item", AccessDataType.ShortText);
+            var units = table.Columns.Add("Units", AccessDataType.Int32);
+            var region = table.Columns.Add("Region", AccessDataType.Int32);
+            schema.Queries.Add("SelectedStock", new AccessSelect(units, item).WhereEqual(region, "WhichRegion"));
+            using var app = schema.BuildApplication();
+            var fields = app.Tables["Stock"].Columns;
+            var query = app.Queries["SelectedStock"];
+            AccessDesign Layout() => new AccessDesign("Items").Bind(query)
+                .TextBox("Product", fields["Item"], 0, 0, 1200, 360);
+            Assert.Throws<ArgumentException>(() => app.Reports.Add("Invalid", Layout().OrderBy(fields["Region"])));
+            Assert.Throws<ArgumentException>(() => app.Reports.Add("Invalid", Layout()
+                .CalculatedTextBox("Missing", AccessExpression.Parse("=[Region]+1"), 0, 480, 900, 360)));
+            var report = app.Reports.Add("Listing", Layout().OrderBy(fields["Units"]));
+            Assert.Throws<ArgumentException>(() => report.BindTextBox("Product", fields["Region"]));
+            Assert.Throws<ArgumentException>(() => report.SetTextBoxExpression("Product", AccessExpression.Parse("=[Region]")));
+            report.EditLayout(d => d.CalculatedTextBox("Pair", AccessExpression.Parse("=[Units]*2"), 0, 480, 900, 360));
+            var form = app.Forms.Add("Entry", Layout());
+            form.BindTextBox("Product", fields["Units"]);
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var reopened = AccessDocument.Load(stream);
+            var listing = reopened.Reports["Listing"];
+            var plan = listing.PrepareReport();
+            Assert.True(plan.IsQuery);
+            Assert.Equal("SelectedStock", plan.RecordSource);
+            Assert.Equal(2, plan.RequiredFields.Count);
+            Assert.Contains(reopened.Dependencies, d => d.SourceObjectId == listing.Id && d.Kind == "record-source"
+                && d.TargetObjectId == reopened.Queries["SelectedStock"].Id);
+            Assert.Contains(reopened.Dependencies, d => d.SourceObjectId == listing.Id && d.Kind == "expression-field"
+                && d.TargetObjectId == reopened.Tables["Stock"].Columns["Units"].Id);
+            var rows = new[] { new AccessRowValues { ["Item"] = "Pear", ["Units"] = 6 } };
+            Assert.Throws<ArgumentException>(() => plan.Evaluate("Stock", rows, Culture, Clock).ToArray());
+            var detail = Assert.Single(plan.Evaluate("selectedstock", rows, Culture, Clock));
+            Assert.Equal("Pear", detail.Values["Product"]);
+            Assert.Equal(12, detail.Values["Pair"]);
+            var entry = reopened.Forms["Entry"];
+            Assert.Throws<ArgumentException>(() => entry.CreateFormPreview("Stock", rows[0], Culture, Clock));
+            Assert.NotNull(entry.CreateFormPreview("SelectedStock", rows[0], Culture, Clock));
+        }
+
+        [Fact]
+        public void ActionQueriesCannotSupplyDesignerRecords() {
+            using var schema = AccessDocument.Create();
+            var id = schema.Tables.Add("Stock").Columns.Add("ItemId", AccessDataType.Int32);
+            schema.Queries.Add("RemoveItem", AccessAction.DeleteWhereEqual(id, "WhichItem"));
+            using var app = schema.BuildApplication();
+            var layout = new AccessDesign("Items");
+            Assert.Throws<NotSupportedException>(() => layout.Bind(app.Queries["RemoveItem"]));
+            var report = app.Reports.Add("Listing", layout.Bind(app.Tables["Stock"]));
+            Assert.False(report.PrepareReport().IsQuery);
+        }
+
         private static AccessRowValues Row(int? batch, int? units) =>
             new() { ["batch"] = batch, ["Units"] = units, ["Item"] = "Długopis" };
 

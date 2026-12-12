@@ -10,13 +10,13 @@ namespace OfficeIMO.Access {
             return DrawForm(layout, null, font, cancellationToken);
         }
 
-        /// <summary>Draws one supplied local-table record in points, without fetching records or invoking events.</summary>
+        /// <summary>Draws one supplied table or SELECT record in points, without fetching records or invoking events.</summary>
         public OfficeDrawing CreateFormPreview(string recordSource, IReadOnlyDictionary<string, object?> row,
             CultureInfo culture, DateTime asOf, OfficeFontInfo? font = null, CancellationToken cancellationToken = default) {
             if (row == null) throw new ArgumentNullException(nameof(row));
             var layout = PreviewLayout(cancellationToken);
-            if (layout.Source == null || !layout.Source.Name.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
-                throw new ArgumentException("Supply a record for the local table bound to this form.", nameof(recordSource));
+            if (layout.Source == null || !layout.RecordSource!.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Supply a record for the record source bound to this form.", nameof(recordSource));
             var context = new AccessExpressionContext(culture, asOf, row);
             context.ValidateRow(layout.RequiredFields(), 1, nameof(row));
             return DrawForm(layout, context, font, cancellationToken);

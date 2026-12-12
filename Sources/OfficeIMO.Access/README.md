@@ -170,7 +170,7 @@ Use `RemoveGrouping()` or `RemovePageSections()` to remove those sections and al
 
 ## Preview a form
 
-Use `OfficeIMO.Drawing` from the existing Core dependency. The drawing shows one Detail section in points. Supply a record for the local table, a culture and a fixed local clock. The preview never fetches a record or invokes a button.
+Use `OfficeIMO.Drawing` from the existing Core dependency. The drawing shows one Detail section in points. Supply a record for the bound table or saved SELECT, a culture and a fixed local clock. The preview never fetches a record or invokes a button.
 
 ```csharp
 var fields = database.Tables["Batches"].Columns;
@@ -188,6 +188,30 @@ File.WriteAllText("stock.svg", svg);
 ```
 
 For an unbound form with only labels and buttons, use `form.CreateFormPreview()`. The [preview profile](SUPPORT.md#static-form-preview) describes control styles and unsupported layouts.
+
+## Bind a report to a saved SELECT
+
+Add the projection to the model before calling `BuildApplication()`. Bind the layout to the saved query in the returned database. Use the table columns selected by the query to define controls.
+
+```csharp
+using var stock = AccessDocument.Create();
+var products = stock.Tables.Add("Products");
+var title = products.Columns.Add("Item", AccessDataType.ShortText, 120);
+var region = products.Columns.Add("Region", AccessDataType.Int32);
+stock.Queries.Add("RegionalItems", new AccessSelect(title).WhereEqual(region, "WhichRegion"));
+using var app = stock.BuildApplication();
+var report = app.Reports.Add("Listing", new AccessDesign("Items")
+    .Bind(app.Queries["RegionalItems"])
+    .TextBox("Product", app.Tables["Products"].Columns["Item"], 0, 0, 2400, 360));
+
+var listing = report.PrepareReport();
+var results = new[] { new AccessRowValues { ["Item"] = "Pear" } };
+foreach (var section in listing.Evaluate("RegionalItems", results,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23)))
+    Console.WriteLine(section.Values["Product"]);
+```
+
+When `listing.IsQuery` is true, supply the results for `listing.RecordSource`. The caller handles parameters and filtering. The same binding works for a form with one supplied result row. See [saved SELECT bindings](SUPPORT.md#saved-select-bindings).
 
 ## Evaluate report sections
 
