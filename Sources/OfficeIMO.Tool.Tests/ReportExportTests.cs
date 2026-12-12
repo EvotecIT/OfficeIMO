@@ -29,6 +29,21 @@ public sealed class ReportExportTests : IDisposable {
     }
 
     [Theory]
+    [InlineData(true, 6)]
+    [InlineData(false, 4)]
+    public async Task CliReportsWriteAndBindingFailuresWithoutReplacingFiles(bool valid, int expected) {
+        File.WriteAllText(Bindings, valid ? """{"datasets":{"Sales":[{"Region":"North","Amount":1}]}}""" : "{");
+        File.WriteAllText(Output, "original");
+        using var output = new MemoryStream();
+        using var error = new StringWriter();
+        int code = await OfficeImoToolApp.RunAsync(["report", "export", Definition, Bindings, Output], Stream.Null, output, error);
+        Assert.Equal(expected, code);
+        Assert.Equal(0, output.Length);
+        Assert.NotEmpty(error.ToString());
+        Assert.Equal("original", File.ReadAllText(Output));
+    }
+
+    [Theory]
     [InlineData("""{"Region":"North","Amount":1e-29}""")]
     [InlineData("""{"Region":"North","Amount":9999999999999999999999999999.99}""")]
     [InlineData("""{"Region":"North","Amount":1,"Amount":2}""")]
