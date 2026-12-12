@@ -223,7 +223,7 @@ public sealed partial class HtmlRenderingTests {
             Mode = HtmlRenderMode.Continuous,
             ViewportWidth = 400D,
             Margins = HtmlRenderMargins.All(0D),
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             FallbackTextMeasurement = (value, font, _) => {
                 measuredCharacters += value.Length;
                 return value.Length * font.Size * 0.5D;

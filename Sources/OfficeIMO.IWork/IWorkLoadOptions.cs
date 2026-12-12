@@ -116,9 +116,10 @@ public sealed class IWorkLoadOptions {
     /// <summary>Gets or sets the maximum cross-record inheritance depth of an iWork text or table style.</summary>
     public int MaxTextStyleInheritanceDepth { get; set; } = 64;
 
-    /// <summary>Returns a validated copy suitable for an isolated reader registration.</summary>
-    public IWorkLoadOptions Clone() => Snapshot();
+    /// <summary>Copies these options without checking them. Loading checks the limits.</summary>
+    public IWorkLoadOptions Clone() => (IWorkLoadOptions)MemberwiseClone();
 
+    /// <summary>The checked copy one load works on.</summary>
     internal IWorkLoadOptions Snapshot() {
         ValidatePositive(MaxPackageBytes, nameof(MaxPackageBytes));
         ValidatePositive(MaxEntryCount, nameof(MaxEntryCount));
@@ -164,7 +165,7 @@ public sealed class IWorkLoadOptions {
             throw new ArgumentException($"{nameof(MaxSnappyChunkBytes)} cannot exceed {nameof(MaxDecompressedIwaBytes)}.");
         }
 
-        return (IWorkLoadOptions)MemberwiseClone();
+        return Clone();
     }
 
     private static void ValidatePositive(long value, string name) {
