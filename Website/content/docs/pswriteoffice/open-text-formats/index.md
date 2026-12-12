@@ -12,9 +12,9 @@ PSWriteOffice is not limited to the three desktop Office formats. Smaller comman
 
 The Markdown commands build and inspect typed Markdown. Add headings, paragraphs, lists, task lists, tables, code, callouts, details, front matter, images, quotes, definition lists, and tables of contents. Reader commands expose headings, nodes, tables, and front matter; converters bridge HTML and Word workflows.
 
-Start with the [operations runbook](https://github.com/EvotecIT/OfficeIMO/blob/a12cd0cdf0bac56bf70f79608d58651dc6131fb8/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-OperationsRunbook.ps1) for operational content or the [release notes recipe](https://github.com/EvotecIT/OfficeIMO/blob/a12cd0cdf0bac56bf70f79608d58651dc6131fb8/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-ReleaseNotes.ps1) for publishable change documentation. The [DSL cookbook](/docs/pswriteoffice/dsl-cookbook/) includes both and shows how the same data can also produce Word, Excel, PowerPoint, and PDF output.
+Start with the [operations runbook](https://github.com/EvotecIT/OfficeIMO/blob/4c878724ecb741165d1d02ac66bc660e5a9b987e/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-OperationsRunbook.ps1) for operational content or the [release notes recipe](https://github.com/EvotecIT/OfficeIMO/blob/4c878724ecb741165d1d02ac66bc660e5a9b987e/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-ReleaseNotes.ps1) for publishable change documentation. The [DSL cookbook](/docs/pswriteoffice/dsl-cookbook/) includes both and shows how the same data can also produce Word, Excel, PowerPoint, and PDF output.
 
-The [object composition recipe](https://github.com/EvotecIT/OfficeIMO/blob/a12cd0cdf0bac56bf70f79608d58651dc6131fb8/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-ObjectComposition.ps1) shows explicit document targets, while the [definition guide](https://github.com/EvotecIT/OfficeIMO/blob/a12cd0cdf0bac56bf70f79608d58651dc6131fb8/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-DefinitionGuide.ps1) demonstrates definition lists and reusable reference content.
+The [object composition recipe](https://github.com/EvotecIT/OfficeIMO/blob/4c878724ecb741165d1d02ac66bc660e5a9b987e/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-ObjectComposition.ps1) shows explicit document targets, while the [definition guide](https://github.com/EvotecIT/OfficeIMO/blob/4c878724ecb741165d1d02ac66bc660e5a9b987e/PowerShell/PSWriteOffice/Examples/Markdown/Recipe-Markdown-DefinitionGuide.ps1) demonstrates definition lists and reusable reference content.
 
 Use the focused Markdown guides for complete workflows:
 
@@ -26,7 +26,7 @@ Use the focused Markdown guides for complete workflows:
 
 The RTF commands create, load, update, convert, and inspect Rich Text Format documents and configure their PDF export. Use RTF when a lightweight rich-text interchange file is the required source or destination, and keep loss-aware conversion diagnostics for complex content.
 
-See [update and convert RTF](https://github.com/EvotecIT/OfficeIMO/blob/a12cd0cdf0bac56bf70f79608d58651dc6131fb8/PowerShell/PSWriteOffice/Examples/Rtf/Recipe-Rtf-UpdateAndConvert.ps1) for an end-to-end example.
+See [update and convert RTF](https://github.com/EvotecIT/OfficeIMO/blob/4c878724ecb741165d1d02ac66bc660e5a9b987e/PowerShell/PSWriteOffice/Examples/Rtf/Recipe-Rtf-UpdateAndConvert.ps1) for an end-to-end example.
 
 ## CSV, YAML, TOML, and data conversion
 
@@ -74,7 +74,7 @@ and add `-Resume`.
 
 [Mailozaurr](https://github.com/EvotecIT/Mailozaurr) handles transport, authentication, connected
 mailbox operations, and delivery. The
-[PDF delivery recipe](https://github.com/EvotecIT/OfficeIMO/blob/a12cd0cdf0bac56bf70f79608d58651dc6131fb8/PowerShell/PSWriteOffice/Examples/Integrations/Recipe-Mailozaurr-PdfDelivery.ps1)
+[PDF delivery recipe](https://github.com/EvotecIT/OfficeIMO/blob/4c878724ecb741165d1d02ac66bc660e5a9b987e/PowerShell/PSWriteOffice/Examples/Integrations/Recipe-Mailozaurr-PdfDelivery.ps1)
 shows the handoff. PSWriteOffice creates the attachment and Mailozaurr saves a local EML review
 package. Delivery requires `-Send` and SMTP settings.
 
@@ -86,4 +86,4 @@ Each family provides a small set of bounded interoperability commands for readin
 
 ## HTML review
 
-`Convert-OfficeDocument -To Html` creates HTML review output. `Export-OfficeDocumentImage -Text $html -From Html -OutputDirectory ./pages` renders HTML pages to images; `ConvertTo-OfficeDocumentImage` returns native image results in memory. Use the [HTML review examples](https://github.com/EvotecIT/OfficeIMO/tree/a12cd0cdf0bac56bf70f79608d58651dc6131fb8/PowerShell/PSWriteOffice/Examples) to build a browser-review step without discarding the source document.
+`Convert-OfficeDocument -To Html` creates HTML review output. `Export-OfficeDocumentImage -Text $html -From Html -OutputDirectory ./pages` renders HTML pages to images; `ConvertTo-OfficeDocumentImage` returns native image results in memory. Use the [HTML review examples](https://github.com/EvotecIT/OfficeIMO/tree/4c878724ecb741165d1d02ac66bc660e5a9b987e/PowerShell/PSWriteOffice/Examples) to build a browser-review step without discarding the source document.
