@@ -33,33 +33,32 @@ namespace OfficeIMO.Word {
             bool includeHeader = options?.IncludeHeaders ?? true;
             var table = CreateOptionsTable(list.Count + (includeHeader ? 1 : 0), columns.Length, options);
 
-            int rowIndex = 0;
+            int offset = includeHeader ? 1 : 0;
             if (includeHeader) {
-                for (int c = 0; c < columns.Length; c++) {
-                    GetOrCreateParagraph(table, 0, c).Text = ObjectDataHelpers.GetTableHeader(columns[c], options);
-                }
-                rowIndex = 1;
+                SetCellTexts(table, 0, 1, columns.Length, (_, c) => ObjectDataHelpers.GetTableHeader(columns[c], options));
             }
-
-            foreach (var rowObj in list) {
-                for (int c = 0; c < columns.Length; c++) {
-                    var value = ObjectDataHelpers.FormatTableValue(columns[c], ObjectDataHelpers.GetValue(rowObj!, columns[c]), options);
-                    GetOrCreateParagraph(table, rowIndex, c).Text = value?.ToString() ?? string.Empty;
-                }
-
-                rowIndex++;
-            }
+            SetCellTexts(table, offset, list.Count, columns.Length,
+                (row, c) => ObjectDataHelpers.FormatTableValue(columns[c], ObjectDataHelpers.GetValue(list[row]!, columns[c]), options)?.ToString() ?? string.Empty);
 
             ApplyTableAlignments(table, options);
             return table;
         }
 
-        private static WordParagraph GetOrCreateParagraph(WordTable table, int rowIndex, int columnIndex) {
-            var rows = table.Rows ?? throw new InvalidOperationException("Table rows collection is missing.");
-            var row = rows[rowIndex];
-            var cells = row.Cells ?? throw new InvalidOperationException("Table cells collection is missing.");
-            var cell = cells[columnIndex];
-            return cell.Paragraphs.Count > 0 ? cell.Paragraphs[0] : cell.AddParagraph();
+        /// <summary>
+        /// Writes the text of <paramref name="rowCount"/> rows starting at <paramref name="firstRow"/>. The row list and
+        /// each row's cells are read once: every text write changes the table's tree, which would otherwise rebuild the
+        /// row list for each cell.
+        /// </summary>
+        private static void SetCellTexts(WordTable table, int firstRow, int rowCount, int columnCount, Func<int, int, string> text) {
+            IReadOnlyList<WordTableRow> rows = table.Rows ?? throw new InvalidOperationException("Table rows collection is missing.");
+            for (int row = 0; row < rowCount; row++) {
+                IReadOnlyList<WordTableCell> cells = rows[firstRow + row].Cells ?? throw new InvalidOperationException("Table cells collection is missing.");
+                for (int column = 0; column < columnCount; column++) {
+                    WordTableCell cell = cells[column];
+                    IReadOnlyList<WordParagraph> paragraphs = cell.Paragraphs;
+                    (paragraphs.Count > 0 ? paragraphs[0] : cell.AddParagraph()).Text = text(row, column);
+                }
+            }
         }
     }
 }

@@ -95,6 +95,8 @@ public sealed class Fa3Order {
     /// <remarks>The differences must reconcile those totals. An unchanged order needs before/after rows and is rejected by this bounded contract.</remarks>
     public static Fa3Order CorrectionDifferences(decimal previousTotal, decimal revisedTotal, IEnumerable<InvoiceLine> differences, IEnumerable<decimal?> differenceTaxAmounts) =>
         new Fa3Order(revisedTotal, differences, previousTotal, differenceTaxAmounts ?? throw new ArgumentNullException(nameof(differenceTaxAmounts)));
+    internal Fa3Order Copy() => new Fa3Order(Total, Lines.Select(line => line.Copy()), PreviousTotal, DifferenceTaxAmounts);
+
     /// <summary>WartoscZamowienia: explicit gross value of the full order.</summary>
     public decimal Total { get; }
     /// <summary>Original gross order value for the difference-row correction contract; absent for a full advance order.</summary>
@@ -156,7 +158,7 @@ public sealed class Fa3InvoiceWriteOptions : OfficeOutputOptions {
         var copy = new Fa3InvoiceWriteOptions {
             Kind = Kind, CreatedAt = CreatedAt, Annotations = Annotations?.Clone()!, SystemInfo = SystemInfo, PlaceOfIssue = PlaceOfIssue,
             FiscalAmounts = FiscalAmounts, CorrectionReason = CorrectionReason, CorrectionTimingCode = CorrectionTimingCode,
-            Order = Order, PreviousAdvanceOrSettlementTotal = PreviousAdvanceOrSettlementTotal
+            Order = Order?.Copy(), PreviousAdvanceOrSettlementTotal = PreviousAdvanceOrSettlementTotal
         };
         foreach (KeyValuePair<string, string> pair in CorrectionKsefNumbers) copy.CorrectionKsefNumbers.Add(pair.Key, pair.Value);
         foreach (Fa3AdvanceInvoiceReference reference in AdvanceInvoiceReferences) copy.AdvanceInvoiceReferences.Add(reference);

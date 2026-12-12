@@ -10,6 +10,8 @@ public sealed class InvoiceTaxCategory {
     public string? ExemptionReason { get; set; }
     /// <summary>VATEX exemption reason code (BT-121).</summary>
     public string? ExemptionReasonCode { get; set; }
+
+    internal InvoiceTaxCategory Copy() => (InvoiceTaxCategory)MemberwiseClone();
 }
 
 /// <summary>Line or document-level allowance or charge.</summary>
@@ -28,6 +30,12 @@ public sealed class InvoiceAllowanceCharge {
     public string? ReasonCode { get; set; }
     /// <summary>Required for document-level amounts; line amounts inherit the line's category.</summary>
     public InvoiceTaxCategory? Tax { get; set; }
+
+    internal InvoiceAllowanceCharge Copy() {
+        var copy = (InvoiceAllowanceCharge)MemberwiseClone();
+        copy.Tax = Tax?.Copy();
+        return copy;
+    }
 }
 
 /// <summary>Product classification identifier and its list metadata.</summary>
@@ -38,6 +46,8 @@ public sealed class InvoiceItemClassification {
     public string ListId { get; set; } = string.Empty;
     /// <summary>List version.</summary>
     public string? ListVersion { get; set; }
+
+    internal InvoiceItemClassification Copy() => (InvoiceItemClassification)MemberwiseClone();
 }
 
 /// <summary>Item attribute (BG-32).</summary>
@@ -46,6 +56,8 @@ public sealed class InvoiceItemAttribute {
     public string Name { get; set; } = string.Empty;
     /// <summary>Attribute value (BT-161).</summary>
     public string Value { get; set; } = string.Empty;
+
+    internal InvoiceItemAttribute Copy() => (InvoiceItemAttribute)MemberwiseClone();
 }
 
 /// <summary>Invoice line including item, quantity, price, adjustments and VAT.</summary>
@@ -96,4 +108,23 @@ public sealed class InvoiceLine {
     public IList<InvoiceItemAttribute> Attributes { get; } = new List<InvoiceItemAttribute>();
     /// <summary>Source-declared net line amount (BT-131), kept for comparison with the calculation.</summary>
     public decimal? DeclaredNetAmount { get; set; }
+
+    internal InvoiceLine Copy() {
+        var copy = new InvoiceLine {
+            Id = Id, Name = Name, Description = Description, Note = Note, Quantity = Quantity, UnitCode = UnitCode,
+            UnitPrice = UnitPrice, PriceBaseQuantity = PriceBaseQuantity, GrossPrice = GrossPrice, PriceDiscount = PriceDiscount,
+            Tax = Tax?.Copy()!, Period = Period == null ? null : new InvoicePeriod { Start = Period.Start, End = Period.End },
+            OrderLineReference = OrderLineReference, AccountingReference = AccountingReference,
+            ObjectIdentifier = CopyIdentifier(ObjectIdentifier), SellerItemIdentifier = SellerItemIdentifier,
+            BuyerItemIdentifier = BuyerItemIdentifier, StandardItemIdentifier = CopyIdentifier(StandardItemIdentifier),
+            OriginCountryCode = OriginCountryCode, DeclaredNetAmount = DeclaredNetAmount
+        };
+        foreach (InvoiceAllowanceCharge item in AllowancesAndCharges) copy.AllowancesAndCharges.Add(item?.Copy()!);
+        foreach (InvoiceItemClassification item in Classifications) copy.Classifications.Add(item?.Copy()!);
+        foreach (InvoiceItemAttribute item in Attributes) copy.Attributes.Add(item?.Copy()!);
+        return copy;
+    }
+
+    private static InvoiceIdentifier? CopyIdentifier(InvoiceIdentifier? identifier) =>
+        identifier == null ? null : new InvoiceIdentifier(identifier.Value, identifier.SchemeId);
 }

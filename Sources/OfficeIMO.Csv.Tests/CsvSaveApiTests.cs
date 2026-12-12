@@ -24,6 +24,32 @@ public class CsvSaveApiTests
         Assert.Equal("Name,Value\nAlpha,1\n", Encoding.UTF8.GetString(expected));
     }
 
+    [Theory]
+    [InlineData(CsvCompressionType.None)]
+    [InlineData(CsvCompressionType.GZip)]
+    public void RowWriter_KeepsTheExistingFileWhenTheLimitStopsTheOutput(CsvCompressionType compression)
+    {
+        string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "OfficeIMO.Csv.Limit." + Guid.NewGuid().ToString("N"))).FullName;
+        string path = Path.Combine(directory, "rows.csv");
+        try
+        {
+            File.WriteAllText(path, "earlier export");
+            var options = new CsvSaveOptions { MaxOutputBytes = 16, CompressionType = compression };
+            Assert.Throws<IOException>(() =>
+            {
+                using var writer = CsvRowWriter.CreateFile(path, options);
+                writer.WriteObject(new Dictionary<string, object?> { ["Name"] = Guid.NewGuid().ToString(), ["Value"] = Guid.NewGuid().ToString() });
+            });
+
+            Assert.Equal("earlier export", File.ReadAllText(path));
+            Assert.Equal(new[] { path }, Directory.GetFiles(directory));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Fact]
     public async Task SaveAsync_Path_Infers_GZip_Compression()
     {

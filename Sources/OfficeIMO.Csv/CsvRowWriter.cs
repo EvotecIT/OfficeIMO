@@ -14,6 +14,11 @@ public sealed partial class CsvRowWriter : IDisposable
     /// <summary>
     /// Creates a row writer for a file, applying the encoding, compression, append, and no-clobber settings.
     /// </summary>
+    /// <remarks>
+    /// Rows are written to a temporary file beside the destination, which replaces the destination when the writer is
+    /// disposed. A failed write, such as one past <see cref="OfficeOutputOptions.MaxOutputBytes"/>, leaves an existing file
+    /// untouched. Appending writes to the destination directly.
+    /// </remarks>
     /// <param name="path">Destination CSV path.</param>
     /// <param name="options">Optional CSV serialization settings.</param>
     /// <param name="append">Whether rows should be appended to an existing uncompressed file.</param>

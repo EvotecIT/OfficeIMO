@@ -17,7 +17,7 @@ Each format page lists the tasks, .NET packages, main types and every PSWriteOff
 | [PDF](/docs/formats/pdf/) | 79 | OfficeIMO.Pdf, OfficeIMO.Pdf.Ocr, OfficeIMO.Pdf.Word, … | [PDF guide](/docs/pdf/) |
 | [Markdown and HTML](/docs/formats/markdown-html/) | 43 | OfficeIMO.Markdown, OfficeIMO.Markdown.Html, OfficeIMO.Markdown.Pdf, … | [Markdown and HTML guide](/docs/markdown/) |
 | [Visio](/docs/formats/visio/) | 20 | OfficeIMO.Visio, OfficeIMO.Visio.Pdf | [Visio guide](/docs/visio/) |
-| [Project, Access and EPUB](/docs/formats/project-access/) | 37 | OfficeIMO.Project, OfficeIMO.Access, OfficeIMO.Epub | [Project, Access and EPUB guide](/docs/project/) |
+| [Project, Access and EPUB](/docs/formats/project-access/) | 39 | OfficeIMO.Project, OfficeIMO.Access, OfficeIMO.Epub | [Project, Access and EPUB guide](/docs/project/) |
 | [Email and Outlook](/docs/formats/email/) | 12 | OfficeIMO.Email, OfficeIMO.Email.Html, OfficeIMO.Email.Image | [Email and Outlook guide](/docs/email/) |
 | [OpenDocument, RTF, OneNote and iWork](/docs/formats/open-formats/) | 25 | OfficeIMO.OpenDocument, OfficeIMO.Rtf, OfficeIMO.OneNote, … | [OpenDocument, RTF, OneNote and iWork guide](/docs/open-document/) |
 | [CSV, YAML and TOML](/docs/formats/data-formats/) | 30 | OfficeIMO.Csv, OfficeIMO.Yaml, OfficeIMO.Toml | [CSV, YAML and TOML guide](/docs/data-conversions/) |

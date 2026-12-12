@@ -6,10 +6,18 @@ namespace OfficeIMO.Archives;
 public class ArchiveWriterOptions {
     /// <summary>The smallest <see cref="VolumeSize"/>: 64 KiB.</summary>
     public const long MinimumVolumeSize = 64 * 1024;
+    private ArchiveCompression? _cabCompression;
     private ArchiveCompressionLevel _compressionLevel;
     private long? _volumeSize;
     private int? _partSize;
     private int _maxDegreeOfParallelism = 1;
+
+    /// <summary>Folder compression for CAB archives only. Null uses MSZIP for CAB and leaves other formats unchanged.</summary>
+    public ArchiveCompression? CabCompression {
+        get => _cabCompression;
+        set => _cabCompression = value is null or ArchiveCompression.MsZip or ArchiveCompression.Lzx
+            ? value : throw new ArgumentOutOfRangeException(nameof(value));
+    }
 
     /// <summary>Encoder effort for compressed output. Defaults to <see cref="ArchiveCompressionLevel.Default"/>.</summary>
     /// <remarks>Used by ZIP Deflate, Zstandard and bzip2, TAR with gzip, Zstandard, LZ4 or bzip2 compression, and CAB MSZIP.</remarks>
@@ -67,6 +75,7 @@ public class ArchiveWriterOptions {
 
     /// <summary>Copies the shared settings into a format's own options.</summary>
     internal T CopySharedTo<T>(T target) where T : ArchiveWriterOptions {
+        target.CabCompression = CabCompression;
         target.CompressionLevel = CompressionLevel;
         target.Timestamp = Timestamp;
         target.ClampToTimestamp = ClampToTimestamp;

@@ -4,7 +4,7 @@ namespace OfficeIMO.Access {
             ArgumentNullException.ThrowIfNull(source);
             EnsureMutationAllowed(); cancellation.ThrowIfCancellationRequested();
             ValidateVbaHost(host);
-            AccessNativeDatabase native = _vbaMutation?.ReadProjection ?? NativeDatabase
+            AccessNativeDatabase native = _mutation?.ReadProjection ?? NativeDatabase
                 ?? throw new NotSupportedException("Code-behind requires an existing native application.");
             options ??= new OfficeVbaWriteOptions(); ValidateNativeApplicationMutation(options);
             byte[] properties = native.GetVbaHostProperties(host);

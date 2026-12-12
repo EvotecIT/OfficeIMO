@@ -10,7 +10,11 @@ namespace OfficeIMO.Access {
             var live = new HashSet<uint>();
             var physical = new HashSet<uint>();
             Dictionary<uint, int>? integerKeys = verifyIntegerPrimaryKey ? new Dictionary<uint, int>() : null;
-            int keyOrdinal = verifyIntegerPrimaryKey ? table.Columns.IndexOf(table.Indexes[0].Columns[0]) : -1;
+            AccessNativeIndex? primary = verifyIntegerPrimaryKey ? table.Indexes.Single(index => index.Type == 1) : null;
+            var changedKeys = new Dictionary<int, HashSet<uint>>();
+            var roots = table.Indexes.GroupBy(x => x.RootPage).Select(x => x.First()).ToArray();
+            var indexedFields = roots.Select(index => (Index: index, Ordinals: index.Columns.Select(c => table.Columns.IndexOf(c)).ToArray())).ToArray();
+            int keyOrdinal = primary == null ? -1 : table.Columns.IndexOf(primary.Columns[0]);
             using (var rows = new AccessNativeRowCursor(table, _cancellation, rowLimit: rowLimit)) while (rows.Read(_cancellation)) {
                 uint pointer = rows.CurrentPointer;
                 live.Add(pointer);
@@ -18,17 +22,19 @@ namespace OfficeIMO.Access {
                 if (!physical.Add(body) || I32(database.Page(checked((int)(body >> 8)), 1), 4) != table.DefinitionPage)
                     throw new InvalidDataException("Native rows have aliased or foreign overflow payloads.");
                 if (integerKeys == null) continue;
-                // Access forwards a row it grew beyond its page. Such a row can stay as it is; only removing it
-                // would leave its overflow body behind.
-                if (body != pointer && removals.Contains(pointer))
-                    throw new NotSupportedException("Native user row deletion requires a direct row.");
                 if (rows.GetValue(keyOrdinal, _cancellation) is not int key)
                     throw new InvalidDataException("The native Int32 primary key is missing from a live source row.");
-                if (updates.TryGetValue(pointer, out object?[]? edit) && !Equals(edit[keyOrdinal], key))
-                    throw new NotSupportedException("Native user row editing cannot change the primary key.");
+                if (updates.TryGetValue(pointer, out object?[]? edit)) {
+                    foreach (var field in indexedFields) {
+                        if (!field.Ordinals.Any(i => !Equals(edit[i], rows.GetValue(i, _cancellation)))) continue;
+                        if (!changedKeys.TryGetValue(field.Index.RootPage, out var pointers))
+                            changedKeys.Add(field.Index.RootPage, pointers = new HashSet<uint>());
+                        pointers.Add(pointer);
+                    }
+                }
                 integerKeys.Add(pointer, key);
             }
-            foreach (AccessNativeIndex native in table.Indexes.GroupBy(x => x.RootPage).Select(x => x.First())) {
+            foreach (AccessNativeIndex native in roots) {
                 _cancellation.ThrowIfCancellationRequested();
                 if (native.Descending.Any(x => x)) throw new NotSupportedException("Native application row mutation does not qualify descending index keys.");
                 if (native.Columns.Any(x => x.Type == 10 && (x.SortOrder != 1033 || x.SortVersion != 0)))
@@ -40,20 +46,20 @@ namespace OfficeIMO.Access {
                     uint pointer = IndexRowId(entry);
                     if (!live.Contains(pointer) || !indexed.Add(pointer))
                         throw new InvalidDataException("A native edited index repeats a row or refers outside its live table records.");
-                    if (integerKeys != null && !MatchesIntegerPrimaryKey(entry, integerKeys[pointer]))
+                    if (integerKeys != null && native.RootPage == primary!.RootPage && !MatchesIntegerPrimaryKey(entry, integerKeys[pointer]))
                         throw new InvalidDataException("A native primary index key disagrees with its live row value.");
                 }
                 if ((native.Flags & 2) == 0 && indexed.Count != live.Count)
                     throw new InvalidDataException("A native edited index omits live table records.");
-                // User edits retain their original row pointer and primary key. Only
-                // insertions and deletions require changes to the existing index tree.
-                if (verifyIntegerPrimaryKey && additions.Count == 0 && removals.Count == 0) continue;
-                var entries = original.Where(x => !removals.Contains(IndexRowId(x))
-                    && (verifyIntegerPrimaryKey || !updates.ContainsKey(IndexRowId(x)))).ToList();
+                // Row pointers survive overflow relocation. Preserve original collated bytes per unchanged row.
+                changedKeys.TryGetValue(native.RootPage, out var changed);
+                bool Reencode(uint id) => verifyIntegerPrimaryKey ? changed?.Contains(id) == true : updates.ContainsKey(id);
+                if (verifyIntegerPrimaryKey && changed == null && additions.Count == 0 && removals.Count == 0) continue;
+                var entries = original.Where(x => !removals.Contains(IndexRowId(x)) && !Reencode(IndexRowId(x))).ToList();
                 var unique = new HashSet<string>(entries.Select(x => Convert.ToBase64String(x, 0, x.Length - 4)), StringComparer.Ordinal);
                 int addedUnique = 0;
                 var written = additions.Select((values, i) => (Id: rowIds[i], Values: values));
-                if (!verifyIntegerPrimaryKey) written = written.Concat(updates.Select(x => (Id: x.Key, Values: x.Value)));
+                written = written.Concat(updates.Where(x => Reencode(x.Key)).Select(x => (Id: x.Key, Values: x.Value)));
                 var oldKeys = new HashSet<string>(original.Select(x => Convert.ToBase64String(x, 0, x.Length - 4)), StringComparer.Ordinal);
                 foreach (var row in written) {
                     object?[] values = row.Values; bool nullKey = index.Columns.All(c => values[c] == null);

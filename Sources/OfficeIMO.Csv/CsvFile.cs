@@ -231,14 +231,9 @@ internal static partial class CsvFile
             throw new NotSupportedException("Appending to compressed CSV files is not supported.");
         }
 
-        if (!options.RefusesExistingFile)
-        {
-            return CreateWriteStream(path, compressionType, options.CompressionLevel, append, bufferSize, options.MaxOutputBytes);
-        }
-
-        var fileStream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read,
-            bufferSize, FileOptions.SequentialScan);
-        return WrapOwnedWriteStream(fileStream, compressionType, options.CompressionLevel, options.MaxOutputBytes);
+        return append
+            ? CreateWriteStream(path, compressionType, options.CompressionLevel, append, bufferSize, options.MaxOutputBytes)
+            : WrapWriteStream(new CsvStagedFileStream(path, options, bufferSize), compressionType, options.CompressionLevel);
     }
 
     private static Stream CreateWriteStream(string path, CsvCompressionType compressionType, CompressionLevel compressionLevel, bool append, int bufferSize, long maxOutputBytes)

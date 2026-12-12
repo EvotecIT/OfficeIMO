@@ -2,15 +2,6 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
-        private VbaMutationState? _vbaMutation;
-        private string? _savedSourceIdentity;
-        private readonly List<VbaMutationState> _vbaUndoStates = new List<VbaMutationState>();
-        private sealed class VbaMutationState {
-            internal AccessNativeWriter Plan = null!;
-            internal byte[]? ProjectBytes;
-            internal string Sha256 = null!;
-            internal AccessNativeDatabase ReadProjection = null!;
-        }
         /// <summary>Loads a detached editable VBA project from the decoded native application storage.</summary>
         /// <remarks>Editing the returned project does not change this database. Missing or opaque source is rejected by the shared project editor; inspection remains available through <see cref="VbaProject"/>.</remarks>
         public OfficeVbaProject GetVbaProject(OfficeVbaReadOptions? options = null, CancellationToken cancellationToken = default) {
@@ -19,7 +10,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("The Access VBA project is not decoded. Its native storage remains preserve-only.");
             options ??= new OfficeVbaReadOptions();
             if (options.MaximumProjectBytes < 1 || options.MaximumExpandedBytes < 1) throw new ArgumentOutOfRangeException(nameof(options));
-            OfficeVbaProject project = OfficeVbaProject.Load(_vbaMutation?.ProjectBytes ?? (_vbaMutation?.ReadProjection ?? NativeDatabase!).DetachVbaProject(options.MaximumProjectBytes, cancellationToken), options);
+            OfficeVbaProject project = OfficeVbaProject.Load(_mutation?.ProjectBytes ?? (_mutation?.ReadProjection ?? NativeDatabase!).DetachVbaProject(options.MaximumProjectBytes, cancellationToken), options);
             BindVbaModuleIdentities(project, Catalog.Items, undoable: false);
             return project;
         }
@@ -37,7 +28,7 @@ namespace OfficeIMO.Access {
             if (NativeDatabase == null || CatalogStatus != AccessCatalogStatus.Decoded || VbaProject.CatalogStatus != AccessCatalogStatus.Decoded)
                 throw new NotSupportedException("VBA application requires a decoded native database and project.");
             ValidateSourceIdentity(cancellationToken);
-            AccessNativeDatabase source = _vbaMutation?.ReadProjection ?? NativeDatabase;
+            AccessNativeDatabase source = _mutation?.ReadProjection ?? NativeDatabase;
             IReadOnlyDictionary<OfficeVbaModule, string> appliedNames = ResolveVbaModuleNames(project);
             options ??= new OfficeVbaWriteOptions();
             byte[] bytes = project.Write(options).GetBytes();
@@ -71,12 +62,6 @@ namespace OfficeIMO.Access {
             using (source.PreserveMutationMetadataAllowance())
                 plan = source.BuildVbaMutation(project, compound, maximumBytes, cancellationToken, hosts, appliedNames, hostStreams);
             ApplyNativeApplicationPlan(plan, bytes, project, hosts, maximumBytes, cancellationToken, "vba.apply");
-        }
-
-        internal AccessNativeTable? ResolveNativeReadTable(AccessNativeTable? original, CancellationToken cancellation = default) {
-            if (original == null || _vbaMutation == null || original.Name != "MSysObjects" && original.Name != "MSysACEs"
-                && original.Name != "MSysAccessStorage" && original.Name != "MSysAccessObjects") return original;
-            return _vbaMutation.ReadProjection.Definition(original.DefinitionPage, original.Name, cancellation);
         }
 
         private static void ValidateAccessVbaHostModules(OfficeVbaProject original, OfficeVbaProject replacement, ISet<string> boundHosts,

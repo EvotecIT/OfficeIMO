@@ -379,6 +379,12 @@ PDF conversion through the shared drawing and PDF engines. The
 limits. The reader references only `OfficeIMO.Core` and does not require Publisher.
 The [Reader adapter](../Sources/OfficeIMO.Reader.Publisher/README.md) retains complete stories,
 physical page inventory and image descriptors for semantic ingestion.
+#### [OfficeIMO.Access](../Sources/OfficeIMO.Access/README.md)
+
+Native MDB and ACCDB inspection, preservation, creation, offline editing and conversion.
+See the [profile and operation limits](../Sources/OfficeIMO.Access/SUPPORT.md).
+[OfficeIMO.Reader.Access](../Sources/OfficeIMO.Reader.Access/README.md) provides an inert inventory and selected local table rows.
+
 #### [OfficeIMO.Comic](../Sources/OfficeIMO.Comic/README.md)
 
 CBZ, CBT, CB7 and supported CBR input through Reader and the Workflows conversions to EPUB,
