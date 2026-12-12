@@ -53,13 +53,14 @@ public sealed partial class OfficeImageMetadata {
         byte[] working = encodedBytes;
         OfficeImageMetadataProfileKinds present = OfficeImageMetadataProfileKinds.None;
         OfficeImageMetadataProfileKinds removed = OfficeImageMetadataProfileKinds.None;
-        OfficeProvenanceReport provenance = OfficeProvenanceInspector.Inspect(encodedBytes, options: new OfficeProvenanceOptions { MaxAssetBytes = OfficeRasterGuards.MaximumEncodedBytes, CancellationToken = cancellationToken });
+        OfficeProvenanceReport provenance = OfficeProvenanceInspector.Inspect(encodedBytes, options: new OfficeProvenanceOptions { MaxAssetBytes = OfficeRasterGuards.MaximumEncodedBytes, MaxContainerEntries = OfficeJpegExtendedXmp.MaximumXmlNodes, CancellationToken = cancellationToken });
         foreach (OfficeProvenanceEvidence evidence in provenance.Evidence) if (evidence.Carrier == OfficeProvenanceCarrierKind.C2paManifest) present |= OfficeImageMetadataProfileKinds.C2pa;
         OfficeImageMetadataProfileKinds originalC2pa = present;
         if ((kinds & originalC2pa & OfficeImageMetadataProfileKinds.C2pa) != 0) {
             if (checked(encodedBytes.LongLength * 5L + provenance.ExpandedInspectionBytes) > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
             var options = new OfficeProvenanceRemovalOptions { RemoveC2paManifests = true, RemoveExternalC2paReferences = false, RemoveAiSourceMetadata = false, RequireStructurallyValidCarrier = true };
             options.Limits.MaxAssetBytes = OfficeRasterGuards.MaximumEncodedBytes;
+            options.Limits.MaxContainerEntries = OfficeJpegExtendedXmp.MaximumXmlNodes;
             options.Limits.CancellationToken = cancellationToken;
             OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(working, options: options);
             foreach (OfficeProvenanceChange change in result.Changes) if (change.Carrier == OfficeProvenanceCarrierKind.C2paManifest) present |= removed |= OfficeImageMetadataProfileKinds.C2pa;

@@ -210,10 +210,22 @@ internal static class OfficeHiddenDataAssets {
         if (hasExif) profiles.Add("Exif");
         if (hasGps) profiles.Add("GPS location");
         byte[]? xmp = metadata.XmpProfileData;
-        if (xmp != null && !OfficeProvenanceXmp.HasOnlyDigitalSourceTypes(xmp, new OfficeProvenanceOptions())) profiles.Add("XMP");
+        if (xmp != null && !HasOnlyDeclarations(xmp)) profiles.Add("XMP");
         if (metadata.IptcProfile != null) profiles.Add("IPTC");
         return profiles.Count == 0 ? null : "Image metadata: " + string.Join(", ", profiles);
     }
+
+    /// <summary>XMP over the limits can't be read as only declarations, so it is reported like any other XMP.</summary>
+    private static bool HasOnlyDeclarations(byte[] xmp) {
+        try {
+            return OfficeProvenanceXmp.HasOnlyDigitalSourceTypes(xmp, ImageXmpLimits());
+        } catch (InvalidDataException) {
+            return false;
+        }
+    }
+
+    /// <summary>The limits <see cref="OfficeImageMetadata.Read(byte[], CancellationToken)"/> uses to join a JPEG's extended XMP, so a packet it returns can be read here too.</summary>
+    private static OfficeProvenanceOptions ImageXmpLimits() => new OfficeProvenanceOptions { MaxContainerEntries = OfficeJpegExtendedXmp.MaximumXmlNodes };
 
     /// <summary>
     /// Rewrites only the metadata containers; ICC colour, density and orientation stay so the image looks the same.
@@ -235,12 +247,12 @@ internal static class OfficeHiddenDataAssets {
             }
             byte[]? xmp = metadata.XmpProfileData;
             stripped.XmpProfile = keepDigitalSourceType && xmp != null
-                ? OfficeProvenanceXmp.CreateDigitalSourceTypePacket(xmp, new OfficeProvenanceOptions())
+                ? OfficeProvenanceXmp.CreateDigitalSourceTypePacket(xmp, ImageXmpLimits())
                 : null;
             stripped.IptcProfile = null;
             if (orientation != null) stripped.SetExifValue(OfficeExifTag.Orientation, orientation.Value);
             return OfficeImageMetadata.Apply(data, stripped);
-        } catch (Exception exception) when (exception is FormatException or NotSupportedException or ArgumentException) {
+        } catch (Exception exception) when (exception is InvalidDataException or FormatException or NotSupportedException or ArgumentException) {
             return null;
         }
     }

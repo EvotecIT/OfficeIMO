@@ -109,6 +109,21 @@ public sealed partial class ImageMetadataEvidenceTests {
         byte[] edited = OfficeImageMetadata.Apply(written, OfficeImageMetadata.Read(written));
         XDocument read = XDocument.Parse(Encoding.UTF8.GetString(OfficeImageMetadata.Read(edited).XmpProfile!));
         Assert.Equal(count, read.Descendants(XName.Get("li", "http://www.w3.org/1999/02/22-rdf-syntax-ns#")).Count());
+        Assert.Null(OfficeImageMetadata.Read(OfficeImageMetadata.Remove(edited, OfficeImageMetadataProfileKinds.All).EncodedBytes).XmpProfile);
+    }
+
+    [Fact]
+    public void HiddenDataCleanupKeepsTheAiDeclarationOfAJpegWithManyDocumentAncestors() {
+        byte[] jpeg = ApplyXmp("<rdf:Description rdf:about='' xmlns:photoshop='http://ns.adobe.com/photoshop/1.0/' xmlns:xmp='http://ns.adobe.com/xap/1.0/' xmp:CreatorTool='Midjourney'><photoshop:DocumentAncestors><rdf:Bag>" +
+            string.Concat(Enumerable.Range(0, 40_000).Select(index => "<rdf:li>xmp.did:" + index + "</rdf:li>")) + "</rdf:Bag></photoshop:DocumentAncestors></rdf:Description>");
+        var collector = new OfficeIMO.Core.Internal.OfficeHiddenDataCollector("probe", new OfficeIMO.OfficeHiddenDataOptions { Kinds = OfficeIMO.OfficeHiddenDataKind.ImageMetadata });
+
+        byte[]? cleaned = OfficeIMO.Core.Internal.OfficeHiddenDataAssets.ProcessImage(jpeg, "probe.jpg", collector);
+
+        string xmp = Encoding.UTF8.GetString(OfficeImageMetadata.Read(Assert.IsType<byte[]>(cleaned)).XmpProfile!);
+        Assert.Contains("Midjourney", xmp);
+        Assert.DoesNotContain("DocumentAncestors", xmp);
+        Assert.Equal(OfficeIMO.OfficeHiddenDataOutcome.Removed, Assert.Single(collector.Build().GetFindings(OfficeIMO.OfficeHiddenDataKind.ImageMetadata)).Outcome);
     }
 
     [Theory]
