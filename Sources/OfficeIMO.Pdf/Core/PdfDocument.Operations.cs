@@ -512,7 +512,7 @@ public sealed partial class PdfDocument {
         IEnumerable<byte[]> pdfs,
         CancellationToken cancellationToken) {
         PdfMergeResult result = MergeByteSources(pdfs, cancellationToken);
-        return LoadOwned(result.OwnedBytes, result.ReadOptions, result.ReadDocument);
+        return LoadOwned(result.OwnedBytes, result.ReadOptions, result.ReadDocument(cancellationToken));
     }
 
     /// <summary>
@@ -618,7 +618,7 @@ public sealed partial class PdfDocument {
             new[] { targetReadOptions, document.ReadOptions },
             new[] { GetOpenedReadDocumentFactory(targetReadOptions, cancellationToken), document.GetOpenedReadDocumentFactory(cancellationToken) },
             cancellationToken);
-        return WithBytes(input, result.OwnedBytes, result.ReadOptions, nameof(MergeWith), result.ReadDocument, cancellationToken);
+        return WithBytes(input, result.OwnedBytes, result.ReadOptions, nameof(MergeWith), result.ReadDocument(cancellationToken), cancellationToken);
     }
 
     /// <summary>
@@ -644,7 +644,7 @@ public sealed partial class PdfDocument {
             new[] { input, pdf },
             new[] { targetReadOptions, PdfLoadOptions.Default },
             new Func<PdfReadDocument>?[] { GetOpenedReadDocumentFactory(targetReadOptions), null });
-        return WithBytes(input, result.OwnedBytes, result.ReadOptions, nameof(MergeWith), result.ReadDocument);
+        return WithBytes(input, result.OwnedBytes, result.ReadOptions, nameof(MergeWith), result.ReadDocument());
     }
 
     /// <summary>

@@ -136,8 +136,12 @@ public sealed class PdfMergeResult : IOfficeResult<PdfDocument> {
     /// <summary>Returns the merge-owned artifact for an in-assembly document handoff.</summary>
     internal byte[] OwnedBytes => _pdf;
 
-    /// <summary>Returns the canonical parse of the merged artifact, reading it now when the merge deferred it.</summary>
-    internal PdfReadDocument ReadDocument => _readDocument ?? _deferredSource!.Read();
+    /// <summary>
+    /// Returns the canonical parse of the merged artifact, reading it now when the merge deferred it. Callers still
+    /// inside the merge operation pass its token, so cancellation also stops that read.
+    /// </summary>
+    internal PdfReadDocument ReadDocument(CancellationToken cancellationToken = default) =>
+        _readDocument ?? _deferredSource!.Read(cancellationToken: cancellationToken);
 
     /// <summary>Returns the read contract used for merge readback validation.</summary>
     internal PdfLoadOptions ReadOptions => _readOptions;
