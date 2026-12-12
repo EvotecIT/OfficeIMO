@@ -24,6 +24,7 @@ namespace OfficeIMO.Access {
                     var column = table.Columns.SingleOrDefault(c => c.Name.Equals(condition.FieldName, StringComparison.OrdinalIgnoreCase));
                     bool compatible = condition switch {
                         AccessDataMacroComparison<int> => column?.DataType is AccessDataType.Int32 or AccessDataType.AutoNumber,
+                        AccessDataMacroComparison<bool> => column?.DataType == AccessDataType.Boolean,
                         AccessDataMacroComparison<string> => column?.DataType == AccessDataType.ShortText,
                         AccessDataMacroNullCheck => column?.DataType is AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText,
                         _ => false

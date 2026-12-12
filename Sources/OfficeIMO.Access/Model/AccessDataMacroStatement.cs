@@ -69,11 +69,22 @@ namespace OfficeIMO.Access {
         /// <summary>Compare a local Short Text field with a literal using equality or inequality.</summary>
         public static AccessDataMacroComparison<string> If(string fieldName, AccessComparison comparison, string value,
             params AccessDataMacroStatement[] statements) {
+            ValidateEquality(fieldName, comparison);
+            return new AccessDataMacroComparison<string>(fieldName, comparison, TextLiteral(value),
+                AccessDataMacroCondition.Branch(statements));
+        }
+
+        /// <summary>Compare a local Yes/No field with a Boolean literal using equality or inequality.</summary>
+        public static AccessDataMacroComparison<bool> If(string fieldName, AccessComparison comparison, bool value,
+            params AccessDataMacroStatement[] statements) {
+            ValidateEquality(fieldName, comparison);
+            return new AccessDataMacroComparison<bool>(fieldName, comparison, value, AccessDataMacroCondition.Branch(statements));
+        }
+
+        private static void ValidateEquality(string fieldName, AccessComparison comparison) {
             AccessDesign.ValidateName(fieldName);
             if (comparison is not (AccessComparison.Equal or AccessComparison.NotEqual))
                 throw new ArgumentOutOfRangeException(nameof(comparison));
-            return new AccessDataMacroComparison<string>(fieldName, comparison, TextLiteral(value),
-                AccessDataMacroCondition.Branch(statements));
         }
 
         private static string TextLiteral(string value) {
@@ -154,7 +165,7 @@ namespace OfficeIMO.Access {
         public IReadOnlyList<AccessDataMacroStatement> ElseStatements { get; }
     }
 
-    /// <summary>A local field compared with an integer or text literal.</summary>
+    /// <summary>A local field compared with an integer, Boolean or text literal.</summary>
     public sealed class AccessDataMacroComparison<T> : AccessDataMacroCondition {
         internal AccessDataMacroComparison(string fieldName, AccessComparison comparison, T value,
             IReadOnlyList<AccessDataMacroStatement> statements, IReadOnlyList<AccessDataMacroStatement>? otherwise = null)

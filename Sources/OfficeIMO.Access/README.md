@@ -519,6 +519,8 @@ database.Save("groups.accdb");
 
 SetLocalVariable stores an integer, Boolean or single-line text literal of up to 255 UTF-16 code units. A string such as "True" or "=Now()" remains quoted text. Read `database.DataMacros` to inspect definitions. `EventKind` identifies the table event and `NativePropertyName` preserves its storage key. An unrecognized key has no typed event. A missing `Body` means the statements or XML could not be qualified for editing.
 
+For a Yes/No field, use `AccessDataMacroStatement.If("Active", AccessComparison.Equal, false, error)` with a statement such as `AccessDataMacroStatement.RaiseError(5103, "Inactive group")`. A quoted `"False"` is a Short Text value and cannot replace a Boolean.
+
 Use `IfNull` to distinguish a missing value from an empty string. This example requires a local Short Text field named `Label`. A text comparison accepts `Equal` or `NotEqual` and a single-line literal of up to 255 characters. The writer quotes the literal and escapes embedded double quotes.
 
 ```csharp

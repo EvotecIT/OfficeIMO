@@ -61,6 +61,8 @@ namespace OfficeIMO.Access {
                 AccessDataMacroNullCheck => "IsNull(" + field + ")",
                 AccessDataMacroComparison<int> number => field + AccessComparisonSyntax.Symbol(number.Comparison) +
                     number.Value.ToString(CultureInfo.InvariantCulture),
+                AccessDataMacroComparison<bool> flag => field + AccessComparisonSyntax.Symbol(flag.Comparison) +
+                    (flag.Value ? "True" : "False"),
                 AccessDataMacroComparison<string> text => field + AccessComparisonSyntax.Symbol(text.Comparison) +
                     Quote(text.Value),
                 _ => throw new ArgumentException("Unsupported data macro condition.", nameof(condition))
@@ -78,6 +80,7 @@ namespace OfficeIMO.Access {
             var field = test.Substring(1, end - 1);
             var literal = test.Substring(position);
             if (Integer(literal, out int number)) return AccessDataMacroStatement.If(field, comparison, number, children);
+            if (literal is "True" or "False") return AccessDataMacroStatement.If(field, comparison, literal == "True", children);
             return ReadText(literal) is string value ? AccessDataMacroStatement.If(field, comparison, value, children) : null;
         }
 

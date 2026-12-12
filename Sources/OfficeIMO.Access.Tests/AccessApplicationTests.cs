@@ -1086,6 +1086,39 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void YesNoValidationRetainsTypedBranchesAndRejectsMismatchedFields() {
+            using var source = AccessDocument.Load(Fixture("DataMacros/flags.accdb"));
+            var table = source.Tables["Groups"];
+            var error = AccessDataMacroStatement.RaiseError(5103, "Inactive group");
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                AccessDataMacroStatement.If("Active", AccessComparison.GreaterThan, false, error));
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                AccessDataMacroStatement.If("Id", AccessComparison.Equal, true, error)));
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                AccessDataMacroStatement.If("Active", AccessComparison.Equal, "True", error)));
+            Assert.False(source.IsModified);
+
+            table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                AccessDataMacroStatement.If("Active", AccessComparison.Equal, false, error)
+                    .Else(AccessDataMacroStatement.If("Active", AccessComparison.NotEqual, true,
+                        AccessDataMacroStatement.Comment("Review"))));
+            using var buffer = new MemoryStream();
+            source.Save(buffer);
+            buffer.Position = 0;
+            using var copy = AccessDocument.Load(buffer);
+            var macro = Assert.Single(copy.DataMacros);
+            Assert.Equal(AccessDataMacroEvent.BeforeChange, macro.EventKind);
+            var rule = Assert.IsType<AccessDataMacroComparison<bool>>(Assert.Single(macro.Body!));
+            Assert.Equal("Active", rule.FieldName);
+            Assert.False(rule.Value);
+            Assert.Equal(5103, Assert.IsType<AccessDataMacroError>(Assert.Single(rule.Statements)).Number);
+            var nested = Assert.IsType<AccessDataMacroComparison<bool>>(Assert.Single(rule.ElseStatements));
+            Assert.True(nested.Value);
+            Assert.Equal(AccessComparison.NotEqual, nested.Comparison);
+            Assert.Equal("Review", Assert.IsType<AccessDataMacroComment>(Assert.Single(nested.Statements)).Text);
+        }
+
+        [Fact]
         public void TableValidationDistinguishesNullEmptyAndQuotedTextWithoutEvaluatingIt() {
             using var source = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
             var table = source.Tables["Groups"];
