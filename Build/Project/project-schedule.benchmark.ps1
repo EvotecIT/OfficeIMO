@@ -29,6 +29,7 @@ New-BenchmarkSuite 'project-schedule' -OutputRoot (Join-Path $repository 'artifa
         Assert-BenchmarkValue -Actual ([int]$run.Proof.results) -Expected ([int]$case.Count)
         if ($run.Proof.peakWorkingSetBytes -gt 2GB -or $run.Proof.allocatedBytes -gt 4GB) { throw 'Schedule memory budget exceeded.' }
     }
+    Add-BenchmarkMetric CalculationMs { param($case, $run) $run.Proof.elapsedMs }
     Add-BenchmarkMetric CalculationAllocatedBytes { param($case, $run) $run.Proof.allocatedBytes }
     Add-BenchmarkMetric PeakWorkingSetBytes { param($case, $run) $run.Proof.peakWorkingSetBytes }
     Set-BenchmarkArtifacts Json, Csv, Markdown
