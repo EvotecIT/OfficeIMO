@@ -49,6 +49,7 @@ foreach ($card in $cards) {
     $sources[$card.id] = $sourceText
     $extension = [IO.Path]::GetExtension($card.artifact_url).ToLowerInvariant()
     $preferred = switch ($extension) {
+        '.xml' { if ($card.format_id -eq 'project') { 'inspect-project' } else { '' } }
         '.pdf' { 'inspect-pdf' }
         '.html' { 'html-to-pdf' }
         '.docx' { 'word-to-pdf' }

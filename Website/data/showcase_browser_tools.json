@@ -1104,37 +1104,37 @@
   ],
   "project-delivery-gantt": [
     {
-      "title": "Find hidden characters in text",
-      "url": "/browser/hidden-characters/",
+      "title": "Inspect Microsoft Project files",
+      "url": "/browser/inspect-project/",
       "artifact": "/downloads/showcase/workflows/project-delivery-gantt/example.xml"
     },
     {
-      "title": "Inspect Microsoft Project files",
-      "url": "/browser/inspect-project/",
+      "title": "Find hidden characters in text",
+      "url": "/browser/hidden-characters/",
       "artifact": "/downloads/showcase/workflows/project-delivery-gantt/example.xml"
     }
   ],
   "project-dependency-network": [
     {
-      "title": "Find hidden characters in text",
-      "url": "/browser/hidden-characters/",
+      "title": "Inspect Microsoft Project files",
+      "url": "/browser/inspect-project/",
       "artifact": "/downloads/showcase/workflows/project-dependency-network/example.xml"
     },
     {
-      "title": "Inspect Microsoft Project files",
-      "url": "/browser/inspect-project/",
+      "title": "Find hidden characters in text",
+      "url": "/browser/hidden-characters/",
       "artifact": "/downloads/showcase/workflows/project-dependency-network/example.xml"
     }
   ],
   "project-milestone-timeline": [
     {
-      "title": "Find hidden characters in text",
-      "url": "/browser/hidden-characters/",
+      "title": "Inspect Microsoft Project files",
+      "url": "/browser/inspect-project/",
       "artifact": "/downloads/showcase/workflows/project-milestone-timeline/example.xml"
     },
     {
-      "title": "Inspect Microsoft Project files",
-      "url": "/browser/inspect-project/",
+      "title": "Find hidden characters in text",
+      "url": "/browser/hidden-characters/",
       "artifact": "/downloads/showcase/workflows/project-milestone-timeline/example.xml"
     }
   ],

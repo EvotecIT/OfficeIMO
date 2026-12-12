@@ -56,7 +56,9 @@ public enum OfficeConversionTextFormattingKind {
     /// <summary>The destination retains rendered pixels and cannot retain editable text or font semantics.</summary>
     FlattenedRaster,
     /// <summary>The format carries tabular values only and has no font or text-style model.</summary>
-    DataOnly
+    DataOnly,
+    /// <summary>The destination applies its own report styles to source values without retaining source formatting.</summary>
+    GeneratedReport
 }
 
 /// <summary>One package-neutral conversion route exposed by OfficeIMO.</summary>
@@ -806,7 +808,7 @@ public static partial class OfficeConversionCapabilityCatalog {
             return (OfficeConversionTextFormattingKind.FixedLayoutAppearance,
                 "Renders stored schedule values with fixed Gantt report typography. Project views and source fonts are omitted.");
         if (source == "Project" && target is "PPTX" or "DOCX" or "HTML" or "XLSX") {
-            return (OfficeConversionTextFormattingKind.DataOnly,
+            return (OfficeConversionTextFormattingKind.GeneratedReport,
                 "Uses report or table typography for stored schedule values. Project views, fonts and text styling are omitted.");
         }
         if (target == "AZW3") {
