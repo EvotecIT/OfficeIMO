@@ -21,7 +21,7 @@ public sealed partial class HtmlRenderingTests {
             + (bold ? "700" : "400") + "'>" + text + "</p>");
         byte[] fontBytes = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), fontPath));
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         }.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily("Typography", fontBytes));
         options.Fonts.Add("Typography", fontBytes,
@@ -64,7 +64,7 @@ public sealed partial class HtmlRenderingTests {
             "<style>@page{size:240px 160px;margin:0}html,body,p{margin:0}</style>"
             + "<p lang='ar' dir='rtl' style='font:24px Typography'><span style='color:red'>م</span>"
             + "<span style='color:blue'>رحبا</span></p>");
-        var options = new HtmlRenderOptions { AllowSystemFontFallback = false };
+        var options = new HtmlRenderOptions { SystemFontFallback = false };
         options.Fonts.Add("Typography", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
             "Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/NotoSansArabic-Regular.ttf")));
 
@@ -82,7 +82,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>@page{size:360px 240px;margin:20px}html,body,p{margin:0}</style>"
             + "<p dir='ltr' style='font:700 22px Typography'>" + source + "</p>");
-        var options = new HtmlRenderOptions { AllowSystemFontFallback = false };
+        var options = new HtmlRenderOptions { SystemFontFallback = false };
         options.Fonts.Add("Typography", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
             "Sources/OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf")), OfficeFontStyle.Bold);
 
@@ -105,7 +105,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>@page{size:360px 240px;margin:20px}html,body,p{margin:0}</style>"
             + "<p dir='" + direction + "' style='font:24px Typography;" + spacing + "'>" + source + "</p>");
-        var options = new HtmlRenderOptions { AllowSystemFontFallback = false };
+        var options = new HtmlRenderOptions { SystemFontFallback = false };
         options.Fonts.Add("Typography", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), fontPath)));
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(document, options);

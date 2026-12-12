@@ -29,13 +29,13 @@ internal sealed class PdfDocumentSource : IDisposable {
         bool borrowed = false) {
         _bytes = bytes;
         _borrowed = borrowed;
-        Options = options.Clone();
+        Options = options.Snapshot(null, null, includeInput: true);
         _canonicalRewrittenOutput = canonicalRewrittenOutput;
     }
 
     private PdfDocumentSource(byte[] bytes, PdfLoadOptions options, PdfReadDocument readDocument) {
         _bytes = bytes;
-        Options = options.Clone();
+        Options = options.Snapshot(null, null, includeInput: true);
         _readCache = new PdfReadCache<PdfReadDocument>(readDocument);
     }
 

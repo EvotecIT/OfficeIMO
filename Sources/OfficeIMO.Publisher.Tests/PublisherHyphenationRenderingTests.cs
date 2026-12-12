@@ -27,7 +27,7 @@ public sealed class PublisherHyphenationRenderingTests {
         else document.ReplaceStoryParagraphs(storyId, requested);
         Assert.All(requested.SelectMany(p => p.Runs), r => Assert.Null(r.LanguageId));
         foreach (PublisherDocument current in new[] { document, PublisherDocument.Load(document.ToBytes(
-            new PublisherSaveOptions { AllowLoss = true })) }) {
+            new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report })) }) {
             OfficeRichTextParagraph painted = Assert.Single(current.Pages.Where(page => table == null || page.Id == table.PageId)
                 .SelectMany(page => PublisherNativeTests.Elements(page.CreateDrawing()))
                 .OfType<OfficeDrawingRichText>().SelectMany(frame => frame.Paragraphs), p => string.Concat(p.Runs.Select(r => r.Text)) == text);
@@ -48,7 +48,7 @@ public sealed class PublisherHyphenationRenderingTests {
         Assert.All(document.TextStories.Single(s => s.Id == id).Paragraphs.SelectMany(p => p.Runs),
             run => Assert.Equal(language, run.LanguageId));
         Assert.Equal(hyphenates, DisplayText(document).Contains("cre-"));
-        byte[] saved = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] saved = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument reloaded = PublisherDocument.Load(saved);
         Assert.Equal(hyphenates, DisplayText(reloaded).Contains("cre-"));
         Assert.Equal(story.Text, reloaded.TextStories.Single(s => s.Id == id).Text);

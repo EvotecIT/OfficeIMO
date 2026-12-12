@@ -32,17 +32,23 @@ public sealed partial class OdgPage {
         }
     }
 
-    private static OfficeImageProjection? ProjectImageMirror(OdgShape shape, OfficeImageProjection? projection, double width, double height, OdfConversionReport report) {
+    private static OfficeImageProjection? ProjectImageMirror(OdgShape shape, int pageNumber, OfficeImageProjection? projection, double width, double height, OdfConversionReport report) {
         string feature = "shape:" + shape.Name + ":image-mirror";
         try {
             OdfImageMirror? mirror = shape.Mirror;
             if (!mirror.HasValue || mirror == OdfImageMirror.None) return projection;
-            if (mirror != OdfImageMirror.Horizontal)
-                throw new NotSupportedException("Vertical and page-dependent native image mirroring are outside this projection profile.");
-            report.Add(feature, OdfConversionMappingStatus.Converted, message: "Horizontal mirroring reflects the cropped source and empty margins inside the original frame.");
+            const OdfImageMirror conditional = OdfImageMirror.HorizontalOnOddPages | OdfImageMirror.HorizontalOnEvenPages;
+            if (pageNumber <= 0 && (mirror.Value & conditional) != 0)
+                throw new NotSupportedException("Page-dependent mirroring requires a page in the drawing.");
+            var parity = pageNumber % 2 == 0 ? OdfImageMirror.HorizontalOnEvenPages : OdfImageMirror.HorizontalOnOddPages;
+            bool horizontal = (mirror.Value & (OdfImageMirror.Horizontal | parity)) != 0;
+            bool vertical = (mirror.Value & OdfImageMirror.Vertical) != 0;
+            report.Add(feature, OdfConversionMappingStatus.Converted,
+                message: "Image mirroring uses the current page and reflects cropped pixels and margins around the frame center.");
+            if (!horizontal && !vertical) return projection;
             if (!projection.HasValue) return null;
             OfficeImageProjection crop = projection.Value;
-            return new OfficeImageProjection(crop.Placement, crop.SourceCrop, rotationCenterX: width / 2D, rotationCenterY: height / 2D, flipHorizontal: true);
+            return new OfficeImageProjection(crop.Placement, crop.SourceCrop, rotationCenterX: width / 2D, rotationCenterY: height / 2D, flipHorizontal: horizontal, flipVertical: vertical);
         } catch (Exception exception) when (exception is InvalidDataException || exception is NotSupportedException) {
             report.Add(feature, OdfConversionMappingStatus.Unsupported, message: exception.Message + " The image uses an unmirrored projection fallback.");
             return projection;

@@ -24,11 +24,11 @@ public sealed class IWorkLifecycleTests {
             Assert.Equal(second, document.FilePath);
             byte[] secondVersion = File.ReadAllBytes(second);
             File.WriteAllBytes(blocked, original);
-            Assert.Throws<IOException>(() => document.Save(blocked));
+            Assert.Throws<IOException>(() => document.Save(blocked, new IWorkKeynoteSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
             Assert.Equal(second, document.FilePath);
             Assert.Equal(original, File.ReadAllBytes(blocked));
             document.AddSlide("445566");
-            document.Save(overwrite: true);
+            document.Save();
             Assert.Equal(second, document.FilePath);
             Assert.Equal(original, File.ReadAllBytes(first));
             Assert.False(secondVersion.SequenceEqual(File.ReadAllBytes(second)));
@@ -40,7 +40,7 @@ public sealed class IWorkLifecycleTests {
     }
 
     [Fact]
-    public void NativePagesLifecyclePreservesOverwriteOptInAndReturnsPreservationEvidence() {
+    public void NativePagesLifecycleHonoursFileConflictAndReturnsPreservationEvidence() {
         string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, "document.pages");
@@ -49,8 +49,8 @@ public sealed class IWorkLifecycleTests {
             document.AddParagraph("Lifecycle");
             Assert.False(File.Exists(path));
             document.Save();
-            Assert.Throws<IOException>(() => document.Save());
-            document.Save(overwrite: true);
+            Assert.Throws<IOException>(() => document.Save(new IWorkPagesSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
+            document.Save();
             using var source = IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages);
             using var edit = source.BeginEdit();
             byte[] bytes = edit.ToBytes(out IWorkNativeSaveReport report);

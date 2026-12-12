@@ -20,6 +20,8 @@ public sealed partial class IWorkWorkflowTests {
         if (kind == "pages") settings.PagesPdfOptions.PdfOptions = pdf;
         else if (kind == "numbers") settings.NumbersPdfOptions.PdfOptions = pdf;
         else settings.KeynotePdfOptions.PdfOptions = pdf;
+        // Copying the settings never checks them; the run rejects them at its validate stage.
+        Assert.IsType<IWorkWorkflowOptions>(new OfficeConversionOptions { RouteOptions = settings }.Clone().RouteOptions);
         OfficeWorkflowRequest request = files.Request(route);
         request.RouteOptions = settings;
         request.ConversionOptions = new() { CompressPdfOutput = compress };
@@ -31,5 +33,28 @@ public sealed partial class IWorkWorkflowTests {
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "SourceSnapshot");
         Assert.Equal("keep existing", File.ReadAllText(files.Output));
         Assert.Empty(Directory.GetFiles(files.Root, "*.tmp"));
+    }
+
+    [Fact]
+    public async Task Nested_settings_are_copied_unchecked_and_rejected_when_the_run_starts() {
+        var settings = new IWorkWorkflowOptions();
+        settings.ReadOptions.MaxTableRows = 0;
+        settings.ConversionOptions.Mode = (OfficeIMO.IWork.IWorkConversionMode)99;
+        Assert.Equal(0, settings.Clone().ReadOptions.MaxTableRows);
+        new OfficeConversionOptions {
+            PdfLoad = new PdfLoadOptions { Limits = new PdfReadLimits { MaxPages = 0 } },
+            PlainText = new PdfTextImportOptions { TabSize = 0 },
+            RouteOptions = new OfficeWorkflowRouteOptions {
+                WebArticleEpub = new WebArticleEpubOptions { Web = { MaxConcurrentRequests = 0 } },
+                MarkdownPowerPoint = new MarkdownToPowerPointOptions { TitleHeadingLevel = 0 },
+                PublisherRead = new OfficeIMO.Publisher.PublisherLoadOptions { MaxPages = 0 }
+            }
+        }.Clone();
+
+        using var files = new Files("pages", "docx");
+        OfficeWorkflowRequest request = files.Request("pages-docx");
+        request.RouteOptions = settings;
+        var result = await IWorkWorkflow.CreateRunner().RunAsync(request);
+        Assert.Equal("validate", Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed").Stage);
     }
 }

@@ -24,8 +24,16 @@ public sealed class PublisherLoadOptions {
     /// <summary>Maximum cumulative picture-effect work in pixels. Charges the selected raster once for decoding and once for filtering, plus each inspected GIF, WebP or icon frame.</summary>
     public long MaxImageProcessingPixels { get; set; } = 64_000_000;
 
-    /// <summary>Creates a validated independent options copy. Application image codecs and font providers remain shared.</summary>
-    public PublisherLoadOptions Clone() {
+    /// <summary>Copies these options without checking them; loading checks them. Application image codecs and font providers remain shared.</summary>
+    public PublisherLoadOptions Clone() => new PublisherLoadOptions {
+        Limits = Limits?.Clone()!, MaxPages = MaxPages, MaxNestingDepth = MaxNestingDepth,
+        MaxImageBytes = MaxImageBytes, MaxTotalImageBytes = MaxTotalImageBytes,
+        ImageCodec = ImageCodec, Fonts = Fonts?.Clone(), MaxRasterPixels = MaxRasterPixels,
+        MaxImageProcessingPixels = MaxImageProcessingPixels
+    };
+
+    /// <summary>The checked copy one load works on.</summary>
+    internal PublisherLoadOptions Snapshot() {
         ArgumentNullException.ThrowIfNull(Limits);
         Limits.Validate();
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxPages, 1);
@@ -35,11 +43,6 @@ public sealed class PublisherLoadOptions {
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxTotalImageBytes, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxRasterPixels, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxImageProcessingPixels, 1);
-        return new PublisherLoadOptions {
-            Limits = Limits.Clone(), MaxPages = MaxPages, MaxNestingDepth = MaxNestingDepth,
-            MaxImageBytes = MaxImageBytes, MaxTotalImageBytes = MaxTotalImageBytes,
-            ImageCodec = ImageCodec, Fonts = Fonts?.Clone(), MaxRasterPixels = MaxRasterPixels,
-            MaxImageProcessingPixels = MaxImageProcessingPixels
-        };
+        return Clone();
     }
 }

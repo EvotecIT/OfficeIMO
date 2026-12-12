@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
                     ViewportWidth = 200D,
                     ViewportHeight = 80D,
                     Margins = HtmlRenderMargins.All(0D),
-                    AllowSystemFontFallback = false
+                    SystemFontFallback = false
                 });
             HtmlRenderText text = Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderText>());
 
@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests {
                     ViewportWidth = 200D,
                     ViewportHeight = 80D,
                     Margins = HtmlRenderMargins.All(0D),
-                    AllowSystemFontFallback = false
+                    SystemFontFallback = false
                 });
             HtmlRenderText text = Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderText>());
 

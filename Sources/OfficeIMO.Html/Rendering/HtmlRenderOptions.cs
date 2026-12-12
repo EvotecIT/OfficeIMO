@@ -67,7 +67,7 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
 
     /// <summary>Resolves the configured default family and installed faces in system-UI or mathematical fallback lists through the owned font
     /// loader. Disable this for a portable render that uses only supplied/document fonts.</summary>
-    public bool AllowSystemFontFallback { get; set; } = true;
+    public bool SystemFontFallback { get; set; } = true;
 
     /// <summary>Restricts target-approved installed fallback to the fixed mathematical
     /// family set; explicit in-memory and document-embedded faces remain available.</summary>
@@ -316,7 +316,7 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         target.DefaultFontFamily = DefaultFontFamily;
         target.DefaultFontSize = DefaultFontSize;
         target.FallbackTextMeasurement = FallbackTextMeasurement;
-        target.AllowSystemFontFallback = AllowSystemFontFallback;
+        target.SystemFontFallback = SystemFontFallback;
         target.MathOnlySystemFontFallback = MathOnlySystemFontFallback;
         target.FallbackTextFaceMetrics = FallbackTextFaceMetrics;
         target._defaultLineHeight = _defaultLineHeight;

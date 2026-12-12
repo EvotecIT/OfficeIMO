@@ -98,7 +98,8 @@ internal static partial class PdfWriter {
                 inlineAscent = Math.Max(inlineAscent, inline.BaselineOffset.ToPoints() + inline.Height.ToPoints());
                 descent = Math.Max(descent, -inline.BaselineOffset.ToPoints());
             } else {
-                GetRichRunLineMetrics(segment.Font, segment.NamedFont, segment.FontSize, segment.Baseline,
+                GetRichRunLineMetrics(segment.Font, segment.NamedFont,
+                    ResolveScriptLineBoxSize(segment.FontSize, segment.ScriptLineBoxSize, spacing), segment.Baseline,
                     options, spacing, out double runAscent, out double runDescent);
                 ascent = Math.Max(ascent, runAscent);
                 if (segment.ContributesLineBoxDescent) {
@@ -122,12 +123,18 @@ internal static partial class PdfWriter {
         return ascent;
     }
 
+    // Imported script text is resized before layout; under font line-box spacing its line box, and so the
+    // line's baseline and advance, still follow the stated size.
+    private static double ResolveScriptLineBoxSize(double fontSize, double scriptLineBoxSize, PdfLineSpacing? spacing) =>
+        spacing?.FontLineBoxMultiplier != null && scriptLineBoxSize > 0D ? scriptLineBoxSize : fontSize;
+
     private static void GetRichRunLineMetrics(PdfStandardFont font, PdfNamedFontFace? namedFont,
         double fontSize, PdfTextBaseline baseline, PdfCreateOptions? options, PdfLineSpacing? spacing,
         out double ascent, out double descent) {
-        double size = EffectiveRichFontSize(fontSize, baseline);
-        // Word-processor line boxes (font line-box spacing) size superscript and subscript runs
-        // at their reduced size without the shift, so they never make the line taller.
+        // Word-processor line boxes (font line-box spacing) size superscript and subscript runs at their
+        // stated size without the shift: they never make the line taller, and a line set only in raised
+        // text keeps the baseline of plain text at that size.
+        double size = spacing?.FontLineBoxMultiplier != null ? fontSize : EffectiveRichFontSize(fontSize, baseline);
         double rise = spacing?.FontLineBoxMultiplier != null ? 0D : TextRiseForBaseline(fontSize, baseline);
         if (spacing?.IsExact == false)
             rise += ResolveFontLineAlignmentRise(font, namedFont, size, options, spacing);

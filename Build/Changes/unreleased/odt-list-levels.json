@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.OpenDocument", "OfficeIMO.Word.OpenDocument"],
+  "description": "ODT lists support numbered labels with prefixes, suffixes and spacing. Word conversion preserves supported label formats, continuations and item restarts and reports unsupported numbering.",
+  "pr": 4427
+}
