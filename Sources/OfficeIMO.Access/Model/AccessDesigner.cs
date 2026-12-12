@@ -15,9 +15,20 @@ namespace OfficeIMO.Access {
         public void SetCaption(string caption, string? controlName = null, CancellationToken cancellationToken = default) =>
             Document.EditDesigner(this, controlName, null, caption, cancellationToken);
 
+        /// <summary>Sets the form or report width in twips. All controls must fit within the new width.</summary>
+        public void SetWidth(int width, CancellationToken cancellationToken = default) =>
+            Document.EditGeometry(this, "designer.width", (bytes, limit) =>
+                AccessNativeDesigner.Resize(bytes, null, width, limit, cancellationToken), cancellationToken);
+
+        /// <summary>Sets the height of an existing section in twips without moving or clipping its controls.</summary>
+        public void SetSectionHeight(AccessSection section, int height, CancellationToken cancellationToken = default) =>
+            Document.EditGeometry(this, "designer.height", (bytes, limit) =>
+                AccessNativeDesigner.Resize(bytes, section, height, limit, cancellationToken), cancellationToken);
+
         /// <summary>Moves and resizes a label, text box or button within its section. All dimensions are in twips.</summary>
         public void SetControlBounds(string controlName, int left, int top, int width, int height, CancellationToken cancellationToken = default) =>
-            Document.SetControlBounds(this, controlName, left, top, width, height, cancellationToken);
+            Document.EditGeometry(this, "designer.bounds", (bytes, limit) =>
+                AccessNativeDesigner.SetControlBounds(bytes, controlName, left, top, width, height, limit, cancellationToken), cancellationToken);
 
         /// <summary>Binds an existing text box to a field of the form or report's local record source.</summary>
         public void BindTextBox(string controlName, AccessColumn field, CancellationToken cancellationToken = default) {

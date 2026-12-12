@@ -30,7 +30,21 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentException>(() => grouped.Label("Number", "Duplicate", 20, 20, 900, 260));
             Assert.Throws<ArgumentException>(() => application.Forms.Add("Invalid", grouped));
             Assert.Throws<InvalidOperationException>(() => grouped.GroupBy(field, 240));
-            application.Reports.Add("ByItem", grouped);
+            var report = application.Reports.Add("ByItem", grouped);
+            Assert.Throws<ArgumentException>(() => application.Forms["Inventory"].SetSectionHeight(AccessSection.GroupHeader, 500));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetWidth(919));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetSectionHeight(AccessSection.Detail, 899));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetSectionHeight(AccessSection.GroupHeader, 279));
+            var before = report.Definition;
+            using (application.BeginUpdate()) {
+                report.SetWidth(1200);
+                report.SetSectionHeight(AccessSection.Detail, 900);
+                Assert.Equal(1200, report.Definition!.Width);
+            }
+            Assert.Same(before, report.Definition);
+            report.SetWidth(920);
+            report.SetSectionHeight(AccessSection.GroupHeader, 280);
+            report.SetSectionHeight(AccessSection.Detail, 900);
             application.Macros.Add("Review", AccessMacroAction.StopMacro);
             Assert.Empty(model.Forms);
             Assert.Empty(model.Macros);
@@ -43,7 +57,9 @@ namespace OfficeIMO.Access.Tests {
             var sections = reopened.Reports["ByItem"].Definition!.Children;
             Assert.Equal("Id", sections.Single(n => n.GroupSource != null).GroupSource);
             var header = sections.Single(n => n.Name == "GroupHeader0");
-            Assert.Equal(480, header.Height);
+            Assert.Equal(920, reopened.Reports["ByItem"].Definition!.Width);
+            Assert.Equal(280, header.Height);
+            Assert.Equal(900, sections.Single(n => n.Name == "Detail").Height);
             Assert.Equal("Id", Assert.Single(header.Children).ControlSource);
             Assert.Equal("Title", Assert.Single(sections.Single(n => n.Name == "Detail").Children).Name);
             Assert.Contains(reopened.Dependencies, d => d.Kind == "group-source" && d.TargetObjectId == reopened.Tables["Items"].Columns["Id"].Id);

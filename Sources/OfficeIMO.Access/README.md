@@ -120,7 +120,7 @@ var grouped = new AccessDesign("Items by group")
 database.Reports.Add("GroupedItems", grouped);
 ```
 
-To move and resize an existing control on a simple Jet 4 or ACE 12 designer, call `database.Forms["ItemsForm"].SetControlBounds("ItemText", left: 1500, top: 170, width: 2600, height: 380)` before saving. Bounds must fit within the owning section.
+To move and resize an existing control on a simple Jet 4 or ACE 12 designer, call `database.Forms["ItemsForm"].SetControlBounds("ItemText", left: 1500, top: 170, width: 2600, height: 380)` before saving. Bounds must fit within the owning section. To resize the form itself, use `form.SetWidth(7200)` and `form.SetSectionHeight(AccessSection.Detail, 1440)`. Enlarge a section before moving controls into the new space. Move controls inside the new bounds before shrinking it.
 
 Each addition takes a snapshot of the layout. Later changes to the layout leave the saved report definition unchanged.
 

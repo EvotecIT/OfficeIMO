@@ -119,7 +119,7 @@
     {
       "operation": "application.designer.edit",
       "supported": true,
-      "boundary": "Qualified compact version-19 or expanded version-21 form, report, label and button captions and local text box bindings in Jet 4, ACE 12 and 14. Simple Jet 4 and ACE 12 controls with explicit bounds can be repositioned in their section."
+      "boundary": "Qualified compact version-19 or expanded version-21 form, report, label and button captions and local text box bindings in Jet 4, ACE 12 and 14. Simple Jet 4 and ACE 12 layouts with explicit dimensions support control bounds, designer width and Detail or group header height."
     },
     {
       "operation": "application.events.write",

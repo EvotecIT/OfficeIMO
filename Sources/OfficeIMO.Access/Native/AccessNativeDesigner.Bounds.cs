@@ -1,37 +1,87 @@
 namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
-        internal static byte[] SetControlBounds(byte[] bytes, string name, int left, int top, int width, int height,
+        internal static byte[] SetControlBounds(byte[] bytes, string controlName, int left, int top, int width, int height,
             int maximumNodes, CancellationToken cancellation) {
+            if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a control name.", nameof(controlName));
             var root = Read(bytes, maximumNodes, cancellation);
             if (root?.NativeKind is not (150 or 151) || root.Width is not int sectionWidth || sectionWidth is < 1 or > 31680)
                 throw new NotSupportedException("The designer requires an explicit width.");
             var matches = root.Children.Where(s => s.NativeKind is 152 or 157)
                 .SelectMany(section => section.Children.Select(control => (section, control)))
-                .Where(x => string.Equals(x.control.Name, name, StringComparison.OrdinalIgnoreCase)).ToArray();
-            if (matches.Length != 1) throw new ArgumentException("Choose a unique control in Detail or a group header.", nameof(name));
+                .Where(x => string.Equals(x.control.Name, controlName, StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (matches.Length != 1) throw new ArgumentException("Choose a unique control in Detail or a group header.", nameof(controlName));
             var (owner, target) = matches[0];
-            if (owner.Height is not int sectionHeight || sectionHeight is < 1 or > 31680 ||
-                target.NativeKind is not (100 or 104 or 109) || target.Children.Count != 0 ||
-                target.Properties.Any(p => p.NativeCode is not (54 or 141 or 150 or 44 or 20 or 17 or 27 or 376 or 126 or 86)))
-                throw new NotSupportedException("Only simple controls with explicit geometry can be repositioned.");
+            RequireSimpleControl(target);
+            if (owner.Height is not int sectionHeight || sectionHeight is < 1 or > 31680)
+                throw new NotSupportedException("The section requires an explicit height.");
             AccessDesign.ValidateBounds(sectionWidth, sectionHeight, left, top, width, height);
 
             // Reuse the validated offsets from this exact payload. No unrelated record is re-encoded.
             var result = (byte[])bytes.Clone();
-            void Set(uint id, ushort code, int value) {
-                var entries = target.Properties.Where(p => p.NativeCode == code || p.NativeId == id).ToArray();
-                if (entries.Length != 1 || entries[0].NativeId != id || entries[0].NativeCode != code ||
-                    entries[0].NativeType != 3 || entries[0].Value is not short)
-                    throw new NotSupportedException("Control bounds require four explicit Int16 properties.");
-                int offset = entries[0].PayloadOffset;
-                result[offset] = (byte)(value & 255);
-                result[offset + 1] = (byte)(value >> 8);
-            }
-            Set(96, 54, left);
-            Set(97, 141, top);
-            Set(98, 150, width);
-            Set(99, 44, height);
+            Set(result, target, 96, 54, left);
+            Set(result, target, 97, 141, top);
+            Set(result, target, 98, 150, width);
+            Set(result, target, 99, 44, height);
             return result;
+        }
+
+        internal static byte[] Resize(byte[] bytes, AccessSection? section, int size, int maximumNodes, CancellationToken cancellation) {
+            if (size is < 1 or > 31680) throw new ArgumentOutOfRangeException(section.HasValue ? "height" : "width");
+            int kind = section switch {
+                null => 0,
+                AccessSection.Detail => 152,
+                AccessSection.GroupHeader => 157,
+                _ => throw new ArgumentOutOfRangeException(nameof(section))
+            };
+            var root = Read(bytes, maximumNodes, cancellation);
+            if (root?.NativeKind is not (150 or 151) || root.Properties.Any(p => p.NativeCode is not (150 or 376 or 156 or 17 or 77)))
+                throw new NotSupportedException("Resizing requires a simple form or report.");
+            bool grouped = root.NativeKind == 151 && root.Children.Select(n => n.NativeKind).SequenceEqual(new ushort[] { 159, 157, 152 });
+            if (!grouped && (root.Children.Count != 1 || root.Children[0].NativeKind != 152))
+                throw new NotSupportedException("Only a Detail section and one report group header are supported.");
+            if (!grouped && section == AccessSection.GroupHeader)
+                throw new ArgumentException("The designer has no group header.", nameof(section));
+
+            var target = section.HasValue ? root.Children.Single(n => n.NativeKind == kind) : root;
+            foreach (var owner in root.Children.Where(n => n.NativeKind != 159 && (!section.HasValue || n == target))) {
+                if (owner.Properties.Any(p => p.NativeCode is not (75 or 44 or 20 or 376)))
+                    throw new NotSupportedException("The section has unsupported layout properties.");
+                foreach (var control in owner.Children) {
+                    cancellation.ThrowIfCancellationRequested();
+                    RequireSimpleControl(control);
+                    int start = section.HasValue ? Coordinate(control, 97, 141) : Coordinate(control, 96, 54);
+                    int extent = section.HasValue ? Coordinate(control, 99, 44) : Coordinate(control, 98, 150);
+                    if (start < 0 || extent <= 0 || start + extent > size)
+                        throw new ArgumentOutOfRangeException(section.HasValue ? "height" : "width", "The requested size would clip a control.");
+                }
+            }
+            var result = (byte[])bytes.Clone();
+            if (section.HasValue) Set(result, target, 96, 44, size);
+            else Set(result, target, 99, 150, size);
+            return result;
+        }
+
+        private static void RequireSimpleControl(AccessDesignerNode control) {
+            if (control.NativeKind is not (100 or 104 or 109) || control.Children.Count != 0 ||
+                control.Properties.Any(p => p.NativeCode is not (54 or 141 or 150 or 44 or 20 or 17 or 27 or 376 or 126 or 86)))
+                throw new NotSupportedException("Only simple controls with explicit geometry can be resized.");
+        }
+
+        private static AccessDesignerProperty Dimension(AccessDesignerNode target, uint id, ushort code) {
+            var entries = target.Properties.Where(p => p.NativeCode == code || p.NativeId == id).ToArray();
+            if (entries.Length != 1 || entries[0].NativeId != id || entries[0].NativeCode != code ||
+                entries[0].NativeType != 3 || entries[0].Value is not short)
+                throw new NotSupportedException("Geometry edits require explicit Int16 dimensions.");
+            return entries[0];
+        }
+
+        private static int Coordinate(AccessDesignerNode target, uint id, ushort code) =>
+            (short)Dimension(target, id, code).Value!;
+
+        private static void Set(byte[] result, AccessDesignerNode target, uint id, ushort code, int value) {
+            int offset = Dimension(target, id, code).PayloadOffset;
+            result[offset] = (byte)(value & 255);
+            result[offset + 1] = (byte)(value >> 8);
         }
     }
 }

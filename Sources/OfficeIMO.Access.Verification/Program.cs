@@ -180,6 +180,12 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
     document.Reports["DirectoryReport"].SetEventBinding(AccessEventKind.Open, "StopReview");
     form.SetCaption("Complete", "Done");
     form.SetControlBounds("ItemText", 1500, 170, 2600, 380);
+    form.SetSectionHeight(AccessSection.Detail, 1320);
+    form.SetWidth(6900);
+    document.Reports["DirectoryReport"].SetWidth(7800);
+    document.Reports["DirectoryReport"].SetSectionHeight(AccessSection.Detail, 1650);
+    if (args[0] == "--new-application")
+        document.Reports["DirectoryReport"].SetSectionHeight(AccessSection.GroupHeader, 600);
     document.Reports["DirectoryReport"].SetControlBounds("ReportItem", 1700, 250, 3200, 420);
     if (args[0] == "--new-application")
         document.Reports["DirectoryReport"].SetControlBounds("GroupNumber", 240, 30, 2100, 390);

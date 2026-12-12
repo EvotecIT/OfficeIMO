@@ -61,21 +61,20 @@ namespace OfficeIMO.Access {
             return objects[name];
         }
 
-        internal void SetControlBounds(AccessDesigner host, string controlName, int left, int top, int width, int height,
+        internal void EditGeometry(AccessDesigner host, string operation, Func<byte[], int, byte[]> edit,
             CancellationToken cancellation) {
             EnsureMutationAllowed();
             cancellation.ThrowIfCancellationRequested();
             ValidateVbaHost(host);
-            if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a control name.", nameof(controlName));
             if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
-                throw new NotSupportedException("Control positioning requires Jet 4 or ACE 12.");
+                throw new NotSupportedException("Editing designer dimensions requires Jet 4 or ACE 12.");
             ValidateSourceIdentity(cancellation);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");
             var options = new OfficeVbaWriteOptions();
             ValidateNativeApplicationMutation(options);
             var blob = native.GetApplicationBlob(host);
-            var changed = AccessNativeDesigner.SetControlBounds(blob, controlName, left, top, width, height, native.MaxCatalogObjects, cancellation);
-            ReplaceApplicationBlob(host, native, blob, changed, "designer.bounds", options, cancellation);
+            var changed = edit(blob, native.MaxCatalogObjects);
+            ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation);
         }
 
         internal void EditDesigner(AccessDesigner host, string? controlName, AccessColumn? field,
