@@ -323,7 +323,8 @@ namespace OfficeIMO.Access.Tests {
             var archive = schema.Tables.Add("Archive");
             var description = archive.Columns.Add("Description", AccessDataType.ShortText, 80);
             var amount = archive.Columns.Add("Amount", AccessDataType.Int32);
-            var inventory = new AccessUnion(new AccessSelect(item, units), new AccessSelect(description, amount), all);
+            var inventory = new AccessUnion(new AccessSelect(item, units),
+                all ? AccessSelect.All(archive) : new AccessSelect(description, amount), all);
             schema.Queries.Add("Inventory", all
                 ? inventory.Union(new AccessSelect(item, units)).OrderBy(item, descending: true)
                 : inventory);

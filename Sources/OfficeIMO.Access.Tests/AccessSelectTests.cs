@@ -9,7 +9,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentException>(() => AccessSelect.All(table));
             var id = table.Columns.Add("Id", AccessDataType.Int32);
             var all = AccessSelect.All(table);
-            Assert.Throws<ArgumentException>(() => new AccessUnion(all, new AccessSelect(id)));
+            Assert.Throws<ArgumentException>(() => new AccessUnion(all.OrderBy(id), new AccessSelect(id)));
             var query = model.Queries.Add("Listing", all.WhereEqual(id, "WhichId").OrderBy(id, true));
             table.Columns.Add("Weight", AccessDataType.Double);
             Assert.Throws<NotSupportedException>(() => table.Columns.Remove("Weight"));
@@ -115,6 +115,38 @@ namespace OfficeIMO.Access.Tests {
             using var result = AccessDocument.Load(output);
             Assert.EndsWith("ORDER BY [Item title], [ItemId] DESC;", result.Queries["Combined"].Sql);
             Assert.Equal(listing.Sql, result.Queries["Listing"].Sql);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void WildcardUnionRechecksSchemaAndBindsFirstProjectionAfterReopen(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var current = model.Tables.Add("Current Stock");
+            var archive = model.Tables.Add("Archive");
+            var id = current.Columns.Add("Id", AccessDataType.Int32);
+            var key = archive.Columns.Add("Ref", AccessDataType.Int32);
+            var union = new AccessUnion(AccessSelect.All(current), AccessSelect.All(archive), all: true);
+            var query = model.Queries.Add("Combined", union.OrderBy(id));
+            current.Columns.Add("Label", AccessDataType.ShortText, 40);
+            using var stream = new MemoryStream();
+            Assert.Throws<AccessOperationNotSupportedException>(() => model.Save(stream));
+            Assert.Equal(0, stream.Length);
+            var title = archive.Columns.Add("Title", AccessDataType.ShortText, 40);
+            Assert.Throws<ArgumentException>(() => union.Union(new AccessSelect(title, key)));
+            Assert.Throws<NotSupportedException>(() => current.Columns.Remove("Label"));
+            query.Replace(union.Union(new AccessSelect(key, title)).OrderByOrdinal(2).ThenBy(id));
+            id.Rename("ItemKey");
+            model.Save(stream);
+            stream.Position = 0;
+            using var loaded = AccessDocument.Load(stream);
+            var combined = loaded.Queries["Combined"];
+            Assert.Equal(query.Sql, combined.Sql);
+            Assert.EndsWith("ORDER BY 2, [ItemKey];", combined.Sql);
+            Assert.Equal(2, loaded.Dependencies.Count(d => d.SourceObjectId == combined.Id && d.Kind == "query-table"));
+            combined.Replace(new AccessUnion(AccessSelect.All(loaded.Tables["Archive"]),
+                AccessSelect.All(loaded.Tables["Current Stock"])).OrderBy(loaded.Tables["Archive"].Columns["Title"]));
+            Assert.EndsWith("ORDER BY [Title];", combined.Sql);
         }
 
         [Theory]

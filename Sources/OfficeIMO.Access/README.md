@@ -66,7 +66,7 @@ database.Queries.Add("ById", projection.WhereEqual(id, "MatchId").OrderBy(name))
 database.Save("Customers.accdb");
 ```
 
-Use `AccessSelect.All(table)` for a native `SELECT *` that follows the local table schema. In the example above, insert `database.Queries.Add("CustomerListAll", AccessSelect.All(customers).OrderBy(id))` before `Save` to include columns added before saving. To keep the output fixed, pass explicit columns to `new AccessSelect(...)`. UNION branches require explicit projections.
+Use `AccessSelect.All(table)` for a native `SELECT *` that follows the local table schema. In the example above, insert `database.Queries.Add("CustomerListAll", AccessSelect.All(customers).OrderBy(id))` before `Save` to include columns added before saving. To keep the output fixed, pass explicit columns to `new AccessSelect(...)`. A UNION can mix wildcard and explicit branches. For example, `new AccessUnion(AccessSelect.All(current), AccessSelect.All(archive), all: true)` retains duplicates. The tables must still have matching scalar types in the same positions when saved.
 
 While the database is still a new model, use `database.Queries["ById"].Replace(projection.OrderBy(id))` to change the query and its parameters. Call `Rename("CustomerList")` on the same query or `database.Queries.Remove("ById")` to discard the original. A `BeginUpdate()` scope rolls back all three operations if disposed without committing. For a local Jet 4 or ACE 12 database containing only tables, relationships and supported local queries, use fields from the reopened document to replace a query.
 

@@ -11,7 +11,7 @@ namespace OfficeIMO.Access {
         internal abstract string Sql { get; }
     }
 
-    /// <summary>Combines projections with matching field types and no local ordering or parameters.</summary>
+    /// <summary>Combines explicit or wildcard projections with matching positional field types and no local ordering or parameters.</summary>
     public sealed class AccessUnion : AccessQuery {
         internal const int MaximumBranches = 128;
         internal const int MaximumFragmentLength = 36000;
@@ -55,12 +55,13 @@ namespace OfficeIMO.Access {
             new AccessUnion(_branches, Order.AddOrdinal(First, ordinal, descending, append: true));
 
         private void CheckColumns() {
+            var types = First.Columns.Select(c => c.DataType).ToArray();
             foreach (var branch in _branches) {
                 var projection = branch.Projection;
-                if (projection.IsWildcard || projection.Order.Keys.Count != 0 || projection.Filters.Length != 0)
-                    throw new ArgumentException("Union branches require explicit, unordered projections without parameters.");
-                if (!First.Columns.Select(c => c.DataType).SequenceEqual(projection.Columns.Select(c => c.DataType)) ||
-                    projection.Columns.Any(c => c.DataType is AccessDataType.Binary or AccessDataType.LongText))
+                if (projection.Order.Keys.Count != 0 || projection.Filters.Length != 0)
+                    throw new ArgumentException("Union branches require unordered projections without parameters.");
+                if (!types.SequenceEqual(projection.Columns.Select(c => c.DataType)) ||
+                    types.Any(t => t is AccessDataType.Binary or AccessDataType.LongText))
                     throw new ArgumentException("Union branches require matching scalar fields in the same order.");
             }
         }

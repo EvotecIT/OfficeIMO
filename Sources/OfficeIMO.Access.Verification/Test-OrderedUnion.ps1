@@ -23,6 +23,16 @@ function Test-QueryDefinition($Database, $Name, $Expected, $Type = 128, $FieldCo
         if ($query.Fields.Count -ne $FieldCount -or $query.Type -ne $Type -or $query.Parameters.Count -ne 0 -or $sql -cne $Expected) {
             throw "Unexpected query definition for $Name ($sql)."
         }
+        if ($Name -eq 'AllRows') {
+            $fields = $Database.TableDefs.Item('Items').Fields
+            if ($fields.Count -ne $FieldCount) { throw 'Unexpected wildcard source width.' }
+            for ($i = 0; $i -lt $FieldCount; $i++) {
+                if ($query.Fields.Item($i).Name -cne $fields.Item($i).Name -or
+                    $query.Fields.Item($i).Type -ne $fields.Item($i).Type) {
+                    throw "Unexpected wildcard field at position $i."
+                }
+            }
+        }
         return [ordered]@{ file = [IO.Path]::GetFileName($Database.Name); name = $Name; fields = $query.Fields.Count; sql = $sql }
     } finally { $query.Close() }
 }
@@ -71,7 +81,8 @@ try {
             } finally { $db.Close() }
             $db = Open-AccessFixture $dao $path
             try {
-                if ($db.QueryDefs.Count -ne 8) { throw 'DAO did not persist all definitions.' }
+                if ($db.QueryDefs.Count -ne 9) { throw 'DAO did not persist all definitions.' }
+                Test-QueryDefinition $db 'AllRows' 'SELECT * FROM [Items] UNION ALL SELECT * FROM [Items] ORDER BY [Code];' 128 11
                 Test-QueryDefinition $db 'AllItems' 'SELECT * FROM Items ORDER BY [Items].[Code];' 0 11
                 Test-ScalarOrdering $db ''
                 Test-ScalarOrdering $db '' 'Dao'
@@ -92,6 +103,8 @@ try {
                 $query = $db.CreateQueryDef($entry.Key, "SELECT $($entry.Value) FROM [Items] ORDER BY [Items].[Code];")
                 $query.Close()
             }
+            $query = $db.CreateQueryDef('AllRows', "SELECT [Items].* FROM [Items] UNION ALL SELECT * FROM [Archive] UNION SELECT Items.* FROM [Items] ORDER BY [Code];")
+            $query.Close()
             $query = $db.CreateQueryDef('ByPosition', "$first UNION ALL $second ORDER BY 2 DESC, [Item label];")
             $query.Close()
             $query = $db.CreateQueryDef('NativeOrder', "$first`nUNION ALL`n$second`nUNION`n$first`nUNION ALL`n$second ORDER BY [Item label], [Code] DESC;")
@@ -123,7 +136,8 @@ try {
         } finally { $db.Close() }
         $db = Open-AccessFixture $dao (Join-Path $root "replaced.$extension")
         try {
-            if ($db.QueryDefs.Count -ne 6) { throw 'Unexpected query catalog size.' }
+            if ($db.QueryDefs.Count -ne 7) { throw 'Unexpected query catalog size.' }
+            Test-QueryDefinition $db 'AllRows' 'SELECT * FROM [Items] UNION ALL SELECT * FROM [Archive] ORDER BY 2;'
             Test-QueryDefinition $db 'AllItems' 'SELECT [Items].[Item label] FROM Items;' 0 1
             Test-QueryDefinition $db 'BracketedItems' 'SELECT * FROM Items ORDER BY [Items].[Code] DESC;' 0
             Test-QueryDefinition $db 'QualifiedItems' 'SELECT * FROM Archive;' 0

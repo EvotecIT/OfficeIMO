@@ -5,8 +5,9 @@ namespace OfficeIMO.Access {
         private static string UnionFragment(string text) {
             if (text.Length > AccessUnion.MaximumFragmentLength) throw new NotSupportedException("Unsupported UNION fragment size.");
             var normalized = text.Replace("] FROM [", "]\nFROM [")
-                .Replace("]\nUNION\nSELECT [", "] UNION SELECT [")
-                .Replace("]\nUNION ALL\nSELECT [", "] UNION ALL SELECT [");
+                .Replace("* FROM [", "*\nFROM [")
+                .Replace("]\nUNION\nSELECT ", "] UNION SELECT ")
+                .Replace("]\nUNION ALL\nSELECT ", "] UNION ALL SELECT ");
             return normalized.EndsWith("]\n", StringComparison.Ordinal)
                 ? normalized.Substring(0, normalized.Length - 1) + " " : normalized;
         }
@@ -45,8 +46,8 @@ namespace OfficeIMO.Access {
             return union;
 
             AccessSelect Projection(string sql) {
-                const string start = "SELECT [";
-                const string from = "]\nFROM [";
+                const string start = "SELECT ";
+                const string from = "\nFROM [";
                 if (!sql.StartsWith(start, StringComparison.Ordinal) ||
                     !sql.EndsWith("]", StringComparison.Ordinal)) throw Unsupported();
                 int split = sql.IndexOf(from, start.Length, StringComparison.Ordinal);
@@ -57,8 +58,12 @@ namespace OfficeIMO.Access {
                 ValidateName(name);
                 var table = document.Tables.FirstOrDefault(t => t.Name == name);
                 if (table == null || table.IsLinked || table.IsSystem) throw Unsupported();
+                string output = sql.Substring(start.Length, split - start.Length);
+                if (output == "*") return AccessSelect.All(table);
+                if (QualifiedWildcard(table, output) is AccessSelect wildcard) return wildcard;
+                if (output.Length < 3 || output[0] != '[' || output[output.Length - 1] != ']') throw Unsupported();
                 // Split only at adjacent bracketed identifiers. Commas inside names are literal.
-                var identifiers = sql.Substring(start.Length, split - start.Length)
+                var identifiers = output.Substring(1, output.Length - 2)
                     .Split(new[] { "], [" }, StringSplitOptions.None);
                 if (identifiers.Length > 255) throw Unsupported();
                 var fields = table.Columns.ToDictionary(c => name + "].[" + c.Name, StringComparer.Ordinal);

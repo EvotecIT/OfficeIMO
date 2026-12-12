@@ -6,6 +6,13 @@ namespace OfficeIMO.Access {
             query.NativeFlags == 0x80 ? RequireCanonicalUnion(document, query).First.Columns
                 : RequireCanonicalSelect(document, query).Columns;
 
+        private static AccessSelect? QualifiedWildcard(AccessTable table, string? expression) {
+            if (expression == $"[{table.Name}].*") return new AccessSelect(table, AccessSelect.WildcardStyle.BracketedTable);
+            if (expression == table.Name + ".*" && table.Name.All(c => char.IsLetterOrDigit(c) || c == '_'))
+                return new AccessSelect(table, AccessSelect.WildcardStyle.PlainTable);
+            return null;
+        }
+
         // Decode only the grammar we can reproduce record for record. Normalized SQL alone
         // cannot prove that replacing the underlying rows would preserve unknown attributes.
         internal static AccessSelect RequireCanonicalSelect(AccessDocument document, AccessQueryDefinition query) {
@@ -21,10 +28,8 @@ namespace OfficeIMO.Access {
             AccessSelect select;
             if (outputs.Length == 0 && records.Any(r => r.Attribute == 3 && r.Flag == 1)) {
                 select = AccessSelect.All(table);
-            } else if (outputs.Length == 1 && (outputs[0] == $"[{table.Name}].*" ||
-                (outputs[0] == table.Name + ".*" && table.Name.All(c => char.IsLetterOrDigit(c) || c == '_')))) {
-                select = new AccessSelect(table, outputs[0] == $"[{table.Name}].*"
-                    ? AccessSelect.WildcardStyle.BracketedTable : AccessSelect.WildcardStyle.PlainTable);
+            } else if (outputs.Length == 1 && QualifiedWildcard(table, outputs[0]) is AccessSelect wildcard) {
+                select = wildcard;
             } else {
                 var columns = outputs.Select(Field).ToArray();
                 if (columns.Length == 0 || columns.Distinct().Count() != columns.Length) throw Unsupported();
