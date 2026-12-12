@@ -100,6 +100,32 @@ namespace OfficeIMO.Word {
                     insertedSourceImages.Add(deletedSourceIndex);
                 }
             }
+
+            TrackAddedTextBoxes(sourceDocument, targetDocument, options);
+        }
+
+        // A text box can contain no image relationship. Tracking just the paragraphs
+        // inside its drawing leaves the shape and the fallback text on rejection.
+        private static void TrackAddedTextBoxes(WordPackageView source, WordPackageView target, WordComparisonOptions options) {
+            if (!RedlineStories.TracksImages(options) || !options.TrackTextFindings ||
+                !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return;
+            OfficeXmlNode body = BodyOf(target.Main);
+            OfficeXmlNode original = BodyOf(source.Main);
+            if (!body.DescendantElements(W, "txbxContent").Any() || original.DescendantElements(W, "txbxContent").Any()) return;
+            bool tableOnly = original.Child(W, "tbl").Exists && !original.Child(W, "p").Exists;
+
+            foreach (OfficeXmlNode paragraph in body.Children(W, "p")) {
+                foreach (OfficeXmlNode run in paragraph.Children(W, "r").ToList()) {
+                    foreach (OfficeXmlNode alternate in run.Children(Mc, "AlternateContent").ToList()) {
+                        if (!alternate.DescendantElements(W, "txbxContent").Any() ||
+                            alternate.DescendantElements(W, "del").Any() || alternate.DescendantElements(W, "moveFrom").Any()) continue;
+                        OfficeXmlNode inserted = IsolateDrawingRun(alternate.Parent, alternate);
+                        WrapUntrackedRuns(paragraph, "ins", options, options.RevisionDate ?? DateTime.Now, candidate => candidate == inserted);
+                        // No paragraph in a table-only body can retain the shape's mark.
+                        if (tableOnly && !paragraph.Child(W, "pPr").Child(W, "sectPr").Exists) TrackParagraphMark(paragraph, "ins", options);
+                    }
+                }
+            }
         }
 
         private static List<RedlineImageEntry> GetRedlineImageEntries(WordPackageView document, HashSet<OfficeXmlNode>? ownRemovals = null) {

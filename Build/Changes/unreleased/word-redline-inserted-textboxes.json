@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Rejecting added text boxes in Word comparisons removes the drawing and its fallback text together when the original body had no text boxes."
+}

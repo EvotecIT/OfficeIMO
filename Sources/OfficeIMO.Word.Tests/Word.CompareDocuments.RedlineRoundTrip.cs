@@ -653,6 +653,30 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineRejectsBothRepresentationsOfAnAddedTextBox() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_added_box");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph("Report");
+                edited.AddParagraph("Report").AddTextBox("Address", WordImageTextWrapping.Square);
+                original.Save();
+                edited.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var body = rejected.MainDocumentPart!.Document.Body!;
+            Assert.Empty(body.Descendants<TextBoxContent>());
+            Assert.Equal("Report", body.InnerText);
+            using var input = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(target, false);
+            using var accepted = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            Assert.Equal(input.MainDocumentPart!.Document.Body!.Descendants<TextBoxContent>().Select(box => box.InnerText),
+                accepted.MainDocumentPart!.Document.Body!.Descendants<TextBoxContent>().Select(box => box.InnerText));
+        }
+
+        [Fact]
         public void CompareRedlineRestoresWrappedParagraphBesideTextBox() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_wrapped_paragraph_beside_box");
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
