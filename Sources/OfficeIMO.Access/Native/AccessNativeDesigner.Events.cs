@@ -161,6 +161,8 @@ namespace OfficeIMO.Access {
                 : root.DescendantsAndSelf().Where(x => string.Equals(x.Name, controlName, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (targets.Length != 1) throw new ArgumentException("The designer control name is missing or ambiguous.", nameof(controlName));
             AccessDesignerNode target = targets[0];
+            if (root.ExtendedCompact && (code != 17 || (target != root && target.NativeKind != 100)))
+                throw new NotSupportedException("Only explicit host and label captions can change on this compact layout.");
             uint id = PropertyId(target.NativeKind, code);
             if (IsCompact(bytes) && IsEventCode(code) && id is < 222 or > 252)
                 throw new NotSupportedException("This event requires an expanded designer.");

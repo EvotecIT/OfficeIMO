@@ -13,8 +13,8 @@ namespace OfficeIMO.Access {
 
         private static AccessDesign Read(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections, Purpose purpose, HashSet<string>? handlers = null) {
             var root = host.Definition;
-            if (root is { InspectionOnly: true })
-                throw new NotSupportedException("This compact designer supports inspection and preservation only.");
+            if (root is { ExtendedCompact: true })
+                throw new NotSupportedException("This compact designer does not support structural editing or rendering.");
             if (root == null || root.NativeKind != (host.Document.Reports.Contains(host) ? 151 : 150) || root.Width is not int width || root.Caption == null)
                 throw new NotSupportedException("The designer requires a decoded layout with explicit width and caption.");
             void Check(AccessDesignerNode node, params ushort[] codes) {

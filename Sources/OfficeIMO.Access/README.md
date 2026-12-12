@@ -464,7 +464,7 @@ Use `If` with a local Int32 or AutoNumber field and an `AccessComparison` operat
 
 ## Inspect a bound form
 
-The Jet 4 designer sample includes control defaults and a combo box. Read its field binding and row source without executing the SQL. These compact forms support inspection and byte-preserving saves.
+The Jet 4 designer sample includes control defaults and a combo box. Read its field binding and row source without executing the SQL. The sample supports explicit caption changes without rewriting its bindings.
 
 ```csharp
 using var document = AccessDocument.Load("designer-jet4.mdb");
@@ -475,7 +475,7 @@ Console.WriteLine(choice.ControlSource); // GroupId
 Console.WriteLine(choice.RowSource);     // SELECT Id, Label FROM Groups;
 ```
 
-The same sample includes `document.Reports["BoundReport"]`. Inspect its `Definition` for the page sections or use `ReadPageSettings(11908, 16840)` to read its saved margins. Compact reports with control defaults are read-only.
+The same sample includes `document.Reports["BoundReport"]`. Inspect its `Definition` for the page sections or use `ReadPageSettings(11908, 16840)` to read its saved margins. On these Jet 4 layouts without code-behind, events or incremental changes, use `SetCaption("Customer summary")` for the report or `SetCaption("Customer records", "Label0")` for its label. Other layout edits remain unavailable.
 
 ## Edit an existing form or report
 

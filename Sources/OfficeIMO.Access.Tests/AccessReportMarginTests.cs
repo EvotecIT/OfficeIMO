@@ -53,7 +53,8 @@ namespace OfficeIMO.Access.Tests {
             using var document = Load(file);
             var report = Assert.Single(document.Reports);
             var root = Assert.IsType<AccessDesignerNode>(report.Definition);
-            Assert.Contains(report.Diagnostics, d => d.Code == "access.application.compact-inspection" && d.ObjectId == report.Id);
+            var diagnostic = source == null ? "access.application.compact-inspection" : "access.application.compact-captions";
+            Assert.Contains(report.Diagnostics, d => d.Code == diagnostic && d.ObjectId == report.Id);
             Assert.Equal(6994, root.Width);
             Assert.Equal(caption, root.Caption);
             Assert.Equal(source, root.RecordSource);
@@ -70,7 +71,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(100, label.Top);
             Assert.Equal(4000, label.Width);
             Assert.Equal(400, label.Height);
-            Assert.Throws<NotSupportedException>(() => report.SetCaption("Changed"));
+            if (source == null) Assert.Throws<NotSupportedException>(() => report.SetCaption("Changed"));
             Assert.Throws<NotSupportedException>(() => report.PrepareReport());
             Assert.False(document.IsModified);
         }
@@ -82,6 +83,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Synthetic OfficeIMO form", form.Definition!.Caption);
             Assert.Equal(5952, Assert.Single(form.Definition.Children).Height);
             Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Open, "=1"));
+            Assert.Throws<NotSupportedException>(() => form.SetCaption("Changed"));
             var report = document.Reports["FixtureReport"];
             byte[] Bytes(string name) => report.Streams.Single(s => s.Path == report.StoragePath + name).Payload.GetBytes();
             var original = AccessNativeDesigner.Read(Bytes("Blob"), 1000, default)!;

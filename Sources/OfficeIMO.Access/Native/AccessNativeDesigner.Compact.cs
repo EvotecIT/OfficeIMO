@@ -36,7 +36,7 @@ namespace OfficeIMO.Access {
 
         private static AccessDesignerNode? ReadCompact(byte[] bytes, int limit, CancellationToken cancellation) {
             int offset = 8, count = 0;
-            bool inspectionOnly = false;
+            bool extendedCompact = false;
             (int Code, int Type) AdditionalProperty(ushort kind, byte id) {
                 // Compact version 19 forms and reports can store control defaults before the
                 // Detail section. Their property IDs are local to the node kind.
@@ -86,7 +86,7 @@ namespace OfficeIMO.Access {
                     _ => (0, 0)
                 };
                 if (record == (0, 0)) return (CompactEventCode(kind, id), 12);
-                inspectionOnly = true;
+                extendedCompact = true;
                 return record;
             }
             int Take(int length) {
@@ -108,7 +108,7 @@ namespace OfficeIMO.Access {
                         int n = id == 253 ? 0 : id == 254 ? 1 : U16(bytes, Take(2));
                         if (n > limit - count) throw new InvalidDataException("Compact child limit exceeded.");
                         for (int i = 0; i < n; i++) children.Add(Node(depth + 1));
-                        return new AccessDesignerNode(kind, properties.ToArray(), children.ToArray(), inspectionOnly);
+                        return new AccessDesignerNode(kind, properties.ToArray(), children.ToArray(), extendedCompact);
                     }
                     if (++count > limit) throw new InvalidDataException("Compact property limit exceeded.");
                     if (properties.Count != 0 && properties.Last().NativeId >= id)

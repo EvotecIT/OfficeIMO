@@ -133,7 +133,9 @@ namespace OfficeIMO.Access {
                         enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
                             && CatalogStatus == AccessCatalogStatus.Decoded && Forms.CatalogStatus == AccessCatalogStatus.Decoded
                             && (Profile == AccessFormatProfile.Jet4 || Profile == AccessFormatProfile.Ace12 || Profile == AccessFormatProfile.Ace14)
-                            && Forms.Concat(Reports).Any(host => host.Definition is { InspectionOnly: false } && !host.HasPendingDelta);
+                            && Forms.Concat(Reports).Any(host =>
+                                (host.Definition is { ExtendedCompact: false } && !host.HasPendingDelta) ||
+                                (operation.Operation == "application.designer.edit" && host.CanEditCompactCaption));
                     if (operation.Operation == "form.preview") enabled &= Forms.CatalogStatus == AccessCatalogStatus.Decoded &&
                         (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) && Forms.Any(f => f.HasPreviewLayout(report: false));
                     if (operation.Operation is "report.evaluate" or "report.render") {

@@ -28,12 +28,12 @@ namespace OfficeIMO.Access {
 
     /// <summary>A qualified form/report node. Numeric identifiers preserve native property identity without inventing unknown semantics.</summary>
     public sealed class AccessDesignerNode {
-        internal bool InspectionOnly { get; }
+        internal bool ExtendedCompact { get; }
         internal bool IncludesDelta { get; }
         internal AccessDesignerNode(ushort kind, AccessDesignerProperty[] properties, AccessDesignerNode[] children,
-            bool inspectionOnly = false, bool includesDelta = false) {
+            bool extendedCompact = false, bool includesDelta = false) {
             IncludesDelta = includesDelta;
-            InspectionOnly = inspectionOnly || includesDelta;
+            ExtendedCompact = extendedCompact || includesDelta;
             NativeKind = kind; Properties = Array.AsReadOnly(properties); Children = Array.AsReadOnly(children);
             EventBindings = AccessNativeDesigner.ReadBindings(properties);
         }

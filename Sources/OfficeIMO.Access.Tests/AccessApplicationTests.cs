@@ -613,7 +613,7 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(1)]
         [InlineData(2)]
-        public void CompactJetFormsExposeBoundControlsWithoutEnablingEdits(int number) {
+        public void CompactJetFormsExposeBoundControlsAndRejectBindingChanges(int number) {
             var path = Fixture("Designer/designer-jet4.mdb");
             using var document = AccessDocument.Load(path);
             var form = document.Forms["BoundForm" + number];
@@ -642,12 +642,60 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains(document.Dependencies, d => d.SourceObjectId == form.Id &&
                 d.Kind == "control-source" && d.TargetObjectId == document.Tables["Contacts"].Columns["GroupId"].Id);
             Assert.Contains(document.Dependencies, d => d.SourceObjectId == form.Id && d.Kind == "row-source" && d.TargetObjectId == null);
-            Assert.Throws<NotSupportedException>(() => form.SetCaption("Changed"));
+            Assert.Throws<NotSupportedException>(() => form.SetCaption("Changed", "GroupChoice" + number));
+            Assert.Throws<NotSupportedException>(() => form.BindTextBox("DisplayName" + number, document.Tables["Contacts"].Columns["Id"]));
             Assert.Throws<NotSupportedException>(() => form.SetControlBounds("GroupChoice" + number, 0, 0, 100, 100));
             Assert.False(document.IsModified);
             using var output = new MemoryStream();
             document.Save(output);
             Assert.Equal(File.ReadAllBytes(path), output.ToArray());
+        }
+
+        [Fact]
+        public void CompactDesktopCaptionsRoundTripWithoutChangingBindingsOrSiblingStreams() {
+            using var document = AccessDocument.Load(Fixture("Designer/designer-jet4.mdb"));
+            Assert.True(document.Capabilities.Single(c => c.Operation == "application.designer.edit").IsSupported);
+            Assert.False(document.Capabilities.Single(c => c.Operation == "application.events.write").IsSupported);
+            var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var form = document.Forms["BoundForm2"];
+            var report = document.Reports["BoundReport"];
+            using (document.BeginUpdate()) {
+                form.SetCaption("Temporary");
+                report.SetCaption("In progress", "Label0");
+                Assert.Equal("Temporary", form.Definition!.Caption);
+            }
+            Assert.Equal("Synthetic form 2", form.Definition!.Caption);
+            Assert.False(document.IsModified);
+
+            string longCaption = new string('Q', 128);
+            form.SetCaption("Zażółć", "Title2");
+            form.SetCaption("Contacts");
+            report.SetCaption("Customer summary");
+            report.SetCaption(longCaption, "Label0");
+            using var output = new MemoryStream();
+            document.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var savedForm = copy.Forms["BoundForm2"];
+            var savedReport = copy.Reports["BoundReport"];
+            var detail = savedForm.Definition!.Children.Single(n => n.Name == "Detail");
+            Assert.Equal("Contacts", savedForm.Definition.Caption);
+            Assert.Equal("Zażółć", detail.Children.Single(n => n.Name == "Title2").Caption);
+            Assert.Equal("SELECT Id, Label FROM Groups; ", detail.Children.Single(n => n.Name == "GroupChoice2").RowSource);
+            Assert.Equal("Customer summary", savedReport.Definition!.Caption);
+            Assert.Equal(longCaption, savedReport.Definition.Children.Single(n => n.Name == "Detail").Children.Single().Caption);
+            Assert.Equal(360, savedReport.ReadPageSettings(11908, 16840).LeftMargin);
+            Assert.Equal(original.Count, copy.ApplicationStreams.Count);
+            foreach (var stream in copy.ApplicationStreams)
+                if (stream.Path != savedForm.StoragePath + "Blob" && stream.Path != savedReport.StoragePath + "Blob")
+                    Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
+
+            savedForm.SetCaption("Synthetic form 2");
+            savedForm.SetCaption("Caption 1", "Title2");
+            savedReport.SetCaption("Bound report");
+            savedReport.SetCaption("Synthetic report output", "Label0");
+            foreach (var stream in copy.ApplicationStreams)
+                Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
         }
 
         [Fact]

@@ -59,7 +59,7 @@ namespace OfficeIMO.Access {
                     if (model is AccessMacro macro) macro.Definition = AccessNativeActionMacro.Read(payload);
                     else if (model is AccessDesigner designer) {
                         var definition = AccessNativeDesigner.Read(payload, MaxCatalogObjects, cancellation);
-                        if (definition is { InspectionOnly: true } && designer.HasPendingDelta) {
+                        if (definition is { ExtendedCompact: true } && designer.HasPendingDelta) {
                             var changes = designer.Streams.Where(AccessDesigner.IsDesignerDelta).ToArray();
                             if (changes.Length == 1 && changes[0].Path == path + "BlobDelta") {
                                 AccountMetadata(changes[0].Payload.Length);
@@ -74,7 +74,10 @@ namespace OfficeIMO.Access {
                 var diagnostic = model switch {
                     AccessMacro { HasDefinition: true } => new AccessDiagnostic("access.application.action-macro-inert",
                         "Argument-free actions are read without execution. Other layouts remain preserve-only.", model.Id),
-                    AccessDesigner { Definition: { InspectionOnly: true } layout } => new AccessDiagnostic(
+                    AccessDesigner { CanEditCompactCaption: true } => new AccessDiagnostic(
+                        "access.application.compact-captions",
+                        "This compact layout supports explicit form, report and label caption replacements only.", model.Id),
+                    AccessDesigner { Definition: { ExtendedCompact: true } layout } => new AccessDiagnostic(
                         "access.application.compact-inspection",
                         layout.IncludesDelta
                             ? "The compact layout includes matching additional properties. Only inspection and preservation are supported."

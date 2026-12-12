@@ -11,6 +11,22 @@ namespace OfficeIMO.Access {
 
         internal bool HasPendingDelta => Streams.Any(IsDesignerDelta) && Definition?.IncludesDelta != true;
 
+        // Qualified Jet 4 desktop layouts have an explicit caption, no class
+        // or event handlers, and no data outside the four original streams.
+        internal bool CanEditCompactCaption {
+            get {
+                if (Document.Profile != AccessFormatProfile.Jet4 ||
+                    Definition is not { ExtendedCompact: true, IncludesDelta: false, Caption: not null } root ||
+                    StoragePath == null || Streams.Count != 4 ||
+                    root.DescendantsAndSelf().Any(node => node.EventBindings.Count != 0)) return false;
+                return Streams.Any(s => s.Path == StoragePath + "Blob") &&
+                    Streams.Any(s => s.Path == StoragePath + "BlobDelta" && s.Payload.Length == 0) &&
+                    Streams.Any(s => s.Path == StoragePath + "TypeInfo" && s.Payload.Length == 0) &&
+                    Streams.Any(s => s.Path == StoragePath + "PropData" && s.Payload.Length == 13 &&
+                        s.Payload.GetBytes().SequenceEqual(AccessNativeDesigner.EmptyProperties().Take(13)));
+            }
+        }
+
         /// <summary>Default view for a decoded form. Returns null for reports and unrecognized settings.</summary>
         public AccessFormView? DefaultView => Definition?.FormView;
 

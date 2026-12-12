@@ -134,7 +134,7 @@ namespace OfficeIMO.Access {
         private void EditDesignerString(AccessDesigner host, AccessNativeDatabase native, string? controlName,
             ushort code, string? expression, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation, byte[]? clickMacro = null) {
             ValidateNativeApplicationMutation(options);
-            byte[] blob = native.GetApplicationBlob(host);
+            byte[] blob = native.GetApplicationBlob(host, caption: code == 17);
             byte[] changed = AccessNativeDesigner.ReplaceString(blob, controlName, code, expression,
                 native.MaxCatalogObjects, native.MaxMetadataBytes, cancellation, clickMacro);
             ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation);

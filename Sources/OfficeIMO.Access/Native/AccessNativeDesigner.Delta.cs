@@ -4,7 +4,7 @@ namespace OfficeIMO.Access {
         // beside a compact version-19 layout. No insertions, moves or overrides.
         internal static AccessDesignerNode? ReadAdditiveDelta(AccessDesignerNode root, byte[] bytes,
             int maximumNodes, CancellationToken cancellation) {
-            if (!root.InspectionOnly || root.IncludesDelta || IsCompact(bytes)) return null;
+            if (!root.ExtendedCompact || root.IncludesDelta || IsCompact(bytes)) return null;
             var delta = Read(bytes, maximumNodes, cancellation);
             if (delta == null) return null;
             int remaining = maximumNodes;
