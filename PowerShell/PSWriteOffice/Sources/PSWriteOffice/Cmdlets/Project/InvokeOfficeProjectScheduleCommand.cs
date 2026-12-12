@@ -30,8 +30,7 @@ public sealed class InvokeOfficeProjectScheduleCommand : PSCmdlet {
     protected override void ProcessRecord() {
         Document ??= OfficeDocumentContext.Find<ProjectDocument>() ?? throw new PSInvalidOperationException("Provide -Document or use a Project content block.");
         if (Apply.IsPresent && !ShouldProcess(Document.Name ?? "Project", "Apply calculated schedule")) return;
-        var result = Document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = CalculateAssignments.IsPresent });
-        if (Apply.IsPresent) Document.ApplySchedule(result);
-        WriteObject(result);
+        var options = new ProjectScheduleOptions { CalculateAssignments = CalculateAssignments.IsPresent };
+        WriteObject(Apply.IsPresent ? Document.Recalculate(options) : Document.CalculateSchedule(options));
     }
 }

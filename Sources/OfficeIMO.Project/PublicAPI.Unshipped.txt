@@ -167,3 +167,5 @@ OfficeIMO.Project.ProjectNativePresentationInfo
 OfficeIMO.Project.ProjectNativePresentationInfo.Id.get -> int
 OfficeIMO.Project.ProjectNativePresentationInfo.Kind.get -> OfficeIMO.Project.ProjectPresentationKind
 OfficeIMO.Project.ProjectNativePresentationInfo.Name.get -> string!
+*REMOVED*OfficeIMO.Project.ProjectDocument.NormalizeDisplayIds() -> void
+OfficeIMO.Project.ProjectDocument.NormalizeDisplayIds(bool overwriteExplicit = true) -> void

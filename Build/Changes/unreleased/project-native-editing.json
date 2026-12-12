@@ -1,7 +1,7 @@
 {
   "kind": "changed",
-  "packages": ["OfficeIMO.Project"],
-  "description": "Project v4 uses shared diagnostics, explicit forward-reference resolution and one custom-field value API for tasks and resources. MPP14 supports calculated flat assignments, recurring calendar exceptions, formatted task notes and strict editing of reproducible schedules.",
+  "packages": ["OfficeIMO.Project", "PSWriteOffice"],
+  "description": "Project v4 uses shared diagnostics, explicit forward-reference resolution and one custom-field value API for tasks and resources. MPP14 supports calculated flat assignments, recurring calendar exceptions, formatted task notes and strict editing of reproducible schedules. Recalculate and Invoke-OfficeProjectSchedule -Apply return a result for the updated schedule. Adding tasks and resources in PowerShell preserves explicit display IDs.",
   "breaking": [
     "project/project-set-methods",
     "project/project-preview-snapshot",

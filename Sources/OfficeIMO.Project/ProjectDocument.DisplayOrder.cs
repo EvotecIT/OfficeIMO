@@ -2,10 +2,11 @@ namespace OfficeIMO.Project;
 
 public sealed partial class ProjectDocument {
     /// <summary>Assigns native display IDs in current outline/resource order, preserving reserved UID-zero rows.</summary>
-    public void NormalizeDisplayIds() {
+    /// <param name="overwriteExplicit">Set to false to update only missing and automatically assigned IDs.</param>
+    public void NormalizeDisplayIds(bool overwriteExplicit = true) {
         EnsureNotDisposed();
         using var update = BeginUpdate();
-        AssignDisplayIds(overwrite: true);
+        AssignDisplayIds(overwriteExplicit);
     }
 
     private void AssignDisplayIds(bool overwrite) {
