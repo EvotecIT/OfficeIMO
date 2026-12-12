@@ -9,6 +9,30 @@ namespace OfficeIMO.Access.Tests {
         private static readonly DateTime Clock = new(2025, 1, 23);
 
         [Fact]
+        public void MultipleComboPreviewsResolveBySourceAndLeaveUnmappedKeysVisible() {
+            using var document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", "designer-jet4.mdb"));
+            document.Forms["BoundForm1"].CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\n");
+            document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
+            var project = document.GetVbaProject();
+            project.DeleteModule("DesignerModule");
+            document.SetVbaProject(project);
+            var form = document.Forms["BoundForm2"];
+            var fields = document.Tables["Contacts"].Columns;
+            var groups = document.Tables["Groups"].Columns;
+            form.EditLayout(l => l.ComboBox("Person", fields["GroupId"], fields["Id"], fields["DisplayName"], 120, 1920, 3000, 360)
+                .ComboBox("OtherGroup", fields["GroupId"], groups["Id"], groups["Label"], 120, 2520, 3000, 360));
+            var person = new AccessComboBoxLookup(fields["Id"], fields["DisplayName"], new Dictionary<int, string?> { [7] = "Sam" });
+            var group = new AccessComboBoxLookup(groups["Id"], groups["Label"], new Dictionary<int, string?> { [7] = "Sales" });
+            var row = new AccessRowValues { ["DisplayName"] = "Example", ["GroupId"] = 7 };
+            string[] Preview(params AccessComboBoxLookup[] maps) => XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(
+                form.CreateFormPreview("Contacts", row, CultureInfo.InvariantCulture, Clock, lookups: maps)))
+                .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
+            Assert.Equal(new[] { "Caption 1", "Example", "Sales", "Sam", "Sales" }, Preview(person, group));
+            Assert.Equal(new[] { "Caption 1", "Example", "Sales", "7", "Sales" }, Preview(group));
+            Assert.Throws<ArgumentException>(() => Preview(group, group));
+        }
+
+        [Fact]
         public void UnknownExpandedComboMetadataBlocksPreview() {
             var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", "designer-ace12.accdb"));
             byte[] marker = { 0x32, 1, 0, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 255, 255, 255, 255 };
@@ -34,7 +58,7 @@ namespace OfficeIMO.Access.Tests {
             var labels = new Dictionary<int, string?> { [42] = "Łódź & North", [7] = null };
             var lookup = new AccessComboBoxLookup(groups["Id"], groups["Label"], labels);
             string[] Preview(AccessComboBoxLookup? map = null) => XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(
-                form.CreateFormPreview("Contacts", row, CultureInfo.InvariantCulture, Clock, lookup: map)))
+                form.CreateFormPreview("Contacts", row, CultureInfo.InvariantCulture, Clock, lookups: map == null ? null : new[] { map })))
                 .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value).ToArray();
 
             Assert.Equal(new[] { "Caption 1", "Example", "42" }, Preview());
@@ -53,7 +77,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.True(document.Capabilities.Single(c => c.Operation == "form.preview").IsSupported);
             if (profile == AccessFormatProfile.Ace14) {
                 Assert.Throws<NotSupportedException>(() => document.Forms["BoundForm1"].CreateFormPreview(
-                    "Contacts", row, CultureInfo.InvariantCulture, Clock, lookup: lookup));
+                    "Contacts", row, CultureInfo.InvariantCulture, Clock, lookups: new[] { lookup }));
                 return;
             }
             var contacts = document.Tables["Contacts"].Columns;

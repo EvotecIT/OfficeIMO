@@ -104,25 +104,36 @@ namespace OfficeIMO.Access {
             throw new NotSupportedException("The combo box must select two plain fields from a local table.");
         }
 
-        internal static AccessDesign ReadDesktopPreview(AccessDesigner host, AccessComboBoxLookup? lookup) {
+        internal static AccessDesign ReadDesktopPreview(AccessDesigner host, IReadOnlyList<AccessComboBoxLookup>? lookups) {
             if (host.Definition is not { NativeKind: 150 } root || host.CompactHasModule != false ||
                 !(host.Document.Profile == AccessFormatProfile.Ace14 ? IsExpandedPreviewForm(host, root) : host.CanEditCompactProperties))
                 throw new NotSupportedException("Preview requires a supported classless desktop form without events or pending changes.");
             RequireDesktopTextSource(root);
             var layout = ReadDesktopLayout(host, expandedPreview: host.Document.Profile == AccessFormatProfile.Ace14);
-            var combos = root.Children.Single(n => n.NativeKind == 152).Children.Where(n => n.NativeKind == 111).ToArray();
-            if (combos.Length == 0) {
-                if (lookup != null) throw new ArgumentException("The form has no combo box.", nameof(lookup));
-                return layout;
+            var supplied = new Dictionary<(AccessColumn Key, AccessColumn Label), AccessComboBoxLookup>();
+            if (lookups != null) {
+                if (lookups.Count > layout.Controls.Count) throw new ArgumentException("Too many lookup sources.", nameof(lookups));
+                foreach (var lookup in lookups) {
+                    if (lookup == null || supplied.ContainsKey((lookup.ValueField, lookup.DisplayField)))
+                        throw new ArgumentException("Supply each lookup field pair once.", nameof(lookups));
+                    supplied.Add((lookup.ValueField, lookup.DisplayField), lookup);
+                }
             }
-            if (combos.Length != 1 || layout.Controls.Single(c => c.Kind == 111).Field?.DataType != AccessDataType.Int32)
-                throw new NotSupportedException("Preview supports one Int32-bound combo box.");
-            var fields = ValidateComboSource(host.Document, combos[0].RowSource);
-            if (fields.Key.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber) ||
-                fields.Label.DataType != AccessDataType.ShortText)
-                throw new NotSupportedException("The lookup requires a local integer key and Short Text label.");
-            if (lookup != null && (fields.Key != lookup.ValueField || fields.Label != lookup.DisplayField))
-                throw new ArgumentException("Supply the saved lookup's key and display fields.", nameof(lookup));
+            var matched = new HashSet<AccessComboBoxLookup>();
+            if (layout.Controls.Any(c => c.Kind == 111 && c.Field?.DataType != AccessDataType.Int32))
+                throw new NotSupportedException("Preview requires Int32-bound combo boxes.");
+            foreach (var combo in root.Children.Single(n => n.NativeKind == 152).Children.Where(n => n.NativeKind == 111)) {
+                var fields = ValidateComboSource(host.Document, combo.RowSource);
+                if (fields.Key.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber) ||
+                    fields.Label.DataType != AccessDataType.ShortText)
+                    throw new NotSupportedException("The lookup requires a local integer key and Short Text label.");
+                if (supplied.TryGetValue(fields, out var lookup)) {
+                    matched.Add(lookup);
+                    layout.PreviewLookups.Add(combo.Name!, lookup);
+                }
+            }
+            if (matched.Count != supplied.Count)
+                throw new ArgumentException("Supply only saved lookup key and display field pairs.", nameof(lookups));
             return layout;
         }
 
@@ -169,28 +180,29 @@ namespace OfficeIMO.Access {
             }
             var replacements = added.Where(c => c.Kind == 109).ToArray();
             int removedText = old.Values.Count(c => c.Kind == 109 && layout.Removed.Contains(c.Name));
-            bool removeCombo = old.Values.Any(c => c.Kind == 111 && layout.Removed.Contains(c.Name));
-            var newCombo = added.SingleOrDefault(c => c.Kind == 111);
-            bool appendText = false;
-            if (newCombo.Kind == 111 || removeCombo || removedText != 0 || replacements.Length != 0) {
+            var newCombos = added.Where(c => c.Kind == 111).ToArray();
+            bool appendText = removedText == 0 && replacements.Length != 0;
+            bool editInputs = newCombos.Length != 0 || removedText != 0 || replacements.Length != 0 ||
+                old.Values.Any(c => c.Kind == 111 && layout.Removed.Contains(c.Name));
+            if (editInputs) {
                 RequireDesktopTextSource(root);
-                var inputs = root.Children.Single(n => n.NativeKind == 152).Children.Where(n => n.NativeKind != 100).ToArray();
-                int textCount = inputs.FirstOrDefault()?.NativeKind == 109 ? 1 : 0;
-                var combo = inputs.ElementAtOrDefault(textCount);
-                if (inputs.Length > textCount + 1 || (combo != null && combo.NativeKind != 111) ||
-                    removedText > textCount || (removeCombo && combo == null) ||
-                    textCount - removedText + replacements.Length > 1 || replacements.Any(c => c.Section != AccessSection.Detail))
-                    throw new NotSupportedException("Keep at most one Detail text box followed by an optional combo box.");
-                if (combo != null) {
-                    var index = combo.Properties.SingleOrDefault(p => p.NativeId == 110);
-                    if (textCount == 0 ? index != null : index?.Value is not (short)1)
+                if (layout.Controls.Count(c => c.Kind == 109) > 1 || replacements.Any(c => c.Section != AccessSection.Detail))
+                    throw new NotSupportedException("Keep at most one Detail text box before the combo boxes.");
+                int tab = 0;
+                foreach (var input in root.Children.Single(n => n.NativeKind == 152).Children.Where(n => n.NativeKind != 100)) {
+                    if (input.NativeKind == 109 && tab == 0) {
+                        tab++;
+                        continue;
+                    }
+                    if (input.NativeKind != 111) throw new NotSupportedException("Unexpected desktop input order.");
+                    var index = input.Properties.SingleOrDefault(p => p.NativeId == 110);
+                    if (tab == 0 ? index != null : index?.Value is not short value || value != tab)
                         throw new NotSupportedException("The combo box has an unexpected tab index.");
-                    if (removeCombo && !combo.Properties.Where(p => p.NativeId != 110).Select(p => p.NativeId)
+                    if (layout.Removed.Contains(input.Name!) && !input.Properties.Where(p => p.NativeId != 110).Select(p => p.NativeId)
                         .SequenceEqual(new uint[] { 53, 68, 99, 100, 101, 102, 188, 190, 220, 221, 222, 223 }))
                         throw new NotSupportedException("Only a simple combo box without event bindings can be removed.");
+                    tab++;
                 }
-                // With no retained combo, a new input has no tab index to shift.
-                appendText = (combo == null || removeCombo) && removedText == 0 && replacements.Length == 1;
             }
 
             using var output = new MemoryStream();
@@ -208,12 +220,16 @@ namespace OfficeIMO.Access {
                 int remaining = section.Children.Count(c => !layout.Removed.Contains(c.Name!)) + added.Count(c => c.Section == slot);
                 writer.Write((byte)(remaining == 0 ? 253 : remaining == 1 ? 254 : 255));
                 if (remaining > 1) writer.Write(checked((ushort)remaining));
+                int nextTab = layout.Controls.Any(c => c.Kind == 109) ? 1 : 0;
                 foreach (var control in section.Children) {
                     int end = EndOfProperties(control);
                     if (blob[end] != 253) throw new NotSupportedException("Expected a leaf control.");
-                    if (control.NativeKind == 111 && !layout.Removed.Contains(control.Name!) && removedText != replacements.Length) {
-                        if (removedText == 0) WriteBox();
-                        WriteShiftedCombo(writer, blob, control, position, end + 1, removedText == 0);
+                    if (control.NativeKind == 111 && editInputs && !layout.Removed.Contains(control.Name!)) {
+                        if (appendText) {
+                            WriteBox();
+                            appendText = false;
+                        }
+                        WriteShiftedCombo(writer, blob, control, position, end + 1, nextTab++);
                     } else if (!layout.Removed.Contains(control.Name!)) writer.Write(blob, position, end + 1 - position);
                     else if (control.EventBindings.Count != 0 || control.NativeKind is not (100 or 109 or 111))
                         throw new NotSupportedException("Removing an event target or unknown control is unsupported.");
@@ -226,9 +242,14 @@ namespace OfficeIMO.Access {
                     position = end + 1;
                 }
                 if (appendText && slot == AccessSection.Detail) WriteBox();
-                if (newCombo.Kind == 111 && slot == AccessSection.Detail)
-                    WriteDesktopCombo(writer, newCombo.Name, newCombo.Field!.Name, layout.AddedComboSource!,
-                        newCombo.Left, newCombo.Top, newCombo.Width, newCombo.Height, layout.Controls.Any(c => c.Kind == 109));
+                if (slot == AccessSection.Detail) {
+                    foreach (var combo in newCombos) {
+                        cancellation.ThrowIfCancellationRequested();
+                        WriteDesktopCombo(writer, combo.Name, combo.Field!.Name, layout.AddedComboSources[combo.Name],
+                            combo.Left, combo.Top, combo.Width, combo.Height, nextTab++);
+                        if (output.Length > maximumBytes) throw new InvalidDataException("Designer exceeds MaxMetadataBytes.");
+                    }
+                }
                 foreach (var label in added.Where(c => c.Kind == 100 && c.Section == slot)) {
                     WriteDesktopControl(writer, label.Kind, label.Name, label.Caption!, label.Left, label.Top, label.Width, label.Height);
                     if (output.Length > maximumBytes) throw new InvalidDataException("Designer exceeds MaxMetadataBytes.");
@@ -249,17 +270,16 @@ namespace OfficeIMO.Access {
         }
 
         private static void WriteShiftedCombo(BinaryWriter writer, byte[] blob, AccessDesignerNode combo,
-            int start, int end, bool second) {
+            int start, int end, int tab) {
             // Compact properties are strictly ordered. Copy both sides of
             // TabIndex verbatim, including the identity, row source and events.
             var next = combo.Properties.First(p => p.NativeId >= 110);
             writer.Write(blob, start, next.RecordOffset - start);
             int resume = next.RecordOffset;
-            if (second) {
+            if (next.NativeId == 110) resume = next.PayloadOffset + next.Payload.Length;
+            if (tab != 0) {
                 writer.Write((byte)110);
-                writer.Write((short)1);
-            } else {
-                resume = next.PayloadOffset + next.Payload.Length;
+                writer.Write(checked((short)tab));
             }
             writer.Write(blob, resume, end - resume);
         }
@@ -270,7 +290,7 @@ namespace OfficeIMO.Access {
         }
 
         private static void WriteDesktopCombo(BinaryWriter writer, string name, string field, string sql,
-            int left, int top, int width, int height, bool second) {
+            int left, int top, int width, int height, int tab) {
             var unicode = new UnicodeEncoding(false, false, true);
             void Number(int id, int value) => WriteCompactProperty(writer, id, BitConverter.GetBytes(checked((short)value)));
             writer.Write((short)111);
@@ -280,7 +300,7 @@ namespace OfficeIMO.Access {
             Number(100, top);
             Number(101, width);
             Number(102, height);
-            if (second) Number(110, 1);
+            if (tab != 0) Number(110, tab);
             // ColumnInfo and the control GUID precede the usual variable-length text records.
             WriteCompactProperty(writer, 188, unicode.GetBytes("\"\";\"\";\"4\";\"4\""), variableLength: true);
             WriteCompactProperty(writer, 190, Guid.NewGuid().ToByteArray(), variableLength: true);

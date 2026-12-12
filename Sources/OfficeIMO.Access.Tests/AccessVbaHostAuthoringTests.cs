@@ -374,6 +374,49 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void CompactLookupRemovalRenumbersRemainingControlsWithoutRecreatingEventTargets() {
+            using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var form = document.Forms["BoundForm2"];
+            document.Forms["BoundForm1"].CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\n");
+            document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
+            var project = document.GetVbaProject();
+            project.DeleteModule("DesignerModule");
+            document.SetVbaProject(project);
+            var fields = document.Tables["Contacts"].Columns;
+            var groups = document.Tables["Groups"].Columns;
+            form.EditLayout(l => l.ComboBox("Person", fields["GroupId"], fields["Id"], fields["DisplayName"], 120, 1920, 3000, 360)
+                .ComboBox("OtherGroup", fields["GroupId"], groups["Id"], groups["Label"], 120, 2520, 3000, 360));
+            form.CodeBehind("Private Sub OtherGroup_AfterUpdate()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.AfterUpdate, "[Event Procedure]", "OtherGroup");
+            var before = Save(document);
+            var original = Nodes(form.Definition!).Single(n => n.Name == "OtherGroup");
+            byte[] Identity(AccessDesignerNode node) => node.Properties.Single(p => p.NativeCode == 376).Payload.GetBytes();
+            var identity = Identity(original);
+            Assert.Equal((short)3, original.Properties.Single(p => p.NativeCode == 261).Value);
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.RemoveControl("OtherGroup")));
+            using (document.BeginUpdate()) {
+                form.EditLayout(l => l.RemoveControl("Person"));
+                Assert.Equal((short)2, Nodes(form.Definition!).Single(n => n.Name == "OtherGroup")
+                    .Properties.Single(p => p.NativeCode == 261).Value);
+            }
+            Assert.Equal(before, Save(document));
+            form.EditLayout(l => l.RemoveControl("Person").RemoveControl("DisplayName2"));
+            using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
+            var saved = copy.Forms["BoundForm2"];
+            var combos = saved.Definition!.Children.Single(n => n.Name == "Detail").Children.Where(n => n.NativeKind == 111).ToArray();
+            Assert.Equal(2, combos.Length);
+            Assert.DoesNotContain(combos[0].Properties, p => p.NativeCode == 261);
+            Assert.Equal((short)1, combos[1].Properties.Single(p => p.NativeCode == 261).Value);
+            Assert.Equal(identity, Identity(combos[1]));
+            Assert.Equal(original.RowSource, combos[1].RowSource);
+            Assert.Equal("[Event Procedure]", Assert.Single(combos[1].EventBindings).Expression);
+            saved.EditLayout(l => l.RemoveControl("GroupChoice2"));
+            var last = saved.Definition!.Children.Single(n => n.Name == "Detail").Children.Single(n => n.NativeKind == 111);
+            Assert.Equal(identity, Identity(last));
+            Assert.DoesNotContain(last.Properties, p => p.NativeCode == 261);
+        }
+
+        [Fact]
         public void CompactFormComboInsertionPreservesTheClassAndUsesTheRemainingTabSlot() {
             using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
             var form = document.Forms["BoundForm2"];

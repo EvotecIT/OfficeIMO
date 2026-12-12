@@ -45,7 +45,8 @@ namespace OfficeIMO.Access {
         internal readonly HashSet<string> Removed = new(StringComparer.OrdinalIgnoreCase);
 
         internal bool DesktopForm { get; set; }
-        internal string? AddedComboSource { get; private set; }
+        internal readonly Dictionary<string, string> AddedComboSources = new(StringComparer.OrdinalIgnoreCase);
+        internal readonly Dictionary<string, AccessComboBoxLookup> PreviewLookups = new(StringComparer.OrdinalIgnoreCase);
 
         internal AccessTable? Source { get; private set; }
         internal AccessQueryDefinition? Query { get; private set; }
@@ -91,7 +92,7 @@ namespace OfficeIMO.Access {
             int index = Controls.FindIndex(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (index < 0) throw new ArgumentException("Choose an existing control.", nameof(name));
             Removed.Add(Controls[index].Name);
-            if (Controls[index].Kind == 111) AddedComboSource = null;
+            if (Controls[index].Kind == 111) AddedComboSources.Remove(name);
             Controls.RemoveAt(index);
             return this;
         }
@@ -112,19 +113,19 @@ namespace OfficeIMO.Access {
 
         /// <summary>Adds a two-column lookup to the Detail section during EditLayout on a qualified compact Jet form.</summary>
         /// <remarks>Bind an Int32 field to a local Int32 or AutoNumber key and Short Text label.
-        /// The form supports one trailing combo box. The lookup is stored without executing SQL.</remarks>
+        /// Combo boxes follow the text box in tab order. The lookup is stored without executing SQL.</remarks>
         public AccessDesign ComboBox(string name, AccessColumn field, AccessColumn valueField, AccessColumn displayField,
             int left, int top, int width, int height) {
             if (field == null) throw new ArgumentNullException(nameof(field));
             if (valueField == null) throw new ArgumentNullException(nameof(valueField));
             if (displayField == null) throw new ArgumentNullException(nameof(displayField));
-            if (!DesktopForm || Source == null || Controls.Any(c => c.Kind == 111))
-                throw new NotSupportedException("Choose a compact Jet form with an available combo box slot.");
+            if (!DesktopForm || Source == null)
+                throw new NotSupportedException("Choose a compact Jet form with a local record source.");
             if (field.Table != Source || field.DataType != AccessDataType.Int32)
                 throw new ArgumentException("Bind an Int32 field from the form's local table.", nameof(field));
             string sql = AccessNativeDesigner.ComboSource(field.Document, valueField, displayField);
             Add(111, name, null, field, left, top, width, height, AccessSection.Detail);
-            AddedComboSource = sql;
+            AddedComboSources.Add(name, sql);
             return this;
         }
 

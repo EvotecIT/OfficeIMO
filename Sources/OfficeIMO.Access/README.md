@@ -290,7 +290,7 @@ var svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
 File.WriteAllText("stock.svg", svg);
 ```
 
-For a classless, event-free compact Jet 4 form or expanded ACE 14 single form with one supported combo box, the preview shows the bound key by default. To show labels instead, supply the saved lookup columns and a map of keys to labels. The preview never runs the lookup query.
+For a classless, event-free compact Jet 4 form or expanded ACE 14 single form with supported combo boxes, the preview shows each bound key by default. Pass one entry in `lookups` per distinct pair of key and display fields. Controls sharing that pair reuse the same labels. To show labels instead, supply the saved lookup columns and a map of keys to labels. The preview never runs the lookup query.
 
 ```csharp
 var groups = document.Tables["Groups"].Columns;
@@ -298,7 +298,7 @@ var labels = new Dictionary<int, string?> { [42] = "North" };
 var lookup = new AccessComboBoxLookup(groups["Id"], groups["Label"], labels);
 var record = new AccessRowValues { ["DisplayName"] = "Example", ["GroupId"] = 42 };
 var drawing = document.Forms["BoundForm2"].CreateFormPreview(
-    "Contacts", record, CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), lookup: lookup);
+    "Contacts", record, CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), lookups: new[] { lookup });
 ```
 
 For an unbound form with only labels and buttons, use `form.CreateFormPreview()`. The [preview profile](SUPPORT.md#static-form-preview) describes control styles and unsupported layouts.
@@ -709,7 +709,7 @@ To replace a text box with a new control identity, remove it and add its replace
 
 You can also remove the text box and add one later. The combo box becomes the first input after removal. Adding a bound or calculated text box places it before the combo box and restores the original tab order. The combo box keeps its identity, row source and events. On a qualified form without a saved `NameMap`, `form.EditLayout(l => l.RemoveControl("GroupChoice2"))` removes the trailing combo box if it has no events. You can still add, replace or remove the single text box afterward.
 
-Use `ComboBox` inside `EditLayout` to fill the empty lookup slot. The first field stores the selected value. The next two fields provide the key and label from a local lookup table. The form stores the lookup without executing the query.
+Use `ComboBox` inside `EditLayout` to append a lookup after existing inputs. The first field stores the selected value. The next two fields provide the key and label from a local lookup table. The form stores the lookup without executing the query.
 
 ```csharp
 var contacts = document.Tables["Contacts"].Columns;
@@ -718,7 +718,7 @@ form.EditLayout(layout => layout.ComboBox("ChooseGroup", contacts["GroupId"],
     groups["Id"], groups["Label"], 120, 1320, 3000, 360));
 ```
 
-To replace an event-free combo box in one edit, call `RemoveControl` before `ComboBox` in the same callback. The new control receives a new identity. Use `SetComboBoxRowSource` to keep the existing identity and event bindings.
+Call `ComboBox` more than once to append multiple lookups in tab order. Removing a lookup closes the gap in the tab order without replacing the remaining controls. To replace an event-free combo box in one edit, call `RemoveControl` before `ComboBox` in the same callback. The new control receives a new identity. Use `SetComboBoxRowSource` to keep the existing identity and event bindings.
 
 ```csharp
 using var database = AccessDocument.Load("contacts-with-bound-classes.mdb");

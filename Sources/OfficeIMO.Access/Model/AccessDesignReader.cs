@@ -2,10 +2,10 @@ namespace OfficeIMO.Access {
     internal static class AccessDesignReader {
         private enum Purpose { Edit, Report, Form, UnboundReport }
 
-        internal static AccessDesign ReadForPreview(AccessDesigner host, AccessComboBoxLookup? lookup = null) {
+        internal static AccessDesign ReadForPreview(AccessDesigner host, IReadOnlyList<AccessComboBoxLookup>? lookups = null) {
             if (host.Definition is { ExtendedCompact: true } || host.Document.Profile == AccessFormatProfile.Ace14)
-                return AccessNativeDesigner.ReadDesktopPreview(host, lookup);
-            if (lookup != null) throw new ArgumentException("The form has no supported combo box.", nameof(lookup));
+                return AccessNativeDesigner.ReadDesktopPreview(host, lookups);
+            if (lookups is { Count: > 0 }) throw new ArgumentException("The form has no supported combo box.", nameof(lookups));
             return Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Form);
         }
 

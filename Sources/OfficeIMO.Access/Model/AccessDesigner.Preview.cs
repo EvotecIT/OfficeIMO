@@ -14,23 +14,23 @@ namespace OfficeIMO.Access {
         /// <remarks>A supported desktop combo box shows its bound key unless a matching lookup supplies display labels.</remarks>
         public OfficeDrawing CreateFormPreview(string recordSource, IReadOnlyDictionary<string, object?> row,
             CultureInfo culture, DateTime asOf, OfficeFontInfo? font = null,
-            AccessComboBoxLookup? lookup = null, CancellationToken cancellationToken = default) {
+            IReadOnlyList<AccessComboBoxLookup>? lookups = null, CancellationToken cancellationToken = default) {
             if (row == null) throw new ArgumentNullException(nameof(row));
-            var layout = PreviewLayout(cancellationToken, lookup);
+            var layout = PreviewLayout(cancellationToken, lookups);
             if (layout.Source == null || !layout.RecordSource!.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Supply a record for the record source bound to this form.", nameof(recordSource));
             var context = new AccessExpressionContext(culture, asOf, row);
             context.ValidateRow(layout.RequiredFields(), 1, nameof(row));
-            return DrawForm(layout, 1, _ => context, font, cancellationToken, lookup: lookup);
+            return DrawForm(layout, 1, _ => context, font, cancellationToken);
         }
 
         /// <summary>Draws a continuous form for one to 1,000 supplied records in order, with up to 10,000 control instances.</summary>
         /// <remarks>Fixed sections use the zero-based currentRecordIndex. Totals include all supplied rows.</remarks>
         public OfficeDrawing CreateContinuousFormPreview(string recordSource, IReadOnlyList<IReadOnlyDictionary<string, object?>> rows,
             CultureInfo culture, DateTime asOf, int currentRecordIndex = 0, OfficeFontInfo? font = null,
-            AccessComboBoxLookup? lookup = null, CancellationToken cancellationToken = default) {
+            IReadOnlyList<AccessComboBoxLookup>? lookups = null, CancellationToken cancellationToken = default) {
             if (rows == null) throw new ArgumentNullException(nameof(rows));
-            var layout = PreviewLayout(cancellationToken, lookup);
+            var layout = PreviewLayout(cancellationToken, lookups);
             if (layout.View != AccessFormView.Continuous) throw new InvalidOperationException("Select a continuous form.");
             if (layout.Source == null || !layout.RecordSource!.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Supply rows for the record source bound to this form.", nameof(recordSource));
@@ -48,7 +48,7 @@ namespace OfficeIMO.Access {
                 context.ValidateRow(fields, index + 1, nameof(rows));
                 return context;
             }
-            return DrawForm(layout, count, Record, font, cancellationToken, currentRecordIndex, lookup);
+            return DrawForm(layout, count, Record, font, cancellationToken, currentRecordIndex);
         }
 
         internal bool HasPreviewLayout(bool report) {
@@ -62,17 +62,17 @@ namespace OfficeIMO.Access {
             }
         }
 
-        private AccessDesign PreviewLayout(CancellationToken cancellation, AccessComboBoxLookup? lookup = null) {
+        private AccessDesign PreviewLayout(CancellationToken cancellation, IReadOnlyList<AccessComboBoxLookup>? lookups = null) {
             EnsureAttached();
             cancellation.ThrowIfCancellationRequested();
             if (!Document.Forms.Contains(this)) throw new InvalidOperationException("Select a form.");
             if (Document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14))
                 throw new NotSupportedException("Static form previews require Jet 4, ACE 12 or a supported ACE 14 desktop form.");
-            return AccessDesignReader.ReadForPreview(this, lookup);
+            return AccessDesignReader.ReadForPreview(this, lookups);
         }
 
         private static OfficeDrawing DrawForm(AccessDesign layout, int count, Func<int, AccessExpressionContext?> record, OfficeFontInfo? font,
-            CancellationToken cancellation, int currentRecordIndex = 0, AccessComboBoxLookup? lookup = null) {
+            CancellationToken cancellation, int currentRecordIndex = 0) {
             const double twipsPerPoint = 20;
             int footerTop = layout.FormHeaderHeight + count * layout.DetailHeight;
             var drawing = new OfficeDrawing(layout.Width / twipsPerPoint, (footerTop + layout.FormFooterHeight) / twipsPerPoint);
@@ -113,7 +113,7 @@ namespace OfficeIMO.Access {
                     object? value = control.Caption;
                     if (control.Expression != null) value = control.Expression.Evaluate(context!);
                     else if (control.Field != null) value = context!.Resolve(layout.OutputName(control.Field));
-                    if (control.Kind == 111 && value is int key && lookup != null) value = lookup.Resolve(key);
+                    if (control.Kind == 111 && value is int key && layout.PreviewLookups.TryGetValue(control.Name, out var lookup)) value = lookup.Resolve(key);
                     string? text = value == null || control.Kind == 106 ? null :
                         AccessControlDrawing.DisplayText(value, context?.Culture ?? CultureInfo.InvariantCulture, control.Field != null);
                     remainingText -= text?.Length ?? 0;
