@@ -54,4 +54,17 @@ public sealed class HtmlBorderAreaTests {
         Assert.Equal(0, raster.GetPixel(50, 8).R);
         Assert.Equal(255, raster.GetPixel(50, 30).R);
     }
+
+    [Theory]
+    [InlineData("tr")]
+    [InlineData("tbody")]
+    public void SeparateRowsIgnoreDeclaredBordersForPaddingBoxPaint(string selector) {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<style>table{border-collapse:separate;border-spacing:0;width:100px}td{height:60px;padding:0}" +
+            selector + "{border:10px solid transparent;background:blue;background-clip:padding-box}</style>" +
+            "<table><tbody><tr><td></td></tr></tbody></table>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 120, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(0, raster.GetPixel(50, 5).R);
+    }
 }
