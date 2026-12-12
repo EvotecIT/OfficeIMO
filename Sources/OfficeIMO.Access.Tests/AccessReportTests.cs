@@ -11,6 +11,46 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void YesNoFieldsRemainConditionsAndUseSignedValuesForTotals(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var stock = model.Tables.Add("Stock");
+            stock.Columns.Add("InStock", AccessDataType.Boolean);
+            stock.Columns.Add("Units", AccessDataType.Int32);
+            using var app = model.BuildApplication();
+            var design = new AccessDesign("Items", 7200, 420).Bind(app.Tables["Stock"])
+                .CalculatedTextBox("StatusText", AccessExpression.Parse(@"=IIf([InStock],""Ready"",""Missing"")"), 0, 0, 2100, 360)
+                .ReportSections(420, 840)
+                .CalculatedTextBox("Available", AccessExpression.Parse("=-Sum([InStock])"), 0, 0, 1800, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("Quantity", AccessExpression.Parse("=Sum(-[InStock]*[Units])"), 2000, 0, 1800, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("Fraction", AccessExpression.Parse("=-Avg([InStock])"), 4000, 0, 1800, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("AnyReady", AccessExpression.Parse("=Min([InStock])"), 0, 420, 1800, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("AllReady", AccessExpression.Parse("=Max([InStock])"), 2000, 420, 1800, 360, AccessSection.ReportFooter);
+            app.Reports.Add("Availability", design);
+            using var buffer = new MemoryStream();
+            app.Save(buffer);
+            buffer.Position = 0;
+            using var loaded = AccessDocument.Load(buffer);
+            var plan = loaded.Reports["Availability"].PrepareReport();
+            var rows = new[] {
+                new AccessRowValues { ["InStock"] = true, ["Units"] = 7 },
+                new AccessRowValues { ["InStock"] = false, ["Units"] = 12 }
+            };
+            var sections = plan.Evaluate("Stock", rows, Culture, Clock).ToArray();
+            Assert.Equal("Ready", sections[1].Values["StatusText"]);
+            Assert.Equal("Missing", sections[2].Values["StatusText"]);
+            var footer = sections.Last().Values;
+            Assert.Equal(1d, footer["Available"]);
+            Assert.Equal(7d, footer["Quantity"]);
+            Assert.Equal(0.5d, footer["Fraction"]);
+            Assert.Equal(-1, footer["AnyReady"]);
+            Assert.Equal(0, footer["AllReady"]);
+            rows[0]["InStock"] = -1;
+            Assert.Throws<ArgumentException>(() => plan.Evaluate("Stock", rows, Culture, Clock).ToArray());
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void DatedReportRetainsTimeOfDayAndCountsNonNullValues(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var stock = model.Tables.Add("Stock");
@@ -33,7 +73,7 @@ namespace OfficeIMO.Access.Tests {
             using var loaded = AccessDocument.Load(buffer);
             var report = loaded.Reports["History"];
             foreach (var invalid in new[] { "=Sum([RecordedAt])", "=Avg([RecordedAt])", "=Count([RecordedAt]+1)",
-                "=Min([ItemName])", "=Max([InStock])", "=Count([ItemName])+Sum([itemname])" })
+                "=Min([ItemName])", "=Count([ItemName])+Sum([itemname])" })
                 Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("FirstTime", AccessExpression.Parse(invalid)));
 
             var plan = report.PrepareReport();

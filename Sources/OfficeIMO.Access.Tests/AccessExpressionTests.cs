@@ -74,6 +74,11 @@ namespace OfficeIMO.Access.Tests {
         [InlineData(@"=Format(12,""00000"")", "00012")]
         [InlineData(@"=Format(1,""0.00%"")", "100.00%")]
         [InlineData(@"=Hour(Now())*3600+Minute(Now())*60+Second(Now())", 55845)]
+        [InlineData("=True < False", true)]
+        [InlineData("=True = -1", true)]
+        [InlineData("=-(True + False)*5", 5)]
+        [InlineData("=- 2 * -True", -2)]
+        [InlineData("=-Null", null)]
         [InlineData(@"=True & ""!""", "-1!")]
         [InlineData(@"=""say """"hello""""""", "say \"hello\"")]
         public void ExplicitEvaluationPreservesAccessValues(string source, object? expected) =>
@@ -151,6 +156,19 @@ namespace OfficeIMO.Access.Tests {
             var overflow = new AccessExpressionContext(CultureInfo.InvariantCulture, Clock, scope: tooMuch);
             Assert.Throws<OverflowException>(() => AccessExpression.Parse("=Sum([Limit])").Evaluate(overflow));
             Assert.Equal(maximum, AccessExpression.Parse("=Max([Limit])").Evaluate(overflow));
+        }
+
+        [Fact]
+        public void SignedBooleanArithmeticPreservesNullAndChecksNegation() {
+            var scope = new AccessAggregateScope(new[] { "Ready" }, new[] {
+                new AccessRowValues { ["Ready"] = true }, new AccessRowValues { ["Ready"] = null }
+            });
+            var context = new AccessExpressionContext(CultureInfo.InvariantCulture, Clock, scope: scope);
+            Assert.Equal(1d, AccessExpression.Parse("=-Sum([Ready])").Evaluate(context));
+            Assert.Equal(-1d, AccessExpression.Parse("=Avg([Ready])").Evaluate(context));
+            Assert.Equal(-1, AccessExpression.Parse("=Max([Ready])").Evaluate(context));
+            Assert.Throws<OverflowException>(() => AccessExpression.Parse("=-(-2147483648)").Evaluate(context));
+            Assert.Throws<NotSupportedException>(() => AccessExpression.Parse("=" + new string('-', 33) + "True"));
         }
 
         [Fact]

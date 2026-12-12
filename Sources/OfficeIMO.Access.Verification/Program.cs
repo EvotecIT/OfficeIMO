@@ -66,7 +66,9 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         "=Count([Price])", "=Sum([Price])", "=Min([Price])", "=Max([Price])", "=Avg([Price])",
         "=Sum([Units]*[Price])", "=Avg([Units]*[Price])", "=Sum([Factor]*[Price])",
         "=Min([Factor]*[Price])", "=Max([Price]+[Units])",
-        "=Count([RecordedAt])", "=Min([RecordedAt])", "=Max([RecordedAt])", "=Count([ItemName])", "=Count([InStock])"
+        "=Count([RecordedAt])", "=Min([RecordedAt])", "=Max([RecordedAt])", "=Count([ItemName])", "=Count([InStock])",
+        "=Sum([InStock])", "=Avg([InStock])", "=Min([InStock])", "=Max([InStock])",
+        "=Sum(-[InStock])", "=Sum(-[InStock]*[Units])"
     }
         .Select(AccessExpression.Parse).ToArray();
     var results = new List<object>();

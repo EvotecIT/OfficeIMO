@@ -145,6 +145,7 @@ namespace OfficeIMO.Access {
             internal void Add(object? value) {
                 if (value is null or DBNull) return;
                 Count++;
+                value = AccessExpression.NumericOperand(value);
                 if (value is not (int or byte or short or decimal)) {
                     Numeric = false;
                     if (value is DateTime date && date.Kind == DateTimeKind.Unspecified) {

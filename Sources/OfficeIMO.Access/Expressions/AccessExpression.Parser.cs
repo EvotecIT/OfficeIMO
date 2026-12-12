@@ -77,7 +77,14 @@ namespace OfficeIMO.Access {
                     throw Invalid();
                 }
                 if (first is '-' or >= '0' and <= '9') {
-                    if (first == '-') _position++;
+                    if (first == '-') {
+                        _position++;
+                        // Keep signed literals intact so Int32.MinValue is representable.
+                        if (_position == _source.Length || _source[_position] is not (>= '0' and <= '9')) {
+                            var operand = Expression(5, depth + 1);
+                            return context => Binary('-', 0, operand(context), context.Culture);
+                        }
+                    }
                     while (_position < _source.Length && _source[_position] is >= '0' and <= '9') _position++;
                     if (!int.TryParse(_source.Substring(start, _position - start), NumberStyles.AllowLeadingSign,
                         CultureInfo.InvariantCulture, out int number)) throw Invalid();

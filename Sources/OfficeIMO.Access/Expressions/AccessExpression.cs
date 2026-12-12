@@ -13,9 +13,9 @@ namespace OfficeIMO.Access {
         internal bool HasAggregate { get; }
 
         internal bool AcceptsField(string name, AccessDataType type) => type switch {
-            AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.Currency => true,
+            AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.Currency or AccessDataType.Boolean => true,
             AccessDataType.DateTime => !_numericFields.Contains(name),
-            AccessDataType.ShortText or AccessDataType.Boolean => !Fields.Contains(name, StringComparer.OrdinalIgnoreCase)
+            AccessDataType.ShortText => !Fields.Contains(name, StringComparer.OrdinalIgnoreCase)
                 && !_numericFields.Contains(name) && !_orderedFields.Contains(name),
             _ => false
         };
@@ -46,8 +46,14 @@ namespace OfficeIMO.Access {
         public object? Evaluate(AccessExpressionContext context) =>
             _root(context ?? throw new ArgumentNullException(nameof(context)));
 
+        // A Yes/No field remains Boolean in a condition. Only numeric operations
+        // use Access's signed representation, where True is all bits set.
+        internal static object NumericOperand(object value) => value is bool flag ? (flag ? -1 : 0) : value;
+
         private static bool? Compare(AccessComparison comparison, object? left, object? right) {
             if (left == null || right == null) return null;
+            left = NumericOperand(left);
+            right = NumericOperand(right);
             int order;
             if (left is int or decimal && right is int or decimal)
                 order = Amount(left).CompareTo(Amount(right));
@@ -77,6 +83,8 @@ namespace OfficeIMO.Access {
                 return prefix + suffix;
             }
             if (left == null || right == null) return null;
+            left = NumericOperand(left);
+            right = NumericOperand(right);
             if ((left is decimal || right is decimal) && left is int or decimal && right is int or decimal) {
                 decimal first = Amount(left), second = Amount(right);
                 return AccessCurrency.Require(op switch {
