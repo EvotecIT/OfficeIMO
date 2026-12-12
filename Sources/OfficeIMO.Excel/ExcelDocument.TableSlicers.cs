@@ -93,8 +93,8 @@ namespace OfficeIMO.Excel {
         private static uint ResolveTableSlicerColumn(SlicerTableSource table, string column, out string columnName) {
             OfficeXmlNode columns = table.Table.Child(OfficeXmlNamespaces.SpreadsheetML, "tableColumns");
             foreach (OfficeXmlNode tableColumn in columns.Children(OfficeXmlNamespaces.SpreadsheetML, "tableColumn")) {
-                if (!string.Equals(tableColumn.Attribute("name"), column, StringComparison.OrdinalIgnoreCase)) continue;
-                columnName = tableColumn.Attribute("name")!;
+                if (!string.Equals(Utilities.ExcelSanitizer.DecodeXString(tableColumn.Attribute("name") ?? string.Empty), column, StringComparison.OrdinalIgnoreCase)) continue;
+                columnName = Utilities.ExcelSanitizer.DecodeXString(tableColumn.Attribute("name") ?? string.Empty);
                 return tableColumn.UInt32Attribute("id")
                     ?? throw new InvalidDataException($"Column '{columnName}' of table '{table.Name}' has no id.");
             }

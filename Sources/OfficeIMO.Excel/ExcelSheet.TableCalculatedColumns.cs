@@ -121,7 +121,7 @@ namespace OfficeIMO.Excel {
             int totalsRows = (int)(ReadLayoutUInt32(table, "totalsRowCount") ?? 0U);
             int column = firstColumn;
             foreach (OfficeXmlNode tableColumn in TableColumnsOf(table)) {
-                if (string.Equals(tableColumn.Attribute("name"), columnName.Trim(), StringComparison.OrdinalIgnoreCase)) {
+                if (string.Equals(Utilities.ExcelSanitizer.DecodeXString(tableColumn.Attribute("name") ?? string.Empty), columnName, StringComparison.OrdinalIgnoreCase)) {
                     return (tablePart, tableColumn, column, (firstRow + headerRows, lastRow - totalsRows));
                 }
                 column++;

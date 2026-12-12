@@ -662,7 +662,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(1, 1).Value("North");
                 sheet.Cell(2, 1).Value("South");
 
-                sheet.Cell(1, 2).Formula("UNIQUE(A1:A2)");
+                sheet.Cell(1, 2).Formula("TRANSPOSE(A1:A2)");
                 sheet.Cell(2, 2).Formula("SUM(A1;A2)");
                 sheet.Cell(3, 2).Formula("A1&A2");
                 sheet.Cell(4, 2).Formula("SUM({1,2})");
@@ -670,7 +670,7 @@ namespace OfficeIMO.Tests
                 ExcelFormulaInspection inspection = document.InspectFormulas();
                 Assert.Equal(2, inspection.UnsupportedFormulas);
                 Assert.Contains(inspection.Formulas, formula => formula.CellReference == "B1"
-                    && formula.UnsupportedReason == "Array function 'UNIQUE' requires a matching fixed authored range, supported arguments, and a result within the array limits.");
+                    && formula.UnsupportedReason == "Array function 'TRANSPOSE' requires a matching fixed authored range, supported arguments, and a result within the array limits.");
                 Assert.Contains(inspection.Formulas, formula => formula.CellReference == "B2"
                     && formula.UnsupportedReason == "Formula uses semicolon argument separators; OfficeIMO's lightweight evaluator expects Open XML comma-separated formulas.");
                 Assert.Contains(inspection.Formulas, formula => formula.CellReference == "B3"
@@ -706,7 +706,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(2, 6).Value(200d);
                 sheet.Cell(2, 7).Value(300d);
                 sheet.Cell(3, 1).Formula("SUM(A1:A2)");
-                sheet.Cell(4, 1).Formula("UNIQUE(B1:B2)");
+                sheet.Cell(4, 1).Formula("TRANSPOSE(B1:B2)");
                 sheet.Cell(5, 1).Formula("ABS(-4)");
                 sheet.Cell(6, 1).Formula("ROUND(2.345,2)");
                 sheet.Cell(7, 1).Formula("A1+A2");
@@ -853,7 +853,7 @@ namespace OfficeIMO.Tests
                 Assert.Contains(sheetInspection.Formulas, formula => formula.CellReference == "A4"
                     && !formula.IsSupportedByOfficeIMO
                     && !string.IsNullOrWhiteSpace(formula.UnsupportedReason));
-                Assert.Contains("| Calc | A4 | UNIQUE(B1:B2) | no | no | no |", sheetInspection.ToMarkdown());
+                Assert.Contains("| Calc | A4 | TRANSPOSE(B1:B2) | no | no | no |", sheetInspection.ToMarkdown());
                 InvalidOperationException unsupportedException = Assert.Throws<InvalidOperationException>(() => sheetInspection.EnsureAllSupported());
                 Assert.Contains("Calc!A4", unsupportedException.Message);
                 InvalidOperationException missingCacheException = Assert.Throws<InvalidOperationException>(() => sheetInspection.EnsureAllHaveCachedResults());
@@ -1587,7 +1587,7 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
                 sheet.Cell(1, 1).Value(2d);
-                sheet.Cell(2, 1).Formula("UNIQUE(B1:B2)");
+                sheet.Cell(2, 1).Formula("TRANSPOSE(B1:B2)");
                 sheet.Cell(3, 1).Formula("SUM(" + new string('A', 9000) + ")");
                 sheet.Cell(4, 1).Formula("SUM(Calc!A1:A2)");
 

@@ -413,7 +413,9 @@ namespace OfficeIMO.Excel {
                 int idx = 0;
                 foreach (OfficeXmlNode item in sharedStringTable.Children(SpreadsheetML, "si")) {
                     OfficeXmlNode text = item.Child(SpreadsheetML, "t");
-                    _sharedStringCache[text.Exists ? ExcelSanitizer.DecodeXString(text.InnerText) : SharedStringCache.GetRunText(item)] = idx;
+                    if (text.Exists && item.Child(SpreadsheetML, "r").IsNone && item.Child(SpreadsheetML, "rPh").IsNone) {
+                        _sharedStringCache[ExcelSanitizer.DecodeXString(text.InnerText)] = idx;
+                    }
                     idx++;
                 }
 

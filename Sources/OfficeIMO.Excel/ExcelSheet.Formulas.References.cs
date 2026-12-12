@@ -443,7 +443,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            string content = specifier.Substring(1, specifier.Length - 2).Trim();
+            string content = specifier.Substring(1, specifier.Length - 2);
             if (content.Length == 0) {
                 reference = new FormulaStructuredTableReference("#Data", false, null, null);
                 return true;
@@ -591,7 +591,7 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                string section = value.Substring(index + 1, end - index - 1).Trim();
+                string section = value.Substring(index + 1, end - index - 1);
                 if (section.Length == 0 || ContainsUnescapedStructuredReferenceBracket(section)) {
                     return false;
                 }

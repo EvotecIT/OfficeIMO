@@ -345,7 +345,7 @@ namespace OfficeIMO.Excel {
                         string name = CreateUnusedTableColumnName(used, offset + index + 1);
                         OfficeXmlNode added = columns.CreateElement(spreadsheet, "tableColumn");
                         added.SetUInt32Attribute("id", nextId++);
-                        added.SetAttribute("name", name);
+                        added.SetAttribute("name", Utilities.ExcelSanitizer.EncodeTableColumnName(name));
                         columns.InsertBefore(added, before);
                         if (hasHeader) pendingHeaders.Add((r1, firstColumn + index, name));
                     }
@@ -375,7 +375,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
                 var names = new List<string>();
-                foreach (OfficeXmlNode column in TableColumnsOf(table)) names.Add(column.Attribute("name") ?? string.Empty);
+                foreach (OfficeXmlNode column in TableColumnsOf(table)) names.Add(Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty));
                 columns.SetUInt32Attribute("count", (uint)names.Count);
                 if (schemaChanged) SynchronizeQueryTableSchema(part, columns, names);
             }

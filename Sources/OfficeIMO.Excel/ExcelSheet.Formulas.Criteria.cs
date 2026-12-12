@@ -285,8 +285,8 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool TryGetSupportedDecimalPlaces(double value, out int digits) {
-            digits = (int)Math.Round(value, MidpointRounding.AwayFromZero);
-            return Math.Abs(value - digits) < 0.0000001 && digits >= -15 && digits <= 15;
+            digits = (int)Math.Truncate(value);
+            return digits >= -15 && digits <= 15;
         }
 
         private static double RoundAtDigits(double value, int digits, MidpointRounding mode) {

@@ -64,6 +64,9 @@ namespace OfficeIMO.Excel {
             object? value;
             using (EnterCellReadLock()) {
                 if (TryReadStoredValue(row, column, out T? stored)) return stored;
+                if (typeof(T) == typeof(DateTime) && TryGetExistingCell(row, column) is { ValueType: ExcelCellValueType.Date } dateCell
+                    && ExcelIsoDateText.TryParse(dateCell.ValueText, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
+                    return (T)(object)date;
                 value = ReadCellValueSnapshot(row, column).Value;
             }
 

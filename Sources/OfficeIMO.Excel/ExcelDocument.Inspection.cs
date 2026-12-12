@@ -624,7 +624,7 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode tableColumn in table.Child(spreadsheet, "tableColumns").Children(spreadsheet, "tableColumn")) {
                 snapshot.AddColumn(new ExcelTableColumnInspectionInfo {
                     Index = checked((int)(tableColumn.UInt32Attribute("id") ?? 0U)),
-                    Name = tableColumn.Attribute("name") ?? string.Empty,
+                    Name = Utilities.ExcelSanitizer.DecodeXString(tableColumn.Attribute("name") ?? string.Empty),
                     TotalsRowFunction = GetOpenXmlAttributeValue(tableColumn, "totalsRowFunction"),
                 });
             }

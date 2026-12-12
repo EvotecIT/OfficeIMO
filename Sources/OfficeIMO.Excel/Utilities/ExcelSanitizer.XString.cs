@@ -17,6 +17,10 @@ internal static partial class ExcelSanitizer {
         });
 #endif
 
+    // XML attribute normalization replaces even XML-legal whitespace controls with spaces.
+    internal static string EncodeTableColumnName(string value) =>
+        EncodeXString(value).Replace("\r", "_x000D_").Replace("\n", "_x000A_").Replace("\t", "_x0009_");
+
     /// <summary>Encodes semantic text as SpreadsheetML, preserving literal tokens and XML-illegal UTF-16 units.</summary>
     internal static string EncodeXString(string value) {
         int first = FindXStringEncodingStart(value);
