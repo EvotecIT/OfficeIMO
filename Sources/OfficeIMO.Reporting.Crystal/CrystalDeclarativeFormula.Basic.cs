@@ -54,13 +54,14 @@ internal sealed partial class CrystalDeclarativeFormula {
         private Operand ReadBasicSelect(CrystalSavedFieldType type, int depth) {
             Expect(TokenKind.Word, "Case");
             var selector = ReadValue(depth);
+            if (selector.Type == CrystalSavedFieldType.Currency) selector = CurrencyOperand(selector);
             ExpectBasicSeparator();
             Expect(TokenKind.Word, "Case");
-            var cases = new List<BasicCase>();
+            var cases = new List<CaseArm>();
             while (!Take(TokenKind.Word, "Else")) {
-                var matches = ReadBasicCase(selector.Type, depth);
+                var matches = ReadCaseMatches(selector.Type, depth);
                 ExpectBasicSeparator();
-                cases.Add(new BasicCase(matches, ReadBasicResult(type, depth)));
+                cases.Add(new CaseArm(matches, ReadBasicResult(type, depth)));
                 ExpectBasicSeparator();
                 Expect(TokenKind.Word, "Case");
             }
@@ -71,58 +72,6 @@ internal sealed partial class CrystalDeclarativeFormula {
             Expect(TokenKind.Word, "Select");
             Require(cases.Count != 0, "Select Case requires a comparison.");
             return SelectCase(selector, cases, fallback);
-        }
-
-        private IReadOnlyList<BasicMatch> ReadBasicCase(CrystalSavedFieldType selectorType, int depth) {
-            var alternatives = new List<BasicMatch>();
-            do {
-                bool explicitOperator = Take(TokenKind.Word, "Is");
-                string comparison = explicitOperator ? Read(TokenKind.Symbol) : "=";
-                var value = ReadValue(depth);
-                Operand? upper = null;
-                if (!explicitOperator && Take(TokenKind.Word, "To")) {
-                    comparison = ">=";
-                    upper = ReadValue(depth);
-                }
-                Require(value.Type == selectorType && (upper is null || upper.Type == selectorType),
-                    "The Select Case comparison operands have different types.");
-                alternatives.Add(new BasicMatch(value, ComparisonOperator(selectorType, comparison), upper));
-            } while (Take(TokenKind.Symbol, ","));
-            return alternatives;
-        }
-
-        private static Operand SelectCase(Operand selector, IReadOnlyList<BasicCase> cases, Operand fallback) {
-            var inputs = cases.SelectMany(arm => arm.Matches.SelectMany(Operands).Append(arm.Result)).Append(fallback).Append(selector).ToArray();
-            ReportExpressionDefinition? definition = inputs.All(input => input.Definition is not null)
-                && fallback.Type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number or CrystalSavedFieldType.Boolean
-                ? new ReportExpressionDefinition.SelectCase(selector.Definition!, ComparisonKind(selector.Type), cases.Select(arm =>
-                    new ReportExpressionDefinition.SelectArm(arm.Matches.Select(match => new ReportExpressionDefinition.SelectMatch(
-                        match.Value.Definition!, match.Operator, match.UpperBound?.Definition)).ToArray(), arm.Result.Definition!)).ToArray(),
-                    fallback.Definition!, ComparisonKind(fallback.Type))
-                : null;
-            return new Operand(fallback.Type, inputs.Any(input => input.RequiresDetailRows), Evaluate,
-                1 + inputs.Max(input => input.Depth), inputs.Aggregate(PrintFields.None, (usage, input) => usage | input.PrintUsage),
-                IsInteger: fallback.IsInteger && cases.All(arm => arm.Result.IsInteger), Definition: definition);
-
-            static IEnumerable<Operand> Operands(BasicMatch match) {
-                yield return match.Value;
-                if (match.UpperBound is { } upper) yield return upper;
-            }
-
-            object? Evaluate(ReportScope scope, CancellationToken token) {
-                if (selector.Value(scope, token) is not { } selected) return null;
-                foreach (var arm in cases) {
-                    foreach (var match in arm.Matches) {
-                        bool? matches = EvaluateComparison(selected, match.Value, match.Operator, scope, token);
-                        if (matches == true && match.UpperBound is { } upper) {
-                            matches = EvaluateComparison(selected, upper, ReportComparisonOperator.LessThanOrEqual, scope, token);
-                        }
-                        if (matches is null) return null;
-                        if (matches == true) return arm.Result.Value(scope, token);
-                    }
-                }
-                return fallback.Value(scope, token);
-            }
         }
 
         private Operand BasicBranches(List<(Condition Test, Operand Value)> cases, Operand fallback) {
@@ -141,8 +90,5 @@ internal sealed partial class CrystalDeclarativeFormula {
         private void ReadBasicSeparators() {
             while (_current.Kind == TokenKind.Separator) Advance();
         }
-
-        private sealed record BasicCase(IReadOnlyList<BasicMatch> Matches, Operand Result);
-        private sealed record BasicMatch(Operand Value, ReportComparisonOperator Operator, Operand? UpperBound);
     }
 }

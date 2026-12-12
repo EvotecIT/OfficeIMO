@@ -19,7 +19,7 @@ internal sealed partial class CrystalReportProgram {
     private HashSet<string>? _declaredVariables;
     private bool _hasPrintNumberCapture;
     private bool HasReportVariables => _printCounterVariable is not null || _readPassVariables.Count != 0
-        || _hasPrintNumberCapture || _basicPrintVariables.Count != 0;
+        || _hasPrintNumberCapture || _basicPrintVariables.Count != 0 || _textTemporaries.Count != 0;
 
     private bool ReadDeclarativeFormula(int ordinal, string name, string originalSource,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula,
@@ -69,12 +69,21 @@ internal sealed partial class CrystalReportProgram {
         bool adjacentNullProbe = IsWord(first, "PreviousIsNull") || IsWord(first, "NextIsNull");
         declarativeValue |= first.Kind is TokenKind.String or TokenKind.Integer or TokenKind.Decimal
             || first is { Kind: TokenKind.Symbol, Text: "(" or "+" or "-" }
-            || IsWord(first, "If") || IsWord(first, "IIf") || IsWord(first, "Switch") || IsWord(first, "Chr") || IsWord(first, "ToText")
+            || IsWord(first, "If") || IsWord(first, "IIf") || IsWord(first, "Select") || IsWord(first, "Switch") || IsWord(first, "Chr") || IsWord(first, "ToText")
             || IsWord(first, "CDbl") || IsWord(first, "ToNumber") || IsWord(first, "Abs") || IsWord(first, "Truncate")
             || IsWord(first, "DateDiff") || IsWord(first, "Date") || IsWord(first, "CurrentDate")
             || IsWord(first, "Previous") || IsWord(first, "Next") || adjacentNullProbe
             || IsWord(first, "True") || IsWord(first, "False") || IsWord(first, "IsNull") || IsWord(first, "Not");
         if (alias || declarativeValue) {
+            // A deleted DateTime binding may retain its source text in an otherwise empty slot.
+            // Keep the slot for ordinal resolution, but never synthesize an executable date.
+            if (alias && references.Length == 0 && IsSimpleQualifiedField(first.Text) && metadata.Remaining == 12
+                && metadata.PeekByte(0) == (byte)CrystalSavedFieldType.DateTime && metadata.PeekByte(2) == 255) {
+                Require(metadata.Matches([15, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254]) && formula.Matches(new byte[19]),
+                    "Unbound DateTime field attributes");
+                _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.DateTime, null));
+                return true;
+            }
             var type = ReadDeclarativeType(metadata);
             bool dateParameterAlias = alias && type == CrystalSavedFieldType.Date && references.Length == 1 && references[0].Pool == 5;
             bool usesRunningSum = references.Any(reference => reference.Pool == 9);
@@ -97,6 +106,11 @@ internal sealed partial class CrystalReportProgram {
                 ? first.Text : null;
             _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, originalSource, type, references, unlistedAlias,
                 usesPrintPhase, usesCurrentDate, CapturesPrintNumber: capturesPrintNumber, RequiresDatabaseField: fieldBoolean));
+            return true;
+        }
+
+        if (IsWord(first, "StringVar")) {
+            ReadPaddedIntegerText(ordinal, name, originalSource, references, metadata, formula, tokens);
             return true;
         }
 
@@ -198,14 +212,16 @@ internal sealed partial class CrystalReportProgram {
         for (int i = 0; i < count; i++) {
             token.ThrowIfCancellationRequested();
             var variable = records.ReadRecord(0x0118, Schema);
-            Require(declared.Add(ReadString(variable)) && variable.Matches([1, 1]), VariableBindingDiagnostic);
+            string name = ReadString(variable);
+            byte type = _textTemporaries.Contains(name) ? (byte)7 : (byte)1;
+            Require(declared.Add(name) && variable.Matches([type, 1]), VariableBindingDiagnostic);
         }
         Require(records.ReadRecord(0x0117, Schema).Remaining == 0, VariableBindingDiagnostic);
         _declaredVariables = declared;
     }
 
     private string VariableBindingDiagnostic =>
-        _readPassVariables.Count == 0 && !_hasPrintNumberCapture && _basicPrintVariables.Count == 0
+        _readPassVariables.Count == 0 && !_hasPrintNumberCapture && _basicPrintVariables.Count == 0 && _textTemporaries.Count == 0
             ? "Print-time counter binding" : "Report variable binding";
 
     private void ValidateVariableDirectory() {
@@ -214,6 +230,7 @@ internal sealed partial class CrystalReportProgram {
         Require(_printCounterVariable is null || expected.Add(_printCounterVariable), VariableBindingDiagnostic);
         foreach (string temporary in _printNumberTemporaries) Require(expected.Add(temporary), VariableBindingDiagnostic);
         foreach (string variable in _basicPrintVariables) Require(expected.Add(variable), VariableBindingDiagnostic);
+        foreach (string variable in _textTemporaries) Require(expected.Add(variable), VariableBindingDiagnostic);
         Require(expected.SetEquals(_declaredVariables), VariableBindingDiagnostic);
     }
 

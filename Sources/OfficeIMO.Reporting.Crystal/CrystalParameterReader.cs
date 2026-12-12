@@ -117,12 +117,19 @@ internal static class CrystalParameterReader {
             && !string.Equals(storedName, name, StringComparison.OrdinalIgnoreCase);
         bool choicePromptAlias = !allowLinkedProfile && type == 11 && lookup.Length == 0 && commandBinding == 0
             && choices.Length > 0 && storedName.Length != 0 && storedName == promptLabel;
+        // The stored prompt label is not a second parameter. Preserve the canonical name
+        // and identifier and allow only the observed command casing or a qualified choice name.
+        bool commandLabel = !isChild && rootCommand && commandBinding == 2 && type == 6 && choices.Length == 0
+            && name.EndsWith("@", StringComparison.Ordinal) && storedName == promptLabel
+            && name.Equals(storedName, StringComparison.OrdinalIgnoreCase);
+        bool qualifiedChoice = !isChild && rootCommand && commandBinding == 0 && type == 6 && choices.Length > 0
+            && IsQualifiedChoiceName(name, storedName);
         // The text command choice profile can display the descriptions in place of the underlying values.
         byte[] nameOptions = record.ReadBytes(8);
         bool displaysDescriptions = rootCommand && commandBinding == 2 && type == 11 && choices.Length > 0
             && nameOptions.SequenceEqual(new byte[] { 0, 0, 0, 0, 1, 0, 0, 0 });
         Require((string.Equals(storedName, name, allowLinkedProfile ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
-                || retainedPromptAlias || retainedFooterAlias || choicePromptAlias)
+                || retainedPromptAlias || retainedFooterAlias || choicePromptAlias || commandLabel || qualifiedChoice)
             && (displaysDescriptions || nameOptions.All(value => value == 0)), "Parameter identity");
         var labeledChoices = new ReportParameterChoice[choices.Length];
         for (int i = 0; i < choices.Length; i++) {
@@ -143,6 +150,16 @@ internal static class CrystalParameterReader {
             _ => new ReportParameter(name, typeof(string), maxLength: 65534, choices: labeledChoices, isOptional: optionalText,
                 allowsMultipleValues: optionalText, allowsCustomValues: optionalText)
         }, retainedFooterAlias ? storedName : null);
+    }
+
+    private static bool IsQualifiedChoiceName(string name, string storedName) {
+        // A numeric choice can retain $[Table_Field] after the canonical name gains a suffix.
+        if (storedName.Length < 4 || !storedName.StartsWith("$[", StringComparison.Ordinal)
+            || !storedName.EndsWith("]", StringComparison.Ordinal) || !name.EndsWith("]", StringComparison.Ordinal)
+            || !name.StartsWith(storedName.Substring(0, storedName.Length - 1) + "_", StringComparison.Ordinal)) return false;
+        string[] parts = name.Substring(2, name.Length - 3).Split('_');
+        return parts.Length == 4 && storedName == "$[" + parts[0] + "_" + parts[1] + "]"
+            && parts.All(part => part.Length > 0 && part.All(char.IsLetterOrDigit));
     }
 
     private static object ReadChoice(CrystalRecordReader record, int type, int characterLimit, ref int remainingCharacters) {

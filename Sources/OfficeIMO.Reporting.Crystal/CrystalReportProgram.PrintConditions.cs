@@ -62,11 +62,16 @@ internal sealed partial class CrystalReportProgram {
                 break;
             case CrystalPrintProperty.DisplayString:
                 bool stringField = IsAttributes(1, 9);
-                Require(references.Length == 2 && source.Length != 0 && (stringField
-                    ? metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
-                    : IsAttributes(1) && metadata.Matches([11, 0, 152, 0, 0, 0, 1, 0, 0, 0, 1, 48])),
+                bool currentNumber = IsAttributes(1, 15);
+                Require(source.Length != 0 && (currentNumber
+                    ? references.Length == 1 && references[0].Pool == 0
+                        && metadata.Matches([11, 0, 140, 0, 0, 0, 1, 0, 0, 0, 1, 24])
+                    : references.Length == 2 && (stringField
+                        ? metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
+                        : IsAttributes(1) && metadata.Matches([11, 0, 152, 0, 0, 0, 1, 0, 0, 0, 1, 48]))),
                     "Conditional display string attributes");
                 condition = condition with {
+                    DisplaysCurrentNumber = currentNumber,
                     DisplayFieldType = stringField ? CrystalSavedFieldType.String : CrystalSavedFieldType.Number
                 };
                 break;

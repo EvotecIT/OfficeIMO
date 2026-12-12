@@ -28,6 +28,11 @@ internal sealed class CrystalSavedIndexCatalog {
     internal bool CanContainCurrencyMirror => _currencyMirrorDefinition is not null;
 
     internal static CrystalSavedIndexCatalog Read(byte[] definition, byte[] catalog, OfficeLegacyImportLimits limits,
+        CancellationToken cancellationToken) =>
+        ReadOptional(definition, catalog, limits, cancellationToken)
+        ?? throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records.");
+
+    internal static CrystalSavedIndexCatalog? ReadOptional(byte[] definition, byte[] catalog, OfficeLegacyImportLimits limits,
         CancellationToken cancellationToken) {
         var definitions = CrystalDatabaseField.ReadDeclarations(definition, limits, cancellationToken);
         var fields = new List<Field>();
@@ -55,10 +60,70 @@ internal sealed class CrystalSavedIndexCatalog {
             fields.Add(field);
         }
 
+        if (fields.Count == 0 && IsEmptyManager(catalog, structure, cancellationToken)) return null;
         if (structure == null || fields.Count == 0) {
             throw new InvalidDataException("The Crystal saved-data index has no directory or inline fields.");
         }
         return ReadBatches(structure, fields, definition, limits, cancellationToken);
+    }
+
+    // A report saved without rows can retain a complete but empty manager. Distinguish it
+    // from a truncated catalog. A populated or malformed directory must still fail closed.
+    private static bool IsEmptyManager(byte[] catalog, CrystalRecordReader? directory, CancellationToken token) {
+        var reader = new CrystalRecordReader(catalog);
+        if (reader.Remaining == 0) return false;
+        var start = reader.ReadRecord(out ushort tag, out ushort? schema);
+        if (tag != 1 || schema != CatalogSchema || start.Remaining != 4) return false;
+        if (directory is null) {
+            if (!start.Matches(new byte[4]) || reader.Remaining == 0) return false;
+            var end = reader.ReadRecord(out tag, out schema);
+            return tag == 2 && schema == CatalogSchema && end.Remaining == 0 && reader.Remaining == 0;
+        }
+        if (start.ReadUInt16() != 1 || start.ReadUInt16() > 1 || directory.Remaining != 124) return false;
+        // Width four, no formula width, rows, stream IDs, spans or batches. The four
+        // directory types are 0x0900 and the two empty supplemental descriptors are 0x0800.
+        if (directory.ReadUInt16() != 4 || !directory.Consume(new byte[8])
+            || !directory.Consume([0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0])) return false;
+        for (int i = 0; i < 4; i++) {
+            if (directory.ReadSignedInt32() != 0 || directory.ReadUInt16() != 0x0900) return false;
+        }
+        if (!directory.Matches([.. new byte[54], 8, .. new byte[13], 8, .. new byte[9]])) return false;
+        bool foundDirectory = false;
+        while (reader.Remaining != 0) {
+            token.ThrowIfCancellationRequested();
+            var record = reader.ReadRecord(out tag, out schema);
+            if (tag == 2) return foundDirectory && schema == CatalogSchema && record.Remaining == 0 && reader.Remaining == 0;
+            if (tag == 0x002d) {
+                // ReadOptional already checked uniqueness, schema and the entire directory payload.
+                foundDirectory = true;
+                continue;
+            }
+            if (!IsEmptyManagerMetadata(tag, schema, record.Remaining, foundDirectory)) return false;
+        }
+        return false;
+    }
+
+    // Only the known source, column and prompt descriptors may surround a zero-row
+    // directory. In particular a batch, a second opening, or an unknown schema is not metadata.
+    private static bool IsEmptyManagerMetadata(ushort tag, ushort? schema, int size, bool afterDirectory) {
+        if (afterDirectory) {
+            return (tag, schema, size) switch {
+                (0x006e, CatalogSchema, 4) or (0x0073, CatalogSchema, 37 or 42) or (0x0037, CatalogSchema, 7)
+                    or (0x005f, 0x0801, 26) or (0x007a, CatalogSchema, 104) => true,
+                (0x006f or 0x002e or 0x0038 or 0x002f or 0x0004, CatalogSchema, 0) => true,
+                _ => false
+            };
+        }
+        return (tag, schema, size) switch {
+            (0x0003, CatalogSchema, 6) or (0x0005, 0x0702, > 0) or (0x0008 or 0x0017, CatalogSchema, > 0) => true,
+            (0x000b or 0x000d or 0x000f or 0x0011 or 0x0075 or 0x0013 or 0x0016 or 0x003d or 0x0019 or 0x001e
+                or 0x0022 or 0x0025 or 0x0028 or 0x0084 or 0x002c, CatalogSchema, 2) => true,
+            (0x000c or 0x000e or 0x0010 or 0x0012 or 0x0076 or 0x0015 or 0x0018 or 0x003e or 0x001a or 0x001f
+                or 0x0024 or 0x0027 or 0x002a or 0x0085 or 0x000a or 0x0033, CatalogSchema, 0) => true,
+            (0x0009, CatalogSchema, 1) or (0x0036, CatalogSchema, 3) or (0x002b, 0x0900, > 0)
+                or (0x0030, CatalogSchema, 16) or (0x0031, 0x0702, > 0) or (0x0077, CatalogSchema, 4) => true,
+            _ => false
+        };
     }
 
     private static Field ReadField(CrystalRecordReader record, IReadOnlyList<CrystalDatabaseField> definitions,

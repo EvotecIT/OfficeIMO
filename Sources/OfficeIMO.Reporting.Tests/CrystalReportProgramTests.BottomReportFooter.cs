@@ -210,10 +210,26 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("before another report footer", failure.Message);
     }
 
+    [Fact]
+    public void NativeReportFooterAreaAppliesBottomPlacementOnlyToOneSectionAndRetainsSuppression() {
+        var (definition, options) = BottomReportFooter(false, 2600, 1, bottomArea: true);
+        using var rows = options.Data["Records"];
+        var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
+        Assert.Equal(80d, Assert.Single(page.Items.OfType<PlacedReportText>(), text => text.Value == "Report closing").Rectangle.Top);
+        var (hidden, hiddenOptions) = BottomReportFooter(false, 2600, 1, suppressed: true, hiddenArea: true);
+        using var hiddenRows = hiddenOptions.Data["Records"];
+        var output = hidden.Compile(ReportOutputs.Pdf).Prepare(hiddenOptions).Run();
+        Assert.Equal(new[] { "Page caption", "Row 1", "Page footer" },
+            Assert.Single(output.Pages).Items.OfType<PlacedReportText>().Select(text => text.Value));
+        var (multiple, multipleOptions) = BottomReportFooter(false, 2600, 1, bottomIncludesEarlierFooter: true, bottomArea: true);
+        using var multipleRows = multipleOptions.Data["Records"];
+        Assert.Contains("multi-section", Assert.Throws<ReportException>(() => multiple.Compile(ReportOutputs.Pdf)).Message);
+    }
+
     private static (ReportDefinition Definition, ReportRunOptions Options) BottomReportFooter(bool bottom, int pageHeight,
         int detailCount, bool suppressed = false, bool bottomIncludesEarlierFooter = false, bool bottomFirst = false,
         bool withTitle = false, bool areaBreak = false, bool sectionBreak = false, int reportFooterHeight = 400,
-        byte[]? pageHeaderDrawing = null, bool includePageFooter = true) {
+        byte[]? pageHeaderDrawing = null, bool includePageFooter = true, bool bottomArea = false, bool hiddenArea = false) {
         byte[] formulas = [
             .. Label("Page caption", "Page caption"),
             .. Label("Page footer", "Page footer"),
@@ -221,13 +237,15 @@ public sealed partial class CrystalReportProgramTests {
             .. Label("Subtotal", "Subtotal")
         ];
         byte[]? hidden = suppressed ? [.. Record(0x00a5), .. Record(0x00a6)] : null;
-        byte[] contents = [.. DeclarativeDefinition(extraFormulas: formulas),
+        byte[] contents = [.. (bottomArea || hiddenArea ? Record(0x0064, Word(14), new byte[3]) : []),
+            .. DeclarativeDefinition(extraFormulas: formulas),
             .. RecordScopedPageLayout(headerName: "@Page caption", headerIndex: 7, conditionalPageHeader: false,
                 pageHeaderBackground: pageHeaderDrawing, pageFooterName: includePageFooter ? "@Page footer" : null,
                 pageFooterIndex: 8, footerName: "@Closing", footerIndex: 9,
                 pageHeight: pageHeight, suppressedReportFooter: hidden, printReportFooterAtBottom: bottom, includeReportHeader: withTitle,
                 additionalReportFooter: bottomIncludesEarlierFooter ? ("@Subtotal", 10, bottomFirst) : null,
-                reportFooterAreaBreak: areaBreak, reportFooterSectionBreak: sectionBreak, reportFooterHeight: reportFooterHeight)];
+                reportFooterAreaBreak: areaBreak, reportFooterSectionBreak: sectionBreak, reportFooterHeight: reportFooterHeight,
+                bottomFooterArea: bottomArea, hiddenFooterArea: hiddenArea)];
         using var source = BlankSectionReport(contents);
         var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
         var rows = new DataTable();

@@ -117,7 +117,7 @@ public static partial class CrystalReportImport {
             location: prefix + "DataSourceManager");
         decodedBytes += metadata.Length;
         try {
-            return (CrystalSavedIndexCatalog.Read(data, metadata, settings, cancellationToken), decodedBytes, null);
+            return (CrystalSavedIndexCatalog.ReadOptional(data, metadata, settings, cancellationToken), decodedBytes, null);
         } catch (NotSupportedException exception) when (allowUnsupportedLayout) {
             // Explicit application rows can be bound from Contents when only the saved layout is outside the profile.
             CrystalSavedIndexCatalog.ValidateUnsupportedLayout(metadata, settings, cancellationToken);
@@ -154,7 +154,11 @@ public static partial class CrystalReportImport {
             var bindings = BindChildInput(data, fields, childInput, settings, cancellationToken);
             compiled = compiled with { Dataset = compiled.Dataset with { Fields = bindings } };
         }
-        if (useSavedData && compiled.RecordSelectionUsesParameters) {
+        // Reapplying a scalar predicate to its saved snapshot is safe only while its
+        // original value is fixed. Optional/range selections still require fresh rows.
+        bool capturedSelection = useSavedData && compiled.RecordSelectionUsesParameters && invocation is null
+            && compiled.Parameters.Count == 1 && compiled.Dataset.Execution?.Selection is ReportRecordSelection.NumberAtLeastParameter;
+        if (useSavedData && compiled.RecordSelectionUsesParameters && !capturedSelection) {
             throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Record Selection",
                 "Supply fresh application rows when binding a Crystal record selection parameter.");
         }
@@ -162,7 +166,7 @@ public static partial class CrystalReportImport {
             throw new ReportException("CRYSTAL_SAVED_READ_PASS_REFRESH_REQUIRED", "Contents",
                 "Supply fresh application rows in source order for a Crystal read-pass accumulator.");
         }
-        if (useSavedData && compiled.CommandUsesParameters) {
+        if (useSavedData && (compiled.CommandUsesParameters || capturedSelection)) {
             if (invocation is not null) {
                 throw CrystalSavedReportParameters.Unsupported("The embedded report's saved command parameters have no qualified capture.");
             }
@@ -317,7 +321,7 @@ public static partial class CrystalReportImport {
                 remainingBytes: settings.MaxResourceBytes - decodedBytes, location: capture!);
             var emptyChildScopes = rootInvocations?.Select(item => item.Subdocument).Distinct().ToArray();
             var parameters = CrystalSavedReportParameters.Read(values, compiled.Parameters, compiled.ParameterBindings, settings, token,
-                singleCommandProfile, emptyChildScopes);
+                singleCommandProfile, emptyChildScopes, fixedSelection: compiled.Dataset.Execution?.Selection as ReportRecordSelection.NumberAtLeastParameter);
             return (parameters, values.Length);
         } catch (Exception ex) when (ex is NotSupportedException or InvalidDataException) {
             throw CrystalSavedReportParameters.Unsupported(ex.Message, ex);

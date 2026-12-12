@@ -8,6 +8,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         string? groupField = null) {
         CrystalSavedFieldType? currentField = condition.Property switch {
             CrystalPrintProperty.ObjectVisibility => CrystalSavedFieldType.Number,
+            CrystalPrintProperty.DisplayString when condition.DisplaysCurrentNumber => CrystalSavedFieldType.Number,
             CrystalPrintProperty.DisplayString when condition.DisplayFieldType == CrystalSavedFieldType.String => CrystalSavedFieldType.String,
             _ => null
         };
@@ -41,6 +42,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (property == CrystalPrintProperty.SectionBackgroundColor) Take(TokenKind.Symbol, ";");
             if (property == CrystalPrintProperty.DisplayString) {
                 Require(result.Type == CrystalSavedFieldType.String, "The display formula must return text.");
+                Require(!condition.DisplaysCurrentNumber || UsesCurrentField, "The display formula must read the current number.");
             }
             bool usesPageNumber = condition.AllowsPageNumber && result.PrintUsage == PrintFields.PageNumber;
             Require(_current.Kind == TokenKind.End && !_usesCurrentDate && (result.PrintUsage == PrintFields.None || usesPageNumber),

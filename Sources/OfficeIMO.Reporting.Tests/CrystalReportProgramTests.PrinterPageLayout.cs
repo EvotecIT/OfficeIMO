@@ -11,6 +11,9 @@ public sealed partial class CrystalReportProgramTests {
     public void CrystalCalendarPrinterQualifiesOnlyTheObservedPortraitDefaultFormVariant() {
         var printer = new CrystalPrinterSettings(1, 9, "crPaperSizeDefault", HasCompatibleDeviceOptions: true, UsesDeviceFonts: false);
         byte[] normal = CompactPortraitPageSetup(2);
+        var landscape = printer with { Orientation = 2, FormName = "A4" };
+        Assert.True(landscape.MatchesPageSetupTail(new CrystalRecordReader(normal)));
+        Assert.False(landscape.MatchesPageSetupTail(new CrystalRecordReader(normal.Take(101).ToArray())));
         normal[13] = 0;
         normal[23] = 4;
         byte[] calendar = (byte[])normal.Clone();
@@ -22,6 +25,26 @@ public sealed partial class CrystalReportProgramTests {
         Assert.False((printer with { Orientation = 2 }).MatchesPageSetupTail(new CrystalRecordReader(calendar), allowAlternateDefaultForm: true));
         calendar[21] = 1;
         Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(calendar), allowAlternateDefaultForm: true));
+    }
+
+    [Fact]
+    public void VersionFourteenPaperWithoutPrinterAllowsOnlyTheZeroExtensionWord() {
+        ReportDefinition Read(byte[] extension, bool duplicate = false) {
+            var source = PrinterPageDefinition(1, 9, "", 11904, 16834, 100, 2, extension, 2, withoutPrinter: true);
+            if (duplicate) source = [.. source, .. Record(0x018e, Dword(12240), Dword(15840), UnsetTextReferences(4), Word(1))];
+            var limits = new OfficeLegacyImportLimits();
+            var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
+            var program = CrystalReportProgram.Read(source, fields, 0, limits, default);
+            return CrystalLayoutReader.Read(source, fields, program, null!, 240, limits, default);
+        }
+        using var rows = PrinterRows();
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        var output = Read(Word(0)).Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        Assert.Equal(16834 / 20d, Assert.Single(output.Pages).Height);
+        Assert.Contains("Paper options", Assert.Throws<ReportException>(() => Read(Word(1))).Message);
+        Assert.Contains("Paper options", Assert.Throws<ReportException>(() => Read(Dword(0))).Message);
+        Assert.Contains("paper rectangles", Assert.Throws<ReportException>(() => Read(Word(0), duplicate: true)).Message);
     }
 
     [Theory]
@@ -218,8 +241,32 @@ public sealed partial class CrystalReportProgramTests {
             File.Delete(inventoryPath);
         }
 
+        byte[] end = SavedRecord(2, 0x0701);
+        byte[] start = SavedRecord(1, 0x0701, Word(1), Word(0));
+        byte[] empty = [.. Word(4), .. new byte[8], 0, 1, 0, 0, 0, 1, 0, 1, .. new byte[4],
+            .. Enumerable.Repeat(new byte[] { 0, 0, 0, 0, 9, 0 }, 4).SelectMany(part => part),
+            .. new byte[54], 8, .. new byte[13], 8, .. new byte[9]];
+        byte[] directory = SavedRecord(0x002d, 0x0701, empty);
+        CheckEmptyManager([.. SavedRecord(1, 0x0701, new byte[4]), .. end]);
+        CheckEmptyManager([.. start, .. directory, .. end]);
+        RejectMalformedCatalog([.. start, .. directory], "no directory");
+        RejectMalformedCatalog([.. start, .. directory, .. SavedRecord(0x006d, 0x0800, Dword(1)), .. end], "no directory");
+        RejectMalformedCatalog([.. start, .. SavedRecord(0x0003, 0x0702, new byte[6]), .. directory, .. end], "no directory");
+        empty[52] = 1;
+        RejectMalformedCatalog([.. start, .. SavedRecord(0x002d, 0x0701, empty), .. end], "no directory");
         RejectMalformedCatalog(field, "no directory");
         RejectMalformedCatalog([.. field, .. DirectoryRecord(0)], "invalid batch bounds");
+
+        void CheckEmptyManager(byte[] catalog) {
+            using var input = new MemoryStream(Container(catalog));
+            var (report, records) = CrystalReportImport.LoadReport(input, [], false, 240);
+            Assert.Null(records);
+            var output = report.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+            Assert.Equal("Second row", Assert.Single(output.Tables).Rows[1]["Items.Label"]);
+            input.Position = 0;
+            var missing = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(input, [], true, 240));
+            Assert.Equal("CRYSTAL_SAVED_DATA_MISSING", missing.Code);
+        }
 
         void RejectMalformedCatalog(byte[] catalog, string reason) {
             using var invalid = new MemoryStream(Container(catalog));
@@ -274,7 +321,7 @@ public sealed partial class CrystalReportProgramTests {
     private static byte[] PrinterPageDefinition(int orientation, int paperSize, string formName, int width, int height,
         int scale, int color, byte[] paperExtension, int fontOption, bool shortPaperRecord = false,
         bool duplicateSetup = false, byte[]? setupExtension = null, bool growLabel = false, int labelWidth = 2200,
-        byte[]? growthExtension = null, int labelHeight = 250, bool named = false) {
+        byte[]? growthExtension = null, int labelHeight = 250, bool named = false, bool withoutPrinter = false) {
         var fieldRef = Reference("Items.Label", 0, 0);
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] SectionFormat() => Record(0x00ff,
@@ -298,12 +345,13 @@ public sealed partial class CrystalReportProgramTests {
         byte[] setup = Record(0x0066, [0, 4, 0], Dword(int.MinValue), Dword(int.MinValue), Dword(360), Dword(int.MinValue),
             setupExtension ?? []);
         return [
+            .. withoutPrinter ? Record(0x0064, Word(14), new byte[3]) : [],
             .. Record(0x016d, new byte[32]),
             .. Field("Label", CrystalSavedFieldType.String),
             .. Formula("Record Selection", 1), .. Formula("Group Selection", 2), .. Formula("Saved Data Selection", 23),
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
                 [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0]),
-            .. setup, .. (duplicateSetup ? setup : []), .. printer,
+            .. setup, .. (duplicateSetup ? setup : []), .. withoutPrinter ? [] : printer,
             .. (shortPaperRecord ? Record(0x018e, Dword(width)) :
                 Record(0x018e, Dword(width), Dword(height), UnsetTextReferences(4), Word(1), paperExtension)),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),

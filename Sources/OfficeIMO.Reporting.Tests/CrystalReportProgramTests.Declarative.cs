@@ -423,11 +423,38 @@ public sealed partial class CrystalReportProgramTests {
             [Reference("@Page label", 1, 7)], printPhase: true)
     ];
 
+    [Fact]
+    public void IndexedPaddedTextReadsEachRowAndRejectsUnboundOrNonTerminatingAssignments() {
+        const string expression = "StringVar digits := ToText({Items.Code}, '#'); " +
+            "While (Length(digits) < 4) Do digits := '0' + digits; " +
+            "digits[1]+digits[2]+':'+digits[3]+digits[4];";
+        static byte[] Input(string formula, string variable) =>
+            DeclarativeDefinition(textVariable: variable, extraFormulas: Record(0x0077, Record(0x0076,
+                Record(0x0071, Name("Clock"), [11], Word(10), Dword(1), [0], Dword(20)),
+                Word(1), Reference("Items.Code", 0, 0), FormulaSource(formula), [0],
+                [0, 0, 1, .. new byte[9], 1, .. new byte[6]]), new byte[4]));
+
+        var program = Compile(Input(expression, "Digits"), promptLength: 16);
+        var clock = program.ComputedFields[7].Expression!;
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        var parent = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        object? Evaluate(object code) => clock.Evaluate(parent.Child(null, [rows.Rows.Add(code)]), default);
+        Assert.Equal("09:05", Evaluate((short)905));
+        Assert.Equal("00:00", Evaluate((short)0));
+        Assert.Equal("12:34", Evaluate((short)12345));
+        Assert.Null(Evaluate(DBNull.Value));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
+            Compile(Input(expression, "Other"), promptLength: 16)).Code);
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
+            Compile(Input(expression.Replace("'0' + digits", "digits"), "Digits"), promptLength: 16)).Code);
+    }
+
     private static byte[] DeclarativeDefinition(bool includeDependencies = true, int languageOrdinal = 1,
         bool cycle = false, string counterName = "Sequence", int aliasDepth = 0, byte[]? additionalParameter = null,
         byte[]? extraFormulas = null, bool memoLabel = false, CrystalSavedFieldType codeType = CrystalSavedFieldType.Int16,
         byte[]? extraFields = null, byte[]? recordSelection = null, string? languageAlias = null, string[]? additionalVariables = null,
-        bool includeSavedDataSelection = true) {
+        bool includeSavedDataSelection = true, string? textVariable = null) {
         string languageReference = cycle ? "@Caption" : "@Language";
         string language = "{" + languageReference + "}";
         string caption = $"Switch({language} = 'dk', 'Lower case', {language} = 'DK', 'Mængde', {language} = 'DK', 'Duplicate', True, 'Fallback')";
@@ -451,7 +478,9 @@ public sealed partial class CrystalReportProgramTests {
             .. extraFormulas ?? [],
             .. LanguageParameter("LanguageCode", 0, storedName: languageAlias), .. additionalParameter ?? [],
             .. recordSelection ?? Formula("Record Selection", 1), .. Formula("Group Selection", 2),
-            .. Record(0x0116, Word(1 + (additionalVariables?.Length ?? 0))), .. Record(0x0118, Name(counterName), [1, 1]),
+            .. Record(0x0116, Word(1 + (additionalVariables?.Length ?? 0) + (textVariable is null ? 0 : 1))),
+            .. Record(0x0118, Name(counterName), [1, 1]),
+            .. textVariable is null ? [] : Record(0x0118, Name(textVariable), [7, 1]),
             .. additionalVariables?.SelectMany(variable => Record(0x0118, Name(variable), [1, 1])) ?? [], .. Record(0x0117),
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
                 [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0]),
@@ -491,12 +520,25 @@ public sealed partial class CrystalReportProgramTests {
             new byte[4]);
     }
 
+    [Theory]
+    [InlineData("OrderId@", "OrderID@", true)]
+    [InlineData("$[Items_Code_Region_Key]", "$[Items_Code]", false)]
+    public void NumericPromptsRetainCanonicalBindingsWhenLabelsHaveAliases(string canonical, string alias, bool command) {
+        byte[] Parameter(string stored) => LanguageParameter(canonical, 1, command, stored, promptLabel: alias);
+        var native = Compile(DeclarativeDefinition(additionalParameter: Parameter(alias)), promptLength: 16);
+        Assert.Equal(canonical, native.Parameters[1].Name);
+        Assert.Equal(command ? 0 : 3, native.Parameters[1].Choices.Count);
+        var error = Assert.Throws<ReportException>(() => Compile(
+            DeclarativeDefinition(additionalParameter: Parameter("$[Other_Code]")), promptLength: 16));
+        Assert.Contains("Parameter identity", error.Message);
+    }
+
     private static byte[] LanguageParameter(string name, int ordinal, bool command = false, string? storedName = null,
-        (double Minimum, double Maximum)? bounds = null, (string Field, int Ordinal)? lookup = null) {
+        (double Minimum, double Maximum)? bounds = null, (string Field, int Ordinal)? lookup = null, string? promptLabel = null) {
         byte[] choices = command ? [] : [.. NumberChoice(11), .. NumberChoice(9), .. NumberChoice(3)];
         byte[] labels = command ? [] : [.. Name("Danish"), .. Name("German"), .. Name("English")];
         byte[] parameter = Record(0x007a, Record(0x0071, Name(name), [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
-            Word(ordinal), Name(name), Word(0), Reference(lookup?.Field ?? string.Empty, 0, lookup?.Ordinal ?? 0xffff),
+            Word(ordinal), Name(promptLabel ?? name), Word(0), Reference(lookup?.Field ?? string.Empty, 0, lookup?.Ordinal ?? 0xffff),
             [6], Word(command ? 0 : 3),
             choices, Word(bounds.HasValue ? 1 : 0),
             bounds is { } range ? [.. ParameterDouble(range.Maximum), .. ParameterDouble(range.Minimum)]

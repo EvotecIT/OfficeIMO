@@ -12,6 +12,8 @@ var definition = CrystalReportImport.Load("orders.rpt", new CrystalReportOptions
 var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(new ReportRunOptions()).Run();
 ```
 
+A saved report can reuse a numeric lower-bound filter when the file contains the matching captured parameter. Its value stays fixed for that snapshot. To change it, load the definition without saved data and pass fresh rows. A report saved with an empty data catalog also needs application rows.
+
 ## Inspect formulas and recover stored data
 
 `ReadFormulas` returns root slots with source and declared dependencies, including unsupported expressions. Treat the text as untrusted and potentially sensitive. A declaration can reference unused fields.

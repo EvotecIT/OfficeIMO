@@ -107,6 +107,7 @@ internal sealed partial class CrystalLayoutReader {
         int paperRectangleCount = 0;
         bool hasPaperRectangle = false;
         bool printerDirectory = false;
+        bool standalonePaperExtension = false;
         CrystalPrinterSettings? printer = null;
         while (reader.Remaining != 0) {
             _token.ThrowIfCancellationRequested();
@@ -159,9 +160,13 @@ internal sealed partial class CrystalLayoutReader {
                     paperHeight = value.ReadInt32();
                     hasPaperRectangle = true;
                     ReadUnsetReferences(value, 4);
-                    Require(value.ReadUInt16() == 1 && (value.Remaining == 0 ||
-                        ((printer is not null || _subreport) && value.Remaining is 2 or 4 && value.Matches(new byte[value.Remaining]))),
-                        "Paper options");
+                    Require(value.ReadUInt16() == 1, "Paper options");
+                    if (value.Remaining != 0 && printer is null && !_subreport) {
+                        Require(_isVersionFourteen && !printerDirectory && value.Matches([0, 0]), "Paper options");
+                        standalonePaperExtension = true;
+                    } else if (value.Remaining != 0) {
+                        Require(value.Remaining is 2 or 4 && value.Matches(new byte[value.Remaining]), "Paper options");
+                    }
                     Require(printer is null || printer.Value.MatchesPaperRectangle(paperWidth, paperHeight),
                         "Device-specific printer layout");
                     break;
@@ -220,6 +225,8 @@ internal sealed partial class CrystalLayoutReader {
             }
         }
 
+        Require(!standalonePaperExtension || (paperRectangleCount == 1 && pageSetupCount == 1),
+            "Multiple or missing paper rectangles or page setups");
         Require(mailingLabelSetup == detailColumns.HasValue, "Multi-column layout");
         if (mailingLabelSetup) {
             Require(detailColumnDeclarations == 1, "Multiple column declarations");

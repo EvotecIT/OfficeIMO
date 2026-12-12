@@ -193,6 +193,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (Take(TokenKind.Word, "Next")) return ReadAdjacentRecord(1, checkNull: false);
             if (Take(TokenKind.Word, "PreviousIsNull")) return ReadAdjacentRecord(-1, checkNull: true);
             if (Take(TokenKind.Word, "NextIsNull")) return ReadAdjacentRecord(1, checkNull: true);
+            if (!_basicSyntax && Take(TokenKind.Word, "Select")) return ReadCrystalSelect(depth);
             if (Take(TokenKind.Word, "Switch")) return ReadSwitch(depth);
             if (Take(TokenKind.Word, "IIf")) return ReadImmediateConditional(depth);
             if (!_basicSyntax && Take(TokenKind.Word, "If")) return ReadIf(depth);
@@ -332,8 +333,14 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 int places = ReadInteger();
                 Require(input.Type == CrystalSavedFieldType.Number && (input.PrintUsage & PaginationFields) == 0 && places <= 15,
                     "ToText with decimal places requires a Number operand and between zero and fifteen decimal places.");
+                string? separator = null;
+                if (Take(TokenKind.Symbol, ",")) {
+                    separator = Read(TokenKind.String);
+                    Require(separator.Length <= 1 && (separator.Length == 0 || !char.IsControl(separator[0]) && !char.IsSurrogate(separator[0])),
+                        "The thousands separator must be empty or a single character.");
+                }
                 Expect(TokenKind.Symbol, ")");
-                return NumberAsText(input, places);
+                return NumberAsText(input, places, separator);
             }
             Require(input.Type == CrystalSavedFieldType.Number && input.IsInteger, "The qualified ToText format requires a whole integer operand.");
             Expect(TokenKind.String, "#");
@@ -345,28 +352,32 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             bool IsWord(string word) => _current.Kind == TokenKind.Word && _current.Text.Equals(word, StringComparison.OrdinalIgnoreCase);
         }
 
-        private Operand NumberAsText(Operand input, int decimalPlaces) {
+        private Operand NumberAsText(Operand input, int decimalPlaces, string? separator = null) {
             string name = _name;
             return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
-                (scope, token) => input.Value(scope, token) is double value ? FormatNumber(value, scope.Culture, name, decimalPlaces) : null,
-                1 + input.Depth, input.PrintUsage, Definition: input.Definition is { } operand
+                (scope, token) => input.Value(scope, token) is double value ? FormatNumber(value, scope.Culture, name, decimalPlaces, separator) : null,
+                1 + input.Depth, input.PrintUsage, Definition: separator is null && input.Definition is { } operand
                     ? new ReportExpressionDefinition.DefaultNumberText(operand, decimalPlaces) : null);
         }
 
         // Framework formats a Double with only 15 significant digits. Preserve whole numbers
         // exactly and use Core's portable decimal representation for the fractional case.
-        private static string FormatNumber(double value, CultureInfo culture, string name, int decimalPlaces) {
+        private static string FormatNumber(double value, CultureInfo culture, string name, int decimalPlaces, string? separator) {
             Finite(value, name);
+            var format = culture.NumberFormat;
+            if (separator is not null) {
+                format = (NumberFormatInfo)format.Clone();
+                format.NumberGroupSeparator = separator;
+            }
             string displayFormat = "N" + decimalPlaces.ToString(CultureInfo.InvariantCulture);
-            if (value == Math.Truncate(value)) return new System.Numerics.BigInteger(value).ToString(displayFormat, culture);
+            if (value == Math.Truncate(value)) return new System.Numerics.BigInteger(value).ToString(displayFormat, format);
             string text = OfficeRoundTripNumberText.Format(value, CultureInfo.InvariantCulture);
             decimal amount = decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
             decimal rounded = Math.Round(amount, decimalPlaces, MidpointRounding.AwayFromZero);
-            if (rounded != 0 || value >= 0) return rounded.ToString(displayFormat, culture);
+            if (rounded != 0 || value >= 0) return rounded.ToString(displayFormat, format);
 
             // .NET Framework omits the sign when a nonzero negative rounds to zero.
-            string zero = 0d.ToString(displayFormat, culture);
-            var format = culture.NumberFormat;
+            string zero = 0d.ToString(displayFormat, format);
             return format.NumberNegativePattern switch {
                 0 => "(" + zero + ")",
                 2 => format.NegativeSign + " " + zero,
@@ -537,7 +548,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         }
 
         private ReportComparisonOperator ComparisonOperator(CrystalSavedFieldType type, string operation) {
-            Require(type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number or CrystalSavedFieldType.Boolean or CrystalSavedFieldType.Currency || IsDateType(type),
+            Require(type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number or CrystalSavedFieldType.Boolean
+                or CrystalSavedFieldType.Currency || IsDateType(type),
                 "A comparison requires a text, numeric, Boolean or date operand.");
             Require(operation is "=" or "<>" || (type is not (CrystalSavedFieldType.String or CrystalSavedFieldType.Boolean)
                 && operation is ("<" or "<=" or ">" or ">=")),

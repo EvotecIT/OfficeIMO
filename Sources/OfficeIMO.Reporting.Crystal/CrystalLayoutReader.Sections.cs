@@ -56,6 +56,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(bandType.HasValue || sectionCount == 0, "Detail footer");
         records.ReadRecord(0x009c, Schema);
         var areaFormat = ReadSectionFormat(records, sectionCount != 0, bandType, areaLevel: true);
+        Require(!areaFormat.PrintAtPageBottom || sectionCount == 1, "Bottom-aligned multi-section report footer");
         Require(bandType != 0x0095 || sectionCount <= 1 || !areaFormat.KeepTogether,
             "Keep Together across repeating detail sections");
         if (bandType is ushort tag) {
@@ -74,6 +75,7 @@ internal sealed partial class CrystalLayoutReader {
                 Require((height > 0 || emptyFurniture || emptyDetail) && band.Remaining == 0, "Invalid band height");
                 records.ReadRecord(0x009d, Schema);
                 var sectionFormat = ReadSectionFormat(records, true, tag, areaLevel: false);
+                if (areaFormat.PrintAtPageBottom) sectionFormat = sectionFormat with { PrintAtPageBottom = true };
                 Require(!sectionFormat.PrintAtPageBottom || height > 0, "Bottom-aligned report footer height");
                 Require(!sectionFormat.SuppressIfBlank || count > 0 || tag == 0x0097, "Blank suppression on an empty band");
                 bool emptyGroupFooter = tag == 0x0099 && count == 0 && sectionFormat.Suppression is null;
@@ -236,8 +238,9 @@ internal sealed partial class CrystalLayoutReader {
             && (reset == 0 || ((groupAreaBreak || groupSectionBreak) && reset == 1)), "Suppress-blank or reset-page band");
         int atBottom = format.ReadUInt16();
         int underlay = format.ReadUInt16();
-        bool bottomAlignedReportFooter = atBottom == 1 && !areaLevel && !_subreport && band == 0x008f
-            && areaKind == 2 && headerFlag == 0 && sectionFlag == 1 && keepTogether == 1;
+        bool bottomAlignedReportFooter = atBottom == 1 && !_subreport && band == 0x008f && areaKind == 2 && headerFlag == 0
+            && (areaLevel ? _isVersionFourteen && sectionFlag == 0 && keepTogether == 0 && visible == 1 && show == 1
+                : sectionFlag == 1 && keepTogether == 1);
         bool underlayReportHeader = underlay == 1 && !areaLevel && _embeddedBand is null && band == 0x008d
             && areaKind == 2 && headerFlag == 1 && sectionFlag == 1 && visible == 1 && show == 1 && keepTogether == 1;
         Require((atBottom == 0 || (areaLevel && band == 0x0093 && atBottom == 1) || bottomAlignedReportFooter)
@@ -289,11 +292,11 @@ internal sealed partial class CrystalLayoutReader {
         Require(!groupSectionBreak || (_betweenGroups == ReportPageBreak.None && suppressBlank == 0 && visibility is null),
             "Combined group area, section break or suppression");
         Require(!group || !staticSuppression || visibility is null, "Conditional override of a suppressed group band");
-        bool hiddenChildFooter = _subreport && areaLevel && band == 0x008f && areaKind == 2 && headerFlag == 0
+        bool hiddenFooterArea = (_subreport || (_isVersionFourteen && keepTogether == 0)) && areaLevel && band == 0x008f && areaKind == 2 && headerFlag == 0
             && sectionFlag == 0 && visible == 1 && show == 0;
         bool hiddenDetailArea = areaLevel && band == 0x0095 && areaKind == 4 && headerFlag == 1
             && sectionFlag == 0 && visible == 1 && show == 0 && keepTogether == 0;
-        bool suppressed = populated && (hiddenChildFooter || hiddenDetailArea || hiddenGroupFooterArea || (staticSuppression && visibility is null)
+        bool suppressed = populated && (hiddenFooterArea || hiddenDetailArea || hiddenGroupFooterArea || (staticSuppression && visibility is null)
             || (visible == 0 && show == 1 && !areaLevel
             && (visibility is not null || band is 0x0091 or 0x008f)));
         Require(!populated || suppressed || (visible == 1 && show == 1), "Suppressed band");
