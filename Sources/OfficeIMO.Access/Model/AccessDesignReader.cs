@@ -24,9 +24,11 @@ namespace OfficeIMO.Access {
                         if (binding.NativeId != AccessNativeDesigner.PropertyId(node.NativeKind, binding.NativeCode) ||
                             binding.NativeType != 12 || binding.NativeDefaultWidth != 4 || binding.Value is not string name)
                             throw new NotSupportedException("Unqualified designer event property.");
-                        if (handlers != null && binding.NativeCode == 126 && node.Name != null &&
-                            name.Equals("[Event Procedure]", StringComparison.OrdinalIgnoreCase) && handlers.Remove(node.Name))
+                        if (name.Equals("[Event Procedure]", StringComparison.OrdinalIgnoreCase)) {
+                            if (handlers == null || !handlers.Remove(AccessNativeDesigner.LayoutProcedure(node, binding.NativeCode)))
+                                throw new NotSupportedException("The event binding requires a matching private procedure.");
                             continue;
+                        }
                         if (!host.Document.Macros.Any(m => m.HasDefinition && m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                             throw new NotSupportedException("Layout edits require a resolved, inert named macro for every event.");
                         AccessDesign.ValidateName(name);

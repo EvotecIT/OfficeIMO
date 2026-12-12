@@ -77,13 +77,13 @@ namespace OfficeIMO.Access {
                 var handlers = classes?.Contains(name) == true ? ReadLayoutHandlers(project!, name, cancellation) : null;
                 var current = AccessDesignReader.ReadForEditing(designer, handlers);
                 if (handlers != null && handlers.Count != 0)
-                    throw new NotSupportedException("Each Click procedure must have a matching control binding.");
+                    throw new NotSupportedException("Each event procedure must match a designer or control binding.");
                 if (designer == host) layout = current;
             }
             return layout ?? throw new InvalidOperationException("The designer is detached.");
         }
 
-        // Only accept the shared writer's exact class prologue and empty Click stubs.
+        // Only accept the shared writer's exact class prologue and empty event stubs.
         // Never infer that arbitrary VBA is free of dynamic control references.
         private static HashSet<string> ReadLayoutHandlers(OfficeVbaProject project, string name, CancellationToken cancellation) {
             var module = project.GetModule(name);
@@ -91,7 +91,6 @@ namespace OfficeIMO.Access {
                 .AddDocumentModuleWithIdentity(name, "", OfficeVbaText.GetBaseIdentity(module.Source)!, documentClass: true);
             var handlers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             const string prefix = "Private Sub ";
-            const string suffix = "_Click()";
             bool inside = false;
             if (!module.Source.StartsWith(expected.Source, StringComparison.Ordinal))
                 throw new NotSupportedException("Unqualified designer class attributes.");
@@ -105,14 +104,16 @@ namespace OfficeIMO.Access {
                     continue;
                 }
                 if (inside || !line.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
-                    !line.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) || line.Length <= prefix.Length + suffix.Length)
-                    throw new NotSupportedException("Only empty or comment-only Click procedures support layout editing.");
-                string control = line.Substring(prefix.Length, line.Length - prefix.Length - suffix.Length);
-                if (!handlers.Add(control)) throw new NotSupportedException("Duplicate Click procedure.");
+                    !line.EndsWith(")", StringComparison.Ordinal))
+                    throw new NotSupportedException("Only empty or comment-only event procedures support layout editing.");
+                // Match the entire declaration, including argument names and types, to
+                // one supported binding. Unmatched declarations block the edit.
+                if (!handlers.Add(line.Substring(prefix.Length)))
+                    throw new NotSupportedException("Duplicate event procedure.");
                 inside = true;
             }
             if (inside || handlers.Count == 0)
-                throw new NotSupportedException("A bound Click procedure is required.");
+                throw new NotSupportedException("A complete bound event procedure is required.");
             return handlers;
         }
     }

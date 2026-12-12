@@ -76,11 +76,37 @@ foreach ($extension in 'mdb','accdb') {
                     foreach ($kind in 2,3) {
                         $name = if ($kind -eq 2) { 'CombinedForm' } else { 'UniqueReport' }
                         $source = if ($kind -eq 2) { 'CombinedItems' } else { 'UniqueItems' }
-                        $app.SaveAsText($kind, $name, (Join-Path $root "$extension-$phase-$name.txt"))
+                        $sourceFile = Join-Path $root "$extension-$phase-$name.txt"
+                        $app.SaveAsText($kind, $name, $sourceFile)
+                        $sourceText = Get-Content -LiteralPath $sourceFile -Raw
+                        $receiver = if ($kind -eq 2) { 'Form' } else { 'Report' }
+                        $stubs = @("$($receiver)_Open(Cancel As Integer)", "$($receiver)_Load()", "$($receiver)_Current()", "$($receiver)_Close()")
+                        if ($kind -eq 2) {
+                            $stubs += 'Form_BeforeUpdate(Cancel As Integer)','Form_AfterUpdate()',
+                                'ItemName_BeforeUpdate(Cancel As Integer)','ItemName_AfterUpdate()',
+                                'ItemName_Change()','ItemName_DblClick(Cancel As Integer)'
+                        }
+                        foreach ($stub in $stubs) {
+                            if (!$sourceText.Contains("Private Sub $stub")) { throw "Missing $stub on $name in $phase." }
+                        }
                         $hostObject = $null
                         if ($kind -eq 2) { $app.DoCmd.OpenForm($name,1) } else { $app.DoCmd.OpenReport($name,1) }
                         try {
                             if ($kind -eq 2) { $hostObject = $app.Forms.Item($name) } else { $hostObject = $app.Reports.Item($name) }
+                            foreach ($property in 'OnOpen','OnLoad','OnCurrent','OnClose') {
+                                if ($hostObject.Properties.Item($property).Value -cne '[Event Procedure]') { throw "Missing $property on $name." }
+                            }
+                            if ($kind -eq 2) {
+                                if ($hostObject.BeforeUpdate -cne '[Event Procedure]' -or $hostObject.AfterUpdate -cne '[Event Procedure]') {
+                                    throw "Missing form update procedures in $phase."
+                                }
+                                foreach ($property in 'BeforeUpdate','AfterUpdate','OnChange','OnDblClick') {
+                                    if ($hostObject.Controls.Item('ItemName').Properties.Item($property).Value -cne '[Event Procedure]') {
+                                        throw "Missing $property on ItemName in $phase."
+                                    }
+                                }
+                            }
+                            if ($hostObject.Controls.Item('StatusNote').Caption -cne 'Archive') { throw "Missing layout edit in $phase." }
                             if ($hostObject.RecordSource -cne $source -or $hostObject.Controls.Item('ItemName').ControlSource -cne 'Item') {
                                 throw "Unexpected UNION binding on $name in $phase."
                             }

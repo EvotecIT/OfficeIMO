@@ -67,6 +67,29 @@ namespace OfficeIMO.Access {
             new(AccessEventKind.Page, 83, report: 198)
         };
 
+        // Access names the class-level receiver Form or Report, independently of
+        // the object name. Only these exact event declarations are qualified.
+        internal static string LayoutProcedure(AccessDesignerNode node, ushort code) {
+            var binding = Bindings.Single(b => b.Code == code);
+            if (binding.Id(node.NativeKind) == 0) throw new NotSupportedException("Invalid event target.");
+            string receiver = node.NativeKind switch {
+                150 => "Form",
+                151 => "Report",
+                _ => node.Name ?? throw new NotSupportedException("An event control must have a name.")
+            };
+            if (node.NativeKind is not (150 or 151) && (receiver.Length == 0 || !char.IsLetter(receiver[0]) ||
+                receiver.Equals("Form", StringComparison.OrdinalIgnoreCase) || receiver.Equals("Report", StringComparison.OrdinalIgnoreCase)))
+                throw new NotSupportedException("Use an unambiguous control name for an event procedure.");
+            string signature = binding.Event switch {
+                AccessEventKind.Click or AccessEventKind.Load or AccessEventKind.Close or AccessEventKind.Current
+                    or AccessEventKind.AfterUpdate or AccessEventKind.Change => binding.Event + "()",
+                AccessEventKind.Open or AccessEventKind.BeforeUpdate => binding.Event + "(Cancel As Integer)",
+                AccessEventKind.DoubleClick => "DblClick(Cancel As Integer)",
+                _ => throw new NotSupportedException("Unsupported event procedure signature for layout editing.")
+            };
+            return receiver + "_" + signature;
+        }
+
         internal static bool IsEventCode(ushort code) {
             foreach (var binding in Bindings)
                 if (binding.Code == code) return true;

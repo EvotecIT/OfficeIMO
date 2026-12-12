@@ -401,6 +401,7 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
             .Label("PageTitle", "Batch summary", 120, 20, 2200, 360, AccessSection.PageHeader)
             .Label("PageNote", "Internal", 140, 30, 1800, 270, AccessSection.PageFooter)
             .Label("ReportNote", "Inventory detail", 200, 820, 1800, 360));
+        OfficeIMO.Access.Verification.ApplicationProbe.EditWithEventProcedures(document);
     }
     form.SetCaption("Complete", "Done");
     form.SetControlBounds("ItemText", 1500, 170, 2600, 380);

@@ -75,6 +75,66 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(unchanged, Save(app));
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void LayoutEditsRequireExactHostAndControlEventSignatures(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            schema.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText);
+            using var app = schema.BuildApplication();
+            var form = app.Forms.Add("Inventory", new AccessDesign("Items")
+                .TextBox("Product", app.Tables["Items"].Columns["Item"], 100, 100, 1200, 360));
+            const string open = "Private Sub Form_Open(Cancel As Integer)\r\n    ' Retain me\r\nEnd Sub\r\n";
+            const string change = "Private Sub Product_Change()\r\nEnd Sub\r\n";
+            const string dbl = "Private Sub Product_DblClick(Cancel As Integer)\r\nEnd Sub\r\n";
+            form.CodeBehind(open + change + dbl);
+            form.SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
+            form.SetEventBinding(AccessEventKind.Change, "[Event Procedure]", "Product");
+            form.SetEventBinding(AccessEventKind.DoubleClick, "[Event Procedure]", "Product");
+            void AddNote(AccessDesign design) => design.Label("Note", "Status", 100, 650, 1400, 320);
+            foreach (string invalid in new[] {
+                open.Replace("Form_Open", "Report_Open") + change + dbl,
+                open.Replace("Cancel As Integer", "Cancel As Long") + change + dbl,
+                open + change + dbl.Replace("DblClick", "DoubleClick"),
+                open + change, open + change + dbl + "Private Sub Form_Load()\r\nEnd Sub\r\n",
+                open + change.Replace("End Sub", "Dim x As Integer\r\nEnd Sub") + dbl
+            }) {
+                form.CodeBehind(invalid);
+                var before = Save(app);
+                Assert.Throws<NotSupportedException>(() => form.EditLayout(AddNote));
+                Assert.Equal(before, Save(app));
+            }
+            form.CodeBehind(open + change + dbl);
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.RemoveControl("Product")));
+            string original = app.GetVbaProject().GetModule("Form_Inventory").Source;
+            form.EditLayout(AddNote);
+            using var loaded = AccessDocument.Load(new MemoryStream(Save(app)));
+            Assert.Equal(original, loaded.GetVbaProject().GetModule("Form_Inventory").Source);
+            var root = loaded.Forms["Inventory"].Definition!;
+            Assert.Equal(AccessEventKind.Open, Assert.Single(root.EventBindings).Kind);
+            var product = Nodes(root).Single(n => n.Name == "Product");
+            Assert.Contains(product.EventBindings, e => e.Kind == AccessEventKind.DoubleClick);
+            Assert.Contains(product.EventBindings, e => e.Kind == AccessEventKind.Change);
+            Assert.Contains(Nodes(root), n => n.Name == "Note");
+        }
+
+        [Theory]
+        [InlineData("Form")]
+        [InlineData("Report")]
+        [InlineData("1Product")]
+        public void LayoutEditsRejectAmbiguousOrInvalidControlProcedurePrefixes(string control) {
+            using var schema = AccessDocument.Create();
+            schema.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText);
+            using var app = schema.BuildApplication();
+            var form = app.Forms.Add("Inventory", new AccessDesign("Items")
+                .TextBox(control, app.Tables["Items"].Columns["Item"], 100, 100, 1200, 360));
+            form.CodeBehind($"Private Sub {control}_AfterUpdate()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.AfterUpdate, "[Event Procedure]", control);
+            var before = Save(app);
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.Label("Note", "Status", 100, 650, 1400, 320)));
+            Assert.Equal(before, Save(app));
+        }
+
         [Fact]
         public void EventCapabilityRequiresMutableDecodedAceApplication() {
             const string operation = "application.events.write";

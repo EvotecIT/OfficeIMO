@@ -10,6 +10,34 @@ namespace OfficeIMO.Access.Verification {
                 .TextBox("BatchNumber", fields["BatchId"], 3500, 60, 1800, 360));
         }
 
+        internal static void EditWithEventProcedures(AccessDocument document) {
+            var form = document.Forms["CombinedForm"];
+            var report = document.Reports["UniqueReport"];
+            foreach (var host in new[] { form, report }) {
+                string receiver = host == form ? "Form" : "Report";
+                string Stub(string declaration) => $"Private Sub {declaration}\r\n    ' Inert fixture\r\nEnd Sub\r\n";
+                string source = Stub(receiver + "_Open(Cancel As Integer)") + Stub(receiver + "_Load()")
+                    + Stub(receiver + "_Current()") + Stub(receiver + "_Close()");
+                if (host == form)
+                    source += Stub("Form_BeforeUpdate(Cancel As Integer)") + Stub("Form_AfterUpdate()")
+                        + Stub("ItemName_BeforeUpdate(Cancel As Integer)") + Stub("ItemName_AfterUpdate()")
+                        + Stub("ItemName_Change()") + Stub("ItemName_DblClick(Cancel As Integer)");
+                host.CodeBehind(source);
+                foreach (var kind in new[] { AccessEventKind.Open, AccessEventKind.Load, AccessEventKind.Current, AccessEventKind.Close })
+                    host.SetEventBinding(kind, "[Event Procedure]");
+                if (host == form) {
+                    foreach (var kind in new[] { AccessEventKind.BeforeUpdate, AccessEventKind.AfterUpdate }) {
+                        host.SetEventBinding(kind, "[Event Procedure]");
+                        host.SetEventBinding(kind, "[Event Procedure]", "ItemName");
+                    }
+                    host.SetEventBinding(AccessEventKind.Change, "[Event Procedure]", "ItemName");
+                    host.SetEventBinding(AccessEventKind.DoubleClick, "[Event Procedure]", "ItemName");
+                }
+            }
+            foreach (var host in new[] { form, report })
+                host.EditLayout(d => d.Label("StatusNote", "Archive", 120, 600, 1800, 360));
+        }
+
         internal static void AddEvents(AccessDesigner form, AccessDesigner summary, bool expanded) {
             foreach (var host in new[] { form, summary }) {
                 foreach (var kind in new[] { AccessEventKind.Resize, AccessEventKind.Error })
