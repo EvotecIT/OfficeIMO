@@ -18,6 +18,9 @@ internal static class OfficeJpegExtendedXmp {
     internal const int MaximumCopiedNamespaceCharacters = 1024 * 1024;
     /// <summary>XML nodes loaded from one packet. Photoshop can record tens of thousands of document ancestors, more than the general XMP limit allows.</summary>
     internal const int MaximumXmlNodes = 512 * 1024;
+    /// <summary>Attribute and namespace lookups allowed for one packet. LINQ to XML scans both linearly, so without a limit a small packet with
+    /// tens of thousands of declarations or attributes could take minutes. Ordinary packets stay far below it.</summary>
+    internal const long MaximumLookups = 1L << 30;
     private const string TooLargeToReadBack = "The XMP is too large to be read back from Extended XMP segments.";
 
     private static readonly XNamespace Rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
@@ -37,7 +40,7 @@ internal static class OfficeJpegExtendedXmp {
         XElement? rdf = document == null ? null : FindRdf(document);
         if (document == null || rdf == null) {
             if (fits) return packet;
-            throw new FormatException("XMP larger than one JPEG segment must be a well-formed RDF packet within the XML node and depth limits so it can be written as Extended XMP.");
+            throw new FormatException("XMP larger than one JPEG segment must be a well-formed RDF packet within the XML node, depth, attribute and namespace limits so it can be written as Extended XMP.");
         }
         RemoveExtendedReferences(document);
         byte[] standard = Serialize(document) ?? throw new FormatException(TooLargeToReadBack);
@@ -68,13 +71,15 @@ internal static class OfficeJpegExtendedXmp {
         int namespaceBudget = MaximumCopiedNamespaceCharacters;
         long excess = standard.Length + 96L - MaximumStandardPacketBytes;
         int next = 0;
+        string rdfLanguage = EffectiveLanguage(rdf);
         while (true) {
+            var moved = new List<Candidate>();
             while (excess > 0 && next < candidates.Count) {
-                token.ThrowIfCancellationRequested();
                 Candidate candidate = candidates[next++];
-                Move(candidate, extendedRdf, targets, ref namespaceBudget);
+                moved.Add(candidate);
                 excess -= candidate.Size;
             }
+            Move(moved, extendedRdf, targets, rdfLanguage, ref namespaceBudget, token);
             standard = Serialize(document) ?? throw new FormatException(TooLargeToReadBack);
             if (standard.Length <= MaximumStandardPacketBytes) break;
             if (next == candidates.Count) throw new FormatException("The XMP parts that must stay in the standard JPEG packet exceed one segment.");
@@ -116,39 +121,64 @@ internal static class OfficeJpegExtendedXmp {
         XElement? standardRdf = standardDocument == null ? null : FindRdf(standardDocument);
         XElement? extensionRdf = extensionDocument == null ? null : FindRdf(extensionDocument);
         if (standardRdf == null || extensionRdf == null) return null;
+        List<XElement> descriptions = extensionRdf.Elements().ToList();
+        long scope = DeclarationsInScope(standardRdf) + DeclarationsInScope(extensionRdf);
+        if (descriptions.Count * scope * scope > MaximumLookups) return null;
         int namespaceBudget = MaximumCopiedNamespaceCharacters;
-        foreach (XElement description in extensionRdf.Elements(Rdf + "Description").ToList()) {
+        string standardLanguage = EffectiveLanguage(standardRdf), extensionLanguage = EffectiveLanguage(extensionRdf);
+        // Removing the descriptions one at a time would walk the remaining nodes for each of them.
+        extensionRdf.RemoveNodes();
+        foreach (XElement description in descriptions) {
             token.ThrowIfCancellationRequested();
-            string language = EffectiveLanguage(description);
-            description.Remove();
             standardRdf.Add(description);
             if (!TryCopyNamespaceDeclarations(extensionRdf, description, ref namespaceBudget)) return null;
             // The new parent can declare another language. An empty value says the text has none.
-            if (EffectiveLanguage(description) != language) description.SetAttributeValue(XNamespace.Xml + "lang", language);
+            if (standardLanguage != extensionLanguage && description.Attribute(XNamespace.Xml + "lang") == null)
+                description.SetAttributeValue(XNamespace.Xml + "lang", extensionLanguage);
         }
         RemoveExtendedReferences(standardDocument!);
-        // Two parts within the limit can exceed it together, and the packet would then be refused when it is applied again.
-        return CountNodes(standardDocument!) > MaximumXmlNodes ? null : Serialize(standardDocument!);
+        // Two parts within the limits can exceed them together, and the packet would then be refused when it is applied again.
+        return CountNodes(standardDocument!) > MaximumXmlNodes || !IsWithinLookupLimit(standardDocument!) ? null : Serialize(standardDocument!);
     }
 
-    private static void Move(Candidate candidate, XElement extendedRdf, Dictionary<XElement, XElement> targets, ref int namespaceBudget) {
-        if (!targets.TryGetValue(candidate.Owner, out XElement? target)) {
-            target = new XElement(Rdf + "Description", new XAttribute(Rdf + "about", candidate.Owner.Attribute(Rdf + "about")?.Value ?? string.Empty));
-            extendedRdf.Add(target);
-            // Moved properties keep the language they inherit from their description.
-            string language = EffectiveLanguage(candidate.Owner);
-            if (language.Length != 0) target.Add(new XAttribute(XNamespace.Xml + "lang", language));
-            if (!TryCopyNamespaceDeclarations(candidate.Owner, target, ref namespaceBudget))
-                throw new FormatException("The XMP has too many or too long namespace declarations for its descriptions to be written as Extended XMP.");
-            targets.Add(candidate.Owner, target);
+    private static void Move(List<Candidate> moved, XElement extendedRdf, Dictionary<XElement, XElement> targets, string rdfLanguage, ref int namespaceBudget, CancellationToken token) {
+        RemoveElements(moved.Select(candidate => candidate.Node).OfType<XElement>());
+        foreach (Candidate candidate in moved) {
+            token.ThrowIfCancellationRequested();
+            if (!targets.TryGetValue(candidate.Owner, out XElement? target)) {
+                target = new XElement(Rdf + "Description", Subject(candidate.Owner));
+                extendedRdf.Add(target);
+                // Moved properties keep the language they inherit from their description.
+                string language = candidate.Owner.Attribute(XNamespace.Xml + "lang")?.Value ?? rdfLanguage;
+                if (language.Length != 0) target.Add(new XAttribute(XNamespace.Xml + "lang", language));
+                if (!TryCopyNamespaceDeclarations(candidate.Owner, target, ref namespaceBudget))
+                    throw new FormatException("The XMP has too many or too long namespace declarations for its descriptions to be written as Extended XMP.");
+                targets.Add(candidate.Owner, target);
+            }
+            if (candidate.Node is XAttribute attribute) {
+                attribute.Remove();
+                target.Add(new XAttribute(attribute.Name, attribute.Value));
+            } else target.Add(candidate.Node);
         }
-        if (candidate.Node is XAttribute attribute) {
-            attribute.Remove();
-            target.Add(new XAttribute(attribute.Name, attribute.Value));
-        } else {
-            var element = (XElement)candidate.Node;
-            element.Remove();
-            target.Add(element);
+    }
+
+    /// <summary>The attribute that says what a description is about, so properties moved out of it still describe the same thing.</summary>
+    private static XAttribute Subject(XElement description) {
+        if (description.Attribute(Rdf + "nodeID") is XAttribute node) return new XAttribute(node);
+        // rdf:ID must be unique in a document. A second description refers to the same subject as a fragment.
+        if (description.Attribute(Rdf + "ID") is XAttribute id) return new XAttribute(Rdf + "about", "#" + id.Value);
+        // Early RDF wrote about without a prefix.
+        return new XAttribute(Rdf + "about", (description.Attribute(Rdf + "about") ?? description.Attribute("about"))?.Value ?? string.Empty);
+    }
+
+    /// <summary>Removes elements with one pass over each parent. Removing a child on its own walks the siblings before it.</summary>
+    private static void RemoveElements(IEnumerable<XElement> elements) {
+        foreach (IGrouping<XElement?, XElement> group in elements.GroupBy(element => element.Parent).ToList()) {
+            if (group.Key == null) continue;
+            var removed = new HashSet<XNode>(group);
+            List<XNode> kept = group.Key.Nodes().Where(node => !removed.Contains(node)).ToList();
+            group.Key.RemoveNodes();
+            foreach (XNode node in kept) group.Key.Add(node);
         }
     }
 
@@ -185,6 +215,30 @@ internal static class OfficeJpegExtendedXmp {
         return count;
     }
 
+    private static long DeclarationsInScope(XElement element) =>
+        element.AncestorsAndSelf().Attributes().Count(attribute => attribute.IsNamespaceDeclaration);
+
+    private static bool IsWithinLookupLimit(XDocument document) {
+        long lookups = 0;
+        return Visit(document.Root!, 0, ref lookups);
+
+        // The loader limits the depth, so recursion is safe.
+        static bool Visit(XElement element, long inherited, ref long lookups) {
+            long declarations = 0, others = 0;
+            foreach (XAttribute attribute in element.Attributes()) {
+                if (attribute.IsNamespaceDeclaration) declarations++; else others++;
+            }
+            // Finding a prefix for a name scans the declarations in scope and checks each match against those nested deeper.
+            long scope = inherited + declarations, attributes = declarations + others;
+            lookups += (1 + others) * scope * scope + attributes * attributes;
+            if (lookups > MaximumLookups) return false;
+            foreach (XElement child in element.Elements()) {
+                if (!Visit(child, scope, ref lookups)) return false;
+            }
+            return true;
+        }
+    }
+
     private static string EffectiveLanguage(XElement element) =>
         element.AncestorsAndSelf().Attributes(XNamespace.Xml + "lang").FirstOrDefault()?.Value ?? string.Empty;
 
@@ -194,7 +248,7 @@ internal static class OfficeJpegExtendedXmp {
 
     private static void RemoveExtendedReferences(XDocument document) {
         foreach (XAttribute attribute in document.Descendants().Attributes(HasExtendedXmp).ToList()) attribute.Remove();
-        foreach (XElement element in document.Descendants(HasExtendedXmp).ToList()) element.Remove();
+        RemoveElements(document.Descendants(HasExtendedXmp).ToList());
     }
 
     private static XElement? FindRdf(XDocument document) {
@@ -203,13 +257,14 @@ internal static class OfficeJpegExtendedXmp {
             if (rdf != null) return null;
             rdf = element;
         }
-        return rdf;
+        // A reference is removed with its content, so it cannot hold the RDF.
+        return rdf?.Ancestors(HasExtendedXmp).Any() == true ? null : rdf;
     }
 
     private static XDocument? Load(byte[] packet, CancellationToken token) {
         var options = new OfficeProvenanceOptions { MaxAssetBytes = OfficeExifProfileCodec.MaximumProfileBytes, CancellationToken = token, MaxContainerEntries = MaximumXmlNodes };
         try {
-            return OfficeProvenanceXml.TryLoadDocument(packet, options, out XDocument? document) ? document : null;
+            return OfficeProvenanceXml.TryLoadDocument(packet, options, out XDocument? document) && IsWithinLookupLimit(document!) ? document : null;
         } catch (InvalidDataException) {
             return null;
         }

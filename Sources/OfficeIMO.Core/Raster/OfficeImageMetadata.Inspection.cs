@@ -80,7 +80,7 @@ public sealed partial class OfficeImageMetadata {
                 if (metadata._xmp != null) Profile("XMP", metadata._xmp, 0);
                 if (metadata._icc != null) Profile("ICC", metadata._icc, 0);
             } else issues.Add("image:profile-carriers-not-supported");
-        } catch (Exception exception) when (exception is FormatException || exception is IOException || exception is NotSupportedException || exception is ArgumentException || exception is OverflowException) {
+        } catch (Exception exception) when (exception is FormatException || exception is InvalidDataException || exception is IOException || exception is NotSupportedException || exception is ArgumentException || exception is OverflowException) {
             OfficeXmpInspector.AddIssue(issues, "image:malformed-or-over-limit-profile");
         }
         if (exifCount > 1) OfficeXmpInspector.AddIssue(issues, "exif:duplicate-carriers");

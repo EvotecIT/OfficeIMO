@@ -174,6 +174,45 @@ public sealed partial class ImageMetadataEvidenceTests {
         Assert.Contains("namespace", Assert.Throws<FormatException>(() => OfficeImageMetadata.Apply(source, metadata)).Message);
     }
 
+    [Fact]
+    public void ExtendedXmpThatNeedsTooManyNamespaceLookupsIsNotJoined() {
+        string declarations = string.Concat(Enumerable.Range(0, 5_000).Select(index => " xmlns:n" + index + "='u'"));
+        byte[] jpeg = JpegWithExtendedXmp(string.Empty, "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'" + declarations + "><rdf:Description>" +
+            string.Concat(Enumerable.Repeat("<n0:a/>", 200)) + "</rdf:Description></rdf:RDF>");
+
+        XDocument read = XDocument.Parse(Encoding.UTF8.GetString(OfficeImageMetadata.Read(jpeg).XmpProfile!));
+        Assert.Equal("kept", read.Descendants(DublinCore + "title").Single().Value);
+        Assert.Empty(read.Descendants(XName.Get("a", "u")));
+    }
+
+    [Theory]
+    [InlineData("rdf:about='uuid:1'", "about", "uuid:1")]
+    [InlineData("about='uuid:1'", "about", "uuid:1")]
+    [InlineData("rdf:nodeID='n1'", "nodeID", "n1")]
+    [InlineData("rdf:ID='part'", "about", "#part")]
+    public void MovedPropertiesKeepTheSubjectOfTheirDescription(string subject, string attribute, string expected) {
+        byte[] written = ApplyXmp("<rdf:Description " + subject + " xmlns:dc='http://purl.org/dc/elements/1.1/'><dc:source>" + LargeXmpText() + "</dc:source></rdf:Description>");
+
+        XDocument read = XDocument.Parse(Encoding.UTF8.GetString(OfficeImageMetadata.Read(written).XmpProfile!));
+        XElement description = read.Descendants(DublinCore + "source").Single().Parent!;
+        Assert.Equal(expected, description.Attribute(XName.Get(attribute, "http://www.w3.org/1999/02/22-rdf-syntax-ns#"))?.Value);
+    }
+
+    [Fact]
+    public void TypedNodesInExtendedXmpAreJoined() {
+        byte[] jpeg = JpegWithExtendedXmp(string.Empty, "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#' xmlns:p='urn:p'><p:Photo p:rating='5'/></rdf:RDF>");
+
+        XDocument read = XDocument.Parse(Encoding.UTF8.GetString(OfficeImageMetadata.Read(jpeg).XmpProfile!));
+        Assert.Equal("5", read.Descendants(XName.Get("Photo", "urn:p")).Single().Attribute(XName.Get("rating", "urn:p"))?.Value);
+    }
+
+    [Fact]
+    public void InspectReportsAJpegPacketOverTheNodeLimit() {
+        byte[] jpeg = ApplyXmp("<rdf:Description xmlns:p='urn:p'>" + string.Concat(Enumerable.Repeat("<p:a/>", 6_000)) + "</rdf:Description>");
+
+        Assert.Contains("image:malformed-or-over-limit-profile", OfficeImageMetadata.Inspect(jpeg).Issues);
+    }
+
     [ExifToolInteropFact]
     public void ExifToolAndOfficeImoExchangeExtendedJpegXmp() {
         string description = LargeXmpText();
