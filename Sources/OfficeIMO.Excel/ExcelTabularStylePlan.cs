@@ -66,6 +66,17 @@ namespace OfficeIMO.Excel {
             return new ExcelTabularStylePlan(stylesheet, styles, rowName == null ? null : styles[rowName], columns);
         }
 
+        /// <summary>Checks that the row and column defaults name declared styles. Column positions depend on the exported schema.</summary>
+        internal static void ValidateSelections(ExcelWriterOptions options) {
+            if (options.DefaultRowStyle == null && options.ColumnStyles is not { Count: > 0 }) return;
+            var definitions = new Dictionary<string, ExcelStyleDefinition>(StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<string, ExcelStyleDefinition> item in options.Styles ?? new Dictionary<string, ExcelStyleDefinition>())
+                definitions[ExcelStyleDefinition.ValidateNamedStyleName(item.Key)] = item.Value;
+            ValidateSelection(options.DefaultRowStyle, definitions);
+            foreach (KeyValuePair<int, string> item in options.ColumnStyles ?? new Dictionary<int, string>())
+                ValidateSelection(item.Value ?? throw new ArgumentException("Column style names must not be null.", nameof(options)), definitions);
+        }
+
         private static string? ValidateSelection(string? name, IDictionary<string, ExcelStyleDefinition> definitions) {
             if (name == null) return null;
             string normalized = ExcelStyleDefinition.ValidateNamedStyleName(name);

@@ -36,6 +36,8 @@ namespace OfficeIMO.Excel {
             ExcelDocumentConversionOptions? options = null,
             CancellationToken cancellationToken = default) {
             options ??= new ExcelDocumentConversionOptions();
+            // Every branch takes these settings, including the visual fallback, which saves with options of its own.
+            options.SaveOptions?.Validate();
             OfficeFileConversion.Paths paths = OfficeFileConversion.ValidatePaths(
                 sourcePath,
                 destinationPath,

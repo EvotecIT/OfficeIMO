@@ -239,6 +239,9 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
+                // Overwriting starts by truncating, so existing content is replaced only once the finished package is known to fit.
+                if (boundOutput && StageOverExistingContent(destination) is FileStream staged) return staged;
+
                 // A path save checks its temporary file before publishing it, so only a caller's own stream is bounded while writing.
                 if (boundOutput && destination.CanSeek) {
                     return new ExcelBoundedSeekableStream(
@@ -259,12 +262,21 @@ namespace OfficeIMO.Excel {
                 out _);
         }
 
+        /// <summary>A temporary file for output that would replace content a seekable stream already holds; null when nothing can be lost.</summary>
+        private static FileStream? StageOverExistingContent(Stream destination) =>
+            destination.CanSeek && destination.Length > 0
+                ? OfficeTemporaryFile.Create("OfficeIMO.Excel-StreamSave-", ".tmp", FileOptions.SequentialScan, out _)
+                : null;
+
         private static void CommitStagedPackageToStream(
             FileStream stagedPackage,
             Stream destination,
             ExcelSaveOptions? options) {
             stagedPackage.Flush();
-            ThrowIfPackageMaterializationExceedsLimit(stagedPackage.Length, options);
+            // A package staged only to keep the content of a caller's file never enters memory.
+            if (destination is MemoryStream || !destination.CanSeek || options?.ValidatePackage == true)
+                ThrowIfPreparedPackageExceedsMemoryLimit(stagedPackage.Length, options);
+            EnsureWithinOutputLimit(stagedPackage.Length, options);
             stagedPackage.Position = 0;
             PrepareDestinationStreamForWrite(destination);
             stagedPackage.CopyTo(destination);

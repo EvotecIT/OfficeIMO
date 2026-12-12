@@ -406,7 +406,8 @@ namespace OfficeIMO.Excel {
             cancellationToken.ThrowIfCancellationRequested();
             // Imported workbooks must validate their candidate for adoption; cancellation and
             // timing callbacks also retain their original completion-before-publication boundary.
-            Stream? directDestination = SourceFormat != ExcelFileFormat.Xls
+            // The direct writer truncates first, so it only writes where no existing content can be lost to the output limit.
+            Stream? directDestination = SourceFormat != ExcelFileFormat.Xls && !(destination.CanSeek && destination.Length > 0)
                 && !cancellationToken.CanBeCanceled && Execution.OnTiming == null ? LimitNativeOutput(destination, options) : null;
             byte[] xlsBytes = BuildNativeLegacyXls(options, cancellationToken, out bool directWrite, out bool preservedWrite, directDestination);
             var adoptedWorkbook = PrepareNativeLegacyXlsAdoption(xlsBytes, cancellationToken);

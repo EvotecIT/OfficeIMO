@@ -68,6 +68,64 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Bounded", text);
         }
 
+        [Theory]
+        [InlineData(ExcelFileFormat.Xlsx, false)]
+        [InlineData(ExcelFileFormat.Xlsx, true)]
+        [InlineData(ExcelFileFormat.Xlsb, false)]
+        [InlineData(ExcelFileFormat.Xlsb, true)]
+        [InlineData(ExcelFileFormat.Xls, false)]
+        [InlineData(ExcelFileFormat.Xls, true)]
+        public async Task RefusedSave_KeepsTheContentOfAnOpenFile(ExcelFileFormat format, bool asynchronous) {
+            byte[] existing = Enumerable.Repeat((byte)7, 200_000).ToArray();
+            var table = new System.Data.DataTable("Data");
+            table.Columns.Add("Name", typeof(string));
+            for (int index = 0; index < 400; index++) table.Rows.Add("Row " + index);
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").InsertDataTable(table);
+            string path = Path.Combine(_directoryWithFiles, "OpenFile-" + Guid.NewGuid().ToString("N"));
+            File.WriteAllBytes(path, existing);
+            var options = new ExcelSaveOptions { Format = format, MaxOutputBytes = 1024 };
+            using (var output = new FileStream(path, FileMode.Open, FileAccess.ReadWrite)) {
+                if (asynchronous) await Assert.ThrowsAnyAsync<IOException>(() => document.SaveAsync(output, options));
+                else Assert.ThrowsAny<IOException>(() => document.Save(output, options));
+                output.Position = 0;
+                var kept = new byte[existing.Length];
+                Assert.Equal(existing.Length, output.Length);
+                Assert.Equal(existing.Length, output.Read(kept, 0, kept.Length));
+                Assert.Equal(existing, kept);
+
+                options.MaxOutputBytes = long.MaxValue;
+                if (asynchronous) await document.SaveAsync(output, options);
+                else document.Save(output, options);
+            }
+            using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
+            Assert.True(reopened.Sheets[0].TryGetCellText(2, 1, out string text));
+            Assert.Equal("Row 0", text);
+        }
+
+        [Fact]
+        public void RefusedTemplateSave_KeepsTheWorkbookType() {
+            string path = Path.Combine(_directoryWithFiles, "Refused-" + Guid.NewGuid().ToString("N") + ".xltx");
+            using ExcelDocument created = ExcelDocument.Create();
+            created.AddSheet("Data").Cell(1, 1).Value("Workbook");
+            using ExcelDocument document = ExcelDocument.Load(new MemoryStream(created.ToBytes()));
+            document.Sheets[0].Cell(2, 1).Value("Edited");
+            string before = document.SourceFormatDescriptor.Id;
+
+            Assert.ThrowsAny<IOException>(() => document.Save(path, new ExcelSaveOptions { MaxOutputBytes = 64 }));
+
+            Assert.Equal(before, document.SourceFormatDescriptor.Id);
+            Assert.False(File.Exists(path));
+        }
+
+        [Fact]
+        public void WriterOptions_RejectStylesThatAreNotDeclared() {
+            var styles = new Dictionary<string, ExcelStyleDefinition> { ["Known"] = new ExcelStyleDefinition() };
+            Assert.Throws<ArgumentException>(() => new ExcelWriterOptions { DefaultRowStyle = "missing" }.Validate());
+            Assert.Throws<ArgumentException>(() => new ExcelWriterOptions { Styles = styles, ColumnStyles = new Dictionary<int, string> { [1] = "missing" } }.Validate());
+            new ExcelWriterOptions { Styles = styles, DefaultRowStyle = " known ", ColumnStyles = new Dictionary<int, string> { [2] = "KNOWN" } }.Validate();
+        }
+
         [Fact]
         public void VisualFallbackConversion_HonoursMaxOutputBytes() {
             string source = Path.Combine(_directoryWithFiles, "Fallback-" + Guid.NewGuid().ToString("N") + ".xlsx");
@@ -88,6 +146,8 @@ namespace OfficeIMO.Tests {
                 SaveOptions = new ExcelSaveOptions { MaxOutputBytes = 1024 }
             };
             Assert.ThrowsAny<IOException>(() => ExcelDocument.Convert(source, destination, options));
+            options.SaveOptions = new ExcelSaveOptions { Culture = System.Globalization.CultureInfo.InvariantCulture };
+            Assert.ThrowsAny<ArgumentException>(() => ExcelDocument.Convert(source, destination, options));
             Assert.False(File.Exists(destination));
         }
 

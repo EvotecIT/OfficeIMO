@@ -35,6 +35,8 @@ namespace OfficeIMO.Word {
             WordDocumentConversionOptions? options = null,
             CancellationToken cancellationToken = default) {
             options ??= new WordDocumentConversionOptions();
+            // Every branch takes these settings, including the visual fallback, which saves with options of its own.
+            options.SaveOptions?.Validate();
             OfficeFileConversion.Paths paths = OfficeFileConversion.ValidatePaths(
                 sourcePath,
                 destinationPath,

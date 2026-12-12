@@ -625,6 +625,12 @@ namespace OfficeIMO.Tests {
                 }));
 
             Assert.Contains("password", error.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.ThrowsAny<ArgumentException>(() =>
+                WordDocument.Convert(sourcePath, destinationPath, new WordDocumentConversionOptions {
+                    CompatibilityMode = mode,
+                    VisualFallbackRenderer = document => document.ToImages(),
+                    SaveOptions = new WordSaveOptions { Culture = System.Globalization.CultureInfo.InvariantCulture }
+                }));
             Assert.False(File.Exists(destinationPath));
         }
 

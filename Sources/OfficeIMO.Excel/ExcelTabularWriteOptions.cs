@@ -160,6 +160,7 @@ namespace OfficeIMO.Excel {
                 if (style.Value == null) throw new ArgumentException($"The style '{style.Key}' has no definition.", nameof(Styles));
                 style.Value.Snapshot();
             }
+            ExcelTabularStylePlan.ValidateSelections(this);
         }
     }
 }
