@@ -129,8 +129,9 @@ namespace OfficeIMO.Access.Verification {
         private static void SetScalarOrdering(AccessDocument document, bool replace) {
             var fields = document.Tables["Items"].Columns;
             var archive = document.Tables["Archive"].Columns;
+            if (!replace) fields.Add("OffsetValue", AccessDataType.Int32);
             var named = new AccessSelect(fields["Item label"], fields["Code"])
-                .As(fields["Code"], "Output Code", AccessExpression.Parse(replace ? @"=[Code]\3-1" : "=[Code]*2 Mod 10+1"));
+                .As(fields["Code"], "Output Code", AccessExpression.Parse(replace ? @"=[Code]\3-[OffsetValue]" : "=[Code]*[OffsetValue] Mod 10+1"));
             var namedUnion = new AccessUnion(named, new AccessSelect(archive["Title"], archive["RefId"]), all: true)
                 .OrderBy(fields["Code"], replace).ThenBy(fields["Item label"]);
             if (replace) {

@@ -42,7 +42,7 @@ function Test-QueryDefinition($Database, $Name, $Expected, $Type = 128, $FieldCo
 }
 
 function Get-ScalarOrdering($Direction) {
-    $arithmetic = if ($Direction) { '\3-1' } else { '*2 Mod 10+1' }
+    $arithmetic = if ($Direction) { '\3-[Items].[OffsetValue]' } else { '*[Items].[OffsetValue] Mod 10+1' }
     $keys = 'Recorded','Price','Sold','Token','LevelId','Weight','Rate','Distance','Quantity'
     $columns = ($keys | ForEach-Object { "[Items].[$_]" }) -join ', '
     $projection = "SELECT $columns FROM [Items]"
@@ -91,8 +91,8 @@ try {
             $db = Open-AccessFixture $dao $path
             try {
                 if ($db.QueryDefs.Count -ne 13) { throw 'DAO did not persist all definitions.' }
-                Test-QueryDefinition $db 'AllRows' 'SELECT * FROM [Items] UNION ALL SELECT * FROM [Items] ORDER BY [Code];' 128 11
-                Test-QueryDefinition $db 'AllItems' 'SELECT * FROM Items ORDER BY [Items].[Code];' 0 11
+                Test-QueryDefinition $db 'AllRows' 'SELECT * FROM [Items] UNION ALL SELECT * FROM [Items] ORDER BY [Code];' 128 12
+                Test-QueryDefinition $db 'AllItems' 'SELECT * FROM Items ORDER BY [Items].[Code];' 0 12
                 Test-ScalarOrdering $db ''
                 Test-ScalarOrdering $db '' 'Dao'
                 Test-QueryDefinition $db 'ByPosition' "$first UNION ALL $second ORDER BY 2 DESC, 1;"

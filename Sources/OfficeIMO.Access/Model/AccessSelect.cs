@@ -2,13 +2,13 @@ namespace OfficeIMO.Access {
     /// <summary>An immutable, single-table projection. Saving writes a query definition and never executes it.</summary>
     public sealed class AccessSelect : AccessQuery {
         private readonly AccessColumn[]? _columns;
-        private readonly Dictionary<AccessColumn, (string Name, string Suffix)>? _aliases;
+        private readonly Dictionary<AccessColumn, (string Name, AccessProjectionCalculation? Calculation)>? _aliases;
         internal bool HasAliases => _aliases != null;
         internal string? Alias(AccessColumn field) =>
             _aliases != null && _aliases.TryGetValue(field, out var output) ? output.Name : null;
 
         internal string Output(AccessColumn field) => Field(field) +
-            (_aliases != null && _aliases.TryGetValue(field, out var output) ? output.Suffix : "");
+            (_aliases != null && _aliases.TryGetValue(field, out var output) ? output.Calculation?.Sql(this) : null);
 
         private bool HasAlias(string name) => _aliases != null && _aliases.Values.Any(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
@@ -16,7 +16,7 @@ namespace OfficeIMO.Access {
         public AccessSelect As(AccessColumn field, string alias) => Project(field, alias, "");
 
         /// <summary>Replace an explicit Int32 output with a named calculation on that field.</summary>
-        /// <remarks>Use a bracketed field followed by integer operations on constants, for example =[Code]*2+1 or =[Code] Mod 10.</remarks>
+        /// <remarks>Use a bracketed field followed by integer operations on local Int32 fields or constants, for example =[Units]*[Cost]+1 or =[Code] Mod 10.</remarks>
         public AccessSelect As(AccessColumn field, string alias, AccessExpression expression) {
             CheckField(field);
             if (expression == null) throw new ArgumentNullException(nameof(expression));
@@ -26,47 +26,20 @@ namespace OfficeIMO.Access {
             return Project(field, alias, expression.Source.Substring(prefix.Length));
         }
 
-        // A projection retains a single source column and its Int32 type. Validate the
-        // same bounded grammar for authored expressions and untrusted catalog records.
-        private static bool IsIntegerCalculation(string suffix) {
-            int position = 0, operations = 0;
-            while (position < suffix.Length) {
-                if (++operations > 127) return false;
-                bool divisor = suffix[position] == '\\';
-                if (divisor || suffix[position] is '+' or '-' or '*') position++;
-                else if (string.CompareOrdinal(suffix, position, " Mod ", 0, 5) == 0) {
-                    divisor = true;
-                    position += 5;
-                } else return false;
-
-                int start = position;
-                while (position < suffix.Length && suffix[position] is >= '0' and <= '9') position++;
-                int length = position - start;
-                if (length is < 1 or > 10 || (length > 1 && suffix[start] == '0') ||
-                    !int.TryParse(suffix.Substring(start, length), System.Globalization.NumberStyles.None,
-                        System.Globalization.CultureInfo.InvariantCulture, out int literal)) return false;
-                // Do not admit zero or computed divisors such as [Code]\2*0.
-                if (divisor && (literal == 0 || (position < suffix.Length && suffix[position] is not ('+' or '-'))))
-                    return false;
-            }
-            return true;
-        }
-
-        internal AccessSelect Project(AccessColumn field, string alias, string suffix) {
+        internal AccessSelect Project(AccessColumn field, string alias, string suffix, bool qualified = false) {
             CheckField(field);
-            if (suffix.Length != 0 && (field.DataType != AccessDataType.Int32 || !IsIntegerCalculation(suffix)))
-                throw new NotSupportedException("Use an Int32 field with integer operations on nonnegative literals and positive literal divisors.");
+            var calculation = suffix.Length == 0 ? null : AccessProjectionCalculation.Parse(field, suffix, qualified);
             AccessNativeWriter.ValidateName(AccessNamedObject.ValidateName(alias));
             if (_columns == null || !_columns.Contains(field))
                 throw new ArgumentException("Alias an explicitly projected field.", nameof(field));
             var aliases = _aliases == null
-                ? new Dictionary<AccessColumn, (string Name, string Suffix)>()
-                : new Dictionary<AccessColumn, (string Name, string Suffix)>(_aliases);
+                ? new Dictionary<AccessColumn, (string Name, AccessProjectionCalculation? Calculation)>()
+                : new Dictionary<AccessColumn, (string Name, AccessProjectionCalculation? Calculation)>(_aliases);
             aliases.Remove(field);
             if (Source.Columns.Any(c => c.Name.Equals(alias, StringComparison.OrdinalIgnoreCase)) ||
                 aliases.Values.Any(a => a.Name.Equals(alias, StringComparison.OrdinalIgnoreCase)) || HasParameter(alias))
                 throw new ArgumentException("Use an output name distinct from source fields, aliases and parameters.", nameof(alias));
-            aliases.Add(field, (alias, suffix));
+            aliases.Add(field, (alias, calculation));
             return new AccessSelect(this, Filters, Order, aliases);
         }
         internal AccessColumn[] Columns => _columns ?? Source.Columns.ToArray();
@@ -105,7 +78,7 @@ namespace OfficeIMO.Access {
         }
 
         private AccessSelect(AccessSelect projection, (AccessColumn, AccessQueryParameter)[] filters, AccessQueryOrder order,
-            Dictionary<AccessColumn, (string Name, string Suffix)>? aliases = null) {
+            Dictionary<AccessColumn, (string Name, AccessProjectionCalculation? Calculation)>? aliases = null) {
             _aliases = aliases ?? projection._aliases;
             _columns = projection._columns;
             Source = projection.Source;
@@ -152,6 +125,10 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Select from a table in this document.");
             if (Source.Columns.Count == 0) throw new InvalidOperationException("The query source has no columns.");
             foreach (var column in Columns) CheckField(column);
+            if (_aliases != null)
+                foreach (var output in _aliases.Values)
+                    if (output.Calculation != null)
+                        foreach (var field in output.Calculation.Fields) CheckField(field);
             if (HasAliases && Source.Columns.Any(c => HasAlias(c.Name)))
                 throw new ArgumentException("An output alias conflicts with a source field.");
             foreach (var key in Order.Keys) CheckSort(key.Field);
@@ -162,7 +139,9 @@ namespace OfficeIMO.Access {
         internal override bool Shadows(AccessTable table, string name) => Source == table && (HasParameter(name) || HasAlias(name));
         internal override IEnumerable<AccessQueryParameter> Parameters => Filters.Select(f => f.Parameter);
         internal override bool References(AccessColumn field) =>
-            (IsWildcard ? field.Table == Source : Columns.Contains(field)) || Order.Keys.Any(key => key.Field == field) || Filters.Any(f => f.Column == field);
+            (IsWildcard ? field.Table == Source : Columns.Contains(field)) ||
+            (_aliases != null && _aliases.Values.Any(a => a.Calculation?.Fields.Contains(field) == true)) ||
+            Order.Keys.Any(key => key.Field == field) || Filters.Any(f => f.Column == field);
 
         internal bool HasParameter(string name) =>
             Filters.Any(f => StringComparer.OrdinalIgnoreCase.Equals(f.Parameter.Name, name));

@@ -221,6 +221,48 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void ComputedUnionRetainsUnprojectedInputsAcrossSchemaEditsAndNativeReplacement(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var items = model.Tables.Add("Items");
+            var units = items.Columns.Add("Units", AccessDataType.Int32);
+            var cost = items.Columns.Add("UnitCost", AccessDataType.Int32);
+            var amount = new AccessSelect(units).As(units, "Amount", AccessExpression.Parse("=[Units]*[UnitCost]+2"));
+            var union = new AccessUnion(amount, new AccessSelect(units), all: true).OrderBy(units);
+            var totals = model.Queries.Add("Totals", union);
+            Assert.Throws<NotSupportedException>(() => items.Columns.Remove("UnitCost"));
+            using (model.BeginUpdate()) {
+                cost.Rename("Temporary");
+                Assert.Contains("[Items].[Units]*[Items].[Temporary]+2", totals.Sql);
+            }
+            Assert.Contains("[Items].[Units]*[Items].[UnitCost]+2", totals.Sql);
+            cost.Rename("Cost in cents");
+            items.Rename("Lines");
+            Assert.Contains("[Lines].[Units]*[Lines].[Cost in cents]+2 AS [Amount]", totals.Sql);
+            Assert.EndsWith("ORDER BY [Amount];", totals.Sql);
+
+            using var stream = new MemoryStream();
+            model.Save(stream);
+            stream.Position = 0;
+            using var loaded = AccessDocument.Load(stream);
+            Assert.Equal(totals.Sql, loaded.Queries["Totals"].Sql);
+            var count = loaded.Tables["Lines"].Columns["Units"];
+            var revised = new AccessSelect(count).As(count, "Net",
+                AccessExpression.Parse("=[Units]*[Cost in cents]-[Units]"));
+            loaded.Queries["Totals"].Replace(new AccessUnion(revised, new AccessSelect(count)).OrderBy(count, true));
+            using var result = new MemoryStream();
+            loaded.Save(result);
+            result.Position = 0;
+            using var saved = AccessDocument.Load(result);
+            var query = saved.Queries["Totals"];
+            Assert.Contains("[Lines].[Units]*[Lines].[Cost in cents]-[Lines].[Units] AS [Net]", query.Sql);
+            Assert.EndsWith("ORDER BY [Net] DESC;", query.Sql);
+            query.Rename("Revised");
+            Assert.Same(query, saved.Queries["Revised"]);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void AliasedOutputsFollowFieldIdentityAcrossRenameAndReplacement(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var items = model.Tables.Add("Items");
@@ -231,9 +273,9 @@ namespace OfficeIMO.Access.Tests {
             var named = plain.As(code, "Item number", AccessExpression.Parse("=[Code]-2")).As(label, "Item, description");
             Assert.Throws<ArgumentException>(() => plain.As(code, "Number", AccessExpression.Parse("=[Other]+1")));
             Assert.Throws<NotSupportedException>(() => plain.As(label, "Number", AccessExpression.Parse("=[Label]+1")));
-            Assert.Throws<NotSupportedException>(() => plain.As(code, "Number", AccessExpression.Parse("=[Code]+[Other]")));
+            Assert.Throws<NotSupportedException>(() => plain.As(code, "Number", AccessExpression.Parse("=[Code]+[Label]")));
             foreach (string invalid in new[] { @"=[Code]\0", "=[Code] Mod 0", @"=[Code]\2*0",
-                "=[Code] Mod 2*0", "=[Code]/2", "=[Code]*2+01", "=[Code]*2+[Other]" })
+                "=[Code] Mod 2*0", "=[Code]/2", "=[Code]*2+01", "=[Code]*2+[Missing]", @"=[Code]\[Other]", "=[Code] Mod [Other]" })
                 Assert.Throws<NotSupportedException>(() => plain.As(code, "Number", AccessExpression.Parse(invalid)));
             Assert.Throws<ArgumentException>(() => named.As(other, "Hidden"));
             Assert.Throws<ArgumentException>(() => named.As(label, "ITEM NUMBER"));
