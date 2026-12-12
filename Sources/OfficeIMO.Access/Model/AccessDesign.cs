@@ -156,7 +156,7 @@ namespace OfficeIMO.Access {
             var query = document.Queries.SingleOrDefault(q => q.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (table != null && !table.IsLinked && query == null) return new AccessRecordProjection(table.Columns);
             if (table == null && query != null) return AccessNativeWriter.RequireRecordProjection(document, query);
-            throw new NotSupportedException("Use a local table, single-table SELECT or multi-branch UNION as the record source.");
+            throw new NotSupportedException("Use a local table, single-table SELECT, INNER JOIN or multi-branch UNION as the record source.");
         }
 
         internal static void ValidateCalculationFields(AccessExpression expression, AccessRecordProjection fields, string name) {
@@ -269,7 +269,7 @@ namespace OfficeIMO.Access {
             if (OrderField != null) throw new InvalidOperationException("Only one detail sort field is supported.");
             if (field == GroupField) throw new ArgumentException("Choose a field distinct from the group key.", nameof(field));
             if (!IsReportKey(field.DataType)) throw new ArgumentException("Order by an integer, Single, Double, Date/Time or Currency field.", nameof(field));
-            UseTable(field.Table);
+            UseField(field);
             OrderField = field;
             return this;
         }
@@ -298,7 +298,7 @@ namespace OfficeIMO.Access {
             if (GroupField != null) throw new InvalidOperationException("Only one group level is supported.");
             if (field == OrderField) throw new ArgumentException("Choose a field distinct from the detail sort field.", nameof(field));
             if (!IsReportKey(field.DataType)) throw new NotSupportedException("Group by an integer, Single, Double, Date/Time or Currency field.");
-            UseTable(field.Table);
+            UseField(field);
             KeepTogether = keepTogether;
             GroupField = field;
             GroupHeaderHeight = headerHeight;
@@ -360,7 +360,7 @@ namespace OfficeIMO.Access {
             if (kind is not (106 or 109 or 111)) ValidateCaption(caption!);
             if (field != null) {
                 field.EnsureAttached();
-                UseTable(field.Table);
+                UseField(field);
             }
             Controls.Add((kind, name, caption, field, left, top, width, height, section, expression));
             return this;
@@ -409,7 +409,7 @@ namespace OfficeIMO.Access {
             if (Controls.Any(c => Reserved(c.Name)) || ProjectedFields.Any(c => Reserved(OutputName(c))))
                 throw new ArgumentException("Control and field names must differ from section names.");
             if (Source == null) {
-                if (Controls.Any(c => c.Expression != null)) throw new InvalidOperationException("Bind a local table, SELECT or UNION for calculated controls.");
+                if (Controls.Any(c => c.Expression != null)) throw new InvalidOperationException("Bind a local table, SELECT, INNER JOIN or UNION for calculated controls.");
                 return;
             }
             Source.EnsureAttached();
@@ -432,12 +432,12 @@ namespace OfficeIMO.Access {
                 field.EnsureAttached();
                 fields.OutputName(field);
                 if (control.Kind == 106) {
-                    if (field.Table != Source || field.DataType != AccessDataType.Boolean)
-                        throw new NotSupportedException("Bind a Yes/No field from the same table.");
+                    if (field.DataType != AccessDataType.Boolean)
+                        throw new NotSupportedException("Bind a Yes/No field from the record source.");
                     continue;
                 }
-                if (field.Table != Source || !SupportsTextBox(field.DataType))
-                    throw new NotSupportedException("Bind an integer, Single, Double, Short Text, Date/Time or Currency field from the same table.");
+                if (!SupportsTextBox(field.DataType))
+                    throw new NotSupportedException("Bind an integer, Single, Double, Short Text, Date/Time or Currency field from the record source.");
             }
             if (GroupField != null) fields.OutputName(GroupField);
             if (OrderField != null) fields.OutputName(OrderField);

@@ -66,6 +66,22 @@ WHERE [Customers].[CustomerId] = [PickId] AND [Customers].[Price] = [PickPrice]
 ORDER BY [Customers].[Last Name];
 ```
 
+## Saved inner joins
+
+For `Joined.mdb.gz` and `Joined.accdb.gz`, decompress the matching `LocalQueries`
+file. Assign these definitions to `ByName` and `AddedLookup` respectively with
+DAO 16 `QueryDef.SQL`. Close the database and compress it with gzip.
+
+```sql
+SELECT [Customers].[CustomerId], [Customers].[Last Name] AS ContactName, [Other].[ItemId] AS Product
+FROM [Customers] INNER JOIN [Other] ON [Customers].[CustomerId] = [Other].[ItemId];
+```
+
+```sql
+SELECT [Other].[ItemId], [Customers].[Price]
+FROM [Other] INNER JOIN [Customers] ON [Other].[ItemId] = [Customers].[CustomerId];
+```
+
 ## Imported navigation groups
 
 `CustomGroups.mdb.gz` and `CustomGroups.accdb.gz` contain synthetic query

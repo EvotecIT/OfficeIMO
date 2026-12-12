@@ -5,10 +5,10 @@ namespace OfficeIMO.Access {
         private readonly Dictionary<AccessColumn, string> _names = new();
         private readonly Dictionary<string, AccessColumn> _fields = new(StringComparer.OrdinalIgnoreCase);
 
-        internal AccessRecordProjection(IEnumerable<AccessColumn> fields, AccessSelect? select = null) {
+        internal AccessRecordProjection(IEnumerable<AccessColumn> fields, Func<AccessColumn, string?>? alias = null) {
             Columns = fields.ToArray();
             foreach (var column in Columns) {
-                var name = select?.Alias(column) ?? column.Name;
+                var name = alias?.Invoke(column) ?? column.Name;
                 _names.Add(column, name);
                 _fields.Add(name, column);
             }

@@ -1,0 +1,35 @@
+namespace OfficeIMO.Access {
+    internal sealed partial class AccessNativeWriter {
+        // The two table rows and join endpoints must agree, including their order.
+        // Match field identities directly instead of interpreting arbitrary SQL.
+        internal static AccessInnerJoin ReadInnerJoin(AccessDocument document, IReadOnlyList<AccessQueryRecord> records) {
+            NotSupportedException Unsupported() => new NotSupportedException("Unqualified saved INNER JOIN.");
+            if (records.Count is < 6 or > 260 || records.Any(r => r.Extra != null)) throw Unsupported();
+            var joins = records.Where(r => r.Attribute == 7).ToArray();
+            if (joins.Length != 1 || joins[0].Expression is not string condition || joins[0].Flag != 1) throw Unsupported();
+            AccessTable Table(string? name) => document.Tables.SingleOrDefault(t => t.Name == name && !t.IsLinked && !t.IsSystem)
+                ?? throw Unsupported();
+            var left = Table(joins[0].Name1);
+            var right = Table(joins[0].Name2);
+            if (left == right) throw Unsupported();
+            var key = left.Columns.SingleOrDefault(c => condition.StartsWith(AccessInnerJoin.Field(c) + " = ", StringComparison.Ordinal))
+                ?? throw Unsupported();
+            var other = right.Columns.SingleOrDefault(c => condition == AccessInnerJoin.Field(key) + " = " + AccessInnerJoin.Field(c))
+                ?? throw Unsupported();
+            var fields = left.Columns.Concat(right.Columns).ToDictionary(AccessInnerJoin.Field, StringComparer.Ordinal);
+            var outputs = records.Where(r => r.Attribute == 6).ToArray();
+            var columns = outputs.Select(r => r.Expression != null && fields.TryGetValue(r.Expression, out var column)
+                ? column : throw Unsupported()).ToArray();
+            var model = new AccessInnerJoin(key, other, columns);
+            for (int i = 0; i < columns.Length; i++)
+                if (outputs[i].Name1 is string alias) model = model.As(columns[i], alias);
+            model.Validate(document);
+            var expected = QueryRows(0, model).OrderBy(r => (byte)r[1]!).ToArray();
+            if (expected.Length != records.Count) throw Unsupported();
+            int index = 0;
+            foreach (var record in records.OrderBy(r => r.Attribute))
+                if (!MatchesQueryRow(record, expected[index++], record.Expression)) throw Unsupported();
+            return model;
+        }
+    }
+}

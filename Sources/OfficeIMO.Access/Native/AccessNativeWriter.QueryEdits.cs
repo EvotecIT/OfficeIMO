@@ -3,6 +3,11 @@ namespace OfficeIMO.Access {
         // UNION output names come from the first projection. RequireCanonicalUnion
         // validates both sources and their positional types before exposing any fields.
         internal static AccessRecordProjection RequireRecordProjection(AccessDocument document, AccessQueryDefinition query) {
+            if (query.NativeFlags == 0 && query.NativeRecords.Any(r => r.Attribute == 7)) {
+                if (!query.HasSql) throw new NotSupportedException("Unqualified join records.");
+                var join = ReadInnerJoin(document, query.NativeRecords);
+                return new AccessRecordProjection(join.Columns, join.Alias);
+            }
             var projection = query.NativeFlags switch {
                 0x80 => RequireCanonicalUnion(document, query).First,
                 0 when query.Parameters.Count == 1 &&
@@ -10,7 +15,7 @@ namespace OfficeIMO.Access {
                     char.IsLetter(output[0]) => RequireParameterProjection(document, query),
                 _ => RequireCanonicalSelect(document, query)
             };
-            return new AccessRecordProjection(projection.Columns, projection);
+            return new AccessRecordProjection(projection.Columns, projection.Alias);
         }
 
         // Validate every native row of a simple DAO or desktop parameter query
@@ -153,6 +158,11 @@ namespace OfficeIMO.Access {
             VerifyRecords(query, model);
         }
 
+        private static bool MatchesQueryRow(AccessQueryRecord record, object?[] row, string? expression) =>
+            record.Attribute == (byte)row[1]! && record.GetOrderBytes() is byte[] order &&
+            order.SequenceEqual((byte[])row[2]!) && record.Name1 == (string?)row[3] &&
+            record.Name2 == (string?)row[4] && expression == (string?)row[5] && record.Flag == (short?)row[6];
+
         internal static void VerifyRecords(AccessQueryDefinition query, AccessQuery model, AccessColumn? desktopMatch = null) {
             NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' has unqualified native attributes.");
             var records = query.NativeRecords;
@@ -182,10 +192,7 @@ namespace OfficeIMO.Access {
                 var row = expected[index++];
                 var expression = model is AccessUnion && record.Attribute == 5 && record.Expression != null
                     ? UnionFragment(record.Expression) : record.Expression;
-                if (record.Attribute != (byte)row[1]! || record.GetOrderBytes() is not byte[] order ||
-                    !order.SequenceEqual((byte[])row[2]!) || record.Name1 != (string?)row[3] ||
-                    record.Name2 != (string?)row[4] || expression != (string?)row[5] ||
-                    record.Flag != (short?)row[6]) throw Unsupported();
+                if (!MatchesQueryRow(record, row, expression)) throw Unsupported();
                 if (desktopUpdate) {
                     // Access 16 stores a producer-specific value on the predicate. It is never synthesized.
                     if (record.Attribute == 8) {
@@ -196,7 +203,7 @@ namespace OfficeIMO.Access {
                             2 when record.Flag == 10 => 255,
                             // DAO emits an explicit zero after a text parameter.
                             // Earlier files can omit the non-text width altogether.
-                            2 when order[3] == 2 && query.Parameters[0].DataType == AccessDataType.ShortText &&
+                            2 when ((byte[])row[2]!)[3] == 2 && query.Parameters[0].DataType == AccessDataType.ShortText &&
                                 record.Extra == 0 => 0,
                             _ => null
                         };

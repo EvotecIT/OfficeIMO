@@ -1,5 +1,5 @@
 namespace OfficeIMO.Access.Tests {
-    public sealed class AccessSelectTests {
+    public sealed partial class AccessSelectTests {
         [Theory]
         [InlineData("jet4.mdb")]
         [InlineData("ace12.accdb")]

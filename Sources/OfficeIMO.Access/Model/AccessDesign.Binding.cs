@@ -9,7 +9,7 @@ namespace OfficeIMO.Access {
             return this;
         }
 
-        /// <summary>Uses a saved SELECT or UNION. Its first projection must retain the layout’s source table
+        /// <summary>Uses a saved SELECT, INNER JOIN or UNION. Its projection must retain the layout’s first source table
         /// and expose every referenced field. Bind controls by column identity and supply values under their query output names.</summary>
         public AccessDesign Bind(AccessQueryDefinition query) {
             if (query == null) throw new ArgumentNullException(nameof(query));
@@ -19,6 +19,12 @@ namespace OfficeIMO.Access {
             Query = query;
             _projection = projection;
             return this;
+        }
+
+        private void UseField(AccessColumn field) {
+            if (_projection == null) UseTable(field.Table);
+            else if (!_projection.Contains(field))
+                throw new ArgumentException("Choose a field projected by the saved query.", nameof(field));
         }
 
         private AccessDesign UseTable(AccessTable table) {
@@ -44,7 +50,7 @@ namespace OfficeIMO.Access {
             return MapSource(table, null, null, fieldMap);
         }
 
-        /// <summary>Changes to a saved SELECT or UNION. Map each referenced column to a column of the first projection.</summary>
+        /// <summary>Changes to a saved SELECT, INNER JOIN or UNION. Map each referenced column to a column of the first projection.</summary>
         public AccessDesign Bind(AccessQueryDefinition query, IReadOnlyDictionary<AccessColumn, AccessColumn> fieldMap) {
             if (query == null) throw new ArgumentNullException(nameof(query));
             query.EnsureAttached();
@@ -71,7 +77,7 @@ namespace OfficeIMO.Access {
                 var from = pair.Key;
                 var to = pair.Value;
                 if (from == null || to == null || !ProjectedFields.Contains(from) || !required.ContainsKey(OutputName(from)) ||
-                    to.Table != table || (projection != null && !projection.Contains(to)) ||
+                    (projection == null ? to.Table != table : !projection.Contains(to)) ||
                     from.DataType != to.DataType || !targets.Add(to))
                     throw new ArgumentException("Use required source columns and distinct projected targets of matching types.", nameof(fieldMap));
                 from.EnsureAttached();

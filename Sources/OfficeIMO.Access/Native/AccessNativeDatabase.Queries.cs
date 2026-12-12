@@ -39,6 +39,13 @@ namespace OfficeIMO.Access {
         }
         private string? QuerySql(int flags, AccessQueryRecord[] records) {
             int kind = flags & 0xf0;
+            if (flags == 0 && records.Any(r => r.Attribute == 7)) {
+                if (_document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12)) return null;
+                try { return AccessNativeWriter.ReadInnerJoin(_document, records).Sql; }
+                catch (Exception ex) when (ex is NotSupportedException or ArgumentException or InvalidOperationException) {
+                    return null;
+                }
+            }
             if (!Layout.IsJet3 && kind is 0x10 or 0x20 or 0x30 or 0x70)
                 return ApplicationQuerySql(kind, records);
             if (kind == 0x80) {
