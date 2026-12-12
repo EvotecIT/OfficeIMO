@@ -402,6 +402,9 @@ public sealed partial class TomlReader : IDisposable {
                 NewLine();
             } else if (ch == '#') {
                 int start = _pos++;
+#if NET8_0_OR_GREATER
+                _pos = FindStop(s, _pos, CommentStops);
+#endif
                 while (_pos < s.Length) {
                     char c = s[_pos];
                     if (c == '\n' || (c == '\r' && _pos + 1 < s.Length && s[_pos + 1] == '\n')) break;

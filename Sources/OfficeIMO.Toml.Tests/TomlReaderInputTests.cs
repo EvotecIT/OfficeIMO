@@ -70,6 +70,21 @@ public class TomlReaderInputTests {
         Assert.Equal((line, column), (error.Line, error.Column));
     }
 
+    [Theory]
+    [InlineData("key = \"", "\"")]
+    [InlineData("key = '", "'")]
+    [InlineData("#", "\n")]
+    public void LongLinesPreserveTabsAndReportTheFirstControl(string prefix, string suffix) {
+        string start = prefix + new string('x', 257) + "\té界";
+        using var valid = TomlDocument.Parse(start + suffix);
+        Assert.Equal(start + suffix, valid.ToString());
+        foreach (char invalid in new[] { '\0', '\u000B', '\u001F', '\u007F' }) {
+            var error = Assert.Throws<TomlException>(() => TomlDocument.Parse(start + invalid + suffix));
+            Assert.Equal(TomlErrorCodes.InvalidCharacter, error.Code);
+            Assert.Equal(start.Length + 1, error.Column);
+        }
+    }
+
     [Fact]
     public void BufferedInputEnforcesInputAndStringLimits() {
         var tooLong = new TomlReaderOptions { MaxInputBytes = 10 };

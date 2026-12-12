@@ -1,10 +1,34 @@
 namespace OfficeIMO.Toml;
 
 public sealed partial class TomlReader {
+#if NET8_0_OR_GREATER
+    private static readonly System.Buffers.SearchValues<char> BasicStops = CreateStops("\"\\");
+    private static readonly System.Buffers.SearchValues<char> LiteralStops = CreateStops("'");
+    private static readonly System.Buffers.SearchValues<char> CommentStops = CreateStops("");
+
+    // Reuse the scalar rules so bulk scans stop at exactly the same error positions.
+    private static System.Buffers.SearchValues<char> CreateStops(string syntax) {
+        Span<char> stops = stackalloc char[128];
+        int count = 0;
+        for (char c = '\0'; c < 128; c++) {
+            if (TomlScalars.IsForbiddenControl(c) || syntax.IndexOf(c) >= 0) stops[count++] = c;
+        }
+        return System.Buffers.SearchValues.Create(stops.Slice(0, count));
+    }
+
+    private static int FindStop(ReadOnlySpan<char> text, int start, System.Buffers.SearchValues<char> stops) {
+        int relative = text.Slice(start).IndexOfAny(stops);
+        return relative < 0 ? text.Length : start + relative;
+    }
+#endif
+
     /// <summary>Scans a single-line basic string starting at its opening quote.</summary>
     private void ScanBasic(ReadOnlySpan<char> s, int start) {
         int i = start + 1;
         while (true) {
+#if NET8_0_OR_GREATER
+            i = FindStop(s, i, BasicStops);
+#endif
             if (i >= s.Length) throw Error(TomlErrorCodes.UnterminatedString, "The string is not closed.", start);
             char ch = s[i];
             if (ch == '"') break;
@@ -25,6 +49,9 @@ public sealed partial class TomlReader {
     private void ScanLiteral(ReadOnlySpan<char> s, int start) {
         int i = start + 1;
         while (true) {
+#if NET8_0_OR_GREATER
+            i = FindStop(s, i, LiteralStops);
+#endif
             if (i >= s.Length) throw Error(TomlErrorCodes.UnterminatedString, "The string is not closed.", start);
             char ch = s[i];
             if (ch == '\'') break;

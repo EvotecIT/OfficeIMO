@@ -4,6 +4,15 @@ using Xunit;
 namespace OfficeIMO.Toml.Tests;
 
 public class TomlBoundedInputTests {
+    [Fact]
+    public void NestedDottedKeysKeepTheirOwnPathsWhenReusingArrayDepths() {
+        const string text = "[[group]]\na.b = [{ x.y = 1 }, { x.y = 2 }]\n\"\" = { z = 3 }\n[[group]]\na.b = [{ x.y = 4 }]\n";
+        using var doc = TomlDocument.Parse(text);
+        Assert.Equal(2L, Assert.IsType<TomlValue>(doc.Select("group[0].a.b[1].x.y")).Value);
+        Assert.Equal(4L, Assert.IsType<TomlValue>(doc.Select("group[1].a.b[0].x.y")).Value);
+        Assert.Equal(text, doc.ToString());
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(4)]

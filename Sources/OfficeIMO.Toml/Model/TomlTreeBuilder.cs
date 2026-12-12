@@ -17,13 +17,16 @@ internal sealed class TomlTreeBuilder {
         _options = options;
     }
 
-    /// <summary>The key/value pair being read at one nesting level: its keys and the container they belong to.</summary>
+    // A key is placed before entering its value, so all depths share one pending path.
+    // Keep the final segment separate: ordinary keys need no list operations.
+    private string? _key;
+    private int _keyOffset;
+    private readonly List<(string Name, int Offset)> _path = new List<(string, int)>();
+    private int _level;
+
     private sealed class Frame {
         public TomlNode Container = null!;
-        /// <summary>The container's nesting depth; nodes do not store theirs, since only loading checks it.</summary>
         public int Depth;
-        public readonly List<string> Keys = new List<string>(4);
-        public readonly List<int> KeyOffsets = new List<int>(4);
         /// <summary>
         /// Holds the items of the array or inline table being read at this level; on its closing bracket they move to an
         /// array of the exact size, so the model keeps no spare slots and growing leaves no garbage.
@@ -32,20 +35,19 @@ internal sealed class TomlTreeBuilder {
     }
 
     public void Run(TomlReader reader) {
-        TomlTable section = _document._root;
-        _top.Container = section;
+        _top.Container = _document._root;
+        Frame frame = _top;
         while (reader.Read()) {
             TomlTokenType type = reader.TokenType;
-            Frame frame = _frames.Count == 0 ? _top : _frames[_frames.Count - 1];
             switch (type) {
                 case TomlTokenType.TableHeaderStart:
                 case TomlTokenType.ArrayOfTablesHeaderStart:
-                    section = ReadHeader(reader, type == TomlTokenType.ArrayOfTablesHeaderStart, out _top.Depth);
-                    _top.Container = section;
+                    _top.Container = ReadHeader(reader, type == TomlTokenType.ArrayOfTablesHeaderStart, out _top.Depth);
                     break;
                 case TomlTokenType.Key:
-                    frame.Keys.Add(reader.GetString());
-                    frame.KeyOffsets.Add(reader.TokenStartOffset);
+                    if (_key != null) _path.Add((_key, _keyOffset));
+                    _key = reader.GetString();
+                    _keyOffset = reader.TokenStartOffset;
                     break;
                 case TomlTokenType.EndArray:
                 case TomlTokenType.EndInlineTable:
@@ -58,18 +60,19 @@ internal sealed class TomlTreeBuilder {
                         var array = (TomlArray)closed;
                         array._items = Exact(frame, array._items, array._count);
                     }
-                    _frames.RemoveAt(_frames.Count - 1);
+                    _level--;
+                    frame = _level == 0 ? _top : _frames[_level - 1];
                     break;
                 case TomlTokenType.Comment:
                     break;
                 default:
-                    AddValue(reader, type, frame);
+                    frame = AddValue(reader, type, frame);
                     break;
             }
         }
     }
 
-    private void AddValue(TomlReader reader, TomlTokenType type, Frame frame) {
+    private Frame AddValue(TomlReader reader, TomlTokenType type, Frame frame) {
         TomlNode node = CreateNode(reader, type);
         int depth;
         if (frame.Container is TomlArray array) {
@@ -79,16 +82,16 @@ internal sealed class TomlTreeBuilder {
             depth = Place((TomlTable)frame.Container, frame, node);
         }
         if (node is TomlArray || node is TomlTable) {
-            Frame inner = _frames.Count < _pool.Count ? _pool[_frames.Count] : NewFrame();
+            Frame inner = _level < _frames.Count ? _frames[_level] : NewFrame();
+            _level++;
             inner.Container = node;
             inner.Depth = depth;
-            inner.Keys.Clear();
-            inner.KeyOffsets.Clear();
             if (inner.Buffer.Length == 0) inner.Buffer = new TomlNode[8];
             if (node is TomlArray items) items._items = inner.Buffer;
             else ((TomlTable)node)._nodes = inner.Buffer;
-            _frames.Add(inner);
+            return inner;
         }
+        return frame;
     }
 
     /// <summary>Copies a closed container's items from the frame's buffer to an array of their exact count.</summary>
@@ -101,11 +104,9 @@ internal sealed class TomlTreeBuilder {
         return exact;
     }
 
-    private readonly List<Frame> _pool = new List<Frame>();
-
     private Frame NewFrame() {
         var frame = new Frame();
-        _pool.Add(frame);
+        _frames.Add(frame);
         return frame;
     }
 
@@ -147,56 +148,50 @@ internal sealed class TomlTreeBuilder {
     /// Places a key/value pair in its table, creating the dotted tables of a dotted key, and returns the node's depth.
     /// </summary>
     private int Place(TomlTable owner, Frame frame, TomlNode node) {
-        List<string> keys = frame.Keys;
         TomlTable table = owner;
         int depth = frame.Depth;
-        for (int i = 0; i < keys.Count - 1; i++) {
-            int index = table.IndexOf(keys[i]);
+        for (int i = 0; i < _path.Count; i++) {
+            int index = table.IndexOf(_path[i].Name);
             if (index >= 0) {
                 if (table._nodes[index] is TomlTable dotted && dotted._tableKind == TomlTableKind.Dotted) {
                     table = dotted;
                     depth++;
                     continue;
                 }
-                throw Error(TomlErrorCodes.InvalidTable, "The dotted key goes through '" + keys[i] + "', which is already defined and cannot be extended here.", frame.KeyOffsets[i]);
+                throw Error(TomlErrorCodes.InvalidTable, "The dotted key goes through '" + _path[i].Name + "', which is already defined and cannot be extended here.", _path[i].Offset);
             }
             var created = new TomlTable(_document, TomlTableKind.Dotted) { _state = TomlNodeState.Loaded };
-            CountNode(frame.KeyOffsets[i]);
-            depth = CheckDepth(depth, frame.KeyOffsets[i]);
-            table.AddEntry(keys[i], created);
+            CountNode(_path[i].Offset);
+            depth = CheckDepth(depth, _path[i].Offset);
+            table.AddEntry(_path[i].Name, created);
             table = created;
         }
-        string last = keys[keys.Count - 1];
-        if (table.IndexOf(last) >= 0) throw Error(TomlErrorCodes.DuplicateKey, "The key '" + last + "' is already defined.", frame.KeyOffsets[keys.Count - 1]);
-        depth = CheckDepth(depth, frame.KeyOffsets[keys.Count - 1]);
+        string last = _key!;
+        if (table.IndexOf(last) >= 0) throw Error(TomlErrorCodes.DuplicateKey, "The key '" + last + "' is already defined.", _keyOffset);
+        depth = CheckDepth(depth, _keyOffset);
         table.AddEntry(last, node);
-        node._keyStart = frame.KeyOffsets[0];
-        keys.Clear();
-        frame.KeyOffsets.Clear();
+        node._keyStart = _path.Count == 0 ? _keyOffset : _path[0].Offset;
+        _key = null;
+        if (_path.Count != 0) _path.Clear();
         return depth;
     }
 
     /// <summary>Reads a header's keys and returns the table it opens, with that table's depth.</summary>
     private TomlTable ReadHeader(TomlReader reader, bool arrayOfTables, out int resultDepth) {
         int start = reader.TokenStartOffset;
-        Frame frame = _top;
-        frame.Keys.Clear();
-        frame.KeyOffsets.Clear();
         while (reader.Read() && reader.TokenType == TomlTokenType.Key) {
-            frame.Keys.Add(reader.GetString());
-            frame.KeyOffsets.Add(reader.TokenStartOffset);
+            _path.Add((reader.GetString(), reader.TokenStartOffset));
         }
         int end = reader.TokenEndOffset;
-        List<string> keys = frame.Keys;
         TomlTable table = _document._root;
         int depth = 0;
-        for (int i = 0; i < keys.Count - 1; i++) {
-            int index = table.IndexOf(keys[i]);
+        for (int i = 0; i < _path.Count - 1; i++) {
+            int index = table.IndexOf(_path[i].Name);
             if (index < 0) {
                 var created = new TomlTable(_document, TomlTableKind.Implicit) { _state = TomlNodeState.Loaded };
-                CountNode(frame.KeyOffsets[i]);
-                depth = CheckDepth(depth, frame.KeyOffsets[i]);
-                table.AddEntry(keys[i], created);
+                CountNode(_path[i].Offset);
+                depth = CheckDepth(depth, _path[i].Offset);
+                table.AddEntry(_path[i].Name, created);
                 table = created;
                 continue;
             }
@@ -210,11 +205,10 @@ internal sealed class TomlTreeBuilder {
                     depth += 2;
                     break;
                 default:
-                    throw Error(TomlErrorCodes.InvalidTable, "The header goes through '" + keys[i] + "', which is not a table that can be extended.", frame.KeyOffsets[i]);
+                    throw Error(TomlErrorCodes.InvalidTable, "The header goes through '" + _path[i].Name + "', which is not a table that can be extended.", _path[i].Offset);
             }
         }
-        string last = keys[keys.Count - 1];
-        int lastOffset = frame.KeyOffsets[keys.Count - 1];
+        (string last, int lastOffset) = _path[_path.Count - 1];
         int found = table.IndexOf(last);
         TomlTable result;
         if (arrayOfTables) {
@@ -249,8 +243,7 @@ internal sealed class TomlTreeBuilder {
         result._end = end;
         result._section = _document._headers.Count;
         _document._headers.Add(result);
-        keys.Clear();
-        frame.KeyOffsets.Clear();
+        _path.Clear();
         return result;
     }
 
