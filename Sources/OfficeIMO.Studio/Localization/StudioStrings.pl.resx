@@ -7449,4 +7449,13 @@ Opcja 2</value>
   <data name="Commands.Provenance.Description" xml:space="preserve">
     <value>Oceń obsługiwane zapisy pochodzenia i wyniki analizy Unicode, przejrzyj usuwanie wybranych nośników i wyeksportuj raport.</value>
   </data>
+  <data name="PrintPreview.Partial" xml:space="preserve">
+    <value>Podgląd obejmuje pierwsze {0} z {1} stron. Wydrukowane zostaną wszystkie strony ({1}).</value>
+  </data>
+  <data name="PrintPreview.Ignored" xml:space="preserve">
+    <value>Drukarka pominęła lub zmieniła ustawienia: {0}.</value>
+  </data>
+  <data name="PrintPreview.Submitted" xml:space="preserve">
+    <value>Przyjęto przez drukarkę</value>
+  </data>
 </root>

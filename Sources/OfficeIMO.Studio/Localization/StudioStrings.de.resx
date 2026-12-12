@@ -7449,4 +7449,13 @@ Option 2</value>
   <data name="Commands.Provenance.Description" xml:space="preserve">
     <value>Unterstützte Herkunftsangaben und Unicode-Befunde bewerten, das Entfernen ausgewählter Träger prüfen und einen Bericht exportieren.</value>
   </data>
+  <data name="PrintPreview.Partial" xml:space="preserve">
+    <value>Die Vorschau zeigt die ersten {0} von {1} Seiten. Alle {1} Seiten werden gedruckt.</value>
+  </data>
+  <data name="PrintPreview.Ignored" xml:space="preserve">
+    <value>Der Drucker hat diese Einstellungen ignoriert oder geändert: {0}.</value>
+  </data>
+  <data name="PrintPreview.Submitted" xml:space="preserve">
+    <value>Vom Drucker angenommen</value>
+  </data>
 </root>

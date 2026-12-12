@@ -118,8 +118,10 @@ public sealed partial class PrintPreviewViewModel {
             PdfPrintSubmission receipt = await _printers.SubmitAsync(prepared, options, operation.Token).ConfigureAwait(true);
             Status = _localizer.Format("PrintPreview.Accepted",
                 receipt.JobId, receipt.SheetCount, receipt.Copies);
+            if (receipt.IgnoredAttributes.Count > 0)
+                Status += " " + _localizer.Format("PrintPreview.Ignored", string.Join(", ", receipt.IgnoredAttributes));
             if (!string.IsNullOrWhiteSpace(receipt.CleanupWarning)) Status += " " + receipt.CleanupWarning;
-            job?.Complete(OfficeWorkflowStatus.Completed, null, Status);
+            job?.PrinterAccepted(Status, receipt.IgnoredAttributes.Count > 0 || !string.IsNullOrWhiteSpace(receipt.CleanupWarning));
         } catch (PdfPrintDeliveryException error) {
             Status = Infrastructure.StudioMessages.Describe(error);
             job?.Complete(OfficeWorkflowStatus.Unconfirmed, null, Status);

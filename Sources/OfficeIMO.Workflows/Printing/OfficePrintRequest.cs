@@ -49,7 +49,7 @@ public static partial class PdfPrinterServiceExtensions {
         ArgumentNullException.ThrowIfNull(printers);
         ArgumentNullException.ThrowIfNull(request);
         PdfPrintPlanRequest layout = request.Layout ?? throw new ArgumentException("A layout is required.", nameof(request));
-        PdfPrintDeliveryOptions delivery = request.Delivery ?? throw new ArgumentException("Delivery options are required.", nameof(request));
+        PdfPrintDeliveryOptions delivery = request.Delivery?.Snapshot() ?? throw new ArgumentException("Delivery options are required.", nameof(request));
         if (layout.InputPath == null || string.IsNullOrWhiteSpace(layout.InputPath)) throw new ArgumentException("A document path is required.", nameof(request));
         string input = Path.GetFullPath(layout.InputPath);
         bool isPdf = string.Equals(Path.GetExtension(input), ".pdf", StringComparison.OrdinalIgnoreCase);

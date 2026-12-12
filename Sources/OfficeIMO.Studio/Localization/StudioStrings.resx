@@ -3657,4 +3657,7 @@ Option 2</value>
   <data name="Commands.PublishBook.Description" xml:space="preserve"><value>Import manuscripts, organize chapters, review and export an EPUB book.</value></data>
   <data name="Commands.Provenance.Title" xml:space="preserve"><value>File origin and text integrity</value></data>
   <data name="Commands.Provenance.Description" xml:space="preserve"><value>Assess supported origin records and Unicode findings, review selected carrier removal, and export a report.</value></data>
+  <data name="PrintPreview.Partial" xml:space="preserve"><value>Preview shows the first {0} of {1} sides. All {1} will print.</value></data>
+  <data name="PrintPreview.Ignored" xml:space="preserve"><value>The printer ignored or changed these settings: {0}.</value></data>
+  <data name="PrintPreview.Submitted" xml:space="preserve"><value>Accepted by printer</value></data>
 </root>

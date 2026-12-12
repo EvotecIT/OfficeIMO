@@ -12,7 +12,11 @@ internal enum RasterColorSpace {
 
 /// <summary>One sheet side of chunky 8-bit pixels at a device resolution.</summary>
 internal sealed class RasterPage {
-    public RasterPage(int width, int height, int resolutionX, int resolutionY, RasterColorSpace colorSpace, byte[] pixels) {
+    public RasterPage(int width, int height, int resolutionX, int resolutionY, RasterColorSpace colorSpace, byte[] pixels,
+        int scale = 1, long maximumPixels = long.MaxValue, CancellationToken token = default) {
+        if (scale < 1) throw new ArgumentOutOfRangeException(nameof(scale));
+        _scale = scale;
+        _token = token;
         if (width is < 1 or > 65536) throw new ArgumentOutOfRangeException(nameof(width));
         if (height is < 1 or > 65536) throw new ArgumentOutOfRangeException(nameof(height));
         if (resolutionX is < 1 or > 9600) throw new ArgumentOutOfRangeException(nameof(resolutionX));
@@ -21,8 +25,10 @@ internal sealed class RasterPage {
         ArgumentNullException.ThrowIfNull(pixels);
         if ((long)width * height * (colorSpace == RasterColorSpace.Rgb8 ? 3 : 1) != pixels.LongLength)
             throw new ArgumentException("The pixel buffer does not match the page dimensions.", nameof(pixels));
-        Width = width;
-        Height = height;
+        Width = checked(width * scale);
+        Height = checked(height * scale);
+        if (Width > 65536 || Height > 65536 || (long)Width * Height > maximumPixels)
+            throw new InvalidOperationException("The transmitted raster exceeds the device dimensions or pixel limit.");
         ResolutionX = resolutionX;
         ResolutionY = resolutionY;
         ColorSpace = colorSpace;
@@ -36,6 +42,27 @@ internal sealed class RasterPage {
     public RasterColorSpace ColorSpace { get; }
     /// <summary>Rows from top to bottom, without padding.</summary>
     public byte[] Pixels { get; }
+    private readonly int _scale;
+    private readonly CancellationToken _token;
+
+    // Expand only the encoder's current row. A PCLm strip may split a repeated row group.
+    internal void CopyRow(int row, byte[] destination, int offset) {
+        _token.ThrowIfCancellationRequested();
+        int stride = Width / _scale * BytesPerPixel;
+        int start = row / _scale * stride;
+        if (_scale == 1) {
+            Buffer.BlockCopy(Pixels, start, destination, offset, stride);
+            return;
+        }
+        for (int i = start; i < start + stride; i += BytesPerPixel)
+            for (int repeat = 0; repeat < _scale; repeat++)
+                for (int channel = 0; channel < BytesPerPixel; channel++)
+                    destination[offset++] = Pixels[i + channel];
+    }
+
+    internal int SourceOffset(int row) => row / _scale * (Width / _scale * BytesPerPixel);
+    internal int SourceStride => Width / _scale * BytesPerPixel;
+
     /// <summary>PWG media size name, such as iso_a4_210x297mm.</summary>
     public string? PageSizeName { get; init; }
     /// <summary>media-type keyword, such as stationery.</summary>
@@ -84,14 +111,16 @@ internal abstract class RasterDocumentWriter {
     internal static void WriteRows(RasterPage page, Stream output) {
         int stride = page.Width * page.BytesPerPixel;
         byte[] pixels = page.Pixels;
+        var expanded = new byte[stride];
         using var line = new MemoryStream(stride + stride / 64 + 16);
         int row = 0;
         while (row < page.Height) {
             int repeat = 1;
-            while (repeat < 256 && row + repeat < page.Height && RowsEqual(pixels, row * stride, (row + repeat) * stride, stride)) repeat++;
+            while (repeat < 256 && row + repeat < page.Height && RowsEqual(pixels, page.SourceOffset(row), page.SourceOffset(row + repeat), page.SourceStride)) repeat++;
             line.SetLength(0);
             line.WriteByte((byte)(repeat - 1));
-            EncodeRow(line, pixels, row * stride, page.Width, page.BytesPerPixel);
+            page.CopyRow(row, expanded, 0);
+            EncodeRow(line, expanded, 0, page.Width, page.BytesPerPixel);
             output.Write(line.GetBuffer(), 0, (int)line.Length);
             row += repeat;
         }

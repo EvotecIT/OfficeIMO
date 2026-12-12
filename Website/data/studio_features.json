@@ -416,8 +416,8 @@
           "detail": "Pages drawn by the same engine as the screen",
           "support": { "windows": "available", "linux": "available", "mac": "available", "ipad": "available", "iphone": "available" },
           "notes": {
-            "windows": "Print preview with pages per sheet, scaling and margins.",
-            "linux": "Print preview with pages per sheet, scaling and margins; printing through CUPS.",
+            "windows": "Preview up to 100 sides, print the full selection and review settings the printer changed.",
+            "linux": "Preview up to 100 sides, print the full selection through CUPS and review settings the printer changed.",
             "mac": "The system print panel.",
             "ipad": "The system print sheet.",
             "iphone": "The system print sheet."

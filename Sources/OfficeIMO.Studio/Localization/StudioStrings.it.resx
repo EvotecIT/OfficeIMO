@@ -7449,4 +7449,13 @@ Opzione 2</value>
   <data name="Commands.Provenance.Description" xml:space="preserve">
     <value>Valuta i record di origine supportati e i risultati Unicode, rivedi la rimozione dei vettori selezionati ed esporta un report.</value>
   </data>
+  <data name="PrintPreview.Partial" xml:space="preserve">
+    <value>L’anteprima mostra le prime {0} facciate su {1}. Verranno stampate tutte e {1}.</value>
+  </data>
+  <data name="PrintPreview.Ignored" xml:space="preserve">
+    <value>La stampante ha ignorato o modificato queste impostazioni: {0}.</value>
+  </data>
+  <data name="PrintPreview.Submitted" xml:space="preserve">
+    <value>Accettato dalla stampante</value>
+  </data>
 </root>

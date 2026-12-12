@@ -7449,4 +7449,13 @@ Opção 2</value>
   <data name="Commands.Provenance.Description" xml:space="preserve">
     <value>Avalie os registros de origem compatíveis e as descobertas Unicode, revise a remoção dos portadores selecionados e exporte um relatório.</value>
   </data>
+  <data name="PrintPreview.Partial" xml:space="preserve">
+    <value>A visualização mostra as primeiras {0} de {1} faces. Todas as {1} serão impressas.</value>
+  </data>
+  <data name="PrintPreview.Ignored" xml:space="preserve">
+    <value>A impressora ignorou ou alterou estas configurações: {0}.</value>
+  </data>
+  <data name="PrintPreview.Submitted" xml:space="preserve">
+    <value>Aceito pela impressora</value>
+  </data>
 </root>
