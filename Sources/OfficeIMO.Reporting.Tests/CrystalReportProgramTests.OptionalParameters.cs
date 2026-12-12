@@ -18,7 +18,9 @@ public sealed partial class CrystalReportProgramTests {
         var languages = parameters[0].GetChoices();
         Assert.Equal(new[] { (11d, "Danish"), (9d, "German"), (3d, "English") },
             languages.Select(item => (Assert.IsType<double>(item.Value), item.Label)));
-        Assert.Throws<NotSupportedException>(() => ((IList<ReportParameterChoice>)languages).RemoveAt(0));
+        if (languages is IList<ReportParameterChoice> list) {
+            Assert.Throws<NotSupportedException>(() => list.RemoveAt(0));
+        }
         Assert.False(parameters[1].RestrictsToChoices);
         Assert.Equal(65534, parameters[1].MaxLength);
         Assert.Equal(new[] { "Air", "Sea" }, parameters[1].GetChoices().Select(item => Assert.IsType<string>(item.Value)));

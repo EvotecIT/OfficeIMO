@@ -96,6 +96,15 @@ public sealed class CrystalRdlExportTests {
         var definition = new ReportDefinition(positioned.Profile, positioned.Datasets, positioned.Sections, positioned.DefaultCulture,
             parameters: new[] { new ReportParameter("Scale", typeof(double), choices: new[] { new ReportParameterChoice(value, "Factor") })
                 .WithSavedValue(value, isFixed: true) });
+        var parameter = Assert.Single(definition.Parameters);
+        if (parameter.GetChoices() is System.Collections.ICollection { SyncRoot: ReportParameterChoice[] choices }) {
+            choices[0] = new ReportParameterChoice(42d, "Changed");
+        }
+        Assert.Equal(value, Assert.Single(parameter.GetChoices()).Value);
+        if (definition.Parameters is System.Collections.ICollection { SyncRoot: ReportParameter[] declarations }) {
+            declarations[0] = new ReportParameter("Changed", typeof(string));
+        }
+        Assert.Same(parameter, Assert.Single(definition.Parameters));
         using var output = new MemoryStream();
         var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_RANGE"

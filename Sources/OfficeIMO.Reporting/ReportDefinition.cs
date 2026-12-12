@@ -32,8 +32,8 @@ public sealed class ReportDefinition {
         _sections = sections;
         _defaultCulture = defaultCulture;
         _printDiagnostic = printDiagnostic;
-        DatasetNames = Array.AsReadOnly(datasets.Select(dataset => dataset.Name).ToArray());
-        Parameters = parameters is null ? Array.Empty<ReportParameter>() : Array.AsReadOnly(parameters.ToArray());
+        DatasetNames = new ReportReadOnlyList<string>(datasets.Select(dataset => dataset.Name));
+        Parameters = parameters is null ? Array.Empty<ReportParameter>() : new ReportReadOnlyList<ReportParameter>(parameters);
     }
 
     /// <summary>Gets the input format and profile identifier recognized by the importer.</summary>

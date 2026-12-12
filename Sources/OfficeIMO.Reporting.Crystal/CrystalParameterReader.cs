@@ -32,7 +32,7 @@ internal static class CrystalParameterReader {
             Require(names.Add(declaration.Parameter.Name), "Duplicate report parameter");
             parameters.Add(declaration.Parameter);
         }
-        return parameters.AsReadOnly();
+        return new ReportReadOnlyList<ReportParameter>(parameters);
     }
 
     internal static (ReportParameter Parameter, CrystalParameterBinding Binding) Read(CrystalRecordReader record,

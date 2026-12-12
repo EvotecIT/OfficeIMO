@@ -3,6 +3,7 @@ namespace OfficeIMO.Reporting;
 /// <summary>A parameter declared by a report definition.</summary>
 public sealed class ReportParameter {
     private readonly HashSet<object>? _choiceValues;
+    private readonly IReadOnlyList<ReportParameterChoice> _choices;
 
     internal ReportParameter(string name, Type valueType, double? minimum = null, double? maximum = null,
         int? maxLength = null, IEnumerable<ReportParameterChoice>? choices = null, bool isOptional = false,
@@ -16,9 +17,8 @@ public sealed class ReportParameter {
         AllowsMultipleValues = allowsMultipleValues;
         AllowsRange = allowsRange;
         AllowsCustomValues = allowsCustomValues;
-        var ordered = choices?.ToArray() ?? Array.Empty<ReportParameterChoice>();
-        _choices = Array.AsReadOnly(ordered);
-        if (ordered.Length != 0 && !allowsCustomValues) _choiceValues = new HashSet<object>(ordered.Select(choice => choice.Value));
+        _choices = choices is null ? Array.Empty<ReportParameterChoice>() : new ReportReadOnlyList<ReportParameterChoice>(choices);
+        if (_choices.Count != 0 && !allowsCustomValues) _choiceValues = new HashSet<object>(_choices.Select(choice => choice.Value));
     }
 
     /// <summary>Gets the name used when binding the parameter.</summary>
@@ -43,8 +43,6 @@ public sealed class ReportParameter {
     public int? MaxLength { get; }
     /// <summary>Gets whether each supplied value must be one of the declared choices.</summary>
     public bool RestrictsToChoices => _choiceValues is not null;
-
-    private readonly IReadOnlyList<ReportParameterChoice> _choices;
 
     /// <summary>Returns the declared choices in order. Values and labels may contain sensitive report data.</summary>
     public IReadOnlyList<ReportParameterChoice> GetChoices() => _choices;
