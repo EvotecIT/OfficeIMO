@@ -20,7 +20,7 @@ private struct ScheduleCopy: FileDocument {
 struct ProjectWorkbench: View {
     @State private var schedule: ProjectSchedule?
     @State private var selection: ProjectSchedule.Row?
-    @State private var newName = ""
+    @State private var drafts: [Int32: String] = [:]
     @State private var query = ""
     @State private var problem: String?
     @State private var importing = false
@@ -73,7 +73,8 @@ struct ProjectWorkbench: View {
                 try Task.checkCancellation()
                 schedule = plan
                 query = ""
-                select(nil)
+                selection = nil
+                drafts.removeAll()
             }
         }
         .fileExporter(isPresented: $exporting, document: copy,
@@ -115,7 +116,7 @@ struct ProjectWorkbench: View {
                 }
             }
             ForEach(rows) { row in
-                Button { select(row) } label: {
+                Button { selection = row } label: {
                     HStack {
                         Text(verbatim: String(row.uid)).monospacedDigit().foregroundStyle(.secondary)
                         VStack(alignment: .leading) {
@@ -130,12 +131,15 @@ struct ProjectWorkbench: View {
             }
         }
         .searchable(text: $query, prompt: "Task name or UID")
-        .onChange(of: query) { select(nil) }
         .safeAreaInset(edge: .bottom) {
-            if let row = selection {
+            if let row = selection, rows.contains(where: { $0.uid == row.uid }) {
+                let newName = drafts[row.uid] ?? row.name
                 VStack(alignment: .leading, spacing: 8) {
                     Text(verbatim: "\(row.uid) · \(row.name)").font(.caption).lineLimit(1)
-                    TextField("New task name", text: $newName).textFieldStyle(.roundedBorder)
+                    TextField("New task name", text: Binding(
+                        get: { drafts[row.uid] ?? row.name },
+                        set: { drafts[row.uid] = $0 == row.name ? nil : $0 }
+                    )).textFieldStyle(.roundedBorder)
                     Button("Save a copy") {
                         let name = newName
                         run {
@@ -152,11 +156,6 @@ struct ProjectWorkbench: View {
                 }.padding().background(.regularMaterial)
             }
         }
-    }
-
-    private func select(_ row: ProjectSchedule.Row?) {
-        selection = row
-        newName = row?.name ?? ""
     }
 
     private func run(_ action: @MainActor @escaping () async throws -> Void) {

@@ -4134,7 +4134,7 @@
       "supportLevel":"Targeted",
       "supportEvidence":"Project schedule fixtures exercise the typed model, pre-write assessment and staged output reopen.",
       "knownLimitations":"Only Project XML is supported. Native creation requires lossless mapping to the selected MPP generation. XML exports report opaque data and field omissions. No recalculation is performed.",
-      "resultContract":"OfficeConversionReport",
+      "resultContract":"void",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":true
@@ -4155,7 +4155,7 @@
       "supportLevel":"Targeted",
       "supportEvidence":"Project schedule fixtures exercise the typed model, pre-write assessment and staged output reopen.",
       "knownLimitations":"Only Project XML is supported. Native creation requires lossless mapping to the selected MPP generation. XML exports report opaque data and field omissions. No recalculation is performed.",
-      "resultContract":"OfficeConversionReport",
+      "resultContract":"void",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":true
@@ -4260,7 +4260,7 @@
       "supportLevel":"Targeted",
       "supportEvidence":"Stored schedule tables and transfer notes are written by ProjectDataWorkflow and reopened as Excel.",
       "knownLimitations":"The workbook omits dependencies, advanced scheduling inputs, custom fields and native payloads. It is a report and cannot reconstruct the source file.",
-      "resultContract":"OfficeConversionReport",
+      "resultContract":"ExcelDocument",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":true
