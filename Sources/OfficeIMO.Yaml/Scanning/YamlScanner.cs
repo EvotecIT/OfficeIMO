@@ -108,13 +108,16 @@ internal ref partial struct YamlScanner {
         c.TokenCount++;
     }
 
-    private void EnsureTokenCapacity() {
+    private void EnsureTokenCapacity(int needed = 1) {
         YamlScanContext c = _c;
-        if (c.TokenHead + c.TokenCount < c.Tokens.Length) return;
+        if (c.TokenHead + c.TokenCount > c.Tokens.Length - needed) MakeTokenSpace(c, needed);
+    }
+
+    private static void MakeTokenSpace(YamlScanContext c, int needed) {
         if (c.TokenHead > 0) {
             Array.Copy(c.Tokens, c.TokenHead, c.Tokens, 0, c.TokenCount);
             c.TokenHead = 0;
-            if (c.TokenCount < c.Tokens.Length) return;
+            if (c.TokenCount <= c.Tokens.Length - needed) return;
         }
         c.Tokens = YamlScanContext.Grow(c.Tokens, c.TokenCount);
     }
@@ -1103,10 +1106,20 @@ internal ref partial struct YamlScanner {
             ref YamlSimpleKey key = ref c.SimpleKeys[c.FlowLevel];
             if (key.Possible && key.Offset == token.Start) {
                 key.Possible = false;
-                Enqueue(ZeroWidth(YamlTokenKind.Key, key.Offset, key.Line, key.Column));
-                Finish(ref token);
                 c.CancelCountdown--;
-                FetchValue();
+                c.AdjacentValue = false;
+                int start = c.Pos, line = c.Line, column = c.Column;
+                Advance(1);
+                YamlToken value = NewToken(YamlTokenKind.Value, start, line, column);
+                // Only the colon determines where the following token starts.
+                Track(in value);
+                EnsureTokenCapacity(3);
+                int tail = c.TokenHead + c.TokenCount;
+                YamlToken[] tokens = c.Tokens;
+                tokens[tail] = ZeroWidth(YamlTokenKind.Key, key.Offset, key.Line, key.Column);
+                tokens[tail + 1] = token;
+                tokens[tail + 2] = value;
+                c.TokenCount += 3;
                 return;
             }
         }
