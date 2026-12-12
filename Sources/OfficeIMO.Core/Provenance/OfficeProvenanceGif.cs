@@ -322,9 +322,19 @@ internal static partial class OfficeProvenanceGif {
             }
         }
         if (!couldBeRawXmp) return false;
-        return TryReadRawXmpApplicationData(
-            data, payloadOffset, maximumPacketBytes, ref entryCount, maximumEntries, cancellationToken, ref nextRawTrailer,
-            out packet, out extensionEnd, out trailerStart, maximumRetainedPacketBytes, omittedPacket);
+        // Accept the raw fallback only for a well-formed packet, and leave the walker's state unchanged otherwise.
+        int fallbackEntryCount = entryCount;
+        int fallbackTrailer = nextRawTrailer;
+        if (!TryReadRawXmpApplicationData(
+                data, payloadOffset, maximumPacketBytes, ref fallbackEntryCount, maximumEntries, cancellationToken, ref fallbackTrailer,
+                out byte[] fallbackPacket, out int fallbackEnd, out int fallbackStart, maximumRetainedPacketBytes, omittedPacket) ||
+            !IsWellFormedRawXmp(data, payloadOffset, fallbackStart - payloadOffset, maximumPacketBytes, maximumEntries, cancellationToken)) return false;
+        entryCount = fallbackEntryCount;
+        nextRawTrailer = fallbackTrailer;
+        packet = fallbackPacket;
+        extensionEnd = fallbackEnd;
+        trailerStart = fallbackStart;
+        return true;
     }
 
     private static bool LooksLikeRawXmpPacket(byte[] data, int offset, CancellationToken cancellationToken) {

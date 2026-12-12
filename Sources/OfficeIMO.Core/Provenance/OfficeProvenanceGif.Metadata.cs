@@ -28,7 +28,14 @@ internal static partial class OfficeProvenanceGif {
                 output.Position = cursor;
             }
             if (icc != null) WriteProfileApplication(output!, "ICCRGBG1012", icc, xmpTrailer: false);
-            if (xmp != null) WriteProfileApplication(output!, "XMP DataXMP", xmp, xmpTrailer: true);
+            if (xmp != null) {
+                // GIF stores XMP raw, so only a UTF-8 packet the reader recognizes can round-trip.
+                if (Array.IndexOf(xmp, (byte)0) >= 0 || !LooksLikeRawXmpPacket(xmp, 0, token) ||
+                    !IsWellFormedRawXmp(xmp, 0, xmp.Length, OfficeExifProfileCodec.MaximumProfileBytes, maximumEntries, token)) {
+                    throw new FormatException("GIF XMP must be a well-formed UTF-8 XMP packet.");
+                }
+                WriteProfileApplication(output!, "XMP DataXMP", xmp, xmpTrailer: true);
+            }
         }
         while (cursor < input.Length) {
             token.ThrowIfCancellationRequested();

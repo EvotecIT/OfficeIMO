@@ -31,6 +31,14 @@ public sealed partial class ImageMetadataEvidenceTests {
         Assert.Equal(xmp, OfficeImageMetadata.Read(written).XmpProfile);
     }
 
+    [Fact]
+    public void GifRejectsXmpItCouldNotReadBack() {
+        var metadata = OfficeImageMetadata.Read(ReviewGif());
+        metadata.XmpProfile = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes("<x:xmpmeta xmlns:x='adobe:ns:meta/'/>")).ToArray();
+
+        Assert.Throws<FormatException>(() => OfficeImageMetadata.Apply(ReviewGif(), metadata));
+    }
+
     [ExifToolInteropFact]
     public void ExifToolReadsGifXmpWrittenByOfficeImo() {
         var metadata = OfficeImageMetadata.Read(ReviewGif());
