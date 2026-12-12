@@ -15,7 +15,7 @@ public static partial class WordOpenDocumentConversionExtensions {
 
         private readonly Dictionary<XElement, Sequence> _lists = new();
         private readonly Dictionary<string, Sequence> _byId = new();
-        private readonly Dictionary<(string Style, int Level), Sequence> _byStyle = new();
+        private Sequence? _previous;
         private readonly HashSet<XElement> _items = new();
 
         internal static void ReportUnsupportedItems(OdtDocument document, OdfConversionReport report) {
@@ -65,10 +65,12 @@ public static partial class WordOpenDocumentConversionExtensions {
                 if (prior != null || native.ContinueNumbering) {
                     Sequence? previous = null;
                     if (prior != null) _byId.TryGetValue(prior, out previous);
-                    else if (native.StyleName != null) _byStyle.TryGetValue((native.StyleName, level), out previous);
+                    else previous = _previous;
                     if (previous == null) ReportLoss(report, "The preceding list could not be resolved.");
-                    else if (restart == null && (previous.Style != native.StyleName || previous.Level != level))
-                        ReportLoss(report, "Continuation changes style or depth.");
+                    else if (previous.Style != native.StyleName || previous.Level != level) {
+                        // Only an explicit reference can resume a nonadjacent list.
+                        if (prior != null && restart == null) ReportLoss(report, "Continuation changes style or depth.");
+                    }
                     else if (ordered && restart == null) restart = previous.Next.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 }
                 // Independent continuations can reference the same list, each starting at its next counter.
@@ -80,7 +82,7 @@ public static partial class WordOpenDocumentConversionExtensions {
                 sequence = new Sequence(targetList, start, native.StyleName, level);
                 _lists[list] = sequence;
                 if (id != null) _byId[id] = sequence;
-                if (native.StyleName != null) _byStyle[(native.StyleName, level)] = sequence;
+                _previous = sequence;
             }
             WordParagraph paragraph = sequence.List.AddItem(null, level);
             sequence.Next++;
@@ -110,8 +112,10 @@ public static partial class WordOpenDocumentConversionExtensions {
             string prefix = native.Prefix, suffix = native.Suffix;
             string marker = "%" + (level + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             string pattern = prefix + marker + suffix;
-            if (SingleCounter(pattern, marker) == null ||
-                (string?)source.Attribute(OdfNamespaces.Text + "display-levels") is not (null or "1") ||
+            string? displayLevels = (string?)source.Attribute(OdfNamespaces.Text + "display-levels");
+            bool singleLevel = displayLevels == null || (int.TryParse(displayLevels, System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture, out int levels) && levels == 1);
+            if (SingleCounter(pattern, marker) == null || !singleLevel ||
                 (string?)source.Attribute(OdfNamespaces.Style + "num-letter-sync") is "true" or "1") {
                 ReportLoss(report, "Compound counters, synchronized letters and ambiguous counter references may change the label.");
             }

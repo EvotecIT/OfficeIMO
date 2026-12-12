@@ -76,6 +76,7 @@ public static partial class WordOpenDocumentConversionExtensions {
             };
             string pattern = paragraph.CounterPattern ?? string.Empty;
             string marker = "%" + (level + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (pattern.Length == 0) pattern = marker + ".";
             var token = SingleCounter(pattern, marker);
             if (format == null || token == null) {
                 _report.Add("list-numbering", OdfConversionMappingStatus.Approximated, 1,

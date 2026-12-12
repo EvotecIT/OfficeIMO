@@ -7,6 +7,66 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class WordOdtListLevelTests {
     [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 5)]
+    public void ImplicitContinuationChecksOnlyThePrecedingList(bool sameStyle, int expected) {
+        var document = OdtDocument.Create();
+        var first = document.AddList(true);
+        first.AddItem("First").StartValue = 4;
+        if (!sameStyle) {
+            var intervening = document.AddList(true);
+            intervening.SetNumbering(OdtNumberFormat.UpperRoman);
+            intervening.AddItem("Intervening").StartValue = 20;
+        }
+        var last = document.AddList(true);
+        last.ContinueFrom(first);
+        last.AddItem("Last");
+        var text = OdfNamespaces.Text;
+        var element = document.Package.GetXml("content.xml").Descendants(text + "list").Last();
+        element.SetAttributeValue(text + "continue-list", null);
+        element.SetAttributeValue(text + "continue-numbering", "true");
+        document.Package.MarkXmlDirty("content.xml");
+
+        using var word = document.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
+            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+        }).Value;
+        Assert.Equal(expected, word.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Last().ListIndex);
+    }
+
+    [Fact]
+    public void SingleDisplayedLevelAcceptsXmlIntegerSyntax() {
+        var document = OdtDocument.Create();
+        document.AddList(true).AddItem("First");
+        var level = document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-level-style-number").Single();
+        var attribute = OdfNamespaces.Text + "display-levels";
+        level.SetAttributeValue(attribute, " +01 ");
+        document.Package.MarkXmlDirty("content.xml");
+        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss };
+        using var word = document.ConvertToWordWithEvidence(strict).Value;
+        Assert.Equal("1.", word.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Single().ListMarker);
+        level.SetAttributeValue(attribute, "2");
+        Assert.Throws<OdfConversionLossException>(() => document.ConvertToWordWithEvidence(strict));
+        level.SetAttributeValue(attribute, "one");
+        Assert.Throws<OdfConversionLossException>(() => document.ConvertToWordWithEvidence(strict));
+    }
+
+    [Fact]
+    public void EmptyWordPatternUsesTheDisplayedCounterAndPeriod() {
+        var document = OdtDocument.Create();
+        var list = document.AddList(true);
+        list.SetNumbering(OdtNumberFormat.UpperRoman);
+        list.AddItem("First");
+        using var word = document.ConvertToWordWithEvidence().Value;
+        word.Lists.Single().Numbering.Levels.First().LevelText = string.Empty;
+        Assert.Equal("I.", word.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Single().ListMarker);
+        var exported = word.ConvertToOpenDocumentWithEvidence(new WordOpenDocumentConversionOptions {
+            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+        }).Value;
+        Assert.Equal(OdtNumberFormat.UpperRoman, exported.Lists.Single().NumberFormat);
+        Assert.Equal(".", exported.Lists.Single().Suffix);
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void UnsupportedItemNumberingIsReportedBeforeStrictConversionSucceeds(bool overrideStyle) {
