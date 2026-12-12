@@ -34,10 +34,10 @@ internal sealed class TomlTreeBuilder {
         public TomlNode[] Buffer = Array.Empty<TomlNode>();
     }
 
-    public void Run(TomlReader reader) {
+    public void Run(TomlReader reader, ReadOnlySpan<char> input) {
         _top.Container = _document._root;
         Frame frame = _top;
-        while (reader.Read()) {
+        while (reader.ReadCore(input)) {
             TomlTokenType type = reader.TokenType;
             switch (type) {
                 case TomlTokenType.TableHeaderStart:
@@ -46,8 +46,9 @@ internal sealed class TomlTreeBuilder {
                     break;
                 case TomlTokenType.Key:
                     if (_key != null) _path.Add((_key, _keyOffset));
-                    _key = ReadKey(reader, frame.Container);
+                    _key = ReadKey(reader, frame.Container, input);
                     _keyOffset = reader.TokenStartOffset;
+                    if (reader.TryReadAssignment(input)) frame = AddValue(reader, reader.TokenType, frame);
                     break;
                 case TomlTokenType.EndArray:
                 case TomlTokenType.EndInlineTable:
@@ -75,13 +76,15 @@ internal sealed class TomlTreeBuilder {
     // Inline tables often repeat the same keys in order. The reusable buffer
     // still contains the previous row beyond the current table's populated prefix.
     // Reuse only an exact bare-key match. Placement still checks duplicates.
-    private static string ReadKey(TomlReader reader, TomlNode container) {
+    private static string ReadKey(TomlReader reader, TomlNode container, ReadOnlySpan<char> input) {
+        if (reader.StringStyle != TomlStringStyle.Bare) return reader.GetString();
+        ReadOnlySpan<char> name = input.Slice(reader.TokenStartOffset, reader.TokenEndOffset - reader.TokenStartOffset);
         if (container is TomlTable table && table._tableKind == TomlTableKind.Inline &&
             table._count < table._nodes.Length && table._nodes[table._count]?._key is string previous &&
-            reader.StringStyle == TomlStringStyle.Bare && reader.ValueSpan.SequenceEqual(previous.AsSpan())) {
+            name.SequenceEqual(previous.AsSpan())) {
             return previous;
         }
-        return reader.GetString();
+        return TomlStringCache.Get(name);
     }
 
     private Frame AddValue(TomlReader reader, TomlTokenType type, Frame frame) {
@@ -160,6 +163,17 @@ internal sealed class TomlTreeBuilder {
     private int Place(TomlTable owner, Frame frame, TomlNode node) {
         TomlTable table = owner;
         int depth = frame.Depth;
+        if (_path.Count != 0) table = ResolveDottedPath(table, ref depth);
+        string last = _key!;
+        if (!table.TryAddEntry(last, node)) throw Error(TomlErrorCodes.DuplicateKey, "The key '" + last + "' is already defined.", _keyOffset);
+        depth = CheckDepth(depth, _keyOffset);
+        node._keyStart = _path.Count == 0 ? _keyOffset : _path[0].Offset;
+        _key = null;
+        if (_path.Count != 0) _path.Clear();
+        return depth;
+    }
+
+    private TomlTable ResolveDottedPath(TomlTable table, ref int depth) {
         for (int i = 0; i < _path.Count; i++) {
             int index = table.IndexOf(_path[i].Name);
             if (index >= 0) {
@@ -176,13 +190,7 @@ internal sealed class TomlTreeBuilder {
             table.AddEntry(_path[i].Name, created);
             table = created;
         }
-        string last = _key!;
-        if (!table.TryAddEntry(last, node)) throw Error(TomlErrorCodes.DuplicateKey, "The key '" + last + "' is already defined.", _keyOffset);
-        depth = CheckDepth(depth, _keyOffset);
-        node._keyStart = _path.Count == 0 ? _keyOffset : _path[0].Offset;
-        _key = null;
-        if (_path.Count != 0) _path.Clear();
-        return depth;
+        return table;
     }
 
     /// <summary>Reads a header's keys and returns the table it opens, with that table's depth.</summary>

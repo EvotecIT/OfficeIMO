@@ -213,7 +213,7 @@ public sealed partial class TomlDocument {
 
     private static TomlDocument Populate(TomlDocument document, ReadOnlyMemory<char> text, TomlLoadOptions options, CancellationToken cancellationToken) {
         var reader = new TomlReader(text, options.ReaderOptions, cancellationToken);
-        new TomlTreeBuilder(document, options).Run(reader);
+        new TomlTreeBuilder(document, options).Run(reader, text.Span);
         return document;
     }
 

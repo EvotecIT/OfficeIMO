@@ -6,6 +6,19 @@ namespace OfficeIMO.Toml.Tests;
 // Loading contracts outside toml-test: limits, cancellation, encodings and the codes and positions of errors.
 public class TomlLoadingTests {
     [Fact]
+    public void MixedAssignmentsKeepDottedKeysAndValuePositionsAcrossLines() {
+        const string input = "alpha_1-x\t. 'β' = { name = 'abc', flags = [true, false] }\n" +
+            "   # note\r\nalpha_1-x . other = \"def\"\n";
+        using var doc = TomlDocument.ParseUtf8(Encoding.UTF8.GetBytes(input));
+        var parent = doc.Root["alpha_1-x"].AsTable();
+        Assert.Equal("abc", parent["β"].AsTable()["name"].AsString());
+        var other = parent["other"];
+        Assert.Equal("def", other.AsString());
+        Assert.Equal((3, 21), (other.Start.Line, other.Start.Column));
+        Assert.Equal(input, doc.ToString());
+    }
+
+    [Fact]
     public void WideTableKeepsDistinctKeysAndReportsQuotedDuplicatesAfterGrowth() {
         var input = new StringBuilder("[deps]\n");
         for (int i = 0; i < 128; i++) input.Append($"pkg{i} = 'value{i}'\n");
