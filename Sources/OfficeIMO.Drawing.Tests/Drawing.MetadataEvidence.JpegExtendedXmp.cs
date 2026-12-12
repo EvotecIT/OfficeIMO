@@ -71,6 +71,44 @@ public sealed partial class ImageMetadataEvidenceTests {
         Assert.Throws<FormatException>(() => OfficeImageMetadata.Apply(source, metadata));
     }
 
+    [Theory]
+    [InlineData(" xml:lang='fr'", "fr")]
+    [InlineData("", "")]
+    public void JoinedPropertiesKeepTheLanguageOfTheExtendedPacket(string extensionLanguage, string expected) {
+        const string rdf = "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#' xmlns:dc='http://purl.org/dc/elements/1.1/'";
+        byte[] extension = Encoding.UTF8.GetBytes(rdf + extensionLanguage + "><rdf:Description rdf:about=''><dc:source>moved</dc:source></rdf:Description></rdf:RDF>");
+        string guid;
+        using (var md5 = System.Security.Cryptography.MD5.Create()) guid = string.Concat(md5.ComputeHash(extension).Select(value => value.ToString("X2")));
+        byte[] standard = Encoding.UTF8.GetBytes(rdf + " xml:lang='en'><rdf:Description rdf:about='' xmlns:xmpNote='http://ns.adobe.com/xmp/note/' xmpNote:HasExtendedXMP='" + guid + "'><dc:title>kept</dc:title></rdf:Description></rdf:RDF>");
+        byte[] length = { 0, 0, (byte)(extension.Length >> 8), (byte)extension.Length };
+        byte[] source = LargeXmpSource();
+        byte[] jpeg = source.Take(2)
+            .Concat(App1(Encoding.ASCII.GetBytes("http://ns.adobe.com/xap/1.0/\0").Concat(standard)))
+            .Concat(App1(ExtendedXmpPrefix.Concat(Encoding.ASCII.GetBytes(guid)).Concat(length).Concat(new byte[4]).Concat(extension)))
+            .Concat(source.Skip(2)).ToArray();
+
+        XDocument read = XDocument.Parse(Encoding.UTF8.GetString(OfficeImageMetadata.Read(jpeg).XmpProfile!));
+        string Language(string name) => read.Descendants(DublinCore + name).Single().AncestorsAndSelf().Attributes(XNamespace.Xml + "lang").First().Value;
+        Assert.Equal(expected, Language("source"));
+        Assert.Equal("en", Language("title"));
+
+        static IEnumerable<byte> App1(IEnumerable<byte> payload) {
+            byte[] bytes = payload.ToArray();
+            return new byte[] { 0xFF, 0xE1, (byte)((bytes.Length + 2) >> 8), (byte)(bytes.Length + 2) }.Concat(bytes);
+        }
+    }
+
+    [Fact]
+    public void SplittingDoesNotMultiplyNamespaceDeclarations() {
+        string declarations = string.Concat(Enumerable.Range(0, 200).Select(index => " xmlns:n" + index + "='urn:n" + index + "'"));
+        string descriptions = string.Concat(Enumerable.Range(0, 1000).Select(index => "<rdf:Description rdf:about=''><dc:source>" + new string('a', 80) + index + "</dc:source></rdf:Description>"));
+        byte[] source = LargeXmpSource();
+        var metadata = OfficeImageMetadata.Read(source);
+        metadata.XmpProfile = Encoding.ASCII.GetBytes("<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#' xmlns:dc='http://purl.org/dc/elements/1.1/'" + declarations + ">" + descriptions + "</rdf:RDF>");
+
+        Assert.Contains("namespace", Assert.Throws<FormatException>(() => OfficeImageMetadata.Apply(source, metadata)).Message);
+    }
+
     [ExifToolInteropFact]
     public void ExifToolAndOfficeImoExchangeExtendedJpegXmp() {
         string description = LargeXmpText();

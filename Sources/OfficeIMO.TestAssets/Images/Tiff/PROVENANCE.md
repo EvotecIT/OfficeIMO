@@ -4,7 +4,7 @@
 against another implementation rather than against OfficeIMO's own writer. It is a 1x1 TIFF carrying XMP (tag 700), ICC (tag 34675), IPTC (tag 33723, UTF-8 coded character set) and Exif `Artist`/`Software` in IFD0.
 
 ```
-exiftool -o exiftool-metadata.tif -XMP-dc:Creator="Zażółć gęślą jaźń 文字" -XMP-dc:Description="Independent producer ..." "-ICC_Profile<=icc-dci-p3-matrix.icc" -EXIF:Artist="OfficeIMO interop" -EXIF:Software="ExifTool" -IPTC:CodedCharacterSet=UTF8 -IPTC:ObjectName="Zażółć gęślą jaźń 文字" -IPTC:Keywords=alpha -IPTC:Keywords=beta base.tif
+exiftool -o exiftool-metadata.tif -XMP-dc:Creator="Zażółć gęślą jaźń 文字" -XMP-dc:Description="$(printf 'Independent producer %.0s' {1..20})" "-ICC_Profile<=icc-dci-p3-matrix.icc" -EXIF:Artist="OfficeIMO interop" -EXIF:Software="ExifTool" -IPTC:CodedCharacterSet=UTF8 -IPTC:ObjectName="Zażółć gęślą jaźń 文字" -IPTC:Keywords=alpha -IPTC:Keywords=beta base.tif
 ```
 
 The description repeats "Independent producer " 20 times. `icc-dci-p3-matrix.icc` is the unmodified ICC DCI-P3 profile from

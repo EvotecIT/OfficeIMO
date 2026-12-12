@@ -4,7 +4,7 @@
 against another implementation rather than against OfficeIMO's own writer. It is a 1x1 WebP carrying a `VP8X` header with its ICC, Exif and XMP flags and `ICCP`, `EXIF` and `XMP ` chunks.
 
 ```
-exiftool -o exiftool-metadata.webp -XMP-dc:Creator="Zażółć gęślą jaźń 文字" -XMP-dc:Description="Independent producer ..." "-ICC_Profile<=icc-dci-p3-matrix.icc" -EXIF:Artist="OfficeIMO interop" -EXIF:Software="ExifTool" base.webp
+exiftool -o exiftool-metadata.webp -XMP-dc:Creator="Zażółć gęślą jaźń 文字" -XMP-dc:Description="$(printf 'Independent producer %.0s' {1..20})" "-ICC_Profile<=icc-dci-p3-matrix.icc" -EXIF:Artist="OfficeIMO interop" -EXIF:Software="ExifTool" base.webp
 ```
 
 The description repeats "Independent producer " 20 times. `icc-dci-p3-matrix.icc` is the unmodified ICC DCI-P3 profile from

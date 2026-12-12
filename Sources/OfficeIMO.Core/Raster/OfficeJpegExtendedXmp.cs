@@ -13,6 +13,9 @@ internal static class OfficeJpegExtendedXmp {
     /// <summary>The largest extended-XMP chunk the specification allows in one APP1 segment.</summary>
     internal const int MaximumChunkBytes = 65400;
     internal const int GuidLength = 32;
+    /// <summary>Namespace declarations copied onto descriptions in one split or join. Each description gets the declarations in scope,
+    /// so many descriptions under many declarations would otherwise grow far beyond the size of the packet.</summary>
+    internal const int MaximumCopiedNamespaceDeclarations = 16384;
 
     private static readonly XNamespace Rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
     private static readonly XNamespace Meta = "adobe:ns:meta/";
@@ -61,13 +64,14 @@ internal static class OfficeJpegExtendedXmp {
         var reference = new XAttribute(HasExtendedXmp, new string('0', GuidLength));
         first.Add(reference);
 
+        int namespaceBudget = MaximumCopiedNamespaceDeclarations;
         long excess = standard.Length + 96L - MaximumStandardPacketBytes;
         int next = 0;
         while (true) {
             while (excess > 0 && next < candidates.Count) {
                 token.ThrowIfCancellationRequested();
                 Candidate candidate = candidates[next++];
-                Move(candidate, extendedRdf, targets);
+                Move(candidate, extendedRdf, targets, ref namespaceBudget);
                 excess -= candidate.Size;
             }
             standard = Serialize(document);
@@ -112,24 +116,29 @@ internal static class OfficeJpegExtendedXmp {
         XElement? standardRdf = standardDocument == null ? null : FindRdf(standardDocument);
         XElement? extensionRdf = extensionDocument == null ? null : FindRdf(extensionDocument);
         if (standardRdf == null || extensionRdf == null) return null;
+        int namespaceBudget = MaximumCopiedNamespaceDeclarations;
         foreach (XElement description in extensionRdf.Elements(Rdf + "Description").ToList()) {
             token.ThrowIfCancellationRequested();
-            CopyNamespaceDeclarations(description.Parent, description);
+            if (!TryCopyNamespaceDeclarations(description.Parent, description, ref namespaceBudget)) return null;
+            string language = EffectiveLanguage(description);
             description.Remove();
             standardRdf.Add(description);
+            // The new parent can declare another language. An empty value says the text has none.
+            if (EffectiveLanguage(description) != language) description.SetAttributeValue(XNamespace.Xml + "lang", language);
         }
         RemoveExtendedReferences(standardDocument!);
         byte[] joined = Serialize(standardDocument!);
         return joined.Length > OfficeExifProfileCodec.MaximumProfileBytes ? null : joined;
     }
 
-    private static void Move(Candidate candidate, XElement extendedRdf, Dictionary<XElement, XElement> targets) {
+    private static void Move(Candidate candidate, XElement extendedRdf, Dictionary<XElement, XElement> targets, ref int namespaceBudget) {
         if (!targets.TryGetValue(candidate.Owner, out XElement? target)) {
             target = new XElement(Rdf + "Description", new XAttribute(Rdf + "about", candidate.Owner.Attribute(Rdf + "about")?.Value ?? string.Empty));
             // Moved properties keep the language they inherit from their description.
-            XAttribute? language = candidate.Owner.AncestorsAndSelf().Attributes(XNamespace.Xml + "lang").FirstOrDefault();
-            if (language != null) target.Add(new XAttribute(language.Name, language.Value));
-            CopyNamespaceDeclarations(candidate.Owner, target);
+            string language = EffectiveLanguage(candidate.Owner);
+            if (language.Length != 0) target.Add(new XAttribute(XNamespace.Xml + "lang", language));
+            if (!TryCopyNamespaceDeclarations(candidate.Owner, target, ref namespaceBudget))
+                throw new FormatException("The XMP has too many namespace declarations and descriptions to be written as Extended XMP.");
             extendedRdf.Add(target);
             targets.Add(candidate.Owner, target);
         }
@@ -144,15 +153,20 @@ internal static class OfficeJpegExtendedXmp {
     }
 
     /// <summary>Copies the namespace declarations in scope at <paramref name="source"/> onto <paramref name="target"/> so moved properties keep their prefixes.</summary>
-    private static void CopyNamespaceDeclarations(XElement? source, XElement target) {
+    private static bool TryCopyNamespaceDeclarations(XElement? source, XElement target, ref int budget) {
         for (XElement? element = source; element != null; element = element.Parent) {
             foreach (XAttribute declaration in element.Attributes()) {
                 if (!declaration.IsNamespaceDeclaration || declaration.Name.Namespace != XNamespace.Xmlns) continue;
+                if (--budget < 0) return false;
                 if (declaration.Value == Rdf.NamespaceName || declaration.Value == Meta.NamespaceName) continue;
                 if (target.Attribute(declaration.Name) == null) target.Add(new XAttribute(declaration.Name, declaration.Value));
             }
         }
+        return true;
     }
+
+    private static string EffectiveLanguage(XElement element) =>
+        element.AncestorsAndSelf().Attributes(XNamespace.Xml + "lang").FirstOrDefault()?.Value ?? string.Empty;
 
     private static bool IsPropertyAttribute(XAttribute attribute) =>
         !attribute.IsNamespaceDeclaration && attribute.Name.Namespace != XNamespace.None &&

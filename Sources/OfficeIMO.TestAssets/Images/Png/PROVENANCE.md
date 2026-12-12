@@ -4,7 +4,7 @@
 against another implementation rather than against OfficeIMO's own writer. It is a 1x1 PNG carrying an `iCCP` ICC profile, an `iTXt` XMP packet and an `eXIf` chunk.
 
 ```
-exiftool -o exiftool-metadata.png -XMP-dc:Creator="Zażółć gęślą jaźń 文字" -XMP-dc:Description="Independent producer ..." "-ICC_Profile<=icc-dci-p3-matrix.icc" -EXIF:Artist="OfficeIMO interop" -EXIF:Software="ExifTool" base.png
+exiftool -o exiftool-metadata.png -XMP-dc:Creator="Zażółć gęślą jaźń 文字" -XMP-dc:Description="$(printf 'Independent producer %.0s' {1..20})" "-ICC_Profile<=icc-dci-p3-matrix.icc" -EXIF:Artist="OfficeIMO interop" -EXIF:Software="ExifTool" base.png
 ```
 
 The description repeats "Independent producer " 20 times. `icc-dci-p3-matrix.icc` is the unmodified ICC DCI-P3 profile from
