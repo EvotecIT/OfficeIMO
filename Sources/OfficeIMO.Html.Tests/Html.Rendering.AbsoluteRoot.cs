@@ -6,6 +6,23 @@ namespace OfficeIMO.Tests;
 
 public sealed class HtmlAbsoluteRootTests {
     [Theory]
+    [InlineData("display:flex;justify-content:center")]
+    [InlineData("display:grid;justify-content:center;justify-items:center")]
+    public void AutomaticRootInsetsKeepTheBorderAtTheOriginAndCenterTheChild(string alignment) {
+        var rendered = HtmlRenderTestDriver.Render(
+            $"<!doctype html><html style='position:absolute;{alignment};width:100px;box-sizing:border-box;border:1px solid black'>" +
+            "<body style='margin:0;width:20px;height:20px'><div style='width:20px;height:20px;background:blue'></div></body></html>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 200, ViewportHeight = 150, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(0, raster.GetPixel(0, 10).R);
+        Assert.Equal(0, raster.GetPixel(99, 10).R);
+        Assert.Equal(255, raster.GetPixel(39, 10).R);
+        Assert.Equal(0, raster.GetPixel(40, 10).R);
+        Assert.Equal(0, raster.GetPixel(59, 10).R);
+        Assert.Equal(255, raster.GetPixel(60, 10).R);
+    }
+
+    [Theory]
     [InlineData("left:50px;top:30px")]
     [InlineData("right:88px;bottom:58px")]
     public void RootBorderUsesInitialContainingBlockAndLeavesCanvasBackground(string insets) {

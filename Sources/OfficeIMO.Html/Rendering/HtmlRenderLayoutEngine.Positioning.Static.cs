@@ -32,6 +32,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool horizontalInsetResolved,
         bool verticalInsetResolved) {
         if (horizontalInsetResolved && verticalInsetResolved) return PositionedPoint.Zero;
+        // The document root has no parent layout. Its alignment applies to
+        // its children, while its static position is the initial containing block origin.
+        if (IsAbsoluteDocumentRoot(request.Element)) return PositionedPoint.Zero;
         if (_inlineStaticPositions.TryGetValue(request.Element, out InlineStaticPosition? inlinePosition)) {
             if (_inlineContainingRects.TryGetValue(request.ContainingBlock, out InlineContainingRect? inlineRect)
                 && ReferenceEquals(inlineRect.FormattingContainer, inlinePosition.FormattingContainer)) {
