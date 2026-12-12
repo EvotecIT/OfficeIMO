@@ -236,19 +236,24 @@ internal sealed class YamlNodeTable {
         }
     }
 
-    /// <summary>Creates the item array of a loaded sequence on first use, with each item's record in its slots.</summary>
-    public YamlNode?[] CreateSlots(YamlSequence sequence) {
+    /// <summary>Index a short prefix for early reads of a large sequence, then expand at most once.</summary>
+    public YamlNode?[] CreateSlots(YamlSequence sequence, int index) {
         lock (this) {
-            if (sequence._items is { } existing) return existing;
+            YamlNode?[]? existing = sequence._items;
+            if (existing is not null && index < existing.Length) return existing;
             ThrowIfReleased();
-            var slots = new int[sequence._count];
+            const int prefix = 16;
+            int length = existing is null && sequence._count > 128 && index < prefix ? prefix : sequence._count;
+            var slots = new int[length];
             int child = sequence._record + 1;
             for (int i = 0; i < slots.Length; i++) {
                 slots[i] = child;
                 child = Next(child);
             }
-            sequence._slots = slots;
             var items = new YamlNode?[slots.Length];
+            if (existing is not null) Array.Copy(existing, items, existing.Length);
+            // Readers observing the larger item array must also see its record indices.
+            sequence._slots = slots;
             Volatile.Write(ref sequence._items, items);
             return items;
         }

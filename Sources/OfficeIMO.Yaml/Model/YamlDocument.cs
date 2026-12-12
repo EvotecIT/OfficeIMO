@@ -20,7 +20,8 @@ public sealed partial class YamlDocument : IDisposable {
     private int[]? _lineStarts;
     private YamlLayoutProfile? _layout;
     private YamlWriterOptions? _writerOptions;
-    private HashSet<YamlNode>? _sharedEdits;
+    private YamlNode? _firstSharedEdit;
+    private HashSet<YamlNode>? _additionalSharedEdits;
     /// <summary>Set by any edit; an unedited document saves as one copy of its source.</summary>
     internal bool _partsDirty;
     private string? _path;
@@ -340,12 +341,14 @@ public sealed partial class YamlDocument : IDisposable {
     /// <summary>Returns true the first time an edit of a shared anchored node is noted.</summary>
     internal bool NoteSharedEdit(YamlNode anchored, out string? location) {
         location = null;
-        var edits = _sharedEdits ??= new HashSet<YamlNode>();
-        if (!edits.Add(anchored)) return false;
+        bool first = _firstSharedEdit is null;
+        if (first) _firstSharedEdit = anchored;
+        else if (ReferenceEquals(_firstSharedEdit, anchored) ||
+            !(_additionalSharedEdits ??= new HashSet<YamlNode>()).Add(anchored)) return false;
         // A single shared edit needs only the prefix up to the anchor. Build the
         // reusable line index on subsequent edits to avoid repeated prefix scans.
         if (anchored.HasSourceSpan) {
-            location = (edits.Count == 1 ? FindPosition(anchored._start) : anchored.Start).ToString();
+            location = (first ? FindPosition(anchored._start) : anchored.Start).ToString();
         }
         return true;
     }

@@ -215,9 +215,10 @@ internal static class YamlEdit {
             CheckRemovable(item);
             Snapshot(sequence);
             if (item.HasSourceSpan) Materialize(item);
-            Array.Copy(sequence._items!, index + 1, sequence._items!, index, sequence._count - index - 1);
+            YamlNode?[] items = sequence.Slots;
+            Array.Copy(items, index + 1, items, index, sequence._count - index - 1);
             if (sequence._slots is { } slots) Array.Copy(slots, index + 1, slots, index, sequence._count - index - 1);
-            sequence._items![--sequence._count] = null;
+            items[--sequence._count] = null;
             sequence.Renumber(index);
             item._parent = null;
         }

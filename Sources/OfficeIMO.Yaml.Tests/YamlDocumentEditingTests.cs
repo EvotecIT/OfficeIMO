@@ -6,6 +6,28 @@ namespace OfficeIMO.Yaml.Tests;
 // keeping source spellings, layout inference for new nodes, path editing, anchors and the shared-node diagnostic.
 public class YamlDocumentEditingTests {
     [Fact]
+    public void LargeSequenceKeepsEditedNodesAndAliasesWhenReachingLaterItems() {
+        string input = "- &base {name: original}\n" + string.Concat(Enumerable.Repeat("- other\n", 300)) + "- *base\n";
+        using var document = YamlDocument.Parse(input);
+        var sequence = document.Root!.AsSequence();
+        var first = sequence[0].AsMapping();
+        first["name"] = "changed";
+        Assert.Equal(input.Replace("original", "changed"), document.ToString());
+        var alias = Assert.IsType<YamlAlias>(sequence[301]);
+        Assert.Same(first, alias.Target);
+        Assert.Same(first, sequence[0]);
+        sequence.Insert(0, "before");
+        sequence.RemoveAt(2);
+        Assert.Same(first, sequence[1]);
+        Assert.Same(alias, sequence[301]);
+        using var saved = YamlDocument.Parse(document.ToString());
+        var items = saved.Root!.AsSequence();
+        Assert.Equal(302, items.Count);
+        Assert.Same(items[1], Assert.IsType<YamlAlias>(items[301]).Target);
+        Assert.Equal("changed", items[1].AsMapping()["name"].AsString());
+    }
+
+    [Fact]
     public void EqualValuesKeepTheirSourceSpelling() {
         YamlDocument document = YamlDocument.Parse("debug: TRUE\nport: 0x1F\nname: 'web'\n");
         YamlMapping root = document.Root!.AsMapping();
@@ -172,6 +194,8 @@ public class YamlDocumentEditingTests {
         using var document = YamlDocument.Parse("# header\r\nfirst: &a {key: 1}\nsecond: &b {key: 2}\rrefs: [*b, *a]\n");
         document.Select("first")!.AsMapping()["key"] = 3;
         document.Select("second")!.AsMapping()["key"] = 4;
+        document.Select("first")!.AsMapping()["key"] = 5;
+        document.Select("second")!.AsMapping()["key"] = 6;
         Assert.Equal(new[] { "2:8", "3:9" }, document.Diagnostics.Select(d => d.Location));
     }
 

@@ -90,8 +90,12 @@ internal sealed class YamlSaveWalk {
                 Restructured(sequence);
                 return;
             }
-            for (int i = 0; i < sequence._count; i++) {
-                if (sequence.IsLoaded(i)) Visit(sequence.ItemAt(i));
+            // The unindexed tail has no materialized nodes and is copied verbatim.
+            if (Volatile.Read(ref sequence._items) is { } items) {
+                int count = Math.Min(items.Length, sequence._count);
+                for (int i = 0; i < count; i++) {
+                    if (items[i] is { } item) Visit(item);
+                }
             }
         }
     }
