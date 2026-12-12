@@ -93,6 +93,7 @@ public sealed partial class YamlDocument {
 
     /// <summary>Returns the document as YAML text with save settings; see <see cref="ToString()"/>.</summary>
     public string ToString(YamlSaveOptions? options) {
+        if (!_partsDirty && options?.Reformat != true) return _source;
         List<YamlTextSegment> segments = CollectSegments(options);
         if (segments.Count == 1 && segments[0].Start == 0 && segments[0].Length == segments[0].Text.Length) return segments[0].Text;
         int length = 0;
