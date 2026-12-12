@@ -1,0 +1,67 @@
+using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
+
+namespace OfficeIMO.OpenXml.Internal {
+    // 3-D column, bar, line, area and pie charts share the series markup of their flat families.
+    internal static partial class OfficeOpenXmlChartWriter {
+        private static bool Is3DKind(OfficeChartType kind) => FlatKind(kind) != kind;
+
+        /// <summary>The two-dimensional family with the same data, grouping and series markup as a 3-D kind.</summary>
+        private static OfficeChartType FlatKind(OfficeChartType kind) => kind switch {
+            OfficeChartType.Column3DClustered => OfficeChartType.ColumnClustered,
+            OfficeChartType.Column3DStacked => OfficeChartType.ColumnStacked,
+            OfficeChartType.Column3DStacked100 => OfficeChartType.ColumnStacked100,
+            OfficeChartType.Bar3DClustered => OfficeChartType.BarClustered,
+            OfficeChartType.Bar3DStacked => OfficeChartType.BarStacked,
+            OfficeChartType.Bar3DStacked100 => OfficeChartType.BarStacked100,
+            OfficeChartType.Line3D => OfficeChartType.Line,
+            OfficeChartType.Area3D => OfficeChartType.Area,
+            OfficeChartType.Area3DStacked => OfficeChartType.AreaStacked,
+            OfficeChartType.Area3DStacked100 => OfficeChartType.AreaStacked100,
+            OfficeChartType.Pie3D => OfficeChartType.Pie,
+            _ => kind
+        };
+
+        // Rewrites the single flat layer of a new plot area as its 3-D counterpart.
+        private static void Convert3DLayer(OfficeXmlNode plotArea) {
+            OfficeXmlNode flat = GetSharedNativeChartLayers(plotArea).First();
+            OfficeXmlNode layer = plotArea.CreateElement(NsC, flat.LocalName switch {
+                "barChart" => "bar3DChart",
+                "lineChart" => "line3DChart",
+                "areaChart" => "area3DChart",
+                _ => "pie3DChart"
+            });
+            List<OfficeXmlNode> axisIds = flat.Children(NsC, "axId").ToList();
+            foreach (OfficeXmlNode child in flat.Children().ToList()) {
+                // Overlap and the first slice angle exist only in the flat groups.
+                if (child.Is(NsC, "overlap") || child.Is(NsC, "firstSliceAng") || child.Is(NsC, "axId")) continue;
+                layer.Append(child.Clone());
+            }
+            if (axisIds.Count > 0) {
+                layer.AppendVal(NsC, "gapDepth", "150");
+                if (layer.LocalName == "bar3DChart") layer.AppendVal(NsC, "shape", "box");
+                foreach (OfficeXmlNode axisId in axisIds) layer.Append(axisId.Clone());
+            }
+            if (layer.LocalName == "line3DChart") {
+                // A 3-D line chart places its series along a third axis.
+                uint seriesAxisId = GetNextAxisId();
+                layer.AppendVal(NsC, "axId", Text(seriesAxisId));
+                plotArea.Append(CreateSharedSeriesAxis(plotArea, seriesAxisId, axisIds[1].UIntVal()!.Value));
+            }
+            flat.ReplaceWith(layer);
+        }
+
+        // Office needs a 3-D view to draw the 3-D groups; an existing one keeps its rotation.
+        private static void EnsureSharedView3D(OfficeXmlNode chart, OfficeChartType kind) {
+            if (!Is3DKind(kind) || !chart.Child(NsC, "view3D").IsNone) return;
+            bool pie = kind == OfficeChartType.Pie3D;
+            OfficeXmlNode view = chart.CreateElement(NsC, "view3D");
+            view.AppendVal(NsC, "rotX", pie ? "30" : "15");
+            view.AppendVal(NsC, "rotY", pie ? "0" : "20");
+            view.AppendVal(NsC, "rAngAx", Text(!pie && kind != OfficeChartType.Line3D));
+            chart.InsertBefore(view, chart.Child(NsC, "plotArea"));
+        }
+
+        private static OfficeChartType SharedPlotKind(OfficeChartData data, OfficeChartType defaultKind) =>
+            data.Series.FirstOrDefault()?.RenderKind ?? defaultKind;
+    }
+}

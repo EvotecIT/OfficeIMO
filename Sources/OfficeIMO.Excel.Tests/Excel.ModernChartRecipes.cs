@@ -13,49 +13,37 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Dashboard");
 
-                ExcelChart histogram = sheet.AddHistogramChart(
-                    new[] { 1d, 2d, 2d, 3d, 4d, 5d },
-                    row: 1,
-                    column: 1,
-                    binCount: 2);
+                ExcelChart histogram = sheet.AddChart(OfficeChartType.Histogram, new OfficeChartData(new[] { "Values" }, new[] { new OfficeSeries("Value", new[] { 1d, 2d, 2d, 3d, 4d, 5d }) }),
+                    new ExcelChartOptions { Histogram = { BinCount = 2 } });
                 Assert.Equal(OfficeChartType.ColumnClustered, histogram.ChartType);
                 Assert.True(histogram.TryGetData(out ExcelChartData histogramData));
                 Assert.Equal(new[] { "1 – 3", "3 – 5" }, histogramData.Categories);
                 Assert.Equal(new[] { 3d, 3d }, Assert.Single(histogramData.Series).Values);
 
-                ExcelChart pareto = sheet.AddParetoChart(
-                    new[] { "Minor", "Major", "Medium" },
-                    new[] { 1d, 6d, 3d },
-                    row: 1,
-                    column: 10);
+                ExcelChart pareto = sheet.AddChart(OfficeChartType.Pareto, new OfficeChartData(new[] { "Minor", "Major", "Medium" }, new[] { new OfficeSeries("Value", new[] { 1d, 6d, 3d }) }),
+                    new ExcelChartOptions { Column = 10 });
                 Assert.True(pareto.TryGetData(out ExcelChartData paretoData));
                 Assert.Equal(new[] { "Major", "Medium", "Minor" }, paretoData.Categories);
                 Assert.Equal(new[] { 0.6d, 0.9d, 1d }, paretoData.Series[1].Values);
                 Assert.Equal(OfficeChartType.Line, paretoData.Series[1].ChartType);
                 Assert.Equal(OfficeChartAxisGroup.Secondary, paretoData.Series[1].AxisGroup);
 
-                ExcelChart funnel = sheet.AddFunnelChart(
-                    new[] { "Leads", "Qualified", "Won" },
-                    new[] { 100.25d, 60.5d, 20.125d },
-                    row: 20,
-                    column: 1);
+                ExcelChart funnel = sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(new[] { "Leads", "Qualified", "Won" }, new[] { new OfficeSeries("Value", new[] { 100.25d, 60.5d, 20.125d }) }),
+                    new ExcelChartOptions { Row = 20 });
                 Assert.Equal(OfficeChartType.BarStacked, funnel.ChartType);
-                Assert.True(funnel.TryGetData(out ExcelChartData funnelData));
-                Assert.Equal(new[] { 0d, 19.875d, 40.0625d }, funnelData.Series[0].Values);
-                Assert.Equal(new[] { 100.25d, 60.5d, 20.125d }, funnelData.Series[1].Values);
+                Assert.True(funnel.TryGetSnapshot(out ExcelChartInfo funnelInfo));
+                Assert.Equal(new[] { 0d, 19.875d, 40.0625d }, funnelInfo.Data.Series[0].Values);
+                Assert.Equal(new[] { 100.25d, 60.5d, 20.125d }, funnelInfo.Data.Series[1].Values);
 
-                ExcelChart waterfall = sheet.AddWaterfallChart(
-                    new[] { "Start", "Growth", "Cost" },
-                    new[] { 100.25d, 40.5d, -30.1d },
-                    row: 20,
-                    column: 10);
+                ExcelChart waterfall = sheet.AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "Start", "Growth", "Cost" }, new[] { new OfficeSeries("Value", new[] { 100.25d, 40.5d, -30.1d }) }),
+                    new ExcelChartOptions { Row = 20, Column = 10 });
                 Assert.Equal(OfficeChartType.ColumnStacked, waterfall.ChartType);
-                Assert.True(waterfall.TryGetData(out ExcelChartData waterfallData));
-                Assert.Equal(new[] { "Start", "Growth", "Cost", "Total" }, waterfallData.Categories);
-                Assert.Equal(new[] { 0d, 100.25d, 110.65d, 0d }, waterfallData.Series[0].Values);
-                Assert.Equal(new[] { 100.25d, 40.5d, 0d, 0d }, waterfallData.Series[1].Values);
-                Assert.Equal(new[] { 0d, 0d, 30.1d, 0d }, waterfallData.Series[2].Values);
-                Assert.Equal(new[] { 0d, 0d, 0d, 110.65d }, waterfallData.Series[3].Values);
+                Assert.True(waterfall.TryGetSnapshot(out ExcelChartInfo waterfallInfo));
+                Assert.Equal(new[] { "Start", "Growth", "Cost", "Total" }, waterfallInfo.Data.Categories);
+                Assert.Equal(new[] { 0d, 100.25d, 110.65d, 0d }, waterfallInfo.Data.Series[0].Values);
+                Assert.Equal(new[] { 100.25d, 40.5d, 0d, 0d }, waterfallInfo.Data.Series[1].Values);
+                Assert.Equal(new[] { 0d, 0d, 30.1d, 0d }, waterfallInfo.Data.Series[2].Values);
+                Assert.Equal(new[] { 0d, 0d, 0d, 110.65d }, waterfallInfo.Data.Series[3].Values);
 
                 document.Save();
             }
@@ -105,68 +93,48 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Dashboard");
 
-            Assert.Throws<ArgumentException>(() => sheet.AddHistogramChart(new[] { 1d, double.NaN }, 1, 1));
-            Assert.Throws<ArgumentException>(() => sheet.AddHistogramChart(new[] { -double.MaxValue, double.MaxValue }, 1, 1));
-            Assert.Throws<ArgumentException>(() => sheet.AddHistogramChart(new[] { 0d, double.Epsilon }, 1, 1, binCount: 2));
-            Assert.Throws<ArgumentException>(() => sheet.AddHistogramChart(new[] { 1e16d, 10000000000000002d }, 1, 1, binWidth: 1d));
-            Assert.Throws<ArgumentException>(() => sheet.AddHistogramChart(new[] { 1d, 2d }, 1, 1, binCount: 2, binWidth: 1));
-            Assert.Throws<ArgumentException>(() => sheet.AddParetoChart(new[] { "A", "B" }, new[] { 0d, 0d }, 1, 1));
-            Assert.Throws<ArgumentException>(() => sheet.AddParetoChart(new[] { "A", "B" }, new[] { double.MaxValue, double.MaxValue }, 1, 1));
-            Assert.Throws<ArgumentException>(() => sheet.AddFunnelChart(new[] { "A" }, new[] { -1d }, 1, 1));
-            Assert.Throws<ArgumentException>(() => sheet.AddWaterfallChart(new[] { "A" }, new[] { -1d }, 1, 1));
-            Assert.Throws<ArgumentException>(() => sheet.AddWaterfallChart(new[] { "A", "B" }, new[] { double.MaxValue, double.MaxValue }, 1, 1));
-            Assert.Throws<ArgumentException>(() => sheet.AddWaterfallChart(
-                new[] { "A", "B" },
-                new[] { 1e16d, -10000000000000002d },
-                1,
-                1));
-            Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddHistogramChart(new[] { 1d, 2d }, 1, 1, width: OfficeLength.Pixels(-1)));
-            Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddParetoChart(new[] { "A" }, new[] { 1d }, 1, 1, height: OfficeLength.Pixels(0)));
+            Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Histogram, new OfficeChartData(new[] { "Values" }, new[] { new OfficeSeries("Value", new[] { 1d, double.NaN }) })));
+            Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Histogram, new OfficeChartData(new[] { "Values" }, new[] { new OfficeSeries("Value", new[] { -double.MaxValue, double.MaxValue }) })));
+            Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Histogram, new OfficeChartData(new[] { "Values" }, new[] { new OfficeSeries("Value", new[] { 0d, double.Epsilon }) }), new ExcelChartOptions { Histogram = { BinCount = 2 } }));
+            Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Histogram, new OfficeChartData(new[] { "Values" }, new[] { new OfficeSeries("Value", new[] { 1e16d, 10000000000000002d }) }), new ExcelChartOptions { Histogram = { BinWidth = 1d } }));
+            Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Histogram, new OfficeChartData(new[] { "Values" }, new[] { new OfficeSeries("Value", new[] { 1d, 2d }) }), new ExcelChartOptions { Histogram = { BinCount = 2, BinWidth = 1 } }));
+            Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Pareto, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Value", new[] { 0d, 0d }) })));
+            Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Pareto, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Value", new[] { double.MaxValue, double.MaxValue }) })));
+            Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Value", new[] { -1d }) })));
+            Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Value", new[] { -1d }) })));
+            Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Value", new[] { double.MaxValue, double.MaxValue }) })));
+            Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Value", new[] { 1e16d, -10000000000000002d }) })));
+            Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddChart(OfficeChartType.Histogram, new OfficeChartData(new[] { "Values" }, new[] { new OfficeSeries("Value", new[] { 1d, 2d }) }), new ExcelChartOptions { Width = OfficeLength.Pixels(-1) }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddChart(OfficeChartType.Pareto, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Value", new[] { 1d }) }), new ExcelChartOptions { Height = OfficeLength.Pixels(0) }));
             Assert.Single(document.Sheets);
 
-            ExcelChart wideBinHistogram = sheet.AddHistogramChart(
-                new[] { 0d, double.Epsilon },
-                row: 1,
-                column: 1,
-                binWidth: double.MaxValue);
+            ExcelChart wideBinHistogram = sheet.AddChart(OfficeChartType.Histogram, new OfficeChartData(new[] { "Values" }, new[] { new OfficeSeries("Value", new[] { 0d, double.Epsilon }) }),
+                new ExcelChartOptions { Histogram = { BinWidth = double.MaxValue } });
             Assert.True(wideBinHistogram.TryGetData(out ExcelChartData wideBinData));
             Assert.Single(wideBinData.Categories);
             Assert.Equal(2d, Assert.Single(wideBinData.Series).Values.Single());
 
-            ExcelChart tinyRangeHistogram = sheet.AddHistogramChart(
-                new[] { 0d, 1e-11d },
-                row: 1,
-                column: 10,
-                binCount: 2);
+            ExcelChart tinyRangeHistogram = sheet.AddChart(OfficeChartType.Histogram, new OfficeChartData(new[] { "Values" }, new[] { new OfficeSeries("Value", new[] { 0d, 1e-11d }) }),
+                new ExcelChartOptions { Column = 10, Histogram = { BinCount = 2 } });
             Assert.True(tinyRangeHistogram.TryGetData(out ExcelChartData tinyRangeData));
             Assert.Equal(2, tinyRangeData.Categories.Count);
             Assert.Equal(2, tinyRangeData.Categories.Distinct(StringComparer.Ordinal).Count());
             Assert.DoesNotContain("0 – 0", tinyRangeData.Categories);
 
-            ExcelChart decimalWidthHistogram = sheet.AddHistogramChart(
-                new[] { 0d, 2.1d },
-                row: 1,
-                column: 20,
-                binWidth: 0.3d);
+            ExcelChart decimalWidthHistogram = sheet.AddChart(OfficeChartType.Histogram, new OfficeChartData(new[] { "Values" }, new[] { new OfficeSeries("Value", new[] { 0d, 2.1d }) }),
+                new ExcelChartOptions { Column = 20, Histogram = { BinWidth = 0.3d } });
             Assert.True(decimalWidthHistogram.TryGetData(out ExcelChartData decimalWidthData));
             Assert.Equal(7, decimalWidthData.Categories.Count);
             Assert.Equal(7, decimalWidthData.Categories.Distinct(StringComparer.Ordinal).Count());
             Assert.Equal(2d, decimalWidthData.Series.Single().Values.Sum());
 
-            ExcelChart roundingSafeWaterfall = sheet.AddWaterfallChart(
-                new[] { "Start", "First", "Second" },
-                new[] { 0.3d, -0.1d, -0.2d },
-                row: 10,
-                column: 1);
+            ExcelChart roundingSafeWaterfall = sheet.AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "Start", "First", "Second" }, new[] { new OfficeSeries("Value", new[] { 0.3d, -0.1d, -0.2d }) }),
+                new ExcelChartOptions { Row = 10 });
             Assert.True(roundingSafeWaterfall.TryGetData(out ExcelChartData roundingSafeData));
             Assert.Equal(0d, roundingSafeData.Series[3].Values.Last());
 
-            ExcelChart noTotalWaterfall = sheet.AddWaterfallChart(
-                new[] { "Start", "Cost" },
-                new[] { 2d, -1d },
-                row: 10,
-                column: 10,
-                includeTotal: false);
+            ExcelChart noTotalWaterfall = sheet.AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "Start", "Cost" }, new[] { new OfficeSeries("Value", new[] { 2d, -1d }) }),
+                new ExcelChartOptions { Row = 10, Column = 10, Waterfall = { IncludeTotal = false } });
             Assert.True(noTotalWaterfall.TryGetData(out ExcelChartData noTotalData));
             Assert.Equal(3, noTotalData.Series.Count);
         }
@@ -191,7 +159,7 @@ namespace OfficeIMO.Tests {
 #if EXCEL_PERFORMANCE_EVIDENCE
                 var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 #endif
-                sheet.AddWaterfallChart(categories, changes, 1, 1);
+                sheet.AddChart(OfficeChartType.Waterfall, new OfficeChartData(categories, new[] { new OfficeSeries("Value", changes) }));
 #if EXCEL_PERFORMANCE_EVIDENCE
                 stopwatch.Stop();
 #endif
@@ -210,6 +178,25 @@ namespace OfficeIMO.Tests {
                 .GetFirstChild<C.DataLabels>()!.Elements<C.DataLabel>().Count());
             Assert.Equal(pointCount / 2, chart.Elements<C.BarChartSeries>().ElementAt(2)
                 .GetFirstChild<C.DataLabels>()!.Elements<C.DataLabel>().Count());
+        }
+
+        [Fact]
+        public void Test_CalculatedCharts_ApplyKindOptionsAndSeriesColor() {
+            using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Dashboard");
+            var stages = new OfficeChartData(new[] { "Won", "Leads" },
+                new[] { new OfficeSeries("Deals", new[] { 2d, 10d }, null, OfficeColor.Parse("112233")) });
+
+            ExcelChart funnel = sheet.AddChart(OfficeChartType.Funnel, stages, new ExcelChartOptions { Funnel = { SortDescending = false } });
+            ExcelChart waterfall = sheet.AddChart(OfficeChartType.Waterfall, stages, new ExcelChartOptions { Waterfall = { TotalLabel = "Closing" } });
+
+            Assert.True(funnel.TryGetSnapshot(out ExcelChartInfo funnelInfo));
+            Assert.Equal(new[] { "Won", "Leads" }, funnelInfo.Data.Categories);
+            Assert.True(waterfall.TryGetSnapshot(out ExcelChartInfo waterfallInfo));
+            Assert.Equal(new[] { "Won", "Leads", "Closing" }, waterfallInfo.Data.Categories);
+            Assert.EndsWith("112233", funnelInfo.Data.Series[1].SeriesColorArgb);
+            Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Pareto, new OfficeChartData(stages.Categories,
+                new[] { stages.Series[0], stages.Series[0] })));
         }
 
         [Fact]

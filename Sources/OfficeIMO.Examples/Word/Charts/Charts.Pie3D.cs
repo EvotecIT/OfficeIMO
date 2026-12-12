@@ -6,10 +6,9 @@ namespace OfficeIMO.Examples.Word {
             Console.WriteLine("[*] Creating document with a 3-D pie chart");
             string filePath = System.IO.Path.Combine(folderPath, "Pie3DChart.docx");
             using WordDocument document = WordDocument.Create(filePath);
-            var pie3d = document.AddChart("Pie3D chart");
-            pie3d.AddPie3D("Poland", 15);
-            pie3d.AddPie3D("USA", 30);
-            pie3d.AddPie3D("Brazil", 20);
+            var pie3d = document.AddChart(OfficeChartType.Pie3D,
+                new OfficeChartData(new[] { "Poland", "USA", "Brazil" }, new[] { new OfficeSeries("Values", new double[] { 15, 30, 20 }) }),
+                new OfficeChartOptions { Title = "Pie3D chart" });
             document.Save();
 
             if (openWord) document.OpenInApplication();

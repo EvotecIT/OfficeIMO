@@ -301,7 +301,7 @@ namespace OfficeIMO.Tests {
                         Assert.True(sheet.TryGetCellText(2, 1, out _));
                     }
                     if (source == "ranges") {
-                        sheet.AddChartFromRanges(OfficeChartType.ColumnClustered, new[] {
+                        sheet.AddChart(OfficeChartType.ColumnClustered, new[] {
                             new ExcelChartSeriesRange("Score", "A2:A6", "B2:B6"),
                             new ExcelChartSeriesRange("Count", "A2:A6", "C2:C6")
                         }, new ExcelChartOptions { Row = 2, Column = 6 });

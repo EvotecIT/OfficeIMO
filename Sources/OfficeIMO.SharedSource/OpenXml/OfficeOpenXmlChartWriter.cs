@@ -54,6 +54,7 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode plotArea = chart.AppendNew(NsC, "plotArea");
             plotArea.AppendNew(NsC, "layout");
             AppendSharedChartContent(plotArea, data, defaultKind);
+            EnsureSharedView3D(chart, SharedPlotKind(data, defaultKind));
             chart.Append(CreateSharedLegend(chart, data, defaultKind));
             chart.AppendVal(NsC, "plotVisOnly", Text(true));
             chart.AppendVal(NsC, "dispBlanksAs", "gap");
@@ -83,7 +84,7 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode plotArea = chart.Child(NsC, "plotArea");
             if (plotArea.IsNone) throw new InvalidOperationException("Chart plot area not found.");
             OfficeXmlNode firstLayer = GetSharedNativeChartLayers(plotArea).FirstOrDefault();
-            bool previousLegendUsesCategories = firstLayer.Is(NsC, "pieChart") || firstLayer.Is(NsC, "doughnutChart");
+            bool previousLegendUsesCategories = firstLayer.Is(NsC, "pieChart") || firstLayer.Is(NsC, "pie3DChart") || firstLayer.Is(NsC, "doughnutChart");
 
             ISet<uint>? preservedSeriesIndexes = null;
             if (defaultKind == OfficeChartType.Scatter && IsOnlySharedScatterPlot(plotArea)) {
@@ -106,6 +107,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     }
                 }
                 plotArea.ReplaceWith(replacement);
+                EnsureSharedView3D(chart, SharedPlotKind(data, defaultKind));
             }
 
             if (cacheOnlySource) {
@@ -135,7 +137,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 int index = (int)nativeIndex;
                 if (index < 0 || index >= data.Series.Count) continue;
                 OfficeSeries series = data.Series[index];
-                OfficeChartType kind = series.RenderKind ?? defaultKind;
+                OfficeChartType kind = FlatKind(series.RenderKind ?? defaultKind);
                 // Surface charts color bands, not series.
                 if (IsSurfaceKind(kind)) continue;
                 if (kind == OfficeChartType.Stock) {
@@ -165,6 +167,12 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         private static void AppendSharedChartContent(OfficeXmlNode plotArea, OfficeChartData data,
+            OfficeChartType defaultKind) {
+            AppendFlatChartContent(plotArea, data, defaultKind);
+            if (Is3DKind(SharedPlotKind(data, defaultKind))) Convert3DLayer(plotArea);
+        }
+
+        private static void AppendFlatChartContent(OfficeXmlNode plotArea, OfficeChartData data,
             OfficeChartType defaultKind) {
             List<SharedSeriesDescriptor> descriptors = DescribeSharedSeries(data, defaultKind);
             if (descriptors.All(item => item.Kind == OfficeChartType.Pie)) {
@@ -465,7 +473,7 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         private static IEnumerable<uint> GetHiddenSharedLegendIndexes(OfficeChartData data, OfficeChartType kind) {
-            kind = data.Series.FirstOrDefault()?.RenderKind ?? kind;
+            kind = FlatKind(SharedPlotKind(data, kind));
             if (kind == OfficeChartType.Pie || kind == OfficeChartType.Doughnut) {
                 if (data.Series.Any(series => !series.ShowInLegend))
                     for (int point = 0; point < data.Categories.Count; point++) yield return (uint)point;
@@ -522,7 +530,7 @@ namespace OfficeIMO.OpenXml.Internal {
             }
 
             OfficeXmlNode replacement = current.Clone();
-            kind = data.Series.FirstOrDefault()?.RenderKind ?? kind;
+            kind = FlatKind(SharedPlotKind(data, kind));
             bool legendUsesCategories = kind is OfficeChartType.Pie or OfficeChartType.Doughnut;
             int entryCount = legendUsesCategories ? data.Categories.Count : data.Series.Count;
             var retained = (previousLegendUsesCategories == legendUsesCategories
@@ -576,6 +584,10 @@ namespace OfficeIMO.OpenXml.Internal {
                     case "stockChart":
                     case "surfaceChart":
                     case "surface3DChart":
+                    case "bar3DChart":
+                    case "line3DChart":
+                    case "area3DChart":
+                    case "pie3DChart":
                         for (OfficeXmlNode series = chart.Child(NsC, "ser"); !series.IsNone; series = series.NextSiblingNamed(NsC, "ser"))
                             yield return series;
                         break;
@@ -624,7 +636,7 @@ namespace OfficeIMO.OpenXml.Internal {
 
         private static List<SharedSeriesDescriptor> DescribeSharedSeries(OfficeChartData data,
             OfficeChartType defaultKind) => data.Series.Select((series, index) =>
-                new SharedSeriesDescriptor(index, series, series.RenderKind ?? defaultKind)).ToList();
+                new SharedSeriesDescriptor(index, series, FlatKind(series.RenderKind ?? defaultKind))).ToList();
 
         private static IReadOnlyList<double> ParseScatterCategories(IReadOnlyList<string> categories) {
             var values = new List<double>(categories.Count);

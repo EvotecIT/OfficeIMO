@@ -1274,7 +1274,8 @@ Native axes retain their referenced identity, and compatible repeated layers
 retain separate formatting when they share an axis pair. Repeated layers of
 the same family and axis group with different axis pairs reject shared updates.
 The shared writer supports column and bar grouping variants, line and area grouping variants,
-pie, doughnut, radar, scatter, and bubble charts. Supported category combinations use each
+pie, doughnut, radar, scatter, and bubble charts, and the 3-D column, bar, line, area and pie
+kinds. A 3-D kind cannot be mixed with other kinds or use the secondary axis. Supported category combinations use each
 series' `RenderKind` and `AxisGroup`; scatter, bubble, horizontal bars, pie, doughnut, and radar
 have the combination restrictions enforced by the shared chart contract.
 For scatter and bubble charts, a series' `RenderKind` must match the chart kind

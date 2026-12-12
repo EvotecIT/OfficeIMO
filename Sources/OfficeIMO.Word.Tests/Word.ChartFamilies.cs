@@ -62,6 +62,46 @@ public sealed class WordChartFamilyTests {
     }
 
     [Theory]
+    [InlineData(OfficeChartType.Column3DClustered, "bar3DChart", "col", "clustered", 2)]
+    [InlineData(OfficeChartType.Column3DStacked, "bar3DChart", "col", "stacked", 2)]
+    [InlineData(OfficeChartType.Column3DStacked100, "bar3DChart", "col", "percentStacked", 2)]
+    [InlineData(OfficeChartType.Bar3DClustered, "bar3DChart", "bar", "clustered", 2)]
+    [InlineData(OfficeChartType.Bar3DStacked, "bar3DChart", "bar", "stacked", 2)]
+    [InlineData(OfficeChartType.Bar3DStacked100, "bar3DChart", "bar", "percentStacked", 2)]
+    [InlineData(OfficeChartType.Line3D, "line3DChart", null, "standard", 3)]
+    [InlineData(OfficeChartType.Area3D, "area3DChart", null, "standard", 2)]
+    [InlineData(OfficeChartType.Area3DStacked, "area3DChart", null, "stacked", 2)]
+    [InlineData(OfficeChartType.Area3DStacked100, "area3DChart", null, "percentStacked", 2)]
+    [InlineData(OfficeChartType.Pie3D, "pie3DChart", null, null, 0)]
+    public void ThreeDimensionalChart_WritesItsGroupAndViewAndAcceptsNewData(OfficeChartType kind, string groupName,
+        string? direction, string? grouping, int axisCount) {
+        string[] names = kind == OfficeChartType.Pie3D ? new[] { "Share" } : new[] { "Low", "High" };
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(kind, Data(names, 0), new WordChartOptions { Title = "Depth" });
+
+        using WordDocument reopened = Reload(document);
+        reopened.Charts.Single().Data(kind, Data(names, 10));
+
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        C.Chart chart = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.Chart>().Single();
+        Assert.Single(chart.Elements<C.View3D>());
+        OpenXmlElement group = chart.PlotArea!.ChildElements.Single(element => element.LocalName.EndsWith("Chart", StringComparison.Ordinal));
+        Assert.Equal(groupName, group.LocalName);
+        Assert.Equal(direction, Value(group, "barDir"));
+        Assert.Equal(grouping, Value(group, "grouping"));
+        Assert.Equal(axisCount, group.Elements<C.AxisId>().Count());
+        Assert.Equal(axisCount, chart.PlotArea.ChildElements.Count(element => element.LocalName is "catAx" or "valAx" or "serAx"));
+        Assert.Equal(names, group.ChildElements.Where(element => element.LocalName == "ser")
+            .Select(series => series.Descendants<C.SeriesText>().Single().Descendants<C.NumericValue>().Single().Text));
+        Assert.Equal(Values(0, 10), CachedValues(group.ChildElements.First(element => element.LocalName == "ser")));
+        Assert.Empty(reopened.ValidateDocument());
+        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(saved));
+
+        static string? Value(OpenXmlElement parent, string name) =>
+            parent.ChildElements.SingleOrDefault(element => element.LocalName == name)?.GetAttribute("val", "").Value;
+    }
+
+    [Theory]
     [InlineData(OfficeChartType.Funnel, "funnel", "cx2")]
     [InlineData(OfficeChartType.Waterfall, "waterfall", "cx1")]
     [InlineData(OfficeChartType.BoxWhisker, "boxWhisker", "cx1")]

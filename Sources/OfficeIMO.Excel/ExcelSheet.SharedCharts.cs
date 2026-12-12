@@ -6,20 +6,33 @@ namespace OfficeIMO.Excel {
         /// Adds a native Excel chart from the shared OfficeIMO chart contract, including per-series combo kinds
         /// and primary or secondary axis assignments.
         /// </summary>
+        /// <remarks>
+        /// Histogram, Pareto, funnel and waterfall charts are calculated from the data's single series and written as classic
+        /// charts that every version of Excel can edit. <see cref="ExcelChartOptions"/> holds their settings. A histogram
+        /// counts the series values and ignores the categories. Pass an <see cref="ExcelModernChartType"/> for the charts
+        /// introduced in Excel 2016.
+        /// </remarks>
         [PowerForge.Fluent.FluentScope]
 #pragma warning disable RS0026, RS0027 // The typed AddChart overloads take other data arguments, so no call is ambiguous.
         public ExcelChart AddChart(OfficeChartType chartKind, OfficeChartData data, OfficeChartOptions? options = null) {
 #pragma warning restore RS0026, RS0027
             ArgumentNullException.ThrowIfNull(data);
+            if (IsCalculatedChartType(chartKind)) {
+                OfficeSeries source = SingleCalculatedSeries(chartKind, data.Series);
+                return AddCalculatedChart(chartKind, data.Categories, source.Values,
+                    source.Color.HasValue ? _excelDocument.ResolveColor(source.Color.Value)?.ToArgbHex() : null, options);
+            }
             ExcelChartData excelData = ToExcelChartData(data, chartKind);
             var placement = options as ExcelChartOptions;
-            ExcelChart chart = AddChart(excelData, placement?.Row ?? 1, placement?.Column ?? 1,
-                options?.Width, options?.Height, chartKind, options?.Title);
-            chart.ApplyAuthoredSeriesStyles(excelData.Series,
-                data.Series.Select(series => series.ShowInLegend).ToList(), data.Series);
-            chart.ApplySharedPointStyles(data.Series);
-            chart.ApplySharedPointExplosions(data.Series);
-            return PlaceChart(chart, options);
+            return PlaceChart(() => {
+                ExcelChart chart = AddChart(excelData, placement?.Row ?? 1, placement?.Column ?? 1,
+                    options?.Width, options?.Height, chartKind, options?.Title);
+                chart.ApplyAuthoredSeriesStyles(excelData.Series,
+                    data.Series.Select(series => series.ShowInLegend).ToList(), data.Series);
+                chart.ApplySharedPointStyles(data.Series);
+                chart.ApplySharedPointExplosions(data.Series);
+                return chart;
+            }, options);
         }
 
         private ExcelChartData ToExcelChartData(OfficeChartData data, OfficeChartType defaultKind) {

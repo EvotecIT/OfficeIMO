@@ -59,8 +59,8 @@ public partial class Excel {
             sheet.Cell(3, 2).Value(20);
             sheet.PageSetup.Header.Center.Text = "&U&\"Arial,Bold\"&14&KFF0000Styled &D &T &A";
             sheet.PageSetup.Footer.Right.Text = "Page &P of &N";
-            sheet.AddBubbleChartFromRanges(new[] { new ExcelChartSeriesRange("Values", "B2:B3", "B2:B3", "B2:B3") },
-                row: 1, column: 4, width: OfficeLength.Pixels(320), height: OfficeLength.Pixels(180), title: "Unsupported Bubble Chart");
+            sheet.AddChart(OfficeChartType.Bubble, new[] { new ExcelChartSeriesRange("Values", "B2:B3", "B2:B3", "B2:B3") },
+                new ExcelChartOptions { Column = 4, Title = "Unsupported Bubble Chart", Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180) });
 
             // Truncated producer data must remain an unreadable-chart diagnostic.
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package =>

@@ -25,6 +25,6 @@ public partial class WordDocument {
             return WordChart.CreateChartEx(this, () => AddParagraph(),chartKind, data, options?.Title,
                 width ?? OfficeLength.Pixels(600), height ?? OfficeLength.Pixels(600));
         byte[] workbook = OfficeOpenXmlChartWriter.BuildWorkbook(data, chartKind);
-        return AddChart(options?.Title ?? "", (options as WordChartOptions)?.RoundedCorners ?? false, width, height).ConfigureSharedData(chartKind, data, workbook);
+        return AddEmptyChart(options?.Title ?? "", (options as WordChartOptions)?.RoundedCorners ?? false, width, height).ConfigureSharedData(chartKind, data, workbook);
     }
 }

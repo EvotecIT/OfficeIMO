@@ -44,6 +44,10 @@ namespace OfficeIMO.OpenXml.Internal {
                 }
             }
 
+            if (data.Series.Any(series => Is3DKind(series.RenderKind ?? defaultKind)) &&
+                (data.Series.Select(series => series.RenderKind ?? defaultKind).Distinct().Count() > 1 ||
+                 data.Series.Any(series => series.AxisGroup == OfficeChartAxisGroup.Secondary)))
+                throw new NotSupportedException("3-D charts cannot be combined with other chart families or secondary axes.");
             List<SharedSeriesDescriptor> descriptors = DescribeSharedSeries(data, defaultKind);
             if (descriptors.Any(item => item.Series.PointExplosions != null &&
                     item.Kind is not OfficeChartType.Pie and not OfficeChartType.Doughnut))

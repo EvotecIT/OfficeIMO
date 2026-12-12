@@ -112,27 +112,27 @@ public enum OfficeChartType {
     /// <summary>Contour surface chart.</summary>
     SurfaceContour,
 
-    /// <summary>Native funnel chart.</summary>
+    /// <summary>Funnel chart. Excel writes it as an editable classic chart.</summary>
     Funnel,
 
-    /// <summary>Native waterfall chart.</summary>
+    /// <summary>Waterfall chart. Excel writes it as an editable classic chart.</summary>
     Waterfall,
 
-    /// <summary>Native box-and-whisker chart.</summary>
+    /// <summary>Box-and-whisker chart in the Office 2016 chart format. In Excel, use ExcelModernChartType.</summary>
     BoxWhisker,
 
-    /// <summary>Native treemap chart.</summary>
+    /// <summary>Treemap chart in the Office 2016 chart format. In Excel, use ExcelModernChartType.</summary>
     Treemap,
 
     /// <summary>Wireframe contour surface chart.</summary>
     SurfaceContourWireframe,
 
-    /// <summary>Native sunburst chart.</summary>
+    /// <summary>Sunburst chart in the Office 2016 chart format. In Excel, use ExcelModernChartType.</summary>
     Sunburst,
 
-    /// <summary>Native histogram chart that bins the series values.</summary>
+    /// <summary>Histogram chart that bins the series values. Excel writes it as an editable classic chart.</summary>
     Histogram,
 
-    /// <summary>Native Pareto chart: categories sorted by value with a cumulative percentage line.</summary>
+    /// <summary>Pareto chart: categories sorted by value with a cumulative percentage line. Excel writes it as an editable classic chart.</summary>
     Pareto
 }

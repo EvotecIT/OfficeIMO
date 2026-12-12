@@ -1404,6 +1404,9 @@ print margins and header/footer image sizes. For example:
 Use the shared chart contract for typed rows, selectors or `nameof` columns.
 `OfficeChartOptions` controls the title and physical size. Use `ExcelChartOptions`
 when the chart also needs a worksheet row and column; these anchors are one-based.
+`AddChart` also takes an A1 range or table name, or `ExcelChartSeriesRange` series when each
+series has its own ranges, as scatter and bubble charts usually do. Set
+`ExcelChartOptions.PivotTableName` to make the chart the pivot chart of a pivot table on the sheet.
 
 ```csharp
 using OfficeIMO;
@@ -1422,8 +1425,9 @@ record RevenueTrend(string Week, decimal Revenue);
 ```csharp
 sheet.PageSetup.Margins(OfficeLength.Inches(0.7), OfficeLength.Inches(0.7),
     OfficeLength.Inches(0.75), OfficeLength.Inches(0.75));
-ExcelChart styledChart = sheet.AddChartFromRange("A1:B5", row: 1, column: 5,
-    width: OfficeLength.Centimeters(16), height: OfficeLength.Centimeters(9), title: "Revenue");
+ExcelChart styledChart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B5", new ExcelChartOptions {
+    Title = "Revenue", Column = 5, Width = OfficeLength.Centimeters(16), Height = OfficeLength.Centimeters(9)
+});
 styledChart.TitleTextStyle(fontSize: OfficeLength.Points(12), color: OfficeColor.Text)
     .ValueAxisGridlines(lineColor: OfficeColor.Accent1, lineWidth: OfficeLength.Points(0.5));
 ```
@@ -1473,29 +1477,31 @@ sheet.AddTable("A1:B5", hasHeader: true, name: "RevenueTable", style: ExcelTable
 sheet.AddRevenueTrendChart("A1:B5", row: 1, column: 5, title: "Revenue trend",
     width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(320));
 
-sheet.AddHistogramChart(new[] { 8d, 10d, 10d, 12d, 15d, 18d }, row: 18, column: 1, binCount: 3);
-sheet.AddParetoChart(
-    new[] { "Late", "Damaged", "Missing" },
-    new[] { 18d, 7d, 3d },
-    row: 18,
-    column: 10);
+sheet.AddChart(OfficeChartType.Histogram,
+    new OfficeChartData(new[] { "Durations" }, new[] { new OfficeSeries("Minutes", new[] { 8d, 10d, 10d, 12d, 15d, 18d }) }),
+    new ExcelChartOptions { Row = 18, Histogram = { BinCount = 3 } });
+sheet.AddChart(OfficeChartType.Pareto,
+    new OfficeChartData(new[] { "Late", "Damaged", "Missing" }, new[] { new OfficeSeries("Returns", new[] { 18d, 7d, 3d }) }),
+    new ExcelChartOptions { Row = 18, Column = 10 });
 
 document.Save();
 ```
 
-Histogram, Pareto, funnel, and waterfall helpers build compatible XLSX charts from raw values. Native ChartEx authoring is available separately for funnel, waterfall, box-and-whisker, treemap, and sunburst layouts:
+Histogram, Pareto, funnel and waterfall charts are calculated from one series of in-memory values and written as classic
+charts that every version of Excel can edit. A histogram counts the series values and ignores the categories. Their settings
+are on `ExcelChartOptions`: `Histogram.BinCount` or `BinWidth`, `Funnel.SortDescending`, and `Waterfall.IncludeTotal` and
+`TotalLabel`.
+
+Pass an `ExcelModernChartType` instead for the funnel, waterfall, box-and-whisker, treemap and sunburst charts introduced in
+Excel 2016, which earlier versions don't show. These calls return an `ExcelModernChart`:
 
 ```csharp
 var modernData = new ExcelChartData(
     new[] { "Qualified", "Proposal", "Won" },
     new[] { new ExcelChartSeries("Deals", new[] { 42d, 18d, 7d }) });
 
-var modernChart = sheet.AddModernChart(
-    modernData,
-    row: 18,
-    column: 10,
-    chartType: ExcelModernChartType.Funnel,
-    title: "Pipeline");
+var modernChart = sheet.AddChart(ExcelModernChartType.Funnel, modernData,
+    new ExcelChartOptions { Row = 18, Column = 10, Title = "Pipeline" });
 
 modernChart.Title("Current pipeline")
     .SetPlacement(row: 18, column: 10, width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(360));
@@ -1533,8 +1539,8 @@ and cached amounts, and `ClearSeriesErrorBars` removes one direction or all of t
 
 ### Chart sheets
 
-Set `ExcelChartOptions.ChartSheetName` on any `AddChart` or `AddChartFromRanges` call to put
-the chart on its own chart sheet instead of the worksheet. An empty name picks Excel's next
+Set `ExcelChartOptions.ChartSheetName` on any `AddChart` call that returns an `ExcelChart` to
+put the chart on its own chart sheet instead of the worksheet. An empty name picks Excel's next
 `ChartN` name. The returned chart edits like any other, and its `ChartSheet` names the sheet:
 
 ```csharp

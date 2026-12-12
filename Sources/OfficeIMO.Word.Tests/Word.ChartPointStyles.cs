@@ -45,7 +45,7 @@ public sealed class WordChartPointStylesTests {
     [Fact]
     public void PointStyles_RejectUnprojectedNativeShapeAttributes() {
         using WordDocument document = WordDocument.Create();
-        WordChart chart = document.AddChart("Status",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(180));
+        WordChart chart = document.AddEmptyChart("Status",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(180));
         chart.AddPie("Pass", 3).AddPie("Fail", 1);
         chart.SetDataPointStyle(0, 0, new(OfficeColor.White));
         WordChartXml.Edit(document, chart, space => space
@@ -59,7 +59,7 @@ public sealed class WordChartPointStylesTests {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".docx");
         try {
             using (WordDocument authored = WordDocument.Create(path)) {
-                WordChart authoredChart = authored.AddChart("Status",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(180));
+                WordChart authoredChart = authored.AddEmptyChart("Status",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(180));
                 authoredChart.AddPie("Pass", 3).AddPie("Unknown", 2).AddPie("Fail", 1);
                 authoredChart.SetDataPointStyle(0, 0, new(showOutline: true));
                 authoredChart.SetDataPointStyle(0, 1, new(noFill: true, outlineColor: OfficeColor.Black, outlineWidth: global::OfficeIMO.OfficeLength.Points(2),

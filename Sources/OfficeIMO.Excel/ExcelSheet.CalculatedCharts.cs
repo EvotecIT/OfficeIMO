@@ -1,30 +1,43 @@
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
+    // Chart kinds calculated from one series and written as classic charts.
     public partial class ExcelSheet {
-        /// <summary>
-        /// Adds a histogram-compatible column chart after calculating bins from raw numeric observations.
-        /// </summary>
-        public ExcelChart AddHistogramChart(
-            IEnumerable<double> values,
-            int row,
-            int column,
-            string title = "Histogram",
-            int? binCount = null,
-            double? binWidth = null,
-            OfficeLength? width = null,
-            OfficeLength? height = null) {
-            width ??= OfficeLength.Pixels(640);
-            height ??= OfficeLength.Pixels(360);
+        private static bool IsCalculatedChartType(OfficeChartType type) =>
+            type is OfficeChartType.Histogram or OfficeChartType.Pareto or OfficeChartType.Funnel or OfficeChartType.Waterfall;
+
+        private static T SingleCalculatedSeries<T>(OfficeChartType type, IReadOnlyList<T> series) => series.Count == 1
+            ? series[0]
+            : throw new ArgumentException($"A {type.ToString().ToLowerInvariant()} chart is calculated from exactly one series.", nameof(series));
+
+        private ExcelChart AddCalculatedChart(OfficeChartType type, IReadOnlyList<string> categories, IReadOnlyList<double> values,
+            string? seriesColorArgb, OfficeChartOptions? options) {
+            ExcelChartOptions native = options as ExcelChartOptions ?? new ExcelChartOptions();
+            OfficeLength width = options?.Width ?? OfficeLength.Pixels(
+                type is OfficeChartType.Pareto or OfficeChartType.Waterfall ? 720 : 640);
+            OfficeLength height = options?.Height ?? OfficeLength.Pixels(360);
+            string title = options?.Title ?? type.ToString();
+            return PlaceChart(() => type switch {
+                OfficeChartType.Histogram => AddHistogramChart(values, native, title, width, height, seriesColorArgb ?? "4F46E5"),
+                OfficeChartType.Pareto => AddParetoChart(categories, values, native, title, width, height, seriesColorArgb ?? "4F46E5"),
+                OfficeChartType.Funnel => AddFunnelChart(categories, values, native, title, width, height, seriesColorArgb ?? "0EA5E9"),
+                _ => AddWaterfallChart(categories, values, native, title, width, height)
+            }, options);
+        }
+
+        private ExcelChart AddHistogramChart(IReadOnlyList<double> values, ExcelChartOptions options, string title,
+            OfficeLength width, OfficeLength height, string seriesColorArgb) {
+            int? binCount = options.Histogram.BinCount;
+            double? binWidth = options.Histogram.BinWidth;
             List<double> observations = MaterializeFiniteChartValues(values, nameof(values), allowNegative: true);
             if (binCount.HasValue && binWidth.HasValue) {
-                throw new ArgumentException("Specify either binCount or binWidth, not both.");
+                throw new ArgumentException("Set either Histogram.BinCount or Histogram.BinWidth, not both.", nameof(options));
             }
             if (binCount.HasValue && binCount.Value <= 0) {
-                throw new ArgumentOutOfRangeException(nameof(binCount));
+                throw new ArgumentOutOfRangeException(nameof(options), "Histogram.BinCount must be positive.");
             }
             if (binWidth.HasValue && (!(binWidth.Value > 0) || double.IsInfinity(binWidth.Value))) {
-                throw new ArgumentOutOfRangeException(nameof(binWidth));
+                throw new ArgumentOutOfRangeException(nameof(options), "Histogram.BinWidth must be a positive finite number.");
             }
 
             double minimum = observations.Min();
@@ -44,7 +57,7 @@ namespace OfficeIMO.Excel {
                 double binCountQuotient = SnapHistogramBinCountQuotient(range / effectiveBinWidth);
                 double requestedBinCount = Math.Max(1D, Math.Ceiling(binCountQuotient));
                 if (double.IsNaN(requestedBinCount) || double.IsInfinity(requestedBinCount) || requestedBinCount > 10000D) {
-                    throw new ArgumentOutOfRangeException(nameof(binWidth), "A histogram cannot exceed 10,000 bins.");
+                    throw new ArgumentOutOfRangeException(nameof(options), "A histogram cannot exceed 10,000 bins.");
                 }
 
                 effectiveBinCount = (int)requestedBinCount;
@@ -53,10 +66,10 @@ namespace OfficeIMO.Excel {
                 effectiveBinWidth = range / effectiveBinCount;
             }
             if (effectiveBinCount > 10000) {
-                throw new ArgumentOutOfRangeException(nameof(binCount), "A histogram cannot exceed 10,000 bins.");
+                throw new ArgumentOutOfRangeException(nameof(options), "A histogram cannot exceed 10,000 bins.");
             }
             if (!(effectiveBinWidth > 0) || double.IsInfinity(effectiveBinWidth)) {
-                throw new ArgumentException("Histogram values and bin settings produce an unrepresentable bin width.Value.", nameof(values));
+                throw new ArgumentException("Histogram values and bin settings produce an unrepresentable bin width.", nameof(values));
             }
 
             var boundaries = new double[effectiveBinCount + 1];
@@ -86,8 +99,8 @@ namespace OfficeIMO.Excel {
                 categories[index] = FormatChartRange(boundaries[index], boundaries[index + 1]);
             }
 
-            var data = new ExcelChartData(categories, new[] { new ExcelChartSeries("Frequency", counts, seriesColorArgb: "4F46E5") });
-            ExcelChart chart = AddChart(data, row, column, width.Value, height.Value, OfficeChartType.ColumnClustered, title);
+            var data = new ExcelChartData(categories, new[] { new ExcelChartSeries("Frequency", counts, seriesColorArgb: seriesColorArgb) });
+            ExcelChart chart = AddChart(data, options.Row, options.Column, width, height, OfficeChartType.ColumnClustered, title);
             return chart.HideLegend()
                 .SetCategoryAxisTitle("Bin")
                 .SetValueAxisTitle("Frequency")
@@ -108,19 +121,8 @@ namespace OfficeIMO.Excel {
                 : quotient;
         }
 
-        /// <summary>
-        /// Adds a Pareto-compatible column and cumulative-percentage line chart.
-        /// </summary>
-        public ExcelChart AddParetoChart(
-            IEnumerable<string> categories,
-            IEnumerable<double> values,
-            int row,
-            int column,
-            string title = "Pareto",
-            OfficeLength? width = null,
-            OfficeLength? height = null) {
-            width ??= OfficeLength.Pixels(720);
-            height ??= OfficeLength.Pixels(360);
+        private ExcelChart AddParetoChart(IReadOnlyList<string> categories, IReadOnlyList<double> values, ExcelChartOptions options, string title,
+            OfficeLength width, OfficeLength height, string seriesColorArgb) {
             List<(string Category, double Value)> points = MaterializeCategoryChartValues(categories, values, nameof(values), allowNegative: false)
                 .OrderByDescending(point => point.Value)
                 .ThenBy(point => point.Category, StringComparer.OrdinalIgnoreCase)
@@ -144,10 +146,10 @@ namespace OfficeIMO.Excel {
             var data = new ExcelChartData(
                 points.Select(point => point.Category),
                 new[] {
-                    new ExcelChartSeries("Value", points.Select(point => point.Value), OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary, "4F46E5"),
+                    new ExcelChartSeries("Value", points.Select(point => point.Value), OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary, seriesColorArgb),
                     new ExcelChartSeries("Cumulative %", cumulative, OfficeChartType.Line, OfficeChartAxisGroup.Secondary, "F59E0B")
                 });
-            ExcelChart chart = AddChart(data, row, column, width.Value, height.Value, OfficeChartType.ColumnClustered, title);
+            ExcelChart chart = AddChart(data, options.Row, options.Column, width, height, OfficeChartType.ColumnClustered, title);
             return chart.Legend(OfficeChartLegendPosition.Bottom)
                 .SetSeriesLineColor(1, OfficeColor.Parse("F59E0B"), OfficeLength.Points(2))
                 .SetSeriesMarker(1, OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), fillColor: OfficeColor.Parse("F59E0B"), lineColor: OfficeColor.Parse("F59E0B"))
@@ -156,22 +158,10 @@ namespace OfficeIMO.Excel {
                 .SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("E5E7EB"), lineWidth: OfficeLength.Points(0.5));
         }
 
-        /// <summary>
-        /// Adds a centered funnel-compatible stacked bar chart from category values.
-        /// </summary>
-        public ExcelChart AddFunnelChart(
-            IEnumerable<string> categories,
-            IEnumerable<double> values,
-            int row,
-            int column,
-            string title = "Funnel",
-            bool sortDescending = true,
-            OfficeLength? width = null,
-            OfficeLength? height = null) {
-            width ??= OfficeLength.Pixels(640);
-            height ??= OfficeLength.Pixels(360);
+        private ExcelChart AddFunnelChart(IReadOnlyList<string> categories, IReadOnlyList<double> values, ExcelChartOptions options, string title,
+            OfficeLength width, OfficeLength height, string seriesColorArgb) {
             IEnumerable<(string Category, double Value)> source = MaterializeCategoryChartValues(categories, values, nameof(values), allowNegative: false);
-            List<(string Category, double Value)> points = (sortDescending
+            List<(string Category, double Value)> points = (options.Funnel.SortDescending
                 ? source.OrderByDescending(point => point.Value).ThenBy(point => point.Category, StringComparer.OrdinalIgnoreCase)
                 : source).ToList();
             double maximum = points.Max(point => point.Value);
@@ -185,10 +175,10 @@ namespace OfficeIMO.Excel {
                 points.Select(point => point.Category),
                 new[] {
                     new ExcelChartSeries("Left spacer", spacer),
-                    new ExcelChartSeries("Value", actual, seriesColorArgb: "0EA5E9"),
+                    new ExcelChartSeries("Value", actual, seriesColorArgb: seriesColorArgb),
                     new ExcelChartSeries("Right spacer", spacer)
                 });
-            ExcelChart chart = AddChart(data, row, column, width.Value, height.Value, OfficeChartType.BarStacked, title);
+            ExcelChart chart = AddChart(data, options.Row, options.Column, width, height, OfficeChartType.BarStacked, title);
             chart.ApplyAuthoredSeriesStyles(data.Series, new[] { false, true, false });
             return chart.SetSeriesNoFill(0)
                 .SetSeriesNoFill(2)
@@ -197,21 +187,10 @@ namespace OfficeIMO.Excel {
                 .SetValueAxisGridlines(showMajor: false, showMinor: false);
         }
 
-        /// <summary>
-        /// Adds a waterfall-compatible stacked column chart from signed changes and an optional final total.
-        /// </summary>
-        public ExcelChart AddWaterfallChart(
-            IEnumerable<string> categories,
-            IEnumerable<double> changes,
-            int row,
-            int column,
-            string title = "Waterfall",
-            bool includeTotal = true,
-            string totalLabel = "Total",
-            OfficeLength? width = null,
-            OfficeLength? height = null) {
-            width ??= OfficeLength.Pixels(720);
-            height ??= OfficeLength.Pixels(360);
+        private ExcelChart AddWaterfallChart(IReadOnlyList<string> categories, IReadOnlyList<double> changes, ExcelChartOptions options, string title,
+            OfficeLength width, OfficeLength height) {
+            bool includeTotal = options.Waterfall.IncludeTotal;
+            string totalLabel = options.Waterfall.TotalLabel;
             List<(string Category, double Value)> points = MaterializeCategoryChartValues(categories, changes, nameof(changes), allowNegative: true);
             int count = points.Count + (includeTotal ? 1 : 0);
             var chartCategories = new List<string>(count);
@@ -265,7 +244,7 @@ namespace OfficeIMO.Excel {
             }
 
             var data = new ExcelChartData(chartCategories, series);
-            ExcelChart chart = AddChart(data, row, column, width.Value, height.Value, OfficeChartType.ColumnStacked, title);
+            ExcelChart chart = AddChart(data, options.Row, options.Column, width, height, OfficeChartType.ColumnStacked, title);
             const string waterfallNumberFormat = "#,##0.###############";
             chart.ApplyAuthoredSeriesStyles(data.Series, visibleSeriesStyles);
             chart.SetSeriesNoFill(0)

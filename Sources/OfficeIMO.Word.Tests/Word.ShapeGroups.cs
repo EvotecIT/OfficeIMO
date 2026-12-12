@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
                 });
                 WordShape.AddDrawingShape(document.AddParagraph(), WordShapeType.Diamond, OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(30));
                 WordShape.AddDrawingShapeAnchored(document.AddParagraph(), WordShapeType.Chevron, OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10));
-                WordChart chart = document.AddChart("ID allocation");
+                WordChart chart = document.AddEmptyChart("ID allocation");
                 chart.AddCategories(new List<string> { "A" });
                 chart.AddBar("Series", new List<int> { 1 }, OfficeIMO.OfficeColor.Blue);
                 document.AddSmartArt(WordSmartArtType.BasicProcess);
