@@ -36,3 +36,20 @@ dotnet run --project Sources/OfficeIMO.Project.IndependentVerification -c Releas
 An independent reader accepting a file does not prove that Microsoft Project will open it or preserve every stored value. Run the [application oracle](../../Build/Project/README.md) separately for supported installed formats. Some independent exports derive critical flags, remaining duration, or WBS; the comparison retains these differences instead of changing the imported model to match the oracle.
 
 The [historical fixture manifest](../../Build/Project/historical-fixtures.json) identifies selected upstream binaries by immutable URL and SHA-256. They remain external verification inputs under the upstream repository's license; no fixture binary, implementation code, or runtime dependency is copied into OfficeIMO. A listed fixture can represent an unsupported dialect: consult the package's [support matrix](../OfficeIMO.Project/SUPPORT.md) before treating it as a passing case.
+
+## Raw assignment work
+
+The independent MSPDI export can omit work intervals. For the Project 2000
+assignment fixture in [historical-fixtures.json](../../Build/Project/historical-fixtures.json),
+verify the downloaded SHA-256, then run both commands from the repository root.
+Use a new JSON path for each export.
+
+```powershell
+$inputFile = 'assignment-assignments-project2000-mpp9.mpp'
+dotnet run -c Release --project Sources/OfficeIMO.Project.IndependentVerification -- raw-work $inputFile work.json
+dotnet run -c Release --project Sources/OfficeIMO.Project.Verification -- raw-work $inputFile work.json
+```
+
+The reference has five regular work intervals, including a lunch break and a weekend.
+The export requires raw work in minutes and rejects an empty result.
+`raw-work` does not infer a curve from scalar work totals.

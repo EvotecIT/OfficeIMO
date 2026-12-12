@@ -3,6 +3,33 @@ using System.Text.Json;
 using System.Security.Cryptography;
 
 internal static class NativeCorpus {
+    private const string IndependentReader = "MPXJ.Net, Version=16.7.0.0, Culture=neutral, PublicKeyToken=8783d630753e2b3f";
+    private sealed record WorkInterval(int uid, int type, DateTime start, DateTime finish, decimal minutes);
+    private sealed record WorkExport(string hash, string reader, WorkInterval[] intervals);
+
+    internal static int CompareRawWork(string input, string export) {
+        var reference = JsonSerializer.Deserialize<WorkExport>(File.ReadAllText(export))!;
+        var bytes = File.ReadAllBytes(input);
+        if (reference.reader != IndependentReader || reference.hash != Convert.ToHexString(SHA256.HashData(bytes)) ||
+            reference.intervals.Length == 0) throw new InvalidDataException("Invalid independent work reference.");
+        using var project = ProjectDocument.Load(new MemoryStream(bytes));
+        var actual = project.Assignments.SelectMany(a => a.TimephasedData.Where(t => t.Type is 1 or 2)
+            .Select(t => new WorkInterval(a.Uid, t.Type!.Value, t.Start!.Value, t.Finish!.Value,
+                System.Xml.XmlConvert.ToTimeSpan(t.Value!).Ticks / (decimal)TimeSpan.TicksPerMinute))).ToArray();
+        static IEnumerable<WorkInterval> Ordered(IEnumerable<WorkInterval> values) =>
+            values.OrderBy(x => x.uid).ThenBy(x => x.start).ThenBy(x => x.type).ThenBy(x => x.finish).ThenBy(x => x.minutes);
+        if (reference.intervals.Length != actual.Length)
+            throw new InvalidDataException($"Expected {reference.intervals.Length} work intervals, read {actual.Length}.");
+        foreach (var pair in Ordered(reference.intervals).Zip(Ordered(actual)))
+            if (pair.First != pair.Second)
+                throw new InvalidDataException($"Expected {pair.First}, read {pair.Second}.");
+        using var saved = new MemoryStream();
+        project.Save(saved);
+        if (!saved.ToArray().SequenceEqual(bytes)) throw new InvalidDataException("Unchanged save altered the source.");
+        Console.WriteLine("Matching raw work intervals=" + actual.Length);
+        return 0;
+    }
+
     private sealed record Export(string file, bool passed, string inputHash, string exportHash, string reader);
 
     private static bool IsIndependentExport(string path, Export entry) {
@@ -12,7 +39,7 @@ internal static class NativeCorpus {
         }
         if (!entry.passed || Hash(path) != entry.inputHash || Hash(Path.ChangeExtension(path, ".xml")) != entry.exportHash)
             throw new InvalidDataException("Independent export failed or its file hashes changed: " + entry.file);
-        return entry.reader == "MPXJ.Net, Version=16.7.0.0, Culture=neutral, PublicKeyToken=8783d630753e2b3f";
+        return entry.reader == IndependentReader;
     }
 
     private static string? IndependentDefault(ProjectDocument document, ProjectTask actual, ProjectTask expected, string property) {

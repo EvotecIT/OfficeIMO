@@ -25,7 +25,10 @@ internal static partial class ProjectNativeSchedulingProfile {
                 record.Boolean(AssignmentContourFlag) != false || record.Boolean(HasActualWorkCurve) != true ||
                 record.Value(ActualWorkCurve) is not ProjectNativeValue completed ||
                 record.Value(RemainingWorkCurve) is not ProjectNativeValue pending ||
-                !IsFlatActual(completed, actual.Minutes, units) || !IsFlatRemainder(pending, remaining.Minutes, units)) return false;
+                !IsFlatActual(completed, actual.Minutes, units)) return false;
+            if (assignment.Document.NativeInfo!.Profile == ProjectNativeProfile.Mpp9
+                ? !IsMpp9Remainder(pending, remaining.Minutes, true)
+                : !IsFlatRemainder(pending, remaining.Minutes, units)) return false;
             var calendar = new ProjectCalendarMath(calendars, 367, token);
             if (calendar.Snap(start, true) != start || calendar.Between(start, finish) * units != work) return false;
             actualEnd = calendar.Add(start, actual.Minutes / units);
@@ -36,6 +39,21 @@ internal static partial class ProjectNativeSchedulingProfile {
         } catch (Exception ex) when (ex is InvalidDataException or NotSupportedException or InvalidOperationException or OverflowException or ArgumentOutOfRangeException) {
             return false;
         }
+    }
+
+    // Project 2000 stores an opaque word at byte 36 and a 24-byte trailer.
+    // The two records after progress repeat the same amount, rate and end offset.
+    // Keep the unidentified bytes in the original file, never copy them to new curves.
+    private static bool IsMpp9Remainder(ProjectNativeValue curve, decimal work, bool started) {
+        if (work <= 0 || curve.Length != (started ? 124 : 68) || curve.UInt16() != 0 ||
+            !HasCurveHeader(curve, work, work) || curve.UInt32(32) != 1 || curve.UInt32(40) != 0) return false;
+        if (!started) return true;
+        for (int i = CurveHeaderSize; i < 100; i += CurveSegmentSize) {
+            if (curve.Double(i) != curve.Double(16) || curve.Double(i + 8) != FullUnitsMarker ||
+                curve.UInt32(i + 16) != curve.UInt32(CurveHeaderSize + 16) || curve.UInt32(i + 20) != 0 ||
+                curve.UInt32(i + 24) != curve.UInt32(24)) return false;
+        }
+        return true;
     }
 
     private static bool IsFlatActual(ProjectNativeValue curve, decimal work, decimal units) =>

@@ -19,6 +19,33 @@ if (args.Length == 3 && args[0] == "localized-mpx") {
     }
     return 0;
 }
+if (args.Length == 3 && args[0] == "raw-work") {
+    string path = Path.GetFullPath(args[1]);
+    string hash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
+    var file = new UniversalProjectReader().Read(path);
+    var intervals = new List<object>();
+    foreach (org.mpxj.ResourceAssignment assignment in file.JavaObject.getResourceAssignments().toArray()) {
+        void Capture(java.util.List rows, int type) {
+            foreach (org.mpxj.TimephasedItem item in rows.toArray()) {
+                var work = (org.mpxj.Duration)item.getTotalAmount();
+                if (work.getUnits() != org.mpxj.TimeUnit.MINUTES)
+                    throw new InvalidDataException("This proof requires raw work in minutes.");
+                intervals.Add(new {
+                    uid = assignment.getUniqueID().intValue(), type,
+                    start = item.getStart().toString(), finish = item.getFinish().toString(), minutes = work.getDuration()
+                });
+            }
+        }
+        Capture(assignment.getRawTimephasedActualRegularWork(), 2);
+        Capture(assignment.getRawTimephasedRemainingRegularWork(), 1);
+    }
+    if (intervals.Count == 0) throw new InvalidDataException("The independent reader supplied no raw work intervals.");
+    if (hash != Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)))) throw new IOException("Input changed during export.");
+    using var stream = File.Open(args[2], FileMode.CreateNew, FileAccess.Write);
+    JsonSerializer.Serialize(stream, new { hash, reader = typeof(UniversalProjectReader).Assembly.FullName, intervals });
+    Console.WriteLine("Raw work intervals=" + intervals.Count);
+    return 0;
+}
 if (args.Length == 3 && args[0] == "batch-mspdi") {
     string directory = Path.GetFullPath(args[1]);
     var inputs = Directory.GetFiles(directory, args[2]).Where(p => new[] { ".mpp", ".mpt", ".mpx" }.Contains(Path.GetExtension(p).ToLowerInvariant())).OrderBy(p => p).ToArray();

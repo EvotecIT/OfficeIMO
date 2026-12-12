@@ -26,6 +26,7 @@ if (args.Length == 5 && args[0] == "weekly-update-proof") return WeeklyUpdatePro
 if (args.Length == 4 && args[0] == "weekly-update-native-payload-proof") return WeeklyUpdateNativePayloadProof.Run(args[1], args[2], args[3]);
 if (args.Length == 3 && args[0] == "weekly-update-readback") return WeeklyUpdateProof.VerifyReadback(args[1], args[2]);
 if (args.Length == 3 && args[0] == "native-layout") return NativeLayoutDump.Run(args[1], args[2]);
+if (args.Length == 3 && args[0] == "raw-work") return NativeCorpus.CompareRawWork(args[1], args[2]);
 if (args.Length == 3 && args[0] == "native-records") return NativeMappedRecords.Run(args[1], args[2]);
 if (args.Length == 3 && args[0] == "native-corpus") return NativeCorpus.Run(args[1], args[2]);
 if (args.Length == 4 && args[0] == "native-corpus") return NativeCorpus.Run(args[1], args[2], args[3]);
