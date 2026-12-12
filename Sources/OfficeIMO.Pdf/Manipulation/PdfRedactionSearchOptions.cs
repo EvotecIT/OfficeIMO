@@ -5,6 +5,22 @@ namespace OfficeIMO.Pdf;
 /// <summary>Explicit criteria used to derive reviewable redaction rectangles from logical content.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfRedactionSearchOptions : IPdfOperationCancellation {
+    private readonly List<string> _entities = new();
+
+    /// <summary>Scheme identifiers or entity kinds selected for native text search.</summary>
+    public IList<string> Entities => _entities;
+
+    /// <summary>Minimum recognition confidence, from zero to one.</summary>
+    public double MinimumConfidence { get; set; } = 0.5;
+
+    /// <summary>Search for any of the specified entity kinds or scheme identifiers.</summary>
+    public PdfRedactionSearchOptions AddEntity(params string[] values) {
+        AddValues(_entities, values, nameof(values));
+        return this;
+    }
+
+    internal PdfRedactionEntitySearch? EntitySearch { get; set; }
+
     private readonly List<string> _literalText = new List<string>();
     private readonly List<string> _regularExpressions = new List<string>();
     private readonly List<string> _formFieldNames = new List<string>();

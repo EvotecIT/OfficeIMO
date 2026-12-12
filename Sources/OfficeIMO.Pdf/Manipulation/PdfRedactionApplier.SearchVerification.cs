@@ -9,7 +9,9 @@ internal static partial class PdfRedactionApplier {
     internal static void VerifySearchedTextRemoved(byte[] output, byte[] source, PdfRedactionPlan plan,
         PdfTextLayoutOptions? layoutOptions, PdfLoadOptions? readOptions,
         PdfGeneratedOutputGrowth generatedGrowth, CancellationToken cancellationToken) {
-        if (plan.RequestedSearchCriteria.Count == 0 || plan.Areas.Count == 0) return;
+        // Geometry-only decisions may deliberately leave other occurrences on the page.
+        if (!plan.IsSearchDriven || plan.Areas.Count == 0) return;
+        var entitySearches = plan.Areas.Select(static area => area.SearchCriteria?.Entities).OfType<PdfRedactionEntitySearch>().Distinct().ToArray();
         Dictionary<int, PdfRedactionArea[]> areasByPage = plan.Areas.GroupBy(static area => area.PageNumber)
             .ToDictionary(static group => group.Key, static group => group.ToArray());
         string[] literals = plan.RequestedSearchCriteria.Where(static criterion => criterion.StartsWith("literal:", StringComparison.Ordinal))
@@ -18,14 +20,14 @@ internal static partial class PdfRedactionApplier {
             .Select(criterion => new Regex(criterion.Substring("regex:".Length), plan.SearchRegexOptions, plan.SearchRegexTimeout)).ToArray();
         PdfLogicalElementKind[] kinds = plan.RequestedSearchCriteria.Where(static criterion => criterion.StartsWith("logical-kind:", StringComparison.Ordinal))
             .Select(static criterion => ParseLogicalKind(criterion)).ToArray();
-        if (literals.Length == 0 && regexes.Length == 0 && kinds.Length == 0) return;
+        if (literals.Length == 0 && regexes.Length == 0 && kinds.Length == 0 && entitySearches.Length == 0) return;
 
         readOptions = PdfLoadOptions.WithArtifactText(readOptions);
         PdfLoadOptions outputOptions = PdfLoadOptions.ForGeneratedOutput(readOptions, source, output, generatedGrowth);
         PdfReadDocument rewritten = PdfReadDocument.Open(output, outputOptions, cancellationToken);
-        PdfDocumentReadResult? rewrittenLogical = literals.Length > 0 || regexes.Length > 0 || kinds.Length > 0
+        PdfDocumentReadResult? rewrittenLogical = literals.Length > 0 || regexes.Length > 0 || kinds.Length > 0 || entitySearches.Length > 0
             ? PdfDocumentReadResult.From(rewritten, layoutOptions, cancellationToken) : null;
-        PdfDocumentReadResult? sourceLogical = literals.Length > 0 || regexes.Length > 0 || kinds.Length > 0
+        PdfDocumentReadResult? sourceLogical = literals.Length > 0 || regexes.Length > 0 || kinds.Length > 0 || entitySearches.Length > 0
             ? PdfDocumentReadResult.From(PdfReadDocument.Open(source, readOptions, cancellationToken), layoutOptions, cancellationToken) : null;
         Dictionary<int, PdfLogicalTextBlock[]>? rewrittenBlocksByPage = rewrittenLogical?.TextBlocks
             .GroupBy(static block => block.PageNumber)
@@ -63,6 +65,10 @@ internal static partial class PdfRedactionApplier {
                 if (rewrittenLogical != null) {
                     foreach (PdfLogicalTextBlock block in rewrittenBlocks) {
                         cancellationToken.ThrowIfCancellationRequested();
+                        foreach (var search in page.Value.Select(static area => area.SearchCriteria?.Entities).OfType<PdfRedactionEntitySearch>().Distinct()) {
+                            workBudget.Charge(block.Text.Length);
+                            if (search.Find(block.Text, cancellationToken).Count > 0) ThrowSurvivingText(pageNumber);
+                        }
                         foreach (Regex regex in regexes) if (workBudget.IsMatch(regex, block.Text)) ThrowSurvivingText(pageNumber);
                     }
                 }

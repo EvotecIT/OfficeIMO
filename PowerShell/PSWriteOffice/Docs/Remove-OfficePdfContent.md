@@ -24,9 +24,19 @@ Remove-OfficePdfContent [-Path] <string[]> -Text <string[]> -OutputDirectory <st
 Remove-OfficePdfContent [-Path] <string[]> -OutputPath <string> -Pattern <string[]> [-CaseSensitive] [-FillColor <OfficeColor>] [-OnlyPaintMatches] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
+### Entity
+```powershell
+Remove-OfficePdfContent [-Path] <string[]> -OutputPath <string> -Entity <string[]> [-CaseSensitive] [-FillColor <OfficeColor>] [-OnlyPaintMatches] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-MinimumConfidence <double>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
 ### PatternDirectory
 ```powershell
 Remove-OfficePdfContent [-Path] <string[]> -OutputDirectory <string> -Pattern <string[]> [-CaseSensitive] [-FillColor <OfficeColor>] [-OnlyPaintMatches] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+### EntityDirectory
+```powershell
+Remove-OfficePdfContent [-Path] <string[]> -OutputDirectory <string> -Entity <string[]> [-CaseSensitive] [-FillColor <OfficeColor>] [-OnlyPaintMatches] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-MinimumConfidence <double>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Area
@@ -59,6 +69,11 @@ Remove-OfficePdfContent -OutputPath <string> -Text <string[]> -LiteralPath <stri
 Remove-OfficePdfContent -OutputPath <string> -LiteralPath <string[]> -Pattern <string[]> [-CaseSensitive] [-FillColor <OfficeColor>] [-OnlyPaintMatches] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
+### EntityLiteralPath
+```powershell
+Remove-OfficePdfContent -OutputPath <string> -LiteralPath <string[]> -Entity <string[]> [-CaseSensitive] [-FillColor <OfficeColor>] [-OnlyPaintMatches] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-MinimumConfidence <double>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
 ### AreaLiteralPath
 ```powershell
 Remove-OfficePdfContent -OutputPath <string> -LiteralPath <string[]> -Area <PdfRedactionArea[]> [-FillColor <OfficeColor>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
@@ -77,6 +92,11 @@ Remove-OfficePdfContent -Text <string[]> -OutputDirectory <string> -LiteralPath 
 ### PatternLiteralPathDirectory
 ```powershell
 Remove-OfficePdfContent -OutputDirectory <string> -LiteralPath <string[]> -Pattern <string[]> [-CaseSensitive] [-FillColor <OfficeColor>] [-OnlyPaintMatches] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+### EntityLiteralPathDirectory
+```powershell
+Remove-OfficePdfContent -OutputDirectory <string> -LiteralPath <string[]> -Entity <string[]> [-CaseSensitive] [-FillColor <OfficeColor>] [-OnlyPaintMatches] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-MinimumConfidence <double>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### AreaLiteralPathDirectory
@@ -123,11 +143,27 @@ Replaces -MatchCase.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Text, TextDirectory, Pattern, PatternDirectory, TextLiteralPath, PatternLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory
+Parameter Sets: Text, TextDirectory, Pattern, Entity, PatternDirectory, EntityDirectory, TextLiteralPath, PatternLiteralPath, EntityLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, EntityLiteralPathDirectory
 Aliases: None
 Possible values:
 
 Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Entity
+Entity kinds or scheme ids such as NationalId or PL.PESEL.
+
+```yaml
+Type: String[]
+Parameter Sets: Entity, EntityDirectory, EntityLiteralPath, EntityLiteralPathDirectory
+Aliases: None
+Possible values:
+
+Required: True
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -139,7 +175,7 @@ FillColor for this operation.
 
 ```yaml
 Type: OfficeColor
-Parameter Sets: Text, TextDirectory, Pattern, PatternDirectory, Area, AreaDirectory, Rectangle, RectangleDirectory, TextLiteralPath, PatternLiteralPath, AreaLiteralPath, RectangleLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
+Parameter Sets: Text, TextDirectory, Pattern, Entity, PatternDirectory, EntityDirectory, Area, AreaDirectory, Rectangle, RectangleDirectory, TextLiteralPath, PatternLiteralPath, EntityLiteralPath, AreaLiteralPath, RectangleLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, EntityLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
 Aliases: None
 Possible values:
 
@@ -171,7 +207,7 @@ After successful authentication only; never bypasses a missing password.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Text, TextDirectory, Pattern, PatternDirectory, Area, AreaDirectory, Rectangle, RectangleDirectory, TextLiteralPath, PatternLiteralPath, AreaLiteralPath, RectangleLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
+Parameter Sets: Text, TextDirectory, Pattern, Entity, PatternDirectory, EntityDirectory, Area, AreaDirectory, Rectangle, RectangleDirectory, TextLiteralPath, PatternLiteralPath, EntityLiteralPath, AreaLiteralPath, RectangleLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, EntityLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
 Aliases: None
 Possible values:
 
@@ -203,7 +239,7 @@ LiteralPath for this operation.
 
 ```yaml
 Type: String[]
-Parameter Sets: TextLiteralPath, PatternLiteralPath, AreaLiteralPath, RectangleLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
+Parameter Sets: TextLiteralPath, PatternLiteralPath, EntityLiteralPath, AreaLiteralPath, RectangleLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, EntityLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
 Aliases: PSPath, FullName
 Possible values:
 
@@ -219,7 +255,23 @@ LoadOptions for this operation.
 
 ```yaml
 Type: PdfLoadOptions
-Parameter Sets: Text, TextDirectory, Pattern, PatternDirectory, Area, AreaDirectory, Rectangle, RectangleDirectory, TextLiteralPath, PatternLiteralPath, AreaLiteralPath, RectangleLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
+Parameter Sets: Text, TextDirectory, Pattern, Entity, PatternDirectory, EntityDirectory, Area, AreaDirectory, Rectangle, RectangleDirectory, TextLiteralPath, PatternLiteralPath, EntityLiteralPath, AreaLiteralPath, RectangleLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, EntityLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MinimumConfidence
+Lowest confidence accepted for an entity match.
+
+```yaml
+Type: Double
+Parameter Sets: Entity, EntityDirectory, EntityLiteralPath, EntityLiteralPathDirectory
 Aliases: None
 Possible values:
 
@@ -235,7 +287,7 @@ NoClobber for this operation.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Text, TextDirectory, Pattern, PatternDirectory, Area, AreaDirectory, Rectangle, RectangleDirectory, TextLiteralPath, PatternLiteralPath, AreaLiteralPath, RectangleLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
+Parameter Sets: Text, TextDirectory, Pattern, Entity, PatternDirectory, EntityDirectory, Area, AreaDirectory, Rectangle, RectangleDirectory, TextLiteralPath, PatternLiteralPath, EntityLiteralPath, AreaLiteralPath, RectangleLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, EntityLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
 Aliases: None
 Possible values:
 
@@ -251,7 +303,7 @@ OnlyPaintMatches for this operation.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Text, TextDirectory, Pattern, PatternDirectory, TextLiteralPath, PatternLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory
+Parameter Sets: Text, TextDirectory, Pattern, Entity, PatternDirectory, EntityDirectory, TextLiteralPath, PatternLiteralPath, EntityLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, EntityLiteralPathDirectory
 Aliases: None
 Possible values:
 
@@ -267,7 +319,7 @@ OutputDirectory for this operation.
 
 ```yaml
 Type: String
-Parameter Sets: TextDirectory, PatternDirectory, AreaDirectory, RectangleDirectory, TextLiteralPathDirectory, PatternLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
+Parameter Sets: TextDirectory, PatternDirectory, EntityDirectory, AreaDirectory, RectangleDirectory, TextLiteralPathDirectory, PatternLiteralPathDirectory, EntityLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
 Aliases: None
 Possible values:
 
@@ -283,7 +335,7 @@ OutputPath for this operation.
 
 ```yaml
 Type: String
-Parameter Sets: Text, Pattern, Area, Rectangle, TextLiteralPath, PatternLiteralPath, AreaLiteralPath, RectangleLiteralPath
+Parameter Sets: Text, Pattern, Entity, Area, Rectangle, TextLiteralPath, PatternLiteralPath, EntityLiteralPath, AreaLiteralPath, RectangleLiteralPath
 Aliases: None
 Possible values:
 
@@ -315,7 +367,7 @@ PassThru for this operation.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Text, TextDirectory, Pattern, PatternDirectory, Area, AreaDirectory, Rectangle, RectangleDirectory, TextLiteralPath, PatternLiteralPath, AreaLiteralPath, RectangleLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
+Parameter Sets: Text, TextDirectory, Pattern, Entity, PatternDirectory, EntityDirectory, Area, AreaDirectory, Rectangle, RectangleDirectory, TextLiteralPath, PatternLiteralPath, EntityLiteralPath, AreaLiteralPath, RectangleLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, EntityLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
 Aliases: None
 Possible values:
 
@@ -331,7 +383,7 @@ Argument transformation also accepts a plain string (with a warning) or a PSCred
 
 ```yaml
 Type: SecureString
-Parameter Sets: Text, TextDirectory, Pattern, PatternDirectory, Area, AreaDirectory, Rectangle, RectangleDirectory, TextLiteralPath, PatternLiteralPath, AreaLiteralPath, RectangleLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
+Parameter Sets: Text, TextDirectory, Pattern, Entity, PatternDirectory, EntityDirectory, Area, AreaDirectory, Rectangle, RectangleDirectory, TextLiteralPath, PatternLiteralPath, EntityLiteralPath, AreaLiteralPath, RectangleLiteralPath, TextLiteralPathDirectory, PatternLiteralPathDirectory, EntityLiteralPathDirectory, AreaLiteralPathDirectory, RectangleLiteralPathDirectory
 Aliases: None
 Possible values:
 
@@ -347,7 +399,7 @@ Path for this operation.
 
 ```yaml
 Type: String[]
-Parameter Sets: Text, TextDirectory, Pattern, PatternDirectory, Area, AreaDirectory, Rectangle, RectangleDirectory
+Parameter Sets: Text, TextDirectory, Pattern, Entity, PatternDirectory, EntityDirectory, Area, AreaDirectory, Rectangle, RectangleDirectory
 Aliases: None
 Possible values:
 

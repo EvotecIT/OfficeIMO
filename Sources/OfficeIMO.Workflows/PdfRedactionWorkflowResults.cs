@@ -9,6 +9,9 @@ public sealed class PdfRedactionEvidenceIssue {
 
 /// <summary>Privacy-safe evidence for one redaction workflow.</summary>
 public sealed class PdfRedactionWorkflowEvidence {
+    /// <summary>Approved entity selections with geometry, scheme and confidence.</summary>
+    public IReadOnlyList<PdfRedactionWorkflowCandidate> Entities { get; internal set; } = Array.Empty<PdfRedactionWorkflowCandidate>();
+
     internal PdfRedactionWorkflowEvidence(string sourceSha256, string? outputSha256, string recipeSha256, int approvedCount, int rejectedCount, int verifiedAbsentCount, int residualCount, int inconclusiveCount, bool verified, IReadOnlyList<int> pages, IReadOnlyList<PdfRedactionEvidenceIssue> issues, string encryptionPolicy, bool ocrUsed, IReadOnlyList<string> ocrProviders, bool ocrPostVerificationPerformed = false, int ocrResidualCandidateCount = 0, int sourceSignatureCount = 0, int outputSignatureCount = 0, string signaturePolicy = "RejectSignedSource", string? outputSigner = null, bool signatureCryptographicallyVerified = false, IReadOnlyList<string>? externalValidators = null) {
         SourceSha256 = sourceSha256; OutputSha256 = outputSha256; RecipeSha256 = recipeSha256; ApprovedCount = approvedCount; RejectedCount = rejectedCount;
         VerifiedAbsentCount = verifiedAbsentCount; ResidualCount = residualCount; InconclusiveCount = inconclusiveCount; Verified = verified; AffectedPageNumbers = pages;

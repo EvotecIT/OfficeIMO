@@ -320,6 +320,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
 
         string? publishedOutput = request.Mode == PdfRedactionWorkflowMode.ApplyAndVerify ? NormalizeOptionalPath(request.OutputPath) : NormalizeOptionalPath(request.OutputPath);
         string? evidencePath = NormalizeOptionalPath(request.EvidencePath);
+        evidence.Entities = candidatePlan.Candidates.Where(candidate => candidate.Entities.Count > 0 && approvedIds.Contains(candidate.Id)).ToArray();
         var completed = new PdfRedactionWorkflowResult(request.Id, request.Mode, OfficeWorkflowStatus.Completed,
             request.Mode == PdfRedactionWorkflowMode.ApplyAndVerify ? $"Applied and verified {approvedAreas.Length} approved candidate(s)." : $"Verified {approvedAreas.Length} approved candidate(s) against the existing output.",
             originalSourceSha, recipeSha, candidatePlan.Candidates, publishedOutput, evidencePath, evidence, candidatePlan.Diagnostics);
@@ -355,7 +356,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
                 if (!nativePlan.IsReviewable) throw new RedactionWorkflowException($"Native search for rule '{rule.Name}' is blocked: " +
                     string.Join(", ", nativePlan.Findings.Where(static finding => finding.Severity == PdfDiagnosticSeverity.Error).Select(static finding => finding.Code)));
                 foreach (PdfRedactionArea area in nativePlan.Areas) {
-                    AddCandidate(new[] { area.WithPolicies(rule.ContentScope, rule.AppearanceMode) }, new CandidateOrigin("native", rule.Name, rule.ContentScope, rule.AppearanceMode, null, null, null, null));
+                    AddCandidate(new[] { area.WithPolicies(rule.ContentScope, rule.AppearanceMode) }, new CandidateOrigin("native", rule.Name, rule.ContentScope, rule.AppearanceMode, area.Entities.Count == 0 ? null : area.Entities.Min(static item => item.Confidence), null, null, null));
                 }
                 nativeCount = nativePlan.Areas.Count;
             }
@@ -404,6 +405,10 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         switch (rule.Kind) {
             case PdfRedactionRuleKind.Literal:
                 search.AddLiteral(rule.Value!);
+                break;
+            case PdfRedactionRuleKind.Entity:
+                search.AddEntity(rule.Value!.Split(',').Select(static value => value.Trim()).ToArray());
+                if (rule.MinimumConfidence is double minimum) search.MinimumConfidence = minimum;
                 break;
             case PdfRedactionRuleKind.Regex:
                 search.AddRegex(rule.Value!);
@@ -473,9 +478,13 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
             if (!OfficeRuntimeCompatibility.IsDefined(rule.ContentScope) || !OfficeRuntimeCompatibility.IsDefined(rule.AppearanceMode)) throw new ArgumentException("Recipe rules require known content and appearance policies.");
             if (!OfficeRuntimeCompatibility.IsDefined(rule.TextSelection)) throw new ArgumentException("Recipe rules require a known text selection policy.");
             if (rule.TextSelection == PdfRedactionTextSelection.MatchedGlyphs &&
-                (request.Recipe.DetectionMode != PdfRedactionDetectionMode.NativeOnly || rule.Kind is not (PdfRedactionRuleKind.Literal or PdfRedactionRuleKind.Regex)))
-                throw new ArgumentException("MatchedGlyphs requires a Literal or Regex rule and NativeOnly detection.");
-            if (rule.Kind != PdfRedactionRuleKind.RedactAnnotations && (rule.Value == null || string.IsNullOrWhiteSpace(rule.Value))) throw new ArgumentException("Literal, Regex, FormField, and LogicalKind rules require non-empty values.");
+                (request.Recipe.DetectionMode != PdfRedactionDetectionMode.NativeOnly || rule.Kind is not (PdfRedactionRuleKind.Literal or PdfRedactionRuleKind.Regex or PdfRedactionRuleKind.Entity)))
+                throw new ArgumentException("MatchedGlyphs requires a Literal, Regex or Entity rule and NativeOnly detection.");
+            if (rule.Kind == PdfRedactionRuleKind.Entity && request.Recipe.DetectionMode != PdfRedactionDetectionMode.NativeOnly)
+                throw new ArgumentException("Entity rules require native text detection.");
+            if (rule.MinimumConfidence.HasValue && rule.Kind != PdfRedactionRuleKind.Entity)
+                throw new ArgumentException("MinimumConfidence requires an entity rule.");
+            if (rule.Kind != PdfRedactionRuleKind.RedactAnnotations && (rule.Value == null || string.IsNullOrWhiteSpace(rule.Value))) throw new ArgumentException("Literal, Regex, Entity, FormField, and LogicalKind rules require non-empty values.");
             if (rule.Kind == PdfRedactionRuleKind.RedactAnnotations && !string.IsNullOrEmpty(rule.Value)) throw new ArgumentException("RedactAnnotations does not accept a value.");
             ruleCharacters += rule.Name.Length + rule.Kind.ToString().Length + (rule.Value?.Length ?? 0);
             if (ruleCharacters > request.Limits.MaximumRuleCharacters) throw new RedactionWorkflowException("Recipe rule text exceeds the configured character limit.");

@@ -362,7 +362,7 @@ internal static partial class PdfRedactionApplier {
                 ResourceResolver.GetFontWidthProvidersForResources(formResources, objects));
             string[] runs = ParseTextSpans(formContent, decoders, widths, limits).Select(static span => span.Text).ToArray();
             string joined = string.Concat(runs), spaced = string.Join(" ", runs);
-            return criteria.Any(criterion => criterion.Matches(joined) || criterion.Matches(spaced));
+            return criteria.Any(criterion => criterion.MatchesRepresentations(new[] { joined, spaced }));
         } catch (PdfUnsupportedTextMappingException) {
             // Text that can't be read can't be proven free of the search.
             return true;
@@ -413,17 +413,28 @@ internal static partial class PdfRedactionApplier {
 
     internal static bool CarriesSearchedText(Dictionary<int, PdfIndirectObject> objects, int pageObjectNumber, PdfAnnotation annotation, PdfRedactionSearchCriteria[] criteria, PdfReadLimits limits) {
         if (criteria.Length == 0 || string.Equals(annotation.Subtype, "Widget", StringComparison.Ordinal)) return false;
-        if (annotation.Contents is string contents && criteria.Any(criterion => criterion.Matches(contents))) return true;
-        return annotation.ObjectNumber is int number && objects.TryGetValue(number, out PdfIndirectObject? indirect) && indirect.Value is PdfDictionary dictionary &&
-            objects.TryGetValue(pageObjectNumber, out PdfIndirectObject? pageObject) && pageObject.Value is PdfDictionary page &&
-            AnnotationHoldsSearchedText(objects, dictionary, page, criteria, limits);
-    }
+        bool collect = criteria.Any(static criterion => criterion.OnEntity != null);
+        bool found = annotation.Contents is string contents && criteria.Any(criterion => criterion.Matches(contents));
+        if (found && !collect) return true;
 
-    private static bool AnnotationHoldsSearchedText(Dictionary<int, PdfIndirectObject> objects, PdfDictionary annotation, PdfDictionary page, PdfRedactionSearchCriteria[] criteria, PdfReadLimits limits) {
-        if (HoldsSearchedText(objects, annotation, "Contents", criteria) || HoldsSearchedText(objects, annotation, "RC", criteria)) return true;
+        PdfDictionary? dictionary = annotation.SourceDictionary;
+        if (annotation.ObjectNumber is int number && objects.TryGetValue(number, out PdfIndirectObject? indirect))
+            dictionary = indirect.Value as PdfDictionary ?? dictionary;
+        if (dictionary == null) return found;
+
+        // Removing the annotation discards every appearance, including inactive states.
+        if (!found) found = HoldsSearchedText(objects, dictionary, "Contents", criteria);
+        if (found && !collect) return true;
+        found |= HoldsSearchedText(objects, dictionary, "RC", criteria);
+        if (found && !collect) return true;
+        if (!objects.TryGetValue(pageObjectNumber, out PdfIndirectObject? pageObject) || pageObject.Value is not PdfDictionary page) return found;
         PdfDictionary pageResources = GetInheritedDictionary(objects, page, "Resources") ?? new PdfDictionary();
-        return GetAppearanceStreams(objects, annotation).Any(appearance => StreamHoldsSearchedText(objects, appearance,
-            ResolveDictionary(objects, appearance.Dictionary.Items.TryGetValue("Resources", out PdfObject? own) ? own : null) ?? pageResources, page, criteria, limits));
+        foreach (PdfStream appearance in GetAppearanceStreams(objects, dictionary)) {
+            PdfDictionary resources = ResolveDictionary(objects, appearance.Dictionary.Items.TryGetValue("Resources", out PdfObject? own) ? own : null) ?? pageResources;
+            found |= StreamHoldsSearchedText(objects, appearance, resources, page, criteria, limits);
+            if (found && !collect) return true;
+        }
+        return found;
     }
 
     internal static IEnumerable<PdfStream> GetAppearanceStreams(Dictionary<int, PdfIndirectObject> objects, PdfDictionary annotation) {

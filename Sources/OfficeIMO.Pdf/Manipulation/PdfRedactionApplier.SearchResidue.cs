@@ -158,20 +158,25 @@ internal static partial class PdfRedactionApplier {
             plan.RequestedSearchCriteria.Where(static value => value.StartsWith("literal:", StringComparison.Ordinal)).Select(static value => value.Substring(8)),
             plan.RequestedSearchCriteria.Where(static value => value.StartsWith("regex:", StringComparison.Ordinal))
                 .Select(value => new Regex(value.Substring(6), plan.SearchRegexOptions, plan.SearchRegexTimeout)),
-            plan.SearchMatchCase, plan.SearchPageNumbers.Count == 0, plan.SearchPageNumbers);
+            plan.SearchMatchCase, plan.SearchPageNumbers.Count == 0, plan.SearchPageNumbers, plan.EntitySearch);
         return requested is null ? Array.Empty<PdfRedactionSearchCriteria>() : new[] { requested };
     }
 
     private static bool SearchTextHolds(string text, PdfRedactionSearchCriteria[] criteria) {
-        byte[] bytes = PdfEncoding.Latin1GetBytes(text);
-        string decoded = PdfTextString.Decode(bytes);
-        string utf8 = Encoding.UTF8.GetString(bytes);
-        bool hasNull = bytes.Any(static value => value == 0);
-        string utf16 = hasNull ? Encoding.Unicode.GetString(bytes) : string.Empty;
-        string utf16BigEndian = hasNull ? Encoding.BigEndianUnicode.GetString(bytes) : string.Empty;
-        return criteria.Any(criterion => criterion.Matches(text) || criterion.Matches(decoded) || criterion.Matches(utf8) ||
-            criterion.Matches(utf16) || criterion.Matches(utf16BigEndian) ||
-            criterion.Matches(System.Net.WebUtility.HtmlDecode(XmlTag.Replace(utf8, string.Empty))));
+        return criteria.Any(criterion => criterion.MatchesRepresentations(Representations()));
+
+        IEnumerable<string> Representations() {
+            yield return text;
+            byte[] bytes = PdfEncoding.Latin1GetBytes(text);
+            yield return PdfTextString.Decode(bytes);
+            string utf8 = Encoding.UTF8.GetString(bytes);
+            yield return utf8;
+            if (bytes.Any(static value => value == 0)) {
+                yield return Encoding.Unicode.GetString(bytes);
+                yield return Encoding.BigEndianUnicode.GetString(bytes);
+            }
+            yield return System.Net.WebUtility.HtmlDecode(XmlTag.Replace(utf8, string.Empty));
+        }
     }
 
     /// <summary>Checks data recursively, resolving references only when explicitly reached, with stream decoding bounded by the reader limits.</summary>
@@ -183,10 +188,11 @@ internal static partial class PdfRedactionApplier {
         if (value is null || excluded?.Contains(value) == true || !visited.Add(value)) return false;
         switch (value) {
             case PdfStringObj text: return SearchTextHolds(text.Value, criteria);
-            case PdfArray array: return array.Items.Any(item => SearchObjectHolds(objects, item, criteria, limits, fontStreams, visited, excluded, cancellationToken: cancellationToken, followReferences: followReferences, undecodable: undecodable));
-            case PdfDictionary dictionary: return dictionary.Items.Values.Any(item => SearchObjectHolds(objects, item, criteria, limits, fontStreams, visited, excluded, cancellationToken: cancellationToken, followReferences: followReferences, undecodable: undecodable));
+            case PdfArray array: return ChildrenHold(array.Items);
+            case PdfDictionary dictionary: return ChildrenHold(dictionary.Items.Values);
             case PdfStream stream:
-                if (SearchObjectHolds(objects, stream.Dictionary, criteria, limits, fontStreams, visited, excluded, cancellationToken: cancellationToken, followReferences: followReferences, undecodable: undecodable)) return true;
+                bool dictionaryMatch = ChildHolds(stream.Dictionary);
+                if (dictionaryMatch && !CollectingEvidence()) return true;
                 if (!StreamDecoder.TryDecode(stream, limits.MaxDecodedStreamBytes, out byte[] data, objects)) {
                     // JPEG/JPX payloads are opaque; failed decodable rasters can still hide bytes after their last row.
                     bool opaqueImage = !contentStream &&
@@ -194,7 +200,7 @@ internal static partial class PdfRedactionApplier {
                         filters.Count > 0 && filters[filters.Count - 1] is "DCTDecode" or "DCT" or "JPXDecode" &&
                         PdfRedactionVerification.IsOpaqueImageCodecStream(stream, objects, limits, cancellationToken);
                     if (!fontStreams.Programs.Contains(stream) && !opaqueImage) undecodable?.Invoke();
-                    return false;
+                    return dictionaryMatch;
                 }
                 string content = PdfEncoding.Latin1GetString(data);
                 // A font's mapping is its repertoire, not retained text. The word alone doesn't make a stream one.
@@ -212,17 +218,40 @@ internal static partial class PdfRedactionApplier {
                     } catch (FormatException) {
                         // A sniffed stream can contain arbitrary bytes rather than PDF operands.
                         // Inspect the entire payload, including valid strings after the bad token.
-                        return found || SearchTextHolds(content, criteria) || PdfRedactionVerification.ContainsSearchedPdfString(data, criteria, cancellationToken);
+                        return PayloadHolds(content, data, found) || dictionaryMatch;
                     }
-                    return found || SearchTextHolds(cmapWords.ToString(), criteria);
+                    return found || SearchTextHolds(cmapWords.ToString(), criteria) || dictionaryMatch;
                 }
                 // Binary image/font payloads are not text-bearing streams. Their string dictionaries were checked above.
                 if (stream.Dictionary.Get<PdfName>("Subtype")?.Name == "Image") {
                     data = ReadBytesPastRaster(stream, data, objects);
                     content = PdfEncoding.Latin1GetString(data);
                 }
-                return !fontStreams.Programs.Contains(stream) && (SearchTextHolds(content, criteria) || PdfRedactionVerification.ContainsSearchedPdfString(data, criteria, cancellationToken));
+                return !fontStreams.Programs.Contains(stream) && PayloadHolds(content, data, false) || dictionaryMatch;
             default: return false;
+        }
+
+        bool PayloadHolds(string text, byte[] bytes, bool found) {
+            if (found && !CollectingEvidence()) return true;
+            found |= SearchTextHolds(text, criteria);
+            if (found && !CollectingEvidence()) return true;
+            return PdfRedactionVerification.ContainsSearchedPdfString(bytes, criteria, cancellationToken) || found;
+        }
+
+        bool CollectingEvidence() => criteria.Any(static criterion => criterion.OnEntity != null);
+
+        bool ChildHolds(PdfObject? child) => SearchObjectHolds(objects, child, criteria, limits, fontStreams, visited, excluded,
+            cancellationToken: cancellationToken, followReferences: followReferences, undecodable: undecodable);
+
+        bool ChildrenHold(IEnumerable<PdfObject> children) {
+            // The entire metadata holder is removed. Record every scheme in it during planning.
+            bool found = false;
+            foreach (var child in children) {
+                if (!ChildHolds(child)) continue;
+                if (!found && !CollectingEvidence()) return true;
+                found = true;
+            }
+            return found;
         }
 
         bool OperandHolds(object operand) => operand switch {

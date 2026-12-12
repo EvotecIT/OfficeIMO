@@ -615,7 +615,7 @@ internal static partial class PdfRedactionApplier {
         const double tolerance = 0.01D;
         return match.Kind == PdfRedactionMatchKind.ImagePlacement &&
             match.PageNumber == target.PageNumber &&
-            string.Equals(match.ResourceName, target.ResourceName, StringComparison.Ordinal) &&
+            string.Equals(match.SourceResourceName, target.ResourceName, StringComparison.Ordinal) &&
             (target.ObjectNumber == 0 ? !match.ObjectNumber.HasValue : match.ObjectNumber == target.ObjectNumber) &&
             (target.ObjectNumber != 0 ||
              match.ImagePlacement?.DirectStreamIdentity == target.DirectStreamIdentity) &&
@@ -680,7 +680,7 @@ internal static partial class PdfRedactionApplier {
             if (removed.Kind == candidate.Kind &&
                 removed.PageNumber == candidate.PageNumber &&
                 removed.ObjectNumber == candidate.ObjectNumber &&
-                string.Equals(removed.ResourceName, candidate.ResourceName, StringComparison.Ordinal) &&
+                string.Equals(removed.SourceResourceName, candidate.SourceResourceName, StringComparison.Ordinal) &&
                 AreSameRedactionCoordinate(removed.X, candidate.X) &&
                 AreSameRedactionCoordinate(removed.Y, candidate.Y) &&
                 AreSameRedactionCoordinate(removed.Width, candidate.Width) &&

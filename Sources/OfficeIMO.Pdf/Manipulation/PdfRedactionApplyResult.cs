@@ -139,10 +139,10 @@ public sealed class PdfRedactionEvidenceReport {
         }
         if (candidate.Text is not null && reviewed.Text is not null &&
             !string.Equals(candidate.Text, reviewed.Text, StringComparison.Ordinal)) return false;
-        if (candidate.Subtype is not null && reviewed.Subtype is not null &&
-            !string.Equals(candidate.Subtype, reviewed.Subtype, StringComparison.Ordinal)) return false;
-        if (candidate.ResourceName is not null && reviewed.ResourceName is not null &&
-            !string.Equals(candidate.ResourceName, reviewed.ResourceName, StringComparison.Ordinal)) return false;
+        if (candidate.SourceSubtype is not null && reviewed.SourceSubtype is not null &&
+            !string.Equals(candidate.SourceSubtype, reviewed.SourceSubtype, StringComparison.Ordinal)) return false;
+        if (candidate.SourceResourceName is not null && reviewed.SourceResourceName is not null &&
+            !string.Equals(candidate.SourceResourceName, reviewed.SourceResourceName, StringComparison.Ordinal)) return false;
         return true;
     }
 }

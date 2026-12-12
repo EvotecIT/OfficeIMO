@@ -10,6 +10,7 @@ public sealed partial class GetOfficePdfRedactionPlanCommand {
     /// <summary>Input PDF paths with wildcard expansion.</summary>
     [Parameter(ParameterSetName = "Text", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "Pattern", Mandatory = true, Position = 0)]
+    [Parameter(ParameterSetName = "Entity", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "Area", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "Rectangle", Mandatory = true, Position = 0)]
     [SupportsWildcards]
@@ -22,13 +23,17 @@ public sealed partial class GetOfficePdfRedactionPlanCommand {
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "TextLiteralPath")]
     [Parameter(ParameterSetName = "Pattern")]
+    [Parameter(ParameterSetName = "Entity")]
     [Parameter(ParameterSetName = "PatternLiteralPath")]
+    [Parameter(ParameterSetName = "EntityLiteralPath")]
     public SwitchParameter CaseSensitive { get; set; }
     /// <summary>Password setting.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "TextLiteralPath")]
     [Parameter(ParameterSetName = "Pattern")]
+    [Parameter(ParameterSetName = "Entity")]
     [Parameter(ParameterSetName = "PatternLiteralPath")]
+    [Parameter(ParameterSetName = "EntityLiteralPath")]
     [Parameter(ParameterSetName = "Area")]
     [Parameter(ParameterSetName = "AreaLiteralPath")]
     [Parameter(ParameterSetName = "Rectangle")]
@@ -39,7 +44,9 @@ public sealed partial class GetOfficePdfRedactionPlanCommand {
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "TextLiteralPath")]
     [Parameter(ParameterSetName = "Pattern")]
+    [Parameter(ParameterSetName = "Entity")]
     [Parameter(ParameterSetName = "PatternLiteralPath")]
+    [Parameter(ParameterSetName = "EntityLiteralPath")]
     [Parameter(ParameterSetName = "Area")]
     [Parameter(ParameterSetName = "AreaLiteralPath")]
     [Parameter(ParameterSetName = "Rectangle")]
@@ -49,7 +56,9 @@ public sealed partial class GetOfficePdfRedactionPlanCommand {
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "TextLiteralPath")]
     [Parameter(ParameterSetName = "Pattern")]
+    [Parameter(ParameterSetName = "Entity")]
     [Parameter(ParameterSetName = "PatternLiteralPath")]
+    [Parameter(ParameterSetName = "EntityLiteralPath")]
     [Parameter(ParameterSetName = "Area")]
     [Parameter(ParameterSetName = "AreaLiteralPath")]
     [Parameter(ParameterSetName = "Rectangle")]
@@ -59,6 +68,7 @@ public sealed partial class GetOfficePdfRedactionPlanCommand {
     /// <summary>Literal input PDF paths; accepts FileInfo.FullName.</summary>
     [Parameter(ParameterSetName = "TextLiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "PatternLiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
+    [Parameter(ParameterSetName = "EntityLiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "AreaLiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Alias("FullName", "PSPath")]
@@ -67,6 +77,16 @@ public sealed partial class GetOfficePdfRedactionPlanCommand {
     [Parameter(ParameterSetName = "Pattern", Mandatory = true)]
     [Parameter(ParameterSetName = "PatternLiteralPath", Mandatory = true)]
     public string[] Pattern { get; set; } = Array.Empty<string>();
+    /// <summary>Entity kinds or scheme ids such as NationalId or PL.PESEL.</summary>
+    [Parameter(ParameterSetName = "Entity", Mandatory = true)]
+    [Parameter(ParameterSetName = "EntityLiteralPath", Mandatory = true)]
+    [ValidateNotNullOrEmpty]
+    public string[]? Entity { get; set; }
+    /// <summary>Lowest confidence accepted for an entity match.</summary>
+    [Parameter(ParameterSetName = "Entity")]
+    [Parameter(ParameterSetName = "EntityLiteralPath")]
+    [ValidateRange(0.0, 1.0)]
+    public double MinimumConfidence { get; set; } = 0.5;
     /// <summary>Area setting.</summary>
     [Parameter(ParameterSetName = "Area", Mandatory = true)]
     [Parameter(ParameterSetName = "AreaLiteralPath", Mandatory = true)]

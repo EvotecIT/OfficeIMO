@@ -18,7 +18,9 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Text", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "TextDirectory", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "Pattern", Mandatory = true, Position = 0)]
+    [Parameter(ParameterSetName = "Entity", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "PatternDirectory", Mandatory = true, Position = 0)]
+    [Parameter(ParameterSetName = "EntityDirectory", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "Area", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "AreaDirectory", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "Rectangle", Mandatory = true, Position = 0)]
@@ -28,7 +30,9 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Text", Mandatory = true)]
     [Parameter(ParameterSetName = "TextLiteralPath", Mandatory = true)]
     [Parameter(ParameterSetName = "Pattern", Mandatory = true)]
+    [Parameter(ParameterSetName = "Entity", Mandatory = true)]
     [Parameter(ParameterSetName = "PatternLiteralPath", Mandatory = true)]
+    [Parameter(ParameterSetName = "EntityLiteralPath", Mandatory = true)]
     [Parameter(ParameterSetName = "Area", Mandatory = true)]
     [Parameter(ParameterSetName = "AreaLiteralPath", Mandatory = true)]
     [Parameter(ParameterSetName = "Rectangle", Mandatory = true)]
@@ -46,9 +50,13 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "TextLiteralPath")]
     [Parameter(ParameterSetName = "TextLiteralPathDirectory")]
     [Parameter(ParameterSetName = "Pattern")]
+    [Parameter(ParameterSetName = "Entity")]
     [Parameter(ParameterSetName = "PatternDirectory")]
+    [Parameter(ParameterSetName = "EntityDirectory")]
     [Parameter(ParameterSetName = "PatternLiteralPath")]
+    [Parameter(ParameterSetName = "EntityLiteralPath")]
     [Parameter(ParameterSetName = "PatternLiteralPathDirectory")]
+    [Parameter(ParameterSetName = "EntityLiteralPathDirectory")]
     public SwitchParameter CaseSensitive { get; set; }
     /// <summary>FillColor for this operation.</summary>
     [Parameter(ParameterSetName = "Text")]
@@ -56,9 +64,13 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "TextLiteralPath")]
     [Parameter(ParameterSetName = "TextLiteralPathDirectory")]
     [Parameter(ParameterSetName = "Pattern")]
+    [Parameter(ParameterSetName = "Entity")]
     [Parameter(ParameterSetName = "PatternDirectory")]
+    [Parameter(ParameterSetName = "EntityDirectory")]
     [Parameter(ParameterSetName = "PatternLiteralPath")]
+    [Parameter(ParameterSetName = "EntityLiteralPath")]
     [Parameter(ParameterSetName = "PatternLiteralPathDirectory")]
+    [Parameter(ParameterSetName = "EntityLiteralPathDirectory")]
     [Parameter(ParameterSetName = "Area")]
     [Parameter(ParameterSetName = "AreaDirectory")]
     [Parameter(ParameterSetName = "AreaLiteralPath")]
@@ -76,9 +88,13 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "TextLiteralPath")]
     [Parameter(ParameterSetName = "TextLiteralPathDirectory")]
     [Parameter(ParameterSetName = "Pattern")]
+    [Parameter(ParameterSetName = "Entity")]
     [Parameter(ParameterSetName = "PatternDirectory")]
+    [Parameter(ParameterSetName = "EntityDirectory")]
     [Parameter(ParameterSetName = "PatternLiteralPath")]
+    [Parameter(ParameterSetName = "EntityLiteralPath")]
     [Parameter(ParameterSetName = "PatternLiteralPathDirectory")]
+    [Parameter(ParameterSetName = "EntityLiteralPathDirectory")]
     public SwitchParameter OnlyPaintMatches { get; set; }
     /// <summary>Argument transformation also accepts a plain string (with a warning) or a PSCredential (its password).</summary>
     [Parameter(ParameterSetName = "Text")]
@@ -86,9 +102,13 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "TextLiteralPath")]
     [Parameter(ParameterSetName = "TextLiteralPathDirectory")]
     [Parameter(ParameterSetName = "Pattern")]
+    [Parameter(ParameterSetName = "Entity")]
     [Parameter(ParameterSetName = "PatternDirectory")]
+    [Parameter(ParameterSetName = "EntityDirectory")]
     [Parameter(ParameterSetName = "PatternLiteralPath")]
+    [Parameter(ParameterSetName = "EntityLiteralPath")]
     [Parameter(ParameterSetName = "PatternLiteralPathDirectory")]
+    [Parameter(ParameterSetName = "EntityLiteralPathDirectory")]
     [Parameter(ParameterSetName = "Area")]
     [Parameter(ParameterSetName = "AreaDirectory")]
     [Parameter(ParameterSetName = "AreaLiteralPath")]
@@ -105,9 +125,13 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "TextLiteralPath")]
     [Parameter(ParameterSetName = "TextLiteralPathDirectory")]
     [Parameter(ParameterSetName = "Pattern")]
+    [Parameter(ParameterSetName = "Entity")]
     [Parameter(ParameterSetName = "PatternDirectory")]
+    [Parameter(ParameterSetName = "EntityDirectory")]
     [Parameter(ParameterSetName = "PatternLiteralPath")]
+    [Parameter(ParameterSetName = "EntityLiteralPath")]
     [Parameter(ParameterSetName = "PatternLiteralPathDirectory")]
+    [Parameter(ParameterSetName = "EntityLiteralPathDirectory")]
     [Parameter(ParameterSetName = "Area")]
     [Parameter(ParameterSetName = "AreaDirectory")]
     [Parameter(ParameterSetName = "AreaLiteralPath")]
@@ -123,9 +147,13 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "TextLiteralPath")]
     [Parameter(ParameterSetName = "TextLiteralPathDirectory")]
     [Parameter(ParameterSetName = "Pattern")]
+    [Parameter(ParameterSetName = "Entity")]
     [Parameter(ParameterSetName = "PatternDirectory")]
+    [Parameter(ParameterSetName = "EntityDirectory")]
     [Parameter(ParameterSetName = "PatternLiteralPath")]
+    [Parameter(ParameterSetName = "EntityLiteralPath")]
     [Parameter(ParameterSetName = "PatternLiteralPathDirectory")]
+    [Parameter(ParameterSetName = "EntityLiteralPathDirectory")]
     [Parameter(ParameterSetName = "Area")]
     [Parameter(ParameterSetName = "AreaDirectory")]
     [Parameter(ParameterSetName = "AreaLiteralPath")]
@@ -142,9 +170,13 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "TextLiteralPath")]
     [Parameter(ParameterSetName = "TextLiteralPathDirectory")]
     [Parameter(ParameterSetName = "Pattern")]
+    [Parameter(ParameterSetName = "Entity")]
     [Parameter(ParameterSetName = "PatternDirectory")]
+    [Parameter(ParameterSetName = "EntityDirectory")]
     [Parameter(ParameterSetName = "PatternLiteralPath")]
+    [Parameter(ParameterSetName = "EntityLiteralPath")]
     [Parameter(ParameterSetName = "PatternLiteralPathDirectory")]
+    [Parameter(ParameterSetName = "EntityLiteralPathDirectory")]
     [Parameter(ParameterSetName = "Area")]
     [Parameter(ParameterSetName = "AreaDirectory")]
     [Parameter(ParameterSetName = "AreaLiteralPath")]
@@ -160,9 +192,13 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "TextLiteralPath")]
     [Parameter(ParameterSetName = "TextLiteralPathDirectory")]
     [Parameter(ParameterSetName = "Pattern")]
+    [Parameter(ParameterSetName = "Entity")]
     [Parameter(ParameterSetName = "PatternDirectory")]
+    [Parameter(ParameterSetName = "EntityDirectory")]
     [Parameter(ParameterSetName = "PatternLiteralPath")]
+    [Parameter(ParameterSetName = "EntityLiteralPath")]
     [Parameter(ParameterSetName = "PatternLiteralPathDirectory")]
+    [Parameter(ParameterSetName = "EntityLiteralPathDirectory")]
     [Parameter(ParameterSetName = "Area")]
     [Parameter(ParameterSetName = "AreaDirectory")]
     [Parameter(ParameterSetName = "AreaLiteralPath")]
@@ -176,7 +212,9 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "TextDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "TextLiteralPathDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "PatternDirectory", Mandatory = true)]
+    [Parameter(ParameterSetName = "EntityDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "PatternLiteralPathDirectory", Mandatory = true)]
+    [Parameter(ParameterSetName = "EntityLiteralPathDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "AreaDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "AreaLiteralPathDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleDirectory", Mandatory = true)]
@@ -186,7 +224,9 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "TextLiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "TextLiteralPathDirectory", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "PatternLiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
+    [Parameter(ParameterSetName = "EntityLiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "PatternLiteralPathDirectory", Mandatory = true, ValueFromPipelineByPropertyName = true)]
+    [Parameter(ParameterSetName = "EntityLiteralPathDirectory", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "AreaLiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "AreaLiteralPathDirectory", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
@@ -199,6 +239,20 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "PatternLiteralPath", Mandatory = true)]
     [Parameter(ParameterSetName = "PatternLiteralPathDirectory", Mandatory = true)]
     public string[]? Pattern { get; set; }
+    /// <summary>Entity kinds or scheme ids such as NationalId or PL.PESEL.</summary>
+    [Parameter(ParameterSetName = "Entity", Mandatory = true)]
+    [Parameter(ParameterSetName = "EntityDirectory", Mandatory = true)]
+    [Parameter(ParameterSetName = "EntityLiteralPath", Mandatory = true)]
+    [Parameter(ParameterSetName = "EntityLiteralPathDirectory", Mandatory = true)]
+    [ValidateNotNullOrEmpty]
+    public string[]? Entity { get; set; }
+    /// <summary>Lowest confidence accepted for an entity match.</summary>
+    [Parameter(ParameterSetName = "Entity")]
+    [Parameter(ParameterSetName = "EntityDirectory")]
+    [Parameter(ParameterSetName = "EntityLiteralPath")]
+    [Parameter(ParameterSetName = "EntityLiteralPathDirectory")]
+    [ValidateRange(0.0, 1.0)]
+    public double MinimumConfidence { get; set; } = 0.5;
     /// <summary>Area for this operation.</summary>
     [Parameter(ParameterSetName = "Area", Mandatory = true)]
     [Parameter(ParameterSetName = "AreaDirectory", Mandatory = true)]
@@ -255,11 +309,11 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     protected override void EndProcessing() {
         foreach (var pair in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, NoClobber)) {
             if (!ShouldProcess(pair.Output, "Remove PDF content permanently")) continue;
-            using var document = PdfDocument.Load(pair.Input, PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions));
+            using var document = PdfDocument.Load(pair.Input, PdfRedactionCommandOptions.ReadOptions(LoadOptions, Password, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions))));
             var options = new PdfRedactionApplyOptions { FillColor = FillColor ?? OfficeColor.Black, PaintUnmatchedAreas = !OnlyPaintMatches };
             PdfDocument result;
-            if (Text != null || Pattern != null) {
-                var search = PdfRedactionCommandOptions.Create(Text, Pattern, CaseSensitive.IsPresent);
+            if (Text != null || Pattern != null || Entity != null) {
+                var search = PdfRedactionCommandOptions.Create(Text, Pattern, CaseSensitive.IsPresent, Entity, MinimumConfidence);
                 var plan = document.Redactions.Search(search);
                 if (!plan.HasMatches) throw new PSInvalidOperationException("No PDF text matched. The output was not written.");
                 result = document.Redactions.Apply(plan, options).ThrowIfUnverified().ToDocument();
