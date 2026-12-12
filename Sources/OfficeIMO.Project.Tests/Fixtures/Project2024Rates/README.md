@@ -17,3 +17,10 @@ and the XML conversion with all 15 dated rates and five table selections
 intact. Each retained the original totals.
 
 For Recalculated.xml, create the same plan with 450 as the 7 October standard rate in B and assign the fifth task to C. Project calculates 8215, 10000, 7400, 8000 and 7400. Merely saving the rate and selection in the original MPP retains the old cost totals.
+
+To check resizing, remove the 7 October row from D and extend the first
+row to 9 October. Add an E row effective 12 October at 555 standard,
+688 overtime and 88 per use. For both native inputs Project retained
+3, 3, 3, 2 and 4 rows in tables A through E after saving and reopening.
+The exported dates and amounts matched all fifteen rows and the five
+assignment costs still held their original totals.

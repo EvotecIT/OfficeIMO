@@ -71,6 +71,37 @@ public sealed class ProjectNativeRateTests {
             d.Location == "/Resource[UID=1]/Rate[4]/StandardRateFormat");
     }
 
+    [Theory]
+    [InlineData("Rates")]
+    [InlineData("Rates12")]
+    public void ResizeDatedTablesWithoutChangingOtherRatesOrRecalculatingStoredCosts(string name) {
+        using var project = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".mpp", "Project2024Rates"));
+        var rates = project.Resources.GetByUid(1).Rates;
+        var last = rates[14];
+        var next = rates.Add();
+        next.Table = ProjectCostRateTable.E;
+        next.From = new DateTime(2026, 10, 12);
+        next.To = last.To;
+        last.To = next.From;
+        next.StandardRate = 555;
+        next.OvertimeRate = 688;
+        next.CostPerUse = 88;
+        next.StandardRateFormat = next.OvertimeRateFormat = 2;
+        var boundary = rates[10].To;
+        rates.Remove(rates[10]);
+        Assert.Contains(project.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_EDIT_UNSUPPORTED");
+        rates[9].To = boundary;
+        Assert.Contains(project.AssessSave().Diagnostics, d => d.Code == "PROJECT_WORK_COST_STALE");
+        using var output = new MemoryStream();
+        project.Save(output, new ProjectSaveOptions { AllowLoss = true });
+        output.Position = 0;
+        using var copy = ProjectDocument.Load(output);
+        var saved = copy.Resources.GetByUid(1).Rates;
+        Assert.Equal(new[] { 3, 3, 3, 2, 4 }, saved.GroupBy(r => r.Table).Select(g => g.Count()));
+        Assert.Equal(rates.Select(r => (r.Table, r.From, r.To, r.StandardRate, r.OvertimeRate, r.CostPerUse)),
+            saved.Select(r => (r.Table, r.From, r.To, r.StandardRate, r.OvertimeRate, r.CostPerUse)));
+        Assert.Equal(project.Assignments.Select(a => a.Cost), copy.Assignments.Select(a => a.Cost));
+    }
     [Fact]
     public void OpaqueRatesCannotBeOverwrittenWhenDiagnosticsAreTruncated() {
         static void SetRates(ProjectResource resource) {

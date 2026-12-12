@@ -70,10 +70,12 @@ internal static class ProjectNativeRates {
     internal static byte[]? Encode(ProjectResourceRate[] rows, ProjectNativeValue? original, CancellationToken token) {
         if (rows.Length is < 2 or > 100) return null;
         int length = Header + rows.Length * Width + Trailer;
-        if (original.HasValue && (original.Value.Length != length || !TryDecode(original.Value, null, token, out _))) return null;
+        if (original.HasValue && !TryDecode(original.Value, null, token, out _)) return null;
         // Project's final eight bytes vary even for otherwise identical layouts.
         // Leave those bytes alone on edits. Newly created records use zero padding.
-        var bytes = original?.Copy() ?? new byte[length];
+        var bytes = new byte[length];
+        if (original is ProjectNativeValue source)
+            source.Slice(source.Length - Trailer, Trailer).Copy().CopyTo(bytes, length - Trailer);
         using var buffer = new MemoryStream(bytes);
         using var writer = new BinaryWriter(buffer);
         writer.Write((ushort)rows.Length);
