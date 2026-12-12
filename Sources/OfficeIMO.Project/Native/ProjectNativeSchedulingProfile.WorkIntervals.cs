@@ -16,13 +16,17 @@ internal static partial class ProjectNativeSchedulingProfile {
             start = actual;
         }
         if (start == lateStart && finish == lateFinish && task.FreeSlackMinutes == 0 && task.IsCritical == true) return 0;
-        if (task.IsSummary || task.IsManual == true || task.IsCritical != false || task.Deadline != null ||
+        if (task.IsSummary || task.IsManual == true || task.Deadline != null ||
             task.Duration?.IsElapsed != false || task.FreeSlackMinutes is not decimal free || free <= 0 ||
             lateStart <= start || lateFinish <= finish || lateStart - start > TimeSpan.FromDays(31) ||
             lateFinish - finish > TimeSpan.FromDays(31) || (task.Calendar ?? task.Document.Calendar) is not ProjectCalendar calendar ||
             calendar.BaseCalendar != null ||
             calendar.WorkWeeks.Count != 0 || calendar.Exceptions.Count != 0) return null;
         try {
+            int days = task.Document.Settings.CriticalSlackLimitDays ?? 0;
+            if (!SupportsCriticalLimit(days) ||
+                task.IsCritical != (free <= days * ProjectTimeUnits.MinutesPerUnit(ProjectDurationUnit.Day, false, task.Document.Settings)))
+                return null;
             var math = new ProjectCalendarMath(new[] { calendar }, 33, token);
             return math.Between(start, lateStart) == free && math.Between(finish, lateFinish) == free ? free : null;
         } catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException) {

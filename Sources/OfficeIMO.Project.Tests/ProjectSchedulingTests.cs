@@ -13,6 +13,51 @@ public sealed class ProjectSchedulingTests {
         return document;
     }
     [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void NativeCriticalLimitIncludesPositiveSlackAndAllowsAnExplicitZero(int days) {
+        var file = ProjectNativeTests.Fixture("Limit" + days + ".mpp", "Project2024Interactions");
+        using var native = ProjectDocument.Load(file);
+        Assert.Equal(days, native.Settings.CriticalSlackLimitDays);
+        var options = new ProjectScheduleOptions { RequireQualifiedNativeInput = true };
+        var calculated = native.CalculateSchedule(options);
+        calculated.Report.ThrowIfErrors();
+        var tasks = calculated.Tasks.Where(t => t.TaskUid > 0).OrderBy(t => t.TaskUid).ToArray();
+        Assert.Equal(new[] { 960m, 480m, 0m }, tasks.Select(t => t.TotalSlackMinutes));
+        Assert.Equal(new[] { days == 2, true, true }, tasks.Select(t => t.IsCritical));
+        options.CriticalSlackMinutes = 0;
+        var overridden = native.CalculateSchedule(options);
+        overridden.Report.ThrowIfErrors();
+        Assert.Equal(new[] { false, false, true }, overridden.Tasks.Where(t => t.TaskUid > 0).OrderBy(t => t.TaskUid).Select(t => t.IsCritical));
+        Assert.False(native.IsModified);
+        Assert.Equal(days, native.Settings.CriticalSlackLimitDays);
+    }
+
+    [Fact]
+    public void StrictCriticalLimitChangeRetainsTheThresholdAndDerivedSlack() {
+        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        for (int days = 1; days <= 3; days++)
+            project.Tasks.Add("Parallel " + days).Duration = ProjectDuration.WorkingDays(days);
+        var schedule = new ProjectScheduleOptions { CalculateAssignments = true };
+        project.Settings.CriticalSlackLimitDays = 1;
+        project.Recalculate(schedule);
+        using var output = new MemoryStream();
+        project.Save(output, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
+        output.Position = 0;
+        using var copy = ProjectDocument.Load(output);
+        Assert.Equal(1, copy.Settings.CriticalSlackLimitDays);
+        Assert.False(copy.Tasks.GetByUid(1).IsCritical);
+        Assert.True(copy.Tasks.GetByUid(2).IsCritical);
+        Assert.Equal(480m, copy.Tasks.GetByUid(2).TotalSlackMinutes);
+        copy.Settings.CriticalSlackLimitDays = 2;
+        copy.Recalculate(schedule);
+        using var updated = copy.Clone();
+        Assert.Equal(2, updated.Settings.CriticalSlackLimitDays);
+        Assert.True(updated.Tasks.GetByUid(1).IsCritical);
+        Assert.Equal(960m, updated.Tasks.GetByUid(1).TotalSlackMinutes);
+    }
+
+    [Theory]
     [InlineData("deadline", false)]
     [InlineData("constraint", true)]
     [InlineData("constraint", false)]
@@ -136,7 +181,7 @@ public sealed class ProjectSchedulingTests {
     }
 
     [Theory]
-    [InlineData(ProjectFileFormat.Mpp14, "PROJECT_NATIVE_FIELD_LOSS")]
+    [InlineData(ProjectFileFormat.Mpp12, "PROJECT_NATIVE_FIELD_LOSS")]
     [InlineData(ProjectFileFormat.Mpx4, "PROJECT_MPX_FIELD_LOSS")]
     public void ConversionReportsCriticalSlackLimitAsUnrepresented(ProjectFileFormat format, string lossCode) {
         using var document = Standard();

@@ -12,3 +12,5 @@ Microsoft Project desktop 16.0.20625.20206 saved each MPP and XML pair. Unless s
 - **delayfamily2** adds an independent five-day task to the same schedule. The first two predecessors now have 960 minutes of total slack and 480 minutes of free slack. The finish-based pairs have 660 minutes of total slack and zero free slack.
 
 Run the schedule-corpus verifier from [Build/Project](../../../../Build/Project/README.md) to compare stored dates, float, critical flags and durations against both input paths.
+
+- **Limit1** and **Limit2** use three parallel automatic tasks starting at 08:00 on Monday 5 October 2026. Durations are one, two and three days. With multiple critical paths disabled, the one-day threshold marks the second and third tasks critical. The two-day threshold marks all three. Free and total slack remain 960, 480 and 0 minutes.

@@ -2,7 +2,7 @@ namespace OfficeIMO.Project;
 
 /// <summary>Recognizes native records that fall outside the qualified MPP14 date-only calculation profile.</summary>
 internal static partial class ProjectNativeSchedulingProfile {
-    private const uint CriticalSlackLimit = 0x02400014;
+    internal const uint CriticalSlackLimit = 0x02400014;
     private const uint MultipleCriticalPaths = 0x02400039;
     private const uint SubprojectCount = 0x02400084;
     private const uint SubprojectData = 0x024000a2;
@@ -19,11 +19,13 @@ internal static partial class ProjectNativeSchedulingProfile {
     internal const uint ActualWorkCurve = 0x0f400032;
     private const uint AssignmentLevelingDelay = 0x0f400091;
 
+    internal static bool SupportsCriticalLimit(int days) => days is >= 0 and <= 2;
     internal static bool SupportsDelayFormat(int? format) => format is 4 or 6 or 8 or 10;
 
     internal static OfficeDiagnostic? CheckProperties(Dictionary<uint, ProjectNativeValue> properties) {
-        if (IsNonDefault(Get(CriticalSlackLimit), 4) || IsNonDefault(Get(MultipleCriticalPaths), 2))
-            return Issue("PROJECT_NATIVE_CRITICAL_PATH_PROFILE", "Native critical-path settings fall outside the default profile.", "/Project/Settings");
+        if (Get(CriticalSlackLimit) is ProjectNativeValue limit && (limit.Length != 4 || !SupportsCriticalLimit(limit.Int32())) ||
+            IsNonDefault(Get(MultipleCriticalPaths), 2))
+            return Issue("PROJECT_NATIVE_CRITICAL_PATH_PROFILE", "Native critical paths require a zero to two day threshold and multiple critical paths disabled.", "/Project/Settings");
         if (IsNonDefault(Get(SubprojectCount), 4) || IsNonDefault(Get(SubprojectTaskCount), 4)
             || Get(SubprojectData) is ProjectNativeValue subprojects && !IsEmptySubprojectCatalog(subprojects))
             return Issue("PROJECT_NATIVE_SUBPROJECT_PROFILE", "The native subproject catalog is outside the empty profile.", "/Project/Subprojects");

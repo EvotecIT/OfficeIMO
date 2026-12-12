@@ -164,6 +164,10 @@ internal static partial class ProjectNativeCodec {
             if (value > 1) throw new InvalidDataException("Native scheduling direction is invalid.");
             document.Settings.ScheduleFromStart = value == 1;
         } else document.Settings.ScheduleFromStart = null;
+        if (document.NativeInfo!.Profile == ProjectNativeProfile.Mpp14 &&
+            Get(ProjectNativeSchedulingProfile.CriticalSlackLimit) is ProjectNativeValue limit &&
+            limit.Length == 4 && ProjectNativeSchedulingProfile.SupportsCriticalLimit(limit.Int32()))
+            document.Settings.CriticalSlackLimitDays = limit.Int32();
         document.Settings.MinutesPerDay = Get(0x0240001d)?.Int32(); document.Settings.MinutesPerWeek = Get(0x0240001e)?.Int32();
         document.Settings.DaysPerMonth = Get(0x0240138f)?.UInt16();
         document.Settings.CurrencyCode = Get(0x024013bb)?.Unicode(); document.Settings.CurrencySymbol = Get(0x02400010)?.Unicode();
