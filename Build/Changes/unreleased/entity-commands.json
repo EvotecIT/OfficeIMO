@@ -1,0 +1,6 @@
+{
+  "pr": 4454,
+  "kind": "added",
+  "packages": ["PSWriteOffice", "OfficeIMO.Core"],
+  "description": "PowerShell can list identifier schemes, validate fields, search documents or text, and mask identifiers, including spaced Polish passport numbers in labelled text. Validation and search hide values by default, and document searches report unreadable files and continue with the rest."
+}

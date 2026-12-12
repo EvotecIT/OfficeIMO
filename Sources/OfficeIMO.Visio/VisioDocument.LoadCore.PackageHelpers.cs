@@ -1,13 +1,12 @@
 using System.Globalization;
-using System.IO.Packaging;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace OfficeIMO.Visio {
     public partial class VisioDocument {
 
-        private static PackageRelationship GetRequiredSingleRelationship(IEnumerable<PackageRelationship> relationships, string description) {
-            List<PackageRelationship> matches = relationships.ToList();
+        private static OfficeOpcRelationship GetRequiredSingleRelationship(IEnumerable<OfficeOpcRelationship> relationships, string description) {
+            List<OfficeOpcRelationship> matches = relationships.ToList();
             if (matches.Count != 1) {
                 throw new InvalidDataException($"Expected exactly one {description} relationship, but found {matches.Count}.");
             }

@@ -1,4 +1,3 @@
-using System.IO.Packaging;
 using System.Xml.Linq;
 
 namespace OfficeIMO.Visio;
@@ -52,9 +51,9 @@ public partial class VisioDocument {
 
     // Collection reads only relevant already-written parts, once per save. It never serializes
     // a source document/package per copy or keeps a reference to the source document.
-    private void CollectNativeCellMetadata(XDocument documentXml, Package package,
-        IEnumerable<(VisioPage Page, PackagePart Part, PackageRelationship Relationship)> pages, IReadOnlyList<PackageMasterEntry> masters,
-        PackagePart pagesPart, PackagePart? mastersPart) {
+    private void CollectNativeCellMetadata(XDocument documentXml, VisioPackage package,
+        IEnumerable<(VisioPage Page, VisioPackagePart Part, string RelationshipId)> pages, IReadOnlyList<PackageMasterEntry> masters,
+        VisioPackagePart pagesPart, VisioPackagePart? mastersPart) {
         var metadata = new XElement(VisioNativeCellMetadata.Namespace + "NativeCellValues");
         foreach (var page in pages) {
             var shapes = page.Page.AllShapes().Where(s => s.NativeCellMetadata != null).ToArray();
@@ -72,7 +71,7 @@ public partial class VisioDocument {
         foreach (PackageMasterEntry master in masters) {
             var shapes = ShapeTree(master.Master.Shape).Where(s => s.NativeCellMetadata != null).ToArray();
             if (shapes.Length == 0 && !master.Master.NativeAdditionalShapeMetadata.Values.Any(value => value != null)) continue;
-            var part = package.GetPart(new Uri("/visio/masters/master" + master.PartNumber + ".xml", UriKind.Relative));
+            var part = package.GetPart("/visio/masters/master" + master.PartNumber + ".xml");
             var xml = LoadPackageXml(part, "Written Visio master cell metadata");
             var cells = ShapeElementsById(xml);
             var ids = GetMasterShapeIdentifiers(master.Master);

@@ -81,8 +81,7 @@ namespace OfficeIMO.Visio {
         private VisioPackageType _packageType = VisioPackageType.Drawing;
         private byte[]? _vbaProjectBytes;
         private string? _vbaProjectContentType;
-        private Uri _vbaProjectPartUri = new("/visio/vbaProject.bin",
-            UriKind.Relative);
+        private string _vbaProjectPartName = "/visio/vbaProject.bin";
         private readonly Dictionary<string, PreservedVbaPart>
             _preservedVbaParts = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, VisioMaster> _builtinMasters = new(StringComparer.OrdinalIgnoreCase);

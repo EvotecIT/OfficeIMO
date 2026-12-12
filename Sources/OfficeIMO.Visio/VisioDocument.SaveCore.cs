@@ -1,6 +1,6 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Drawing;
 using System.Globalization;
-using System.IO.Packaging;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -32,6 +32,14 @@ namespace OfficeIMO.Visio {
         }
 
         private MemoryStream CreatePackageStream() {
+            using VisioPackage package = CreatePackage();
+            var packageStream = new MemoryStream();
+            package.Save(packageStream);
+            packageStream.Position = 0;
+            return packageStream;
+        }
+
+        private VisioPackage CreatePackage() {
             ApplySignatureMutationPolicy();
             bool includeTheme = PackageTheme != null;
             List<VisioPage> pagesToSave = _pages.Count > 0
@@ -46,64 +54,56 @@ namespace OfficeIMO.Visio {
                 ValidateCommentsForSave(pagesToSave, BuildEffectivePageMastersForSave(pagesToSave));
             }
 
-            int pageCount = pagesToSave.Count;
-            List<string> pagePartNames = new();
-            int masterCount;
 
-            var packageStream = new MemoryStream();
+            VisioPackage package = VisioPackage.Create();
             try {
-                using (Package package = Package.Open(packageStream, FileMode.Create, FileAccess.ReadWrite)) {
-                    masterCount = WritePackage(package, includeTheme, includeComments, pagesToSave, pageCount, pagePartNames);
-                }
-
-                FixContentTypes(packageStream, masterCount, includeTheme,
-                    includeComments, pagePartNames, _packageType,
-                    _vbaProjectBytes != null && _vbaProjectBytes.Length > 0,
-                    _vbaProjectContentType, _vbaProjectPartUri,
-                    _preservedVbaParts.Values);
-
-                packageStream.Seek(0, SeekOrigin.Begin);
-                return packageStream;
+                AddImageContentTypeDefaults(package);
+                WritePackage(package, includeTheme, includeComments, pagesToSave);
+                return package;
             } catch {
-                packageStream.Dispose();
+                package.Dispose();
                 throw;
             }
         }
 
-        private int WritePackage(
-            Package package,
+        private static void AddImageContentTypeDefaults(VisioPackage package) {
+            Add("emf", OfficeImageFormat.Emf);
+            Add("png", OfficeImageFormat.Png);
+            Add("jpg", OfficeImageFormat.Jpeg);
+            Add("jpeg", OfficeImageFormat.Jpeg);
+            Add("gif", OfficeImageFormat.Gif);
+            Add("svg", OfficeImageFormat.Svg);
+            Add("tif", OfficeImageFormat.Tiff);
+            Add("tiff", OfficeImageFormat.Tiff);
+
+            void Add(string extension, OfficeImageFormat format) => package.AddDefaultContentType(extension, OfficeImageInfo.GetMimeType(format));
+        }
+
+        private void WritePackage(
+            VisioPackage package,
             bool includeTheme,
             bool includeComments,
-            List<VisioPage> pagesToSave,
-            int pageCount,
-            List<string> pagePartNames) {
-            int masterCount;
-            Uri documentUri = new("/visio/document.xml", UriKind.Relative);
-            PackagePart documentPart = package.CreatePart(documentUri,
+            List<VisioPage> pagesToSave) {
+            VisioPackagePart documentPart = package.CreatePart("/visio/document.xml",
                 VisioPackageFormat.GetContentType(_packageType));
             // Package-relative targets let independent readers locate the document stream directly.
-            package.CreateRelationship(new Uri(documentUri.OriginalString.TrimStart('/'), UriKind.Relative),
-                TargetMode.Internal, DocumentRelationshipType, "rId1");
+            package.CreateRelationship(null, DocumentRelationshipType, "visio/document.xml", "rId1");
 
-                Uri coreUri = new("/docProps/core.xml", UriKind.Relative);
-                PackagePart corePart = package.CreatePart(coreUri, "application/vnd.openxmlformats-package.core-properties+xml");
-                package.CreateRelationship(coreUri, TargetMode.Internal, "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties", "rId2");
+                // An empty property is left out, as a package without it reads back the same.
+                package.WriteCoreProperties(string.IsNullOrEmpty(Properties.Title) ? null : Properties.Title,
+                    string.IsNullOrEmpty(Properties.Author) ? null : Properties.Author);
 
-                Uri appUri = new("/docProps/app.xml", UriKind.Relative);
-                PackagePart appPart = package.CreatePart(appUri, "application/vnd.openxmlformats-officedocument.extended-properties+xml");
-                package.CreateRelationship(appUri, TargetMode.Internal, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties", "rId3");
+                VisioPackagePart appPart = package.CreatePart("/docProps/app.xml", OfficeOpcContentTypes.ExtendedProperties);
+                package.CreateRelationship(null, OfficeOpcRelationshipTypes.ExtendedProperties, appPart.Name, "rId3");
 
-                Uri customUri = new("/docProps/custom.xml", UriKind.Relative);
-                PackagePart customPart = package.CreatePart(customUri, "application/vnd.openxmlformats-officedocument.custom-properties+xml");
-                package.CreateRelationship(customUri, TargetMode.Internal, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties", "rId4");
+                VisioPackagePart customPart = package.CreatePart("/docProps/custom.xml", OfficeOpcContentTypes.CustomProperties);
+                package.CreateRelationship(null, OfficeOpcRelationshipTypes.CustomProperties, customPart.Name, "rId4");
 
-                Uri pagesUri = new("/visio/pages/pages.xml", UriKind.Relative);
-                PackagePart pagesPart = package.CreatePart(pagesUri, PagesContentType);
-                documentPart.CreateRelationship(new Uri("pages/pages.xml", UriKind.Relative), TargetMode.Internal, PagesRelationshipType, "rId1");
+                VisioPackagePart pagesPart = package.CreatePart("/visio/pages/pages.xml", PagesContentType);
+                documentPart.CreateRelationship(PagesRelationshipType, "pages/pages.xml", "rId1");
 
-                Uri windowsUri = new("/visio/windows.xml", UriKind.Relative);
-                PackagePart windowsPart = package.CreatePart(windowsUri, WindowsContentType);
-                documentPart.CreateRelationship(new Uri("windows.xml", UriKind.Relative), TargetMode.Internal, WindowsRelationshipType, "rId2");
+                VisioPackagePart windowsPart = package.CreatePart("/visio/windows.xml", WindowsContentType);
+                documentPart.CreateRelationship(WindowsRelationshipType, "windows.xml", "rId2");
 
                 int nextDocumentRelationshipId = 3;
                 if (_vbaProjectBytes != null && _vbaProjectBytes.Length > 0) {
@@ -112,33 +112,28 @@ namespace OfficeIMO.Visio {
                             "A preserved VBA project requires a macro-enabled Visio package type.");
                     }
                     WriteVbaSubtree(package);
-                    documentPart.CreateRelationship(
-                        PackUriHelper.GetRelativeUri(documentPart.Uri,
-                            _vbaProjectPartUri),
-                        TargetMode.Internal, VbaProjectRelationshipType,
+                    documentPart.CreateRelationship(VbaProjectRelationshipType,
+                        OfficeOpcPartNames.GetRelativeTarget(documentPart.Name, _vbaProjectPartName),
                         $"rId{nextDocumentRelationshipId++}");
                 }
-                PackagePart? themePart = null;
+                VisioPackagePart? themePart = null;
                 if (includeTheme) {
-                    Uri themeUri = new("/visio/theme/theme1.xml", UriKind.Relative);
-                    themePart = package.CreatePart(themeUri, ThemeContentType);
-                    documentPart.CreateRelationship(new Uri("theme/theme1.xml", UriKind.Relative), TargetMode.Internal, ThemeRelationshipType, $"rId{nextDocumentRelationshipId++}");
+                    themePart = package.CreatePart("/visio/theme/theme1.xml", ThemeContentType);
+                    documentPart.CreateRelationship(ThemeRelationshipType, "theme/theme1.xml", $"rId{nextDocumentRelationshipId++}");
                 }
 
-                PackagePart? commentsPart = null;
+                VisioPackagePart? commentsPart = null;
                 if (includeComments) {
-                    Uri commentsUri = new("/visio/comments.xml", UriKind.Relative);
-                    commentsPart = package.CreatePart(commentsUri, CommentsContentType);
-                    documentPart.CreateRelationship(new Uri("comments.xml", UriKind.Relative), TargetMode.Internal, CommentsRelationshipType, $"rId{nextDocumentRelationshipId++}");
+                    commentsPart = package.CreatePart("/visio/comments.xml", CommentsContentType);
+                    documentPart.CreateRelationship(CommentsRelationshipType, "comments.xml", $"rId{nextDocumentRelationshipId++}");
                 }
 
-                List<(VisioPage Page, PackagePart Part, PackageRelationship Relationship)> pageParts = new();
+                List<(VisioPage Page, VisioPackagePart Part, string RelationshipId)> pageParts = new();
                 for (int i = 0; i < pagesToSave.Count; i++) {
                     VisioPage currentPage = pagesToSave[i];
-                    Uri pageUri = new($"/visio/pages/page{i + 1}.xml", UriKind.Relative);
-                    PackagePart pagePart = package.CreatePart(pageUri, PageContentType);
-                    PackageRelationship pageRelationship = pagesPart.CreateRelationship(new Uri($"page{i + 1}.xml", UriKind.Relative), TargetMode.Internal, PageRelationshipType, $"rId{i + 1}");
-                    pageParts.Add((currentPage, pagePart, pageRelationship));
+                    VisioPackagePart pagePart = package.CreatePart($"/visio/pages/page{i + 1}.xml", PageContentType);
+                    string relationshipId = pagesPart.CreateRelationship(PageRelationshipType, $"page{i + 1}.xml", $"rId{i + 1}");
+                    pageParts.Add((currentPage, pagePart, relationshipId));
                 }
 
                 XmlWriterSettings settings = new() {
@@ -146,24 +141,6 @@ namespace OfficeIMO.Visio {
                     CloseOutput = true,
                     Indent = false,
                 };
-                using (XmlWriter writer = XmlWriter.Create(corePart.GetStream(FileMode.Create, FileAccess.Write), settings)) {
-                    writer.WriteStartDocument();
-                    writer.WriteStartElement("cp", "coreProperties", "http://schemas.openxmlformats.org/package/2006/metadata/core-properties");
-                    writer.WriteAttributeString("xmlns", "dc", null, "http://purl.org/dc/elements/1.1/");
-                    writer.WriteAttributeString("xmlns", "dcterms", null, "http://purl.org/dc/terms/");
-                    writer.WriteAttributeString("xmlns", "dcmitype", null, "http://purl.org/dc/dcmitype/");
-                    writer.WriteAttributeString("xmlns", "xsi", null, "http://www.w3.org/2001/XMLSchema-instance");
-                    writer.WriteEndElement();
-                    writer.WriteEndDocument();
-                }
-
-                if (!string.IsNullOrEmpty(Properties.Title)) {
-                    package.PackageProperties.Title = Properties.Title;
-                }
-                if (!string.IsNullOrEmpty(Properties.Author)) {
-                    package.PackageProperties.Creator = Properties.Author;
-                }
-
                 const string ns = VisioNamespace;
 
                 if (themePart != null && PackageTheme != null) {
@@ -173,11 +150,11 @@ namespace OfficeIMO.Visio {
                             themeXml.Root.SetAttributeValue("name", PackageTheme.Name);
                         }
 
-                        using Stream s = themePart.GetStream(FileMode.Create, FileAccess.Write);
+                        using Stream s = themePart.OpenWrite();
                         using StreamWriter sw = new(s, new UTF8Encoding(false));
                         sw.Write(themeXml.Declaration + Environment.NewLine + themeXml.ToString(SaveOptions.DisableFormatting));
                     } else {
-                        using (XmlWriter writer = XmlWriter.Create(themePart.GetStream(FileMode.Create, FileAccess.Write), settings)) {
+                        using (XmlWriter writer = XmlWriter.Create(themePart.OpenWrite(), settings)) {
                             writer.WriteStartDocument();
                             writer.WriteStartElement("a", "theme", "http://schemas.openxmlformats.org/drawingml/2006/main");
                             if (!string.IsNullOrEmpty(PackageTheme.Name)) {
@@ -223,20 +200,18 @@ namespace OfficeIMO.Visio {
 
                 List<PackageMasterEntry> masters = CreatePackageMasterEntries(masterCandidates);
 
-                PackagePart? mastersPart = null;
+                VisioPackagePart? mastersPart = null;
                 if (masters.Count > 0) {
-                    Uri mastersUri = new("/visio/masters/masters.xml", UriKind.Relative);
-                    mastersPart = package.CreatePart(mastersUri, "application/vnd.ms-visio.masters+xml");
-                    documentPart.CreateRelationship(new Uri("masters/masters.xml", UriKind.Relative), TargetMode.Internal, MastersRelationshipType, $"rId{nextDocumentRelationshipId++}");
+                    mastersPart = package.CreatePart("/visio/masters/masters.xml", "application/vnd.ms-visio.masters+xml");
+                    documentPart.CreateRelationship(MastersRelationshipType, "masters/masters.xml", $"rId{nextDocumentRelationshipId++}");
 
                     for (int i = 0; i < masters.Count; i++) {
                         PackageMasterEntry entry = masters[i];
                         VisioMaster master = entry.Master;
-                        Uri masterUri = new($"/visio/masters/master{entry.PartNumber}.xml", UriKind.Relative);
-                        PackagePart masterPart = package.CreatePart(masterUri, "application/vnd.ms-visio.master+xml");
-                        mastersPart.CreateRelationship(new Uri($"master{entry.PartNumber}.xml", UriKind.Relative), TargetMode.Internal, MasterRelationshipType, $"rId{entry.PartNumber}");
-                        foreach ((_, PackagePart part, _) in pageParts) {
-                            part.CreateRelationship(new Uri($"../masters/master{entry.PartNumber}.xml", UriKind.Relative), TargetMode.Internal, MasterRelationshipType, $"rId{entry.PartNumber}");
+                        VisioPackagePart masterPart = package.CreatePart($"/visio/masters/master{entry.PartNumber}.xml", "application/vnd.ms-visio.master+xml");
+                        mastersPart.CreateRelationship(MasterRelationshipType, $"master{entry.PartNumber}.xml", $"rId{entry.PartNumber}");
+                        foreach ((_, VisioPackagePart part, _) in pageParts) {
+                            part.CreateRelationship(MasterRelationshipType, $"../masters/master{entry.PartNumber}.xml", $"rId{entry.PartNumber}");
                         }
 
                         var foreignResources = master.ForeignResources.Concat(ShapeForeignResources(new[] { master.Shape })).ToList();
@@ -257,7 +232,7 @@ namespace OfficeIMO.Visio {
                     }
 
                     // Write masters list (masters.xml)
-                    using (XmlWriter writer = XmlWriter.Create(mastersPart.GetStream(FileMode.Create, FileAccess.Write), settings)) {
+                    using (XmlWriter writer = XmlWriter.Create(mastersPart.OpenWrite(), settings)) {
                         writer.WriteStartDocument();
                         writer.WriteStartElement("Masters", ns);
                         writer.WriteAttributeString("xmlns", "r", null, "http://schemas.openxmlformats.org/officeDocument/2006/relationships");
@@ -286,13 +261,13 @@ namespace OfficeIMO.Visio {
                     WriteCommentsPart(commentsPart, pagesToSave, effectivePageMasters);
                 }
 
-                using (XmlWriter writer = XmlWriter.Create(pagesPart.GetStream(FileMode.Create, FileAccess.Write), settings)) {
+                using (XmlWriter writer = XmlWriter.Create(pagesPart.OpenWrite(), settings)) {
                     writer.WriteStartDocument();
                     writer.WriteStartElement("Pages", ns);
                     writer.WriteAttributeString("xmlns", "r", null, "http://schemas.openxmlformats.org/officeDocument/2006/relationships");
                     writer.WriteAttributeString("xml", "space", "http://www.w3.org/XML/1998/namespace", "preserve");
                     for (int i = 0; i < pageParts.Count; i++) {
-                        (VisioPage page, _, PackageRelationship pageRelationship) = pageParts[i];
+                        (VisioPage page, _, string relationshipId) = pageParts[i];
                         writer.WriteStartElement("Page", ns);
                         writer.WriteAttributeString("ID", XmlConvert.ToString(page.Id));
                         writer.WriteAttributeString("Name", page.Name);
@@ -322,7 +297,7 @@ namespace OfficeIMO.Visio {
 
                         WritePageSheet(writer, ns, page);
                         writer.WriteStartElement("Rel", ns);
-                        writer.WriteAttributeString("r", "id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships", pageRelationship.Id);
+                        writer.WriteAttributeString("r", "id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships", relationshipId);
                         writer.WriteEndElement();
                         writer.WriteEndElement();
                     }
@@ -330,8 +305,8 @@ namespace OfficeIMO.Visio {
                     writer.WriteEndDocument();
                 }
 
-                foreach ((VisioPage page, PackagePart pagePart, _) in pageParts) {
-                    using (XmlWriter writer = XmlWriter.Create(pagePart.GetStream(FileMode.Create, FileAccess.Write), settings)) {
+                foreach ((VisioPage page, VisioPackagePart pagePart, _) in pageParts) {
+                    using (XmlWriter writer = XmlWriter.Create(pagePart.OpenWrite(), settings)) {
                         Dictionary<string, VisioMaster> pageMasters = effectivePageMasters[page];
                         Dictionary<string, string> persistedIds = BuildPersistedIdMap(page, pageMasters);
                         writer.WriteStartDocument();
@@ -461,24 +436,17 @@ namespace OfficeIMO.Visio {
                 }
                 CollectNativeCellMetadata(documentXml, package, pageParts, masters, pagesPart, mastersPart);
                 WriteNativeFontNames(documentXml, package, pageParts, masters, pagesPart, mastersPart);
-                using (Stream stream = documentPart.GetStream(FileMode.Create, FileAccess.Write))
+                using (Stream stream = documentPart.OpenWrite())
                 using (StreamWriter writer = new(stream, new UTF8Encoding(false)))
                     writer.Write(documentXml.Declaration + Environment.NewLine + documentXml.ToString(SaveOptions.DisableFormatting));
-                masterCount = masters.Count;
-                pagePartNames.Clear();
-                pagePartNames.AddRange(pageParts
-                    .Select(part => part.Part.Uri.OriginalString)
-                    .Distinct(StringComparer.OrdinalIgnoreCase));
-
-            return masterCount;
         }
 
-        private void WriteVbaSubtree(Package package) {
+        private void WriteVbaSubtree(VisioPackage package) {
             IEnumerable<PreservedVbaPart> sourceParts =
                 _preservedVbaParts.Count > 0
                     ? _preservedVbaParts.Values
                     : new[] {
-                        new PreservedVbaPart(_vbaProjectPartUri,
+                        new PreservedVbaPart(_vbaProjectPartName,
                             string.IsNullOrWhiteSpace(_vbaProjectContentType)
                                 ? VbaProjectContentType
                                 : _vbaProjectContentType!,
@@ -487,23 +455,21 @@ namespace OfficeIMO.Visio {
                     };
             PreservedVbaPart[] parts = sourceParts.ToArray();
             foreach (PreservedVbaPart source in parts) {
-                if (package.PartExists(source.Uri)) {
+                if (package.PartExists(source.Name)) {
                     throw new InvalidOperationException(
-                        $"The preserved VBA subtree conflicts with generated package part '{source.Uri}'.");
+                        $"The preserved VBA subtree conflicts with generated package part '{source.Name}'.");
                 }
-                PackagePart target = package.CreatePart(source.Uri,
+                VisioPackagePart target = package.CreatePart(source.Name,
                     source.ContentType);
-                using Stream stream = target.GetStream(FileMode.Create,
-                    FileAccess.Write);
+                using Stream stream = target.OpenWrite();
                 stream.Write(source.Data, 0, source.Data.Length);
             }
             foreach (PreservedVbaPart source in parts) {
-                PackagePart target = package.GetPart(source.Uri);
+                VisioPackagePart target = package.GetPart(source.Name);
                 foreach (PreservedVbaRelationship relationship in
                          source.Relationships) {
-                    target.CreateRelationship(relationship.TargetUri,
-                        relationship.TargetMode, relationship.Type,
-                        relationship.Id);
+                    target.CreateRelationship(relationship.Type, relationship.Target,
+                        relationship.Id, relationship.IsExternal);
                 }
             }
         }

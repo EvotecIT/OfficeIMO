@@ -1,4 +1,3 @@
-using System.IO.Packaging;
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
@@ -40,7 +39,7 @@ public partial class VisioDocument {
         cancellationToken.ThrowIfCancellationRequested();
         byte[] packageBytes = normalized.ToArray();
         ValidatePackageSecurity(packageBytes, resolved);
-        using Package package = Package.Open(normalized, FileMode.Open, FileAccess.Read);
+        using VisioPackage package = VisioPackage.Open(normalized);
         VisioDocument document = LoadCore(package, null, cancellationToken);
         report.Add("VDX_MODEL_PROFILE", "The existing Visio model interprets supported shapes, text, masters and connectors; formula evaluation and advanced rendering follow its documented profile.", OfficeConversionLossKind.Approximation);
         cancellationToken.ThrowIfCancellationRequested();
@@ -53,8 +52,7 @@ public partial class VisioDocument {
         if (HasVbaProject) throw new NotSupportedException("Legacy XML export does not carry VBA projects.");
         ThrowIfInvalidForSave();
         var report = new VisioXmlConversionReport();
-        using MemoryStream bytes = CreatePackageStream();
-        using Package package = Package.Open(bytes, FileMode.Open, FileAccess.Read);
+        using VisioPackage package = CreatePackage();
         XDocument xml = VisioLegacyXmlCodec.FromPackage(package, report);
         using var output = new MemoryStream();
         using (var writer = XmlWriter.Create(output, new XmlWriterSettings { Encoding = new System.Text.UTF8Encoding(false), Indent = false })) xml.Save(writer);

@@ -37,7 +37,7 @@ namespace OfficeIMO.PowerPoint {
                 maximumPartXmlCharacters: _deferredPackageOptions?.MaxCharactersInPart ?? 0);
             try {
                 if (_loadedPackage?.HasInterleavedParts == true) {
-                    AssemblePackagePieces(package, default);
+                    package.AssembleInterleavedParts(default);
                 }
                 return package;
             } catch {

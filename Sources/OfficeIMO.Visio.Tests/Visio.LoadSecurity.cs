@@ -69,6 +69,57 @@ namespace OfficeIMO.Tests {
                 exception.Message);
         }
 
+        [Theory]
+        [InlineData("[Content_Types].xml", false)]
+        [InlineData("[Content_Types].xml", true)]
+        [InlineData("visio/pages/_rels/pages.xml.rels", false)]
+        [InlineData("visio/pages/_rels/pages.xml.rels", true)]
+        public void LoadRejectsOversizedPackageMetadataWithInterleavedParts(string metadata, bool interleaved) {
+            string filePath = CreateBasicVisioDocument();
+            try {
+                using (ZipArchive archive = ZipFile.Open(filePath, ZipArchiveMode.Update)) {
+                    SplitIntoPieces(archive, "visio/pages/page1.xml", 0);
+                    if (interleaved) SplitIntoPieces(archive, metadata, VisioDocument.MaxPackageXmlPartBytes);
+                    else Pad(archive, metadata, VisioDocument.MaxPackageXmlPartBytes);
+                }
+
+                var exception = Assert.Throws<InvalidDataException>(() => VisioDocument.Load(filePath));
+
+                Assert.Contains(metadata, exception.Message);
+                Assert.Contains(VisioDocument.MaxPackageXmlPartBytes.ToString(), exception.Message);
+            } finally {
+                File.Delete(filePath);
+            }
+        }
+
+        private static byte[] TakeEntry(ZipArchive archive, string name) {
+            ZipArchiveEntry entry = archive.GetEntry(name) ?? throw new InvalidOperationException("Missing " + name);
+            using var content = new MemoryStream();
+            using (Stream source = entry.Open()) source.CopyTo(content);
+            entry.Delete();
+            return content.ToArray();
+        }
+
+        // Trailing whitespace keeps the XML valid at any size.
+        private static void WriteEntry(ZipArchive archive, string name, byte[] content, int offset, int count, long padding) {
+            using Stream output = archive.CreateEntry(name).Open();
+            output.Write(content, offset, count);
+            byte[] spaces = Encoding.ASCII.GetBytes(new string(' ', 81_920));
+            for (; padding > 0; padding -= spaces.Length) output.Write(spaces, 0, (int)Math.Min(padding, spaces.Length));
+        }
+
+        private static void Pad(ZipArchive archive, string name, long padding) {
+            byte[] content = TakeEntry(archive, name);
+            WriteEntry(archive, name, content, 0, content.Length, padding);
+        }
+
+        // The padding is shared, so no single piece goes over the limit.
+        private static void SplitIntoPieces(ZipArchive archive, string name, long padding) {
+            byte[] content = TakeEntry(archive, name);
+            WriteEntry(archive, name + "/[0].piece", content, 0, content.Length, padding / 2);
+            WriteEntry(archive, name + "/[1].last.piece", content, 0, 0, padding - padding / 2);
+        }
+
         [Fact]
         public void LoadAppliesConfiguredCharacterLimitToPageContentPart() {
             string filePath = CreateBasicVisioDocument();

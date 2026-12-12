@@ -1,4 +1,3 @@
-using System.IO.Packaging;
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
 
@@ -7,7 +6,7 @@ namespace OfficeIMO.Visio;
 internal static partial class VisioLegacyXmlCodec {
     private const string ImageRelationship = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image";
     private const string ObjectRelationship = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/oleObject";
-    private static void ExtractForeignData(XElement content, PackagePart owner, VisioXmlConversionReport report, ref int resourceCount, ref long totalBytes, CancellationToken cancellationToken) {
+    private static void ExtractForeignData(XElement content, VisioPackagePart owner, VisioXmlConversionReport report, ref int resourceCount, ref long totalBytes, CancellationToken cancellationToken) {
         int index = 1;
         foreach (XElement foreign in content.Descendants(Modern + "ForeignData")) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -24,29 +23,29 @@ internal static partial class VisioLegacyXmlCodec {
             // Unknown bytes remain opaque embedded payloads even if the source labels them an image.
             string contentType = image ? info.MimeType : "application/vnd.openxmlformats-officedocument.oleObject";
             string directory = image ? "media" : "embeddings";
-            Uri uri;
-            do { uri = new Uri("/visio/" + directory + "/legacy" + index++.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".bin", UriKind.Relative); }
-            while (owner.Package.PartExists(uri));
-            PackagePart part = owner.Package.CreatePart(uri, contentType);
-            using (Stream stream = part.GetStream(FileMode.Create, FileAccess.Write)) stream.Write(bytes, 0, bytes.Length);
-            PackageRelationship rel = owner.CreateRelationship(PackUriHelper.GetRelativeUri(owner.Uri, uri), TargetMode.Internal, image ? ImageRelationship : ObjectRelationship);
-            foreign.ReplaceNodes(new XElement(Modern + "Rel", new XAttribute(Relationships + "id", rel.Id)));
+            string name;
+            do { name = "/visio/" + directory + "/legacy" + index++.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".bin"; }
+            while (owner.Package.PartExists(name));
+            VisioPackagePart part = owner.Package.CreatePart(name, contentType);
+            using (Stream stream = part.OpenWrite()) stream.Write(bytes, 0, bytes.Length);
+            string relationshipId = owner.CreateRelationship(image ? ImageRelationship : ObjectRelationship, OfficeOpcPartNames.GetRelativeTarget(owner.Name, name));
+            foreign.ReplaceNodes(new XElement(Modern + "Rel", new XAttribute(Relationships + "id", relationshipId)));
             report.Add("VDX_FOREIGN_PRESERVED", "Embedded foreign bytes and metadata are preserved; image export reports unsupported payloads and placement separately.", OfficeConversionLossKind.Approximation,
                 (string?)foreign.Parent?.Attribute("ID"));
         }
     }
 
-    private static XElement InlineForeignData(PackagePart owner, HashSet<Uri> handled, VisioXmlConversionReport report) {
+    private static XElement InlineForeignData(VisioPackagePart owner, HashSet<string> handled, VisioXmlConversionReport report) {
         XElement content = Read(owner);
         foreach (XElement foreign in content.Descendants(Modern + "ForeignData").ToList()) {
             string? id = (string?)foreign.Element(Modern + "Rel")?.Attribute(Relationships + "id");
             if (id == null) { report.Add("VDX_FOREIGN_DATA", "Foreign content has no binary relationship."); foreign.Remove(); continue; }
-            PackageRelationship rel = owner.GetRelationship(id);
-            if (rel.TargetMode != TargetMode.Internal) { report.Add("VDX_FOREIGN_DATA", "External foreign content cannot be embedded in legacy XML."); foreign.Remove(); continue; }
-            PackagePart part = owner.Package.GetPart(PackUriHelper.ResolvePartUri(owner.Uri, rel.TargetUri));
-            using Stream input = part.GetStream(FileMode.Open, FileAccess.Read);
+            OfficeOpcRelationship rel = owner.GetRelationship(id);
+            if (rel.IsExternal) { report.Add("VDX_FOREIGN_DATA", "External foreign content cannot be embedded in legacy XML."); foreign.Remove(); continue; }
+            VisioPackagePart part = owner.Package.GetTargetPart(rel);
+            using Stream input = part.OpenRead();
             using var output = new MemoryStream(); input.CopyTo(output);
-            foreign.ReplaceNodes(Convert.ToBase64String(output.ToArray())); handled.Add(part.Uri);
+            foreign.ReplaceNodes(Convert.ToBase64String(output.ToArray())); handled.Add(part.Name);
         }
         return content;
     }

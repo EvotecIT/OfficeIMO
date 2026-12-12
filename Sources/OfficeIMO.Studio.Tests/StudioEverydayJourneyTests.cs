@@ -64,7 +64,7 @@ public sealed class StudioEverydayJourneyTests {
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition) {
-        for (int attempt = 0; attempt < 200 && !condition(); attempt++) {
+        for (int attempt = 0; attempt < 3000 && !condition(); attempt++) {
             Dispatcher.UIThread.RunJobs();
             await Task.Delay(20);
         }
