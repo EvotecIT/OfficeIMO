@@ -25,6 +25,7 @@ namespace OfficeIMO.Access {
                     addedDiagnostics++;
                 }
             }
+            var maps = new HashSet<(int Type, string Name)>();
             List<string> names = new List<string>(); int position = 4;
             while (position < data.Length) {
                 cancellation.ThrowIfCancellationRequested(); int length = I32(data, position); int type = U16(data, position + 4);
@@ -44,6 +45,10 @@ namespace OfficeIMO.Access {
                 int offset = macroMap && type == 3 ? 8 : 4;
                 if (macroMap && type == 3 && (nameLength < 10 || I32(block, 4) != 0)) throw new InvalidDataException("Native Access data-macro map header is unqualified.");
                 string mapName = nameLength > offset + 2 ? PropertyName(Slice(block, 0, nameLength), ref offset) : string.Empty;
+                if (!macroMap && (!maps.Add((type, mapName.ToUpperInvariant())) || type == 2 ||
+                    (type == 0 && mapName.Length != 0) || (type == 1 && !table.Columns.Items.Any(c =>
+                        StringComparer.OrdinalIgnoreCase.Equals(c.Name, mapName)))))
+                    AddDiagnostic("access.properties.unmapped", "A repeated or unbound property map is retained in NativeProperties.");
                 offset = nameLength; Dictionary<string, object?> values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
                 while (offset < block.Length) {
                     cancellation.ThrowIfCancellationRequested(); bool wide = macroMap && type == 3;

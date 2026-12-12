@@ -169,6 +169,31 @@ namespace OfficeIMO.Access {
             if (payload.Length > _table.Database.MaxValueBytes) throw new InvalidDataException("Native Access binary value exceeds MaxValueBytes.");
             return new OfficeIMO.Core.Internal.OfficeDocumentReadStream(new MemoryStream(payload.ToArray(), writable: false), _table.Database.Document.EnsureNotDisposed, cancellation);
         }
+        // The row writer retains the source pages. Validate the entire chain without
+        // allocating or duplicating the value when an update omits a long field.
+        internal sealed class StoredLongValue {
+            internal readonly byte[] Descriptor;
+            internal StoredLongValue(byte[] descriptor) => Descriptor = descriptor;
+        }
+
+        internal object? ValueForUpdate(int ordinal, CancellationToken cancellation) {
+            var column = _table.Columns[ordinal];
+            if (column.Type is not (11 or 12)) return ValueForRewrite(ordinal, cancellation);
+            if (!Present(column)) return null;
+            var descriptor = Payload(column);
+            using var stream = new AccessNativeLongValueStream(_table.Database, descriptor, cancellation);
+            stream.CopyTo(Stream.Null);
+            return new StoredLongValue(descriptor.ToArray());
+        }
+
+        internal object? ValueForRewrite(int ordinal, CancellationToken cancellation) {
+            object? value = Value(ordinal, cancellation);
+            if (value is DateTime date && _table.Columns[ordinal].Type == 8 &&
+                date.ToOADate() != F64(Payload(_table.Columns[ordinal]), 0))
+                throw new NotSupportedException("Rewriting this OLE Automation date would change the stored value.");
+            return value;
+        }
+
         internal object? Value(int ordinal, CancellationToken cancellation) {
             ValidateOrdinal(ordinal); cancellation.ThrowIfCancellationRequested(); if (_decoded[ordinal]) return _values[ordinal];
             AccessNativeColumn column = _table.Columns[ordinal]; bool present = Present(column);

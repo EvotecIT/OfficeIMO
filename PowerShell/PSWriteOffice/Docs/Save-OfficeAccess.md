@@ -11,7 +11,7 @@ Writes a qualified native database with strict loss protection.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeAccess [[-Path] <string>] -Document <AccessDocument> [-Force] [-AllowLoss] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeAccess [[-Path] <string>] -Document <AccessDocument> [-Force] [-AllowLoss] [-Assess] [-AsReport] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -29,6 +29,38 @@ $database | Save-OfficeAccess -Path ./contacts.accdb
 
 ### -AllowLoss
 Explicitly accept reported native-save loss.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -AsReport
+Return the completed save report, including any permitted loss.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Assess
+Return the preflight assessment and leave the destination untouched.
 
 ```yaml
 Type: SwitchParameter
@@ -76,7 +108,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Return the created or changed object.
+Return the open source document.
 
 ```yaml
 Type: SwitchParameter
@@ -117,6 +149,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Access.AccessDocument`
+- `OfficeIMO.OfficeConversionReport`
+- `OfficeIMO.Access.AccessOperationReport`
 
 ## RELATED LINKS
 
