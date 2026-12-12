@@ -260,10 +260,10 @@ namespace OfficeIMO.Access {
                 previous.NativeRecords.Any(r => r.Attribute == 5 && r.Name1 == update.Match.Table.Name))
                 return false;
 
-            // DAO keeps the desktop layout if either declaration is Text(255).
-            // Without a text parameter it rebuilds the query without extras.
-            if (previous.Parameters.Count != 2 || !previous.Parameters.Any(p => p.DataType == AccessDataType.ShortText))
-                throw new NotSupportedException("This UPDATE cannot transfer its Access predicate metadata to another table.");
+            // The replacement declarations determine the layout, even when a previous
+            // same-table edit retained predicate metadata with two nontext parameters.
+            if (previous.Parameters.Count != 2)
+                throw new NotSupportedException("The saved UPDATE requires two parameter declarations.");
             return update.Key.DataType != AccessDataType.ShortText && update.Value!.DataType != AccessDataType.ShortText;
         }
 

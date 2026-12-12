@@ -825,6 +825,50 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Theory]
+        [InlineData("LocalQueries.mdb.gz", false)]
+        [InlineData("LocalQueries.mdb.gz", true)]
+        [InlineData("LocalQueries.accdb.gz", false)]
+        [InlineData("LocalQueries.accdb.gz", true)]
+        public void RetargetUpdateAfterRemovingItsLastTextParameter(string fixture, bool matchText) {
+            using var input = DesktopDatabase(fixture);
+            using var source = AccessDocument.Load(input);
+            source.Queries.Remove("LookupItem");
+            var customers = source.Tables["Customers"].Columns;
+            var other = source.Tables["Other"].Columns;
+            other.Add("LookupKey", AccessDataType.ShortText, 50);
+            other.Add("Revised", AccessDataType.DateTime);
+            var original = source.Queries["ChangeById"];
+            var extra = original.NativeRecords.Single(r => r.Attribute == 8).Extra;
+            Assert.True(extra > 0);
+            original.Replace(AccessAction.UpdateWhereEqual(customers["CustomerId"], "MatchId", customers["Price"], "NewPrice"));
+            using var first = new MemoryStream();
+            source.Save(first);
+            first.Position = 0;
+            using var document = AccessDocument.Load(first);
+            var query = document.Queries["ChangeById"];
+            Assert.Equal(new[] { AccessDataType.Int32, AccessDataType.Currency }, query.Parameters.Select(p => p.DataType));
+            Assert.Equal(extra, query.NativeRecords.Single(r => r.Attribute == 8).Extra);
+            var fields = document.Tables["Other"].Columns;
+            var match = fields[matchText ? "LookupKey" : "ItemId"];
+            query.Replace(AccessAction.UpdateWhereEqual(match, "Pick", fields["Revised"], "Stamp"));
+            using var second = new MemoryStream();
+            document.Save(second);
+            second.Position = 0;
+            using var copy = AccessDocument.Load(second);
+            var saved = copy.Queries["ChangeById"];
+            Assert.Contains($"WHERE [Other].[{match.Name}] = [Pick]", saved.Sql);
+            Assert.Equal(new[] { match.DataType, AccessDataType.DateTime }, saved.Parameters.Select(p => p.DataType));
+            Assert.Equal(copy.Tables["Other"].Id, copy.Dependencies.Single(d => d.SourceObjectId == saved.Id && d.Kind == "query-table").TargetObjectId);
+            if (matchText) {
+                Assert.Equal(extra, saved.NativeRecords.Single(r => r.Attribute == 8).Extra);
+                Assert.Equal(255, saved.NativeRecords.Single(r => r.Attribute == 2 && r.Name1 == "Pick").Extra);
+                Assert.Equal(0, saved.NativeRecords.Single(r => r.Attribute == 2 && r.Name1 == "Stamp").Extra);
+            } else {
+                Assert.All(saved.NativeRecords, r => Assert.Null(r.Extra));
+            }
+        }
+
+        [Theory]
         [InlineData("LocalQueries.mdb.gz")]
         [InlineData("LocalQueries.accdb.gz")]
         public void ReplaceAccessSavedUpdateFilterAcrossParameterTypes(string fixture) {
