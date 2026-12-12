@@ -107,7 +107,7 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
         widths[0] = _layout.LabelWidth;
         for (int i = 1; i < widths.Length; i++) widths[i] = ColumnWidthAt(i - 1, values.Columns.Count);
         for (int row = -1; row < RowCount(values); row++) {
-            var band = MeasureRow(values, row, columns, scope, cancellationToken);
+            var band = MeasureRow(values, row, columns, scope, cancellationToken, forFlow: true);
             var cells = band.Items.Select(item => (IReadOnlyList<ReportBand>)new[] {
                 new ReportBand(band.Height, new[] { item with { Rectangle = item.Rectangle with { Left = 0 } } })
             }).ToArray();
@@ -118,7 +118,7 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
     }
 
     internal ReportBand MeasureRow(ReportCrossTabValues values, int row, ReportCrossTabColumns columns,
-        ReportScope scope, CancellationToken token) {
+        ReportScope scope, CancellationToken token, bool forFlow = false) {
         token.ThrowIfCancellationRequested();
         bool header = row < 0;
         int dataRow = header ? -1 : DataIndex(row, values.Rows.Count, _layout.ShowColumnTotals && _layout.ColumnTotalsFirst);
@@ -145,7 +145,17 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
 
         void Add(object? value, ReportCrossTabCellStyle style, double width) {
             var rectangle = new ReportRectangle(left, 0, width, height);
-            items.Add(CellText(value, style, rectangle, scope, header, _layout.CellPadding));
+            var cell = CellText(value, style, rectangle, scope, header, _layout.CellPadding);
+            // Cutting even one digit can make distinct signed keys indistinguishable.
+            if (value is int && style.NumberFormat is null) {
+                if (!forFlow && (!ReportStandardTextMetrics.TryMeasureWidth1000(cell.Value, cell.Bold, out double advance)
+                    || advance * cell.FontSize / 1000 > width - 2 * cell.ContentPadding - .05)) {
+                    throw new ReportException("REPORT_CROSS_TAB_KEY_WIDTH", Name,
+                        "An integer cross-tab key cannot fit in its fixed cell without losing digits.");
+                }
+                cell = cell with { ClipOverflow = false };
+            }
+            items.Add(cell);
             left += width;
         }
     }

@@ -4,6 +4,7 @@ using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
+using OfficeIMO.Reporting.Html;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Pdf;
 using OfficeIMO.Reporting.Rdl;
@@ -12,6 +13,50 @@ using PdfDocument = OfficeIMO.Pdf.PdfDocument;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed class ReportCrossTabTests {
+    [Theory]
+    [InlineData(36, 0, false)]
+    [InlineData(48, 5, false)]
+    [InlineData(66, 0, true)]
+    public void SignedMatrixKeysStayDistinctOnFixedPages(int width, int padding, bool fits) {
+        var label = new ReportCrossTabCellStyle(7, ReportTextAlignment.Left, false, default);
+        var layout = new ReportCrossTabLayout(width, 34, 15, 15, label, label, label, "Total", RepeatRowLabels: false, CellPadding: padding);
+        var matrix = new ReportCrossTabItem(new ReportRectangle(0, 0, width + 68, 45), "Sales",
+            new ReportCrossTab("Records", "Code", "Product", "Amount", Floating: true), layout);
+        var fields = new Dictionary<string, string> { ["Code"] = "Code", ["Product"] = "Product", ["Amount"] = "Amount" };
+        var section = new ReportSection(165, 100, 5, 5, 5, 5, 45, [matrix], UseStandardFontMetrics: true);
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [new ReportDataset("Records", fields)],
+            [section], CultureInfo.InvariantCulture);
+        using var rows = new DataTable();
+        rows.Columns.Add("Code", typeof(int));
+        rows.Columns.Add("Product", typeof(string));
+        rows.Columns.Add("Amount", typeof(double));
+        rows.Rows.Add(int.MinValue, "A", 4d);
+        rows.Rows.Add(int.MinValue + 1, "A", 9d);
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        if (!fits) {
+            foreach (var output in new[] { ReportOutputs.Pdf, ReportOutputs.FixedHtml }) {
+                var prepared = definition.Compile(output).Prepare(options);
+                Assert.Equal("REPORT_CROSS_TAB_KEY_WIDTH", Assert.Throws<ReportException>(() => prepared.Run()).Code);
+            }
+            var flow = definition.Compile(ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx).Prepare(options).Run();
+            var logical = Assert.Single(flow.FlowSections).Body.Select(band => Assert.IsType<ReportFlowTableRow>(band.FlowRow)).ToArray();
+            Assert.Equal(int.MinValue, ScalarValues(logical[1]).First());
+            Assert.Equal(int.MinValue + 1, ScalarValues(logical[2]).First());
+            return;
+        }
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FixedHtml).Prepare(options).Run();
+        using var pdf = new MemoryStream();
+        result.SaveAsPdf(pdf);
+        using var reopened = PdfDocument.Load(pdf.ToArray());
+        using var html = new MemoryStream();
+        result.SaveAsFixedHtml(html);
+        foreach (var key in new[] { "-2147483648", "-2147483647" }) {
+            Assert.Contains(key, reopened.ExtractText());
+            Assert.Contains(key, System.Text.Encoding.UTF8.GetString(html.ToArray()));
+        }
+    }
+
     [Fact]
     public void IntegerHeaderMatrixKeepsNullKeysLeadingSumsAndUnsuppressedDetailSpace() {
         var label = new ReportCrossTabCellStyle(7, ReportTextAlignment.Left, false, default);
