@@ -17,13 +17,13 @@ namespace OfficeIMO.Access {
                 yield return Row(255);
                 yield break;
             }
-            if (model is AccessInnerJoin join) {
-                yield return Row(5, 1, join.Left.Table.Name);
-                yield return Row(5, 2, join.Right.Table.Name);
+            if (model is AccessJoin join) {
+                yield return Row(5, 1, join.LeftKey.Table.Name);
+                yield return Row(5, 2, join.RightKey.Table.Name);
                 int position = 0;
                 foreach (var column in join.Columns)
-                    yield return Row(6, ++position, join.Alias(column), AccessInnerJoin.Field(column), 0);
-                yield return Row(7, name: join.Left.Table.Name, alias: join.Right.Table.Name, expression: join.Condition, flag: 1);
+                    yield return Row(6, ++position, join.Alias(column), AccessJoin.Field(column), 0);
+                yield return Row(7, name: join.LeftKey.Table.Name, alias: join.RightKey.Table.Name, expression: join.Condition, flag: (short)join.Kind);
                 yield return Row(255);
                 yield break;
             }

@@ -41,7 +41,7 @@ namespace OfficeIMO.Access {
             int kind = flags & 0xf0;
             if (flags == 0 && records.Any(r => r.Attribute == 7)) {
                 if (_document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12)) return null;
-                try { return AccessNativeWriter.ReadInnerJoin(_document, records).Sql; }
+                try { return AccessNativeWriter.ReadJoin(_document, records).Sql; }
                 catch (Exception ex) when (ex is NotSupportedException or ArgumentException or InvalidOperationException) {
                     return null;
                 }

@@ -9,7 +9,7 @@ namespace OfficeIMO.Access {
             return this;
         }
 
-        /// <summary>Uses a saved SELECT, INNER JOIN or UNION. Its projection must retain the layout’s first source table
+        /// <summary>Uses a saved SELECT, two-table join or UNION. Its projection must retain the layout’s first source table
         /// and expose every referenced field. Bind controls by column identity and supply values under their query output names.</summary>
         public AccessDesign Bind(AccessQueryDefinition query) {
             if (query == null) throw new ArgumentNullException(nameof(query));
@@ -50,7 +50,7 @@ namespace OfficeIMO.Access {
             return MapSource(table, null, null, fieldMap);
         }
 
-        /// <summary>Changes to a saved SELECT, INNER JOIN or UNION. Map each referenced column to a column of the first projection.</summary>
+        /// <summary>Changes to a saved SELECT, two-table join or UNION. Map each referenced column to a column of the first projection.</summary>
         public AccessDesign Bind(AccessQueryDefinition query, IReadOnlyDictionary<AccessColumn, AccessColumn> fieldMap) {
             if (query == null) throw new ArgumentNullException(nameof(query));
             query.EnsureAttached();

@@ -18,7 +18,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains("INNER JOIN [Other] ON [Customers].[CustomerId] = [Other].[ItemId]", original);
             Assert.Contains("[Other].[ItemId] AS [Product]", original);
             var id = db.Catalog[query.Name].NativeId;
-            var replacement = new AccessInnerJoin(item, customers["CustomerId"], item, customers["Price"]);
+            var replacement = AccessJoin.Inner(item, customers["CustomerId"], item, customers["Price"]);
             using (db.BeginUpdate()) {
                 query.Replace(replacement);
                 Assert.Equal(sibling.Sql, query.Sql);
@@ -39,6 +39,80 @@ namespace OfficeIMO.Access.Tests {
                 copy.Dependencies.Where(d => d.SourceObjectId == saved.Id && d.Kind == "query-table").Select(d => d.TargetObjectId));
             copy.Queries.Remove(saved.Name);
             Assert.DoesNotContain(copy.Dependencies, d => d.SourceObjectId == saved.Id);
+        }
+
+        [Theory]
+        [InlineData("OuterJoins.mdb.gz")]
+        [InlineData("OuterJoins.accdb.gz")]
+        public void DaoOuterJoinsKeepDirectionAndProjectedFieldsAcrossReplacement(string fixture) {
+            using var input = DesktopDatabase(fixture);
+            using var db = AccessDocument.Load(input);
+            var customers = db.Tables["Customers"].Columns;
+            var id = customers["CustomerId"];
+            var item = db.Tables["Other"].Columns["ItemId"];
+            var first = db.Queries["ByName"];
+            var second = db.Queries["AddedLookup"];
+            string left = first.Sql, right = second.Sql;
+            Assert.Contains("[Customers] LEFT JOIN [Other]", left);
+            Assert.Contains("[Other] RIGHT JOIN [Customers]", right);
+            first.Replace(AccessJoin.Right(item, id, item, customers["Price"]));
+            second.Replace(AccessJoin.Left(id, item, id, customers["Last Name"], item)
+                .As(customers["Last Name"], "ContactName").As(item, "Product"));
+            using var output = new MemoryStream();
+            db.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            Assert.Equal(right, copy.Queries["ByName"].Sql);
+            Assert.Equal(left, copy.Queries["AddedLookup"].Sql);
+            Assert.Equal((short)3, copy.Queries["ByName"].NativeRecords.Single(r => r.Attribute == 7).Flag);
+            Assert.Equal((short)2, copy.Queries["AddedLookup"].NativeRecords.Single(r => r.Attribute == 7).Flag);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb, true)]
+        [InlineData(AccessFileFormat.Mdb, false)]
+        [InlineData(AccessFileFormat.Accdb, true)]
+        [InlineData(AccessFileFormat.Accdb, false)]
+        public void UnmatchedOuterJoinRowsStayVisibleAndCountOnlyPresentValues(AccessFileFormat format, bool keepLeft) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var parents = schema.Tables.Add("Parents").Columns;
+            var id = parents.Add("Id", AccessDataType.AutoNumber);
+            var name = parents.Add("DisplayName", AccessDataType.ShortText, 50);
+            var child = schema.Tables.Add("Children").Columns.Add("ParentId", AccessDataType.Int32);
+            var join = keepLeft ? AccessJoin.Left(id, child, name, child) : AccessJoin.Right(child, id, name, child);
+            schema.Queries.Add("Listing", join.As(child, "MatchedId"));
+            using var app = schema.BuildApplication();
+            AccessDesign Layout() => new AccessDesign("Example", 5000, 450).Bind(app.Queries["Listing"])
+                .TextBox("Person", app.Tables["Parents"].Columns["DisplayName"], 0, 0, 1800, 360)
+                .TextBox("Code", app.Tables["Children"].Columns["ParentId"], 1900, 0, 900, 360)
+                .CalculatedTextBox("DoubleId", AccessExpression.Parse("=[MatchedId]*2"), 2900, 0, 1000, 360);
+            app.Forms.Add("Entry", Layout());
+            app.Reports.Add("Summary", Layout().ReportSections(360, 360)
+                .CalculatedTextBox("Matched", AccessExpression.Parse("=Count([MatchedId])"), 0, 0, 1800, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("AllRows", AccessExpression.Parse("=Count(*)"), 1900, 0, 1800, 360, AccessSection.ReportFooter));
+            using var output = new MemoryStream();
+            app.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            Assert.Contains(keepLeft ? "LEFT JOIN" : "RIGHT JOIN", copy.Queries["Listing"].Sql);
+            var unmatched = new AccessRowValues { ["DisplayName"] = "Lee", ["MatchedId"] = null };
+            var matched = new AccessRowValues { ["DisplayName"] = "Alex", ["MatchedId"] = 4 };
+            var clock = new DateTime(2026, 1, 1);
+            var culture = CultureInfo.InvariantCulture;
+            var report = copy.Reports["Summary"].PrepareReport();
+            var sections = report.Evaluate("Listing", new[] { unmatched, matched }, culture, clock).ToArray();
+            Assert.Equal(4, sections.Length);
+            Assert.Equal("Lee", sections[1].Values["Person"]);
+            Assert.Null(sections[1].Values["Code"]);
+            Assert.Null(sections[1].Values["DoubleId"]);
+            Assert.Equal(8, sections[2].Values["DoubleId"]);
+            Assert.Equal(1, sections[3].Values["Matched"]);
+            Assert.Equal(2, sections[3].Values["AllRows"]);
+            var drawing = copy.Forms["Entry"].CreateFormPreview("Listing", unmatched, culture, clock);
+            var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing));
+            Assert.Equal("Lee", Assert.Single(svg.Descendants(XName.Get("text", "http://www.w3.org/2000/svg"))).Value);
+            unmatched.Remove("MatchedId");
+            Assert.Throws<KeyNotFoundException>(() => report.Evaluate("Listing", new[] { unmatched }, culture, clock).ToArray());
         }
 
         [Theory]
@@ -78,10 +152,10 @@ namespace OfficeIMO.Access.Tests {
             var key = items.Add("GroupId", AccessDataType.Int32);
             var label = items.Add("Title", AccessDataType.ShortText, 80);
             var amount = items.Add("Amount", AccessDataType.Currency);
-            Assert.Throws<ArgumentException>(() => new AccessInnerJoin(id, item, amount).As(amount, "Title"));
-            Assert.Throws<ArgumentException>(() => new AccessInnerJoin(id, amount, title));
-            Assert.Throws<ArgumentException>(() => new AccessInnerJoin(key, item, amount));
-            var ambiguous = new AccessInnerJoin(id, key, label, title, amount, id, item);
+            Assert.Throws<ArgumentException>(() => AccessJoin.Inner(id, item, amount).As(amount, "Title"));
+            Assert.Throws<ArgumentException>(() => AccessJoin.Inner(id, amount, title));
+            Assert.Throws<ArgumentException>(() => AccessJoin.Inner(key, item, amount));
+            var ambiguous = AccessJoin.Inner(id, key, label, title, amount, id, item);
             Assert.Throws<ArgumentException>(() => schema.Queries.Add("Listing", ambiguous));
             schema.Queries.Add("Listing", ambiguous.As(title, "GroupName").As(id, "GroupNumber"));
             using var app = schema.BuildApplication();

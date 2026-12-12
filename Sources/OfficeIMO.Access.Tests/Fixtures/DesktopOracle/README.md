@@ -82,6 +82,10 @@ SELECT [Other].[ItemId], [Customers].[Price]
 FROM [Other] INNER JOIN [Customers] ON [Other].[ItemId] = [Customers].[CustomerId];
 ```
 
+For `OuterJoins.mdb.gz` and `OuterJoins.accdb.gz`, repeat this procedure
+from the same `LocalQueries` inputs. Change `INNER JOIN` to `LEFT JOIN` in
+`ByName` and `RIGHT JOIN` in `AddedLookup`. Keep table and key order unchanged.
+
 ## Imported navigation groups
 
 `CustomGroups.mdb.gz` and `CustomGroups.accdb.gz` contain synthetic query

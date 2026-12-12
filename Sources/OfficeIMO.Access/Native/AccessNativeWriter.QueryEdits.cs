@@ -5,7 +5,7 @@ namespace OfficeIMO.Access {
         internal static AccessRecordProjection RequireRecordProjection(AccessDocument document, AccessQueryDefinition query) {
             if (query.NativeFlags == 0 && query.NativeRecords.Any(r => r.Attribute == 7)) {
                 if (!query.HasSql) throw new NotSupportedException("Unqualified join records.");
-                var join = ReadInnerJoin(document, query.NativeRecords);
+                var join = ReadJoin(document, query.NativeRecords);
                 return new AccessRecordProjection(join.Columns, join.Alias);
             }
             var projection = query.NativeFlags switch {

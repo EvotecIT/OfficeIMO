@@ -118,7 +118,7 @@ The pass-through definition stores SQL with an unconfigured ODBC connection. Kee
 
 ## Join two local tables
 
-Use `AccessInnerJoin` to save an equality join on Int32 or AutoNumber keys. Choose the output fields in order. When both tables have a `Title` field, give one of them a distinct output name with `As`.
+Use `AccessJoin.Inner` for matches only, `AccessJoin.Left` to keep every row from the first table or `AccessJoin.Right` to keep every row from the second. Join on Int32 or AutoNumber keys. Choose the output fields in order. When both tables have a `Title` field, give one of them a distinct output name with `As`.
 
 ```csharp
 using OfficeIMO.Access;
@@ -130,7 +130,7 @@ var groupTitle = groups.Add("Title", AccessDataType.ShortText, 50);
 var items = schema.Tables.Add("Items").Columns;
 var parent = items.Add("GroupId", AccessDataType.Int32);
 var title = items.Add("Title", AccessDataType.ShortText, 80);
-var listing = new AccessInnerJoin(groupId, parent, title, groupTitle)
+var listing = AccessJoin.Left(groupId, parent, title, groupTitle)
     .As(groupTitle, "GroupName");
 schema.Queries.Add("Listing", listing);
 
@@ -143,7 +143,7 @@ app.Reports.Add("Summary", layout);
 app.Save("Items.accdb");
 ```
 
-For `PrepareReport().Evaluate`, supply rows for `Listing` containing `Title` and `GroupName`. OfficeIMO stores the join and checks the projected fields. The caller supplies the joined rows.
+For `PrepareReport().Evaluate`, supply rows for `Listing` containing `Title` and `GroupName`. OfficeIMO stores the join and checks the projected fields. The caller supplies the joined rows. In this left join, a group without an item has a `GroupName` and an explicit null `Title`. Omitting `Title` is an error.
 
 ## Application objects
 
@@ -262,7 +262,7 @@ Use `RemoveGrouping()`, `RemoveReportSections()` or `RemovePageSections()` to re
 
 ## Preview a form
 
-Use `OfficeIMO.Drawing` from the existing Core dependency. The drawing shows one Detail section in points, along with any form header and footer. Supply a record for the bound table, SELECT, INNER JOIN or UNION, a culture and a fixed local clock. The preview never fetches a record or invokes a button.
+Use `OfficeIMO.Drawing` from the existing Core dependency. The drawing shows one Detail section in points, along with any form header and footer. Supply a record for the bound table, SELECT, two-table join or UNION, a culture and a fixed local clock. The preview never fetches a record or invokes a button.
 
 On Jet 4 and ACE 12, bind a text box directly to a Short Text, Byte, Int16, Int32, AutoNumber, Single, Double, Date/Time or Currency column in a form or report. Supply Single values as `float` and Double values as `double`. Direct bindings retain their precision during evaluation and display up to 7 and 15 significant digits respectively. The drawing uses the supplied culture for dates, times and currency symbols. Values on 30 December 1899 display as times, including midnight. Midnight on any other day displays as a date. Other timestamps show both parts. Report evaluation keeps the original DateTime and decimal values, including all four fractional digits of Currency.
 

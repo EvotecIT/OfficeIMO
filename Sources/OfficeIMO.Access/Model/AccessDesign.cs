@@ -156,7 +156,7 @@ namespace OfficeIMO.Access {
             var query = document.Queries.SingleOrDefault(q => q.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (table != null && !table.IsLinked && query == null) return new AccessRecordProjection(table.Columns);
             if (table == null && query != null) return AccessNativeWriter.RequireRecordProjection(document, query);
-            throw new NotSupportedException("Use a local table, single-table SELECT, INNER JOIN or multi-branch UNION as the record source.");
+            throw new NotSupportedException("Use a local table, single-table SELECT, two-table join or multi-branch UNION as the record source.");
         }
 
         internal static void ValidateCalculationFields(AccessExpression expression, AccessRecordProjection fields, string name) {
@@ -409,7 +409,7 @@ namespace OfficeIMO.Access {
             if (Controls.Any(c => Reserved(c.Name)) || ProjectedFields.Any(c => Reserved(OutputName(c))))
                 throw new ArgumentException("Control and field names must differ from section names.");
             if (Source == null) {
-                if (Controls.Any(c => c.Expression != null)) throw new InvalidOperationException("Bind a local table, SELECT, INNER JOIN or UNION for calculated controls.");
+                if (Controls.Any(c => c.Expression != null)) throw new InvalidOperationException("Bind a local table, SELECT, two-table join or UNION for calculated controls.");
                 return;
             }
             Source.EnsureAttached();

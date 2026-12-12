@@ -25,7 +25,7 @@ namespace OfficeIMO.Access {
 
         private static AccessTable[] QuerySources(AccessQuery definition) => definition switch {
             AccessSelect select => new[] { select.Source },
-            AccessInnerJoin join => new[] { join.Left.Table, join.Right.Table },
+            AccessJoin join => new[] { join.LeftKey.Table, join.RightKey.Table },
             AccessAction action => new[] { action.Match.Table },
             AccessCrosstab crosstab => new[] { crosstab.Row.Table },
             AccessUnion union => union.Sources.ToArray(),

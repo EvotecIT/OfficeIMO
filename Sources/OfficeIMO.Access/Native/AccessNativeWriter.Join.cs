@@ -2,25 +2,30 @@ namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
         // The two table rows and join endpoints must agree, including their order.
         // Match field identities directly instead of interpreting arbitrary SQL.
-        internal static AccessInnerJoin ReadInnerJoin(AccessDocument document, IReadOnlyList<AccessQueryRecord> records) {
-            NotSupportedException Unsupported() => new NotSupportedException("Unqualified saved INNER JOIN.");
+        internal static AccessJoin ReadJoin(AccessDocument document, IReadOnlyList<AccessQueryRecord> records) {
+            NotSupportedException Unsupported() => new NotSupportedException("Unqualified saved join.");
             if (records.Count is < 6 or > 260 || records.Any(r => r.Extra != null)) throw Unsupported();
             var joins = records.Where(r => r.Attribute == 7).ToArray();
-            if (joins.Length != 1 || joins[0].Expression is not string condition || joins[0].Flag != 1) throw Unsupported();
+            if (joins.Length != 1 || joins[0].Expression is not string condition) throw Unsupported();
             AccessTable Table(string? name) => document.Tables.SingleOrDefault(t => t.Name == name && !t.IsLinked && !t.IsSystem)
                 ?? throw Unsupported();
             var left = Table(joins[0].Name1);
             var right = Table(joins[0].Name2);
             if (left == right) throw Unsupported();
-            var key = left.Columns.SingleOrDefault(c => condition.StartsWith(AccessInnerJoin.Field(c) + " = ", StringComparison.Ordinal))
+            var key = left.Columns.SingleOrDefault(c => condition.StartsWith(AccessJoin.Field(c) + " = ", StringComparison.Ordinal))
                 ?? throw Unsupported();
-            var other = right.Columns.SingleOrDefault(c => condition == AccessInnerJoin.Field(key) + " = " + AccessInnerJoin.Field(c))
+            var other = right.Columns.SingleOrDefault(c => condition == AccessJoin.Field(key) + " = " + AccessJoin.Field(c))
                 ?? throw Unsupported();
-            var fields = left.Columns.Concat(right.Columns).ToDictionary(AccessInnerJoin.Field, StringComparer.Ordinal);
+            var fields = left.Columns.Concat(right.Columns).ToDictionary(AccessJoin.Field, StringComparer.Ordinal);
             var outputs = records.Where(r => r.Attribute == 6).ToArray();
             var columns = outputs.Select(r => r.Expression != null && fields.TryGetValue(r.Expression, out var column)
                 ? column : throw Unsupported()).ToArray();
-            var model = new AccessInnerJoin(key, other, columns);
+            var model = joins[0].Flag switch {
+                (short)AccessJoin.JoinKind.Inner => AccessJoin.Inner(key, other, columns),
+                (short)AccessJoin.JoinKind.Left => AccessJoin.Left(key, other, columns),
+                (short)AccessJoin.JoinKind.Right => AccessJoin.Right(key, other, columns),
+                _ => throw Unsupported()
+            };
             for (int i = 0; i < columns.Length; i++)
                 if (outputs[i].Name1 is string alias) model = model.As(columns[i], alias);
             model.Validate(document);
