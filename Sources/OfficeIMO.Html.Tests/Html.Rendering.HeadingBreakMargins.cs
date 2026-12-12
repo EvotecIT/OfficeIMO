@@ -14,8 +14,10 @@ public sealed partial class HtmlRenderingTests {
     [InlineData(false, 16, 32D, false)]
     [InlineData(true, 16, 0D, true)]
     [InlineData(true, 0, 32D, true)]
+    [InlineData(true, 16, 0D, true, true)]
+    [InlineData(true, 0, 32D, true, true)]
     public void PagedRendererTruncatesUnforcedHeadingMarginsAndPreservesForcedMargins(
-        bool column, int leadMargin, double expectedTargetY, bool layeredBackground) {
+        bool column, int leadMargin, double expectedTargetY, bool layeredBackground, bool absoluteRoot = false) {
         bool forced = expectedTargetY > 0D;
         string leadingLines = string.Join("<br>", Enumerable.Range(1, 17).Select(index => "Leading line " + index));
         string html = "<style>@page{size:400px 400px;margin:0}html,body{margin:0;padding:0}"
@@ -23,6 +25,7 @@ public sealed partial class HtmlRenderingTests {
             + "h3{font:20px/24px Arial;margin:32px 0 16px;break-after:avoid}"
             + (column ? "main{display:flex;flex-direction:column}" : "")
             + (forced ? "#target{break-before:page}" : "")
+            + (absoluteRoot ? "html{position:absolute;left:0;top:0;width:400px}" : "")
             + (layeredBackground ? "html{background:#222}body{background:#fff}" : "")
             + "</style><main><p id='lead'>" + leadingLines + "</p>"
             + "<h3 id='target'>Heading target</h3><p>Following one<br>Following two</p></main>";
