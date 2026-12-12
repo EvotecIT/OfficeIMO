@@ -14,7 +14,7 @@ Run these checks outside the normal solution on a Windows machine with a trusted
    ./Build/Reporting/Test-ReportingPackages.ps1 -WorkPath D:/Scratch/report-packages -Native -ReferenceDirectory D:/Scratch/report-oracle
    ```
 
-3. Install Python 3.10 or later and put Poppler's `pdfinfo` and `pdftotext` on PATH. The base comparison checks the original PDF and both XLSX profiles. The suite checks SHA-256 against the producer manifest, PDF page counts, dimensions on every page, per-page text and nonempty workbook values in sheet order. It reports maximum word position differences for matching pages. The script returns a nonzero exit code when a comparison fails, including the two known long-group cases. A text match alone does not establish visual equivalence.
+3. Install Python 3.10 or later and put Poppler's `pdfinfo` and `pdftotext` on PATH. The base comparison checks the original PDF and both XLSX profiles. The suite checks SHA-256 against the producer manifest, PDF page counts, dimensions on every page, per-page text, nonempty workbook values in sheet order, cell types and formula text. Inline and shared strings count as the same text type. The comparison reports populated cell counts by worksheet separately because the layout exporter creates one sheet per page. It reports maximum word position differences for matching pages. The script returns a nonzero exit code when a comparison fails, including the two known long-group cases. A text match alone does not establish visual equivalence.
 
    ```powershell
    $run = 'D:/Scratch/report-packages'

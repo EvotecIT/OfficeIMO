@@ -2,7 +2,7 @@
 
 Usage: python -B compare_scenarios.py oracle net10 net472 win-x64
 Requires Python 3.10+ and Poppler. Prints JSON and exits nonzero for any difference
-in page count, page dimensions, per-page text or flattened workbook values.
+in page count, page dimensions, per-page text or ordered workbook values, types or formulas.
 Use --appearance for per-page RGB measurements. Coordinates and RGB metrics are
 reported separately and do not constitute a visual equivalence verdict.
 """
@@ -15,7 +15,7 @@ from functools import lru_cache
 from pathlib import Path
 from struct import iter_unpack
 
-from compare_outputs import cells, check, pdf
+from compare_outputs import check, pdf, workbook_cells
 
 
 def pages(path):
@@ -56,6 +56,14 @@ def appearance(expected, actual, number):
                 referenceDiagnosticLines=source_messages, outputDiagnosticLines=output_messages)
 
 
+def compare_workbooks(expected, actual):
+    left, right = workbook_cells(expected), workbook_cells(actual)
+    a, b = ([cell for sheet in sheets for cell in sheet] for sheets in (left, right))
+    return dict(workbookValues=[cell[0] for cell in a] == [cell[0] for cell in b],
+                workbookTypesAndFormulas=[cell[1:] for cell in a] == [cell[1:] for cell in b],
+                referenceCellsBySheet=list(map(len, left)), outputCellsBySheet=list(map(len, right)))
+
+
 def compare(source, target, measure_appearance=False):
     expected = source / "Reference.pdf"
     actual = target / "Report.pdf"
@@ -72,7 +80,7 @@ def compare(source, target, measure_appearance=False):
     dimensions = left[:2] == right[:2] and reference_sizes == result_sizes and len(result_sizes) == right[0]
     comparison = dict(pages=right[0], dimensionsAndPageCount=dimensions,
                       textByPage=same_pages and left[2] == right[2], maxWordOffsetPoints=delta,
-                      workbookValues=cells(source / "Reference.xlsx") == cells(target / "Report.xlsx"))
+                      **compare_workbooks(source / "Reference.xlsx", target / "Report.xlsx"))
     if measure_appearance:
         comparison["appearance"] = ([appearance(expected, actual, page) for page in range(1, right[0] + 1)]
                                     if dimensions else None)
@@ -99,7 +107,8 @@ def main():
             rows.append(dict(scenario=name, consumer=consumer.name, producer=record["Producer"],
                              **compare(source, consumer / name, args.appearance)))
     print(json.dumps(rows, indent=2))
-    if any(not (r["textByPage"] and r["dimensionsAndPageCount"] and r["workbookValues"]) for r in rows):
+    if any(not (r["textByPage"] and r["dimensionsAndPageCount"] and r["workbookValues"]
+                and r["workbookTypesAndFormulas"]) for r in rows):
         raise SystemExit(1)
 
 

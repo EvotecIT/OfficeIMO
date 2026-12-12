@@ -28,28 +28,44 @@ def pdf(path):
     return pages, tuple(map(float, size.groups())), text.decode("utf-8").split()
 
 
-def cells(path):
+def workbook_cells(path):
+    """Retain the worksheet boundary and storage type of each populated cell."""
+    def text(node):
+        return "".join(part.text or "" for part in node.iterfind("./{*}t")) + "".join(
+            part.text or "" for part in node.iterfind("./{*}r/{*}t"))
+
     with zipfile.ZipFile(path) as book:
         check(book.testzip(), None, path)
         strings = []
         if "xl/sharedStrings.xml" in book.namelist():
-            strings = ["".join(item.itertext()) for item in ET.fromstring(book.read("xl/sharedStrings.xml"))]
-        values = []
+            strings = [text(item) for item in ET.fromstring(book.read("xl/sharedStrings.xml")).iterfind("./{*}si")]
+        sheets = []
         relationships = ET.fromstring(book.read("xl/_rels/workbook.xml.rels"))
         targets = {link.get("Id"): link.get("Target") for link in relationships}
         workbook = ET.fromstring(book.read("xl/workbook.xml"))
         for entry in workbook.iterfind("./{*}sheets/{*}sheet"):
             target = targets[entry.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id")]
             sheet = ET.fromstring(book.read(target[1:] if target.startswith("/") else "xl/" + target))
-            for cell in sheet.iterfind(".//{*}c"):
+            values = []
+            for cell in sheet.iterfind("./{*}sheetData/{*}row/{*}c"):
                 value = cell.findtext("{*}v")
-                if cell.get("t") == "s":
-                    value = strings[int(value)]
-                elif cell.get("t") == "inlineStr":
-                    value = "".join(cell.find("{*}is").itertext())
-                if value:
-                    values.append(value)
-        return values
+                kind = cell.get("t", "n")
+                if kind == "s":
+                    index = int(value)
+                    if index < 0 or index >= len(strings):
+                        raise ValueError(f"Invalid shared string index {index}")
+                    value, kind = strings[index], "text"
+                elif kind == "inlineStr":
+                    value, kind = text(cell.find("{*}is")), "text"
+                formula = cell.find("{*}f")
+                if value or formula is not None:
+                    values.append((value, kind, None if formula is None else formula.text or ""))
+            sheets.append(values)
+        return sheets
+
+
+def cells(path):
+    return [value for sheet in workbook_cells(path) for value, _, _ in sheet if value]
 
 
 def compare_sales(reference, outputs):
