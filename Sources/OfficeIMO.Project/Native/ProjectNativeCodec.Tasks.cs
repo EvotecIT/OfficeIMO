@@ -39,6 +39,11 @@ internal static partial class ProjectNativeCodec {
                 ConstraintType = (ProjectConstraintType?)record.Integer(0x0b400011), Type = (ProjectTaskType?)record.Integer(0x0b400080),
                 IsManual = document.NativeInfo!.Profile != ProjectNativeProfile.Mpp14 ? false : record.Boolean(0x0b400500),
                 IsActive = document.NativeInfo.Profile != ProjectNativeProfile.Mpp14 ? true : record.Boolean(0x0b4004ff), IsMilestone = record.Boolean(0x0b400018),
+                FixedCostAccrual = document.NativeInfo.Profile.HasExtendedRecords
+                    ? (ProjectCostAccrual?)record.Integer(0x0b4000c8) : null,
+                LevelingCanSplit = document.NativeInfo.Profile.HasExtendedRecords ? record.Boolean(0x0b4000fc) : null,
+                EarnedValueMethod = document.NativeInfo.Profile.HasExtendedRecords
+                    ? (ProjectEarnedValueMethod?)record.Integer(0x0b400462) : null,
                 IsCritical = record.Boolean(0x0b400013), EffortDriven = record.Boolean(0x0b400084),
                 Work = Work(record, 0x0b400000), ActualWork = Work(record, 0x0b400002), RemainingWork = Work(record, 0x0b400004),
                 Cost = record.Number(0x0b400005) / 100m, ActualCost = record.Number(0x0b400007) / 100m,

@@ -50,6 +50,11 @@ internal sealed partial class ProjectNativeWriter {
                 ReportTaskFalseDefault(task.EffortDriven, added, path, "EffortDriven", "effort-driven");
             }
             int level = task.Uid == 0 ? 0 : task.Parent == null ? 1 : levels[task.Parent] + 1; levels[task] = level;
+            if (_profile.HasExtendedRecords) {
+                Field(editor, task.Uid, path, "FixedCostAccrual", 0x0b4000c8);
+                Field(editor, task.Uid, path, "EarnedValueMethod", 0x0b400462);
+                WriteLevelingFlag(editor, task.Uid, path, "LevelingCanSplit", 0x0b4000fc, task.LevelingCanSplit, added);
+            }
             WriteTaskFields(editor, task.Uid, path);
             // Without a name field, independent readers treat UID zero as an empty row
             // and discard its dates. Do not patch untouched imported summaries.
@@ -122,6 +127,10 @@ internal sealed partial class ProjectNativeWriter {
                 editor.Integer(resource.Uid, 0x0c400000, displayId);
                 SortPosition(editor, resource.Uid, 0x0c4002da, displayId + 1);
             }
+            if (_profile.HasExtendedRecords) {
+                Field(editor, resource.Uid, path, "AccrueAt", 0x0c400013);
+                WriteLevelingFlag(editor, resource.Uid, path, "CanLevel", 0x0c4000a3, resource.CanLevel, added);
+            }
             WriteResourceFields(editor, resource.Uid, path); Handle(path + "/Uid"); Handle(path + "/Type");
             if ((added || Changed(path + "/IsNull")) && !resource.IsNull.HasValue)
                 Loss("PROJECT_NATIVE_RESOURCE_DEFAULT", "Native output normalizes an absent null-resource state to false.", path + "/IsNull");
@@ -155,6 +164,17 @@ internal sealed partial class ProjectNativeWriter {
         }
         editor.Export(_replacements);
     }
+    private void WriteLevelingFlag(IProjectNativeTableEditor editor, int uid, string path, string name, uint id, bool? value, bool added) {
+        string key = path + "/" + name;
+        if (!editor.HasField(id)) return;
+        Handle(key);
+        if (!added && !Changed(key)) return;
+        // A missing model value permits leveling. The native bit has no null state.
+        if (!added && value == null)
+            Loss("PROJECT_NATIVE_LEVELING_DEFAULT", "Clearing this flag restores the enabled leveling default.", key);
+        editor.Set(uid, id, new byte[] { value != false ? (byte)1 : (byte)0 });
+    }
+
     private void ReportTaskFalseDefault(bool? value, bool added, string path, string field, string description) {
         if ((added || Changed(path + "/" + field)) && !value.HasValue)
             Loss("PROJECT_NATIVE_TASK_DEFAULT", "Native output normalizes an absent " + description + " state to false.", path + "/" + field);
