@@ -30,6 +30,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
+    private double _absoluteRootInitialY;
     private double _absoluteRootConsumedHeight;
     private double _nestedSurfaceRight;
 
@@ -39,13 +40,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var request = new PositionedElementRequest(html, html, html, RootBoxStyle(html, style), style,
             0, 0, 0, null, Array.Empty<PositionedArtifactBoundary>(), Array.Empty<FlattenedSemanticBoundary>());
         _nestedSurfaceRight = 0D;
-        _absoluteRootConsumedHeight = consumedHeight;
+        // The first fragment includes the root inset. Descendant positions
+        // are relative to the root and must exclude that inset exactly once.
+        _absoluteRootConsumedHeight = continuationTarget == null ? 0D : consumedHeight - _absoluteRootInitialY;
         PositionedLayer layer;
         try {
             layer = LayoutPositionedElement(request, width, _activePageGeometry.ContentHeight, continuationTarget, continuationCharacters);
         } finally {
             _absoluteRootConsumedHeight = 0D;
         }
+        if (continuationTarget == null) _absoluteRootInitialY = layer.Y;
         if (_nestedSurfaceRight > 0D) _nestedSurfaceRight += layer.X;
         // Shift fragment boundaries, repeated groups and breaks with the paint.
         HtmlRenderFlowBlock block = continuationTarget == null ? layer.Block.AdjustLeadingFlowSpace(-layer.Y) : layer.Block;

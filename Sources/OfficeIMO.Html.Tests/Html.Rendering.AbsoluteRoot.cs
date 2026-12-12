@@ -56,20 +56,22 @@ public sealed class HtmlAbsoluteRootTests {
         Assert.Equal(0, second.GetPixel(5, 5).R);
     }
 
-    [Fact]
-    public void AbsoluteRootReflowsItsContinuationAtTheNewPageWidth() {
-        string words = string.Join(" ", Enumerable.Range(1, 80).Select(i => $"word{i}"));
+    [Theory]
+    [InlineData(0)]
+    [InlineData(30)]
+    public void AbsoluteRootReflowsItsContinuationAtTheNewPageWidth(int top) {
+        string words = string.Join(" ", Enumerable.Range(1, 180).Select(i => $"word{i}"));
         var rendered = HtmlRenderTestDriver.Render(
             "<style>@page{size:180px 100px;margin:0}@page:first{size:300px 100px}" +
-            "html{position:absolute;left:0;right:0;top:0}body{margin:0;font:12px/20px Arial}</style>" +
+            "html{position:absolute;left:0;right:0;top:" + top + "px}body{margin:0;font:12px/10px Arial}</style>" +
             "<span style='position:absolute;left:0;top:0;width:10px;height:10px;background:blue'></span>" +
             "<span style='position:absolute;left:0;top:120px;width:10px;height:10px;background:blue'></span>" + words,
             new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, Margins = HtmlRenderMargins.All(0) });
-        Assert.Equal(0, OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing()).GetPixel(1, 1).R);
+        Assert.Equal(0, OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing()).GetPixel(1, 1 + top).R);
         var second = OfficeDrawingRasterRenderer.Render(rendered.Pages[1].CreateDrawing());
         Assert.Equal(255, second.GetPixel(1, 1).R);
-        Assert.Equal(0, second.GetPixel(1, 21).R);
-        Assert.Contains("word80", rendered.Text);
+        Assert.Equal(0, second.GetPixel(1, 21 + top).R);
+        Assert.Contains("word180", rendered.Text);
         var continuation = rendered.Pages.Skip(1).SelectMany(page => page.Visuals.OfType<HtmlRenderText>()).ToList();
         Assert.NotEmpty(continuation);
         Assert.All(continuation, run => Assert.True(run.X + run.TextAdvanceWidth <= 180.01D));
