@@ -3,6 +3,7 @@ namespace OfficeIMO.Project.Tests;
 public sealed class ProjectNativeProgressTests {
     [Theory]
     [InlineData("Progress", "Project2024Progress", 6)]
+    [InlineData("Progress12", "Project2024Progress", 6)]
     [InlineData("actuals", "Project2024", 1)]
     public void ActualAndRemainingWorkMatchApplicationIntervals(string name, string folder, int expectedCount) {
         string path = ProjectNativeTests.Fixture(name + ".mpp", folder);
@@ -43,11 +44,13 @@ public sealed class ProjectNativeProgressTests {
         Assert.Equal(11, project.Assignments.Sum(a => a.TimephasedData.Count));
     }
 
-    [Fact]
-    public void CreatedNativePlanPreservesProgressAndReportsInconsistentWork() {
-        using var export = ProjectDocument.Load(ProjectNativeTests.Fixture("Progress.xml", "Project2024Progress"));
+    [Theory]
+    [InlineData("Progress", ProjectFileFormat.Mpp14)]
+    [InlineData("Progress12", ProjectFileFormat.Mpp12)]
+    public void CreatedNativePlanPreservesProgressAndReportsInconsistentWork(string name, ProjectFileFormat format) {
+        using var export = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".xml", "Project2024Progress"));
         using var output = new MemoryStream();
-        export.Save(output, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, AllowLoss = true });
+        export.Save(output, new ProjectSaveOptions { Format = format, AllowLoss = true });
         output.Position = 0;
         using var plan = ProjectDocument.Load(output);
         Assert.Equal(6, plan.Assignments.Count);
@@ -64,7 +67,7 @@ public sealed class ProjectNativeProgressTests {
         }
         var first = export.Assignments.First();
         first.TimephasedData.First().Value = "PT1H0M0S";
-        Assert.Contains(export.AssessSave("progress.mpp").Diagnostics, d =>
+        Assert.Contains(export.AssessSave(new ProjectSaveOptions { Format = format }).Diagnostics, d =>
             d.Code == "PROJECT_NATIVE_FIELD_LOSS" && d.Location == $"/Assignment[UID={first.Uid}]/Timephased[0]/Value");
     }
 }

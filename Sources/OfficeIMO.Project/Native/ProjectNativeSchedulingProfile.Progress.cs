@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectNativeSchedulingProfile {
-    // MPP14 stores actual work in a 56-byte record and the flat remainder
+    // MPP12 and MPP14 store actual work in a 56-byte record and the flat remainder
     // in a separate record. Require both and verify the split against working time.
     private static bool TryReadProgress(ProjectAssignment assignment, ProjectNativeRecord record,
         DateTime start, DateTime finish, decimal work, decimal units, CancellationToken token,

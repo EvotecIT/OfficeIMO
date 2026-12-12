@@ -190,7 +190,7 @@ internal sealed partial class ProjectNativeWriter {
                 HandleTree(path + "/Timephased");
                 Handle(path + "/WorkContour");
                 if (assignment.PercentWorkComplete == 0) Handle(path + "/PercentWorkComplete");
-            } else if (_new && _profile == ProjectNativeProfile.Mpp14 &&
+            } else if (_new && _profile.HasExtendedRecords &&
                 editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
                 editor.HasField(ProjectNativeSchedulingProfile.HasActualWorkCurve) &&
                 editor.HasField(ProjectNativeSchedulingProfile.ActualWorkCurve) &&

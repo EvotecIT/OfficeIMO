@@ -56,7 +56,7 @@ internal static partial class ProjectNativeSchedulingProfile {
                 assignment.Start is not DateTime start || assignment.Finish is not DateTime finish || finish <= start)
                 continue;
 
-            if (flatOnly && !IsMpp12FlatAssignment(assignment)) continue;
+            if (flatOnly && assignment.ActualWork?.Minutes is not > 0 && !IsMpp12FlatAssignment(assignment)) continue;
             if (legacy && (units != 1m || assignment.Task.Start != start || assignment.Task.Finish != finish ||
                 (finish.Date - start.Date).Days >= 366 || assignment.DelayMinutes > 0)) continue;
             if (assignment.ActualWork?.Minutes > 0) {
