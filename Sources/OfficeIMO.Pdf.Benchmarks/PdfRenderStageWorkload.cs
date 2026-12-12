@@ -16,7 +16,7 @@ public sealed partial class PdfRenderStageWorkload {
     };
     private readonly List<OfficeImageExportDiagnostic> _rasterDiagnostics = new();
     private readonly OfficeDrawingRasterRenderOptions _rasterOptions;
-    private readonly PdfPageRenderOptions _controlOptions;
+    private readonly PdfImageExportOptions _controlOptions;
     private PdfDocument? _reader;
     private OfficeDrawing[]? _drawings;
     private OfficeRasterImage[]? _rasters;
@@ -36,12 +36,13 @@ public sealed partial class PdfRenderStageWorkload {
             MaximumRasterPixels = (long)PixelWidth * PixelHeight,
             DiagnosticSink = _rasterDiagnostics
         };
-        _controlOptions = new PdfPageRenderOptions {
+        _controlOptions = new PdfImageExportOptions {
+            PageSelector = OfficePageSelector.Parse("1-" + PreviewPages),
             Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-            Scale = Scale,
-            Background = OfficeColor.White,
-            MaxPages = PreviewPages,
-            MaxPixelsPerPage = (long)PixelWidth * PixelHeight,
+            Scale = Scale * 72D / 96D,
+            BackgroundColor = OfficeColor.White,
+            MaxOutputs = PreviewPages,
+            MaxRasterPixels = (long)PixelWidth * PixelHeight,
             ContinueOnError = false
         };
     }
@@ -218,5 +219,5 @@ public sealed partial class PdfRenderStageWorkload {
     }
 
     private IReadOnlyList<PdfPageRenderResult> RenderControl() =>
-        PdfDocument.Load(_source).Render.Pages("1-4", _controlOptions);
+        PdfDocument.Load(_source).Render.Pages(_controlOptions);
 }
