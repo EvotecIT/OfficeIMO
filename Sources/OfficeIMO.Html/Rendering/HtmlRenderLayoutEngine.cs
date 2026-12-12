@@ -790,6 +790,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ReportPageContinuationReflowPending(block, geometry);
             return block;
         }
+        if (ReferenceEquals(block.OwnerElement, _document.DocumentElement) && _registeredAbsoluteElements.Contains(block.OwnerElement)) {
+            return LayoutAbsoluteDocumentRoot(block.OwnerElement, ResolveRootStyle(block.OwnerElement, geometry.ContentWidth), geometry.ContentWidth);
+        }
         IElement root = _document.Body ?? _document.DocumentElement ?? block.OwnerElement;
         if (ReferenceEquals(block.OwnerElement, root)) {
             HtmlRenderBoxStyle bodyStyle = ResolveRootStyle(root, geometry.ContentWidth);
@@ -848,6 +851,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         out HtmlRenderFlowBlock reflowed) {
         reflowed = source;
         if (source.OwnerElement == null || continuation.OwnerElement == null) return false;
+        if (ReferenceEquals(source.OwnerElement, _document.DocumentElement) && _registeredAbsoluteElements.Contains(source.OwnerElement)
+            && ContainsElementOrSelf(source.OwnerElement, continuation.OwnerElement)) {
+            reflowed = LayoutAbsoluteDocumentRoot(source.OwnerElement, ResolveRootStyle(source.OwnerElement, geometry.ContentWidth),
+                geometry.ContentWidth, continuation.OwnerElement, continuation.LogicalCharacters);
+            return true;
+        }
         IElement root = _document.Body ?? _document.DocumentElement ?? source.OwnerElement;
         if (ReferenceEquals(source.OwnerElement, root) && ContainsElementOrSelf(root, continuation.OwnerElement)) {
             HtmlRenderBoxStyle bodyStyle = ResolveRootStyle(root, geometry.ContentWidth);

@@ -30,13 +30,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
-    private HtmlRenderFlowBlock LayoutAbsoluteDocumentRoot(IElement html, HtmlRenderBoxStyle style, double width) {
+    private HtmlRenderFlowBlock LayoutAbsoluteDocumentRoot(IElement html, HtmlRenderBoxStyle style, double width,
+        IElement? continuationTarget = null, int continuationCharacters = 0) {
         _registeredAbsoluteElements.Add(html);
         var request = new PositionedElementRequest(html, html, html, RootBoxStyle(html, style), style,
             0, 0, 0, null, Array.Empty<PositionedArtifactBoundary>(), Array.Empty<FlattenedSemanticBoundary>());
-        PositionedLayer layer = LayoutPositionedElement(request, width, _activePageGeometry.ContentHeight);
+        PositionedLayer layer = LayoutPositionedElement(request, width, _activePageGeometry.ContentHeight, continuationTarget, continuationCharacters);
         // Shift fragment boundaries, repeated groups and breaks with the paint.
-        HtmlRenderFlowBlock block = layer.Block.AdjustLeadingFlowSpace(-layer.Y);
+        HtmlRenderFlowBlock block = continuationTarget == null ? layer.Block.AdjustLeadingFlowSpace(-layer.Y) : layer.Block;
         return block.WithVisuals(block.Visuals.Select((visual, index) => visual.Translate(layer.X, 0D, index)),
             continuationGroups: block.ContinuationGroups.Select(group => group.Translate(layer.X, 0D)),
             trailingGroups: block.TrailingGroups.Select(group => group.Translate(layer.X, 0D)),

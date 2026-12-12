@@ -55,4 +55,17 @@ public sealed class HtmlAbsoluteRootTests {
         Assert.Equal(0, first.GetPixel(5, 65).B);
         Assert.Equal(0, second.GetPixel(5, 5).R);
     }
+
+    [Fact]
+    public void AbsoluteRootReflowsItsContinuationAtTheNewPageWidth() {
+        string words = string.Join(" ", Enumerable.Range(1, 80).Select(i => $"word{i}"));
+        var rendered = HtmlRenderTestDriver.Render(
+            "<style>@page{size:180px 100px;margin:0}@page:first{size:300px 100px}" +
+            "html{position:absolute;left:0;right:0;top:0}body{margin:0;font:12px/20px Arial}</style>" + words,
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, Margins = HtmlRenderMargins.All(0) });
+        Assert.Contains("word80", rendered.Text);
+        var continuation = rendered.Pages.Skip(1).SelectMany(page => page.Visuals.OfType<HtmlRenderText>()).ToList();
+        Assert.NotEmpty(continuation);
+        Assert.All(continuation, run => Assert.True(run.X + run.TextAdvanceWidth <= 180.01D));
+    }
 }
