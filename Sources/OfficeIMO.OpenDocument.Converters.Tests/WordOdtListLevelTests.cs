@@ -6,6 +6,24 @@ using Xunit;
 namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class WordOdtListLevelTests {
+    [Fact]
+    public void CounterOverflowRestartsBeforeWordInspectionWouldFail() {
+        var document = OdtDocument.Create();
+        var list = document.AddList(true);
+        list.AddItem("Last supported").StartValue = int.MaxValue;
+        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss };
+        using var last = document.ConvertToWordWithEvidence(strict).Value;
+        Assert.Equal(int.MaxValue, last.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Single().ListIndex);
+
+        list.AddItem("Overflow");
+        list.AddItem("Following");
+        var conversion = document.ConvertToWordWithEvidence();
+        using var word = conversion.Value;
+        Assert.Equal(new int?[] { int.MaxValue, 1, 2 }, word.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Select(p => p.ListIndex));
+        Assert.Contains(conversion.Report.Mappings, m => m.Feature == "list-numbering" && m.Status == OdfConversionMappingStatus.Approximated);
+        Assert.Throws<OdfConversionLossException>(() => document.ConvertToWordWithEvidence(strict));
+    }
+
     [Theory]
     [InlineData(false, 1)]
     [InlineData(true, 5)]

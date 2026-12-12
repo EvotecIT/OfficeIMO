@@ -58,11 +58,16 @@ public static partial class WordOpenDocumentConversionExtensions {
             }
             string? restart = (string?)item.Attribute(OdfNamespaces.Text + "start-value");
             bool ordered = block.IsOrderedList == true;
-            if (!_lists.TryGetValue(list, out var sequence) || restart != null) {
+            _lists.TryGetValue(list, out var sequence);
+            if (ordered && restart == null && sequence != null && sequence.Next > int.MaxValue) {
+                ReportLoss(report, "The list counter exceeded the Word numbering range and restarted at one.");
+                restart = "1";
+            }
+            if (sequence == null || restart != null) {
                 var native = new OdtList(block.Paragraph.Document, list);
                 string? id = (string?)list.Attribute(XNamespace.Xml + "id");
                 string? prior = native.ContinuedListId;
-                if (prior != null || native.ContinueNumbering) {
+                if (sequence == null && (prior != null || native.ContinueNumbering)) {
                     Sequence? previous = null;
                     if (prior != null) _byId.TryGetValue(prior, out previous);
                     else previous = _previous;
