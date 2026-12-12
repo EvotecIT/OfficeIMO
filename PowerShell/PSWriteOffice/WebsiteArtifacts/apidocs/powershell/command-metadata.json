@@ -1796,8 +1796,8 @@
       "synopsis": "Creates an archive from files and folders.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/CompressOfficeArchiveCommand.cs",
-      "sourceLine": 25,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/CompressOfficeArchiveCommand.cs#L25"
+      "sourceLine": 28,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/CompressOfficeArchiveCommand.cs#L28"
     },
     {
       "name": "Convert-OfficeDocument",
@@ -1823,8 +1823,8 @@
       "synopsis": "Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or LZMA-alone stream.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs",
-      "sourceLine": 112,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L112"
+      "sourceLine": 124,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L124"
     },
     {
       "name": "ConvertFrom-OfficeCsv",
@@ -1859,8 +1859,8 @@
       "synopsis": "Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4, lzip or Brotli stream.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs",
-      "sourceLine": 22,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L22"
+      "sourceLine": 25,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L25"
     },
     {
       "name": "ConvertTo-OfficeCsv",
@@ -3479,8 +3479,8 @@
       "synopsis": "Creates discoverable PDF-table-to-Excel reconstruction settings.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfExcelOptionsCommand.cs",
-      "sourceLine": 19,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfExcelOptionsCommand.cs#L19"
+      "sourceLine": 20,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfExcelOptionsCommand.cs#L20"
     },
     {
       "name": "New-OfficePdfFormFillOptions",
@@ -3542,8 +3542,8 @@
       "synopsis": "Creates discoverable PDF-to-PowerPoint reconstruction settings.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfPowerPointOptionsCommand.cs",
-      "sourceLine": 18,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfPowerPointOptionsCommand.cs#L18"
+      "sourceLine": 19,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfPowerPointOptionsCommand.cs#L19"
     },
     {
       "name": "New-OfficePdfReadOptions",
@@ -3859,6 +3859,15 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Yaml/NewOfficeYamlCommand.cs",
       "sourceLine": 22,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Yaml/NewOfficeYamlCommand.cs#L22"
+    },
+    {
+      "name": "New-OfficeZstandardDictionary",
+      "kind": "Cmdlet",
+      "synopsis": "Trains a Zstandard dictionary from sample files, for compressing many small, similar inputs.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/NewOfficeZstandardDictionaryCommand.cs",
+      "sourceLine": 20,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/NewOfficeZstandardDictionaryCommand.cs#L20"
     },
     {
       "name": "Open-OfficeAccess",
