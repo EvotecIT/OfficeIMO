@@ -105,8 +105,19 @@ internal sealed partial class OfficeXmlTree {
     internal static OfficeXmlTree Parse(byte[] data, int length, OfficeXmlNamespaces.Table namespaces, bool processMarkupCompatibility = false, Func<string, bool>? supportsCompatibilityNamespace = null) {
         var reader = new OfficeXmlPullReader(data, length, namespaces, processMarkupCompatibility,
             supportsCompatibilityNamespace: supportsCompatibilityNamespace);
-        // About one element per 40 bytes and one attribute per element in typical PresentationML.
-        return new OfficeXmlTree(namespaces, reader, length / 40 + 8, length / 40 + 8);
+        EstimateCapacity(data, length, out int nodes, out int attributes);
+        return new OfficeXmlTree(namespaces, reader, nodes, attributes);
+    }
+
+    /// <summary>
+    /// Sizes the node and attribute storage from the markup, so a large part does not grow its arrays while it parses
+    /// and leave each smaller copy behind. Every element and text node starts at or after a '&lt;' of its own or its
+    /// neighbour, and every attribute has an '='. Text may hold '=' too, so the attribute estimate is capped at a few
+    /// per tag and grows past that when needed.
+    /// </summary>
+    private static void EstimateCapacity(byte[] data, int length, out int nodes, out int attributes) {
+        nodes = Count(data, length, (byte)'<') + 8;
+        attributes = (int)Math.Min(Count(data, length, (byte)'=') + 8L, nodes * 2L);
     }
 
     /// <summary>
@@ -116,10 +127,7 @@ internal sealed partial class OfficeXmlTree {
     /// </summary>
     internal static OfficeXmlTree ParsePooled(byte[] data, int length, OfficeXmlNamespaces.Table namespaces) {
         var reader = new OfficeXmlPullReader(data, length, namespaces, processMarkupCompatibility: false);
-        // Every element and text node starts at or after a '<' of its own or its neighbour, and every attribute has an '='.
-        // Text may hold '=' too, so the attribute estimate is capped at a few per tag and grows past that when needed.
-        int nodes = Count(data, length, (byte)'<') + 8;
-        int attributes = (int)Math.Min(Count(data, length, (byte)'=') + 8L, nodes * 2L);
+        EstimateCapacity(data, length, out int nodes, out int attributes);
         return new OfficeXmlTree(namespaces, reader, nodes, attributes, pooled: true);
     }
 
