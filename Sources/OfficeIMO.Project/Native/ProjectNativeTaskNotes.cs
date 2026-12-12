@@ -238,7 +238,7 @@ internal sealed class ProjectNativeTaskNotes {
             if (task.Notes == null && task.HasUnreadableNativeNotes) {
                 diagnostics.Add(ProjectDiagnostics.Create(UnreadableCode, OfficeDiagnosticSeverity.Warning,
                     "The undecoded native note cannot be included in the text output.", location, OfficeConversionLossKind.Omission));
-            } else if (task.NativeTaskNotes is { _hasRichFeatures: true } native && StringComparer.Ordinal.Equals(native.Text, task.Notes)) {
+            } else if (task.NativeTaskNotes is { _hasRichFeatures: true } && task.Notes != null) {
                 diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_RTF_NOTES_FORMATTING", OfficeDiagnosticSeverity.Warning,
                     "The task note is exported as text. Rich note formatting and objects require a native target.", location,
                     OfficeConversionLossKind.Approximation));

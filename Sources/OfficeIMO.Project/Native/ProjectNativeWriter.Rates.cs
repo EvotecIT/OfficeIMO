@@ -3,8 +3,6 @@ namespace OfficeIMO.Project;
 internal sealed partial class ProjectNativeWriter {
     private void WriteRates(ProjectNativeTableEditor editor, ProjectResource resource, string path) {
         if (resource.Type != ProjectResourceType.Work ||
-            _document.ReadDiagnostics.Any(d => d.Code == "PROJECT_NATIVE_RATE_TABLE_OPAQUE" &&
-                d.Location?.StartsWith(path + "/RateTable[", StringComparison.Ordinal) == true) ||
             resource.Rates.Any(r => !r.Table.HasValue || (uint)r.Table.Value > 4)) return;
         var tables = new Dictionary<uint, byte[]>();
         for (int index = 0; index < 5; index++) {

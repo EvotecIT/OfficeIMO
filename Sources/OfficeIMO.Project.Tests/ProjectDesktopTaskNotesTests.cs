@@ -208,4 +208,20 @@ public sealed class ProjectDesktopTaskNotesTests {
         using var mpx = ProjectDocument.Load(stream);
         Assert.Equal(expected, mpx.AllTasks.Single(task => task.Uid == 2).Notes);
     }
+
+    [Theory]
+    [InlineData(ProjectFileFormat.Xml)]
+    [InlineData(ProjectFileFormat.Mpx4)]
+    public void EditedRichNoteStillReportsFormattingLossOnTextExport(ProjectFileFormat format) {
+        using var project = ProjectDocument.Create();
+        var task = project.Tasks.Add("Stock review");
+        using var note = OfficeIMO.Rtf.RtfDocument.Create();
+        note.AddParagraph().AddText("Maple").Bold = true;
+        task.SetRichNotes(note);
+        task.Notes = "Birch";
+        var options = new ProjectSaveOptions { Format = format };
+        Assert.Contains(project.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_RTF_NOTES_FORMATTING");
+        task.Notes = null;
+        Assert.DoesNotContain(project.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_RTF_NOTES_FORMATTING");
+    }
 }

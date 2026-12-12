@@ -23,27 +23,8 @@ internal static class ProjectNativeRates {
 
     private static bool TryReadTable(ProjectNativeValue value, int index, ProjectResource resource,
         ProjectNativeReadBudget budget, CancellationToken token) {
-        if (value.Length < Header + Width + Trailer) return false;
-        int count = value.UInt16();
-        if (count is < 2 or > 100 || value.Length != Header + Width * count + Trailer ||
-            value.UInt16(2) != 4 || value.UInt32(4) != Header || value.UInt32(8) != 0 || value.UInt32(12) != 0) return false;
-        budget.TakeVariableValues(count);
-        var rows = new (DateTime To, decimal Standard, decimal Overtime, decimal Use)[count];
+        if (!TryDecode(value, budget, token, out var rows)) return false;
         var from = First;
-        for (int i = 0; i < count; i++) {
-            token.ThrowIfCancellationRequested();
-            var row = value.Slice(Header + i * Width, Width);
-            uint format = i == 0 ? 2u : 65535u;
-            if (row.UInt32(8) != format || row.UInt32(24) != format || row.UInt32(12) != 0 || row.UInt32(28) != 0) return false;
-            var to = Epoch.AddTicks((long)row.UInt32(40) * 6 * TimeSpan.TicksPerSecond);
-            if (to <= from || to > Last || (i == count - 1 ? to != Last : to.TimeOfDay != TimeSpan.Zero)) return false;
-            if (!Valid(row.Double()) || !Valid(row.Double(16)) || !Valid(row.Double(32))) return false;
-            try {
-                rows[i] = (to, OfficeDecimalConversion.FromDouble(row.Double()), OfficeDecimalConversion.FromDouble(row.Double(16)), OfficeDecimalConversion.FromDouble(row.Double(32)) / 100m);
-            } catch (OverflowException) { return false; }
-            from = to;
-        }
-        from = First;
         foreach (var row in rows) {
             var rate = resource.Rates.Add();
             rate.Table = (ProjectCostRateTable)index;
@@ -58,12 +39,38 @@ internal static class ProjectNativeRates {
         return true;
     }
 
+    private static bool TryDecode(ProjectNativeValue value, ProjectNativeReadBudget? budget, CancellationToken token,
+        out (DateTime To, decimal Standard, decimal Overtime, decimal Use)[] rows) {
+        rows = Array.Empty<(DateTime To, decimal Standard, decimal Overtime, decimal Use)>();
+        if (value.Length < Header + Width + Trailer) return false;
+        int count = value.UInt16();
+        if (count is < 2 or > 100 || value.Length != Header + Width * count + Trailer ||
+            value.UInt16(2) != 4 || value.UInt32(4) != Header || value.UInt32(8) != 0 || value.UInt32(12) != 0) return false;
+        budget?.TakeVariableValues(count);
+        rows = new (DateTime To, decimal Standard, decimal Overtime, decimal Use)[count];
+        var from = First;
+        for (int i = 0; i < count; i++) {
+            token.ThrowIfCancellationRequested();
+            var row = value.Slice(Header + i * Width, Width);
+            uint format = i == 0 ? 2u : 65535u;
+            if (row.UInt32(8) != format || row.UInt32(24) != format || row.UInt32(12) != 0 || row.UInt32(28) != 0) return false;
+            var to = Epoch.AddTicks((long)row.UInt32(40) * 6 * TimeSpan.TicksPerSecond);
+            if (to <= from || to > Last || (i == count - 1 ? to != Last : to.TimeOfDay != TimeSpan.Zero)) return false;
+            if (!Valid(row.Double()) || !Valid(row.Double(16)) || !Valid(row.Double(32))) return false;
+            try {
+                rows[i] = (to, OfficeDecimalConversion.FromDouble(row.Double()), OfficeDecimalConversion.FromDouble(row.Double(16)), OfficeDecimalConversion.FromDouble(row.Double(32)) / 100m);
+            } catch (OverflowException) { return false; }
+            from = to;
+        }
+        return true;
+    }
+
     private static bool Valid(double number) => number >= 0 && number < (double)decimal.MaxValue;
 
     internal static byte[]? Encode(ProjectResourceRate[] rows, ProjectNativeValue? original, CancellationToken token) {
         if (rows.Length is < 2 or > 100) return null;
         int length = Header + rows.Length * Width + Trailer;
-        if (original.HasValue && original.Value.Length != length) return null;
+        if (original.HasValue && (original.Value.Length != length || !TryDecode(original.Value, null, token, out _))) return null;
         // Project's final eight bytes vary even for otherwise identical layouts.
         // Leave those bytes alone on edits. Newly created records use zero padding.
         var bytes = original?.Copy() ?? new byte[length];

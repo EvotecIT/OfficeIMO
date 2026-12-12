@@ -66,4 +66,44 @@ public sealed class ProjectNativeRateTests {
         Assert.Contains(edited.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_EDIT_UNSUPPORTED" &&
             d.Location == "/Resource[UID=1]/Rate[4]/StandardRateFormat");
     }
+
+    [Fact]
+    public void OpaqueRatesCannotBeOverwrittenWhenDiagnosticsAreTruncated() {
+        static void SetRates(ProjectResource resource) {
+            var boundary = new DateTime(2026, 10, 7);
+            foreach (int i in new[] { 0, 1 }) {
+                var rate = resource.Rates.Add();
+                rate.Table = ProjectCostRateTable.A;
+                rate.StandardRate = 125 + 50 * i;
+                rate.OvertimeRate = 150;
+                rate.CostPerUse = 0;
+                rate.StandardRateFormat = rate.OvertimeRateFormat = 2;
+                rate.From = i == 0 ? new DateTime(1984, 1, 1) : boundary;
+                rate.To = i == 0 ? boundary : new DateTime(2149, 12, 31, 23, 59, 6);
+            }
+        }
+        using var source = ProjectNativeAuthoringTests.Create();
+        var second = source.Resources.AddWork("Reviewer");
+        second.DisplayId = 2;
+        second.IsNull = false;
+        SetRates(source.Resources.GetByUid(1));
+        SetRates(second);
+        using var output = new MemoryStream();
+        source.Save(output, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
+        Assert.True(OfficeCompoundFileReader.TryRead(output.ToArray(), out OfficeCompoundFile? file, out _));
+        const string path = "   114/TBkndRsc/Var2Data";
+        var data = file!.Streams[path];
+        var positions = Enumerable.Range(0, data.Length - 7).Where(i => BitConverter.ToDouble(data, i) == 125d).ToArray();
+        Assert.Equal(2, positions.Length);
+        foreach (int offset in positions) data[offset + 8] = 4;
+        var changed = OfficeCompoundFileWriter.Rewrite(file, new Dictionary<string, byte[]> { [path] = data });
+        using var plan = ProjectDocument.Load(new MemoryStream(changed), new ProjectLoadOptions { MaxDiagnostics = 1 });
+        Assert.Contains(plan.ReadDiagnostics, d => d.Code == "PROJECT_DIAGNOSTICS_TRUNCATED");
+        var target = plan.Resources.GetByUid(second.Uid);
+        Assert.Empty(target.Rates);
+        SetRates(target);
+        using var destination = new MemoryStream();
+        Assert.Throws<InvalidDataException>(() => plan.Save(destination, new ProjectSaveOptions { AllowLoss = true }));
+        Assert.Equal(0, destination.Length);
+    }
 }
