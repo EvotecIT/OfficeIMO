@@ -127,6 +127,45 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("alias", failure.Message);
     }
 
+    [Fact]
+    public void LinkedPageHeaderUsesOneTypedParameterSnapshotForAllPages() {
+        using var source = CreateLinkedParentReport("LanguageCode", pageHeader: true).Report;
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], false, 240);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        for (int i = 1; i <= 4; i++) rows.Rows.Add(i, $"Line {i}");
+        int calls = 0;
+        var options = new ReportRunOptions { MaxRows = 5 };
+        options.SetData("Records", rows);
+        options.Parameters.Set("LanguageCode", 9);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx);
+        Assert.Equal("REPORT_SUBREPORT_DATA_MISSING", Assert.Throws<ReportException>(() => plan.Prepare(options)).Code);
+        using var child = new DataTable();
+        child.Columns.Add("Code", typeof(short));
+        child.Columns.Add("Label", typeof(string));
+        child.Rows.Add((short)7, "Child");
+        options.SubreportResolver = (request, _) => {
+            Assert.Null(request.PageNumber);
+            Assert.Null(request.DetailRowIndex);
+            Assert.Equal("RegisterTitle", request.ObjectName);
+            Assert.Equal(9d, request.Parameters["LanguageCode"]);
+            calls++;
+            return child;
+        };
+        var prepared = plan.Prepare(options);
+        child.Clear();
+        options.Parameters.Set("LanguageCode", 11);
+        var result = prepared.Run();
+        Assert.Equal(1, calls);
+        Assert.Equal(4, Assert.Single(result.Tables).Rows.Count);
+        Assert.True(result.PageCount > 1);
+        Assert.All(result.Pages, page => Assert.Equal(new[] { "DE", "Child" },
+            page.Items.OfType<PlacedReportText>().Take(2).Select(item => item.Value)));
+        Assert.Equal(new[] { "Line 1", "Line 2", "Line 3", "Line 4" }, result.Pages.SelectMany(page =>
+            page.Items.OfType<PlacedReportText>().Skip(2)).Select(item => item.Value));
+    }
+
     [Theory]
     [InlineData(0, 0, "object geometry")]
     [InlineData(5400, 1, "object border and fill")]
@@ -296,11 +335,13 @@ public sealed partial class CrystalReportProgramTests {
 
     private static (MemoryStream Report, int DefinitionBytes) CreateLinkedParentReport(string childAlias, bool invalidChildName = false,
         int width = 5400, byte stroke = 0, bool includeChildPicture = false, byte[]? childPaperOptions = null,
-        bool includeChildPrintDate = false, byte[]? childLayout = null, byte[]? rootParameter = null) {
+        bool includeChildPrintDate = false, byte[]? childLayout = null, byte[]? rootParameter = null, bool pageHeader = false) {
         byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, additionalParameter: rootParameter,
-            extraFormulas: FooterVisibilityFormula("Code", 0, table: "Items")),
-            .. RecordScopedPageLayout(includePageHeader: false, nativeReportFooter: LinkedFooterSection("RegisterTotals", 1, 0, 7,
-                parentParameter: "LanguageCode", placement: (width, stroke)))];
+            extraFormulas: pageHeader ? [] : FooterVisibilityFormula("Code", 0, table: "Items")),
+            .. (pageHeader ? RecordScopedPageLayout(pageHeaderSectionName: "RegisterHeader", includeReportFooter: false,
+                pageHeaderObject: LinkedObject("RegisterTitle", 1, 0, Reference("?LanguageCode", 5, 0), detail: false, placement: (width, stroke)))
+                : RecordScopedPageLayout(includePageHeader: false, nativeReportFooter: LinkedFooterSection("RegisterTotals", 1, 0, 7,
+                    parentParameter: "LanguageCode", placement: (width, stroke))))];
         byte[] child = [.. Record(0x0064, Word(12), new byte[5], Name("Register")),
             .. DeclarativeDefinition(languageAlias: childAlias),
             .. (childLayout ?? RecordScopedPageLayout(headerName: "@Language", headerIndex: 1, includeReportHeader: true,

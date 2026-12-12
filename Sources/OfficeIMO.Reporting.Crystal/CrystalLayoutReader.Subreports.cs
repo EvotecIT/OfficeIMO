@@ -31,12 +31,14 @@ internal sealed partial class CrystalLayoutReader {
 
         var (left, top) = ReadObjectPosition(records);
         var format = records.ReadRecord(0x00fd, Schema);
-        bool independent = invocation.Links.Count == 0;
-        if (independent) {
+        // Detail and footer links were checked by the invocation reader. A page
+        // header still needs its whole object format and border validated here.
+        bool validateFormat = invocation.Links.Count == 0 || band == ReportBandKind.PageHeader;
+        if (validateFormat) {
             Require(CrystalSubreportReader.MatchesGrowingChildFormat(format.ReadRecord(0x00fc, Schema), invocation.Site.Band),
-                "Independent child object format");
+                "Header or independent child object format");
             ReadUnsetReferences(format, legacyPageHeader ? 11 : 14);
-            Require(format.Remaining == 0, "Independent child format boundary");
+            Require(format.Remaining == 0, "Header or independent child format boundary");
         }
         var wrapper = records.ReadRecord(0x00ed, Schema);
         var border = wrapper.ReadRecord(0x00ec, Schema);
@@ -49,16 +51,16 @@ internal sealed partial class CrystalLayoutReader {
         int color = border.ReadInt32();
         Require(color <= 0xffffff && border.ReadSignedInt32() == -1
             && border.Matches([0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), "Linked object border and fill");
-        if (independent) {
+        if (validateFormat) {
             ReadUnsetReferences(wrapper, 11);
-            Require(wrapper.Remaining == 0, "Independent child border boundary");
+            Require(wrapper.Remaining == 0, "Header or independent child border boundary");
         }
 
         // The invocation reader validated the remaining records and the closing tag within this span.
         int remaining = invocation.RecordSpan.Length - (records.Position - start);
         Require(remaining > 0 && remaining <= records.Remaining, "Linked object boundary");
         records.Skip(remaining);
-        if (!independent) BindRecordScope(bandType);
+        if (!validateFormat) BindRecordScope(bandType);
         return new ReportSubreportItem(new ReportRectangle(left, top, width, height), invocation.Site) {
             Frame = frame ? new ReportBoxStroke(ToRgb(color), 1) : null,
             TopRuleRgb = !frame && topBorder == 1 ? ToRgb(color) : null,

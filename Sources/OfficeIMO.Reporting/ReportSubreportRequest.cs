@@ -26,6 +26,7 @@ public sealed class ReportSubreportRequest {
     public string ObjectName => Site.ObjectName;
 
     /// <summary>Gets the parent page number for a page-scoped invocation, or <see langword="null"/>.</summary>
+    /// <remarks>A repeating positioned header prepares one snapshot per site, so its request has no page number.</remarks>
     public int? PageNumber { get; }
 
     /// <summary>Gets the zero-based parent detail row for a detail invocation, or <see langword="null"/>.</summary>

@@ -14,6 +14,12 @@ var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(new ReportRun
 
 A saved report can reuse a numeric lower-bound filter when the file contains the matching captured parameter. Its value stays fixed for that snapshot. To change it, load the definition without saved data and pass fresh rows. A report saved with an empty data catalog also needs application rows.
 
+## Supply linked child rows
+
+Set `ReportRunOptions.SubreportResolver` before calling `Prepare` for a report that needs linked child data. Use `request.CreateDataTable()` to create the requested schema and `request.Parameters` to select the rows. Preparation snapshots the returned table. Returning `null` reports missing data.
+
+For a page header linked only to report parameters, preparation makes one request per placement. The same snapshot repeats on every page. Both `PageNumber` and `DetailRowIndex` are null. A detail placement receives a separate request for each visible invocation with the zero-based parent row index.
+
 ## Inspect formulas and recover stored data
 
 `ReadFormulas` returns root slots with source and declared dependencies, including unsupported expressions. Treat the text as untrusted and potentially sensitive. A declaration can reference unused fields.

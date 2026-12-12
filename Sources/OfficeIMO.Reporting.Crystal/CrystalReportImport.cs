@@ -200,8 +200,7 @@ public static partial class CrystalReportImport {
             CrystalPositionedSubreports? positionedSubreports = null;
             if (rootInvocations is { Count: > 0 }) {
                 var location = rootInvocations[0].Site;
-                if (location.Band is not (ReportBandKind.ReportHeader or ReportBandKind.PageHeader or ReportBandKind.Detail or ReportBandKind.ReportFooter)
-                    || (location.Band == ReportBandKind.PageHeader && linkedData is not null)) {
+                if (location.Band is not (ReportBandKind.ReportHeader or ReportBandKind.PageHeader or ReportBandKind.Detail or ReportBandKind.ReportFooter)) {
                     throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents",
                         $"Placing the linked subreport '{location.ObjectName}' in section '{location.SectionName}' is outside the supported native report profile.");
                 }

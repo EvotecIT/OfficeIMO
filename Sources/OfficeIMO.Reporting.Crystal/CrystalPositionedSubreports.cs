@@ -23,7 +23,7 @@ internal sealed class CrystalPositionedSubreports {
     internal IReadOnlyDictionary<int, CrystalSubreportInvocation> InvocationsByOffset { get; }
 
     internal ReportPositionedSubreports Compile(ReportSection section, ReportDataset parent, CancellationToken token) {
-        if (_links is not null && (_links.ParentDataset is not { FieldTypes: { } required } linkedParent || parent.Name != linkedParent.Name
+        if (_links is { Band: not ReportBandKind.PageHeader } && (_links.ParentDataset is not { FieldTypes: { } required } linkedParent || parent.Name != linkedParent.Name
             || parent.FieldTypes is not { } types || required.Any(field => !types.TryGetValue(field.Key, out var type) || type != field.Value))) {
             throw Unsupported("Report", "Linked subreport parent fields differ from the report dataset.");
         }
