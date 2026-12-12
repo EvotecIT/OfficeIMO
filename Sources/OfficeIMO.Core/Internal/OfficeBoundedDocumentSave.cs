@@ -2,7 +2,8 @@ namespace OfficeIMO.Core.Internal;
 
 /// <summary>
 /// Writes a converted document within the call's output byte limit and file-conflict policy. The document is serialized
-/// into a bounded buffer first, so an output over the limit never reaches the destination.
+/// into a bounded buffer first, so an output over the limit never reaches the destination. Stream saves replace the
+/// contents of a seekable stream and rewind it, like the document savers they wrap.
 /// </summary>
 internal static class OfficeBoundedDocumentSave {
     internal static void ToPath(string path, Action<Stream> save, OfficeOutputOptions options, CancellationToken cancellationToken) {
@@ -17,7 +18,7 @@ internal static class OfficeBoundedDocumentSave {
         ArgumentNullException.ThrowIfNull(destination);
         using OfficeBoundedMemoryStream buffer = Serialize(save, options);
         cancellationToken.ThrowIfCancellationRequested();
-        buffer.WriteTo(destination);
+        OfficeStreamWriter.Write(destination, buffer.WriteTo);
     }
 
     internal static async Task ToPathAsync(string path, Action<Stream> save, OfficeOutputOptions options, CancellationToken cancellationToken) {
@@ -32,8 +33,10 @@ internal static class OfficeBoundedDocumentSave {
         ArgumentNullException.ThrowIfNull(destination);
         using OfficeBoundedMemoryStream buffer = Serialize(save, options);
         cancellationToken.ThrowIfCancellationRequested();
-        buffer.Position = 0;
-        await buffer.CopyToAsync(destination, 81920, cancellationToken).ConfigureAwait(false);
+        await OfficeStreamWriter.WriteAsync(destination, (output, cancellation) => {
+            buffer.Position = 0;
+            return buffer.CopyToAsync(output, 81920, cancellation);
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

@@ -305,7 +305,9 @@ public static partial class OdsPdfConversionExtensions {
         value.Save(staged);
         EnsureWithinOutputLimit(staged, maxOutputBytes);
         staged.Position = 0;
+        if (stream.CanSeek) stream.Position = 0;
         staged.CopyTo(stream);
+        if (stream.CanSeek) { stream.SetLength(stream.Position); stream.Position = 0; }
     }
 
     private static async Task SaveWithinLimitAsync(OdsDocument value, Stream stream, long maxOutputBytes, CancellationToken cancellationToken) {
@@ -313,6 +315,8 @@ public static partial class OdsPdfConversionExtensions {
         await value.SaveAsync(staged, cancellationToken: cancellationToken).ConfigureAwait(false);
         EnsureWithinOutputLimit(staged, maxOutputBytes);
         staged.Position = 0;
+        if (stream.CanSeek) stream.Position = 0;
         await staged.CopyToAsync(stream, 81920, cancellationToken).ConfigureAwait(false);
+        if (stream.CanSeek) { stream.SetLength(stream.Position); stream.Position = 0; }
     }
 }

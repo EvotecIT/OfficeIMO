@@ -184,11 +184,11 @@ public sealed class PdfVisualPageImportTests {
     }
 
     [Fact]
-    public void EditableImportRejectsAFigureDensityOutsideItsRange() {
+    public void EditableImportClampsTheFigureDensityInsteadOfRejectingIt() {
         PdfCore.PdfDocument source = Create();
         var options = new PdfWordExportOptions { PageImages = { Scale = 4 } };
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => source.ToWord(options));
+        using (OfficeWordDocument editable = source.ToWord(options)) Assert.NotEmpty(editable.Paragraphs);
         options.Mode = WordPdfImportMode.VisualPages;
         options.PageImages.Scale = 0.5;
         using OfficeWordDocument word = source.ToWord(options);
@@ -209,6 +209,20 @@ public sealed class PdfVisualPageImportTests {
             Assert.Throws<OfficeConversionException>(() =>
                 source.SaveAsWord(output, new PdfWordExportOptions { MaxOutputBytes = 1024 }));
             Assert.Equal(0, output.Length);
+
+            using var reused = new MemoryStream();
+            reused.Write(new byte[1_000_000], 0, 1_000_000);
+            source.SaveAsWord(reused);
+            Assert.Equal(0, reused.Position);
+            Assert.True(reused.Length < 1_000_000);
+
+            string docPath = Path.ChangeExtension(path, ".doc");
+            try {
+                source.SaveAsWord(docPath);
+                Assert.Equal(new byte[] { 0xD0, 0xCF, 0x11, 0xE0 }, File.ReadAllBytes(docPath).Take(4).ToArray());
+            } finally {
+                File.Delete(docPath);
+            }
         } finally {
             File.Delete(path);
         }

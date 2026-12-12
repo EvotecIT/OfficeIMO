@@ -51,4 +51,25 @@ public sealed class PdfNativeSaveLossTests {
             Assert.Single(reopened.Pages); Assert.Contains("First", reopened.ExtractText());
         } finally { Directory.Delete(directory, recursive: true); }
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpenedPdfStreamSavesReplaceTheContentsAndStopAtTheOutputLimit(bool asynchronous) {
+        byte[] source = PdfDocument.Create(compose => compose.Page(page => page.Content(content =>
+            content.Item(item => item.Paragraph(text => text.AddText("First")))))).ToBytes();
+        using PdfDocument opened = PdfDocument.Load(new MemoryStream(source));
+
+        using var reused = new MemoryStream();
+        reused.Write(new byte[source.Length * 4], 0, source.Length * 4);
+        if (asynchronous) await opened.SaveAsync(reused); else opened.Save(reused);
+        Assert.Equal(0, reused.Position);
+        using (PdfDocument reopened = PdfDocument.Load(new MemoryStream(reused.ToArray()))) Assert.Contains("First", reopened.ExtractText());
+
+        using var limited = new MemoryStream();
+        var options = new PdfSaveOptions { MaxOutputBytes = 64 };
+        if (asynchronous) await Assert.ThrowsAnyAsync<Exception>(() => opened.SaveAsync(limited, options));
+        else Assert.ThrowsAny<Exception>(() => opened.Save(limited, options));
+        Assert.True(limited.Length <= 64);
+    }
 }

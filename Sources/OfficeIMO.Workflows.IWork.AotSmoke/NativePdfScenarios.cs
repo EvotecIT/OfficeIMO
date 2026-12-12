@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using OfficeIMO;
 using OfficeIMO.Excel.Pdf;
 using OfficeIMO.Pdf;
+using OfficeIMO.PowerPoint.Pdf;
 using OfficeIMO.Workflows;
 using OfficeIMO.Workflows.IWork;
 using static NativePdfAssets;
@@ -28,8 +29,8 @@ internal static class NativePdfScenarios {
         flow.NumbersPdfOptions.WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable;
         await RejectAsync(root, NativeNumbers, "native-padding-flow", flow, "padding");
         var missingFont = new IWorkWorkflowOptions();
-        missingFont.PagesPdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
-        missingFont.PagesPdfOptions.TextFallbacks = PdfTextFallbackFeatures.None;
+        missingFont.PagesPdfOptions.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
+        missingFont.PagesPdfOptions.PdfOptions.TextFallbacks = PdfTextFallbackFeatures.None;
         await RejectAsync(root, Body, "missing-font", missingFont, "font", requireStages: true);
         IWorkWorkflowOptions partial = PortableSettings(); partial.ConversionOptions.AllowPartialEditableReconstruction = true;
         await RejectAsync(root, Body, "partial-policy", partial, "complete editable");
@@ -37,7 +38,7 @@ internal static class NativePdfScenarios {
         await RejectAsync(root, Body, "preview-policy", preview, "complete editable");
         IWorkWorkflowOptions selection = PortableSettings(); selection.NumbersPdfOptions.MaxRowsPerSheet = 1;
         await RejectAsync(root, UnpaddedControl, "row-selection", selection, "every sheet, row, and column");
-        IWorkWorkflowOptions exclusion = PortableSettings(); exclusion.KeynotePdfOptions.IncludePictures = false;
+        IWorkWorkflowOptions exclusion = PortableSettings(); exclusion.KeynotePdfOptions.Content &= ~PowerPointPdfContent.Pictures;
         await RejectAsync(root, Slides, "content-exclusion", exclusion, "content type");
         await RejectAsync(root, Body, "output-limit", PortableSettings(), "output limit", requireStages: true, outputLimit: 32);
 

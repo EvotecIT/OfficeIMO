@@ -31,10 +31,11 @@ public sealed partial class PdfDocument {
 
     private void SaveNativeStream(Stream destination, PdfSaveOptions options, CancellationToken token) {
         if (options.Encryption == null && (_source != null || options.AcceptsLoss)) {
-            long start = destination.CanSeek ? destination.Position : 0L;
             if (destination.CanSeek) {
-                _ = SaveWithEvidence(destination, token);
-                options.EnsureWithinOutputLimit(destination.Position - start);
+                OfficeStreamWriter.Write(destination, output => {
+                    using var bounded = new PdfBoundedWriteStream(output, options.MaxOutputBytes, "The PDF output is larger than MaxOutputBytes allows.");
+                    _ = SaveWithEvidence(bounded, token);
+                });
             } else {
                 using var bounded = new PdfBoundedWriteStream(destination, options.MaxOutputBytes, "The PDF output is larger than MaxOutputBytes allows.");
                 _ = SaveWithEvidence(bounded, token);
@@ -54,10 +55,11 @@ public sealed partial class PdfDocument {
 
     private async Task SaveNativeStreamAsync(Stream destination, PdfSaveOptions options, CancellationToken token) {
         if (options.Encryption == null && (_source != null || options.AcceptsLoss)) {
-            long start = destination.CanSeek ? destination.Position : 0L;
             if (destination.CanSeek) {
-                _ = await SaveWithEvidenceAsync(destination, token).ConfigureAwait(false);
-                options.EnsureWithinOutputLimit(destination.Position - start);
+                await OfficeStreamWriter.WriteAsync(destination, async (output, cancellation) => {
+                    using var bounded = new PdfBoundedWriteStream(output, options.MaxOutputBytes, "The PDF output is larger than MaxOutputBytes allows.");
+                    _ = await SaveWithEvidenceAsync(bounded, cancellation).ConfigureAwait(false);
+                }, token).ConfigureAwait(false);
             } else {
                 using var bounded = new PdfBoundedWriteStream(destination, options.MaxOutputBytes, "The PDF output is larger than MaxOutputBytes allows.");
                 _ = await SaveWithEvidenceAsync(bounded, token).ConfigureAwait(false);
