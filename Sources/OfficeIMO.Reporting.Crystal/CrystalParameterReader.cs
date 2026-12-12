@@ -11,7 +11,7 @@ internal static class CrystalParameterReader {
         var records = new CrystalRecordReader(data);
         var parameters = new List<ReportParameter>();
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        bool modern = false;
+        int inventoryMajor = 0;
         while (records.Remaining > 0) {
             token.ThrowIfCancellationRequested();
             bool first = records.Position == 0;
@@ -20,15 +20,17 @@ internal static class CrystalParameterReader {
                 CrystalChartRecords.Skip(records, token);
                 continue;
             }
-            if (first && (tag, schema) == (0x0064, 0x0700)) {
-                modern = record.Consume([0, 14, 0, 0, 0]);
+            if (first && (tag, schema) == (0x0064, 0x0700) && record.Remaining >= 5) {
+                int major = record.ReadUInt16();
+                if (record.Consume([0, 0, 0])) inventoryMajor = major;
             }
             if (tag != 0x007a) continue;
             Require(schema == 0x0701, "Parameter record schema");
             if (items <= 0) throw new OfficeInspectionResourceLimitException("crystal-report-parameters", nameof(limits.MaxItems), limits.MaxItems);
             items--;
             var declaration = ReadDeclaration(record, fields, limits, ref characters, ref items,
-                out _, allowLinkedProfile: false, childBand: null, isChild: false, allowModernOptional: modern, lookupByDeclaration: true);
+                out _, allowLinkedProfile: false, childBand: null, isChild: false, allowModernOptional: inventoryMajor == 14,
+                lookupByDeclaration: true, inventoryMajor: inventoryMajor);
             Require(names.Add(declaration.Parameter.Name), "Duplicate report parameter");
             parameters.Add(declaration.Parameter);
         }
@@ -54,13 +56,17 @@ internal static class CrystalParameterReader {
     internal static (int Identifier, ReportParameter Parameter, string? RetainedAlias) ReadDeclaration(CrystalRecordReader record,
         IReadOnlyList<CrystalDatabaseField> fields, OfficeLegacyImportLimits limits, ref int remainingCharacters,
         ref int remainingItems, out bool usesCommandBinding, bool allowLinkedProfile, ReportBandKind? childBand, bool isChild,
-        bool allowModernOptional = false, bool lookupByDeclaration = false) {
+        bool allowModernOptional = false, bool lookupByDeclaration = false, int inventoryMajor = 0) {
         var metadata = record.ReadRecord(0x0071, 0x0700);
         string name = metadata.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         int type = metadata.ReadNarrow();
-        Require(name.Length != 0 && name[0] != '@', "Non-report parameter");
+        // Inspection does not authorize running stored procedures or using their captured inputs.
+        bool procedure = inventoryMajor == 14 && type is 6 or 15 && name.Length > 1 && name[0] == '@'
+            && name.Skip(1).All(ch => char.IsLetterOrDigit(ch) || ch == '_');
+        Require(name.Length != 0 && (name[0] != '@' || procedure), "Non-report parameter");
+        bool inventoryScalar = (type == 7 && inventoryMajor is 11 or 14) || (type == 15 && inventoryMajor == 14);
         Require(type switch {
-            6 => metadata.Matches([0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+            _ when type == 6 || inventoryScalar => metadata.Matches([0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
             11 => metadata.Matches([0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254]),
             9 when !allowLinkedProfile => metadata.Matches([0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 4]),
             _ => false
@@ -112,34 +118,49 @@ internal static class CrystalParameterReader {
             optionalNumber = allowModernOptional && rootCommand && promptLabel.Length == 0 && type == 6 && choiceCount == 0
                 && boundValues.All(value => value == 0);
             Require(optionalNumber || optionalText || boundValues.SequenceEqual(type switch {
-                6 => [71, 239, 255, 255, 224, 0, 0, 0, 199, 239, 255, 255, 224, 0, 0, 0],
-                9 => new byte[16],
+                7 when inventoryMajor == 14 => new byte[16],
+                6 or 7 => [71, 239, 255, 255, 224, 0, 0, 0, 199, 239, 255, 255, 224, 0, 0, 0],
+                9 or 15 => new byte[16],
                 _ => [64, 239, 255, 192, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
             }), "Parameter limits");
         }
         Require(record.Consume([0, 0, 0, 1, 0]), "Parameter discrete settings");
         bool optionalDate = allowModernOptional && rootCommand && promptLabel.Length == 0 && type == 9
             && record.PeekByte(0) == 0;
-        if (optionalDate) {
-            // Both slots carry the producer's OLE zero-date marker. They do not preselect a value.
-            const int zeroDate = 0x24d9aa;
-            Require(record.ReadInt32() == zeroDate && record.ReadInt32() == zeroDate, "Parameter range or default");
-        }
-        for (int i = 0; i < (optionalDate ? 12 : 16); i++) Require(record.ReadUInt16() == 0xffff, "Parameter range or default");
+        bool timestamp = type == 15 && !procedure;
+        ReadDefaultMarkers(record, optionalDate, timestamp);
         int commandBinding = record.ReadNarrow();
         bool linkedCommand = allowLinkedProfile && (name.EndsWith("@", StringComparison.Ordinal)
             || (childBand == ReportBandKind.Detail && type == 6));
-        bool isOptional = optionalText || optionalDate || optionalNumber;
-        bool qualifiedSettings = isOptional
-            ? commandBinding == 0 && record.Consume(optionalText
-                ? [0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1]
+        bool xi = inventoryMajor == 11 && !boundedCommand;
+        bool modernScalar = inventoryMajor == 14 && !procedure && type is 7 or 15;
+        bool xiMultiple = xi && commandBinding == 0 && record.Remaining >= 16 && record.PeekByte(5) == 1
+            && ((type == 6 && rootCommand && choiceCount == 0) || (type == 11 && lookup.Length > 0 && choiceCount != 0));
+        bool modernList = inventoryMajor == 14 && !procedure && commandBinding == 0 && rootCommand
+            && promptLabel.Length == 0 && type == 6 && choiceCount == 0 && !boundedCommand && !optionalNumber
+            && record.Remaining >= 16 && record.PeekByte(5) == 1;
+        bool isOptional = optionalText || optionalDate || optionalNumber || modernList;
+        bool qualifiedSettings;
+        if (procedure) {
+            qualifiedSettings = commandBinding == 2 && rootCommand && promptLabel.Length == 0 && !boundedCommand
+                && !isOptional && choiceCount == 0 && record.Consume([0, 1, 0, 0, 0, 0, 0, 1, .. new byte[8]]);
+        } else if (modernScalar) {
+            qualifiedSettings = commandBinding == 0 && rootCommand && promptLabel.Length == 0
+                && record.Consume([.. new byte[7], 1, .. new byte[7], 1]);
+        } else if (modernList) {
+            qualifiedSettings = record.Consume([0, 1, 0, 0, 0, 1, 0, 1, .. new byte[7], 1]);
+        } else if (xiMultiple) {
+            qualifiedSettings = record.Consume([0, 0, 0, type == 11 ? (byte)1 : (byte)0, 0, 1, 0, 1, .. new byte[8]]);
+        } else if (isOptional) {
+            qualifiedSettings = commandBinding == 0 && record.Consume(optionalText
+                ? [0, 0, 0, 0, 0, 1, 0, 1, .. new byte[7], 1]
                 : optionalNumber
-                    ? [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1]
-                    : [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1])
-            : (commandBinding == 0 || (commandBinding == 2 && (rootCommand || linkedCommand)))
-                && record.Consume([0, 0, 0])
-                && record.ReadNarrow() == (choiceCount == 0 ? 0 : 1)
-                && record.Consume([0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
+                    ? [.. new byte[7], 1, .. new byte[7], 1]
+                    : [.. new byte[9], 1, .. new byte[5], 1]);
+        } else {
+            qualifiedSettings = (commandBinding == 0 || (commandBinding == 2 && (rootCommand || linkedCommand)))
+                && record.Consume([0, 0, 0, choiceCount == 0 ? (byte)0 : (byte)1, 0, 0, 0, 1, .. new byte[8]]);
+        }
         Require(qualifiedSettings, $"Parameter value settings for '{name}'");
 
         string storedName = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
@@ -162,13 +183,16 @@ internal static class CrystalParameterReader {
             && IsQualifiedChoiceName(name, storedName);
         // The text command choice profile can display the descriptions in place of the underlying values.
         byte[] nameOptions = record.ReadBytes(8);
-        bool displaysDescriptions = rootCommand && commandBinding == 2 && type == 11 && choices.Length > 0
-            && nameOptions.SequenceEqual(new byte[] { 0, 0, 0, 0, 1, 0, 0, 0 });
+        bool descriptionFlag = nameOptions.SequenceEqual(new byte[] { 0, 0, 0, 0, 1, 0, 0, 0 });
+        bool xiDescription = xi && rootCommand && commandBinding == 0 && type is 6 or 11 && choices.Length > 0 && descriptionFlag;
+        bool xiNumberList = xiMultiple && type == 6 && nameOptions.SequenceEqual(new byte[] { 0, 0, 0, 0, 0, 1, 0, 0 });
+        bool displaysDescriptions = rootCommand && commandBinding == 2 && type == 11 && choices.Length > 0 && descriptionFlag;
         bool scalarText = allowModernOptional && rootCommand && commandBinding == 0 && type == 11 && choices.Length == 0
             && storedName == name && nameOptions.SequenceEqual(new byte[] { 0, 0, 0, 0, 0, 1, 0, 0 });
         Require((string.Equals(storedName, name, allowLinkedProfile ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
                 || retainedPromptAlias || retainedFooterAlias || choicePromptAlias || commandLabel || qualifiedChoice)
-            && (displaysDescriptions || scalarText || nameOptions.All(value => value == 0)), "Parameter identity");
+            && (displaysDescriptions || scalarText || xiDescription || xiNumberList || nameOptions.All(value => value == 0))
+            && (!(procedure || modernScalar || modernList) || storedName == name), "Parameter identity");
         var labeledChoices = new ReportParameterChoice[choices.Length];
         for (int i = 0; i < choices.Length; i++) {
             labeledChoices[i] = new ReportParameterChoice(choices[i], record.ReadName(limits.MaxTextCharacters, ref remainingCharacters));
@@ -177,18 +201,43 @@ internal static class CrystalParameterReader {
             "Parameter lookup identity");
         string promptGroup = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         bool compactNumeric = !isOptional && rootCommand && !isChild && type == 6 && commandBinding == 0 && choiceCount == 0 && record.Remaining == 2;
+        bool compactXi = xi && record.Remaining == 2 && storedName == name && (xiNumberList || xiDescription ||
+            (type == 11 && choices.Length > 0 && commandBinding == 0) ||
+            (rootCommand && choices.Length == 0 && (type is 7 or 9 && commandBinding == 0 || type == 6 && commandBinding == 2)));
+        if (xiDescription || xiMultiple || xi && type == 7) {
+            Require(compactXi && (!xiMultiple || type != 6 || xiNumberList), "Compact prompt settings");
+        }
         const string prefix = "crobj://";
         Require(promptGroup.StartsWith(prefix, StringComparison.Ordinal)
             && Guid.TryParseExact(promptGroup.Substring(prefix.Length), "B", out _)
-            && (boundedCommand || compactNumeric ? record.Matches([0, 0]) : record.Matches([0, 0, 0, isOptional ? (byte)1 : (byte)0])),
+            && (boundedCommand || compactNumeric || compactXi ? record.Matches([0, 0]) : record.Matches([0, 0, 0, isOptional ? (byte)1 : (byte)0])),
             "Parameter prompt group or optional behavior");
         usesCommandBinding = commandBinding == 2;
         return (identifier, type switch {
-            6 => new ReportParameter(name, typeof(double), isOptional: optionalNumber, minimum: minimum, maximum: maximum, choices: labeledChoices),
-            9 => new ReportParameter(name, typeof(DateTime), isOptional: optionalDate, allowsRange: optionalDate) { IsDateOnly = optionalDate },
+            6 => new ReportParameter(name, typeof(double), isOptional: optionalNumber || modernList, minimum: minimum, maximum: maximum,
+                choices: labeledChoices, allowsMultipleValues: xiMultiple || modernList),
+            7 => new ReportParameter(name, typeof(decimal)),
+            9 => new ReportParameter(name, typeof(DateTime), isOptional: optionalDate, allowsRange: optionalDate) { IsDateOnly = optionalDate || compactXi },
+            15 => new ReportParameter(name, typeof(DateTime)),
             _ => new ReportParameter(name, typeof(string), maxLength: 65534, choices: labeledChoices, isOptional: optionalText,
-                allowsMultipleValues: optionalText, allowsCustomValues: optionalText)
+                allowsMultipleValues: optionalText || xiMultiple, allowsCustomValues: optionalText)
         }, retainedFooterAlias ? storedName : null);
+    }
+
+    private static void ReadDefaultMarkers(CrystalRecordReader record, bool optionalDate, bool timestamp) {
+        // These are empty slots. The calendar date and timestamp profiles put
+        // the two zero-date markers on opposite sides of the unused words.
+        const int zeroDate = 0x24d9aa;
+        if (optionalDate) {
+            Require(record.ReadInt32() == zeroDate && record.ReadInt32() == zeroDate, "Parameter range or default");
+        }
+        int emptyWords = timestamp ? 8 : optionalDate ? 12 : 16;
+        for (int i = 0; i < emptyWords; i++) Require(record.ReadUInt16() == 0xffff, "Parameter range or default");
+        if (timestamp) {
+            for (int i = 0; i < 2; i++) {
+                Require(record.ReadSignedInt32() == zeroDate && record.ReadSignedInt32() == 0, "Timestamp range or default");
+            }
+        }
     }
 
     private static bool IsQualifiedChoiceName(string name, string storedName) {
