@@ -12,7 +12,7 @@ namespace OfficeIMO.Access {
                     throw new NotSupportedException($"Unrecognized navigation fields in {table.Name}.");
             }
 
-            internal static QueryNavigation Read(AccessNativeTable categories, AccessNativeTable groups, int queryId) {
+            internal static QueryNavigation Read(AccessNativeTable categories, AccessNativeTable groups, int queryId, bool renaming) {
                 RequireFields(categories, "Id", "Name", "Type", "SelectedObjectID", "Filter", "Position", "Flags");
                 RequireFields(groups, "Id", "Name", "GroupCategoryID", "ObjectID", "Position", "Object Type Group", "Flags");
                 var result = new QueryNavigation();
@@ -30,7 +30,8 @@ namespace OfficeIMO.Access {
                         } else if (rows.GetValue(2, default) is 4 && rows.GetValue(6, default) is 0) custom.Add(id);
                     }
                 }
-                if (byType == 0 || result._selected.Contains(queryId))
+                // Rename keeps both the object identity and every shortcut identity intact.
+                if (byType == 0 || (!renaming && result._selected.Contains(queryId)))
                     throw new NotSupportedException("Missing object type category or selected query.");
                 ids.Clear();
                 using (var rows = new AccessNativeRowCursor(groups, default, rowLimit: groups.Database.MaxCatalogObjects)) {
@@ -62,7 +63,7 @@ namespace OfficeIMO.Access {
                         rows.GetValue(2, default) is not int group || !seen.Add(group) ||
                         rows.GetValue(6, default) is not 0 || rows.GetValue(4, default) is not int position || position < 0 ||
                         (group == DefaultGroup ? rows.GetValue(3, default) != null :
-                            !_customGroups.Contains(group) || rows.GetValue(5, default) is not 0 ||
+                            !_customGroups.Contains(group) || rows.GetValue(5, default) is not int ||
                             rows.GetValue(3, default) is not (null or string)))
                         throw new NotSupportedException("Unqualified, selected or duplicate query shortcut.");
                     links.Add(rows.CurrentPointer);

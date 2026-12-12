@@ -656,6 +656,51 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Theory]
+        [InlineData("CustomGroups.mdb.gz", 184252, 323332, 323377)]
+        [InlineData("CustomGroups.accdb.gz", 278460, 417540, 417585)]
+        public void QueryRenameKeepsSelectionAndShortcutIcons(string fixture, int selection, int aliasIcon, int otherIcon) {
+            // Vary the desktop export's SelectedObjectID and both custom shortcut Icon fields.
+            using var input = DesktopDatabase(fixture);
+            var bytes = input.ToArray();
+            Assert.Equal(7, BitConverter.ToInt32(bytes, selection));
+            Assert.Equal(0, BitConverter.ToInt32(bytes, aliasIcon));
+            Assert.Equal(0, BitConverter.ToInt32(bytes, otherIcon));
+            bytes[aliasIcon] = 7;
+            bytes[otherIcon] = 4;
+            foreach (int selected in new[] { 9, unchecked((int)0x8000000a) }) {
+                BitConverter.GetBytes(selected).CopyTo(bytes, selection);
+                using var document = AccessDocument.Load(new MemoryStream(bytes));
+                int id = document.Catalog["AddedLookup"].NativeId;
+                document.Queries["AddedLookup"].Rename("RenamedLookup");
+                document.Queries.Remove("LookupItem");
+                using var output = new MemoryStream();
+                document.Save(output);
+                output.Position = 0;
+                using var copy = AccessDocument.Load(output);
+                Assert.Equal(id, copy.Catalog["RenamedLookup"].NativeId);
+                using (var categories = copy.SystemTables["MSysNavPaneGroupCategories"].OpenDataReader()) {
+                    var selections = new List<int>();
+                    while (categories.Read())
+                        if (categories["SelectedObjectID"] is int value) selections.Add(value);
+                    Assert.Equal(new[] { selected }, selections);
+                }
+                using (var links = copy.SystemTables["MSysNavPaneGroupToObjects"].OpenDataReader()) {
+                    var icons = new Dictionary<int, int>();
+                    while (links.Read()) {
+                        if ((int)links["ObjectID"] == id) icons.Add((int)links["Id"], (int)links["Icon"]);
+                        Assert.NotEqual(10, (int)links["Id"]);
+                    }
+                    Assert.Equal(0, icons[9]);
+                    Assert.Equal(7, icons[11]);
+                }
+                Assert.Throws<NotSupportedException>(() => copy.Queries.Remove("RenamedLookup"));
+                using var unchanged = new MemoryStream();
+                copy.Save(unchanged);
+                Assert.Equal(output.ToArray(), unchanged.ToArray());
+            }
+        }
+
+        [Theory]
         [InlineData("CustomGroups.mdb.gz")]
         [InlineData("CustomGroups.accdb.gz")]
         public void NavigationEditsRetainAliasesAndRemoveOnlyMatchingShortcuts(string fixture) {

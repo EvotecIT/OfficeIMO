@@ -24,7 +24,8 @@ namespace OfficeIMO.Access {
             }
             var objects = Navigation("ObjectIDs");
             var mappings = Navigation("GroupToObjects");
-            var navigation = QueryNavigation.Read(Navigation("GroupCategories"), Navigation("Groups"), id);
+            var navigation = QueryNavigation.Read(Navigation("GroupCategories"), Navigation("Groups"), id,
+                renaming: previous != null && name != null);
             if (previous == null) {
                 MatchingRows(objects, "Id", id, 0);
                 MatchingRows(mappings, "ObjectID", id, 0);
