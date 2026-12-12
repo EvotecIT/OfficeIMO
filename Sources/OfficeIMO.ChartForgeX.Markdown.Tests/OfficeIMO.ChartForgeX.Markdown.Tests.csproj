@@ -6,6 +6,10 @@
     <IsTestProject>true</IsTestProject>
     <LangVersion>Latest</LangVersion>
   </PropertyGroup>
+  <!-- The published 5.0.0 importer predates connector junctions and stencil includes. -->
+  <ItemGroup Condition="'$(ChartForgeXDrawioProjectPath)' == ''">
+    <Compile Remove="DrawioJunctionOfficeTests.cs" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
     <PackageReference Include="xunit" Version="2.9.3" />

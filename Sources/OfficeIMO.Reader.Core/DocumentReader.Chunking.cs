@@ -38,18 +38,30 @@ internal static partial class DocumentReaderEngine {
             chunk.Location?.StartLine?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
             chunk.Location?.NormalizedStartLine?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
             chunk.Location?.NormalizedEndLine?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-            chunk.Text ?? string.Empty, chunk.Markdown ?? string.Empty, BuildChunkMetadataHashInput(chunk)
+            chunk.Text ?? string.Empty, chunk.Markdown ?? string.Empty
         };
         // Versioned length framing prevents user text from impersonating field separators.
-        var data = new StringBuilder("officeimo.reader.chunk.v2:");
-        foreach (string field in fields) {
-            data.Append(field.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(field);
+        using ChunkHashWriter data = ChunkHashWriter.ForHash();
+        data.Append("officeimo.reader.chunk.v2:");
+        foreach (string field in fields) data.AppendFramed(field);
+        if (HasChunkMetadataHashInput(chunk)) {
+            using (ChunkHashWriter metadataLength = ChunkHashWriter.ForLength()) {
+                AppendChunkMetadataHashInput(metadataLength, chunk);
+                data.AppendNumber(metadataLength.Length);
+            }
+            data.Append(':');
+            AppendChunkMetadataHashInput(data, chunk);
+        } else {
+            data.AppendFramed(string.Empty);
         }
         if (chunk.Location?.LogicalOrder is long order) {
-            string value = "logicalOrder:" + order.ToString(CultureInfo.InvariantCulture);
-            data.Append(value.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(value);
+            const string label = "logicalOrder:";
+            data.AppendNumber(label.Length + ChunkHashWriter.CountDigits(order));
+            data.Append(':');
+            data.Append(label);
+            data.AppendNumber(order);
         }
-        return ComputeSha256Hex(data.ToString());
+        return data.FinishHex();
     }
 
     private static SourceInfo BuildSourceInfoFromPath(string path, bool computeHash, CancellationToken cancellationToken = default) {

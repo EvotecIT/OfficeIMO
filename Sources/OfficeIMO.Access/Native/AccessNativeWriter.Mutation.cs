@@ -18,11 +18,19 @@ namespace OfficeIMO.Access {
             AccessNativeColumn column, IReadOnlyDictionary<uint, byte[]> replacements, long maximumBytes, CancellationToken cancellation) {
             if (!database.CanDecode(out _) || database.Document.Profile != AccessFormatProfile.Jet4 && database.Document.Profile != AccessFormatProfile.Ace12 && database.Document.Profile != AccessFormatProfile.Ace14)
                 throw new NotSupportedException("Native application-storage mutation is limited to unprotected Jet4 and ACE12/14.");
+            AccessNativeWriter writer = CopySnapshot(database, maximumBytes, cancellation);
+            writer.ReplaceBinaryValues(table, column, replacements, initialize: false);
+            return writer;
+        }
+
+        private void ReplaceBinaryValues(AccessNativeTable table, AccessNativeColumn column,
+            IReadOnlyDictionary<uint, byte[]> replacements, bool initialize) {
+            var database = table.Database;
+            var cancellation = _cancellation;
             if (column.Type != 9 && column.Type != 11 && column.Type != 17 || column.Type == 11 && !column.Variable || column.Calculated || table.Indexes.Any(x => x.Columns.Contains(column)))
                 throw new NotSupportedException("Native payload replacement requires a nonindexed binary column.");
             if (column.Type == 11 && column.OwnedLongPages == 0) throw new NotSupportedException("The native binary column has no qualified long-value usage map.");
-            AccessNativeWriter writer = CopySnapshot(database, maximumBytes, cancellation);
-            if (replacements.Count == 0) return writer;
+            if (replacements.Count == 0) return;
             Column payloadColumn = new Column(column.Name, 11, column.Size, variable: true);
             HashSet<uint> physicalRows = new HashSet<uint>();
             HashSet<int> tablePages = new HashSet<int>(database.OwnedPages(table.OwnedPages, cancellation));
@@ -43,16 +51,17 @@ namespace OfficeIMO.Access {
                 byte[] value = replacement.Value ?? throw new ArgumentException("Native replacement values cannot be null.", nameof(replacements));
                 if (value.Length > database.MaxMetadataBytes) throw new InvalidDataException("Native application payload exceeds MaxMetadataBytes.");
                 AccessNativeRow source = new AccessNativeRow(table, row, database.MaxMetadataBytes, metadata: true);
-                byte[] descriptor = column.Type == 11 ? writer.LongValue(payloadColumn, value, external: true) : value;
-                writer.ReplaceDataRow(table, checked((int)(physical >> 8)), (int)(physical & 255), source.ReplacePayload(column, descriptor));
+                byte[] descriptor = column.Type == 11 ? LongValue(payloadColumn, value, external: true) : value;
+                ReplaceDataRow(table, checked((int)(physical >> 8)), (int)(physical & 255), initialize
+                    ? source.EditScalarPayload(column, descriptor, present: true)
+                    : source.ReplacePayload(column, descriptor), root: replacement.Key);
             }
             if (column.Type == 11) {
-                writer._mutationLongPages.Add(column, payloadColumn.LongPages);
-                writer.UpdateLongMap(database, table, column);
+                _mutationLongPages.Add(column, payloadColumn.LongPages);
+                UpdateLongMap(database, table, column);
             }
-            if (writer._mutationRowPages.ContainsKey(table)) writer.UpdateMutationTableMaps(database, table);
-            writer.WriteMutationGlobalMaps(database);
-            return writer;
+            if (_mutationRowPages.ContainsKey(table)) UpdateMutationTableMaps(database, table);
+            WriteMutationGlobalMaps(database);
         }
 
         private static AccessNativeWriter CopySnapshot(AccessNativeDatabase database, long maximumBytes, CancellationToken cancellation) {
@@ -64,6 +73,12 @@ namespace OfficeIMO.Access {
                 cancellation.ThrowIfCancellationRequested();
                 byte[] page = new byte[PageSize];
                 Buffer.BlockCopy(snapshot, position, page, 0, PageSize);
+                // Earlier output duplicated the global free bitmap into the secondary record.
+                // Scalar edits can retain page 1 verbatim, so repair that exact layout here too.
+                if (position == PageSize && page[0] == 1 && I32(page, 4) == 1 && AccessNativeBinary.U16(page, 12) == 2 &&
+                    AccessNativeBinary.U16(page, 14) == PageSize - 69 && AccessNativeBinary.U16(page, 16) == PageSize - 138 &&
+                    page.Skip(PageSize - 69).SequenceEqual(page.Skip(PageSize - 138).Take(69)))
+                    Array.Clear(page, PageSize - 138, 69);
                 writer._pages.Add(page);
             }
             return writer;
@@ -82,7 +97,7 @@ namespace OfficeIMO.Access {
             ReplaceDefinitionPointer(database, table.DefinitionPage, column.LongMapDefinitionOffset + 4, checked(((uint)page << 8) | 1));
         }
 
-        private void ReplaceDataRow(AccessNativeTable table, int number, int slot, byte[] replacement, bool allowOverflow = true) {
+        private void ReplaceDataRow(AccessNativeTable table, int number, int slot, byte[] replacement, bool allowOverflow = true, uint? root = null) {
             byte[] original = _pages[number]; int count = AccessNativeBinary.U16(original, 12);
             if (count > 255 || slot >= count) throw new InvalidDataException("Native replacement row is outside its page directory.");
             List<byte[]> rows = new List<byte[]>(); List<int> flags = new List<int>();
@@ -97,8 +112,12 @@ namespace OfficeIMO.Access {
             }
             if (occupied > PageSize) {
                 if (!allowOverflow) throw new NotSupportedException("The edited native row does not fit on its original page.");
-                if (replacement.Length > PageSize - 16 || rows[slot].Length < 4)
+                if (replacement.Length > PageSize - 16 || occupied - replacement.Length + 4 > PageSize)
                     throw new NotSupportedException("The edited native row exceeds its qualified overflow page capacity.");
+                uint address = root ?? checked((uint)number << 8 | (uint)slot);
+                table.Database.Row((int)(address >> 8), (int)(address & 255), true, _cancellation, out _, out int chainLength);
+                if (chainLength >= table.Database.MaxChainLength)
+                    throw new InvalidDataException("A forwarding row would exceed MaxChainLength.");
                 int overflow = Allocate(); _pages[overflow] = DataPage(table.DefinitionPage, new[] { replacement });
                 U16(_pages[overflow], 14, (ushort)(AccessNativeBinary.U16(_pages[overflow], 14) | 0x8000));
                 if (!_mutationRowPages.TryGetValue(table, out List<int>? pages)) _mutationRowPages.Add(table, pages = new List<int>());
@@ -106,7 +125,7 @@ namespace OfficeIMO.Access {
                 // Keep the indexed root/slot identity. Overflow bodies are hidden from
                 // ordinary traversal and reached only through the original row pointer.
                 byte[] pointer = new byte[4]; U32(pointer, 0, checked((uint)overflow << 8));
-                ReplaceDataRow(table, number, slot, pointer);
+                ReplaceDataRow(table, number, slot, pointer, allowOverflow: false);
                 U16(_pages[number], 14 + slot * 2, (ushort)(AccessNativeBinary.U16(_pages[number], 14 + slot * 2) | 0x4000));
                 return;
             }

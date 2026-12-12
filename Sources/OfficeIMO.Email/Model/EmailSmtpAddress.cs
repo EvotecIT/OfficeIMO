@@ -1,13 +1,20 @@
-using System.Net.Mail;
+using OfficeIMO.Entities;
 
 namespace OfficeIMO.Email;
 
 /// <summary>Shared portable SMTP mailbox validation for email projection and serialization.</summary>
 internal static class EmailSmtpAddress {
     internal static string? Normalize(EmailAddress? address) {
-        if (!string.IsNullOrWhiteSpace(address?.AddressType) &&
-            !string.Equals(address!.AddressType, "SMTP", StringComparison.OrdinalIgnoreCase)) return null;
-        return NormalizeValue(address?.Address);
+        return HasSmtpType(address) ? NormalizeValue(address?.Address) : null;
+    }
+
+    private static bool HasSmtpType(EmailAddress? address) => string.IsNullOrWhiteSpace(address?.AddressType) ||
+        string.Equals(address!.AddressType, "SMTP", StringComparison.OrdinalIgnoreCase);
+
+    internal static string? ComparisonKey(EmailAddress address) {
+        if (!HasSmtpType(address)) return null;
+        string? value = NormalizeValue(address.Address);
+        return value == null ? null : InternetSchemes.Email.Decode(value)?.Properties["key"];
     }
 
     internal static bool IsUnresolvedNativeEnvelopeAddress(EmailDocument document, EmailAddress? address,
@@ -30,9 +37,7 @@ internal static class EmailSmtpAddress {
     /// <summary>Validates an addr-spec already resolved by a native format's address projection.</summary>
     internal static string? NormalizeValue(string? value) {
         if (string.IsNullOrWhiteSpace(value) || value!.Any(char.IsControl)) return null;
-        try {
-            var parsed = new MailAddress(value!);
-            return parsed.Address.Contains("@") && string.Equals(parsed.Address, value!.Trim(), StringComparison.OrdinalIgnoreCase) ? parsed.Address : null;
-        } catch (FormatException) { return null; }
+        // A comparison key is not a replacement for the source spelling in a message.
+        return InternetSchemes.Email.IsValid(value) ? value!.Trim() : null;
     }
 }

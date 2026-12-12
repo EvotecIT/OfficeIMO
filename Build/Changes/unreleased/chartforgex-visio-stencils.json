@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.ChartForgeX"],
+  "description": "Editable Visio exports preserve custom ChartForgeX stencil outlines as resizable lines and curves. Text blocks keep their labels without a surrounding box, and transparent fills and strokes stay hidden.",
+  "pr": 4444
+}
