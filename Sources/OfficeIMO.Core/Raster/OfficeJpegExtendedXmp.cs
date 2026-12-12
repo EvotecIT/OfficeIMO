@@ -122,8 +122,9 @@ internal static class OfficeJpegExtendedXmp {
         XElement? extensionRdf = extensionDocument == null ? null : FindRdf(extensionDocument);
         if (standardRdf == null || extensionRdf == null) return null;
         List<XElement> descriptions = extensionRdf.Elements().ToList();
-        long scope = DeclarationsInScope(standardRdf) + DeclarationsInScope(extensionRdf);
-        if (descriptions.Count * scope * scope > MaximumLookups) return null;
+        List<XAttribute> declarations = standardRdf.AncestorsAndSelf().Concat(extensionRdf.AncestorsAndSelf()).Attributes().Where(attribute => attribute.IsNamespaceDeclaration).ToList();
+        long lookup = LookupCost(declarations.Count, declarations.Select(declaration => declaration.Name.LocalName.Length).DefaultIfEmpty().Max());
+        if (lookup > MaximumLookups || descriptions.Count * lookup > MaximumLookups) return null;
         int namespaceBudget = MaximumCopiedNamespaceCharacters;
         string standardLanguage = EffectiveLanguage(standardRdf), extensionLanguage = EffectiveLanguage(extensionRdf);
         // Removing the descriptions one at a time would walk the remaining nodes for each of them.
@@ -215,25 +216,30 @@ internal static class OfficeJpegExtendedXmp {
         return count;
     }
 
-    private static long DeclarationsInScope(XElement element) =>
-        element.AncestorsAndSelf().Attributes().Count(attribute => attribute.IsNamespaceDeclaration);
+    /// <summary>Finding a prefix for a name scans the declarations in scope and checks each match against those nested deeper.
+    /// Prefixes are compared as text, so long ones cost more.</summary>
+    private static long LookupCost(long declarations, int longestPrefix) => declarations * declarations * (1 + longestPrefix / 16);
 
     private static bool IsWithinLookupLimit(XDocument document) {
         long lookups = 0;
-        return Visit(document.Root!, 0, ref lookups);
+        return Visit(document.Root!, 0, 0, ref lookups);
 
         // The loader limits the depth, so recursion is safe.
-        static bool Visit(XElement element, long inherited, ref long lookups) {
-            long declarations = 0, others = 0;
+        static bool Visit(XElement element, long scope, int longestPrefix, ref long lookups) {
+            long attributes = 0, others = 0;
             foreach (XAttribute attribute in element.Attributes()) {
-                if (attribute.IsNamespaceDeclaration) declarations++; else others++;
+                attributes++;
+                if (attribute.IsNamespaceDeclaration) {
+                    scope++;
+                    longestPrefix = Math.Max(longestPrefix, attribute.Name.LocalName.Length);
+                } else others++;
             }
-            // Finding a prefix for a name scans the declarations in scope and checks each match against those nested deeper.
-            long scope = inherited + declarations, attributes = declarations + others;
-            lookups += (1 + others) * scope * scope + attributes * attributes;
+            long lookup = LookupCost(scope, longestPrefix);
+            if (lookup > MaximumLookups) return false;
+            lookups += (1 + others) * lookup + attributes * attributes;
             if (lookups > MaximumLookups) return false;
             foreach (XElement child in element.Elements()) {
-                if (!Visit(child, scope, ref lookups)) return false;
+                if (!Visit(child, scope, longestPrefix, ref lookups)) return false;
             }
             return true;
         }

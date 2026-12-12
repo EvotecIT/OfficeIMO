@@ -174,10 +174,13 @@ public sealed partial class ImageMetadataEvidenceTests {
         Assert.Contains("namespace", Assert.Throws<FormatException>(() => OfficeImageMetadata.Apply(source, metadata)).Message);
     }
 
-    [Fact]
-    public void ExtendedXmpThatNeedsTooManyNamespaceLookupsIsNotJoined() {
-        string declarations = string.Concat(Enumerable.Range(0, 5_000).Select(index => " xmlns:n" + index + "='u'"));
-        byte[] jpeg = JpegWithExtendedXmp(string.Empty, "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'" + declarations + "><rdf:Description>" +
+    [Theory]
+    [InlineData(5_000, 0)]
+    [InlineData(200, 12_000)]
+    public void ExtendedXmpThatNeedsTooManyNamespaceLookupsIsNotJoined(int count, int prefixLength) {
+        string padding = new string('n', prefixLength);
+        string declarations = " xmlns:n0='u'" + string.Concat(Enumerable.Range(1, count).Select(index => " xmlns:" + padding + "n" + index + "='u'"));
+        byte[] jpeg = JpegWithExtendedXmp(string.Empty, "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'><rdf:Description" + declarations + ">" +
             string.Concat(Enumerable.Repeat("<n0:a/>", 200)) + "</rdf:Description></rdf:RDF>");
 
         XDocument read = XDocument.Parse(Encoding.UTF8.GetString(OfficeImageMetadata.Read(jpeg).XmpProfile!));
