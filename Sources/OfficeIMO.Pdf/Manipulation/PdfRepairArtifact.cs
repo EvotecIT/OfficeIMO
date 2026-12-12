@@ -17,7 +17,7 @@ public sealed class PdfRepairArtifactOptions : IPdfOperationCancellation {
     public bool RejectDetectedOnlyDefects { get; set; } = true;
 
     /// <summary>Optional maximum byte count for the rewritten artifact.</summary>
-    public long? MaximumOutputBytes { get; set; }
+    public long? MaxOutputBytes { get; set; }
 }
 
 /// <summary>Normalized repaired PDF with before/after diagnostics and preservation evidence.</summary>
@@ -70,7 +70,7 @@ public static class PdfRepairArtifact {
         PdfRepairArtifactOptions effective = options ?? new PdfRepairArtifactOptions();
         cancellationToken = effective.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
-        if (effective.MaximumOutputBytes <= 0L) throw new ArgumentOutOfRangeException(nameof(options), "Maximum repair-artifact bytes must be positive.");
+        if (effective.MaxOutputBytes <= 0L) throw new ArgumentOutOfRangeException(nameof(options), "Maximum repair-artifact bytes must be positive.");
 
         PdfLoadOptions lenientOptions = CreateReadOptions(readOptions, PdfParsingMode.Lenient);
         PdfReadDocument source = PdfReadDocument.Open(pdf, lenientOptions, cancellationToken);
@@ -102,7 +102,7 @@ public static class PdfRepairArtifact {
             lenientOptions,
             outputEncryption: null,
             mutateObjectGraph: null,
-            maximumOutputBytes: effective.MaximumOutputBytes,
+            maximumOutputBytes: effective.MaxOutputBytes,
             cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         PdfLoadOptions strictOptions = CreateReadOptions(

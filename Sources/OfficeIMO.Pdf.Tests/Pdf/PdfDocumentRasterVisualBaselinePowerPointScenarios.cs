@@ -90,7 +90,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
 
         presentation.Save();
         WriteReviewArtifact("native-powerpoint-slide.pptx", stream.ToArray());
-        return (presentation.ToPdf(options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        return (presentation.ToPdf(options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     private static byte[] CreateNativePowerPointDenseLayout() {
@@ -156,7 +156,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
 
         presentation.Save();
         WriteReviewArtifact("native-powerpoint-dense-layout.pptx", stream.ToArray());
-        return (presentation.ToPdf(options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        return (presentation.ToPdf(options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     private static byte[] CreatePowerPointVisualGatePng() {

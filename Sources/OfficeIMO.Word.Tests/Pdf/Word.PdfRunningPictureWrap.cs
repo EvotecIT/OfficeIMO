@@ -342,8 +342,7 @@ public sealed class WordPdfRunningPictureWrapTests {
             ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, Enumerable.Range(32, 95).ToArray())));
         return new WordPdfExportOptions {
             IncludePageNumbers = false,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
-            PdfOptions = pdf
+            PdfOptions = (pdf).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
         };
     }
 

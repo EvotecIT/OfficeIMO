@@ -95,7 +95,7 @@ public sealed class PdfGeneratedNavigationRegressionTests {
                 else if (visible == "image") clipped.Image(image, global::OfficeIMO.OfficeLength.Points(25), global::OfficeIMO.OfficeLength.Points(25), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), alternativeText: "Visible sibling");
                 else clipped.CheckBox("visible", false, global::OfficeIMO.OfficeLength.Points(25), global::OfficeIMO.OfficeLength.Points(25), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), style: style);
             }))
-            .Paragraph(p => { p.AddText("Later outside paragraph "); p.AddBookmarkLink("Return", "target"); }).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .Paragraph(p => { p.AddText("Later outside paragraph "); p.AddBookmarkLink("Return", "target"); }).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         var raw = PdfReadDocument.Open(bytes).RawStructure();
         var link = Assert.Single(raw.Objects, obj => obj.Value.Entries.TryGetValue("Subtype", out var type) && type.Text == "Link");

@@ -149,8 +149,9 @@ public partial class Word {
         }
         using WordDocument loaded = WordDocument.Load(new MemoryStream(bytes));
         byte[] pdf = loaded.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         string? output = Environment.GetEnvironmentVariable("OFFICEIMO_PDF_HEADING_PICTURE_OUTPUT");
         if (!string.IsNullOrWhiteSpace(output)) {
             Directory.CreateDirectory(output);

@@ -28,7 +28,7 @@ public sealed class OfficeConverterOutputSecurityTests {
             if (sourceExtension == ".pdf") {
                 using var pdf = PdfDocument.Create();
                 pdf.Compose(builder => builder.Content(content => content.Paragraph("Protected reconstructed content")));
-                source = pdf.ToBytes(new PdfSaveOptions { AllowLoss = true });
+                source = pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             } else source = Encoding.UTF8.GetBytes(sourceExtension switch {
                 ".html" => "<p>Protected imported content</p>",
                 ".ipynb" => """{"nbformat":4,"nbformat_minor":5,"metadata":{},"cells":[{"id":"source","cell_type":"markdown","metadata":{},"source":"Protected imported content"}]}""",

@@ -245,7 +245,7 @@ internal static partial class PdfOcr {
                 word.BlockId,
                 word.ParagraphId,
                 word.LineId, word.Geometry, word.RecognitionBounds);
-            if (word.Confidence < options.MinimumConfidence) {
+            if (word.Confidence < options.MinConfidence) {
                 lowConfidence++;
                 evidence.Add(new PdfOcrWordEvidence(normalized, PdfOcrWordDisposition.LowConfidence));
                 continue;

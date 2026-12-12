@@ -9,7 +9,7 @@ namespace OfficeIMO.Core.Internal {
     internal sealed class OfficeCompoundFileEntry {
         internal OfficeCompoundFileEntry(string name, string path, byte objectType, long size,
             bool isFallback = false, Guid classId = default, uint stateBits = 0,
-            ulong creationTime = 0, ulong modifiedTime = 0, int directoryOrder = int.MaxValue) {
+            ulong creationTime = 0, ulong modifiedTime = 0, int directoryOrder = int.MaxValue, int directoryId = -1) {
             Name = name;
             Path = path;
             ObjectType = objectType;
@@ -20,6 +20,7 @@ namespace OfficeIMO.Core.Internal {
             CreationTime = creationTime;
             ModifiedTime = modifiedTime;
             DirectoryOrder = directoryOrder;
+            DirectoryId = directoryId;
         }
 
         internal string Name { get; }
@@ -40,6 +41,9 @@ namespace OfficeIMO.Core.Internal {
 
         /// <summary>Depth-first directory traversal order from the source compound file.</summary>
         internal int DirectoryOrder { get; }
+
+        /// <summary>The entry's index in the directory stream, or -1 when it was not read from one.</summary>
+        internal int DirectoryId { get; }
 
         /// <summary>True for a synthetic unqualified compatibility lookup. It may alias a reachable entry or expose an unreachable one; this flag does not establish directory-tree validity.</summary>
         internal bool IsFallback { get; }

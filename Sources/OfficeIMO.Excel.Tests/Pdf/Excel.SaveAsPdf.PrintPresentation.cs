@@ -61,7 +61,7 @@ public partial class Excel {
             sheet.PageSetup.Header.Center.Image(CreateMinimalRgbPng(), width: OfficeLength.Points(24), height: OfficeLength.Points(18));
             document.Save();
             bytes = document.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false })
-                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -87,7 +87,7 @@ public partial class Excel {
 
         sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B5", new ExcelChartOptions { Row = 7, Column = 1, Width = OfficeLength.Pixels(300), Height = OfficeLength.Pixels(200), Title = "Revenue" });
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         string text = string.Concat(Enumerable.Range(1, pdf.NumberOfPages).Select(index => pdf.GetPage(index).Text));

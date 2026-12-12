@@ -243,7 +243,7 @@ public sealed class PdfEpubWorkflowTests {
         });
 
         OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions {
-            OcrEngine = engine, OcrLanguage = "eng+pol", OcrPages = PdfPageSelection.From(1, 2), RenderDpi = 72, OcrDpi = 96
+            OcrEngine = engine, OcrOptions = { Language = "eng+pol", Dpi = 96 }, OcrPages = PdfPageSelection.From(1, 2), RenderDpi = 72
         });
 
         Assert.True(result.Succeeded, result.Summary);

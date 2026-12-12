@@ -1,5 +1,6 @@
 using OfficeIMO.Ocr;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.Ocr;
 
 namespace OfficeIMO.Workflows;
 
@@ -14,8 +15,13 @@ public enum PdfEpubLayout {
 }
 
 /// <summary>Options for the registered PDF-to-EPUB route.</summary>
+/// <remarks>
+/// Loss handling and the input and output byte limits come from the route's <see cref="OfficeConversionOptions"/>.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfEpubOptions {
+    private PdfOcrMergeOptions _ocrOptions = new PdfOcrMergeOptions();
+
     /// <summary>Layout selection. Auto selects the layout for each page.</summary>
     public PdfEpubLayout Layout { get; set; }
     /// <summary>Publication title, overriding PDF metadata and the input filename.</summary>
@@ -24,24 +30,36 @@ public sealed class PdfEpubOptions {
     public string? Author { get; set; }
     /// <summary>Publication language, overriding the PDF catalog language.</summary>
     public string? Language { get; set; }
-    /// <summary>Maximum number of selected page occurrences processed in one conversion.</summary>
-    public int MaximumPages { get; set; } = 500;
+    /// <summary>Maximum number of selected page occurrences processed in one conversion, including pages sent to OCR. Defaults to 500.</summary>
+    public int MaxPages { get; set; } = 500;
     /// <summary>Rasterization resolution for fixed-layout output.</summary>
     public double RenderDpi { get; set; } = 144;
     /// <summary>Optional caller-owned OCR engine used only for pages with no detected body text.</summary>
     public IOcrEngine? OcrEngine { get; set; }
-    /// <summary>Optional language or provider-specific language expression passed to the OCR engine.</summary>
-    public string? OcrLanguage { get; set; }
 
     /// <summary>Optional one-based source pages eligible for OCR. Only selected pages without body text are recognized.</summary>
     public PdfPageSelection? OcrPages { get; set; }
-    /// <summary>Rasterization resolution for OCR recognition.</summary>
-    public double OcrDpi { get; set; } = 150;
+
+    /// <summary>
+    /// OCR recognition settings used with <see cref="OcrEngine"/>: language, rendering resolution, confidence thresholds,
+    /// provider limits and timeouts. The conversion supplies the read settings, source name, page regions and page limit
+    /// (<see cref="MaxPages"/>) itself and always reconstructs layout, so choose pages with <see cref="OcrPages"/>.
+    /// </summary>
+    public PdfOcrMergeOptions OcrOptions {
+        get => _ocrOptions;
+        set => _ocrOptions = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
     /// <summary>Optional callback to inspect and edit proposed chapter starts when the source has no bookmarks.
     /// The callback runs synchronously before writing, on reflowable content. Remove a start to keep it
     /// in the preceding chapter, change its title, or add a start at a valid block. Fixed-layout pages, and
     /// the first reflowable page after one, always start their own chapter and are not part of the plan.</summary>
     public Action<IList<PdfEpubChapterStart>>? EditChapterPlan { get; set; }
 
-    internal PdfEpubOptions Clone() => (PdfEpubOptions)MemberwiseClone();
+    /// <summary>Creates an independent copy of these settings. The OCR engine and chapter callback keep their identity.</summary>
+    public PdfEpubOptions Clone() {
+        var copy = (PdfEpubOptions)MemberwiseClone();
+        copy._ocrOptions = _ocrOptions.Clone();
+        return copy;
+    }
 }

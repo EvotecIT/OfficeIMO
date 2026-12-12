@@ -10,10 +10,12 @@ public enum OneNotePdfProjectionMode {
 }
 
 /// <summary>Controls explicit semantic OneNote-to-PDF projection.</summary>
-public sealed class OneNotePdfExportOptions {
-    /// <summary>Throws <see cref="OfficeConversionException"/> when the conversion reports loss.</summary>
-    public bool FailOnLoss { get; set; }
-
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> and the other shared settings on this object apply to the whole call.
+/// The route reports no progress and formats no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/>
+/// and <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// </remarks>
+public sealed class OneNotePdfExportOptions : OfficeOutputOptions {
     private OneNoteMarkdownExportOptions _projectionOptions = new OneNoteMarkdownExportOptions { EmbedImages = true };
     private MarkdownPdfExportOptions _markdownOptions = new MarkdownPdfExportOptions();
 
@@ -29,27 +31,45 @@ public sealed class OneNotePdfExportOptions {
         set => _projectionOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    /// <summary>Shared Markdown/PDF layout, resource, font, and compliance settings.</summary>
+    /// <summary>
+    /// Markdown-to-PDF layout, resource, font, metadata and compliance settings. The shared settings of this
+    /// <see cref="OneNotePdfExportOptions"/> (loss policy, file conflict, culture, progress and output byte limit) replace
+    /// the ones on this nested object for the call.
+    /// </summary>
     public MarkdownPdfExportOptions MarkdownOptions {
         get => _markdownOptions;
         set => _markdownOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    internal OneNotePdfExportOptions CloneForConversion() {
+    /// <summary>Creates an independent copy of these settings.</summary>
+    public OneNotePdfExportOptions Clone() => (OneNotePdfExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new OneNotePdfExportOptions {
+            ProjectionMode = ProjectionMode,
+            ProjectionOptions = _projectionOptions.Clone(),
+            MarkdownOptions = _markdownOptions.Clone()
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("OneNote PDF");
+        if (Progress != null) throw new ArgumentException("OneNote to PDF reports no progress, so Progress must stay null.", nameof(Progress));
         if (ProjectionMode != OneNotePdfProjectionMode.SemanticDocument) {
             throw new ArgumentOutOfRangeException(nameof(ProjectionMode), ProjectionMode, "Unsupported OneNote PDF projection mode.");
         }
-        return new OneNotePdfExportOptions {
-            ProjectionMode = ProjectionMode,
-            ProjectionOptions = ProjectionOptions.Clone(),
-            MarkdownOptions = MarkdownOptions.Clone()
-        };
+        _markdownOptions.Validate();
     }
 
-    /// <summary>Creates an independent copy of these settings.</summary>
-    public OneNotePdfExportOptions Clone() {
-        OneNotePdfExportOptions copy = CloneForConversion();
-        copy.FailOnLoss = FailOnLoss;
-        return copy;
+    /// <summary>The validated copy an entry point works on; the nested Markdown options take this object's shared settings.</summary>
+    internal static OneNotePdfExportOptions CreateEffective(OneNotePdfExportOptions? options) {
+        OneNotePdfExportOptions effective = (options ?? new OneNotePdfExportOptions()).Clone();
+        effective.CopyOutputOptionsTo(effective._markdownOptions);
+        effective.Validate();
+        return effective;
     }
 }

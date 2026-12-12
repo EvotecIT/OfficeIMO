@@ -58,8 +58,8 @@ public sealed partial class ConversionJobViewModel {
             PowerPoint = Route.Route.Id == "pptx-pdf" ? new PowerPointPdfExportOptions().Profile(PdfProfile) : null,
             PdfLoad = SupportsPageSelection && !string.IsNullOrWhiteSpace(PageRanges)
                 ? new PdfLoadOptions { PageSelection = PdfPageSelection.Parse(PageRanges) } : null,
-            PdfWord = IsWordImport ? new PdfWordExportOptions { Mode = WordMode, Dpi = (double)RasterDpi } : null,
-            PdfPowerPoint = IsPowerPointImport ? new PdfPowerPointExportOptions { Mode = PowerPointMode, Dpi = (double)RasterDpi } : null,
+            PdfWord = IsWordImport ? new PdfWordExportOptions { Mode = WordMode, PageImages = { Scale = (double)RasterDpi / 96D } } : null,
+            PdfPowerPoint = IsPowerPointImport ? new PdfPowerPointExportOptions { Mode = PowerPointMode, PageImages = { Scale = (double)RasterDpi / 96D } } : null,
             PdfHtml = IsHtmlExport ? new PdfHtmlExportOptions { Profile = HtmlProfile } : null,
             RouteOptions = IsPdfEpubExport ? new OfficeWorkflowRouteOptions {
                 PdfEpub = new PdfEpubOptions { Layout = EpubLayout }

@@ -6,6 +6,30 @@ namespace OfficeIMO.Comic.Tests;
 
 public sealed class ComicReaderTests {
     [Theory]
+    [InlineData("light.cbz")]
+    [InlineData("light.cbr")]
+    [InlineData("light.cb7")]
+    [InlineData("light.cbt")]
+    public void HiddenPreviewDoesNotShiftPageBytesOrComicInfoIndices(string name) {
+        using Stream source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
+        var imported = ComicReader.Import(source, name);
+        using var output = new MemoryStream();
+        imported.Value.Save(output);
+        output.Position = 0;
+        var book = EpubDocument.Load(output, new EpubLoadOptions { IncludeResourceData = true });
+        Assert.Equal("Light shift", book.Title);
+        Assert.Equal("Lee", book.Creator);
+        Assert.Equal(new[] { "Dawn", "Noon" }, book.TableOfContents.Select(item => item.Label));
+        using var hash = SHA256.Create();
+        string Digest(EpubResource resource) =>
+            BitConverter.ToString(hash.ComputeHash(resource.Data!)).Replace("-", "").ToLowerInvariant();
+        Assert.Equal("386a7a59f848d09b1c14fd860bd44cb0c945b9ef236562343280f4d839263d55",
+            Digest(Assert.Single(book.Resources, item => item.Path.EndsWith("/image-1.png", StringComparison.Ordinal))));
+        Assert.Equal("80a0f548675ed11a5d81fa5c7a72e65cf69bc7fa579b9f6d4721144983dac727",
+            Digest(Assert.Single(book.Resources, item => item.Properties == "cover-image")));
+    }
+
+    [Theory]
     [InlineData("harbour.cbz", "harbour.cbz")]
     [InlineData("harbour.cbt", "harbour.cbt")]
     [InlineData("harbour.cb7", "harbour.cb7")]

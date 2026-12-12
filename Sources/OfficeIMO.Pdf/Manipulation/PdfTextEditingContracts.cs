@@ -51,7 +51,7 @@ public enum PdfTextRegionWidthPolicy {
     PreserveFontSize,
     /// <summary>Rejects the edit before mutation when a line exceeds the region's baseline extent.</summary>
     RejectOverflow,
-    /// <summary>Reduces the resolved font size to fit every line, subject to <see cref="PdfTextEditOptions.MinimumFontSize"/>.</summary>
+    /// <summary>Reduces the resolved font size to fit every line, subject to <see cref="PdfTextEditOptions.MinFontSize"/>.</summary>
     ShrinkToFit
 }
 
@@ -118,10 +118,10 @@ public sealed class PdfTextEditOptions {
     }
 
     /// <summary>Smallest font size permitted when <see cref="RegionWidthPolicy"/> is <see cref="PdfTextRegionWidthPolicy.ShrinkToFit"/>.</summary>
-    public double MinimumFontSize {
+    public double MinFontSize {
         get => _minimumFontSize;
         set {
-            if (value <= 0D || double.IsNaN(value) || double.IsInfinity(value)) throw new ArgumentOutOfRangeException(nameof(MinimumFontSize), "Minimum text edit font size must be finite and greater than zero.");
+            if (value <= 0D || double.IsNaN(value) || double.IsInfinity(value)) throw new ArgumentOutOfRangeException(nameof(MinFontSize), "Minimum text edit font size must be finite and greater than zero.");
             _minimumFontSize = value;
         }
     }
@@ -133,7 +133,7 @@ public sealed class PdfTextEditOptions {
         RotationDegrees = RotationDegrees,
         AllowTextRenderingMode3 = AllowTextRenderingMode3,
         RegionWidthPolicy = RegionWidthPolicy,
-        MinimumFontSize = MinimumFontSize
+        MinFontSize = MinFontSize
     };
 }
 

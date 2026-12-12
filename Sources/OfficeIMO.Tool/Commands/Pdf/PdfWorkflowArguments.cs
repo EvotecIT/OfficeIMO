@@ -28,7 +28,7 @@ internal sealed class PdfWorkflowArguments {
         string? pages = null, password = null, profile = null, attachments = null, fontSubstitution = null, outputIntent = null, outputCondition = null;
         var fonts = new List<string>();
         bool force = false, acknowledge = false;
-        int maximumPages = result.Operation == "extract-assets" ? new OfficeIMO.Pdf.PdfAssetExtractionOptions().MaximumPages : 100;
+        int maximumPages = result.Operation == "extract-assets" ? new OfficeIMO.Pdf.PdfAssetExtractionOptions().MaxPages : 100;
         double dpi = 150;
         long maximumPixels = 25_000_000, inputBytes = 256L * 1024 * 1024, outputBytes = 512L * 1024 * 1024;
         for (int index = 1; index < args.Length; index++) {

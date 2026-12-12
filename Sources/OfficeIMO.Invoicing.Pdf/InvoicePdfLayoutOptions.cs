@@ -22,8 +22,6 @@ public sealed class InvoicePdfLayoutOptions {
     private int _maxInvoiceXmlBytes = 256 * 1024;
     private int _maxLineTextCharacters = 4_096;
     private int _maxInvoiceLines = 1_000;
-    private int _maxGeneratedPages = 100;
-    private int _maxOutputBytes = 32 * 1024 * 1024;
 
     /// <summary>Creates the compatibility layout: English labels with invariant numbers and ISO dates.</summary>
     public InvoicePdfLayoutOptions() => _languages.Add(InvoicePdfLanguagePack.ForCulture("en-US"));
@@ -34,10 +32,6 @@ public sealed class InvoicePdfLayoutOptions {
     public int MaxLineTextCharacters { get => _maxLineTextCharacters; set => _maxLineTextCharacters = Positive(value, nameof(value)); }
     /// <summary>Maximum invoice line items accepted for PDF presentation.</summary>
     public int MaxInvoiceLines { get => _maxInvoiceLines; set => _maxInvoiceLines = Positive(value, nameof(value)); }
-    /// <summary>Maximum pages generated during invoice PDF layout.</summary>
-    public int MaxGeneratedPages { get => _maxGeneratedPages; set => _maxGeneratedPages = Positive(value, nameof(value)); }
-    /// <summary>Maximum serialized PDF bytes returned by invoice rendering.</summary>
-    public int MaxOutputBytes { get => _maxOutputBytes; set => _maxOutputBytes = Positive(value, nameof(value)); }
 
     /// <summary>Language packs displayed in order. Multiple packs produce multilingual labels.</summary>
     public IList<InvoicePdfLanguagePack> Languages => _languages;
@@ -162,9 +156,7 @@ public sealed class InvoicePdfLayoutOptions {
             LogoAlternativeText = LogoAlternativeText,
             MaxInvoiceXmlBytes = MaxInvoiceXmlBytes,
             MaxLineTextCharacters = MaxLineTextCharacters,
-            MaxInvoiceLines = MaxInvoiceLines,
-            MaxGeneratedPages = MaxGeneratedPages,
-            MaxOutputBytes = MaxOutputBytes
+            MaxInvoiceLines = MaxInvoiceLines
         };
         result._lineColumns.Clear();
         result._lineColumns.AddRange(_lineColumns);

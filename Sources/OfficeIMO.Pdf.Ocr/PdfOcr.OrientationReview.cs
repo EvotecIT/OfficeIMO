@@ -62,7 +62,7 @@ internal static partial class PdfOcr {
                 IsFinite(evidence.Confidence) && evidence.Confidence >= 0 && evidence.Confidence <= 1;
             pages.Add(new(page, original, valid ? evidence!.ClockwiseRotationDegrees : null,
                 valid ? evidence!.Confidence : null,
-                valid && evidence!.ClockwiseRotationDegrees != 0 && evidence.Confidence >= options.MinimumOrientationConfidence,
+                valid && evidence!.ClockwiseRotationDegrees != 0 && evidence.Confidence >= options.MinOrientationConfidence,
                 projected.Provider ?? execution.Id, diagnostics));
         }
         token.ThrowIfCancellationRequested();

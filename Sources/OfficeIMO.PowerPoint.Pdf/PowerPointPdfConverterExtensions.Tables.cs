@@ -16,11 +16,11 @@ public static partial class PowerPointPdfConverterExtensions {
         // PowerPoint draws a table at its grid size (column widths, row heights growing with content), not at
         // its graphic-frame size. Map the grid through the frame's scale so group transforms still apply.
         (width, height) = ResolveTableGridSize(table, width, height);
-        string? fallbackFontFamily = string.IsNullOrWhiteSpace(options.FontFamily)
+        string? fallbackFontFamily = string.IsNullOrWhiteSpace(options.PdfOptions.FontFamily)
             ? ResolveTableDefaultFontFamily(table)
             : null;
         PdfCore.PdfTableStyle style = CreateTableStyle(table, options);
-        double bodyFontSize = style.FontSize?.ToPoints() ?? (options.PdfOptions ?? PdfCore.PdfCreateOptions.CreateNeutralOptions()).DefaultFontSize.ToPoints();
+        double bodyFontSize = style.FontSize?.ToPoints() ?? options.PdfOptions.DefaultFontSize.ToPoints();
         var rowCells = Enumerable.Range(0, table.RowCount).Select(_ => new List<PdfCore.PdfTableCell>()).ToArray();
         foreach (var anchor in table.EnumerateAnchorCells()) {
             options.CancellationToken.ThrowIfCancellationRequested();

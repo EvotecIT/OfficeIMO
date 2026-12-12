@@ -10,7 +10,9 @@
 | PDF | The EPUB renderer uses each viewport as a page. Image decoding and output fidelity follow the PDF renderer's supported profile. |
 | HTML and Markdown | Standalone image and bookmark projection. Markdown carries the pictures and publication fields in YAML front matter. |
 | CBR | RAR5 with stored or version-0 compressed pages and ComicInfo, including unencrypted solid groups. A source password admits the qualified standalone RAR5 AES-256 profile. [Legacy RAR](../OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading) supports stored pages and ComicInfo in a single volume. `ComicReader.ImportRar5Volumes` and `ComicWriter.ExportRar5VolumesAsCbz` accept explicitly ordered streams for split archives. A ZIP or 7z named `.cbr` uses its actual container. See [RAR5 reading](../OfficeIMO.Archives/SUPPORT.md#rar5-reading). |
-| CBZ export | Writes supported comic pages in numeric filename order, keeping their paths and exact encoded image bytes. Valid root ComicInfo is copied byte for byte. An invalid page fails the export. The report records invalid ComicInfo and omitted files, including dot-prefixed filenames and files under `__MACOSX/`. `failOnLoss` rejects reported omissions before writing. |
+| CBZ export | Writes supported comic pages in numeric filename order, keeping their paths and exact encoded image bytes. Valid root ComicInfo is copied byte for byte. An invalid page fails the export. The report records invalid ComicInfo and omitted files, including dot-prefixed files and directories and files under `__MACOSX/`. `failOnLoss` rejects reported omissions before writing. |
+
+Page numbering and ComicInfo indices exclude images in dot-prefixed directories and `__MACOSX` folders at any depth.
 
 Pass the source password to the `ComicReader.Import` or `ComicWriter.ExportCbz`
 overload, set `ReaderOptions.OpenPassword` for Reader, or set

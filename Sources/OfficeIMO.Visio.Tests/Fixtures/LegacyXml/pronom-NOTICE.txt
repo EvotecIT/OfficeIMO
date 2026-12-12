@@ -1,4 +1,4 @@
-The Visio 2002 sample stencil and template come from PRONOM Research Week.
+The Visio 2002 and 2003 sample stencils and templates come from PRONOM Research Week.
 License: CC0-1.0 (https://creativecommons.org/publicdomain/zero/1.0/).
 
 The upstream README states: "All samples shared here are available under Creative Commons CC0 unless otherwise stated."

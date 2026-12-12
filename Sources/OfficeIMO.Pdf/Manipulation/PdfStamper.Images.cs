@@ -83,7 +83,7 @@ internal static partial class PdfStamper {
         }
 
         var effectiveOptions = options ?? new PdfImageStampOptions();
-        PdfImageInput.EnsureWithinLimit(imageBytes.LongLength, effectiveOptions.MaximumEncodedImageBytes);
+        PdfImageInput.EnsureWithinLimit(imageBytes.LongLength, effectiveOptions.MaxEncodedImageBytes);
         ValidateImageOptions(effectiveOptions);
         PdfDocument.PreparedImage prepared = PdfDocument.PrepareImageDocumentSource(imageBytes, cancellationToken);
 
@@ -439,7 +439,7 @@ internal static partial class PdfStamper {
             Height = options.Height,
             RotationDegrees = options.RotationDegrees,
             Opacity = options.Opacity,
-            MaximumEncodedImageBytes = options.MaximumEncodedImageBytes,
+            MaxEncodedImageBytes = options.MaxEncodedImageBytes,
             BehindContent = true
         };
 

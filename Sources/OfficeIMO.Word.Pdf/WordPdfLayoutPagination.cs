@@ -36,8 +36,9 @@ namespace OfficeIMO.Word.Pdf {
             WordPdfExportOptions options = layoutOptions.Clone();
             options.IncludeLayoutPageLabels = true;
             // A field update reports through its own result: loss findings must not stop it, and DATE/TIME belong to the update.
-            options.FailOnLoss = false;
-            options.DateTimeFieldUpdateOptions = null;
+            options.LossPolicy = OfficeLossPolicy.Report;
+            options.DateTimeFields = WordDateTimeFieldMode.Cached;
+            options.CurrentDateTime = null;
             using PdfCore.PdfDocument pdf = clone.ToPdf(options);
             PdfCore.PdfReadDocument read = pdf.GetReadDocument();
             IReadOnlyList<PdfCore.PdfPageLabel> labels = read.PageLabels;

@@ -58,7 +58,7 @@ public sealed class PdfStampAnnotationOptions : IPdfOperationCancellation {
     }
 
     /// <summary>Maximum encoded image bytes accepted for an image-backed stamp. Defaults to 128 MiB.</summary>
-    public long MaximumEncodedImageBytes { get; set; } = PdfImageInput.DefaultMaximumEncodedBytes;
+    public long MaxEncodedImageBytes { get; set; } = PdfImageInput.DefaultMaximumEncodedBytes;
 
     internal byte[]? GetImageBytes() => _imageBytes;
 

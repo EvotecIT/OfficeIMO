@@ -6,11 +6,11 @@ public static partial class PdfHtmlConverterExtensions {
     private const int HtmlEncodingChunkCharacters = 4096;
 
     private static StringBuilder CreateOutputBuilder(PdfHtmlExportOptions options) {
-        if (!options.MaximumOutputCharacters.HasValue) {
+        if (!options.MaxOutputCharacters.HasValue) {
             return new StringBuilder();
         }
 
-        int maximum = options.MaximumOutputCharacters.Value;
+        int maximum = options.MaxOutputCharacters.Value;
         // The rendered buffer can temporarily be larger than the requested output when CRLF
         // sequences are normalized to a one-character line ending and when the final line ending
         // is removed. Keep that representation bounded without rejecting a valid final result.
@@ -19,7 +19,7 @@ public static partial class PdfHtmlConverterExtensions {
     }
 
     private static string NormalizeOutputNewLinesWithinBudget(StringBuilder value, PdfHtmlExportOptions options) {
-        string newLine = options.NewLine;
+        string newLine = options.DocumentOutput.NewLine;
         int sourceLength = value.Length;
         while (sourceLength > 0 && value[sourceLength - 1] is '\r' or '\n') sourceLength--;
         long normalizedLength = 0L;
@@ -36,10 +36,10 @@ public static partial class PdfHtmlConverterExtensions {
             normalizedLength = checked(normalizedLength + newLine.Length);
             index += sourceNewLineLength - 1;
         }
-        if (options.MaximumOutputCharacters.HasValue &&
-            normalizedLength > options.MaximumOutputCharacters.Value) {
+        if (options.MaxOutputCharacters.HasValue &&
+            normalizedLength > options.MaxOutputCharacters.Value) {
             throw new InvalidOperationException(
-                $"Generated HTML exceeded the configured {options.MaximumOutputCharacters.Value:N0}-character output limit while requested newlines were being rendered.");
+                $"Generated HTML exceeded the configured {options.MaxOutputCharacters.Value:N0}-character output limit while requested newlines were being rendered.");
         }
         if (sourceLength != value.Length) value.Length = sourceLength;
         if (changed) {
@@ -64,10 +64,10 @@ public static partial class PdfHtmlConverterExtensions {
         PdfHtmlExportOptions options,
         ref long retainedHtmlCharacters) {
         retainedHtmlCharacters = checked(retainedHtmlCharacters + item.Html.Length);
-        if (options.MaximumOutputCharacters.HasValue &&
-            retainedHtmlCharacters > options.MaximumOutputCharacters.Value) {
+        if (options.MaxOutputCharacters.HasValue &&
+            retainedHtmlCharacters > options.MaxOutputCharacters.Value) {
             throw new InvalidOperationException(
-                $"Generated HTML exceeded the configured {options.MaximumOutputCharacters.Value:N0}-character output limit while page items were being rendered.");
+                $"Generated HTML exceeded the configured {options.MaxOutputCharacters.Value:N0}-character output limit while page items were being rendered.");
         }
 
         items.Add(item);
@@ -78,8 +78,8 @@ public static partial class PdfHtmlConverterExtensions {
         long retainedHtmlCharacters,
         Action<StringBuilder> render) {
         StringBuilder builder;
-        if (options.MaximumOutputCharacters.HasValue) {
-            long remaining = options.MaximumOutputCharacters.Value - retainedHtmlCharacters;
+        if (options.MaxOutputCharacters.HasValue) {
+            long remaining = options.MaxOutputCharacters.Value - retainedHtmlCharacters;
             if (remaining < 1L) ThrowPageItemLimit(options);
             int maximum = (int)Math.Min(int.MaxValue, remaining);
             builder = new StringBuilder(Math.Min(256, maximum), maximum);
@@ -91,7 +91,7 @@ public static partial class PdfHtmlConverterExtensions {
             render(builder);
             return builder.ToString();
         } catch (Exception exception) when (
-            options.MaximumOutputCharacters.HasValue &&
+            options.MaxOutputCharacters.HasValue &&
             IsOutputBuilderCapacityException(exception)) {
             ThrowPageItemLimit(options);
             return string.Empty;
@@ -120,7 +120,7 @@ public static partial class PdfHtmlConverterExtensions {
 
     private static void ThrowPageItemLimit(PdfHtmlExportOptions options) {
         throw new InvalidOperationException(
-            $"Generated HTML exceeded the configured {options.MaximumOutputCharacters!.Value:N0}-character output limit while page items were being rendered.");
+            $"Generated HTML exceeded the configured {options.MaxOutputCharacters!.Value:N0}-character output limit while page items were being rendered.");
     }
 
     private sealed class PdfHtmlOutputCapacityException : Exception {

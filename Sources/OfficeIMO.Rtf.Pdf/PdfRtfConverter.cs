@@ -41,9 +41,9 @@ internal static class PdfRtfConverter {
         PdfRtfExportOptions options) {
         AddOmissionWarning(options, "TABLES_NOT_IMPORTED", "Table", source.Tables.Count,
             "Detected PDF tables are not reconstructed by the semantic RTF importer.");
-        if (!options.ImportImages) {
+        if (!options.IncludeImages) {
             AddOmissionWarning(options, "IMAGES_NOT_IMPORTED", "Image", source.Images.Count,
-                "Detected PDF images were not embedded because ImportImages is false.");
+                "Detected PDF images were not embedded because IncludeImages is false.");
         }
         AddOmissionWarning(options, "LINKS_NOT_IMPORTED", "LinkAnnotation", source.Links.Count,
             "PDF link annotations are not reconstructed by the semantic RTF importer.");
@@ -83,7 +83,7 @@ internal static class PdfRtfConverter {
         var consumed = new HashSet<PdfCore.PdfLogicalTextBlock>();
         bool emittedPageContent = false;
         bool pendingPageBreak = pageBreakBeforeFirstParagraph;
-        List<PageImage> images = options.ImportImages ? CollectPageImages(page, options) : new List<PageImage>();
+        List<PageImage> images = options.IncludeImages ? CollectPageImages(page, options) : new List<PageImage>();
         int nextImage = 0;
 
         foreach (PdfCore.PdfLogicalTextBlock block in page.TextBlocks) {

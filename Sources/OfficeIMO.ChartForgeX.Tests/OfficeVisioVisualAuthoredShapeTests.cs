@@ -10,6 +10,40 @@ namespace OfficeIMO.ChartForgeX.Tests;
 
 public sealed partial class OfficeVisioVisualIntegrationTests {
     [Fact]
+    public void TransparentConnectionPointStaysGluedWithoutVisibleInk() {
+        var envelope = PlacementEnvelope();
+        var anchor = envelope.Nodes[0];
+        anchor.Id = " api ";
+        envelope.Edges[0].SourceId = anchor.Id;
+        anchor.Label = string.Empty;
+        anchor.Subtitle = null;
+        anchor.Topology!.Shape = TopologyNodeShape.Rectangle;
+        anchor.Topology.Opacity = 0;
+        anchor.Topology.ShowLabel = false;
+
+        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
+        var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
+        var point = Assert.Single(page.Shapes, item => item.Id == "api");
+        Assert.Same(point, Assert.Single(page.Connectors).From);
+        Assert.True(string.IsNullOrEmpty(point.Text));
+        Assert.Equal(0, point.FillPattern);
+        Assert.Equal(0, point.LinePattern);
+    }
+
+    [Fact]
+    public void InvisibleLayoutLinkRetainsGlueWithoutAddingAVisibleRelationship() {
+        var envelope = PlacementEnvelope();
+        envelope.Edges[0].Topology!.Opacity = 0;
+        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
+        var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
+        var link = Assert.Single(page.Connectors);
+        Assert.Equal("api", link.From!.Id);
+        Assert.Equal("database", link.To!.Id);
+        Assert.Equal(0, link.LinePattern);
+        Assert.True(string.IsNullOrEmpty(link.Label));
+    }
+
+    [Fact]
     public void AuthoredEllipseAndDiamondRemainNativeAfterSaving() {
         var envelope = PlacementEnvelope();
         envelope.Nodes[0].Topology!.Shape = TopologyNodeShape.Ellipse;

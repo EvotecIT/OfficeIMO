@@ -171,7 +171,7 @@ public sealed class PdfTableHeaderFragmentTests {
         return PdfDocument.Create(document => document.Content(root => {
             if (mode == "row") root.Row(row => row.PercentColumn(100, content));
             else content(root);
-        }), Options()).ToBytes(new PdfSaveOptions { AllowLoss = true });
+        }), Options()).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     private static PdfTableStyle HeaderStyle() => new() {

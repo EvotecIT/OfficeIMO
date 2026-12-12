@@ -1,6 +1,6 @@
 namespace OfficeIMO.OpenDocument;
 
-internal sealed class OdsFormulaParser {
+internal sealed partial class OdsFormulaParser {
     private readonly OdsFormulaLexer _lexer;
     private readonly OdsFormulaEvaluationContext _context;
     private readonly string _sheetName;
@@ -32,7 +32,7 @@ internal sealed class OdsFormulaParser {
         while (IsComparison(_current.Kind)) {
             OdsFormulaTokenKind operation = Take().Kind;
             OdsFormulaOperand right = ParseConcat();
-            left = Scalar(Compare(operation, left.RequireScalar(), right.RequireScalar()));
+            if (!_syntaxOnly) left = Scalar(Compare(operation, left.RequireScalar(), right.RequireScalar()));
         }
         return left;
     }
@@ -43,7 +43,7 @@ internal sealed class OdsFormulaParser {
             Take();
             OdsFormulaValue right = ParseAdditive().RequireScalar();
             OdsFormulaValue scalar = left.RequireScalar();
-            left = Scalar(Propagate(scalar, right) ?? _context.Concatenate(scalar, right));
+            if (!_syntaxOnly) left = Scalar(Propagate(scalar, right) ?? _context.Concatenate(scalar, right));
         }
         return left;
     }
@@ -53,7 +53,7 @@ internal sealed class OdsFormulaParser {
         while (_current.Kind == OdsFormulaTokenKind.Plus || _current.Kind == OdsFormulaTokenKind.Minus) {
             OdsFormulaTokenKind operation = Take().Kind;
             OdsFormulaValue right = ParseMultiplicative().RequireScalar();
-            left = Scalar(NumericBinary(operation, left.RequireScalar(), right));
+            if (!_syntaxOnly) left = Scalar(NumericBinary(operation, left.RequireScalar(), right));
         }
         return left;
     }
@@ -63,7 +63,7 @@ internal sealed class OdsFormulaParser {
         while (_current.Kind == OdsFormulaTokenKind.Star || _current.Kind == OdsFormulaTokenKind.Slash) {
             OdsFormulaTokenKind operation = Take().Kind;
             OdsFormulaValue right = ParsePower().RequireScalar();
-            left = Scalar(NumericBinary(operation, left.RequireScalar(), right));
+            if (!_syntaxOnly) left = Scalar(NumericBinary(operation, left.RequireScalar(), right));
         }
         return left;
     }
@@ -75,7 +75,7 @@ internal sealed class OdsFormulaParser {
             EnterSyntax();
             try {
                 OdsFormulaValue right = ParseUnary().RequireScalar();
-                left = Scalar(NumericBinary(OdsFormulaTokenKind.Caret, left.RequireScalar(), right));
+                if (!_syntaxOnly) left = Scalar(NumericBinary(OdsFormulaTokenKind.Caret, left.RequireScalar(), right));
             } finally { _syntaxDepth--; }
         }
         return left;
@@ -87,7 +87,7 @@ internal sealed class OdsFormulaParser {
             EnterSyntax();
             try {
                 OdsFormulaOperand operand = ParseUnary();
-                if (!negate) return operand;
+                if (_syntaxOnly || !negate) return operand;
                 OdsFormulaValue value = operand.RequireScalar();
                 return value.Kind == OdsFormulaValueKind.Error ? Scalar(value) : Scalar(Number(-RequireNumber(value)));
             } finally { _syntaxDepth--; }
@@ -100,7 +100,7 @@ internal sealed class OdsFormulaParser {
         while (_current.Kind == OdsFormulaTokenKind.Percent) {
             Take();
             OdsFormulaValue value = result.RequireScalar();
-            result = value.Kind == OdsFormulaValueKind.Error ? Scalar(value) : Scalar(Number(RequireNumber(value) / 100D));
+            if (!_syntaxOnly) result = value.Kind == OdsFormulaValueKind.Error ? Scalar(value) : Scalar(Number(RequireNumber(value) / 100D));
         }
         return result;
     }
@@ -113,9 +113,11 @@ internal sealed class OdsFormulaParser {
                 if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(lexical, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)) throw Error("Invalid number '" + lexical + "'.");
                 return Scalar(Number(number));
             case OdsFormulaTokenKind.String:
-                return Scalar(_context.Text(Take().Text));
+                string text = Take().Text;
+                return Scalar(_syntaxOnly ? Number(0) : _context.Text(text));
             case OdsFormulaTokenKind.Reference:
-                return ResolveReference(Take().Text);
+                string address = Take().Text;
+                return _syntaxOnly ? Scalar(Number(0)) : ResolveReference(address);
             case OdsFormulaTokenKind.Identifier:
                 return ParseIdentifier();
             case OdsFormulaTokenKind.LeftParenthesis:
@@ -136,12 +138,13 @@ internal sealed class OdsFormulaParser {
         if (_current.Kind != OdsFormulaTokenKind.LeftParenthesis) {
             if (string.Equals(name, "TRUE", StringComparison.OrdinalIgnoreCase)) return Scalar(OdsFormulaValue.Boolean(true));
             if (string.Equals(name, "FALSE", StringComparison.OrdinalIgnoreCase)) return Scalar(OdsFormulaValue.Boolean(false));
-            throw Error("Unknown formula name '" + name + "'.");
+            return _syntaxOnly ? Scalar(Number(0)) : ResolveName(name);
         }
         Take();
         EnterSyntax();
         var arguments = new List<OdsFormulaOperand>();
         try {
+            if (string.Equals(name, "IF", StringComparison.OrdinalIgnoreCase)) return ParseIf();
             if (_current.Kind != OdsFormulaTokenKind.RightParenthesis) {
                 while (true) {
                     arguments.Add(ParseComparison());
@@ -151,7 +154,7 @@ internal sealed class OdsFormulaParser {
             }
             Expect(OdsFormulaTokenKind.RightParenthesis);
         } finally { _syntaxDepth--; }
-        return Scalar(EvaluateFunction(name, arguments));
+        return Scalar(_syntaxOnly ? Number(0) : EvaluateFunction(name, arguments));
     }
 
     private OdsFormulaValue EvaluateFunction(string name, IReadOnlyList<OdsFormulaOperand> arguments) {
@@ -187,6 +190,13 @@ internal sealed class OdsFormulaParser {
             }
         }
         switch (normalized) {
+            case "AND":
+            case "OR":
+            case "NOT": return Logical(normalized, arguments);
+            case "DATE":
+            case "YEAR":
+            case "MONTH":
+            case "DAY": return DateFunction(normalized, arguments);
             case "SUM": return Number(numbers.Sum());
             case "AVERAGE": return numbers.Count == 0 ? OdsFormulaValue.Error("AVERAGE requires at least one numeric value.") : Number(numbers.Average());
             case "MIN": return Number(numbers.Count == 0 ? 0D : numbers.Min());

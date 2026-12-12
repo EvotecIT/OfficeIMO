@@ -525,7 +525,7 @@ public sealed partial class HtmlRenderingTests {
         const string html = "<h1>AsyncPdfMarker</h1><img src='https://assets.example.test/async.png' width='40' height='25' alt='async image'>";
         byte[] imageBytes = PdfPngTestImages.CreateRgbPng(8, 5);
         HtmlPdfExportOptions options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
         };
         options.PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(4D), global::OfficeIMO.OfficeLength.Inches(3D));
         options.Margins = HtmlRenderMargins.All(16D);
@@ -544,7 +544,7 @@ public sealed partial class HtmlRenderingTests {
     public async Task HtmlPdf_DirectRendererAsync_AppliesExternalStylesheetPageRules() {
         const string html = "<link rel='stylesheet' href='https://assets.example.test/print.css'><p>ExternalCssPdfMarker</p>";
         HtmlPdfExportOptions options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
         };
         options.ResourceResolver = (request, cancellationToken) =>
             Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(
@@ -579,7 +579,7 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.True(summary.HasResourceResolver);
         Assert.True(summary.AllowSystemFontEmbedding);
-        Assert.False(summary.AllowDocumentFontEmbedding);
+        Assert.True(summary.AllowDocumentFontEmbedding);
         Assert.False(summary.AllowLocalFileAccess);
         Assert.False(summary.AllowRemoteResourceResolution);
         Assert.True(summary.AllowDataUris);
@@ -601,7 +601,7 @@ public sealed partial class HtmlRenderingTests {
         if (installedFamily == null) return;
 
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreateDefault()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateDefault() }
         };
         options.ResourcePolicy.AllowDocumentFontEmbedding = false;
 
@@ -644,8 +644,8 @@ public sealed partial class HtmlRenderingTests {
         const string fileUri = "file:///secret/report.pdf";
         const string dataUri = "data:text/plain,private";
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost(),
-            UrlPolicy = HtmlUrlPolicy.CreateHyperlinkProfile()
+            UrlPolicy = HtmlUrlPolicy.CreateHyperlinkProfile(),
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
         };
 
         byte[] pdf = (HtmlConversionDocument.Parse($"""
@@ -717,12 +717,12 @@ public sealed partial class HtmlRenderingTests {
         int fileResolverCalls = 0;
         var options = new HtmlPdfExportOptions {
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost(),
             ResourceResolver = (request, cancellationToken) => {
                 if (!request.Uri.IsFile) return Task.FromResult<HtmlResolvedResource?>(null);
                 fileResolverCalls++;
                 return Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(fileImage, "image/png"));
-            }
+            },
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
         };
 
         var documentOptions = new HtmlConversionDocumentOptions {
@@ -749,13 +749,13 @@ public sealed partial class HtmlRenderingTests {
     public async Task HtmlPdf_PortableResourcePolicyDoesNotInvokeRemoteResolver() {
         int calls = 0;
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             ResourceResolver = (request, cancellationToken) => {
                 calls++;
                 return Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(
                     Encoding.UTF8.GetBytes("p { color: red; }"),
                     "text/css"));
-            }
+            },
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
 
         PdfCore.PdfDocumentConversionResult result = await HtmlConversionDocument.Parse(
@@ -770,13 +770,13 @@ public sealed partial class HtmlRenderingTests {
     public async Task HtmlPdf_TrustedHostResourcePolicyInvokesRemoteResolver() {
         int calls = 0;
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost(),
             ResourceResolver = (request, cancellationToken) => {
                 calls++;
                 return Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(
                     Encoding.UTF8.GetBytes("p { color: red; }"),
                     "text/css"));
-            }
+            },
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
         };
 
         PdfCore.PdfDocumentConversionResult result = await HtmlConversionDocument.Parse(
@@ -816,7 +816,7 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfDocument pdf = archive.ToPdf(null, out OfficeConversionReport pdfReport);
         OfficeImageExportResult image = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(pdf, new PdfCore.PdfImageExportOptions { Format = format }));
 
-        Assert.Contains("Styled MHTML", PdfCore.PdfReadDocument.Open(pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })).ExtractText(), StringComparison.Ordinal);
+        Assert.Contains("Styled MHTML", PdfCore.PdfReadDocument.Open(pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })).ExtractText(), StringComparison.Ordinal);
         Assert.Equal(format, image.Format);
         Assert.True(image.Bytes.Length > 32);
     }
@@ -842,7 +842,7 @@ public sealed partial class HtmlRenderingTests {
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile()
         };
         PdfCore.PdfDocument result = archive.ToPdf(options, out OfficeConversionReport resultReport);
-        byte[] pdf = result.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = result.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Equal(2, PdfCore.PdfImageExtractor.ExtractImages(pdf).Count(image => image.IsImageFile && image.MimeType == "image/png"));
         Assert.DoesNotContain(PdfCore.PdfInspector.Inspect(pdf).LinkUris, link => link.StartsWith("cid:", StringComparison.OrdinalIgnoreCase));
@@ -899,7 +899,7 @@ public sealed partial class HtmlRenderingTests {
         policy.AllowEmbeddedPackageResources = false;
 
         var result = await archive.ToPdfAsync(new HtmlPdfExportOptions {
-            ResourcePolicy = policy
+            PdfOptions = { ResourcePolicy = policy }
         });
         byte[] pdf = result.Value.ToBytes();
 
@@ -918,11 +918,11 @@ public sealed partial class HtmlRenderingTests {
 
         var result = await archive.ToPdfAsync(new HtmlPdfExportOptions {
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost(),
             ResourceResolver = (request, cancellationToken) => {
                 hostResolverCalls++;
                 return Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(imageBytes, "image/png"));
-            }
+            },
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
         });
         byte[] pdf = result.Value.ToBytes();
 
@@ -1803,7 +1803,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
 
         HtmlPdfExportOptions pdfOptions = new HtmlPdfExportOptions(options);
-        pdfOptions.FontFamily = SvgPaintedText.CreatePinnedFamily();
+        pdfOptions.WithEmbeddedFontFamily(SvgPaintedText.CreatePinnedFamily());
         pdfOptions.ResourcePolicy.AllowSystemFontEmbedding = false;
         pdfOptions.PdfOptions.CompressContentStreams = false;
         byte[] pdf = (OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToPdf(pdfOptions)).ToBytes();
@@ -2381,12 +2381,10 @@ public sealed partial class HtmlRenderingTests {
             + "</main>";
         var options = new HtmlPdfExportOptions {
             LossPolicy = OfficeLossPolicy.Fail,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             ResourceUrlPolicy = HtmlUrlPolicy.CreateOfficeIMOProfile(),
             PdfOptions = new PdfCore.PdfCreateOptions {
                 CompressContentStreams = false,
-                TaggedStructureMode = PdfCore.PdfTaggedStructureMode.CatalogMarkers
-            }
+                TaggedStructureMode = PdfCore.PdfTaggedStructureMode.CatalogMarkers, ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
@@ -2912,7 +2910,7 @@ public sealed partial class HtmlRenderingTests {
         if (!PdfCore.PdfEmbeddedFontFamily.TryFromSystem("Arial", out PdfCore.PdfEmbeddedFontFamily? installed) || installed == null) return;
         const string marker = "Caller שלום سلام";
         HtmlPdfExportOptions options = new HtmlPdfExportOptions();
-        options.FontFamily = new PdfCore.PdfEmbeddedFontFamily("CallerUnicode", installed.Regular);
+        options.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily("CallerUnicode", installed.Regular));
 
         byte[] pdf = (OfficeIMO.Html.HtmlConversionDocument.Parse("<p>" + marker + "</p>").ToPdf(options)).ToBytes();
         PdfCore.PdfDiagnosticReport report = PdfCore.PdfDiagnostics.Analyze(pdf);
@@ -3163,7 +3161,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(new[] { "one", "two", "four" }, rendered.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         byte[] pdf = (document.ToPdf(new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         })).ToBytes();
         string extracted = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText();
         Assert.Equal(new[] { "one", "two", "four" }, extracted.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));

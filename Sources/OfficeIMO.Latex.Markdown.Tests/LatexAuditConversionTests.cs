@@ -217,7 +217,7 @@ public sealed class LatexAuditConversionTests {
         if (source.IndexOf("\\begin{comment}", StringComparison.Ordinal) >= 0) {
             Assert.Contains(resultReport.NativeDiagnostics, static diagnostic => diagnostic.Feature == "comment-environment" && diagnostic.Outcome == LatexMarkdownConversionOutcome.Omitted);
         }
-        Assert.DoesNotContain("PRIVATE", PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText(), StringComparison.Ordinal);
+        Assert.DoesNotContain("PRIVATE", PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText(), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -250,7 +250,7 @@ public sealed class LatexAuditConversionTests {
         using var conversion = LatexDocument.Parse("IMPORTANT CONTENT").Document.ToPdf(null, out OfficeConversionReport report);
         Assert.True(report.HasLoss);
         Assert.Contains(report.Diagnostics, static diagnostic => diagnostic.Code == "LATEXMD297");
-        Assert.Contains("IMPORTANT CONTENT", PdfDocument.Load(new System.IO.MemoryStream(conversion.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText(), StringComparison.Ordinal);
+        Assert.Contains("IMPORTANT CONTENT", PdfDocument.Load(new System.IO.MemoryStream(conversion.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -261,7 +261,7 @@ public sealed class LatexAuditConversionTests {
         var preserved = document.ToMarkdown(new LatexMarkdownExportOptions { IncludePreambleAsFrontMatter = false });
         Assert.Equal(source, Assert.Single(preserved.Blocks.OfType<CodeBlock>()).Content);
         var pdf = document.ToPdf(null, out OfficeConversionReport pdfReport);
-        string extracted = PdfDocument.Load(new System.IO.MemoryStream(pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
+        string extracted = PdfDocument.Load(new System.IO.MemoryStream(pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
         foreach (string text in new[] { "usepackage", "newcommand", "greet World", "TRAILER" }) Assert.Contains(text, extracted, StringComparison.Ordinal);
         var omitted = document.ToMarkdown(new LatexMarkdownExportOptions { IncludePreambleAsFrontMatter = false, PreserveUnsupportedAsSource = false }, out OfficeIMO.OfficeConversionReport conversionReport19);
         var omittedReport = (LatexToMarkdownReport)conversionReport19;

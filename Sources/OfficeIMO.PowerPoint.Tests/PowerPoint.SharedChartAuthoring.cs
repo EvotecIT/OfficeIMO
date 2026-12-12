@@ -568,7 +568,7 @@ namespace OfficeIMO.Tests {
             string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
                 Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
             });
-            byte[] pdf = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            byte[] pdf = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 
             Assert.Contains("StackedArea", html, StringComparison.Ordinal);
             Assert.Contains("Radar", html, StringComparison.Ordinal);

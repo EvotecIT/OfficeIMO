@@ -63,7 +63,7 @@ internal static class OfficeImageExporter
             {
                 case ".xlsx": report = review.Ocr.SaveAsExcel(temporaryPath, excelOptions, cancellationToken); break;
                 case ".docx": report = review.Ocr.SaveAsWord(temporaryPath,
-                    wordOptions ?? new PdfWordExportOptions { ImportImages = false, IncludeImagePlaceholders = false }, cancellationToken); break;
+                    wordOptions ?? new PdfWordExportOptions { ImageImport = PdfWordImageImport.None }, cancellationToken); break;
                 case ".html": report = review.Ocr.SaveAsHtml(temporaryPath,
                     htmlOptions ?? new PdfHtmlExportOptions { ImageExportMode = PdfHtmlImageExportMode.PlaceholderOnly, IncludeImagePlaceholders = false }, cancellationToken); break;
                 case ".pdf": using (var searchable = review.ApplyAll(cancellationToken).Document) searchable.Save(temporaryPath); break;

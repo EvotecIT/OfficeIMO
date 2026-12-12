@@ -69,8 +69,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
             warning.Code is OfficeDiagnosticCodes.PdfImagesOmitted or OfficeDiagnosticCodes.PdfSemanticLayoutReflowed);
 
         PdfWordConversionResult word = logical.ConvertToWordWithEvidence(new PdfWordExportOptions {
-            ImportImages = false,
-            IncludeImagePlaceholders = false
+            ImageImport = PdfWordImageImport.None
         });
         using (word.Value) {
             Assert.False(word.HasLoss);
@@ -152,7 +151,6 @@ public sealed class PdfReverseImagePlacementSafetyTests {
 
         PdfWordConversionResult word = logical.ConvertToWordWithEvidence(new PdfWordExportOptions {
             PreserveSourcePageSize = preserveSourcePageSize,
-            IncludeImagePlaceholders = false,
             IncludeEmptyPages = false
         });
         using (word.Value) {
@@ -670,8 +668,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
 
         PdfWordConversionResult word = logical.ConvertToWordWithEvidence(new PdfWordExportOptions {
-            PreserveImagePlacementPosition = true,
-            PreserveImagePlacementSize = false
+            ImagePlacement = PdfWordImagePlacement.PositionedIntrinsicSize
         });
         using (word.Value) {
             OfficeIMO.Word.WordImage image = Assert.Single(word.Value.Images);
@@ -946,7 +943,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         PdfLogicalPage page = Assert.Single(logical.Pages);
         Assert.Equal(2, page.Images.Count);
 
-        PdfWordConversionResult word = logical.ConvertToWordWithEvidence(new PdfWordExportOptions { PreserveImagePlacementPosition = true });
+        PdfWordConversionResult word = logical.ConvertToWordWithEvidence(new PdfWordExportOptions { ImagePlacement = PdfWordImagePlacement.Positioned });
         using (word.Value) {
             using var serialized = new MemoryStream(word.Value.ToBytes());
             using OfficeIMO.Word.WordDocument reopened = OfficeIMO.Word.WordDocument.Load(serialized);
@@ -1018,7 +1015,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
             .Canvas(canvas => canvas
                 .Image(Png, global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(30D), global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(80D))
                 .Text("Foreground invoice text", global::OfficeIMO.OfficeLength.Points(30D), global::OfficeIMO.OfficeLength.Points(50D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(24D), fontSize: global::OfficeIMO.OfficeLength.Points(14D)))
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
         PdfLogicalPage page = Assert.Single(logical.Pages);
         PdfImagePlacement placement = Assert.Single(Assert.Single(page.Images).Placements);
@@ -1040,7 +1037,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
             .Canvas(canvas => canvas
                 .Text("Background invoice text", global::OfficeIMO.OfficeLength.Points(30D), global::OfficeIMO.OfficeLength.Points(50D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(24D), fontSize: global::OfficeIMO.OfficeLength.Points(14D))
                 .Image(Png, global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(30D), global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(80D)))
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
         PdfLogicalPage page = Assert.Single(logical.Pages);
         PdfImagePlacement placement = Assert.Single(Assert.Single(page.Images).Placements);
@@ -1050,7 +1047,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
 
         // An image painted over text floats only when positioned placement is requested; by default it is
         // placed inline so reflowed text stays readable.
-        PdfWordConversionResult word = logical.ConvertToWordWithEvidence(new PdfWordExportOptions { PreserveImagePlacementPosition = true });
+        PdfWordConversionResult word = logical.ConvertToWordWithEvidence(new PdfWordExportOptions { ImagePlacement = PdfWordImagePlacement.Positioned });
         using (word.Value) {
             Assert.Equal(
                 OfficeIMO.Word.WordImageTextWrapping.InFrontOfText,
@@ -1065,7 +1062,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
                 .Text("Background invoice text", global::OfficeIMO.OfficeLength.Points(30D), global::OfficeIMO.OfficeLength.Points(50D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(24D), fontSize: global::OfficeIMO.OfficeLength.Points(14D))
                 .Image(Png, global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(30D), global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(80D))
                 .Text("Foreground invoice text", global::OfficeIMO.OfficeLength.Points(30D), global::OfficeIMO.OfficeLength.Points(50D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(24D), fontSize: global::OfficeIMO.OfficeLength.Points(14D)))
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
         PdfLogicalPage page = Assert.Single(logical.Pages);
         PdfImagePlacement placement = Assert.Single(Assert.Single(page.Images).Placements);

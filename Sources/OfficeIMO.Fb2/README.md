@@ -20,10 +20,10 @@ imported.Value.Save("book.epub");
 
 Use `imported.Report.Diagnostics` to review omitted or approximated content.
 `OfficeIMO.Reader.All` supplies the rich Reader projection. The Workflows package
-and the CLI can also convert the book to PDF, HTML or Markdown.
+and the CLI can also convert the book to DOCX, PDF, HTML or Markdown.
 
 ```sh
-officeimo convert book.fb2.zip book.pdf
+officeimo convert book.fb2.zip book.docx
 ```
 
 [Supported features and limits](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Fb2/SUPPORT.md)

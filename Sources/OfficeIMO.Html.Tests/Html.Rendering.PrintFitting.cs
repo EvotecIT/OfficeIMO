@@ -54,7 +54,6 @@ public sealed partial class HtmlRenderingTests {
             HonorCssPageRules = false,
             ViewportWidth = 816D,
             PrintLayoutWidthCssPixels = 1200D,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost(),
             ResourceResolver = (request, cancellationToken) => {
                 cancellationToken.ThrowIfCancellationRequested();
                 requested.Add(request.Uri.AbsoluteUri);
@@ -64,7 +63,8 @@ public sealed partial class HtmlRenderingTests {
                     : "<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'></svg>");
                 return Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(bytes,
                     stylesheet ? "text/css" : "image/svg+xml"));
-            }
+            },
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
         };
 
         (await HtmlConversionDocument.Parse(html).ToPdfAsync(options)).Value.ToBytes();

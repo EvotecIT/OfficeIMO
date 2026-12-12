@@ -96,7 +96,7 @@ public sealed class VisioPdfWorkflowTests {
                     RouteOptions = new OfficeWorkflowRouteOptions {
                         Visio = new() {
                             Mode = VisioPdfProjectionMode.DiagramPages,
-                            DrawingOptions = new() { FailOnLoss = sourceStrict }
+                            LossPolicy = sourceStrict ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
                         }
                     }
                 }

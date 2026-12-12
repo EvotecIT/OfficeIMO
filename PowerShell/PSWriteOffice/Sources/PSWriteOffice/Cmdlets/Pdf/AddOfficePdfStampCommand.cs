@@ -109,7 +109,7 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
         } else {
             byte[] image;
             using (FileStream source = File.OpenRead(ResolveOne(ImagePath!)))
-                image = OfficeStreamReader.ReadAllBytes(source, new PdfImageStampOptions().MaximumEncodedImageBytes);
+                image = OfficeStreamReader.ReadAllBytes(source, new PdfImageStampOptions().MaxEncodedImageBytes);
             watermark = PdfWatermarkOptions.FromImage(image);
             if (Width is { } width) watermark.Width = width;
             if (Height is { } height) watermark.Height = height;

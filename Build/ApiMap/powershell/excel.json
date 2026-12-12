@@ -15408,68 +15408,8 @@
               "notes": "Names and patterns remain literal selectors; numbers are one-based positions. A live worksheet is captured by name, so reusable/saved file options resolve against the conversion workbook rather than the original live document."
             },
             {
-              "name": "RespectWorkbookSheetVisibility",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseWorksheetPrintAreas",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseWorksheetPageSetup",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseWorksheetPrintTitleRows",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseWorksheetPageBreaks",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseWorksheetHeadersAndFooters",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseWorksheetHeaderFooterImages",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseWorksheetCellStyles",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseWorksheetHyperlinks",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseWorksheetImages",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseWorksheetCharts",
-              "type": "switch",
+              "name": "WorksheetFeatures",
+              "type": "OfficeIMO.Excel.Pdf.ExcelPdfWorksheetFeatures",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -15482,30 +15422,6 @@
             {
               "name": "ChartLayout",
               "type": "OfficeChartLayout",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseWorksheetMergedCells",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseWorksheetColumnWidths",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseWorksheetRowHeights",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "RespectWorksheetHiddenRowsAndColumns",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -15528,8 +15444,8 @@
               "pipeline": "none"
             },
             {
-              "name": "UseBoundedWorksheetRead",
-              "type": "switch",
+              "name": "WorksheetRead",
+              "type": "OfficeIMO.Excel.Pdf.ExcelPdfWorksheetRead",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -15564,13 +15480,13 @@
       "examples": [
         {
           "title": "Convert chosen sheets to PDF",
-          "description": "Converts only the Summary and Orders sheets, honouring the print areas set in the workbook.",
-          "code": "$pdf = New-OfficeExcelPdfOptions -Sheet Summary, Orders -UseWorksheetPrintAreas\nConvert-OfficeDocument -Path .\\Reports\\Q3-Sales.xlsx -OutputPath .\\Reports\\Q3-Sales.pdf -Options $pdf"
+          "description": "Converts only the Summary and Orders sheets, honouring the print areas, page setup, cell styles and sizes set in the workbook and ignoring the rest.",
+          "code": "$pdf = New-OfficeExcelPdfOptions -Sheet Summary, Orders -WorksheetFeatures PrintAreas, PageSetup, CellStyles, ColumnWidths, RowHeights\nConvert-OfficeDocument -Path .\\Reports\\Q3-Sales.xlsx -OutputPath .\\Reports\\Q3-Sales.pdf -Options $pdf"
         },
         {
           "title": "Convert a folder of reports with page setup",
-          "description": "Converts every workbook in the folder to A4 PDFs that use each sheet's page setup, headers and repeated titles.",
-          "code": "$pdf = New-OfficeExcelPdfOptions -PageSize A4 -MarginLeft 1.5cm -MarginRight 1.5cm -UseWorksheetPageSetup -UseWorksheetHeadersAndFooters -UseWorksheetPrintTitleRows -RespectWorkbookSheetVisibility\nGet-ChildItem -Path .\\Reports -Filter *.xlsx |\n    Convert-OfficeDocument -To Pdf -OutputDirectory .\\Pdf -Options $pdf"
+          "description": "Converts every workbook in the folder to A4 PDFs; every worksheet feature, such as page setup, headers and repeated titles, is honoured by default.",
+          "code": "$pdf = New-OfficeExcelPdfOptions -PageSize A4 -MarginLeft 1.5cm -MarginRight 1.5cm\nGet-ChildItem -Path .\\Reports -Filter *.xlsx |\n    Convert-OfficeDocument -To Pdf -OutputDirectory .\\Pdf -Options $pdf"
         }
       ]
     },
@@ -18553,8 +18469,8 @@
         "SheetName": "Sheet",
         "FontFamily": "Font"
       },
-      "hint": "New-OfficeExcelPdfOptions -UseWorksheetPageSetup -MarginTop 1cm",
-      "reason": "Margins take lengths; -Sheet replaces -SheetName and -Font replaces -FontFamily. Used with Convert-OfficeDocument -To Pdf -Options."
+      "hint": "New-OfficeExcelPdfOptions -WorksheetFeatures All -MarginTop 1cm",
+      "reason": "Margins take lengths; -Sheet replaces -SheetName, -Font replaces -FontFamily and one -WorksheetFeatures flags parameter replaces the per-feature switches. Used with Convert-OfficeDocument -To Pdf -Options."
     },
     {
       "old": "New-OfficeExcelImageOptions",

@@ -20,7 +20,8 @@ public sealed partial class OfficeWorkflowRunner {
         OfficeConversionOptions options = request.UnifiedConversionOptions?.Clone() ?? new();
         options.RouteId = request.Route!.Id;
         options.SourceName = request.InputStream is { } provider &&
-            (OfficeWorkflow.IsPublicationEpubRoute(request.Route.Id) || OfficeWorkflow.IsImportedEbookRoute(request.Route.Id))
+            (OfficeWorkflow.IsPublicationEpubRoute(request.Route.Id) || OfficeWorkflow.IsImportedEbookRoute(request.Route.Id) ||
+             request.Route.Id == "ebook-fb2-docx")
             ? provider.Name : Path.GetFileName(request.InputPath);
         options.TargetName = options.EpubReaderProfile == OfficeIMO.Epub.EpubReaderProfile.Kobo
             ? Path.GetFileName(request.OutputStream?.Name ?? request.OutputPath) : "output" + request.Route.TargetExtension;

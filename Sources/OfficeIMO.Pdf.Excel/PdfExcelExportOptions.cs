@@ -1,28 +1,63 @@
 using System.Globalization;
 
 namespace OfficeIMO.Pdf.Excel {
+    /// <summary>Column value kinds written as typed Excel cells instead of text.</summary>
+    [Flags]
+    public enum PdfExcelTypedColumns {
+        /// <summary>Every value is written as text.</summary>
+        None = 0,
+        /// <summary>Numeric and currency columns become numeric cells when every non-empty value parses.</summary>
+        Numbers = 1,
+        /// <summary>Columns of invariant true/false values become boolean cells.</summary>
+        Booleans = 2,
+        /// <summary>Unambiguous date, date-time and clock-time columns become date/time cells.</summary>
+        DatesAndTimes = 4,
+        /// <summary>Columns of percentages become fractional numeric cells.</summary>
+        Percentages = 8,
+        /// <summary>Every supported kind.</summary>
+        All = Numbers | Booleans | DatesAndTimes | Percentages
+    }
+
+    /// <summary>Where the column names of an imported table come from.</summary>
+    public enum PdfExcelHeaderRow {
+        /// <summary>The header row the table detection found. A table without one keeps every source row as data.</summary>
+        Detected = 0,
+        /// <summary>
+        /// The detected header row, or the first row of a table that has none. The first row then becomes the column names
+        /// instead of a data row.
+        /// </summary>
+        FirstRow = 1
+    }
+
     /// <summary>
     /// Options for extracting logical PDF tables into an Excel workbook.
     /// </summary>
-[PowerForge.Fluent.Fluent]
-public sealed class PdfExcelExportOptions {
-    /// <summary>Blocks conversion when fidelity loss is reported.</summary>
-    public bool FailOnLoss { get; set; }
+    /// <remarks>
+    /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the saved workbook. The import parses source values with
+    /// <see cref="NumericCulture"/> and <see cref="DateTimeCulture"/> and writes typed cells, so <see cref="OfficeOutputOptions.Culture"/>
+    /// must stay null; it reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null too.
+    /// </remarks>
+    [PowerForge.Fluent.Fluent]
+    public sealed class PdfExcelExportOptions : OfficeOutputOptions {
+        private PdfLogicalTableContinuationOptions _tableContinuation = new PdfLogicalTableContinuationOptions() {
+        // Imports keep repeated body rows and merge every compatible continuation unless asked otherwise.
+        SuppressRepeatedBodyHeaderRows = false,
+        MinConfidence = 0D
+    };
+        private CultureInfo _numericCulture = CultureInfo.InvariantCulture;
 
-        /// <summary>Cancellation observed at table, row, and column-analysis boundaries.</summary>
+        /// <summary>Cancellation observed at table, row, and column-analysis boundaries. Set on the call's copy.</summary>
         internal CancellationToken CancellationToken { get; set; }
 
         /// <summary>
-        /// Canonical semantic-read settings used when importing an opened <see cref="OfficeIMO.Pdf.PdfDocument"/>.
-        /// Null uses <see cref="OfficeIMO.Pdf.PdfLoadOptions.Default"/>. This setting is ignored when the source is already
-        /// an <see cref="OfficeIMO.Pdf.PdfDocumentReadResult"/>.
+        /// Semantic-read settings, including the page selection, used when importing an opened <see cref="OfficeIMO.Pdf.PdfDocument"/>.
+        /// Null reads with the document's own load settings, including the password it was opened with. This setting is
+        /// ignored when the source is already an <see cref="OfficeIMO.Pdf.PdfDocumentReadResult"/>.
         /// </summary>
         public OfficeIMO.Pdf.PdfLoadOptions? ReadOptions { get; set; }
 
-        /// <summary>
-        /// Maximum body rows to import per detected table. Values less than or equal to zero import all rows.
-        /// </summary>
-        public int MaxRows { get; set; }
+        /// <summary>Maximum body rows to import per detected table. Null imports all rows; a value must be positive.</summary>
+        public int? MaxRows { get; set; }
 
         /// <summary>
         /// Worksheet name prefix used before the source page and table coordinates.
@@ -67,32 +102,18 @@ public sealed class PdfExcelExportOptions {
         /// </remarks>
         public bool PreserveColumnProportions { get; set; }
 
-        /// <summary>
-        /// When true, detected numeric PDF table columns are written as numeric Excel cells when every non-empty value can be parsed.
-        /// </summary>
-        public bool ConvertNumericColumns { get; set; } = true;
-
-        /// <summary>
-        /// When true, columns containing only invariant true/false values are written as boolean Excel cells.
-        /// </summary>
-        public bool ConvertBooleanColumns { get; set; } = true;
-
-        /// <summary>
-        /// When true, unambiguous date or date-time columns are written as date/time Excel cells.
-        /// </summary>
-        public bool ConvertDateTimeColumns { get; set; } = true;
-
-        /// <summary>
-        /// When true, columns containing only percentage values are written as fractional numeric Excel cells.
-        /// </summary>
-        public bool ConvertPercentageColumns { get; set; } = true;
+        /// <summary>Column value kinds written as typed cells. Defaults to <see cref="PdfExcelTypedColumns.All"/>.</summary>
+        public PdfExcelTypedColumns TypedColumns { get; set; } = PdfExcelTypedColumns.All;
 
         /// <summary>
         /// Culture used when parsing detected numeric PDF table values before writing typed Excel cells.
         /// When left as the invariant culture, the decimal separator (comma or point) is inferred from the document's
         /// table values; mixed or ambiguous separators are reported in the conversion diagnostics.
         /// </summary>
-        public CultureInfo NumericCulture { get; set; } = CultureInfo.InvariantCulture;
+        public CultureInfo NumericCulture {
+            get => _numericCulture;
+            set => _numericCulture = value ?? throw new ArgumentNullException(nameof(value));
+        }
 
         /// <summary>
         /// Optional culture used when parsing dates, date-times, and clock times. When null, date conversion accepts only
@@ -101,46 +122,93 @@ public sealed class PdfExcelExportOptions {
         public CultureInfo? DateTimeCulture { get; set; }
 
         /// <summary>
-        /// When true, adjacent page-edge table segments with compatible geometry and schema are imported as one logical table.
+        /// How tables split across adjacent pages are recognized and merged. Defaults to the values of
+        /// <see cref="PdfLogicalTableContinuationOptions"/>, except that repeated body rows are kept and any compatible continuation
+        /// is merged (<see cref="PdfLogicalTableContinuationOptions.MinConfidence"/> 0). Its <see cref="PdfLogicalTableContinuationOptions.MaxRows"/> must stay 0;
+        /// limit rows with <see cref="MaxRows"/>.
         /// </summary>
-        public bool MergePageContinuations { get; set; } = true;
-
-        /// <summary>
-        /// When true, identical header-like body prefixes on every merged segment are treated as additional repeated header rows and suppressed.
-        /// Keep false when repeated ordinary data rows must be preserved without additional header evidence.
-        /// </summary>
-        public bool SuppressRepeatedBodyHeaderRows { get; set; }
-
-        /// <summary>
-        /// Maximum adjacent PDF table segments that may be combined into one logical table.
-        /// </summary>
-        public int MaximumContinuationSegments { get; set; } = 64;
-
-        /// <summary>
-        /// Maximum per-column geometry difference, in PDF points, allowed when recognizing a page continuation.
-        /// </summary>
-        public double ContinuationGeometryTolerancePoints { get; set; } = 4D;
+        public PdfLogicalTableContinuationOptions TableContinuation {
+            get => _tableContinuation;
+            set => _tableContinuation = value ?? throw new ArgumentNullException(nameof(value));
+        }
 
         /// <summary>
         /// Worksheet name used when no tables are detected, keeping the produced workbook valid.
         /// </summary>
         public string EmptyWorkbookSheetName { get; set; } = "PDF Tables";
 
-        /// <summary>Use the first row of a table without an established schema as caller-confirmed column headers.
-        /// Default false preserves all source rows. This applies to each imported logical table.</summary>
-        public bool UseFirstRowAsHeader { get; set; }
+        /// <summary>Where column names come from. Defaults to <see cref="PdfExcelHeaderRow.Detected"/>, which keeps every source row.</summary>
+        public PdfExcelHeaderRow HeaderRow { get; set; }
 
-        internal PdfExcelExportOptions Snapshot() {
-            var copy = Clone();
-            copy.ReadOptions = ReadOptions?.Clone();
-            copy.NumericCulture = CultureInfo.ReadOnly((CultureInfo)NumericCulture.Clone());
-            copy.DateTimeCulture = DateTimeCulture == null ? null : CultureInfo.ReadOnly((CultureInfo)DateTimeCulture.Clone());
+        /// <summary>Creates an independent copy of these settings. Never validates.</summary>
+        public PdfExcelExportOptions Clone() => (PdfExcelExportOptions)CloneCore();
+
+        /// <inheritdoc />
+        protected override OfficeOutputOptions CloneCore() {
+            var copy = new PdfExcelExportOptions {
+                ReadOptions = ReadOptions?.Clone(),
+                MaxRows = MaxRows,
+                SheetNamePrefix = SheetNamePrefix,
+                TableNamePrefix = TableNamePrefix,
+                TableStyle = TableStyle,
+                IncludeAutoFilter = IncludeAutoFilter,
+                AutoFitColumns = AutoFitColumns,
+                PreserveColumnProportions = PreserveColumnProportions,
+                TypedColumns = TypedColumns,
+                NumericCulture = NumericCulture,
+                DateTimeCulture = DateTimeCulture,
+                TableContinuation = CopyTableContinuation(TableContinuation),
+                EmptyWorkbookSheetName = EmptyWorkbookSheetName,
+                HeaderRow = HeaderRow
+            };
+            CopyOutputOptionsTo(copy);
             return copy;
         }
 
-        /// <summary>Copies the import settings so convenience parameters do not change caller-owned options.</summary>
-        /// <remarks>Referenced read settings and cultures are shared; scalar import settings are independent.</remarks>
-        public PdfExcelExportOptions Clone() =>
-            (PdfExcelExportOptions)MemberwiseClone();
+        /// <inheritdoc />
+        protected override void ValidateCore() {
+            RejectCulture("Excel");
+            if (Progress != null) throw new ArgumentException("PDF to Excel conversion reports no progress, so Progress must stay null.", nameof(Progress));
+            if (MaxRows is < 1) throw new ArgumentOutOfRangeException(nameof(MaxRows), MaxRows, "The row limit must be positive; use null to import all rows.");
+#pragma warning disable CA2263 // Generic Enum.IsDefined is unavailable on netstandard2.0.
+            if (!Enum.IsDefined(typeof(PdfExcelHeaderRow), HeaderRow)) throw new ArgumentOutOfRangeException(nameof(HeaderRow));
+#pragma warning restore CA2263
+            if ((TypedColumns & ~PdfExcelTypedColumns.All) != 0) throw new ArgumentOutOfRangeException(nameof(TypedColumns));
+            if (SheetNamePrefix == null) throw new ArgumentNullException(nameof(SheetNamePrefix));
+            if (TableNamePrefix == null) throw new ArgumentNullException(nameof(TableNamePrefix));
+            if (EmptyWorkbookSheetName == null) throw new ArgumentNullException(nameof(EmptyWorkbookSheetName));
+            if (TableContinuation.MaxRows != 0) {
+                throw new ArgumentException("Set MaxRows on PdfExcelExportOptions instead of TableContinuation.MaxRows.", nameof(TableContinuation));
+            }
+            PdfLogicalTableContinuationOptions.Resolve(TableContinuation);
+        }
+
+        /// <summary>The copy an entry point works on: validated, with read-only cultures.</summary>
+        internal static PdfExcelExportOptions CreateEffective(PdfExcelExportOptions? options) {
+            PdfExcelExportOptions effective = (options ?? new PdfExcelExportOptions()).Clone();
+            effective.Validate();
+            effective.NumericCulture = CultureInfo.ReadOnly((CultureInfo)effective.NumericCulture.Clone());
+            if (effective.DateTimeCulture != null) effective.DateTimeCulture = CultureInfo.ReadOnly((CultureInfo)effective.DateTimeCulture.Clone());
+            return effective;
+        }
+
+        /// <summary>The continuation policy for one call, with this import's row limit.</summary>
+        internal PdfLogicalTableContinuationOptions CreateTableContinuation(int maxRows) => new PdfLogicalTableContinuationOptions {
+            MaxRows = maxRows,
+            MergePageContinuations = TableContinuation.MergePageContinuations,
+            SuppressRepeatedBodyHeaderRows = TableContinuation.SuppressRepeatedBodyHeaderRows,
+            MaxSegmentsPerTable = TableContinuation.MaxSegmentsPerTable,
+            GeometryTolerance = TableContinuation.GeometryTolerance,
+            MinConfidence = TableContinuation.MinConfidence
+        };
+
+        private static PdfLogicalTableContinuationOptions CopyTableContinuation(PdfLogicalTableContinuationOptions source) => new PdfLogicalTableContinuationOptions {
+            MaxRows = source.MaxRows,
+            MergePageContinuations = source.MergePageContinuations,
+            SuppressRepeatedBodyHeaderRows = source.SuppressRepeatedBodyHeaderRows,
+            MaxSegmentsPerTable = source.MaxSegmentsPerTable,
+            GeometryTolerance = source.GeometryTolerance,
+            MinConfidence = source.MinConfidence
+        };
     }
 }

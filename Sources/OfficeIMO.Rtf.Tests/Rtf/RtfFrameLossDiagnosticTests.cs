@@ -146,7 +146,7 @@ public class RtfFrameLossDiagnosticTests {
         source.AddHeader(RtfHeaderFooterKind.FirstHeader).AddParagraph("INACTIVE").Frame.WidthTwips = 3600;
         source.AddHeader().AddParagraph("SKIPPED").Frame.WidthTwips = 3600;
 
-        Assert.DoesNotContain(source.ConvertToPdfWithEvidence(new RtfPdfExportOptions { IncludeHeaderFooters = false }).Warnings,
+        Assert.DoesNotContain(source.ConvertToPdfWithEvidence(new RtfPdfExportOptions { Content = RtfPdfContent.Default & ~RtfPdfContent.HeaderFooters }).Warnings,
             warning => warning.Code == "ParagraphFrameFlattened");
         Assert.Single(source.ConvertToPdfWithEvidence().Warnings, warning => warning.Code == "ParagraphFrameFlattened");
     }

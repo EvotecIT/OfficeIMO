@@ -50,7 +50,7 @@ public static partial class OfficeConverter {
         "html-pdf" => settings.Html?.PdfOptions,
         "epub-pdf" when settings.OutputProfile != OfficeConversionProfile.TextOnly => settings.Html?.PdfOptions,
         "txt-pdf" => settings.PlainText?.PdfOptions,
-        "email-pdf" when settings.OutputProfile != OfficeConversionProfile.TextOnly => settings.EmailPdf?.Pdf.PdfOptions,
+        "email-pdf" when settings.OutputProfile != OfficeConversionProfile.TextOnly => settings.EmailPdf?.HtmlPdfOptions.PdfOptions,
         "email-pdf" or "epub-pdf" or "reader-visio-pdf" => settings.ReaderPdf?.PdfOptions,
         _ => null
     };
@@ -59,7 +59,7 @@ public static partial class OfficeConverter {
         PdfLoadOptions? readOptions, CancellationToken token) {
         var compression = PdfOptimizationOptions.Create(PdfOptimizationProfile.MaximumCompression);
         compression.KeepOriginalWhenNotSmaller = true;
-        compression.MaximumOutputBytes = maximumOutputBytes;
+        compression.MaxOutputBytes = maximumOutputBytes;
         using var document = PdfDocument.LoadOwned(bytes, readOptions, token);
         PdfOptimizationActionResult optimized = document.Optimization.Apply(compression, cancellationToken: token);
         if (!optimized.PreservationReport.IsPreserved)

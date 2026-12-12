@@ -20,7 +20,7 @@ public sealed class OcrOptionsCmdletTests : IDisposable {
         var source = new TesseractOcrSessionOptions { CustomLanguageExpression = "custom", ProvisionMissingLanguageData = true };
         source.Engine.Dpi = 123;
         source.Engine.Timeout = TimeSpan.FromSeconds(45);
-        var recognition = new PdfOcrMergeOptions { MinimumConfidence = 0.2 };
+        var recognition = new PdfOcrMergeOptions { MinConfidence = 0.2 };
         using var runspace = Open();
         runspace.SessionStateProxy.Path.SetLocation(_root);
         using var shell = PowerShell.Create();
@@ -40,7 +40,7 @@ public sealed class OcrOptionsCmdletTests : IDisposable {
         Assert.Equal(300, result.SessionOptions.Engine.Dpi);
         Assert.Equal(TimeSpan.FromSeconds(12), result.SessionOptions.Engine.Timeout);
         Assert.False(result.SessionOptions.ProvisionMissingLanguageData);
-        Assert.Equal(0.8, result.RecognitionOptions.MinimumConfidence);
+        Assert.Equal(0.8, result.RecognitionOptions.MinConfidence);
         Assert.NotSame(source, result.SessionOptions);
         Assert.NotSame(source.Engine, result.SessionOptions.Engine);
         Assert.NotSame(source.LanguageData, result.SessionOptions.LanguageData);
@@ -48,7 +48,7 @@ public sealed class OcrOptionsCmdletTests : IDisposable {
         Assert.Equal(TimeSpan.FromSeconds(45), source.Engine.Timeout);
         Assert.Equal("custom", source.CustomLanguageExpression);
         Assert.True(source.ProvisionMissingLanguageData);
-        Assert.Equal(0.2, recognition.MinimumConfidence);
+        Assert.Equal(0.2, recognition.MinConfidence);
         Assert.Empty(Directory.EnumerateFileSystemEntries(_root));
     }
 

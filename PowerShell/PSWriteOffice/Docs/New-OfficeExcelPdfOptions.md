@@ -11,7 +11,7 @@ Creates discoverable Excel-to-PDF conversion options for Convert-OfficeDocument 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeExcelPdfOptions [-PdfOptions <PdfCreateOptions>] [-Font <string>] [-PageSize <PdfPageSize>] [-MarginLeft <OfficeLength>] [-MarginTop <OfficeLength>] [-MarginRight <OfficeLength>] [-MarginBottom <OfficeLength>] [-WorksheetLayout <ExcelPdfWorksheetLayoutMode>] [-Sheet <OfficeSheetSelector[]>] [-RespectWorkbookSheetVisibility] [-UseWorksheetPrintAreas] [-UseWorksheetPageSetup] [-UseWorksheetPrintTitleRows] [-UseWorksheetPageBreaks] [-UseWorksheetHeadersAndFooters] [-UseWorksheetHeaderFooterImages] [-UseWorksheetCellStyles] [-UseWorksheetHyperlinks] [-UseWorksheetImages] [-UseWorksheetCharts] [-ChartStyle <OfficeChartStyle>] [-ChartLayout <OfficeChartLayout>] [-UseWorksheetMergedCells] [-UseWorksheetColumnWidths] [-UseWorksheetRowHeights] [-RespectWorksheetHiddenRowsAndColumns] [-IncludeSheetHeadings] [-HeaderRowCount <Int32>] [-MaxRowsPerSheet <Int32>] [-UseBoundedWorksheetRead] [-EmptyCellText <string>] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [-ChartFidelity <OfficeChartFidelity>] [<CommonParameters>]
+New-OfficeExcelPdfOptions [-PdfOptions <PdfCreateOptions>] [-Font <string>] [-PageSize <PdfPageSize>] [-MarginLeft <OfficeLength>] [-MarginTop <OfficeLength>] [-MarginRight <OfficeLength>] [-MarginBottom <OfficeLength>] [-WorksheetLayout <ExcelPdfWorksheetLayoutMode>] [-Sheet <OfficeSheetSelector[]>] [-WorksheetFeatures <ExcelPdfWorksheetFeatures>] [-ChartStyle <OfficeChartStyle>] [-ChartLayout <OfficeChartLayout>] [-IncludeSheetHeadings] [-HeaderRowCount <Int32>] [-MaxRowsPerSheet <Int32>] [-WorksheetRead <ExcelPdfWorksheetRead>] [-EmptyCellText <string>] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [-ChartFidelity <OfficeChartFidelity>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,20 +21,20 @@ Creates discoverable Excel-to-PDF conversion options for Convert-OfficeDocument 
 
 ### EXAMPLE 1
 ```powershell
-$pdf = New-OfficeExcelPdfOptions -Sheet Summary, Orders -UseWorksheetPrintAreas
+$pdf = New-OfficeExcelPdfOptions -Sheet Summary, Orders -WorksheetFeatures PrintAreas, PageSetup, CellStyles, ColumnWidths, RowHeights
 Convert-OfficeDocument -Path .\Reports\Q3-Sales.xlsx -OutputPath .\Reports\Q3-Sales.pdf -Options $pdf
 ```
 
-Converts only the Summary and Orders sheets, honouring the print areas set in the workbook.
+Converts only the Summary and Orders sheets, honouring the print areas, page setup, cell styles and sizes set in the workbook and ignoring the rest.
 
 ### EXAMPLE 2
 ```powershell
-$pdf = New-OfficeExcelPdfOptions -PageSize A4 -MarginLeft 1.5cm -MarginRight 1.5cm -UseWorksheetPageSetup -UseWorksheetHeadersAndFooters -UseWorksheetPrintTitleRows -RespectWorkbookSheetVisibility
+$pdf = New-OfficeExcelPdfOptions -PageSize A4 -MarginLeft 1.5cm -MarginRight 1.5cm
 Get-ChildItem -Path .\Reports -Filter *.xlsx |
     Convert-OfficeDocument -To Pdf -OutputDirectory .\Pdf -Options $pdf
 ```
 
-Converts every workbook in the folder to A4 PDFs that use each sheet's page setup, headers and repeated titles.
+Converts every workbook in the folder to A4 PDFs; every worksheet feature, such as page setup, headers and repeated titles, is honoured by default.
 
 ## PARAMETERS
 
@@ -294,38 +294,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -RespectWorkbookSheetVisibility
-Exclude workbook sheets marked hidden.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -RespectWorksheetHiddenRowsAndColumns
-Exclude hidden worksheet rows and columns.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Sheet
 Worksheet names, wildcard patterns or one-based positions. Live worksheet inputs are captured by name for reusable saved conversions.
 
@@ -342,222 +310,16 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -UseBoundedWorksheetRead
-Use bounded worksheet reads for large workbooks.
+### -WorksheetFeatures
+Worksheet features honoured in the PDF: sheet visibility, print areas, page setup, print titles, page breaks,
+headers and footers, cell styles, hyperlinks, images, charts, merged cells, column widths, row heights and hidden
+rows and columns. Defaults to All; pass a comma-separated list such as CellStyles, Images to honour only those.
 
 ```yaml
-Type: SwitchParameter
+Type: ExcelPdfWorksheetFeatures
 Parameter Sets: Default
 Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -UseWorksheetCellStyles
-Render worksheet cell styles.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -UseWorksheetCharts
-Render worksheet charts.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -UseWorksheetColumnWidths
-Honor worksheet column widths.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -UseWorksheetHeaderFooterImages
-Render images referenced by worksheet headers and footers.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -UseWorksheetHeadersAndFooters
-Render worksheet headers and footers.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -UseWorksheetHyperlinks
-Render worksheet hyperlinks.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -UseWorksheetImages
-Render worksheet images.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -UseWorksheetMergedCells
-Render merged worksheet cells.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -UseWorksheetPageBreaks
-Honor worksheet page breaks.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -UseWorksheetPageSetup
-Honor worksheet page setup.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -UseWorksheetPrintAreas
-Honor worksheet print areas.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -UseWorksheetPrintTitleRows
-Honor worksheet rows configured to repeat on printed pages.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -UseWorksheetRowHeights
-Honor worksheet row heights.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
+Possible values: None, SheetVisibility, PrintAreas, PageSetup, PrintTitleRows, PrintTitleColumns, PageBreaks, HeadersAndFooters, HeaderFooterImages, CellStyles, Hyperlinks, Images, Charts, MergedCells, ColumnWidths, RowHeights, HiddenRowsAndColumns, All
 
 Required: False
 Position: named
@@ -574,6 +336,22 @@ Type: ExcelPdfWorksheetLayoutMode
 Parameter Sets: Default
 Aliases: None
 Possible values: WorksheetCanvas, FlowTable
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -WorksheetRead
+How much of each worksheet is read. Bounded reads values and direct cell styles only through MaxRowsPerSheet, for large workbooks.
+
+```yaml
+Type: ExcelPdfWorksheetRead
+Parameter Sets: Default
+Aliases: None
+Possible values: Full, Bounded
 
 Required: False
 Position: named

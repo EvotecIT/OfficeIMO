@@ -107,8 +107,8 @@ public partial class Word {
         return document;
     }
 
-    private static WordPdfExportOptions FootnoteDiagnosticOptions() => new() {
+    private static WordPdfExportOptions FootnoteDiagnosticOptions() => new WordPdfExportOptions {
         IncludePageNumbers = false,
-        ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+        PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
     };
 }

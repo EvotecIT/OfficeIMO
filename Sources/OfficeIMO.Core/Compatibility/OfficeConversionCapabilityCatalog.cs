@@ -262,7 +262,7 @@ public static partial class OfficeConversionCapabilityCatalog {
         "ebook-cbr-epub", "ebook-cbr-pdf", "ebook-cbr-html", "ebook-cbr-markdown", "ebook-cbr-cbz",
         "ebook-cbt-epub", "ebook-cbt-pdf", "ebook-cbt-html", "ebook-cbt-markdown", "ebook-cbt-cbz",
         "ebook-cbz-epub", "ebook-cbz-pdf", "ebook-cbz-html", "ebook-cbz-markdown",
-        "ebook-fb2-epub", "ebook-fb2-pdf", "ebook-fb2-html", "ebook-fb2-markdown",
+        "ebook-fb2-docx", "ebook-fb2-epub", "ebook-fb2-pdf", "ebook-fb2-html", "ebook-fb2-markdown",
         "ebook-mobi-epub", "ebook-mobi-pdf", "ebook-mobi-html", "ebook-mobi-markdown"
     };
 
@@ -437,6 +437,7 @@ public static partial class OfficeConversionCapabilityCatalog {
         Route("xps-pdf", "XPS/OpenXPS", "PDF", OfficeConversionInputKind.File, new[] { ".xps", ".oxps" }, ".pdf", "OfficeIMO.Xps.Pdf", "XpsDocument.Load(stream).SaveAsPdf(output, options)", "Preserve supported native page paint, searchable Unicode, reading order and navigation in PDF.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
         Route("ebook-fb2-epub", "FictionBook 2", "EPUB", OfficeConversionInputKind.File, new[] { ".fb2", ".fb2.zip" }, ".epub", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported FictionBook 2 content with a fidelity report.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("ebook-fb2-pdf", "FictionBook 2", "PDF", OfficeConversionInputKind.File, new[] { ".fb2", ".fb2.zip" }, ".pdf", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported FictionBook 2 content with a fidelity report.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
+        Route("ebook-fb2-docx", "FictionBook 2", "DOCX", OfficeConversionInputKind.File, new[] { ".fb2", ".fb2.zip" }, ".docx", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported FictionBook 2 content with a fidelity report.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("ebook-fb2-html", "FictionBook 2", "HTML", OfficeConversionInputKind.File, new[] { ".fb2", ".fb2.zip" }, ".html", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported FictionBook 2 content with a fidelity report.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("ebook-fb2-markdown", "FictionBook 2", "Markdown", OfficeConversionInputKind.File, new[] { ".fb2", ".fb2.zip" }, ".md", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported FictionBook 2 content with a fidelity report.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("chm-pdf", "Compiled HTML Help", "PDF", OfficeConversionInputKind.File, new[] { ".chm" }, ".pdf", "OfficeIMO.Chm.Pdf", "ChmDocument.Load(stream).SaveAsPdf(output, options)", "Render selected help topics independently with embedded resources and explicit fidelity evidence.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
@@ -810,10 +811,10 @@ public static partial class OfficeConversionCapabilityCatalog {
         if (source == "FictionBook 2") {
             if (target == "PDF") {
                 return (OfficeConversionTextFormattingKind.FixedLayoutAppearance,
-                    "Renders supported inline styling as fixed-layout PDF text. Custom FictionBook stylesheets produce a conversion warning.");
+                    "Renders supported inline styling as fixed-layout PDF text. Unsupported FictionBook stylesheet rules produce a conversion warning.");
             }
             return (OfficeConversionTextFormattingKind.SyntaxSubset,
-                "Retains supported inline emphasis, decoration and script. Custom FictionBook stylesheets produce a conversion warning.");
+                "Retains supported inline emphasis, decoration and script. Unsupported FictionBook stylesheet rules produce a conversion warning.");
         }
         if (source == "Mobipocket and Kindle") {
             if (target == "EPUB") {

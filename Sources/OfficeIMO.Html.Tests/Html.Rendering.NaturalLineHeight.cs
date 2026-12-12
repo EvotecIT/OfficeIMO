@@ -51,10 +51,10 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlNaturalLineHeight_DocumentAndPdfFallbackFacesIncludeTheFontLineGap(string source) {
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 100, 200, 'A', 'B');
         var options = new HtmlPdfExportOptions(NaturalLineOptions()) {
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         };
         if (source == "named") options.PdfOptions.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("GapFace", font));
-        else if (source == "standard") options.FontFamily = new PdfEmbeddedFontFamily("GapFace", font);
+        else if (source == "standard") options.WithEmbeddedFontFamily(new PdfEmbeddedFontFamily("GapFace", font));
         else options.Fonts.Add("GapFace", font);
         string html = NaturalLineSource("<div id='subject' style='font:20px GapFace'>A<br>A</div>");
         HtmlRenderDocument rendered = HtmlConversionDocument.Parse(html).ToPdf(
@@ -110,8 +110,10 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlNaturalLineHeight_StyledGlyphFallbackCombinesEachFacesOwnLeading(bool documentFonts) {
         byte[] regular = ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(700, -300, 100, 300, 'A', 'B');
         byte[] bold = ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 0, 200, 'A', 'C');
-        var options = new HtmlPdfExportOptions { Margins = HtmlRenderMargins.All(0D),
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        var options = new HtmlPdfExportOptions {
+            Margins = HtmlRenderMargins.All(0D),
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+        };
         if (documentFonts) {
             options.Fonts.Add("Scoped", regular);
             options.Fonts.Add("Scoped", bold, OfficeFontStyle.Bold);

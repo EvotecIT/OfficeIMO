@@ -76,5 +76,5 @@ public sealed class PdfRedactionApplyOptions : IPdfOperationCancellation {
     public IPdfRedactionImageDecoder? ImageDecoder { get; set; }
 
     /// <summary>Maximum RGBA bytes accepted from an optional image decoder. Defaults to 256 MiB.</summary>
-    public int MaximumDecodedImageBytes { get; set; } = 256 * 1024 * 1024;
+    public int MaxDecodedImageBytes { get; set; } = 256 * 1024 * 1024;
 }

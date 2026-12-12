@@ -54,7 +54,7 @@ public sealed class PdfProductionPreflightOptions {
     /// <summary>Pages to inspect; null selects the complete document.</summary>
     public PdfPageSelection? PageSelection { get; set; }
     /// <summary>Minimum effective image pixels per inch; null uses the profile default.</summary>
-    public double? MinimumImagePpi { get; set; }
+    public double? MinImagePpi { get; set; }
     /// <summary>Maximum selected pages.</summary>
     public int MaxPages { get; set; } = 100;
     /// <summary>Maximum retained findings.</summary>
@@ -62,15 +62,15 @@ public sealed class PdfProductionPreflightOptions {
     /// <summary>Maximum proposed page-box metadata fixups.</summary>
     public int MaxFixupProposals { get; set; } = 200;
 
-    internal double EffectiveMinimumImagePpi => MinimumImagePpi ??
+    internal double EffectiveMinimumImagePpi => MinImagePpi ??
         (Profile == PdfProductionPreflightProfile.GeneralPrint ? 200D : 300D);
 
     internal void Validate() {
         if (Profile is not (PdfProductionPreflightProfile.GeneralPrint or PdfProductionPreflightProfile.PdfX1aCandidate or PdfProductionPreflightProfile.PdfX4Candidate)) {
             throw new ArgumentOutOfRangeException(nameof(Profile));
         }
-        if (MinimumImagePpi.HasValue && (double.IsNaN(MinimumImagePpi.Value) || double.IsInfinity(MinimumImagePpi.Value) || MinimumImagePpi.Value <= 0D)) {
-            throw new ArgumentOutOfRangeException(nameof(MinimumImagePpi));
+        if (MinImagePpi.HasValue && (double.IsNaN(MinImagePpi.Value) || double.IsInfinity(MinImagePpi.Value) || MinImagePpi.Value <= 0D)) {
+            throw new ArgumentOutOfRangeException(nameof(MinImagePpi));
         }
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxPages);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxFindings);
@@ -78,7 +78,7 @@ public sealed class PdfProductionPreflightOptions {
     }
 
     internal PdfProductionPreflightOptions Copy() => new PdfProductionPreflightOptions {
-        Profile = Profile, PageSelection = PageSelection, MinimumImagePpi = MinimumImagePpi,
+        Profile = Profile, PageSelection = PageSelection, MinImagePpi = MinImagePpi,
         MaxPages = MaxPages, MaxFindings = MaxFindings, MaxFixupProposals = MaxFixupProposals
     };
 }

@@ -79,7 +79,7 @@ public sealed class PdfPlainTextConverterTests {
     [Fact]
     public void InvalidDecodingAndExpandedTextCannotSilentlyLoseContent() {
         Assert.Throws<DecoderFallbackException>(() => PdfPlainTextConverter.ToPdfDocumentResult(new byte[] { 0xff }));
-        Assert.Throws<System.IO.InvalidDataException>(() => PdfPlainTextConverter.ToPdfDocumentResult("\t", new PdfTextImportOptions { MaximumCharacters = 2 }));
+        Assert.Throws<System.IO.InvalidDataException>(() => PdfPlainTextConverter.ToPdfDocumentResult("\t", new PdfTextImportOptions { MaxCharacters = 2 }));
         byte[] utf16 = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes("A")).ToArray();
         Assert.Throws<System.IO.InvalidDataException>(() => PdfPlainTextConverter.ToPdfDocumentResult(utf16, new PdfTextImportOptions { EncodingName = "utf-8" }));
     }
@@ -87,7 +87,7 @@ public sealed class PdfPlainTextConverterTests {
     [Fact]
     public void GeneratedPageLimitIsEnforcedByTheRealWriter() {
         var conversion = PdfPlainTextConverter.ToPdfDocumentResult(new string('x', 4000), new PdfTextImportOptions {
-            MaximumPages = 1,
+            MaxPages = 1,
             PdfOptions = new PdfCreateOptions { PageSetup = {
                 Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(120)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(12), Right = global::OfficeIMO.OfficeLength.Points(12), Top = global::OfficeIMO.OfficeLength.Points(12), Bottom = global::OfficeIMO.OfficeLength.Points(12) }
@@ -100,7 +100,7 @@ public sealed class PdfPlainTextConverterTests {
     public void DenseSourceNewlinesStopDuringLayoutBeforeBuildingMillionsOfLines() {
         string text = string.Concat(Enumerable.Repeat("x\n", 100_001));
         var conversion = PdfPlainTextConverter.ToPdfDocumentResult(text,
-            new PdfTextImportOptions { MaximumPages = 1 });
+            new PdfTextImportOptions { MaxPages = 1 });
 
         var error = Assert.Throws<System.IO.InvalidDataException>(() => conversion.ToBytes());
         Assert.Contains("100,000", error.Message);
@@ -110,7 +110,7 @@ public sealed class PdfPlainTextConverterTests {
     public void FormFeedsStopAtThePageLimitBeforeSplittingIntoPageStrings() {
         var error = Assert.Throws<System.IO.InvalidDataException>(() =>
             PdfPlainTextConverter.ToPdfDocumentResult(new string('\f', 100_001),
-                new PdfTextImportOptions { MaximumPages = 2 }));
+                new PdfTextImportOptions { MaxPages = 2 }));
         Assert.Contains("explicit page limit", error.Message);
     }
 

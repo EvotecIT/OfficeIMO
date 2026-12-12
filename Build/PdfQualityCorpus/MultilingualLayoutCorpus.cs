@@ -63,7 +63,7 @@ internal static partial class MultilingualLayoutCorpus {
 #if !PDF_LAYOUT_BASELINE
                     ReconstructLayout = true,
 #endif
-                    Dpi = 300, MinimumConfidence = 0, ProviderTimeout = TimeSpan.FromSeconds(50),
+                    Dpi = 300, MinConfidence = 0, ProviderTimeout = TimeSpan.FromSeconds(50),
                     // The independently labelled rotation is explicit: this lane measures layout,
                     // while the scan-quality corpus measures the provider's orientation detector.
                     ScanProcessing = new OfficeScanProcessingOptions { ClockwiseQuarterTurns = (4 - turn) % 4, Deskew = false }

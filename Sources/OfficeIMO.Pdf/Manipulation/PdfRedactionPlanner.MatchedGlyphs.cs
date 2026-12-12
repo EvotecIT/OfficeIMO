@@ -10,7 +10,7 @@ internal static partial class PdfRedactionPlanner {
             out IReadOnlyList<PdfDiagnosticFinding> selectionFindings);
         var areas = new List<PdfRedactionArea>();
         var keys = new HashSet<string>(StringComparer.Ordinal);
-        foreach (PdfRedactionArea area in textAreas) AddArea(areas, keys, area, search.MaximumCandidates, area.ContentScope);
+        foreach (PdfRedactionArea area in textAreas) AddArea(areas, keys, area, search.MaxCandidates, area.ContentScope);
         PdfRedactionSearchCriteria? textCriteria = AddAnnotationOnlyAreas(readDocument, search,
             PdfRedactionSearchCriteria.Create(search.LiteralText, expressions, search.MatchCase, search.PageNumbers.Count == 0, search.PageNumbers.ToArray()), areas, keys);
         for (int index = 0; index < areas.Count; index++) areas[index] = areas[index].WithSearchCriteria(textCriteria);
@@ -22,7 +22,7 @@ internal static partial class PdfRedactionPlanner {
                 if (search.PageNumbers.Count > 0 && !search.PageNumbers.Contains(widget.PageNumber)) continue;
                 if (widget.FieldName is not null && fields.Contains(widget.FieldName)) AddArea(areas, keys,
                     new PdfRedactionArea(widget.PageNumber, widget.X1, widget.Y1, widget.Width, widget.Height, "field:" + widget.FieldName),
-                    search.MaximumCandidates, search.ContentScope);
+                    search.MaxCandidates, search.ContentScope);
             }
         }
         if (areas.Count == 0) {

@@ -19,10 +19,10 @@ public static partial class WordPdfConverterExtensions {
         if (!notBeside && !pdf.SupportsPositionedTables) return false;
 
         var paragraphs = new List<WordParagraph> { first };
-        string key = NativeFrameMarkup(frame);
+        string key = NativeFrameKey(frame);
         while (index + paragraphs.Count < elements.Count && elements[index + paragraphs.Count] is WordParagraph next &&
                CanRenderNativeParagraphFrame(next) && ResolveNativeParagraphFrame(next) is { Exists: true } nextFrame &&
-               NativeFrameMarkup(nextFrame) == key) paragraphs.Add(next);
+               NativeFrameKey(nextFrame) == key) paragraphs.Add(next);
 
         WordTable table = CreateNativeFrameTable(first._document, frame, paragraphs, notBeside);
         foreach (WordParagraph paragraph in paragraphs) {
@@ -98,8 +98,23 @@ public static partial class WordPdfConverterExtensions {
         return true;
     }
 
-    /// <summary>The frame's markup, which identifies paragraphs that share one frame.</summary>
-    private static string NativeFrameMarkup(OfficeXmlNode frame) => Encoding.UTF8.GetString(frame.OuterXml());
+    /// <summary>
+    /// Identifies paragraphs that share one frame. Word compares frame settings by value, so an
+    /// attribute that states its default (no spacing, the margin or page anchor) does not start a new frame.
+    /// </summary>
+    private static string NativeFrameKey(OfficeXmlNode frame) {
+        var settings = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        foreach (var attribute in frame.Attributes()) settings[attribute.LocalName] = attribute.Value;
+        settings["vAnchor"] = GetNativeFrameVerticalAnchor(frame);
+        settings["hAnchor"] = frame.WAttr("hAnchor") ?? "page";
+        foreach (string spacing in new[] { "hSpace", "vSpace" }) {
+            if (ParseNativeFrameTwips(frame.WAttr(spacing)) is null or 0) settings.Remove(spacing);
+        }
+        return string.Join("|", settings.Select(setting => setting.Key + "=" + setting.Value));
+    }
+
+    /// <summary>A frame without a vertical anchor is placed against the margins, as Word places it.</summary>
+    private static string GetNativeFrameVerticalAnchor(OfficeXmlNode frame) => frame.WAttr("vAnchor") ?? "margin";
 
     /// <summary>
     /// Frames are placed for paragraphs directly in the body or in a header or footer whose
@@ -313,7 +328,7 @@ public static partial class WordPdfConverterExtensions {
         if (!notBeside) {
             string? hSpace = FormatNativeFrameTwips(ParseNativeFrameTwips(frame.WAttr("hSpace")));
             string? vSpace = FormatNativeFrameTwips(ParseNativeFrameTwips(frame.WAttr("vSpace")));
-            string? vAnchor = frame.WAttr("vAnchor");
+            string vAnchor = GetNativeFrameVerticalAnchor(frame);
             string? hAnchor = frame.WAttr("hAnchor");
             OfficeXmlNode position = AppendNativeFrameElement(tableProperties, "tblpPr",
                 ("leftFromText", hSpace), ("rightFromText", hSpace), ("topFromText", vSpace), ("bottomFromText", vSpace),

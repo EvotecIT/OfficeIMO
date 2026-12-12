@@ -1,5 +1,6 @@
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Examples.Word {
     internal static partial class Pdf {
@@ -15,10 +16,14 @@ namespace OfficeIMO.Examples.Word {
                 document.AddParagraph("Test");
                 document.Save();
                 var options = new WordPdfExportOptions {
-                    Title = "Pdf Title",
-                    Author = "Pdf Author",
-                    Subject = "Pdf Subject",
-                    Keywords = "keyword1, keyword2"
+                    PdfOptions = new PdfCreateOptions {
+                        Metadata = new PdfDocumentMetadata {
+                            Title = "Pdf Title",
+                            Author = "Pdf Author",
+                            Subject = "Pdf Subject",
+                            Keywords = "keyword1, keyword2"
+                        }
+                    }
                 };
                 document.SaveAsPdf(pdfPath, options);
             }
