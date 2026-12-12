@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode column in tableColumns.Children(spreadsheet, "tableColumn")) existing.Add(column);
 
             bool requiresRebuild = tableColumns.IsNone || existing.Count != width
-                || existing.Any(column => (ReadLayoutUInt32(column, "id") ?? 0U) == 0U || string.IsNullOrWhiteSpace(column.Attribute("name")))
+                || existing.Any(column => (ReadLayoutUInt32(column, "id") ?? 0U) == 0U || string.IsNullOrWhiteSpace(Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty)))
                 || existing.Select(column => ReadLayoutUInt32(column, "id")!.Value).Distinct().Count() != existing.Count;
             if (!requiresRebuild) {
                 tableColumns.SetUInt32Attribute("count", (uint)width);
@@ -94,8 +94,8 @@ namespace OfficeIMO.Excel {
                     while (!usedIds.Add(nextId)) nextId++;
                     rebuilt.SetUInt32Attribute("id", nextId);
                 }
-                rebuilt.SetAttribute("name", EnsureUniqueColumnName(
-                    ResolveTableColumnName(source, startRow, startColumn + index, hasHeaderRow, index), usedNames));
+                rebuilt.SetAttribute("name", Utilities.ExcelSanitizer.EncodeTableColumnName(EnsureUniqueColumnName(
+                    ResolveTableColumnName(source, startRow, startColumn + index, hasHeaderRow, index), usedNames)));
                 rebuiltColumns.InsertBefore(rebuilt, terminal);
             }
 
@@ -106,7 +106,7 @@ namespace OfficeIMO.Excel {
         }
 
         private string ResolveTableColumnName(OfficeXmlNode source, int headerRow, int columnIndex, bool hasHeaderRow, int zeroBasedIndex) {
-            string? name = source.Attribute("name");
+            string name = Utilities.ExcelSanitizer.DecodeXString(source.Attribute("name") ?? string.Empty);
             if (!string.IsNullOrWhiteSpace(name)) return name!;
             if (hasHeaderRow) {
                 string header = GetCellText(GetCell(headerRow, columnIndex));

@@ -506,6 +506,17 @@
         "before": "new ExcelPdfExportOptions { UseWorksheetPrintAreas = false, UseWorksheetImages = false }",
         "after": "new ExcelPdfExportOptions { WorksheetFeatures = ExcelPdfWorksheetFeatures.All & ~(ExcelPdfWorksheetFeatures.PrintAreas | ExcelPdfWorksheetFeatures.Images) }"
       }
+    },
+    {
+      "id": "blank-cell-values",
+      "title": "Null values clear individual Excel cells",
+      "action": "behavior",
+      "replacement": "Passing `null` or `DBNull.Value` to `sheet.Cell(row, column).Value(...)` clears the cell. Excel treats it as blank for `ISBLANK` and excludes it from `COUNTA`. Pass `string.Empty` to keep the previous empty-text behavior.",
+      "example": {
+        "language": "csharp",
+        "before": "sheet.Cell(1, 1).Value(DBNull.Value);",
+        "after": "sheet.Cell(1, 1).Value(string.Empty);"
+      }
     }
   ]
 }

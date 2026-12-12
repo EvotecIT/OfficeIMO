@@ -139,7 +139,7 @@ namespace OfficeIMO.Excel {
             // Single cell: trivially sequential
             if (list.Count == 1 && !preserveMissingValues) {
                 var single = list[0];
-                CellValue(single.Row, single.Column, single.Value);
+                CellValue(single.Row, single.Column, single.Value == null || single.Value == DBNull.Value ? string.Empty : single.Value);
                 RegisterDirectCellValuesSaveCandidateIfPossible(directSaveCandidate);
                 return;
             }
@@ -165,7 +165,7 @@ namespace OfficeIMO.Excel {
                             if (preserveMissingValues) {
                                 ReplaceTabularCellValue(r, c, v == DBNull.Value ? null : v);
                             } else {
-                                CellValueCore(r, c, v);
+                                CellValueCore(r, c, v == null || v == DBNull.Value ? string.Empty : v);
                             }
                         }
 

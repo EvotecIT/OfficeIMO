@@ -38,7 +38,7 @@ public partial class Excel {
         ExcelSheet sheet = document.Sheets[0];
         sheet.Cell(1, 1).Value("First");
         sheet.Cell(3, 3).Value("Second");
-        sheet.Cell(row, column).Formula("UNIQUE(A1:A1)");
+        sheet.Cell(row, column).Formula("TRANSPOSE(A1:A1)");
         sheet.PageSetup.PrintArea = "A1:B2,C3:D4";
         Assert.Equal(canExport, document.InspectFeatures().Can(ExcelPreflightCapability.ExportPdfReport));
     }

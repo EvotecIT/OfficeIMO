@@ -494,7 +494,6 @@ Static render profiles and bounded conversion jobs are part of the [HTML package
 ### OfficeIMO.Html rendering gaps from selected reftests
 
 - [ ] Resolve [root-box absolute positioning](../Build/HtmlWptReftests/REPRODUCTIONS.md#absolute-positioning-on-the-root-box) against the initial containing block and paint the root box border at the resolved bounds.
-- [ ] Paint [backgrounds clipped to the border area](../Build/HtmlWptReftests/REPRODUCTIONS.md#background-clipped-to-the-border-area), including a gradient behind a transparent border.
 
 ### Planned PR boundaries
 
