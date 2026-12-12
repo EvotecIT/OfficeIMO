@@ -309,7 +309,7 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     protected override void EndProcessing() {
         foreach (var pair in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, NoClobber)) {
             if (!ShouldProcess(pair.Output, "Remove PDF content permanently")) continue;
-            using var document = PdfDocument.Load(pair.Input, PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions));
+            using var document = PdfDocument.Load(pair.Input, PdfRedactionCommandOptions.ReadOptions(LoadOptions, Password, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions))));
             var options = new PdfRedactionApplyOptions { FillColor = FillColor ?? OfficeColor.Black, PaintUnmatchedAreas = !OnlyPaintMatches };
             PdfDocument result;
             if (Text != null || Pattern != null || Entity != null) {

@@ -54,6 +54,7 @@ internal sealed class PdfRedactionSearchCriteria {
     }
 
     internal bool Matches(string text) =>
+        OnEntity != null && MatchesEntity(text) ||
         _literals.Any(literal => PdfTextSearchNormalization.Contains(text, literal, _comparison)) ||
-        _expressions.Any(expression => expression.IsMatch(text)) || MatchesEntity(text);
+        _expressions.Any(expression => expression.IsMatch(text)) || OnEntity == null && MatchesEntity(text);
 }

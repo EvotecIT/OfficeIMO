@@ -5,6 +5,11 @@ namespace PSWriteOffice.Services.Pdf;
 
 /// <summary>Captures the PowerShell case policy for native redaction preview and application.</summary>
 internal static class PdfRedactionCommandOptions {
+    internal static PdfLoadOptions? ReadOptions(PdfLoadOptions? loadOptions, System.Security.SecureString? password, bool? ignore) {
+        var options = PdfCommandUtilities.CreateReadOptions(loadOptions, password, ignore == true);
+        return ignore == false ? (options ?? new PdfLoadOptions()).Snapshot(null, null, PdfPermissionPolicy.Enforce) : options;
+    }
+
     internal static PdfRedactionSearchOptions Create(string[]? text, string[]? patterns, bool caseSensitive, string[]? entities = null, double minimumConfidence = 0.5) {
         var search = new PdfRedactionSearchOptions {
             MatchCase = caseSensitive,

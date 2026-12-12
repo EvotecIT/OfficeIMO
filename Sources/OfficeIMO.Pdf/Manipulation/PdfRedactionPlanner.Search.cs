@@ -200,12 +200,13 @@ internal static partial class PdfRedactionPlanner {
         }
         criteria.OnEntity = null;
         if (search.EntitySearch != null && areas.Count > 0) {
-            // Document-wide cleanup follows the first selected area. Page evidence stays on its page.
-            Record(areas[0].PageNumber, TakeEntities());
+            // Any approved area can trigger document cleanup and cleanup on its own page.
+            var shared = TakeEntities();
             for (int i = 0; i < areas.Count; i++) {
-                if (!pageEvidence.TryGetValue(areas[i].PageNumber, out var items)) continue;
-                pageEvidence.Remove(areas[i].PageNumber);
-                areas[i] = areas[i].WithRelatedEntities(items);
+                if (pageEvidence.TryGetValue(areas[i].PageNumber, out var items)) {
+                    areas[i] = areas[i].WithRelatedEntities(items);
+                }
+                if (shared.Count > 0) areas[i] = areas[i].WithRelatedEntities(shared);
             }
         }
         return criteria.WithAffectedFields(forms.Fields.Select(static field => field.Name));
@@ -228,16 +229,16 @@ internal static partial class PdfRedactionPlanner {
     }
 
     private static string? MatchText(PdfLogicalTextBlock block, PdfRedactionSearchOptions search, Regex[] expressions, StringComparison comparison, PdfRedactionSearchWorkBudget workBudget) {
-        for (int i = 0; i < search.LiteralText.Count; i++) {
-            workBudget.ChargeTextScan(block.Text, search.LiteralText[i]);
-            if (ContainsText(block.Text, search.LiteralText[i], comparison)) return "literal:" + search.LiteralText[i];
-        }
-        for (int i = 0; i < expressions.Length; i++) if (workBudget.IsMatch(expressions[i], block.Text)) return "regex:" + search.RegularExpressions[i];
         if (search.EntitySearch is { } entities) {
             workBudget.Charge(block.Text.Length);
             var matches = entities.Find(block.Text, search.CancellationToken);
             if (matches.Count > 0) return entities.Register(matches);
         }
+        for (int i = 0; i < search.LiteralText.Count; i++) {
+            workBudget.ChargeTextScan(block.Text, search.LiteralText[i]);
+            if (ContainsText(block.Text, search.LiteralText[i], comparison)) return "literal:" + search.LiteralText[i];
+        }
+        for (int i = 0; i < expressions.Length; i++) if (workBudget.IsMatch(expressions[i], block.Text)) return "regex:" + search.RegularExpressions[i];
         return search.LogicalElementKinds.Contains(block.Kind) ? "logical-kind:" + block.Kind.ToString() : null;
     }
 

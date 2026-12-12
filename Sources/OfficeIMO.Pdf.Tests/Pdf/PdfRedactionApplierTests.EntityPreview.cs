@@ -1,0 +1,46 @@
+using System.Text;
+using OfficeIMO.Pdf;
+using Xunit;
+
+namespace OfficeIMO.Tests.Pdf;
+
+public partial class PdfRedactionApplierTests {
+    [Fact]
+    public void EntityPreviewHidesImageNamesAndSignatureFields() {
+        var plan = EntityPreview("/FT /Sig /T (signature@example.org)");
+        Assert.True(plan.Preflight.Probe.HasSignatures);
+        Assert.Empty(plan.Preflight.Probe.Security.SignatureFieldNames);
+        Assert.DoesNotContain(plan.Preflight.SecurityDiagnostics, message => message.Contains("signature@example.org"));
+        var image = Assert.Single(plan.Matches, match => match.Kind == PdfRedactionMatchKind.ImagePlacement);
+        Assert.Null(image.ResourceName);
+    }
+
+    [Fact]
+    public void EntityPreviewIncludesDefaultFieldValuesForEitherSelection() {
+        var plan = EntityPreview("/FT /Tx /T (Field) /V (value@example.org) /DV (PESEL: 44051401359)", precise: true);
+        Assert.NotEmpty(plan.Areas);
+        Assert.All(plan.Areas, area => Assert.Contains(area.Entities, entity => entity.Scheme == "PL.PESEL"));
+    }
+
+    [Fact]
+    public void LiteralAndEntitySearchShareEvidenceOnTheSameBlock() {
+        var document = PdfDocument.Create().Paragraph(p => p.AddText("Contact person@example.org"));
+        var plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("Contact").AddEntity("Email"));
+        Assert.Contains(Assert.Single(plan.Areas).Entities, item => item.Scheme == "EMAIL");
+    }
+
+    private static PdfRedactionPlan EntityPreview(string field, bool precise = false) {
+        byte[] source = BuildPdf(new[] {
+            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R] >> >>\nendobj",
+            "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] /MediaBox [0 0 612 792] >>\nendobj",
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 5 0 R /Annots [7 0 R] /Resources << /Font << /F1 4 0 R >> /XObject << /image@example.org 6 0 R >> >> >>\nendobj",
+            "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj",
+            BuildStreamObject(5, Encoding.ASCII.GetBytes("q 100 0 0 20 72 715 cm /image@example.org Do Q BT /F1 12 Tf 72 720 Td (one@example.org and two@example.org) Tj ET")),
+            "6 0 obj\n<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length 3 >>\nstream\nabc\nendstream\nendobj",
+            "7 0 obj\n<< /Type /Annot /Subtype /Widget /Rect [20 20 90 40] /P 3 0 R " + field + " >>\nendobj"
+        }, 1);
+        var search = new PdfRedactionSearchOptions().AddEntity("Email", "PL.PESEL");
+        if (precise) search.TextSelection = PdfRedactionTextSelection.MatchedGlyphs;
+        return PdfDocument.Load(source).Redactions.Search(search);
+    }
+}

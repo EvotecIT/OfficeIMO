@@ -13,9 +13,7 @@ public sealed partial class GetOfficePdfRedactionPlanCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         bool literal = ParameterSetName.EndsWith("LiteralPath", StringComparison.Ordinal);
-        var options = PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions.IsPresent);
-        if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions)) is bool ignore)
-            options = (options ?? new PdfLoadOptions()).Snapshot(null, null, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
+        var options = PdfRedactionCommandOptions.ReadOptions(LoadOptions, Password, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions)));
         foreach (string input in OfficePath.ResolveInputs(this, literal ? LiteralPath : Path, literal)) {
             using var document = PdfDocument.Load(input, options);
             if (ParameterSetName.StartsWith("Area", StringComparison.Ordinal)) WriteObject(document.Redactions.Plan(Area));

@@ -118,27 +118,44 @@ internal static partial class PdfRedactionApplier {
             return (pages, widgets);
         }
 
-        bool HoldsValue(PdfDictionary owner) =>
-            FieldValueKeys.Concat(FieldDataKeys).Any(key => owner.Items.TryGetValue(key, out PdfObject? value) && ValueHolds(value)) ||
-            PdfObjectLookup.Resolve(objects, owner.Items.TryGetValue("Opt", out PdfObject? options) ? options : null) is PdfArray array && array.Items.Any(ValueHolds);
+        // Planning collects evidence from every searchable value. Other callers only need a yes/no answer.
+        bool CheckValues<T>(IEnumerable<T> values, Func<T, bool> matches) {
+            bool found = false;
+            foreach (var value in values) {
+                if (!matches(value)) continue;
+                if (takeEntities == null) return true;
+                found = true;
+            }
+            return found;
+        }
+
+        bool HoldsValue(PdfDictionary owner) {
+            bool found = CheckValues(FieldValueKeys.Concat(FieldDataKeys), key => owner.Items.TryGetValue(key, out PdfObject? value) && ValueHolds(value));
+            if (found && takeEntities == null) return true;
+            return PdfObjectLookup.Resolve(objects, owner.Items.TryGetValue("Opt", out PdfObject? options) ? options : null) is PdfArray array &&
+                CheckValues(array.Items, ValueHolds) || found;
+        }
 
         bool WidgetHolds(PdfDictionary widget) {
-            if (FieldDataKeys.Any(key => widget.Items.TryGetValue(key, out PdfObject? data) && ValueHolds(data))) return true;
-            if (ResolveDictionary(objects, widget.Items.TryGetValue("MK", out PdfObject? characteristics) ? characteristics : null) is PdfDictionary mk &&
-                CaptionKeys.Any(key => mk.Items.TryGetValue(key, out PdfObject? caption) && ValueHolds(caption))) return true;
-            if (ResolveDictionary(objects, widget.Items.TryGetValue("AP", out PdfObject? appearanceValue) ? appearanceValue : null) is PdfDictionary appearances &&
-                appearances.Items.Values.Any(value => ResolveDictionary(objects, value) is PdfDictionary states && states.Items.Keys.Any(state => criteria.Any(criterion => criterion.Matches(state))))) return true;
-            if (anyPage is null) return false;
+            bool found = CheckValues(FieldDataKeys, key => widget.Items.TryGetValue(key, out PdfObject? data) && ValueHolds(data));
+            if (found && takeEntities == null) return true;
+            if (ResolveDictionary(objects, widget.Items.TryGetValue("MK", out PdfObject? characteristics) ? characteristics : null) is PdfDictionary mk)
+                found |= CheckValues(CaptionKeys, key => mk.Items.TryGetValue(key, out PdfObject? caption) && ValueHolds(caption));
+            if (found && takeEntities == null) return true;
+            if (ResolveDictionary(objects, widget.Items.TryGetValue("AP", out PdfObject? appearanceValue) ? appearanceValue : null) is PdfDictionary appearances)
+                found |= CheckValues(appearances.Items.Values, value => ResolveDictionary(objects, value) is PdfDictionary states &&
+                    CheckValues(states.Items.Keys, state => criteria.Any(criterion => criterion.Matches(state))));
+            if (anyPage is null || found && takeEntities == null) return found;
             PdfDictionary resources = GetInheritedDictionary(objects, anyPage, "Resources") ?? new PdfDictionary();
-            return GetAppearanceStreams(objects, widget).Any(appearance => StreamHoldsSearchedText(objects, appearance,
-                ResolveDictionary(objects, appearance.Dictionary.Items.TryGetValue("Resources", out PdfObject? own) ? own : null) ?? resources, anyPage, criteria, limits));
+            return CheckValues(GetAppearanceStreams(objects, widget), appearance => StreamHoldsSearchedText(objects, appearance,
+                ResolveDictionary(objects, appearance.Dictionary.Items.TryGetValue("Resources", out PdfObject? own) ? own : null) ?? resources, anyPage, criteria, limits)) || found;
         }
 
         bool ValueHolds(PdfObject? value) {
             switch (PdfObjectLookup.Resolve(objects, value)) {
                 case PdfStringObj text: return criteria.Any(criterion => criterion.Matches(text.Value));
                 case PdfName name: return criteria.Any(criterion => criterion.Matches(name.Name));
-                case PdfArray array: return array.Items.Any(ValueHolds);
+                case PdfArray array: return CheckValues(array.Items, ValueHolds);
                 case PdfStream stream:
                     if (!TryDecodeContent(stream, objects, limits, out string content)) return false;
                     return TextHolds(content) || TextHolds(PdfTextString.Decode(PdfEncoding.Latin1GetBytes(content)));
@@ -157,7 +174,7 @@ internal static partial class PdfRedactionApplier {
             switch (xfa) {
                 case PdfStream stream: return !TryDecodeContent(stream, objects, limits, out string content) || TextHolds(content);
                 case PdfStringObj text: return TextHolds(text.Value);
-                case PdfArray array: return array.Items.Any(item => PdfObjectLookup.Resolve(objects, item) is PdfStream packet && XfaHoldsSearch(packet));
+                case PdfArray array: return CheckValues(array.Items, item => PdfObjectLookup.Resolve(objects, item) is PdfStream packet && XfaHoldsSearch(packet));
                 default: return false;
             }
         }

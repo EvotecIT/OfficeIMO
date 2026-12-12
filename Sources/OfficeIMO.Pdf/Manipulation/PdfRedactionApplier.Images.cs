@@ -58,7 +58,7 @@ internal static partial class PdfRedactionApplier {
     private static ImageRedactionTarget[] BuildWholeImageTargets(IReadOnlyList<PdfRedactionMatch> matches, bool removeWholeIntersectingImages) {
         return matches
             .Where(match => match.Kind == PdfRedactionMatchKind.ImagePlacement &&
-                !string.IsNullOrEmpty(match.ResourceName) &&
+                !string.IsNullOrEmpty(match.SourceResourceName) &&
                 (removeWholeIntersectingImages ? RedactionAreaIntersectsMatch(match.Area, match) : RedactionAreaCoversMatch(match.Area, match)))
             .Select(match => new ImageRedactionTarget(match))
             .ToArray();
@@ -67,7 +67,7 @@ internal static partial class PdfRedactionApplier {
     private static ImageRedactionTarget[] BuildPixelImageTargets(IReadOnlyList<PdfRedactionMatch> matches) {
         return matches
             .Where(match => match.Kind == PdfRedactionMatchKind.ImagePlacement &&
-                !string.IsNullOrEmpty(match.ResourceName) &&
+                !string.IsNullOrEmpty(match.SourceResourceName) &&
                 RedactionAreaIntersectsMatch(match.Area, match))
             .Select(match => new ImageRedactionTarget(match))
             .ToArray();
@@ -880,7 +880,7 @@ internal static partial class PdfRedactionApplier {
     private readonly struct ImageRedactionTarget {
         public ImageRedactionTarget(PdfRedactionMatch match) {
             Match = match;
-            ResourceName = match.ResourceName!;
+            ResourceName = match.SourceResourceName!;
             X = match.X;
             Y = match.Y;
             Width = match.Width;

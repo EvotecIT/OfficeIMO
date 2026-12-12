@@ -23,7 +23,7 @@ public sealed partial class PdfRedactionPlan {
         bool suppressText = entitySearch != null || textCriteria.Any(static criterion => criterion.Entities != null);
         Preflight = suppressText ? preflight.WithoutDocumentContent() : preflight;
         Matches = Array.AsReadOnly(matches.Select(match => suppressText || match.Kind != PdfRedactionMatchKind.FormField && match.Text is string text && textCriteria.Any(criterion => criterion.Matches(text))
-            ? match.WithText(null) : match).ToArray());
+            ? match.WithText(null, suppressText) : match).ToArray());
         Findings = findings;
         RequestedSearchCriteria = Array.AsReadOnly(searchCriteria?.ToArray() ?? Array.Empty<string>());
         SearchCriteria = Array.AsReadOnly(RequestedSearchCriteria.Select(static criterion => criterion.Split(':')[0]).ToArray());
