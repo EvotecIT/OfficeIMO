@@ -3,11 +3,13 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeRateTests {
-    [Fact]
-    public void NativeRateTablesMatchDesktopExportIncludingEffectiveDatesAndUseCharges() {
-        var path = ProjectNativeTests.Fixture("Rates.mpp", "Project2024Rates");
+    [Theory]
+    [InlineData("Rates")]
+    [InlineData("Rates12")]
+    public void NativeRateTablesMatchDesktopExportIncludingEffectiveDatesAndUseCharges(string name) {
+        var path = ProjectNativeTests.Fixture(name + ".mpp", "Project2024Rates");
         using var native = ProjectDocument.Load(path);
-        using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture("Rates.xml", "Project2024Rates"));
+        using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".xml", "Project2024Rates"));
         var actual = native.Resources.GetByUid(1).Rates;
         var expected = xml.Resources.GetByUid(1).Rates;
         Assert.Equal(15, actual.Count);
@@ -22,10 +24,12 @@ public sealed class ProjectNativeRateTests {
     }
 
     [Theory]
-    [InlineData("mpp")]
-    [InlineData("xml")]
-    public void RateAndTableChangesRetainStoredCostsUntilExplicitCalculation(string extension) {
-        using var project = ProjectDocument.Load(ProjectNativeTests.Fixture("Rates." + extension, "Project2024Rates"));
+    [InlineData("Rates", "mpp", ProjectFileFormat.Mpp14)]
+    [InlineData("Rates", "xml", ProjectFileFormat.Mpp14)]
+    [InlineData("Rates12", "mpp", ProjectFileFormat.Mpp12)]
+    [InlineData("Rates12", "xml", ProjectFileFormat.Mpp12)]
+    public void RateAndTableChangesRetainStoredCostsUntilExplicitCalculation(string name, string extension, ProjectFileFormat format) {
+        using var project = ProjectDocument.Load(ProjectNativeTests.Fixture(name + "." + extension, "Project2024Rates"));
         project.Resources.GetByUid(1).Rates[4].StandardRate = 450;
         project.Assignments[4].CostRateTable = ProjectCostRateTable.C;
         if (extension == "xml") {
@@ -35,19 +39,19 @@ public sealed class ProjectNativeRateTests {
             Assert.Equal(expected.Assignments.Select(a => a.Cost), result.Assignments.Select(a => a.Cost));
             Assert.Equal(8600m, project.Assignments[4].Cost);
         }
-        var report = project.AssessSave("rates.mpp");
+        var report = project.AssessSave(new ProjectSaveOptions { Format = format });
         Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_WORK_COST_STALE");
         if (extension == "mpp") {
             Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_NATIVE_STORED_TOTALS");
             Assert.ThrowsAny<InvalidOperationException>(() => project.Save(new MemoryStream()));
         }
         using var saved = new MemoryStream();
-        project.Save(saved, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, AllowLoss = true });
+        project.Save(saved, new ProjectSaveOptions { Format = format, AllowLoss = true });
         if (extension == "mpp") {
-            var original = File.ReadAllBytes(ProjectNativeTests.Fixture("Rates.mpp", "Project2024Rates"));
+            var original = File.ReadAllBytes(ProjectNativeTests.Fixture(name + ".mpp", "Project2024Rates"));
             Assert.True(OfficeCompoundFileReader.TryRead(original, out OfficeCompoundFile? before, out _));
             Assert.True(OfficeCompoundFileReader.TryRead(saved.ToArray(), out OfficeCompoundFile? after, out _));
-            const string root = "   114/TBkndRsc/";
+            string root = format == ProjectFileFormat.Mpp12 ? "   112/TBkndRsc/" : "   114/TBkndRsc/";
             Assert.Equal(before!.Streams[root + "VarMeta"], after!.Streams[root + "VarMeta"]);
             byte[] data = before.Streams[root + "Var2Data"];
             int offset = Enumerable.Range(0, data.Length - 7).Single(i => BitConverter.ToDouble(data, i) == 250d);

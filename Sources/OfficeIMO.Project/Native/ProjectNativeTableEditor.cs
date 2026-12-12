@@ -168,7 +168,7 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
     // Keep producer order, unused bytes and offsets for same-width field edits.
     // Repack if storage is shared or any row has changed shape.
     private bool TryPatchVariable(Dictionary<string, byte[]> replacements) {
-        if (_profile != ProjectNativeProfile.Mpp14 || _originalVariable == null || _table.Variable.Count == 0 ||
+        if (!_profile.HasExtendedRecords || _originalVariable == null || _table.Variable.Count == 0 ||
             _table.Variable.Count != _variable.Count || _sourceRecords.Count != _rows.Count || _deletedRows.Count != 0) return false;
         var ranges = new List<(int Offset, byte[] Bytes)>();
         foreach (var row in _table.Variable) {

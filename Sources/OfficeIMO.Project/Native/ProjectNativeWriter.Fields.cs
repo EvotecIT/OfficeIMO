@@ -121,7 +121,7 @@ internal sealed partial class ProjectNativeWriter {
     private void WriteAssignmentFields(IProjectNativeTableEditor editor, int uid, string path) {
         Field(editor, uid, path, "Task", 0x0f400000u | 0x01, Kind.Integer, 1);
         Field(editor, uid, path, "Resource", 0x0f400000u | 0x02, Kind.Integer, 1);
-        if (_profile == ProjectNativeProfile.Mpp14)
+        if (_profile.HasExtendedRecords)
             Field(editor, uid, path, "CostRateTable", ProjectNativeRates.TableField);
         Field(editor, uid, path, "Guid", 0x0f400000u | 0x27c, Kind.Guid, 1);
         Field(editor, uid, path, "Start", 0x0f400000u | 0x14, Kind.Date, 1);

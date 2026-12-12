@@ -11,4 +11,9 @@ Start five automatic five-day tasks on 5 October 2026 at 08:00. Assign Engineer 
 
 Calculate and save Rates.mpp and Rates.xml. Project stores 125 as the native scalar standard rate and exports 325 in XML. The dated rows match. The assignment totals are 8215, 6800, 7400, 8000 and 8600.
 
+Rates12.mpp and Rates12.xml use the same plan saved in Project 2007 format.
+After the changes below, Project saved and reopened both the edited MPP12
+and the XML conversion with all 15 dated rates and five table selections
+intact. Each retained the original totals.
+
 For Recalculated.xml, create the same plan with 450 as the 7 October standard rate in B and assign the fifth task to C. Project calculates 8215, 10000, 7400, 8000 and 7400. Merely saving the rate and selection in the original MPP retains the old cost totals.

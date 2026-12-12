@@ -136,7 +136,7 @@ internal sealed partial class ProjectNativeWriter {
                         "Cost resources require MPP12 or later.", path + "/Type"));
                 }
             }
-            if (_profile == ProjectNativeProfile.Mpp14 && ChangedTree(path + "/Rate") &&
+            if (_profile.HasExtendedRecords && ChangedTree(path + "/Rate") &&
                 editor is ProjectNativeTableEditor modern) WriteRates(modern, resource, path);
             WriteNotes(editor, resource, path);
             WriteBaselines(editor, resource.Uid, path, resource.Baselines, 1);
