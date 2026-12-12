@@ -108,12 +108,16 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     /// Replaces parts stored as interleaved pieces with the logical parts they make up, within
     /// the default package size limits. A package without pieces is left as it is.
     /// </summary>
+    /// <param name="cancellationToken">Stops the work between pieces.</param>
+    /// <param name="maximumMetadataBytes">The most bytes the content-types catalog or one relationships part may assemble to,
+    /// checked before any of them is read.</param>
     /// <exception cref="InvalidDataException">The pieces of a part are incomplete, ambiguous or too large.</exception>
-    internal void AssembleInterleavedParts(CancellationToken cancellationToken) {
+    internal void AssembleInterleavedParts(CancellationToken cancellationToken, long maximumMetadataBytes = long.MaxValue) {
         string[] pieces = PartNames.Where(OfficeOpcPieceAssembler.HasPieceSuffix).ToArray();
         if (pieces.Length == 0) return;
         var policy = new OfficePackageSecurityOptions();
         long remaining = policy.MaxTotalUncompressedBytes;
+        if (maximumMetadataBytes < long.MaxValue) ValidateMetadataPieces(pieces, maximumMetadataBytes);
         var physical = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
         foreach (string piece in pieces) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -124,11 +128,28 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             remaining -= length;
         }
         Dictionary<string, byte[]> logical = OfficeOpcPieceAssembler.Assemble(physical, checked((int)policy.MaxPartUncompressedBytes), cancellationToken);
+        var identities = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
         foreach (string name in logical.Keys) {
+            if (!identities.Add(OfficeOpcPackage.GetPartIdentity(name))) throw new InvalidDataException("OPC part is stored as more than one set of pieces.");
             if (PartExists(name)) throw new InvalidDataException("OPC part has both atomic and interleaved storage.");
         }
-        foreach (KeyValuePair<string, byte[]> part in logical) CreateBinaryPart(part.Key, null, part.Value);
+        foreach (KeyValuePair<string, byte[]> part in logical) {
+            CreateBinaryPart(part.Key, null, part.Value);
+            Find(part.Key)!.AssembledFromPieces = true;
+        }
         foreach (string piece in pieces) DeletePart(piece);
+    }
+
+    private void ValidateMetadataPieces(string[] pieces, long maximumBytes) {
+        var lengths = new Dictionary<string, long>(OfficeAsciiIgnoreCaseComparer.Instance);
+        foreach (string piece in pieces) {
+            string name = OfficeOpcPackage.GetPartIdentity(piece.Substring(0, piece.LastIndexOf('/')));
+            if (!name.Equals(ContentTypesPartName, StringComparison.OrdinalIgnoreCase) && OfficeOpcPartNames.GetRelationshipSourceDirectory(name) == null) continue;
+            lengths.TryGetValue(name, out long total);
+            if (!TryGetStoredLength(piece, out long length) || length > maximumBytes - total)
+                throw new InvalidDataException("The package part '" + name + "' exceeds " + maximumBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + " bytes.");
+            lengths[name] = total + length;
+        }
     }
 
     /// <summary>Creates an empty package with a content-types catalog that knows XML and relationship parts.</summary>
@@ -318,6 +339,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         CaptureForEdit(part, partName);
         if (part.Tree != null) return part.Tree;
         if (part.Content != null) {
+            if (enforceCharacterLimit && part.AssembledFromPieces) ValidateStoredXmlLength(part);
             part.Tree = Parse(part, part.Content, part.ContentLength);
             return part.Tree;
         }
@@ -346,10 +368,12 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     private void ValidateStoredXmlLength(Part part) {
         if (_maximumPartXmlCharacters <= 0 || part.Name.Equals(ContentTypesPartName, StringComparison.OrdinalIgnoreCase) ||
             OfficeOpcPartNames.GetRelationshipSourceDirectory(part.Name) != null ||
-            !_zip!.TryGetLength(part.Member, out long length) || length <= _maximumPartXmlCharacters) return;
+            !TryGetStoredLength(part.Name, out long length) || length <= _maximumPartXmlCharacters) return;
 
         // A part within the byte limit cannot exceed the character limit. Larger Unicode parts need an exact count.
-        using Stream source = _zip.OpenMemberStream(part.Member, CancellationToken.None);
+        using Stream source = part.AssembledFromPieces
+            ? new MemoryStream(part.Content!, 0, part.ContentLength, writable: false)
+            : _zip!.OpenMemberStream(part.Member, CancellationToken.None);
         using XmlReader reader = XmlReader.Create(source, new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
@@ -543,6 +567,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         part.StagedContent?.Dispose();
         part.StagedContent = null;
         ReturnContent(part);
+        part.AssembledFromPieces = false;
     }
 
     private static void ReturnContent(Part part) {
@@ -569,10 +594,15 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         RemoveOverride(part.Name);
     }
 
-    /// <summary>The stored length of a part the package has not parsed or replaced; false for any other part.</summary>
+    /// <summary>The stored length of a part the package has not parsed or replaced, including one assembled from its
+    /// stored pieces; false for any other part.</summary>
     internal bool TryGetStoredLength(string partName, out long length) {
         length = 0;
         Part? part = Find(partName);
+        if (part is { Tree: null, AssembledFromPieces: true }) {
+            length = part.ContentLength;
+            return true;
+        }
         return part is { Tree: null, Content: null, FromSource: true } && _zip!.TryGetLength(part.Member, out length);
     }
 
@@ -1027,6 +1057,8 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         internal bool Deleted { get; set; }
         internal string? DeletedContentType { get; set; }
         internal bool ContentPooled { get; set; }
+        // The content is what the opened package stored, joined from interleaved pieces.
+        internal bool AssembledFromPieces { get; set; }
         // Stored in the package that was opened, so an unchanged part can be copied as its ZIP member.
         internal bool FromSource { get; set; }
     }

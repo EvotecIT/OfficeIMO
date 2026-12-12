@@ -26,8 +26,10 @@ internal sealed class VisioPackage : IDisposable {
     internal static VisioPackage Open(Stream source) {
         OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(source, leaveOpen: true);
         try {
-            package.AssembleInterleavedParts(CancellationToken.None);
             var result = new VisioPackage(package);
+            // Assembly looks up content types, which parses the catalog, so its size is checked first.
+            result.EnsureMetadataLength(OfficeOpcEditablePackage.ContentTypesPartName);
+            package.AssembleInterleavedParts(CancellationToken.None, VisioDocument.MaxPackageXmlPartBytes);
             result.ValidateContentTypes();
             return result;
         } catch {
@@ -160,6 +162,7 @@ internal sealed class VisioPackage : IDisposable {
         !string.Equals(name, OfficeOpcEditablePackage.ContentTypesPartName, StringComparison.OrdinalIgnoreCase) && _package.GetContentType(name) != null;
 
     // The catalog and the relationship parts are read whole, so they share the size cap of the other XML parts.
+    // Those stored as interleaved pieces are checked while they are assembled.
     private void EnsureMetadataLength(string name) {
         if (_package.TryGetStoredLength(name, out long length) && length > VisioDocument.MaxPackageXmlPartBytes)
             throw new InvalidDataException($"The Visio package part '{name}' exceeds {VisioDocument.MaxPackageXmlPartBytes} bytes.");
@@ -188,7 +191,6 @@ internal sealed class VisioPackage : IDisposable {
     }
 
     private void ValidateContentTypes() {
-        EnsureMetadataLength(OfficeOpcEditablePackage.ContentTypesPartName);
         OfficeXmlTree types = _package.ContentTypes;
         var extensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var parts = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);

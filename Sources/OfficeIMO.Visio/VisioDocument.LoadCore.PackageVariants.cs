@@ -51,7 +51,7 @@ namespace OfficeIMO.Visio {
             }
 
             CaptureVbaSubtree(package, partName, document);
-            PreservedVbaPart root = document._preservedVbaParts[partName];
+            PreservedVbaPart root = document._preservedVbaParts[package.GetPart(partName).Name];
             document._vbaProjectPartName = partName;
             document._vbaProjectBytes = root.Data;
             document._vbaProjectContentType = root.ContentType;
@@ -65,14 +65,12 @@ namespace OfficeIMO.Visio {
             long totalBytes = 0L;
             while (pending.Count > 0) {
                 string name = pending.Dequeue();
-                if (!visited.Add(name)) continue;
+                VisioPackagePart part = package.GetPart(name);
+                // Targets may spell one part differently, for example with escapes, so the stored name identifies it.
+                if (!visited.Add(part.Name)) continue;
                 if (visited.Count > MaximumVbaSubtreeParts)
                     throw new InvalidDataException(
                         "The Visio VBA relationship subtree contains too many package parts.");
-                if (!package.PartExists(name))
-                    throw new InvalidDataException(
-                        $"The Visio VBA relationship subtree targets missing part '{name}'.");
-                VisioPackagePart part = package.GetPart(name);
                 byte[] bytes;
                 using (Stream stream = part.OpenRead()) {
                     bytes = OfficeStreamReader.ReadAllBytes(stream,
@@ -83,7 +81,7 @@ namespace OfficeIMO.Visio {
                     throw new InvalidDataException(
                         "The Visio VBA relationship subtree exceeds the supported preservation size.");
                 IReadOnlyList<OfficeOpcRelationship> relationships = part.GetRelationships();
-                document._preservedVbaParts[name] = new PreservedVbaPart(name, part.ContentType, bytes,
+                document._preservedVbaParts[part.Name] = new PreservedVbaPart(name, part.ContentType, bytes,
                     relationships.Select(item => new PreservedVbaRelationship(item.Id, item.Type, item.Target, item.IsExternal)).ToList());
                 foreach (OfficeOpcRelationship item in relationships.Where(item => !item.IsExternal)) {
                     string target = VisioPackage.GetTargetName(item);
