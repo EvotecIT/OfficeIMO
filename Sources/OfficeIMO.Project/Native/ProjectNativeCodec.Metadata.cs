@@ -27,7 +27,7 @@ internal static partial class ProjectNativeCodec {
             }
         }
     }
-    private static void ReadCustomAliases(ProjectDocument document, OfficeCompoundFile file, ProjectNativeProfile profile, CancellationToken token) {
+    private static void ReadCustomAliases(ProjectDocument document, OfficeCompoundFile file, ProjectNativeProfile profile, Dictionary<uint, ProjectCustomFieldDefinition> definitions, CancellationToken token) {
         foreach (var name in new[] { "Task", "Rsc", "Assn" }) {
             if (!file.Streams.TryGetValue(profile.DataRoot + "/TBknd" + name + "/Props", out var bytes)) continue;
             var properties = ProjectNativeProperties.Read(bytes, token);
@@ -38,9 +38,10 @@ internal static partial class ProjectNativeCodec {
             for (int index = 0; index < count; index++) {
                 token.ThrowIfCancellationRequested();
                 int offset = 12 + index * 112;
-                string id = values.UInt32(offset).ToString(CultureInfo.InvariantCulture);
-                if (document.CustomFields.Any(f => f.FieldId == id)) throw new InvalidDataException("Duplicate custom-field alias.");
-                var definition = document.CustomFields.Add(); definition.FieldId = id;
+                uint id = values.UInt32(offset);
+                if (definitions.ContainsKey(id)) throw new InvalidDataException("Duplicate custom-field alias.");
+                var definition = document.CustomFields.Add(); definition.FieldId = id.ToString(CultureInfo.InvariantCulture);
+                definitions.Add(id, definition);
                 string alias = values.Slice(offset + 8, 104).Unicode().Split('\0')[0];
                 definition.Alias = alias.Length == 0 ? null : alias;
             }

@@ -5,12 +5,14 @@ namespace OfficeIMO.Project;
 
 internal static partial class ProjectNativeCodec {
     private static void ReadFieldMetadata(ProjectDocument document, OfficeCompoundFile file,
-        Dictionary<uint, ProjectNativeValue> properties, ProjectLoadOptions options, ProjectNativeReadBudget budget, CancellationToken token) {
+        Dictionary<uint, ProjectNativeValue> properties, Dictionary<uint, ProjectCustomFieldDefinition> definitions,
+        ProjectLoadOptions options, ProjectNativeReadBudget budget, CancellationToken token) {
         if (!properties.TryGetValue(0x02401390, out var fields) || fields.Length < 8) return;
         int count = fields.Int32(4);
         if (fields.Int32() != fields.Length || count < 0 || count > (fields.Length - 8) / 8)
             throw new InvalidDataException("Invalid MPP14 custom field directory.");
         budget.TakeVariableValues(count);
+        var known = new HashSet<uint>(ProjectCustomFieldIdentity.TaskFields.Concat(ProjectCustomFieldIdentity.ResourceFields).Select(f => f.Id));
         var seen = new HashSet<uint>();
         for (int i = 0; i < count; i++) {
             token.ThrowIfCancellationRequested();
@@ -21,9 +23,12 @@ internal static partial class ProjectNativeCodec {
                 throw new InvalidDataException("Invalid MPP14 custom field bounds.");
             var row = fields.Slice(start, end - start);
             if (row.Length < 36 || row.UInt32() is not (0x9du or 0x1002du)) continue;
-            var key = id.ToString(CultureInfo.InvariantCulture);
-            var definition = document.CustomFields.FirstOrDefault(f => f.FieldId == key) ?? document.CustomFields.Add();
-            definition.FieldId = key;
+            if (!known.Contains(id)) continue;
+            if (!definitions.TryGetValue(id, out var definition)) {
+                definition = document.CustomFields.Add();
+                definition.FieldId = id.ToString(CultureInfo.InvariantCulture);
+                definitions.Add(id, definition);
+            }
             if (row.UInt32() == 0x1002d) {
                 document.NativeSource!.LookupFields.Add(id);
                 continue;
@@ -39,9 +44,9 @@ internal static partial class ProjectNativeCodec {
         if (document.NativeSource!.LookupFields.Count == 1 && properties.TryGetValue(0x0240138c, out var tables) &&
             tables.Length == 62 && tables.Int32() == 2 && tables.Int32(40) == 1 && tables.Int32(44) == 3 &&
             tables.UInt16(48) == '.' && tables.UInt16(56) == 261) {
-            var id = document.NativeSource.LookupFields.Single().ToString(CultureInfo.InvariantCulture);
+            var id = document.NativeSource.LookupFields.Single();
             var lookup = Table(file, ProjectNativeProfile.Mpp14, properties, "OutlCode", 0x19, options, budget, token);
-            ReadFlatLookup(document, document.CustomFields.Single(f => f.FieldId == id), lookup, new Guid(tables.Slice(24, 16).Copy()), token);
+            ReadFlatLookup(document, definitions[id], lookup, new Guid(tables.Slice(24, 16).Copy()), token);
         }
     }
 

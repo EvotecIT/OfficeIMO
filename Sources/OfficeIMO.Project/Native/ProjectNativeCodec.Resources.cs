@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectNativeCodec {
-    private static void ReadResources(ProjectDocument document, ProjectNativeTable table, ProjectLoadOptions options, ProjectNativeReadBudget budget, CancellationToken token) {
+    private static void ReadResources(ProjectDocument document, ProjectNativeTable table, Dictionary<uint, ProjectCustomFieldDefinition> definitions, ProjectLoadOptions options, ProjectNativeReadBudget budget, CancellationToken token) {
         foreach (var record in table.Records) {
             token.ThrowIfCancellationRequested();
             record.Uid = record.Integer(0x0c40001b) ?? throw new InvalidDataException("Native resource UID missing.");
@@ -26,7 +26,7 @@ internal static partial class ProjectNativeCodec {
             } else if (calendarId > 0) resource.SourceCalendarUid = calendarId;
             if (document.ResourceIndex.ContainsKey(resource.Uid)) throw new InvalidDataException("Duplicate native resource UID.");
             document.ResourceIndex.Add(resource.Uid, resource); document.Resources.Items.Add(resource);
-            ReadCustomValues(document, record, resource.CustomFields, false, token);
+            ReadCustomValues(document, record, definitions, resource.CustomFields, false, token);
             if (document.NativeInfo!.Profile.Version == 14)
                 ProjectNativeRates.Read(document, resource, record, budget, token);
             for (int number = 0; number <= 10; number++) {

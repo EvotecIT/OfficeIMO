@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectNativeCodec {
-    private static void ReadTasks(ProjectDocument document, ProjectNativeTable table, ProjectLoadOptions options, CancellationToken token) {
+    private static void ReadTasks(ProjectDocument document, ProjectNativeTable table, Dictionary<uint, ProjectCustomFieldDefinition> definitions, ProjectLoadOptions options, CancellationToken token) {
         var ordered = new List<ProjectTask>();
         foreach (var record in table.Records) {
             token.ThrowIfCancellationRequested();
@@ -49,7 +49,7 @@ internal static partial class ProjectNativeCodec {
                  record.Boolean(ProjectNativeTaskNotes.PresenceFieldId) != false))
                 ProjectNativeTaskNotes.Read(document, task, note, token);
             ReadTaskBaseline(document, record, task);
-            ReadCustomValues(document, record, task.CustomFields, true, token);
+            ReadCustomValues(document, record, definitions, task.CustomFields, true, token);
             if (document.TaskIndex.ContainsKey(task.Uid)) throw new InvalidDataException("Duplicate native task UID.");
             document.TaskIndex.Add(task.Uid, task); ordered.Add(task);
         }

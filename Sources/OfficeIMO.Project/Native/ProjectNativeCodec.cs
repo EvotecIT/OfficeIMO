@@ -43,13 +43,14 @@ internal static partial class ProjectNativeCodec {
             if (profile == ProjectNativeProfile.Mpp14)
                 document.NativeSource.SchedulingProfileIssue = ProjectNativeSchedulingProfile.CheckProperties(properties);
             ReadMetadata(document, file, token);
-            ReadCustomAliases(document, file, profile, token);
+            var fields = new Dictionary<uint, ProjectCustomFieldDefinition>();
+            ReadCustomAliases(document, file, profile, fields, token);
             var nativeBudget = new ProjectNativeReadBudget(options.MaxNativeValues);
-            if (profile == ProjectNativeProfile.Mpp14) ReadFieldMetadata(document, file, properties, options, nativeBudget, token);
+            if (profile == ProjectNativeProfile.Mpp14) ReadFieldMetadata(document, file, properties, fields, options, nativeBudget, token);
             var calendarTable = Table(file, profile, properties, "Cal", 0x16, options, nativeBudget, token);
             ReadCalendars(document, calendarTable, properties, options, token);
-            ReadTasks(document, Table(file, profile, properties, "Task", 0x14, options, nativeBudget, token), options, token);
-            ReadResources(document, Table(file, profile, properties, "Rsc", 0x15, options, nativeBudget, token), options, nativeBudget, token);
+            ReadTasks(document, Table(file, profile, properties, "Task", 0x14, options, nativeBudget, token), fields, options, token);
+            ReadResources(document, Table(file, profile, properties, "Rsc", 0x15, options, nativeBudget, token), fields, options, nativeBudget, token);
             bool inspectWeeklyAssignments = profile == ProjectNativeProfile.Mpp14 && !document.NativeSource.Info.IsTemplate
                 && document.NativeSource.SchedulingProfileIssue == null;
             var assignmentTable = Table(file, profile, properties, "Assn", 0x17, options, nativeBudget, token);
