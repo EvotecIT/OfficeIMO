@@ -48,7 +48,28 @@ internal sealed partial class CrystalReportProgram {
         _nestedGroups.Add((group, direction.Index));
     }
 
-    private void BindNestedGroups(bool isVersionEleven, bool hasChildren, bool tabularOnly) {
+    private bool _hasProcedureMaximum;
+
+    private void ValidateProcedureGroups(bool versionFourteen, bool hasChildren, bool tabularOnly) {
+        // This profile uses two nested groups on the same text column. The
+        // procedure is inert. The caller supplies both its arguments and its rows.
+        Require(versionFourteen && !_isChild && !hasChildren && !tabularOnly && _sorts.Count == 0
+            && _selection is null && _include is null && _groupSelection is null && _readPassNumbers.Count == 0
+            && _declarativeFormulas.Count == 0 && _calculatedSummaries.Count == 0 && _chartGrids.Count == 0
+            && _crossTabAxes.Count == 0 && _fields.Count == 3 && _fields[0].Type == CrystalSavedFieldType.String
+            && _fields[1].Type == CrystalSavedFieldType.Memo && _fields[2].Type == CrystalSavedFieldType.Number
+            && _group?.Field == _fields[0].Name && _nestedGroups.Count == 1 && _nestedGroups[0].Group.Field == _group.Field
+            && _runningSumSources.Count == 0
+            && _sums.Count == 1 && _sums[0] is { GroupLevel: 0, Operation: ReportSummaryOperation.Sum }
+            && _sums[0].Field == _fields[2].Name, "Procedure group operations");
+        Require(_parameters.Count == 5 && _parameters[0].ValueType == typeof(DateTime) && _parameters[1].ValueType == typeof(double)
+            && _parameterBindings.Select(binding => binding.IsCommand).SequenceEqual(new[] { true, true, false, false, false })
+            && _parameters.Take(2).All(input => input.Name.StartsWith("@", StringComparison.Ordinal))
+            && _parameters.Skip(2).All(input => input.ValueType == typeof(string) && !input.IsOptional
+                && !input.AllowsMultipleValues && input.GetChoices().Count == 0), "Procedure group parameters");
+    }
+
+    private void BindNestedGroups(bool isVersionEleven, bool hasChildren, bool tabularOnly, bool procedureGroups) {
         int count = _nestedGroups.Count;
         Require(_nestedNameCount == count && _nestedOrders.Count == count
             && _sums.All(sum => sum.GroupLevel <= count + 1), "Unmatched nested group or summary level");
@@ -73,7 +94,7 @@ internal sealed partial class CrystalReportProgram {
         for (int i = count - 1; i >= 0; i--) {
             var (group, ordinal) = _nestedGroups[i];
             Require(_nestedOrders.TryGetValue(i + 2, out var guard) && guard == (group.Field, ordinal)
-                && keys.Add(group.Field), "Nested group order binding");
+                && (keys.Add(group.Field) || procedureGroups), "Nested group order binding");
             child = group with { Child = child };
         }
         _group = _group with { Child = child };

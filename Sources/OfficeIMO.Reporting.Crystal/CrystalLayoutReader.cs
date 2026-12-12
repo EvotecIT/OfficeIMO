@@ -9,6 +9,7 @@ internal sealed partial class CrystalLayoutReader {
     private const ushort Schema = 0x0700;
     private readonly IReadOnlyList<CrystalDatabaseField> _fields;
     private readonly ReportDataset _dataset;
+    private readonly bool _procedureGroups;
     private readonly IReadOnlyList<ReportParameter> _parameters;
     private readonly IReadOnlyDictionary<int, CrystalComputedField> _computedFields;
     private readonly IReadOnlyDictionary<int, CrystalStaticExpression> _sqlDayDifferences;
@@ -68,6 +69,7 @@ internal sealed partial class CrystalLayoutReader {
         CrystalPositionedSubreports? positionedSubreports, ReportBandKind? embeddedBand) {
         _fields = fields;
         _dataset = compiled.Dataset;
+        _procedureGroups = compiled.HasProcedureGroups;
         _parameters = compiled.Parameters;
         _computedFields = compiled.ComputedFields;
         _sqlDayDifferences = compiled.SqlDayDifferences;

@@ -43,7 +43,7 @@ internal static class CrystalParameterReader {
         IReadOnlyDictionary<int, CrystalSubreportLink>? parameterLinks, ReportBandKind? childBand, bool isChild, bool isVersionFourteen) {
         var declaration = ReadDeclaration(record, fields, limits, ref remainingCharacters, ref remainingItems,
             out bool usesCommandBinding, allowLinkedProfile: parameterLinks is not null, childBand: childBand, isChild: isChild,
-            allowModernOptional: isVersionFourteen && !isChild);
+            allowModernOptional: isVersionFourteen && !isChild, allowProcedure: isVersionFourteen && !isChild);
         if (parameterLinks is not null) {
             Require(parameterLinks.TryGetValue(declaration.Identifier, out var link) && link.ParameterName == declaration.Parameter.Name &&
                 link.ParameterType is (CrystalSavedFieldType.Number or CrystalSavedFieldType.String) &&
@@ -57,17 +57,17 @@ internal static class CrystalParameterReader {
     internal static (int Identifier, ReportParameter Parameter, string? RetainedAlias) ReadDeclaration(CrystalRecordReader record,
         IReadOnlyList<CrystalDatabaseField> fields, OfficeLegacyImportLimits limits, ref int remainingCharacters,
         ref int remainingItems, out bool usesCommandBinding, bool allowLinkedProfile, ReportBandKind? childBand, bool isChild,
-        bool allowModernOptional = false, bool lookupByDeclaration = false, int inventoryMajor = 0) {
+        bool allowModernOptional = false, bool lookupByDeclaration = false, int inventoryMajor = 0, bool allowProcedure = false) {
         var metadata = record.ReadRecord(0x0071, 0x0700);
         string name = metadata.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         int type = metadata.ReadNarrow();
         // Inspection does not authorize running stored procedures or using their captured inputs.
-        bool procedure = inventoryMajor == 14 && type is 6 or 15 && name.Length > 1 && name[0] == '@'
+        bool procedure = (inventoryMajor == 14 || allowProcedure) && type is 6 or 15 && name.Length > 1 && name[0] == '@'
             && name.Skip(1).All(ch => char.IsLetterOrDigit(ch) || ch == '_');
         Require(name.Length != 0 && (name[0] != '@' || procedure), "Non-report parameter");
         bool inventoryScalar = (type == 7 && inventoryMajor is 11 or 14) || (type == 15 && inventoryMajor == 14);
         Require(type switch {
-            _ when type == 6 || inventoryScalar => metadata.Matches([0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+            _ when type == 6 || inventoryScalar || procedure => metadata.Matches([0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
             11 => metadata.Matches([0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254]),
             9 when !allowLinkedProfile => metadata.Matches([0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 4]),
             _ => false

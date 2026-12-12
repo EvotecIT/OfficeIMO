@@ -526,7 +526,10 @@ internal sealed partial class CrystalLayoutReader {
                 Require(field.Index < _fields.Count, "Unresolved record field");
                 var detail = _fields[field.Index];
                 Require(detail.Name == field.Name, "Conflicting qualified field name");
-                Require(detail.Type != CrystalSavedFieldType.Memo, "Native memo field layout");
+                if (detail.Type == CrystalSavedFieldType.Memo) {
+                    Require(_procedureGroups && bandType == 0x0095 && field.Index == 1, "Native memo field layout");
+                    return (new CrystalStaticExpression(field.Name, detail.Name), CrystalSavedFieldType.String, null);
+                }
                 Require(detail.Type != CrystalSavedFieldType.Picture, "Database picture in a text object");
                 if (bandType is 0x0097 or 0x0099 && detail.Type == CrystalSavedFieldType.String
                     && _currentGroup?.Field == detail.Name) {
@@ -605,6 +608,17 @@ internal sealed partial class CrystalLayoutReader {
                     definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: false)), CrystalSavedFieldType.Int32, null);
             case 3 when field is ("Page N of M", 3, 16) && bandType is 0x008d or 0x0091 or 0x0093:
                 return (BindPageTotal(bandType), CrystalSavedFieldType.String, null);
+            case 5 when _procedureGroups && bandType == 0x008d && field.Index is >= 2 and <= 4:
+                var input = _parameters[field.Index];
+                Require(field.Name == "?" + input.Name, "Procedure report display parameter");
+                return (new CrystalStaticExpression(field.Name, scope => scope.Parameter<string>(input.Name),
+                    definition: new ReportExpressionDefinition.TextParameter(input.Name)), CrystalSavedFieldType.String, null);
+            case 4 when _procedureGroups && ((bandType == 0x0091 && field.Index == 0) || (bandType == 0x0095 && field.Index == 1)):
+                Require(field.Name == CrystalReportProgram.GroupLabel(field.Index + 1) + " Name"
+                    && BindRecordScope(bandType), "Procedure group name binding");
+                // Both groups use the same ordinal text identity. The page header
+                // sees the first printed row, and a detail sees its own record.
+                return (new CrystalStaticExpression(field.Name, _fields[0].Name), CrystalSavedFieldType.String, null);
             case 4 when IsGroupNameField(field, bandType):
                 Require(_dataset.Execution?.Group?.IsCalendarMonth != true, "Calendar month group name presentation");
                 if (_currentGroup?.IsCalendarWeek == true) {

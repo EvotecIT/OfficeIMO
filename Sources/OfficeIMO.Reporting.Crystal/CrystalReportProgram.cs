@@ -250,7 +250,10 @@ internal sealed partial class CrystalReportProgram {
         Require(!HasReportVariables || _declaredVariables is not null, "Unmatched report variable directory");
         Require(!monthOptions || _monthGridLabels.Count != 0, "Unmatched monthly report options");
         tabularOnlyOptions |= _mapAxes.Count != 0 || _monthGridLabels.Count != 0;
-        BindNestedGroups(isVersionEleven, rootInvocations is not null, tabularOnlyOptions);
+        bool procedureGroups = _parameters.Any(input => input.Name.StartsWith("@", StringComparison.Ordinal));
+        Require(procedureGroups == _hasProcedureMaximum, "Procedure group and running maximum declarations");
+        if (procedureGroups) ValidateProcedureGroups(isVersionFourteen, rootInvocations is not null, tabularOnlyOptions);
+        BindNestedGroups(isVersionEleven, rootInvocations is not null, tabularOnlyOptions, procedureGroups);
         Require(!_sums.Any(s => s.CurrencyAggregate) || _group?.NumericKey is not null, "XI currency aggregate group");
         bool textRegister = isVersionFourteen && tabularOnlyOptions && !monthOptions && IsSingleTextGroup(rootInvocations is not null);
         Require(groupName == (_group is not null) && (!_deferredReportGroupName || _group?.NamedCurrency is not null
@@ -297,7 +300,7 @@ internal sealed partial class CrystalReportProgram {
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
             _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, runningSums,
             crossTabs, _chartGrids) {
-                SqlDayDifferences = _sqlDayDifferences,
+                SqlDayDifferences = _sqlDayDifferences, HasProcedureGroups = procedureGroups,
                 HasTabularOnlyOptions = tabularOnlyOptions && !textRegister && !integerMatrix,
                 VariableCount = _declaredVariables?.Count ?? 0, IsVersionTen = isLegacyTen,
                 IsVersionEleven = isVersionEleven, IsVersionTwelve = isVersionTwelve, IsVersionFourteen = isVersionFourteen
@@ -844,12 +847,14 @@ internal sealed partial class CrystalReportProgram {
         var metadata = summary.ReadRecord(0x0071, Schema);
         string name = "#" + ReadString(metadata);
         var type = (CrystalSavedFieldType)metadata.ReadNarrow();
-        Require(name.Length > 1 && type is CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number
-            && metadata.Matches([0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+        bool text = isVersionFourteen && type == CrystalSavedFieldType.String;
+        Require(name.Length > 1 && (text ? metadata.Matches([0, 16, 0, 0, 0, 1, 0, 0, 0, 0, 32])
+            : type is CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number
+                && metadata.Matches([0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])),
             "Running sum type metadata");
         int operation = summary.ReadNarrow();
-        bool maximum = isVersionFourteen && operation == 4 && type == CrystalSavedFieldType.Number;
-        Require((operation == 0 || maximum) && summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0,
+        bool maximum = isVersionFourteen && operation == 4 && (text || type == CrystalSavedFieldType.Number);
+        Require((!text && operation == 0 || maximum) && summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0,
             "Running total operation");
         var value = ReadReference(summary);
         ReadUnset(summary);
@@ -857,7 +862,7 @@ internal sealed partial class CrystalReportProgram {
         int evaluationMode = wrapper.ReadUInt16();
         string? changeField = null;
         if (maximum) {
-            Require(evaluationMode == 0 && Resolve(value).Type == CrystalSavedFieldType.Number,
+            Require(evaluationMode == 0 && Resolve(value).Type == type,
                 "Running maximum evaluation mode or operand");
         } else if (type == CrystalSavedFieldType.Currency) {
             Require(evaluationMode == 1 && Resolve(value).Type == type, "Currency running sum evaluation mode or operand");
@@ -869,7 +874,14 @@ internal sealed partial class CrystalReportProgram {
         }
         Require(wrapper.ReadUInt16() == 0 && wrapper.Remaining == 0, "Running sum reset mode");
         Require(_runningSumNames.Add(name), "Duplicate running sum name");
-        _runningSumSources.Add(new RunningSumSource(name, type, value, changeField, maximum));
+        // This declaration is unused in the qualified procedure layout. Leave
+        // the expression table empty so every reference to it fails binding.
+        if (text) {
+            Require(!_hasProcedureMaximum && value.Index == 0, "Procedure group maximum source");
+            _hasProcedureMaximum = true;
+        } else {
+            _runningSumSources.Add(new RunningSumSource(name, type, value, changeField, maximum));
+        }
     }
 
     private sealed record RunningSumSource(string Name, CrystalSavedFieldType Type,

@@ -156,6 +156,10 @@ public static partial class CrystalReportImport {
         }
         // Reapplying a scalar predicate to its saved snapshot is safe only while its
         // original value is fixed. Optional/range selections still require fresh rows.
+        if (useSavedData && compiled.HasProcedureGroups) {
+            throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Contents",
+                "Supply application rows and parameters for this procedure report.");
+        }
         bool capturedSelection = useSavedData && compiled.RecordSelectionUsesParameters && invocation is null
             && compiled.Parameters.Count == 1 && compiled.Dataset.Execution?.Selection is ReportRecordSelection.NumberAtLeastParameter;
         if (useSavedData && compiled.RecordSelectionUsesParameters && !capturedSelection) {

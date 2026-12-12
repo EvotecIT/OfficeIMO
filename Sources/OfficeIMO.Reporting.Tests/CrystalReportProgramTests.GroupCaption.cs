@@ -248,7 +248,8 @@ public sealed partial class CrystalReportProgramTests {
         byte[][]? footerObjects = null, byte[][]? reportFooterObjects = null, byte[]? reportHeaderExtra = null, bool textRegister = false, string? visibilityKey = null, byte[]? footerPredicate = null, bool footerRecord = false,
         (int Index, byte[] Header, byte[] Footer, byte[] Definition)[]? nestedBands = null, byte[]? headerObject = null, bool integerGroup = false,
         byte[]? groupSelection = null, byte[]? pageRecords = null, byte[]? pageHeaderObject = null,
-        int? hierarchyIndent = null, byte[][]? hierarchyHeader = null, OfficeLegacyImportLimits? limits = null) {
+        int? hierarchyIndent = null, byte[][]? hierarchyHeader = null, OfficeLegacyImportLimits? limits = null,
+        (string Prompt, byte[] Detail, byte[] Extra)? procedure = null) {
         byte[] font = [
             .. Record(0x0101, Record(0x0100, Dword(0x00800000)), UnsetTextReferences(6)),
             .. Record(0x0008, Name("Arial"), new byte[11], Word(700), Dword(280)), .. Record(0x0102)
@@ -282,7 +283,8 @@ public sealed partial class CrystalReportProgramTests {
         }
         int? major = compactGroupBands ? 11 : producerMajor;
         byte[] version = major is int value ? Record(0x0064, Word(value), Word(0), [0, 0, 0]) : [];
-        byte[]? promptDirectory = visibilityKey is null && footerPredicate is null ? null
+        bool hasPrompts = visibilityKey is not null || footerPredicate is not null || procedure.HasValue;
+        byte[]? promptDirectory = !hasPrompts ? null
             : [.. Dword(0), .. Dword(8), .. Dword(8), .. Dword(8), .. new byte[8], .. Dword(16), .. Dword(0)];
         byte[] visibility = visibilityKey is null ? [] : [
             .. TextParameter("Region", 0, false, []),
@@ -305,13 +307,16 @@ public sealed partial class CrystalReportProgramTests {
             regionType: integerGroup ? CrystalSavedFieldType.Int32 : CrystalSavedFieldType.String);
         byte[] contents = [.. version, .. RecordScopedPageLayout(includePageHeader: pageHeaderObject is not null, includeReportFooter: false,
                 pageRecords: pageRecords, pageHeaderObject: pageHeaderObject, suppressDetails: hierarchyHeader is not null,
-                includeReportHeader: reportHeaderExtra is not null, reportHeaderExtra: reportHeaderExtra,
+                includeReportHeader: reportHeaderExtra is not null || procedure.HasValue, reportHeaderExtra: reportHeaderExtra,
+                headerName: procedure?.Prompt ?? "@Page", headerPool: procedure.HasValue ? (byte)5 : (byte)1,
+                headerIndex: procedure.HasValue ? 2 : 9, conditionalPageHeader: !procedure.HasValue,
+                detailExtras: procedure is { } display ? [display.Extra] : null,
                 pageFooterName: footerRecord ? "Accounts.Status" : null, pageFooterPool: 0, pageFooterIndex: 1,
                 reportFooterObjects: reportFooterObjects,
-                detailObject: printGroupDetails ? null : inDetail ? caption : [], pageHeight: printGroupDetails ? 2500 : 4500,
+                detailObject: procedure?.Detail ?? (printGroupDetails ? null : inDetail ? caption : []), pageHeight: printGroupDetails ? 2500 : 4500,
                 displayedDetail: printGroupDetails ? ("@Title", 0, false, null) : null, detailHeight: detailHeight),
             .. program, .. visibility, .. footerPredicate ?? [], .. extraProgram ?? []];
-        OfficeCompoundStream[] prompts = visibilityKey is null && footerPredicate is null ? [] : [new("PromptManager", new byte[16])];
+        OfficeCompoundStream[] prompts = !hasPrompts ? [] : [new("PromptManager", new byte[16])];
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(contents)), .. prompts]));
         return CrystalReportImport.LoadReport(native, [], useSavedData: false, 360, limits).Definition;
 

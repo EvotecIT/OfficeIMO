@@ -14,6 +14,8 @@ var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(new ReportRun
 
 A saved report can reuse a numeric lower-bound filter when the file contains the matching captured parameter. Its value stays fixed for that snapshot. To change it, load the definition without saved data and pass fresh rows. A report saved with an empty data catalog also needs application rows.
 
+For the version 14 procedure layout with repeated text groups, supply fresh rows and all five parameters. Bind the timestamp and number under their declared names, including the leading `@`, and set the three text prompts separately. The caller obtains the data. OfficeIMO does not connect to the database or run the procedure.
+
 The version 14 tabular thumbnail profile stores a PNG or a missing value per row. The worksheet preserves the PNG bytes as Base64 text. Use `Convert.FromBase64String` to recover the bytes from a populated cell. This layout supports tabular export only.
 
 ## Supply a hierarchy with pictures
