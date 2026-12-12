@@ -39,9 +39,18 @@ public sealed partial class PrintPreviewViewModel {
             sheet.Inset = new(area.Left * scale, area.Top * scale, Math.Max(0, width - right) * scale, Math.Max(0, height - bottom) * scale);
             sheet.ShowArea = true;
             sheet.Label += " · " + T("PrintableArea");
-            if (sheet.Placements.Any(p => p.X < area.Left || p.Y < area.Top || p.X + p.Width > right || p.Y + p.Height > bottom))
+            if (sheet.Placements.Any(p => ExceedsPrintableArea(p, area)))
                 sheet.Label += " · " + T("Clipped");
         }
+    }
+
+    internal static bool ExceedsPrintableArea(PrintPlacement p, PrintArea area) {
+        // Composition clips Fill and custom scaling to the placement slot before printing.
+        double left = Math.Max(p.X, p.SlotX), top = Math.Max(p.Y, p.SlotY);
+        double right = Math.Min(p.X + p.Width, p.SlotX + p.SlotWidth);
+        double bottom = Math.Min(p.Y + p.Height, p.SlotY + p.SlotHeight);
+        return right > left && bottom > top &&
+            (left < area.Left || top < area.Top || right > area.Left + area.Width || bottom > area.Top + area.Height);
     }
 
     [RelayCommand(CanExecute = nameof(CanPrint))]
