@@ -3,6 +3,40 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalReportProgram {
+    private bool TryReadReportTotal(int ordinal, string name, string source, (string Name, int Pool, int Index)[] references,
+        CrystalRecordReader metadata, CrystalRecordReader attributes, CrystalFormulaTokens.Token first) {
+        if (attributes.Remaining != 19 || attributes.PeekByte(4) != 1) return false;
+        if (IsWord(first, "Sum")) {
+            bool declared = references.Length == 1 && references[0].Pool == 2
+                && references[0].Name.StartsWith("Sum of @", StringComparison.Ordinal);
+            if (!declared && references.Length != 0) return false;
+            var tokens = new CrystalFormulaTokens(source, name);
+            tokens.Read();
+            if (tokens.Read() is not { Kind: CrystalFormulaTokens.TokenKind.Symbol, Text: "(" } || tokens.Read() is not { Kind: CrystalFormulaTokens.TokenKind.Field } input) return false;
+            bool calculated = input.Text.StartsWith("@", StringComparison.Ordinal);
+            if (!declared && calculated) return false;
+            Require((declared ? calculated : IsSimpleQualifiedField(input.Text))
+                && tokens.Read() is { Kind: CrystalFormulaTokens.TokenKind.Symbol, Text: ")" }
+                && tokens.Read().Kind == CrystalFormulaTokens.TokenKind.End
+                && ReadDeclarativeType(metadata) == CrystalSavedFieldType.Number
+                && attributes.Matches([0, 0, 1, 0, 1, .. new byte[14]]), "Unqualified report sum");
+            _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, CrystalSavedFieldType.Number, references,
+                declared ? null : input.Text, true, false, declared ? input.Text : null, RequiresReportSummary: true));
+            return true;
+        }
+
+        if (references.Any(reference => reference.Pool != 1)
+            || !(IsWord(first, "ToText") || first.Kind == CrystalFormulaTokens.TokenKind.Field)) return false;
+        var type = ReadDeclarativeType(metadata);
+        Require((type == CrystalSavedFieldType.String && IsWord(first, "ToText")
+                || type == CrystalSavedFieldType.Number && first.Kind == CrystalFormulaTokens.TokenKind.Field)
+            && attributes.Consume([0, 0, 1, 0, 1, .. new byte[11]]) && attributes.ReadNarrow() is 0 or 1
+            && attributes.Matches([0, 0]), "Report total formula attributes");
+        _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, type, references, null, true, false,
+            RequiresReportSummary: true));
+        return true;
+    }
+
     private CrystalDeclarativeFormula BindScopedSummaryFormula(DeclarativeSource source) {
         var bound = new Dictionary<(ReportSummaryOperation Operation, string Field, bool InGroup), ReportRecordSummary>();
         var fields = new Dictionary<string, CrystalDeclarativeFormula.Operand>(StringComparer.OrdinalIgnoreCase);

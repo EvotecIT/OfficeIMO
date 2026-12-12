@@ -8,7 +8,7 @@ internal sealed partial class CrystalReportProgram {
     private sealed record DeclarativeSource(string Name, string Source, CrystalSavedFieldType Type,
         (string Name, int Pool, int Index)[] References, string? UnlistedDatabaseAlias, bool UsesPrintPhase, bool UsesCurrentDate,
         string? ReportSumInput = null, string? ReadPassVariable = null, bool CapturesPrintNumber = false, bool IsBasicSyntax = false,
-        bool RequiresDatabaseField = false, bool UsesScopedSummaries = false);
+        bool RequiresDatabaseField = false, bool UsesScopedSummaries = false, bool RequiresReportSummary = false, bool DetachedSwitch = false, bool RequiresMissingColumn = false);
 
     private readonly Dictionary<int, DeclarativeSource> _declarativeFormulas = new();
     private readonly HashSet<string> _readPassVariables = new(StringComparer.OrdinalIgnoreCase);
@@ -24,6 +24,7 @@ internal sealed partial class CrystalReportProgram {
     private bool ReadDeclarativeFormula(int ordinal, string name, string originalSource,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula,
         CrystalFormulaTokens tokens, Token first, bool isVersionFourteen) {
+        if (isVersionFourteen && TryReadReportTotal(ordinal, name, originalSource, references, metadata, formula, first)) return true;
         if (isVersionFourteen && references.Any(reference => reference.Pool == 2)) {
             bool mixed = references.Any(reference => reference.Pool == 0);
             Require(references.All(reference => reference.Pool is 0 or 2)
@@ -84,6 +85,19 @@ internal sealed partial class CrystalReportProgram {
             ReadPaddedIntegerText(ordinal, name, originalSource, references, metadata, formula, tokens, conditionalPadding);
             return true;
         }
+        bool detachedText = isVersionFourteen && references.Length == 0 && metadata.Remaining == 12
+            && metadata.PeekByte(0) == (byte)CrystalSavedFieldType.String && metadata.PeekByte(1) == 0 && metadata.PeekByte(2) == 255
+            && formula.Remaining == 19 && formula.PeekByte(2) == 0;
+        if (detachedText && (alias || IsWord(first, "ToText"))) {
+            string? detached = alias ? first.Text : ReadFormattedColumn(tokens);
+            if (detached is not null && IsSimpleQualifiedField(detached)) {
+                Require(ReadDeclarativeType(metadata) == CrystalSavedFieldType.String && formula.Matches(new byte[19]),
+                    "Unbound text field attributes");
+                _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, originalSource, CrystalSavedFieldType.String,
+                    references, detached, false, false, RequiresMissingColumn: alias));
+                return true;
+            }
+        }
         if (alias || declarativeValue) {
             // A deleted DateTime binding may retain its source text in an otherwise empty slot.
             // Keep the slot for ordinal resolution, but never synthesize an executable date.
@@ -115,7 +129,8 @@ internal sealed partial class CrystalReportProgram {
                 !first.Text.StartsWith("@", StringComparison.Ordinal) && !first.Text.StartsWith("?", StringComparison.Ordinal)
                 ? first.Text : null;
             _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, originalSource, type, references, unlistedAlias,
-                usesPrintPhase, usesCurrentDate, CapturesPrintNumber: capturesPrintNumber, RequiresDatabaseField: fieldBoolean));
+                usesPrintPhase, usesCurrentDate, CapturesPrintNumber: capturesPrintNumber, RequiresDatabaseField: fieldBoolean,
+                DetachedSwitch: detachedText && IsWord(first, "Switch") && !usesPrintPhase && !usesCurrentDate));
             return true;
         }
 
@@ -282,6 +297,7 @@ internal sealed partial class CrystalReportProgram {
             .ToDictionary(item => item.Name, item => item.Ordinal, StringComparer.OrdinalIgnoreCase);
         var active = new HashSet<int>();
         var summaryDependencies = new HashSet<int>();
+        var calculatedByIndex = _calculatedSummaries.ToDictionary(item => item.Summary.Index);
         var readPassDependencies = new HashSet<int>();
         var runningSums = new Dictionary<int, CrystalRunningSum>();
         foreach (int ordinal in _declarativeFormulas.Keys) Bind(ordinal);
@@ -382,20 +398,45 @@ internal sealed partial class CrystalReportProgram {
             }
             if (pending.ReportSumInput is { } source) {
                 Require(formulas.TryGetValue(source.Substring(1), out int inputOrdinal), "Unresolved report sum formula name");
-                // This profile omits the reference directory, so the authored formula name is the identity.
+                // Check the direct summary slot when present. Earlier profiles carry only the formula name.
                 string inputName = "@" + (_computedFields.TryGetValue(inputOrdinal, out var boundInput)
                     ? boundInput.Name : _declarativeFormulas[inputOrdinal].Name);
-                var input = BindSummableFormula(inputName, inputOrdinal, allowMissingField: true);
+                bool declared = pending.References.Length == 1;
+                if (declared) {
+                    var reference = pending.References[0];
+                    Require(reference.Name == "Sum of " + inputName && calculatedByIndex.TryGetValue(reference.Index, out var item)
+                        && item.InputOrdinal == inputOrdinal
+                        && item.Summary is { Operation: ReportSummaryOperation.Sum, InGroup: false, AsPercentageOfReport: false }
+                        && item.Summary.Field == inputName, "Unresolved calculated report sum");
+                }
+                var input = BindSummableFormula(inputName, inputOrdinal, allowMissingField: !declared);
                 int depth = 1 + (input.MissingField?.Depth ?? (input.Expression as CrystalDeclarativeFormula)?.Depth ?? 1);
                 Require(depth <= CrystalDeclarativeFormula.MaximumEvaluationDepth, "Report sum evaluation depth");
                 summaryDependencies.Add(ordinal);
                 if (input.MissingField is { } missing) {
                     return RememberMissing(ordinal, pending, missing with { Depth = depth, IsInteger = false });
                 }
-                var sum = ReportNumericSum.ForDataset(pending.Name, CrystalLayoutReader.DatasetName, input.Expression!);
+                return RememberTotal(input.Expression!, depth, declared);
+            }
+            if (pending.RequiresReportSummary && pending.UnlistedDatabaseAlias is { } sumColumn) {
+                summaryDependencies.Add(ordinal);
+                var candidates = fields[sumColumn].Take(2).ToArray();
+                if (candidates.Length == 0) {
+                    return RememberMissing(ordinal, pending, new CrystalMissingFormulaField(sumColumn,
+                        PrintUsage: CrystalDeclarativeFormula.PrintFields.ReportSummary));
+                }
+                Require(candidates.Length == 1 && candidates[0].field.Type == CrystalSavedFieldType.Number,
+                    "Unresolved report sum column");
+                var column = candidates[0];
+                var operand = DeclarativeOperand((column.field.Name, 0, column.ordinal), Bind);
+                return RememberTotal(new CrystalDeclarativeFormula(sumColumn, operand), 2, true);
+            }
+
+            CrystalComputedField RememberTotal(ReportExpression input, int depth, bool scoped) {
+                var sum = ReportNumericSum.ForDataset(pending.Name, CrystalLayoutReader.DatasetName, input);
                 var aggregate = new CrystalDeclarativeFormula(pending.Source,
                     new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, sum.Evaluate, depth,
-                        Definition: sum.Definition));
+                        PrintUsage: scoped ? CrystalDeclarativeFormula.PrintFields.ReportSummary : default, Definition: sum.Definition));
                 return Remember(ordinal, new CrystalComputedField(pending.Name, pending.Type, aggregate));
             }
             // Producers may retain aliases to deleted database fields. These cannot define a printed value or operand.
@@ -404,6 +445,7 @@ internal sealed partial class CrystalReportProgram {
                 Require(!pending.UsesPrintPhase, "Declarative formula print scope");
                 return RememberMissing(ordinal, pending, new CrystalMissingFormulaField(alias));
             }
+            Require(!pending.RequiresMissingColumn, "Unbound text expression names a declared column");
             var references = new Dictionary<string, (string Name, int Pool, int Index)>(StringComparer.OrdinalIgnoreCase);
             foreach (var reference in pending.References) {
                 Require(!references.ContainsKey(reference.Name), "Duplicate declarative formula dependency");
@@ -418,6 +460,13 @@ internal sealed partial class CrystalReportProgram {
                     "Declarative formula page counter reference syntax");
                 if (operands.TryGetValue(symbol, out var operand)) return operand;
                 if (FindReference(symbol, references) is not { } reference) {
+                    if (pending.DetachedSwitch && symbol.StartsWith("?", StringComparison.Ordinal) && symbol.Length > 1) {
+                        var parameter = new CrystalMissingFormulaField(symbol);
+                        missingField ??= parameter;
+                        operand = UnavailableOperand(pending.Name, CrystalSavedFieldType.Number, parameter, parameter.Depth);
+                        operands.Add(symbol, operand);
+                        return operand;
+                    }
                     // Detached formulas can retain names after the source columns are removed.
                     // Type the placeholder only to check the expression; a consumer still needs the real column.
                     Require(pending.Type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number
@@ -434,7 +483,15 @@ internal sealed partial class CrystalReportProgram {
                     summaryDependencies.Add(ordinal);
                 } else {
                     operand = DeclarativeOperand(reference, Bind, missing => missingField ??= missing);
-                    if (reference.Pool == 1 && summaryDependencies.Contains(reference.Index)) summaryDependencies.Add(ordinal);
+                    if (reference.Pool == 1 && summaryDependencies.Contains(reference.Index)) {
+                        summaryDependencies.Add(ordinal);
+                        // A directory-free Sum can also feed an ordinary expression. Only
+                        // the consumer with a report-total flag needs print-time scope.
+                        if (pending.RequiresReportSummary && _declarativeFormulas.TryGetValue(reference.Index, out var input)
+                            && input.ReportSumInput is not null) {
+                            operand = operand with { PrintUsage = CrystalDeclarativeFormula.PrintFields.ReportSummary };
+                        }
+                    }
                     if (reference.Pool == 1 && readPassDependencies.Contains(reference.Index)) readPassDependencies.Add(ordinal);
                 }
                 operands.Add(symbol, operand);
@@ -452,6 +509,8 @@ internal sealed partial class CrystalReportProgram {
             Require(!pending.RequiresDatabaseField || operands.Values.Any(operand => operand.IsDatabaseField), "Boolean formula field binding");
             Require(!pending.CapturesPrintNumber || boundCapture, "Missing declared print number capture");
             // Placement binds any required record scope for a print-time expression.
+            Require(!pending.RequiresReportSummary || (expression.PrintUsage == CrystalDeclarativeFormula.PrintFields.ReportSummary
+                && references.Values.All(reference => reference.Pool == 1)), "Unqualified report total dependency");
             Require(expression.RequiresPrintPass == pending.UsesPrintPhase, "Declarative formula print scope");
             return missingField is { } missingDependency
                 ? RememberMissing(ordinal, pending, missingDependency with {
@@ -494,6 +553,12 @@ internal sealed partial class CrystalReportProgram {
             return candidates.Length == 0 ? null : (candidates[0].field.Name, 0, candidates[0].ordinal);
         }
     }
+
+    private static string? ReadFormattedColumn(CrystalFormulaTokens tokens) =>
+        tokens.Read() is { Kind: TokenKind.Symbol, Text: "(" }
+        && tokens.Read() is { Kind: TokenKind.Field } field && tokens.Read() is { Kind: TokenKind.Symbol, Text: "," }
+        && tokens.Read() is { Kind: TokenKind.String, Text: "#" } && tokens.Read() is { Kind: TokenKind.Symbol, Text: ")" }
+        && tokens.Read().Kind == TokenKind.End ? field.Text : null;
 
     private static bool IsSimpleQualifiedField(string name) {
         int separator = name.IndexOf('.');

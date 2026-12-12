@@ -53,7 +53,7 @@ internal sealed partial class CrystalReportProgram {
             && !_isChild && !hasChildren && _groupNameOrdinal == count + 1
             && _runningSumSources.Count == 0 && _sums.All(sum => !sum.AsPercentageOfReport)
             && _calculatedSummaries.All(item => item.Summary.SumCalculatedCurrency && !item.Summary.AsPercentageOfReport)
-            && !_declarativeFormulas.Values.Any(formula => formula.UsesScopedSummaries || formula.ReportSumInput is not null),
+            && !_declarativeFormulas.Values.Any(formula => formula.UsesScopedSummaries || formula.RequiresReportSummary || formula.ReportSumInput is not null),
             "Nested report group operations");
         Require(count == 1 || !_nestedGroups[0].Group.IsCalendarWeek, "Additional weekly group levels");
         var keys = new HashSet<string>(StringComparer.Ordinal) { _group!.Field };
