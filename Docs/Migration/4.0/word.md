@@ -44,7 +44,7 @@ Use `WordFieldType.Hyperlink` for `HYPERLINK` fields; `WordFieldType.If` is new 
 
 ## Word charts through `AddChart`
 
-The empty chart that took its categories and series afterwards is gone. Pass the data to `AddChart(type, data, options)`, with the title, size and `RoundedCorners` on `WordChartOptions`. A combo chart is one chart whose series have their own `renderKind`, and `axisGroup` puts a series on the secondary axis. The 3-D kinds (`Column3DClustered`, `Bar3DClustered`, `Line3D`, `Area3D`, `Pie3D` and their stacked forms) are passed as the chart type too, but all their series share that one kind and stay on the primary axis. Pass all pie and doughnut slices as the values of one series, and change them later with `Data(type, data)`: `AddPie`, `AddPie3D` and `AddDoughnut` append only to charts without workbook data.
+The empty chart that took its categories and series afterwards is gone. Pass the data to `AddChart(type, data, options)`, with the title, size and `RoundedCorners` on `WordChartOptions`. Office 2016 charts such as funnel and waterfall have no rounded corners and throw when the option is set. A combo chart is one chart whose series have their own `renderKind`, and `axisGroup` puts a series on the secondary axis. The 3-D kinds (`Column3DClustered`, `Bar3DClustered`, `Line3D`, `Area3D`, `Pie3D` and their stacked forms) are passed as the chart type too, but all their series share that one kind and stay on the primary axis. Pass all pie and doughnut slices as the values of one series, and change them later with `Data(type, data)`: `AddPie`, `AddPie3D` and `AddDoughnut` append only to charts without workbook data.
 
 ```csharp
 // Before
