@@ -12,6 +12,18 @@ namespace OfficeIMO.Tests {
         /// </summary>
         [Theory]
         [InlineData("replace_body_ending_in_blank")]
+        [InlineData("replace_with_sections")]
+        [InlineData("replace_with_pages")]
+        [InlineData("remove_opening_picture")]
+        [InlineData("replace_with_list")]
+        [InlineData("end_with_control")]
+        [InlineData("combine_heading")]
+        [InlineData("shared_heading")]
+        [InlineData("heading_across_table")]
+        [InlineData("heading_section")]
+        [InlineData("replace_text_before_table")]
+        [InlineData("replace_text_with_controls")]
+        [InlineData("aligned_control")]
         [InlineData("picture_kept_beside_replaced_text")]
         [InlineData("replaced_paragraph_before_kept_table")]
         [InlineData("replaced_last_paragraph_followed_by_new_one")]
@@ -25,6 +37,116 @@ namespace OfficeIMO.Tests {
             using (WordDocument source = WordDocument.Create(sourcePath))
             using (WordDocument target = WordDocument.Create(targetPath)) {
                 switch (scenario) {
+                    case "replace_with_list":
+                        for (int index = 0; index < 8; index++) source.AddParagraph("Retired policy");
+                        var list = target.AddList(WordListStyle.Bulleted);
+                        list.AddItem("First replacement");
+                        list.AddItem("Second replacement");
+                        list.AddItem("Third replacement");
+                        target.AddParagraph().Edit(p => p.RemoveAllChildren());
+                        target.AddParagraph().Edit(p => p.RemoveAllChildren());
+                        break;
+                    case "remove_opening_picture":
+                        source.AddParagraph().AddImage(logo, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                        source.AddParagraph();
+                        source.AddParagraph("Old introduction");
+                        source.AddParagraph("Old conclusion");
+                        source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text("Archived");
+                        source.AddParagraph();
+                        source.AddParagraph("Break details");
+                        target.AddParagraph("New overview");
+                        target.AddParagraph().Edit(p => p.Append(new Run(new Break { Type = BreakValues.Page })));
+                        target.AddParagraph("Conclusion");
+                        break;
+                    case "replace_with_pages":
+                        source.AddParagraph("Some text");
+                        source.AddParagraph("Break details");
+                        target.AddParagraph("Page 1");
+                        target.AddParagraph().Edit(p => p.Append(new Run(new Break { Type = BreakValues.Page })));
+                        target.AddParagraph("Conclusion");
+                        break;
+                    case "replace_with_sections":
+                        source.AddParagraph("Alpha");
+                        source.AddParagraph("Beta");
+                        source.AddParagraph("Gamma");
+                        target.AddParagraph("Introduction");
+                        target.AddParagraph("Background");
+                        target.AddParagraph("Findings");
+                        target.AddSection();
+                        target.AddParagraph("Details");
+                        target.AddParagraph("Closing");
+                        break;
+                    case "end_with_control":
+                        source.AddParagraph().Edit(p => p.Append(new Run(new Text("Due ")),
+                            CreateRunContentControl("Date", "date", "May"), new Run(new Text(" deadline"))));
+                        source.AddParagraph("Details");
+                        source.AddParagraph("");
+                        source.AddParagraph().Edit(p => p.Append(CreateRunContentControl("End", "end", "Closing")));
+                        target.AddParagraph().Edit(p => p.Append(new Run(new Text("From ")),
+                            CreateRunContentControl("Date", "date", "June"), new Run(new Text(" onwards"))));
+                        break;
+                    case "heading_across_table":
+                    case "shared_heading":
+                        source.AddParagraph("Report 2025");
+                        source.AddParagraph("The report covers expenses");
+                        if (scenario == "heading_across_table") source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text("Preserved");
+                        source.AddParagraph("1. Annual Operating Budget");
+                        source.AddParagraph("Retired item");
+                        source.AddParagraph("The report covers the following activities.");
+                        source.AddParagraph("Previous capital investments");
+                        source.AddParagraph("Approved projects");
+                        target.AddParagraph("Report 2025");
+                        target.AddParagraph("Revised Operating Budget Summary");
+                        if (scenario == "heading_across_table") target.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text("Preserved");
+                        target.AddParagraph("The report covers the following expenses.");
+                        target.AddParagraph("New requests and plans");
+                        break;
+                    case "heading_section":
+                    case "combine_heading":
+                        source.AddParagraph("Kept");
+                        source.AddParagraph("Archive/Previous/Projects/2025/Launch/notes.txt");
+                        var plans = source.AddParagraph("Archive/Previous/Projects/2025/Plans/budget.csv");
+                        if (scenario == "heading_section") plans.Edit(p =>
+                            (p.ParagraphProperties ??= new ParagraphProperties()).Append(new SectionProperties()));
+                        source.AddParagraph("New alternatives should be reviewed, including partner proposals.");
+                        source.AddParagraph("Report available from department 0 next week.");
+                        source.AddParagraph("Report available from department 1 next week.");
+                        source.AddParagraph("");
+                        target.AddParagraph("Kept");
+                        target.AddParagraph("Draft Launch Plans Overview");
+                        target.AddParagraph("Requests must reach the office tomorrow.");
+                        target.AddParagraph("Discuss alternative solutions now.");
+                        break;
+                    case "replace_text_before_table":
+                        source.AddParagraph("Old heading");
+                        source.AddParagraph("Obsolete");
+                        source.AddParagraph("Last note");
+                        target.AddParagraph("First replacement");
+                        target.AddParagraph("Inventory");
+                        target.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
+                        target.AddParagraph("");
+                        break;
+                    case "aligned_control":
+                        source.AddParagraph("Old heading");
+                        source.AddParagraph("Obsolete");
+                        source.AddParagraph("");
+                        target.AddParagraph("First replacement");
+                        target.AddParagraph("Details");
+                        target.AddParagraph("");
+                        var closing = target.AddParagraph();
+                        closing.ParagraphAlignment = WordParagraphAlignment.Center;
+                        closing.Edit(p => p.Append(CreateRunContentControl("End", "end", "Closing")));
+                        break;
+                    case "replace_text_with_controls":
+                        source.AddParagraph("Old heading");
+                        source.AddParagraph("Obsolete");
+                        source.AddParagraph("");
+                        target.AddParagraph().Edit(p => p.Append(new Run(new Text("First ")),
+                            CreateRunContentControl("Title", "title", "replacement")));
+                        target.AddParagraph("Details");
+                        target.AddParagraph("");
+                        target.AddParagraph().Edit(p => p.Append(CreateRunContentControl("End", "end", "Closing")));
+                        break;
                     case "replace_body_ending_in_blank":
                         source.AddParagraph("");
                         source.AddParagraph("One");
@@ -76,7 +198,23 @@ namespace OfficeIMO.Tests {
 
             string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_roundtrip_{scenario}_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
-            if (scenario == "replace_body_ending_in_blank") {
+            if (scenario == "shared_heading") {
+                using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
+                var unchanged = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>().SelectMany(p => p.Elements<Run>());
+                Assert.Contains("Operating Budget", string.Concat(unchanged.Select(run => run.InnerText)));
+            }
+            if (scenario == "combine_heading") {
+                using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
+                var unchanged = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>().SelectMany(p => p.Elements<Run>());
+                Assert.Contains(unchanged, run => run.InnerText == "Plans");
+            }
+            if (scenario == "replace_with_pages") {
+                using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
+                Paragraph pageBreak = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>()
+                    .Single(p => p.Descendants<Break>().Any());
+                Assert.Empty(pageBreak.Descendants<DeletedText>());
+            }
+            if (scenario is "replace_body_ending_in_blank" or "replace_with_list" or "replace_text_before_table" or "replace_text_with_controls") {
                 using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
                 Paragraph first = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First();
                 Assert.Equal("First replacement", first.InnerText);
@@ -94,8 +232,89 @@ namespace OfficeIMO.Tests {
                 accepted.Save();
             }
 
+            if (scenario == "aligned_control") {
+                using var restored = WordDocument.Load(rejectedPath);
+                using var edited = WordDocument.Load(acceptedPath);
+                Assert.Equal(WordParagraphAlignment.Center, edited.Paragraphs.Last().ParagraphAlignment);
+                Assert.Null(restored.Paragraphs.First().ParagraphAlignment);
+            }
+            if (scenario == "heading_section") {
+                using var restored = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(rejectedPath, false);
+                var plans = restored.MainDocumentPart!.Document.Body!.Elements<Paragraph>()
+                    .Single(p => p.InnerText == "Archive/Previous/Projects/2025/Plans/budget.csv");
+                Assert.NotNull(plans.ParagraphProperties?.SectionProperties);
+            }
             Assert.Equal(BodyBlocks(sourcePath), BodyBlocks(rejectedPath));
             Assert.Equal(BodyBlocks(targetPath), BodyBlocks(acceptedPath));
+        }
+
+        [Theory]
+        [InlineData("DUE ", true)]
+        [InlineData("Due   ", false)]
+        public void CompareRedlineIgnoresExcludedTextDifferencesBesideControls(string prefix, bool ignoreCase) {
+            string path = Path.Combine(_directoryWithFiles, $"compare_control_options_{ignoreCase}");
+            string source = path + "_source.docx", target = path + "_target.docx", output = path + "_output.docx";
+            foreach (string input in new[] { source, target }) {
+                using var document = WordDocument.Create(input);
+                document.AddParagraph().Edit(p => p.Append(new Run(new Text(input == source ? "Due " : prefix)),
+                    CreateRunContentControl("Date", "date", input == source ? "May" : "June")));
+                document.Save();
+            }
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                IgnoreCase = ignoreCase,
+                IgnoreWhitespace = !ignoreCase
+            });
+
+            using var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(output, false);
+            var paragraph = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Single();
+            Assert.Equal(prefix, paragraph.Elements<Run>().Single().InnerText);
+            Assert.Contains(paragraph.Descendants<DeletedText>(), text => text.Text == "May");
+            Assert.Contains(paragraph.Descendants<InsertedRun>(), run => run.InnerText == "June");
+        }
+
+        [Fact]
+        public void CompareRedlineRestoresEquationSectionsWithoutAnExtraFinalParagraph() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_equation_sections");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source)) {
+                original.AddParagraph("Rate old fraction:");
+                Equation(original, "q", centered: true);
+                original.AddParagraph("Old tax");
+                Equation(original, "r");
+                original.AddParagraph("Closing remarks");
+                original.Save();
+            }
+            using (WordDocument edited = WordDocument.Create(target)) {
+                edited.AddParagraph("Rate update");
+                edited.AddParagraph("Change");
+                Equation(edited, "x");
+                edited.AddParagraph();
+                edited.AddParagraph("New fraction");
+                Equation(edited, "z");
+                edited.AddParagraph();
+                edited.AddParagraph("Final");
+                Equation(edited, "t");
+                edited.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            Assert.Equal(Paragraphs(target), Paragraphs(ResolveRedline(output, prefix, true)));
+            Assert.Equal(Paragraphs(source), Paragraphs(ResolveRedline(output, prefix, false)));
+
+            static void Equation(WordDocument doc, string value, bool centered = false) =>
+                doc.AddParagraph().Edit(p => {
+                    if (centered) p.ParagraphProperties = new ParagraphProperties(new Justification { Val = JustificationValues.Center });
+                    p.Append(new DocumentFormat.OpenXml.Math.Paragraph(
+                        new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(
+                            new DocumentFormat.OpenXml.Math.Text(value)))));
+                });
+
+            static (string Text, JustificationValues? Alignment)[] Paragraphs(string path) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Elements<Paragraph>()
+                    .Select(p => (p.InnerText, p.ParagraphProperties?.Justification?.Val?.Value)).ToArray();
+            }
         }
 
         [Theory]
@@ -104,6 +323,8 @@ namespace OfficeIMO.Tests {
         [InlineData("emptyRow")]
         [InlineData("box")]
         [InlineData("control")]
+        [InlineData("changedControlSides")]
+        [InlineData("displayEquations")]
         [InlineData("equation")]
         [InlineData("rows")]
         [InlineData("linkedSuffix")]
@@ -139,6 +360,19 @@ namespace OfficeIMO.Tests {
                 } else if (scenario == "insertBox") {
                     original.AddParagraph();
                     edited.AddParagraph().AddTextBox("Caption", WordImageTextWrapping.Square);
+                } else if (scenario == "displayEquations") {
+                    foreach (string value in new[] { "x+y", "a+b", "c+d" }) {
+                        original.AddParagraph().Edit(p => p.Append(new DocumentFormat.OpenXml.Math.Paragraph(
+                            new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(
+                                new DocumentFormat.OpenXml.Math.Text(value))))));
+                    }
+                    edited.AddParagraph("First");
+                    edited.AddParagraph("Second");
+                } else if (scenario == "changedControlSides") {
+                    original.AddParagraph().Edit(p => p.Append(new Run(new Text("Due ")),
+                        CreateRunContentControl("Date", "date", "May"), new Run(new Text(" deadline"))));
+                    edited.AddParagraph().Edit(p => p.Append(new Run(new Text("From ")),
+                        CreateRunContentControl("Date", "date", "June"), new Run(new Text(" onwards"))));
                 } else if (scenario is "control" or "linkedSuffix") {
                     original.AddParagraph().Edit(p => p.Append(CreateRunContentControl("Date", "date", "May"), new Run(new Text(" deadline"))));
                     edited.AddParagraph().Edit(p => {
@@ -357,6 +591,24 @@ namespace OfficeIMO.Tests {
             WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions { TrackFormattingFindings = false });
             using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
             Assert.Equal(new[] { "Formatting", "A", "B", "C" }, package.MainDocumentPart!.Document.Body!.Descendants<TableRow>().Select(row => row.InnerText));
+        }
+
+        [Fact]
+        public void CompareRedlineRejectsAnInsertedEmptyTableAfterARetainedTable() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_inserted_empty_table");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "Terms" }));
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "Terms" }), CreateComparisonTable(new[] { "" }));
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            Assert.Equal(new[] { "Terms" }, TableTexts(ResolveRedline(output, prefix, false)));
+            Assert.Equal(new[] { "Terms", "" }, TableTexts(ResolveRedline(output, prefix, true)));
+
+            static string[] TableTexts(string path) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Elements<Table>().Select(table => table.InnerText).ToArray();
+            }
         }
 
         [Fact]

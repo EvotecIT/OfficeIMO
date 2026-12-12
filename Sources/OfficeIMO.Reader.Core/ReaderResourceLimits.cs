@@ -23,6 +23,8 @@ public sealed class ReaderResourceLimits {
     /// <summary>Maximum nested input depth, with the root at zero.</summary>
     public int? MaxNestedDepth { get; set; }
 
+    internal ReaderResourceLimits Copy() => (ReaderResourceLimits)MemberwiseClone();
+
     internal ReaderResourceLimits CloneValidated() {
         var clone = (ReaderResourceLimits)MemberwiseClone();
         if (MaxChunks < 0 || MaxChunkCharacters < 0 || MaxBlocks < 0 || MaxAssets < 0 || MaxAssetBytes < 0 ||

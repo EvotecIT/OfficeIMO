@@ -285,7 +285,17 @@ public sealed class OptionsContractTests {
             }
         } else if (type == typeof(TimeSpan)) {
             yield return TimeSpan.FromSeconds(7);
+        } else if (type == typeof(char)) {
+            foreach (char marker in new[] { '+', '*', '-' }) {
+                if (!Equals(marker, current)) yield return marker;
+            }
         } else {
+            if (type.IsValueType && !type.IsPrimitive) {
+                // A settings struct such as JsonReaderOptions: a default instance with its own settings changed.
+                object changed = Activator.CreateInstance(type)!;
+                Populate(changed, prefix: string.Empty, depth: 3, unset: []);
+                if (!Equals(changed, current)) yield return changed;
+            }
             foreach (object sample in SampleObjects(type, depth: 0)) {
                 if (!ValueEquals(sample, current, 0)) yield return sample;
             }

@@ -9,7 +9,7 @@ public static partial class ExcelIWorkConverter {
         IWorkConversionOptions? options = null, bool renderSourcePadding = false) {
         CancellationToken cancellationToken = source.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
-        IWorkConversionOptions settings = (options ?? new IWorkConversionOptions()).Clone();
+        IWorkConversionOptions settings = (options ?? new IWorkConversionOptions()).Snapshot();
         IWorkConversionMode mode = settings.Mode;
         IWorkPreviewAsset? preview = mode == IWorkConversionMode.VisualOnly
             ? source.PreferredRasterPreview

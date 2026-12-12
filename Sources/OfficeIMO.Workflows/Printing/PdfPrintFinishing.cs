@@ -104,7 +104,9 @@ public enum PdfPrinterState {
     /// <summary>Processing or printing a job.</summary>
     Processing,
     /// <summary>Stopped; the state reasons say why, such as <c>media-empty</c> or <c>paused</c>.</summary>
-    Stopped
+    Stopped,
+    /// <summary>The device did not report a recognized state.</summary>
+    Unknown
 }
 
 /// <summary>A printer's current state, reported the same way by every transport.</summary>

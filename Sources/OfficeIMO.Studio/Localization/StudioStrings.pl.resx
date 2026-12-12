@@ -7524,4 +7524,13 @@ Opcja 2</value>
   <data name="Conversion.Route.accdb-mdb.KnownLimitations" xml:space="preserve">
     <value>Najpierw zamknij bazę danych. Można konwertować tylko obsługiwane tabele. Obiekty aplikacji, zabezpieczenia i ryzyko utraty danych uniemożliwiają konwersję. Wybierz nowy plik.</value>
   </data>
+  <data name="PrintPreview.Partial" xml:space="preserve">
+    <value>Podgląd obejmuje pierwsze {0} z {1} stron wydruku. Wydrukowane zostaną wszystkie strony wydruku ({1}).</value>
+  </data>
+  <data name="PrintPreview.Ignored" xml:space="preserve">
+    <value>Drukarka pominęła lub zmieniła ustawienia: {0}.</value>
+  </data>
+  <data name="PrintPreview.Submitted" xml:space="preserve">
+    <value>Przyjęto przez drukarkę</value>
+  </data>
 </root>

@@ -161,15 +161,15 @@ public sealed class IppPrinterDeliveryTests {
         Assert.Equal(IppDocumentKind.UrfRaster,
             Plan(Sheets(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height, 1, PdfPrintColorMode.Grayscale), PdfPrintContentKind.Raster, options, dense).Kind);
 
-        // A 1200 dpi printer renders at 300 dpi with each pixel repeated four times, but no whole fraction reaches a 72 dpi limit.
+        // A 1200 dpi printer renders at 300 dpi with each pixel repeated four times, or 60 dpi under a 72 dpi limit.
         var fine = new IppPrinterCapabilities { DocumentFormats = ["image/urf", "application/pdf"], UrfSupported = ["W8", "RS1200"], MaxCopies = 99 };
         PdfPrintPlan card = Sheets(OfficeLength.Points(144), OfficeLength.Points(216), 1, PdfPrintColorMode.Grayscale);
         IppDeliveryPlan scaled = Plan(card, PdfPrintContentKind.Raster, options, fine);
         Assert.Equal((IppDocumentKind.UrfRaster, 1200, 4), (scaled.Kind, scaled.RasterDpi, scaled.RasterScale));
-        Assert.Equal(IppDocumentKind.RasterPdf, Plan(card, PdfPrintContentKind.Raster, new PdfPrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, fine).Kind);
-        // A 600 dpi printer that also takes PDF gets raster PDF at a 72 dpi limit rather than 600 dpi rendering.
+        Assert.Equal(IppDocumentKind.UrfRaster, Plan(card, PdfPrintContentKind.Raster, new PdfPrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, fine).Kind);
+        // A 600 dpi printer that also takes PDF can expand rows from a 60 dpi render.
         var laser = new IppPrinterCapabilities { DocumentFormats = ["image/urf", "application/pdf"], UrfSupported = ["W8", "RS600"], MaxCopies = 99 };
-        Assert.Equal(IppDocumentKind.RasterPdf, Plan(card, PdfPrintContentKind.Raster, new PdfPrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, laser).Kind);
+        Assert.Equal(IppDocumentKind.UrfRaster, Plan(card, PdfPrintContentKind.Raster, new PdfPrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, laser).Kind);
     }
 
     [Fact]
@@ -282,33 +282,45 @@ public sealed class IppPrinterDeliveryTests {
         raster.SetPixel(0, 0, OfficeColor.Red);
         raster.SetPixel(2, 0, OfficeColor.Blue);
 
-        byte[] rgb = RasterJobStream.DevicePixels(raster, 3, false, false, 1, out int width, out int height, default);
+        byte[] rgb = RasterJobStream.DevicePixels(raster, 3, false, false, out int width, out int height, default);
 
         Assert.Equal((2, 3), (width, height));
         Assert.Equal(new byte[] { 0, 0, 255 }, rgb.Take(3)); // top-left now holds the top-right corner
         Assert.Equal(new byte[] { 255, 0, 0 }, rgb.Skip((2 * width + 0) * 3).Take(3)); // bottom-left holds the top-left corner
-        byte[] mirrored = RasterJobStream.DevicePixels(raster, 1, true, true, 1, out _, out _, default);
+        byte[] mirrored = RasterJobStream.DevicePixels(raster, 1, true, true, out _, out _, default);
         Assert.Equal((byte)((0 * 77 + 0 * 150 + 255 * 29 + 128) >> 8), mirrored[(2 * width + 1)]); // rotated 180 degrees
 
-        // Rendered at half the printer resolution, every device pixel is repeated twice along both edges.
-        byte[] doubled = RasterJobStream.DevicePixels(raster, 3, false, false, 2, out int doubledWidth, out int doubledHeight, default);
-        Assert.Equal((4, 6), (doubledWidth, doubledHeight));
-        foreach ((int x, int y) in new[] { (0, 0), (1, 0), (0, 1), (1, 1) }) Assert.Equal(new byte[] { 0, 0, 255 }, doubled.Skip((y * doubledWidth + x) * 3).Take(3));
-        Assert.Equal(new byte[] { 255, 0, 0 }, doubled.Skip((5 * doubledWidth + 1) * 3).Take(3));
+        var page = new RasterPage(width, height, 600, 600, RasterColorSpace.Rgb8, rgb, 10, 600);
+        var row = new byte[page.Width * 3];
+        page.CopyRow(9, row, 0);
+        Assert.Equal(Enumerable.Repeat(new byte[] { 0, 0, 255 }, 10).SelectMany(pixel => pixel), row.Take(30));
+        page.CopyRow(29, row, 0);
+        Assert.Equal(new byte[] { 255, 0, 0 }, row.Take(3));
+        Assert.Throws<InvalidOperationException>(() => new RasterPage(width, height, 600, 600, RasterColorSpace.Rgb8, rgb, 10, 599));
 
         // Media fed long edge first keeps landscape sheets as they are and turns portrait ones.
-        RasterJobStream.DevicePixels(raster, 3, false, false, 1, out width, out height, default, landscapeFeed: true);
+        RasterJobStream.DevicePixels(raster, 3, false, false, out width, out height, default, landscapeFeed: true);
         Assert.Equal((3, 2), (width, height));
         var portrait = new OfficeRasterImage(2, 3);
-        RasterJobStream.DevicePixels(portrait, 3, false, false, 1, out width, out height, default, landscapeFeed: true);
+        RasterJobStream.DevicePixels(portrait, 3, false, false, out width, out height, default, landscapeFeed: true);
         Assert.Equal((3, 2), (width, height));
+    }
+
+    [Fact]
+    public void ScaledRowsMatchDevicePixelsAcrossStripBoundaries() {
+        var scaled = new RasterPage(2, 2, 600, 600, RasterColorSpace.Gray8, [1, 2, 3, 4], 10);
+        byte[] expected = Enumerable.Range(0, 400).Select(i => (byte)(1 + i / 200 * 2 + i % 20 / 10)).ToArray();
+        var device = new RasterPage(20, 20, 600, 600, RasterColorSpace.Gray8, expected);
+        foreach (RasterDocumentWriter writer in new RasterDocumentWriter[] {
+            new PwgRasterWriter(Stream.Null, 1), new UrfRasterWriter(Stream.Null, 1), new PclmRasterWriter(Stream.Null, 7)
+        }) Assert.Equal(writer.EncodePage(device), writer.EncodePage(scaled));
     }
 
     [Theory]
     [InlineData(300, 600, 2)]  // The default limit on a 600 dpi-only laser renders at 300 dpi.
     [InlineData(250, 600, 3)]  // The largest whole fraction within the limit.
     [InlineData(600, 600, 1)]  // A caller asking for 600 dpi gets true 600 dpi.
-    [InlineData(72, 600, 1)]   // No fraction up to an eighth fits, so the printer resolution is rendered directly.
+    [InlineData(72, 600, 10)]  // Expand a 60 dpi source row tenfold.
     public void PrintersListingOnlyHigherResolutionsRenderAtAFractionWithinTheLimit(double maximumDpi, int printerDpi, int expectedScale) {
         IppPrinterCapabilities printer = new() {
             DocumentFormats = ["image/pwg-raster"], Media = PdfAndRaster.Media, MediaSizes = PdfAndRaster.MediaSizes, MaxCopies = 99,
@@ -320,6 +332,28 @@ public sealed class IppPrinterDeliveryTests {
 
         Assert.Equal(printerDpi, plan.RasterDpi);
         Assert.Equal(expectedScale, plan.RasterScale);
+    }
+
+    [Fact]
+    public void OversizeDeviceSideUsesPdfEvenWhenPixelCountFits() {
+        var printer = new IppPrinterCapabilities {
+            DocumentFormats = ["image/pwg-raster", "application/pdf"], PwgRasterTypes = PdfAndRaster.PwgRasterTypes,
+            PwgRasterResolutions = [new(600, 600, IppResolutionUnits.DotsPerInch)]
+        };
+        var sheets = Sheets(OfficeLength.Points(60), OfficeLength.Points(8000), 1, PdfPrintColorMode.Grayscale);
+        var plan = Plan(sheets, PdfPrintContentKind.Vector, new PdfPrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, printer);
+        Assert.Equal(IppDocumentKind.RasterPdf, plan.Kind);
+    }
+
+    [Fact]
+    public void ExpandedRasterAccountsForBothRoundedDimensionsBeforeSubmission() {
+        var printer = new IppPrinterCapabilities {
+            DocumentFormats = ["image/pwg-raster"], PwgRasterTypes = PdfAndRaster.PwgRasterTypes,
+            PwgRasterResolutions = [new(600, 600, IppResolutionUnits.DotsPerInch)]
+        };
+        var sheets = Sheets(OfficeLength.Points(601), OfficeLength.Points(862), 1);
+        var plan = Plan(sheets, PdfPrintContentKind.Vector, new PdfPrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 150 }, printer);
+        Assert.Equal(5, plan.RasterScale);
     }
 
     private static IppDeliveryPlan Plan(PdfPrintPlan sheets, PdfPrintContentKind kind, PdfPrintDeliveryOptions options, IppPrinterCapabilities printer) =>

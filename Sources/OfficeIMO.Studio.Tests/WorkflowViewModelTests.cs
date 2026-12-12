@@ -35,24 +35,6 @@ public sealed class WorkflowViewModelTests {
     }
 
     [Fact]
-    public async Task PrintPreviewRejectsAnUnboundedAllPagesRequest() {
-        using var scope = new TestDirectory();
-        string input = Path.Combine(scope.Path, "large-print.pdf");
-        PdfDocument.Create(document => {
-            for (int pageNumber = 0; pageNumber <= PrintPreviewViewModel.MaximumPreviewPages; pageNumber++) {
-                document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(600)));
-            }
-        }).Save(input);
-
-        using var viewModel = new PrintPreviewViewModel(_ => Task.FromResult<string?>(input)) { InputPath = input };
-        await viewModel.BuildPreviewCommand.ExecuteAsync(null);
-
-        Assert.False(viewModel.HasPreview);
-        Assert.Empty(viewModel.Sheets);
-        Assert.Contains("limited", viewModel.Status, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
     public void ShellSwitchesBetweenPrimaryDestinationsAndDocumentModesWithoutChangingDocumentState() {
         using var viewModel = new MainWindowViewModel(_ => Task.FromResult<string?>(null));
 
