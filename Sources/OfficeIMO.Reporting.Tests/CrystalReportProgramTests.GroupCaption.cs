@@ -244,7 +244,8 @@ public sealed partial class CrystalReportProgramTests {
         byte[]? groupRecords = null, byte[]? groupOrder = null, byte[]? groupName = null,
         bool compactGroupBands = false, bool groupAreaBreak = false, int? producerMajor = null, byte[]? recordSelection = null,
         byte[][]? footerObjects = null, byte[][]? reportFooterObjects = null, byte[]? reportHeaderExtra = null, bool textRegister = false, string? visibilityKey = null, byte[]? footerPredicate = null, bool footerRecord = false,
-        (int Index, byte[] Header, byte[] Footer, byte[] Definition)[]? nestedBands = null, byte[]? headerObject = null, bool integerGroup = false) {
+        (int Index, byte[] Header, byte[] Footer, byte[] Definition)[]? nestedBands = null, byte[]? headerObject = null, bool integerGroup = false,
+        byte[]? groupSelection = null, byte[]? pageRecords = null, byte[]? pageHeaderObject = null) {
         byte[] font = [
             .. Record(0x0101, Record(0x0100, Dword(0x00800000)), UnsetTextReferences(6)),
             .. Record(0x0008, Name("Arial"), new byte[11], Word(700), Dword(280)), .. Record(0x0102)
@@ -297,9 +298,10 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(1), Word(1),
                 [0, 1, .. new byte[5], 1, .. new byte[7], 1, .. new byte[11], 1, 0, 1, .. new byte[6]])
         ] : Definition([], groupLayout: groupLayout, groupOrder: groupOrder, groupName: groupName,
-            recordSelection: recordSelection, promptDirectory: promptDirectory,
+            recordSelection: recordSelection, groupSelection: groupSelection, promptDirectory: promptDirectory,
             regionType: integerGroup ? CrystalSavedFieldType.Int32 : CrystalSavedFieldType.String);
-        byte[] contents = [.. version, .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
+        byte[] contents = [.. version, .. RecordScopedPageLayout(includePageHeader: pageHeaderObject is not null, includeReportFooter: false,
+                pageRecords: pageRecords, pageHeaderObject: pageHeaderObject,
                 includeReportHeader: reportHeaderExtra is not null, reportHeaderExtra: reportHeaderExtra,
                 pageFooterName: footerRecord ? "Accounts.Status" : null, pageFooterPool: 0, pageFooterIndex: 1,
                 reportFooterObjects: reportFooterObjects,

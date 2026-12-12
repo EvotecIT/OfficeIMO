@@ -6,6 +6,7 @@ namespace OfficeIMO.Reporting.Model;
 internal sealed record ReportRecordGroup(string Field, StringComparer Comparer, Func<string, string>? OrderKey = null) {
     internal ReportRecordGroup? Child { get; init; }
     internal bool IgnoresSortPunctuation { get; init; }
+    internal ReportDistinctGroupSelection? DistinctSelection { get; init; }
     internal ReportGroupMinimum? Minimum { get; init; }
     internal ReportTopGroups? TopGroups { get; init; }
     internal ReportNamedCurrencyGroups? NamedCurrency { get; init; }
@@ -13,6 +14,7 @@ internal sealed record ReportRecordGroup(string Field, StringComparer Comparer, 
     internal bool IsCalendarWeek { get; init; }
     internal ReportExpression? NumericKey { get; init; }
 }
+internal sealed record ReportDistinctGroupSelection(int Level, int SummaryIndex, int Threshold);
 internal sealed record ReportGroupMinimum(string Field, decimal Amount);
 internal sealed record ReportTopGroups(string SummaryField, int Count);
 internal abstract record ReportRecordSelection(string Field) {
@@ -127,10 +129,21 @@ internal sealed class ReportRecordExecution {
                     _ => OrderGroupsByText(ordered, group, scope, token, out preRankRows)
                         .Select(grouping => new OrderedGroup(grouping.Key, grouping))
                 };
+                List<DataRow>? beforeSelection = group.DistinctSelection is null ? null : new List<DataRow>(ordered.Count);
                 foreach (var display in displayGroups) {
                     token.ThrowIfCancellationRequested();
-                    groups.Add(EvaluateGroup(display, group, 1, _groupSummaries));
+                    var evaluated = EvaluateGroup(display, group, 1, _groupSummaries);
+                    if (group.DistinctSelection is { } filter) {
+                        // Group selection is a print pass. Keep every source row in grouped
+                        // order for totals, even when its branch is hidden from the detail table.
+                        scope.SpendWork(evaluated.Rows.Count);
+                        beforeSelection!.AddRange(evaluated.Rows);
+                        if (SelectGroup(evaluated, filter, 1) is { } visible) groups.Add(visible);
+                    } else {
+                        groups.Add(evaluated);
+                    }
                 }
+                preRankRows ??= beforeSelection;
             } else {
                 foreach (var row in ordered) {
                     token.ThrowIfCancellationRequested();
@@ -183,7 +196,7 @@ internal sealed class ReportRecordExecution {
                 } else {
                     foreach (var row in display.Rows) {
                         token.ThrowIfCancellationRequested();
-                        rows.Add(ImportSelected(row));
+                        rows.Add(_group!.DistinctSelection is null ? ImportSelected(row) : row);
                     }
                 }
                 return new ReportGroupResult(display.Key, rows,
@@ -191,6 +204,29 @@ internal sealed class ReportRecordExecution {
                     NumericKey = display.NumericKey, ChildField = definition.Child?.Field,
                     Children = children is null ? Array.Empty<ReportGroupResult>() : children
                 };
+            }
+
+            ReportGroupResult? SelectGroup(ReportGroupResult group, ReportDistinctGroupSelection filter, int level) {
+                token.ThrowIfCancellationRequested();
+                scope.SpendWork(1);
+                if (level == filter.Level && (int)group.Summaries[filter.SummaryIndex] <= filter.Threshold) return null;
+                var rows = new List<DataRow>();
+                if (group.Children.Count == 0) {
+                    scope.SpendWork(group.Rows.Count);
+                    foreach (var source in group.Rows) {
+                        token.ThrowIfCancellationRequested();
+                        rows.Add(ImportSelected(source));
+                    }
+                    return group with { Rows = rows };
+                }
+                var children = new List<ReportGroupResult>();
+                foreach (var candidate in group.Children) {
+                    if (SelectGroup(candidate, filter, level + 1) is not { } child) continue;
+                    scope.SpendWork(child.Rows.Count);
+                    rows.AddRange(child.Rows);
+                    children.Add(child);
+                }
+                return children.Count == 0 ? null : group with { Rows = rows, Children = children };
             }
 
             DataRow ImportSelected(DataRow row) {

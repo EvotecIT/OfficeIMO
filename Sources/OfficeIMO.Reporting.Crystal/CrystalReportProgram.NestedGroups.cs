@@ -5,6 +5,18 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed partial class CrystalReportProgram {
     private readonly Dictionary<int, (string Field, int Ordinal)> _nestedOrders = new();
     private readonly List<(ReportRecordGroup Group, int Ordinal)> _nestedGroups = new();
+    private const int MaxTextGroupLevels = 7;
+
+    private static int NestedOrderLevel(string name, bool isVersionEleven, bool isVersionFourteen) {
+        int maximum = isVersionFourteen ? MaxTextGroupLevels : isVersionEleven ? 2 : 0;
+        for (int level = 2; level <= maximum; level++) {
+            if (name == GroupLabel(level) + " Order") return level;
+        }
+        return 0;
+    }
+
+    internal static string GroupLabel(int level) => "Group #" + level.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     private int _nestedNameCount;
     private bool _compactRootGroup;
 
@@ -14,7 +26,7 @@ internal sealed partial class CrystalReportProgram {
 
     private void ReadNestedGroup(CrystalRecordReader record, bool isVersionEleven, bool isVersionFourteen) {
         int level = _nestedGroups.Count + 2;
-        Require((isVersionFourteen && level <= 3) || (isVersionEleven && level == 2), "Multiple groups");
+        Require((isVersionFourteen && level <= MaxTextGroupLevels) || (isVersionEleven && level == 2), "Multiple groups");
         var key = Resolve(ReadReference(record));
         bool integer = isVersionEleven && key.Type == CrystalSavedFieldType.Int32;
         bool weekly = isVersionFourteen && level == 2 && key.Type == CrystalSavedFieldType.DateTime;
@@ -23,7 +35,7 @@ internal sealed partial class CrystalReportProgram {
         ReadString(record);
         Require(record.ReadUInt16() == 0 && record.ReadUInt16() == 1, "Nested group Top N");
         ReadString(record);
-        string prefix = level == 2 ? "Group #2" : "Group #3";
+        string prefix = GroupLabel(level);
         Require(ReadReference(record) == (prefix + " Name", 4, level - 1), "Nested group name reference");
         var direction = ReadReference(record);
         Require(direction.Pool == 1 && direction.Name == "@" + prefix + " Order", "Nested group direction reference");

@@ -123,6 +123,7 @@ internal sealed partial class CrystalLayoutReader {
         bool standalonePaperExtension = false;
         bool standaloneA4Extension = false;
         bool standardPageSetup = false;
+        bool explicitHalfInchMargins = false;
         bool explicitLetterPaper = false;
         CrystalPrinterSettings? printer = null;
         while (reader.Remaining != 0) {
@@ -158,8 +159,10 @@ internal sealed partial class CrystalLayoutReader {
                     mailingLabelSetup |= mailingLabel;
                     margins = new int[4];
                     bool allMarginsDefault = true;
+                    explicitHalfInchMargins = true;
                     for (int i = 0; i < margins.Length; i++) {
                         int margin = value.ReadSignedInt32();
+                        explicitHalfInchMargins &= margin == 720;
                         allMarginsDefault &= margin == int.MinValue;
                         margins[i] = margin == int.MinValue ? defaultMarginTwips : margin;
                         Require(margins[i] >= 0 && (pageSetupMode != 6 || margin == int.MinValue), "Printer margins");
@@ -197,8 +200,6 @@ internal sealed partial class CrystalLayoutReader {
                     } else if (value.Remaining != 0) {
                         Require(value.Remaining is 2 or 4 && value.Matches(new byte[value.Remaining]), "Paper options");
                     }
-                    Require(printer is null || printer.Value.MatchesPaperRectangle(paperWidth, paperHeight),
-                        "Device-specific printer layout");
                     break;
                 case 0x006c:
                     detailColumnDeclarations++;
@@ -283,6 +284,18 @@ internal sealed partial class CrystalLayoutReader {
                 "Cross-tab default paper");
             (paperWidth, paperHeight) = defaultPaperTwips.GetValueOrDefault();
         }
+        // Some v14 default printers store A4 in physical order. Only rotate the
+        // measured sheet for the exact landscape setup whose authored rules agree.
+        bool physicalLandscape = false;
+        if (hasPaperRectangle && printer is { } device && !device.MatchesPaperRectangle(paperWidth, paperHeight)) {
+            Require(_isVersionFourteen && !_subreport && standardPageSetup && pageSetupCount == 1
+                && paperRectangleCount == 1 && explicitHalfInchMargins && HasNestedBands && _groupAreaCount == 7
+                && device.IsPhysicalLandscapeA4(paperWidth, paperHeight)
+                && HasLandscapeRules(Points((long)paperHeight - margins[0] - margins[1]))
+                && CrystalPrinterSettings.MatchesNestedLandscapeSetup(pageSetup!), "Device-specific printer layout");
+            physicalLandscape = true;
+            (paperWidth, paperHeight) = (paperHeight, paperWidth);
+        }
         double width = Points(paperWidth);
         double height = Points(paperHeight);
         Require(!letterPageRectangleSetup ||
@@ -302,7 +315,7 @@ internal sealed partial class CrystalLayoutReader {
             bool ungroupedForm = _isVersionFourteen && !_subreport && standardPageSetup && paperRectangleCount == 1
                 && _dataset.Execution?.Group is null && !_hasGroupBands && _crossTabs.Count == 0
                 && _chartGrids.Count == 0 && _positionedSubreports is null && detailColumns is null;
-            Require(unassessedPrinterOption || recordedPrinter.MatchesPageSetupTail(pageSetup!, allowAlternateDefaultForm, ungroupedForm),
+            Require(physicalLandscape || unassessedPrinterOption || recordedPrinter.MatchesPageSetupTail(pageSetup!, allowAlternateDefaultForm, ungroupedForm),
                 "Printer page setup options");
         }
         Require(margins.Length == 4 && width > Points((long)margins[0] + margins[1])
@@ -452,6 +465,12 @@ internal sealed partial class CrystalLayoutReader {
         return fontUse is null ? null : new OfficeDiagnostic("CRYSTAL_PRINT_FONT_SUBSTITUTION", OfficeDiagnosticSeverity.Warning,
             "Standard page rendering uses a substitute for " + fontUse + ".", location,
             lossKind: OfficeConversionLossKind.Approximation);
+    }
+
+    private bool HasLandscapeRules(double right) {
+        bool ReachesMargin(ReportPositionedBandItem band) => band.Items.OfType<ReportHorizontalRule>()
+            .Any(rule => Math.Abs(rule.Rectangle.Left + rule.Rectangle.Width - right) <= Points(CrystalPrinterSettings.RoundingToleranceTwips));
+        return Bands(0x0091).Any(ReachesMargin) && Bands(0x0099).Count == _groupAreaCount && Bands(0x0099).All(ReachesMargin);
     }
 
     private IReadOnlyList<ReportPositionedBandItem> Bands(ushort tag) =>

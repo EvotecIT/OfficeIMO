@@ -33,6 +33,12 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
     internal static bool MatchesDefaultFormSetup(CrystalRecordReader setup, bool weekly = false) =>
         setup.Matches(weekly && setup.Remaining == WeeklyPageSetupTail.Length && setup.PeekByte(23) == 5 ? WeeklyPageSetupTail : DefaultFormPageSetupTail);
 
+    internal bool IsPhysicalLandscapeA4(int width, int height) =>
+        Orientation == 2 && PaperSize == A4 && FormName == DefaultFormName && MatchesPaperRectangle(height, width);
+
+    internal static bool MatchesNestedLandscapeSetup(CrystalRecordReader setup) =>
+        setup.Matches(NestedLandscapePageSetupTail);
+
     internal static bool MatchesPortraitA4(int width, int height) =>
         MatchesRectangle(width, height, 11906, 16838);
 
@@ -194,6 +200,7 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         ];
 
     private static readonly byte[] UngroupedPageSetupTail = CreateDefaultFormPageSetupTail(option: 3);
+    private static readonly byte[] NestedLandscapePageSetupTail = CreateDefaultFormPageSetupTail(alternate: true, option: 10);
     private static readonly byte[] WeeklyPageSetupTail = CreateDefaultFormPageSetupTail(option: 5);
     private static readonly byte[] DefaultFormPageSetupTail = CreateDefaultFormPageSetupTail();
     private static readonly byte[] AlternateDefaultFormPageSetupTail = CreateDefaultFormPageSetupTail(alternate: true);

@@ -667,7 +667,7 @@ internal sealed partial class CrystalLayoutReader {
 
     private bool IsGroupNameField((string Name, int Pool, int Index) field, ushort bandType) =>
         bandType is 0x0097 or 0x0099 && field.Pool == 4 && field.Index == _groupAreaCount &&
-        field.Name == (_groupAreaCount switch { 0 => "Group #1 Name", 1 => "Group #2 Name", _ => "Group #3 Name" });
+        field.Name == CrystalReportProgram.GroupLabel(_groupAreaCount + 1) + " Name";
 
     private bool IsXiPageFooterNumber((string Name, int Pool, int Index) field, ushort bandType) =>
         _isVersionEleven && !_subreport && bandType == 0x0093 && field is ("Page Number", 3, 9);

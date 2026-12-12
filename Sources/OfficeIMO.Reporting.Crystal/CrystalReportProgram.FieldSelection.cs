@@ -8,6 +8,33 @@ internal sealed partial class CrystalReportProgram {
     private bool _compactSelectionGroup;
     private (string Source, string Name, int Index)? _groupSelection;
 
+    private void BindDistinctSelection((string Source, string Name, int Index) selection) {
+        var summary = _sums.SingleOrDefault(item => item.Index == selection.Index);
+        Require(_group is { Child: not null, TopGroups: null, NumericKey: null }
+            && !_compactSelectionGroup && _mapAxes.Count == 0 && _parameters.Count == 0
+            && _calculatedSummaries.Count == 0 && _readPassNumbers.Count == 0 && _runningSumSources.Count == 0
+            && _nestedGroups.All(item => !item.Group.IsCalendarWeek)
+            && (_selection is null or ReportRecordSelection.RowPredicate)
+            && summary is { Operation: ReportSummaryOperation.DistinctCount, GroupLevel: >= 2, Calculation: null }
+            && summary.GroupLevel <= _nestedGroups.Count + 1 && selection.Name == "DistinctCount of " + summary.Field
+            && _fields.Any(field => field.Name == summary.Field && field.Type == CrystalSavedFieldType.Int32),
+            "Nested distinct count selection");
+        string groupKey = _nestedGroups[summary!.GroupLevel - 2].Group.Field;
+        var tokens = new CrystalFormulaTokens(selection.Source, "Group Selection");
+        Require(tokens.Read() is { Kind: TokenKind.Word } word && word.Text.Equals("DistinctCount", StringComparison.OrdinalIgnoreCase)
+            && tokens.Read() is { Kind: TokenKind.Symbol, Text: "(" }
+            && tokens.Read() is { Kind: TokenKind.Field } field && field.Text == summary.Field
+            && tokens.Read() is { Kind: TokenKind.Symbol, Text: "," }
+            && tokens.Read() is { Kind: TokenKind.Field } key && key.Text == groupKey
+            && tokens.Read() is { Kind: TokenKind.Symbol, Text: ")" }
+            && tokens.Read() is { Kind: TokenKind.Symbol, Text: ">" }, "Group selection distinct count or key");
+        var literal = tokens.Read();
+        int threshold = 0;
+        Require(literal.Kind == TokenKind.Integer && int.TryParse(literal.Text, NumberStyles.None, CultureInfo.InvariantCulture, out threshold)
+            && tokens.Read().Kind == TokenKind.End, "Distinct count threshold");
+        _group = _group! with { DistinctSelection = new ReportDistinctGroupSelection(summary.GroupLevel, summary.Index, threshold) };
+    }
+
     private void BindCurrencySelection(bool xiSelectionOptions) {
         if (!_compactSelectionGroup && _groupSelection is null) return;
         Require(xiSelectionOptions && _compactSelectionGroup && _group is { Child: null, TopGroups: null }
@@ -93,13 +120,13 @@ internal sealed partial class CrystalReportProgram {
         }
     }
 
-    private void ReadFieldSelection(string source, IReadOnlyList<(string Name, int Pool, int Index)> references) {
+    private void ReadFieldSelection(string source, IReadOnlyList<(string Name, int Pool, int Index)> references, bool isVersionFourteen) {
         Require(_include is null, "Duplicate record selection");
         var fields = new Dictionary<string, CrystalDeclarativeFormula.Operand>(StringComparer.OrdinalIgnoreCase);
         foreach (var reference in references) {
             var field = Resolve(reference);
-            Require(field.Type is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 or CrystalSavedFieldType.String,
-                "Record selection field type");
+            Require(field.Type is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 or CrystalSavedFieldType.String
+                || (isVersionFourteen && field.Type == CrystalSavedFieldType.Date), "Record selection field type");
             Require(!fields.ContainsKey(field.Name), "Duplicate record selection field");
             fields.Add(field.Name, DeclarativeOperand(reference, _ => throw Unsupported("Record selection calculated field")));
         }

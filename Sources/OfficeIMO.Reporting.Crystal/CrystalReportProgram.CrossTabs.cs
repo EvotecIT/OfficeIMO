@@ -57,7 +57,7 @@ internal sealed partial class CrystalReportProgram {
             _chartGridNames.Add(ordinal, level + 1);
             return;
         }
-        if (scope == 0 && level is 1 or 2) {
+        if (scope == 0 && level >= 1 && level < (isVersionFourteen ? MaxTextGroupLevels : 3)) {
             Require(groupName && ordinal == level && level == _nestedNameCount + 1
                 && deferredWidth == _deferredReportGroupName, "Nested group name metadata");
             _nestedNameCount++;

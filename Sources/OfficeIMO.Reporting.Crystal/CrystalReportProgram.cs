@@ -253,7 +253,8 @@ internal sealed partial class CrystalReportProgram {
         BindNamedGroupOrder();
         BindTopGroups();
         var runningSums = BindDeclarativeFormulas(token, isVersionFourteen);
-        BindCurrencySelection(xiSelectionOptions);
+        if (isVersionFourteen && _groupSelection is { } distinct) BindDistinctSelection(distinct);
+        else BindCurrencySelection(xiSelectionOptions);
         Require(!tabularOnlyOptions || (((_include is null && _selection is null) || (_compactSelectionGroup && _selection is ReportRecordSelection.TextSet))
             && _topGroupCount == 0
             && _readPassNumbers.Count == 0 && rootInvocations is null), "Unqualified record operations with tabular-only options");
@@ -451,7 +452,8 @@ internal sealed partial class CrystalReportProgram {
         };
         bool crossTabOrder = kind == 5 && name != expectedName && IsCrossTabOrderName(name);
         bool chartGridOrder = (isVersionFourteen || isVersionEleven) && kind == 5 && IsChartGridOrderName(name);
-        bool nestedOrder = (isVersionEleven || isVersionFourteen) && kind == 5 && name is "Group #2 Order" or "Group #3 Order";
+        int nestedLevel = kind == 5 ? NestedOrderLevel(name, isVersionEleven, isVersionFourteen) : 0;
+        bool nestedOrder = nestedLevel != 0;
         Require(nestedOrder || crossTabOrder || chartGridOrder || (expectedName.Length != 0
             && (name == expectedName || (kind is 1 or 2 && name == expectedName.Replace(' ', '_')))
             && _formulaSlots.Add(kind)), "Formula name or slot");
@@ -474,7 +476,7 @@ internal sealed partial class CrystalReportProgram {
                 && wrapper.Matches(new byte[4]), "Formula attributes");
             return;
         }
-        if (kind == 2 && isVersionEleven && !_isChild && sourceFlag == 1 && hasSource == 1 && references == 1) {
+        if (kind == 2 && (isVersionEleven || isVersionFourteen) && !_isChild && sourceFlag == 1 && hasSource == 1 && references == 1) {
             Require(attributeLength == 19 && formula.Matches([0, 1, .. new byte[14]]) && wrapper.Matches(new byte[4])
                 && dependencies[0].Pool == 2, "Group selection attributes");
             _groupSelection = (source, dependencies[0].Name, dependencies[0].Index);
@@ -517,7 +519,7 @@ internal sealed partial class CrystalReportProgram {
         if (kind == 1 && isVersionEleven && !_isChild && references is 1 or 2 && dependencies.All(item => item.Pool == 0)
             && Resolve(dependencies[0]).Type == CrystalSavedFieldType.String && TryReadTextSet(source, dependencies)) return;
         if (integerSelection || (kind == 1 && isVersionFourteen && dependencies.Length >= 2 && dependencies.All(reference => reference.Pool == 0))) {
-            ReadFieldSelection(source, dependencies);
+            ReadFieldSelection(source, dependencies, isVersionFourteen);
             return;
         }
         if (kind == 1 && references == 2) {
@@ -529,7 +531,7 @@ internal sealed partial class CrystalReportProgram {
         var operand = dependencies[0];
         if (nestedOrder) {
             var key = Resolve(operand);
-            int level = name == "Group #2 Order" ? 2 : 3;
+            int level = nestedLevel;
             Require((key.Type == CrystalSavedFieldType.String || (isVersionEleven && key.Type == CrystalSavedFieldType.Int32)
                     || (isVersionFourteen && level == 2 && key.Type == CrystalSavedFieldType.DateTime))
                 && IsAscendingNullGuard(source, key.Name)
@@ -714,8 +716,9 @@ internal sealed partial class CrystalReportProgram {
         bool xiCurrencyAggregate = isVersionEleven && kind == 1 && level == 1 && type == CrystalSavedFieldType.Currency
             && operationKind is ReportSummaryOperation.Count or ReportSummaryOperation.Average;
         bool isCrossTab = kind == 0 && level is > 0 and <= byte.MaxValue;
-        bool nestedSum = isVersionFourteen && kind == 1 && level is 2 or 3 && operation == 0
-            && field?.Type == CrystalSavedFieldType.Number;
+        bool nestedSum = isVersionFourteen && kind == 1 && level is >= 2 and <= MaxTextGroupLevels
+            && (operation == 0 && field?.Type == CrystalSavedFieldType.Number
+                || operationKind == ReportSummaryOperation.DistinctCount && field?.Type == CrystalSavedFieldType.Int32);
         bool xiIntegerSum = isVersionEleven && kind == 1 && level <= 2 && operation == 0 && type == CrystalSavedFieldType.Int32
             && metadata.Remaining == 17 && metadata.PeekByte(5) == (byte)CrystalSavedFieldType.Number;
         bool isRecordScope = nestedSum || xiIntegerSum || xiCurrencySum || (kind == 1 && level is 0 or 1);

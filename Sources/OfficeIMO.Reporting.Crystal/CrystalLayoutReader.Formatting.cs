@@ -402,7 +402,8 @@ internal sealed partial class CrystalLayoutReader {
         bool unit = decimals == 0 && rounding == 11;
         // This profile stores empty separators, an empty zero format and no leading digit.
         // Leave the numeric scalar intact and use the run culture for the visible separators.
-        if (IsIntegerFieldGroup && type == CrystalSavedFieldType.Number && !embeddedCalculated && !isPageNumber
+        bool nestedAmount = _isVersionFourteen && HasNestedBands && (grouping, decimals, rounding) == (1, 2, 9);
+        if ((IsIntegerFieldGroup || nestedAmount) && type == CrystalSavedFieldType.Number && !embeddedCalculated && !isPageNumber
             && !suppressZero && negativeStyle == 1 && leadingZero == 0 && (grouping, decimals, rounding) is (0, 1, 10) or (1, 2, 9)) {
             Require(format.Consume(new byte[4]) && ReadString(format).Length == 0 && ReadString(format).Length == 0
                 && ReadString(format).Length == 0 && format.Consume(new byte[6]) && ReadString(format).Length == 0
