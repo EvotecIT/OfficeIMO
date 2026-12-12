@@ -12,13 +12,14 @@ internal enum RasterColorSpace {
 
 /// <summary>One sheet side of chunky 8-bit pixels at a device resolution.</summary>
 internal sealed class RasterPage {
+    internal const int MaximumDimension = 65536;
     public RasterPage(int width, int height, int resolutionX, int resolutionY, RasterColorSpace colorSpace, byte[] pixels,
         int scale = 1, long maximumPixels = long.MaxValue, CancellationToken token = default) {
         if (scale < 1) throw new ArgumentOutOfRangeException(nameof(scale));
         _scale = scale;
         _token = token;
-        if (width is < 1 or > 65536) throw new ArgumentOutOfRangeException(nameof(width));
-        if (height is < 1 or > 65536) throw new ArgumentOutOfRangeException(nameof(height));
+        if (width is < 1 or > MaximumDimension) throw new ArgumentOutOfRangeException(nameof(width));
+        if (height is < 1 or > MaximumDimension) throw new ArgumentOutOfRangeException(nameof(height));
         if (resolutionX is < 1 or > 9600) throw new ArgumentOutOfRangeException(nameof(resolutionX));
         if (resolutionY is < 1 or > 9600) throw new ArgumentOutOfRangeException(nameof(resolutionY));
         if (!OfficeRuntimeCompatibility.IsDefined(colorSpace)) throw new ArgumentOutOfRangeException(nameof(colorSpace));
@@ -27,7 +28,7 @@ internal sealed class RasterPage {
             throw new ArgumentException("The pixel buffer does not match the page dimensions.", nameof(pixels));
         Width = checked(width * scale);
         Height = checked(height * scale);
-        if (Width > 65536 || Height > 65536 || (long)Width * Height > maximumPixels)
+        if (Width > MaximumDimension || Height > MaximumDimension || (long)Width * Height > maximumPixels)
             throw new InvalidOperationException("The transmitted raster exceeds the device dimensions or pixel limit.");
         ResolutionX = resolutionX;
         ResolutionY = resolutionY;
