@@ -261,20 +261,20 @@ internal sealed class ReportRecordExecution {
         SpendGroupSort(grouped.Length, scope);
         var displayGroups = grouped.OrderBy(TextOrderKey, group.Comparer).ThenBy(g => g.Key, StringComparer.Ordinal);
         preRankRows = null;
-        if (group.Minimum is { } minimum) {
-            // Group selection controls visible rows. Report summaries and the denominator
-            // of percentage columns still use the full set after record selection.
-            return displayGroups.Where(item => {
-                token.ThrowIfCancellationRequested();
-                scope.SpendWork(item.Count() + 1L);
-                return (decimal)SumValues(item, minimum.Field, floating: false, token) >= minimum.Amount;
-            });
-        }
-        if (group.TopGroups is not { } top) return displayGroups;
-
+        if (group.Minimum is null && group.TopGroups is null) return displayGroups;
         var textOrderedGroups = displayGroups.ToArray();
         scope.SpendWork(ordered.Count);
         preRankRows = textOrderedGroups.SelectMany(grouping => grouping).ToArray();
+        if (group.Minimum is { } minimum) {
+            // Group selection controls visible rows. Report summaries and the denominator
+            // of percentage columns still use the full set after record selection.
+            return textOrderedGroups.Where(item => {
+                token.ThrowIfCancellationRequested();
+                scope.SpendWork(item.Count() + 1L);
+                return ReportNumericSum.FieldCurrency(item, minimum.Field, token) >= minimum.Amount;
+            });
+        }
+        var top = group.TopGroups!;
         SpendGroupSort(grouped.Length, scope);
         return textOrderedGroups.OrderByDescending(g => {
             scope.SpendWork(g.Count() + 1L);

@@ -10,10 +10,13 @@ public sealed partial class CrystalReportProgramTests {
     private const string SelectedTotals = "Sum ({Accounts.Price}, {Accounts.Region}) >= $30.0001";
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void XiSelectionPreservesTheCorrectCurrencyDenominator(bool byGroup) {
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void XiSelectionPreservesTheCorrectCurrencyDenominator(bool byGroup, bool sorted) {
         byte[] source = XiSelectionData(byGroup ? SelectedTotals : SelectedRegions, byGroup);
+        if (sorted) source = [.. source, .. Sort("Accounts.Price", 1)];
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(source))
         ]));
@@ -42,6 +45,45 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(30.0001m, (decimal)amounts[0]);
         Assert.Equal(100 * 30.0001 / (double)total, (double)amounts[1], 9);
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);
+    }
+
+    [Fact]
+    public void XiGroupSelectionPreservesTheSortedGrandTotalWhenEveryGroupIsHidden() {
+        byte[] source = [.. XiSelectionData(SelectedTotals, true), .. Sort("Accounts.Price", 1)];
+        using var native = new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(source))
+        ]));
+        var definition = CrystalReportImport.Load(native);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add("East", 22m);
+        rows.Rows.Add("North", 15m);
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        var run = definition.Compile(ReportOutputs.DataXml).Prepare(options).Run();
+        using var xml = new MemoryStream();
+        run.SaveAsDataXml(xml);
+        xml.Position = 0;
+        var dataset = XDocument.Load(xml).Descendants("Dataset").Single();
+        Assert.Empty(dataset.Descendants("Group"));
+        Assert.Equal(37m, (decimal)dataset.Element("Summaries")!.Elements("Summary").Single());
+    }
+
+    [Theory]
+    [InlineData("0.00001", "REPORT_SUM_RANGE")]
+    [InlineData("922337203685477.5808", "REPORT_SUM_RANGE")]
+    [InlineData("922337203685477.5807", "REPORT_SUM_RANGE")]
+    public void XiGroupSelectionRejectsInvalidAmountsAndOverflowBeforeFiltering(string amount, string code) {
+        using var native = new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(XiSelectionData(SelectedTotals, true)))
+        ]));
+        var definition = CrystalReportImport.Load(native);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add("East", decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture));
+        rows.Rows.Add("East", 1m);
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        Assert.Equal(code, Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.TabularXlsx)
+            .Prepare(options).Run()).Code);
     }
 
     [Theory]
