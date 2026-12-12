@@ -1282,6 +1282,113 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareKeepsAControlInARemovedRowWhenItsDrawingIsExcluded() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_row_control_without_image");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            Table table = CreateComparisonTable(new[] { "Owner" }, new[] { "Status" });
+            var content = new TextBoxContent(new Paragraph(CreateRunContentControl("Status", "Status", "Pending")));
+            var shape = new V.Shape(new V.TextBox(content)) { Id = "StatusBox", Style = "width:120pt;height:72pt" };
+            table.Elements<TableRow>().Last().Descendants<Paragraph>().Single().Append(new Run(new Picture(shape)));
+            CreateDocumentWithTables(source, table);
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "Owner" }));
+
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions { CompareImages = false });
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var body = rejected.MainDocumentPart!.Document.Body!;
+            Assert.Equal("Pending", Assert.Single(body.Descendants<SdtRun>()).InnerText);
+            Assert.Empty(body.Descendants<TextBoxContent>());
+        }
+
+        [Fact]
+        public void CompareKeepsRemovedTableAndBodyControlsInReadingOrder() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_row_control_order");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                using WordDocument document = WordDocument.Create(path);
+                var cell = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
+                var body = document.AddParagraph();
+                if (path == source) {
+                    cell.Edit(p => p.Append(CreateRunContentControl("Department", "Dept", "First")));
+                    body.Edit(p => p.Append(CreateRunContentControl("Owner", "Name", "Second")));
+                }
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.ContentControl }
+            });
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            Assert.Equal(new[] { "First", "Second" },
+                rejected.MainDocumentPart!.Document.Body!.Descendants<SdtRun>().Select(control => control.InnerText));
+        }
+
+        [Fact]
+        public void CompareRestoresCellControlOnlyInItsDeletedRow() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_deleted_row_control");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                using WordDocument document = WordDocument.Create(path);
+                WordTable table = document.AddTable(path == source ? 2 : 1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Owner";
+                if (path == source) {
+                    table.Rows[1].Cells[0].Paragraphs[0].Text = "Finance";
+                    WrapCellInCellContentControl(table.Rows[1].Cells[0], "Department");
+                }
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (WordDocument rejected = WordDocument.Load(output)) {
+                rejected.RejectRevisions();
+                Body body = WordPartXml.Body(rejected);
+                Assert.Equal("OwnerFinance", body.InnerText);
+                Table table = Assert.Single(body.Elements<Table>());
+                Assert.Equal("Finance", Assert.Single(table.Elements<TableRow>().Last().Descendants<SdtCell>()).InnerText);
+            }
+            using (WordDocument accepted = WordDocument.Load(output)) {
+                accepted.AcceptRevisions();
+                Assert.Equal("Owner", WordPartXml.Body(accepted).InnerText);
+            }
+        }
+
+        [Fact]
+        public void CompareRestoresCellControlOnlyInItsDeletedTable() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_deleted_table_control");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument document = WordDocument.Create(source)) {
+                document.AddParagraph("Status");
+                WordTable table = document.AddTable(1, 2);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Owner";
+                table.Rows[0].Cells[1].Paragraphs[0].Text = "Finance";
+                WrapCellInCellContentControl(table.Rows[0].Cells[1], "Department");
+                document.Save();
+            }
+            using (WordDocument document = WordDocument.Create(target)) {
+                document.AddParagraph("Status");
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (WordDocument rejected = WordDocument.Load(output)) {
+                rejected.RejectRevisions();
+                Body body = WordPartXml.Body(rejected);
+                Assert.Equal("StatusOwnerFinance", body.InnerText);
+                Table table = Assert.Single(body.Elements<Table>());
+                Assert.Equal("Finance", Assert.Single(table.Descendants<SdtCell>()).InnerText);
+            }
+            using (WordDocument accepted = WordDocument.Load(output)) {
+                accepted.AcceptRevisions();
+                Body body = WordPartXml.Body(accepted);
+                Assert.Equal("Status", body.InnerText);
+                Assert.Empty(body.Elements<Table>());
+            }
+        }
+
+        [Fact]
         public void CompareStructureCreatesInPlaceTargetRedlineForTableCellContentControlTextChanges() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_table_cell_sdt_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
