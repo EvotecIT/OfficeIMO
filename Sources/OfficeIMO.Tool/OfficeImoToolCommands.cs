@@ -443,7 +443,8 @@ internal static class OfficeImoToolCommands {
                 ["export"] = "Render an RDL or RDLC with local data to a new PDF or XLSX."
             },
             InputFormats = static () => ["rpt", "rdl", "rdlc"],
-            ResultFormats = ["json", "pdf", "xlsx"]
+            OutputFormats = static () => ["pdf", "xlsx"],
+            ResultFormats = ["json"]
         },
         new() {
             Id = "hidden-data",

@@ -2,7 +2,13 @@
 
 First-party import and export of RDL and RDLC report definitions.
 
-Add a reference to `OfficeIMO.Reporting.Rdl` from your OfficeIMO package feed. Supply the Sales DataTable from your application. Connection strings and report commands are inert.
+From your application directory, reference the project in a sibling OfficeIMO checkout.
+
+```sh
+dotnet add reference ../OfficeIMO/Sources/OfficeIMO.Reporting.Rdl/OfficeIMO.Reporting.Rdl.csproj
+```
+
+Supply the Sales DataTable from your application. Connection strings and report commands are inert.
 
 ```csharp
 using OfficeIMO.Reporting;

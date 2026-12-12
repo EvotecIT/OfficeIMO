@@ -163,11 +163,15 @@ internal sealed partial class CrystalSavedIndexCatalog {
         return (name, pool, index, inlineOrdinal, header.ReadUInt16());
     }
 
-    internal static void ValidateUnsupportedLayout(byte[] catalog, OfficeLegacyImportLimits limits, CancellationToken token) {
+    private static int BatchCapacity(int width, bool picture) => picture ? Math.Min(1000, 1048576 / width) : 1000;
+
+    internal static void ValidateUnsupportedLayout(byte[] definition, byte[] catalog, OfficeLegacyImportLimits limits, CancellationToken token) {
         // Check the common framing before a pushed load sets the cached layout aside.
         // Unsupported directories can group main and supplemental entries differently.
         var reader = new CrystalRecordReader(catalog);
         CrystalRecordReader? directory = null;
+        var declarations = CrystalDatabaseField.ReadDeclarations(definition, limits, token);
+        bool hasPicture = false;
         int fieldCount = 0;
         int remainingCharacters = limits.MaxTextCharacters;
         while (reader.Remaining != 0) {
@@ -183,7 +187,9 @@ internal sealed partial class CrystalSavedIndexCatalog {
             if (fieldCount == limits.MaxItems) {
                 throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
             }
-            ReadFieldHeader(record, limits.MaxTextCharacters, ref remainingCharacters);
+            var header = ReadFieldHeader(record, limits.MaxTextCharacters, ref remainingCharacters);
+            hasPicture |= header.Pool == 0 && header.Index < declarations.Count
+                && declarations[header.Index].Type == CrystalSavedFieldType.Picture;
             fieldCount++;
         }
         if (directory is null || fieldCount == 0) {
@@ -205,7 +211,8 @@ internal sealed partial class CrystalSavedIndexCatalog {
         }
         directory.Skip(2 * sizeof(int));
         int[] batchCounts = [directory.ReadUInt16(), directory.ReadUInt16(), directory.ReadUInt16(), directory.ReadUInt16()];
-        long rowBatchCount = (count + 999L) / 1000;
+        int capacity = BatchCapacity(width, hasPicture);
+        long rowBatchCount = (count + (long)capacity - 1) / capacity;
         if (batchCounts[0] < rowBatchCount) {
             throw new InvalidDataException("The Crystal saved-data index has too few row batches for the declared row count.");
         }
@@ -222,7 +229,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
                     throw new InvalidDataException("The Crystal saved index has invalid batch bounds.");
                 }
                 if (stream == 0 && index < rowBatchCount &&
-                    (rows != Math.Min(1000, count - index * 1000) || packedWidth < 1 || packedWidth > width)) {
+                    (rows != Math.Min(capacity, count - index * capacity) || packedWidth < 1 || packedWidth > width)) {
                     throw new InvalidDataException("The Crystal saved index has invalid row batch metadata.");
                 }
                 batch.Skip(batch.ReadUInt16() * sizeof(int));
@@ -259,7 +266,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
         }
         // Wide picture rows split at one MiB of unpacked records. The on-disk
         // batch header still records the normal capacity of 1,000 rows.
-        int capacity = picture ? Math.Min(1000, 1048576 / width) : 1000;
+        int capacity = BatchCapacity(width, picture);
         int expectedBatches = (int)((count + (long)capacity - 1) / capacity);
         var (streamId, batchBytes, batchCount, formulaDirectory, memoDirectory) =
             ReadBatchDirectory(structure, formulaWidth, memoFields, picture ? expectedBatches : 1);

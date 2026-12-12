@@ -2,7 +2,13 @@
 
 Native Crystal report input for OfficeIMO reporting.
 
-Add a reference to `OfficeIMO.Reporting.Crystal` from your OfficeIMO package feed. Supply a 16-byte key for protected content. OfficeIMO has no built-in format key. Omit the saved-data flag to bind your own rows with `ReportRunOptions.SetData`. Use `definition.CreateDataTable("Records")` for the expected schema. No database is opened.
+From your application directory, reference the project in a sibling OfficeIMO checkout.
+
+```sh
+dotnet add reference ../OfficeIMO/Sources/OfficeIMO.Reporting.Crystal/OfficeIMO.Reporting.Crystal.csproj
+```
+
+Supply a 16-byte key for protected content. OfficeIMO has no built-in format key. Omit the saved-data flag to bind your own rows with `ReportRunOptions.SetData`. Use `definition.CreateDataTable("Records")` for the expected schema. No database is opened.
 
 ```csharp
 using OfficeIMO.Reporting;

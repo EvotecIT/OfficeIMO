@@ -46,6 +46,12 @@ public sealed class ReportCrossTabTests {
             return;
         }
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FixedHtml).Prepare(options).Run();
+        var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.NumberFormat.NegativeSign = "\u200e-";
+        var bidi = definition.Compile(ReportOutputs.FixedHtml)
+            .Prepare(new ReportRunOptions { Data = options.Data, Culture = culture }).Run();
+        Assert.Contains(bidi.Pages.Single().Items.OfType<PlacedReportText>(), cell => cell.Value == "\u200e-2147483648");
+
         using var pdf = new MemoryStream();
         result.SaveAsPdf(pdf);
         using var reopened = PdfDocument.Load(pdf.ToArray());

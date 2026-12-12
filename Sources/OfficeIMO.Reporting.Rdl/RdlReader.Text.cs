@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using System.Numerics;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
@@ -200,10 +201,10 @@ internal sealed partial class RdlReader {
                 continue;
             }
             type ??= value.GetType();
-            if (type != value.GetType() || value is string or bool ||
+            if (type != value.GetType() || (distinct is null && value is string or bool) ||
                 value is double d && (double.IsInfinity(d) || double.IsNaN(d)) ||
                 value is float f && (float.IsInfinity(f) || float.IsNaN(f))) {
-                throw new ReportException("RDL_AGGREGATE_TYPE", field, "Supply one consistent finite numeric or date type.");
+                throw new ReportException("RDL_AGGREGATE_TYPE", field, "Supply one consistent type with finite numbers. Min and Max require numbers or dates.");
             }
             if (distinct is not null) distinct.Add(value);
             else if (best is null || (kind == ExpressionKind.Minimum
@@ -223,6 +224,7 @@ internal sealed partial class RdlReader {
         decimal exactSum = 0;
         double floatingSum = 0;
         int count = 0;
+        bool retryMean = false;
         bool hasDecimal = false;
         bool hasFloating = false;
         foreach (DataRow row in rows) {
@@ -236,8 +238,13 @@ internal sealed partial class RdlReader {
             if (value is double or float) {
                 if (hasDecimal) throw MixedNumericTypes(field);
                 hasFloating = true;
-                floatingSum += Convert.ToDouble(value, CultureInfo.InvariantCulture);
-                if (double.IsInfinity(floatingSum) || double.IsNaN(floatingSum)) throw Overflow(field);
+                double operand = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+                if (double.IsInfinity(operand) || double.IsNaN(operand)) throw Overflow(field);
+                floatingSum += operand;
+                if (double.IsInfinity(floatingSum)) {
+                    if (!average) throw Overflow(field);
+                    retryMean = true;
+                }
                 continue;
             }
 
@@ -251,13 +258,15 @@ internal sealed partial class RdlReader {
                 hasDecimal = true;
             }
             try {
-                exactSum += number;
+                if (!retryMean) exactSum += number;
             } catch (OverflowException exception) {
-                throw Overflow(field, exception);
+                if (!average) throw Overflow(field, exception);
+                retryMean = true;
             }
         }
 
         if (count == 0) return null;
+        if (retryMean) return WideMean(rows, field, count, hasFloating, cancellationToken);
         if (hasDecimal) return average ? exactSum / count : exactSum;
         if (hasFloating) {
             double total = floatingSum + (double)exactSum;
@@ -266,6 +275,46 @@ internal sealed partial class RdlReader {
         }
         if (average) return (double)exactSum / count;
         return exactSum is >= long.MinValue and <= long.MaxValue ? (long)exactSum : throw Overflow(field);
+    }
+
+    // Retry only after overflow, once the denominator and all operand types are known.
+    private static object WideMean(IReadOnlyList<DataRow> rows, string field, int count, bool floating, CancellationToken token) {
+        double scaled = 0, correction = 0;
+        BigInteger units = 0;
+        foreach (DataRow row in rows) {
+            token.ThrowIfCancellationRequested();
+            object? value = ReportScope.Field(row, field);
+            if (value is null) continue;
+            if (floating) {
+                // A power-of-two divisor leaves room for every possible Int32 row count.
+                double term = Convert.ToDouble(value, CultureInfo.InvariantCulture) / 2147483648d;
+                double next = scaled + term;
+                // Keep low-order terms when very large values later cancel.
+                correction += Math.Abs(scaled) >= Math.Abs(term) ? (scaled - next) + term : (term - next) + scaled;
+                scaled = next;
+            } else {
+                decimal number = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+                int[] bits = decimal.GetBits(number);
+                int scale = (bits[3] >> 16) & 255;
+                BigInteger mantissa = ((BigInteger)(uint)bits[2] << 64) | ((BigInteger)(uint)bits[1] << 32) | (uint)bits[0];
+                units += (number < 0 ? -mantissa : mantissa) * BigInteger.Pow(10, 28 - scale);
+            }
+        }
+        if (floating) {
+            double mean = (scaled + correction) / count * 2147483648d;
+            return Math.Max(double.MinValue, Math.Min(double.MaxValue, mean));
+        }
+
+        // Round once at the highest precision that fits the decimal mantissa.
+        BigInteger divisor = count;
+        for (int scale = 28; scale >= 0; scale--, divisor *= 10) {
+            BigInteger result = BigInteger.DivRem(BigInteger.Abs(units), divisor, out var remainder);
+            if (2 * remainder > divisor || (2 * remainder == divisor && !result.IsEven)) result++;
+            if (result >> 96 != 0) continue;
+            return new decimal(unchecked((int)(uint)(result & uint.MaxValue)),
+                unchecked((int)(uint)((result >> 32) & uint.MaxValue)), unchecked((int)(uint)(result >> 64)), units.Sign < 0, (byte)scale);
+        }
+        throw Overflow(field);
     }
 
     private static ReportException Overflow(string field, Exception? inner = null) =>

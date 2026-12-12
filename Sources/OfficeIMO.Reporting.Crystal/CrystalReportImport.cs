@@ -120,7 +120,7 @@ public static partial class CrystalReportImport {
             return (CrystalSavedIndexCatalog.ReadOptional(data, metadata, settings, cancellationToken), decodedBytes, null);
         } catch (NotSupportedException exception) when (allowUnsupportedLayout) {
             // Explicit application rows can be bound from Contents when only the saved layout is outside the profile.
-            CrystalSavedIndexCatalog.ValidateUnsupportedLayout(metadata, settings, cancellationToken);
+            CrystalSavedIndexCatalog.ValidateUnsupportedLayout(data, metadata, settings, cancellationToken);
             return (null, decodedBytes, new ReportException("CRYSTAL_SAVED_CATALOG_UNSUPPORTED", prefix + "DataSourceManager", exception.Message, exception));
         }
     }

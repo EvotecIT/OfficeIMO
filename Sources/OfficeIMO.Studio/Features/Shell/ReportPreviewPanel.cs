@@ -97,21 +97,20 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
         var file = await _dialogs.PickOpenFileAsync(_localizer.Get("Common.Open"),
             new StudioFileType("JSON", ["json"]), token).ConfigureAwait(true);
         if (file is null) return;
-        ClearPreview();
         var path = OfficeStorageIdentity.GetLocalPath(file) ?? throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
         var result = await Task.Run(() => OfficeReportExport.Prepare(_definition, path, _outputs, token), token).ConfigureAwait(true);
         token.ThrowIfCancellationRequested();
-        _report = result;
-        await ShowAsync(1, token).ConfigureAwait(true);
+        await ShowAsync(1, token, result).ConfigureAwait(true);
     }
 
-    private async Task ShowAsync(int page, CancellationToken token) {
-        var snapshot = _report!;
+    private async Task ShowAsync(int page, CancellationToken token, ReportResult? replacement = null) {
+        var snapshot = replacement ?? _report!;
         using var buffer = new MemoryStream();
         await Task.Run(() => snapshot.SavePageAsPng(page, buffer, cancellationToken: token), token).ConfigureAwait(true);
         token.ThrowIfCancellationRequested();
         buffer.Position = 0;
         var bitmap = new Bitmap(buffer);
+        _report = snapshot;
         (_image.Source as Bitmap)?.Dispose();
         _image.Source = bitmap;
         _viewport.IsVisible = true;

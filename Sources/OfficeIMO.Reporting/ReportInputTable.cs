@@ -47,15 +47,16 @@ internal static class ReportInputTable {
                 if (indices.Count > 0) throw Missing(table, indices.Keys.First());
             }
 
-            var properties = new PropertyInfo?[names.Length];
-            if (!typeof(IReadOnlyDictionary<string, object?>).IsAssignableFrom(typeof(T))
-                && !typeof(IDictionary<string, object?>).IsAssignableFrom(typeof(T))) {
+            PropertyInfo[]? properties = null;
+            PropertyInfo[] BindProperties() {
+                var mapped = new PropertyInfo[names.Length];
                 var readable = PublicInstanceProperties.Get(typeof(T)).Where(p => p.GetMethod?.IsPublic == true)
                     .ToDictionary(p => p.Name, StringComparer.Ordinal);
                 for (int i = 0; i < names.Length; i++) {
                     if (!readable.TryGetValue(names[i], out var property)) throw Missing(table, names[i]);
-                    properties[i] = property;
+                    mapped[i] = property;
                 }
+                return mapped;
             }
 
             foreach (T row in rows) {
@@ -68,11 +69,16 @@ internal static class ReportInputTable {
                 var values = new object[names.Length];
                 for (int i = 0; i < names.Length; i++) {
                     object? value;
-                    if (properties[i] is { } property) value = property.GetValue(row);
-                    else if (row is IReadOnlyDictionary<string, object?> readOnly) {
+                    if (row is IReadOnlyDictionary<string, object?> readOnly) {
                         if (!readOnly.TryGetValue(names[i], out value)) throw Missing(table, names[i]);
-                    } else if (row is not IDictionary<string, object?> dictionary || !dictionary.TryGetValue(names[i], out value)) {
-                        throw Missing(table, names[i]);
+                    } else if (row is IDictionary<string, object?> dictionary) {
+                        if (!dictionary.TryGetValue(names[i], out value)) throw Missing(table, names[i]);
+                    } else if (row is System.Collections.IDictionary entries) {
+                        if (!entries.Contains(names[i])) throw Missing(table, names[i]);
+                        value = entries[names[i]];
+                    } else {
+                        properties ??= BindProperties();
+                        value = properties[i].GetValue(row);
                     }
                     if (value is not (null or DBNull) && !table.Columns[i].DataType.IsInstanceOfType(value))
                         throw new ReportException("REPORT_BINDING_TYPE", table.TableName, $"Incorrect type for '{names[i]}'.");

@@ -2,7 +2,13 @@
 
 CSV export for prepared OfficeIMO report datasets.
 
-Add a reference to `OfficeIMO.Reporting.Csv` from your OfficeIMO package feed. Use the extension on a ReportResult compiled for this output. Review conversion diagnostics when allowing presentation differences.
+From your application directory, reference the project in a sibling OfficeIMO checkout.
+
+```sh
+dotnet add reference ../OfficeIMO/Sources/OfficeIMO.Reporting.Csv/OfficeIMO.Reporting.Csv.csproj
+```
+
+Use the extension on a ReportResult compiled for this output. Review conversion diagnostics when allowing presentation differences.
 
 ```csharp
 using OfficeIMO.Reporting;

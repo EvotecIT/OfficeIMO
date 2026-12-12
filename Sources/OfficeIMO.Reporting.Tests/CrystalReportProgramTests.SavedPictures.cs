@@ -115,6 +115,7 @@ public sealed partial class CrystalReportProgramTests {
             Dword(0), Dword(end + index.Length), new byte[20], Dword(payload.Length), new byte[8],
             Word(3), Word(0), Word(0), Word(1), Batch(512, 58, 0, left.Length), Batch(1, 58, left.Length, right.Length),
             Batch(513, 12, end, index.Length), Batch(513, 0, 0, payload.Length), empty, empty));
+        if (damage == "") CrystalSavedIndexCatalog.ValidateUnsupportedLayout(fields.ToArray(), metadata.ToArray(), new OfficeLegacyImportLimits(), default);
         var catalog = CrystalSavedIndexCatalog.Read(fields.ToArray(), metadata.ToArray(), new OfficeLegacyImportLimits(), default);
         using var stream = new MemoryStream([.. left, .. right, .. index]);
         using var values = new MemoryStream(payload);

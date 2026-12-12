@@ -62,6 +62,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                     int length = ReadTextCount();
                     string location = _name;
                     return MapText(input, (text, _) => {
+                        if (length == 0) return string.Empty;
                         int offset = function == "RIGHT" ? Math.Max(0, text.Length - length) : Math.Min(start, text.Length);
                         int count = Math.Min(length, text.Length - offset);
                         if (SplitsPair(offset) || SplitsPair(offset + count))

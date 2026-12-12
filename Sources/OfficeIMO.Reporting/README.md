@@ -2,7 +2,13 @@
 
 Shared data binding, execution and pagination for OfficeIMO reports.
 
-Add a reference to `OfficeIMO.Reporting` from your OfficeIMO package feed. Load a definition with OfficeIMO.Reporting.Crystal or OfficeIMO.Reporting.Rdl. Bind data and parameters in ReportRunOptions. Request all required formats before preparing a run. Reuse the result with the matching exporter packages.
+From your application directory, reference the project in a sibling OfficeIMO checkout.
+
+```sh
+dotnet add reference ../OfficeIMO/Sources/OfficeIMO.Reporting/OfficeIMO.Reporting.csproj
+```
+
+Load a definition with OfficeIMO.Reporting.Crystal or OfficeIMO.Reporting.Rdl. Bind data and parameters in ReportRunOptions. Request all required formats before preparing a run. Reuse the result with the matching exporter packages.
 
 ```csharp
 using OfficeIMO.Reporting;

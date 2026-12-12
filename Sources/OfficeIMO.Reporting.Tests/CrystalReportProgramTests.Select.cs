@@ -38,6 +38,18 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void CurrencyCanBeComparedToWholeNumbersLargerThanInt32() {
+        byte[] fields = Field("Amount", CrystalSavedFieldType.Currency);
+        var formula = Calculated("Band", "If {Items.Amount} > Truncate(3000000000) Then \"High\" Else \"Low\"",
+            CrystalSavedFieldType.String, false, true, [Reference("Items.Amount", 0, 2)]);
+        var program = Compile(DeclarativeDefinition(extraFields: fields, extraFormulas: formula), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Amount", typeof(decimal));
+        var parent = ReportScope.Root(new Dictionary<string, DataTable>(), System.Globalization.CultureInfo.InvariantCulture, 1000);
+        Assert.Equal("High", program.ComputedFields[7].Expression!.Evaluate(parent.Child(null, [rows.Rows.Add(3000000000.0001m)]), default));
+    }
+
+    [Fact]
     public void BasicSelectKeepsExactCurrencyComparisonsAndChecksTheRange() {
         const string expression = """
             Select Case {Items.Amount}

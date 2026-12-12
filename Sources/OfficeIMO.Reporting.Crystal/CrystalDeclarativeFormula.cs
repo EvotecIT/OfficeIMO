@@ -592,7 +592,15 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             }
             Require(operand.Type == CrystalSavedFieldType.Number && operand.IsInteger,
                 "Currency comparisons require a Currency amount or whole number.");
-            return CurrencyArithmetic([(operand, false)], product: true);
+            string location = _name;
+            return new Operand(CrystalSavedFieldType.Currency, operand.RequiresDetailRows, (scope, token) => {
+                scope.SpendWork(1);
+                var value = operand.Value(scope, token);
+                if (value is null) return null;
+                if (value is double number && number is >= -922337203685477d and <= 922337203685477d
+                    && Math.Truncate(number) == number) return (decimal)number;
+                throw new ReportException("CRYSTAL_FORMULA_RANGE", location, "The whole number exceeds the Currency comparison range.");
+            }, operand.Depth + 1, operand.PrintUsage);
         }
 
         private ReportComparisonOperator ComparisonOperator(CrystalSavedFieldType type, string operation) {

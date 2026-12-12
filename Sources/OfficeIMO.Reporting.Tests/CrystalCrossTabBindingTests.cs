@@ -31,7 +31,10 @@ public sealed class CrystalCrossTabBindingTests {
         Assert.Equal(typeof(decimal), matrix.ValueField.ClrType);
         Assert.Equal(0, matrix.SummaryOrdinal);
         Assert.Equal(1, Assert.Single(compiled.Summaries).Index);
+        AssertSelectedSummary(compiled);
+    }
 
+    private static void AssertSelectedSummary(CrystalCompiledDefinition compiled) {
         using var rows = new DataTable();
         rows.Columns.Add(RowField, typeof(string));
         rows.Columns.Add(ColumnField, typeof(string));
@@ -207,6 +210,7 @@ public sealed class CrystalCrossTabBindingTests {
         var program = Compile(Input(ObjectKey));
         Assert.Equal(ObjectKey, Assert.Single(program.CrossTabs).ObjectKey);
         Assert.Equal(1, Assert.Single(program.Summaries).Index);
+        AssertSelectedSummary(program);
         if (source == 9) {
             var error = Assert.Throws<ReportException>(() => Compile(Input(ObjectKey + 1)));
             Assert.Contains("Unmatched cross-tab bindings", error.Message);

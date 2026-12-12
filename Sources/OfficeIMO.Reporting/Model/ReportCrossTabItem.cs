@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Reporting.Model;
 
@@ -152,8 +153,9 @@ internal sealed partial class ReportCrossTabItem : ReportItem {
             var cell = CellText(value, style, rectangle, scope, header, _layout.CellPadding);
             // Cutting even one digit can make distinct signed keys indistinguishable.
             if (value is int && style.NumberFormat is null) {
-                if (!forFlow && (!ReportStandardTextMetrics.TryMeasureWidth1000(cell.Value, cell.Bold, out double advance)
-                    || advance * cell.FontSize / 1000 > width - 2 * cell.ContentPadding - .05)) {
+                var fontStyle = cell.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular;
+                if (!forFlow && ReportStandardTextMetrics.PortableWidth1000(cell.Value, cell.FontSize, fontStyle)
+                    * cell.FontSize / 1000 > width - 2 * cell.ContentPadding - .05) {
                     throw new ReportException("REPORT_CROSS_TAB_KEY_WIDTH", Name,
                         "An integer cross-tab key cannot fit in its fixed cell without losing digits.");
                 }

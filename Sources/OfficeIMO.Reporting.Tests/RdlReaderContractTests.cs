@@ -7,6 +7,36 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed class RdlReaderContractTests {
+    [Fact]
+    public void DistinctCountsNonNullTextAndBooleanKeys() {
+        var definition = Definition().Replace("=Sum(", "=CountDistinct(");
+        foreach (var values in new[] { new object[] { "East", "West", "East", DBNull.Value }, new object[] { true, false, false, DBNull.Value } }) {
+            var text = Assert.Single(Run(definition, values).Pages.Single().Items.OfType<PlacedReportText>());
+            Assert.Equal(2, text.ScalarValue);
+        }
+    }
+
+    [Fact]
+    public void AverageCanFitEvenWhenItsIntermediateSumOverflows() {
+        var definition = Definition().Replace("=Sum(", "=Avg(");
+        object? Average(params object[] values) => Assert.Single(Run(definition, values).Pages.Single().Items.OfType<PlacedReportText>()).ScalarValue;
+        Assert.Equal(decimal.MaxValue, Average(decimal.MaxValue, decimal.MaxValue));
+        Assert.Equal(0.1m, Average(decimal.MaxValue, decimal.MaxValue, decimal.MinValue, decimal.MinValue, 0.5m));
+        Assert.Equal(0.2d, Average(double.MaxValue, double.MaxValue, 1, double.MinValue, double.MinValue));
+        Assert.Equal(double.MaxValue, Average(double.MaxValue, double.MaxValue));
+    }
+
+    [Fact]
+    public void DictionaryEntriesTakePriorityOverCollectionProperties() {
+        using var table = new DataTable();
+        table.Columns.Add("Count", typeof(int));
+        ReportInputTable.Populate(table, new[] { new Dictionary<string, int> { ["Count"] = 99 } }, null, 10, 10, default);
+        Assert.Equal(99, table.Rows[0]["Count"]);
+        IReadOnlyDictionary<string, int>[] rows = [new Dictionary<string, int> { ["Count"] = 42 }];
+        ReportInputTable.Populate(table, rows, null, 10, 10, default);
+        Assert.Equal(42, table.Rows[1]["Count"]);
+    }
+
     public static TheoryData<object[], object> ExactSums => new() {
         { new object[] { 9_007_199_254_740_993L, 0 }, 9_007_199_254_740_993L },
         { new object[] { int.MaxValue, (short)1, (byte)1 }, 2_147_483_649L },
