@@ -3675,4 +3675,5 @@ Option 2</value>
   <data name="Project.Copy" xml:space="preserve"><value>copy</value></data>
   <data name="Project.NoMatch" xml:space="preserve"><value>No matching tasks.</value></data>
   <data name="Project.Uid" xml:space="preserve"><value>UID</value></data>
+  <data name="Project.LocalCopy" xml:space="preserve"><value>Choose a new local file. This location cannot guarantee that an existing file will be preserved.</value></data>
 </root>

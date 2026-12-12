@@ -120,7 +120,13 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
         string name = NewName.Trim();
         var copy = await Task.Run(() => Rename(source, uid, name, token), token);
         token.ThrowIfCancellationRequested();
-        var extension = Path.GetExtension(source.FileName);
+        string extension = source.Info.DefaultSaveFormat switch {
+            ProjectFileFormat.Xml => ".xml",
+            ProjectFileFormat.Mpx4 => ".mpx",
+            ProjectFileFormat.Mpt8 or ProjectFileFormat.Mpt9 or ProjectFileFormat.Mpt12 or ProjectFileFormat.Mpt14 => ".mpt",
+            ProjectFileFormat.Mpp8 or ProjectFileFormat.Mpp9 or ProjectFileFormat.Mpp12 or ProjectFileFormat.Mpp14 => ".mpp",
+            _ => throw new InvalidDataException(_text.Get("Project.Invalid"))
+        };
         var destination = await _dialogs().PickSaveFileAsync(_text.Get("Project.Save"),
             Path.GetFileNameWithoutExtension(source.FileName) + "-" + _text.Get("Project.Copy") + extension,
             new StudioFileType(_text.Get("Commands.Project.Title"), [extension.TrimStart('.')]), token);
@@ -132,15 +138,14 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
         async Task Authorize(CancellationToken ct) {
             ct.ThrowIfCancellationRequested();
             ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_storage.UsesProviderPublication(destination))
+                throw new IOException(_text.Get("Project.LocalCopy"));
             _storage.EnsureWritableLocation(destination);
             if (OwnsPath(destination) || (_guard != null && !await _guard.CanPublishAsync(destination, false, ct)))
                 throw new IOException(_text.Get("Project.Protected"));
         }
         await Authorize(token);
-        if (_storage.UsesProviderPublication(destination))
-            await _storage.PublishAsync(destination, copy.Bytes, null, Authorize, token);
-        else
-            await StudioLocalPublication.WriteVerifiedAsync(destination, copy.Bytes, null, Authorize, token, _text);
+        await StudioLocalPublication.WriteVerifiedAsync(destination, copy.Bytes, null, Authorize, token, _text);
         Install(destination, copy with { FileName = file });
         Selected = Rows.Single(t => t.Uid == uid);
         Status = _text.Format("Project.Saved", file);

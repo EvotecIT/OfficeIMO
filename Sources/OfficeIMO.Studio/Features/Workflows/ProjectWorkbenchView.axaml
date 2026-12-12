@@ -1,38 +1,44 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:OfficeIMO.Studio.Infrastructure.Localization" xmlns:workflow="using:OfficeIMO.Studio.Features.Workflows"
              x:Class="OfficeIMO.Studio.Features.Workflows.ProjectWorkbenchView" x:DataType="workflow:ProjectWorkbenchViewModel">
-  <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="24,16" MaxWidth="1200" RowSpacing="{StaticResource StudioSpaceM}">
+  <UserControl.Styles>
+    <Style Selector="workflow|ProjectWorkbenchView.compact :is(Control).wideOnly"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="workflow|ProjectWorkbenchView:not(.compact) Grid.compactOnly"><Setter Property="IsVisible" Value="False" /></Style>
+  </UserControl.Styles>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+  <Grid x:Name="Page" RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="24,16" MaxWidth="1200" RowSpacing="{StaticResource StudioSpaceM}">
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource StudioSpaceM}">
       <StackPanel Classes="pageHeading">
         <TextBlock Classes="pageTitle" Text="{loc:Loc Commands.Project.Title}" />
-        <TextBlock Classes="muted" Text="{loc:Loc Commands.Project.Description}" TextWrapping="Wrap" />
+        <TextBlock Classes="muted wideOnly" Text="{loc:Loc Commands.Project.Description}" TextWrapping="Wrap" />
       </StackPanel>
       <Button Grid.Column="1" Classes="tool" Content="{loc:Loc Project.Open}" Command="{Binding OpenCommand}" VerticalAlignment="Center" />
     </Grid>
-    <Grid Grid.Row="1" ColumnDefinitions="*,240" ColumnSpacing="12" IsVisible="{Binding Loaded}">
+    <Grid x:Name="Details" Grid.Row="1" RowDefinitions="Auto,Auto" ColumnDefinitions="*,240" ColumnSpacing="12" IsVisible="{Binding Loaded}">
       <StackPanel>
         <TextBlock Classes="sectionTitle" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FileName}" />
         <TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" />
       </StackPanel>
-      <TextBox Grid.Column="1" Text="{Binding Filter}" PlaceholderText="{loc:Loc Project.Filter}" AutomationProperties.Name="{loc:Loc Project.Filter}"
+      <TextBox x:Name="Search" Grid.Column="1" Text="{Binding Filter}" PlaceholderText="{loc:Loc Project.Filter}" AutomationProperties.Name="{loc:Loc Project.Filter}"
                VerticalAlignment="Center" IsEnabled="{Binding CanEdit}" />
     </Grid>
-    <Border Grid.Row="2" Classes="card" Padding="12">
+    <Border Grid.Row="2" MinHeight="168" Classes="card" Padding="12">
       <Grid RowDefinitions="Auto,*">
         <TextBlock Grid.RowSpan="2" Text="{loc:Loc Project.Empty}" Classes="muted" IsVisible="{Binding !Loaded}" TextWrapping="Wrap"
                    HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440" TextAlignment="Center" />
-        <Grid IsVisible="{Binding Loaded}" ColumnDefinitions="58,*,142,142" ColumnSpacing="8" Margin="4,4,3,10">
+        <Grid x:Name="Headings" IsVisible="{Binding Loaded}" ColumnDefinitions="58,*,142,142" ColumnSpacing="8" Margin="4,4,3,10">
           <TextBlock Text="{loc:Loc Project.Uid}" Classes="muted" />
           <TextBlock Grid.Column="1" Text="{loc:Loc Project.Task}" Classes="muted" />
-          <TextBlock Grid.Column="2" Text="{loc:Loc Project.Start}" Classes="muted" />
-          <TextBlock Grid.Column="3" Text="{loc:Loc Project.Finish}" Classes="muted" />
+          <TextBlock Classes="muted wideOnly" Grid.Column="2" Text="{loc:Loc Project.Start}" />
+          <TextBlock Classes="muted wideOnly" Grid.Column="3" Text="{loc:Loc Project.Finish}" />
         </Grid>
         <ListBox Grid.Row="1" IsVisible="{Binding Loaded}" IsEnabled="{Binding CanEdit}" ItemsSource="{Binding Rows}"
                  SelectedItem="{Binding Selected, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Project.Task}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="workflow:ScheduleTaskRow">
-              <Grid ColumnDefinitions="58,*,142,142" ColumnSpacing="8" Margin="0,6">
+              <Panel>
+              <Grid Classes="wideOnly" ColumnDefinitions="58,*,142,142" ColumnSpacing="8" Margin="0,6">
                 <TextBlock Text="{Binding Uid}" />
                 <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}"
                            Classes.summary="{Binding Summary}">
@@ -41,6 +47,15 @@
                 <TextBlock Grid.Column="2" Text="{Binding Start}" />
                 <TextBlock Grid.Column="3" Text="{Binding Finish}" />
               </Grid>
+              <Grid Classes="compactOnly" RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="58,*" ColumnSpacing="8" RowSpacing="2" Margin="0,5">
+                <TextBlock Text="{Binding Uid}" />
+                <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Classes="muted" Text="{loc:Loc Project.Start}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Start}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="2" Classes="muted" Text="{loc:Loc Project.Finish}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Finish}" TextWrapping="Wrap" />
+              </Grid>
+              </Panel>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
@@ -65,4 +80,5 @@
       </ScrollViewer>
     </StackPanel>
   </Grid>
+  </ScrollViewer>
 </UserControl>

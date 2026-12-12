@@ -7503,4 +7503,7 @@ Opción 2</value>
   <data name="Project.Uid" xml:space="preserve">
     <value>UID</value>
   </data>
+  <data name="Project.LocalCopy" xml:space="preserve">
+    <value>Elige un archivo local nuevo. En esta ubicación se podría sobrescribir un archivo existente.</value>
+  </data>
 </root>

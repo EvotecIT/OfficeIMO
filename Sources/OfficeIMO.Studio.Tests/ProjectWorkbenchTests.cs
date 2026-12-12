@@ -14,6 +14,7 @@ public sealed class ProjectWorkbenchTests {
     [Theory]
     [InlineData(1200, 780, false)]
     [InlineData(800, 600, true)]
+    [InlineData(390, 480, false)]
     public async Task RenameThroughTheWorkspacePreservesSourceAndReopensTheSelectedRow(int width, int height, bool dark) {
         using var session = TestAppBuilder.StartSession();
         await session.Dispatch(async () => {
@@ -58,6 +59,16 @@ public sealed class ProjectWorkbenchTests {
                 model.NewName = "Quality review – Łódź";
                 Assert.True(model.SaveCopyCommand.CanExecute(null));
                 Capture("selected");
+                if (width == 390) {
+                    var item = panel.GetVisualDescendants().OfType<TextBlock>().Single(t => t.IsEffectivelyVisible && t.Text == "Quality review");
+                    Assert.True(item.Bounds.Width > 80);
+                    var scroll = panel.GetVisualDescendants().OfType<ScrollViewer>().First();
+                    scroll.ScrollToEnd();
+                    Capture("rename");
+                    var save = panel.GetVisualDescendants().OfType<Button>().Single(b => b.Command == model.SaveCopyCommand);
+                    var at = save.TranslatePoint(default, panel);
+                    Assert.True(at.HasValue && at.Value.Y >= 0 && at.Value.Y + save.Bounds.Height <= panel.Bounds.Height);
+                }
                 await model.SaveCopyCommand.ExecuteAsync(null);
                 Assert.NotEmpty(model.Diagnostics);
                 Assert.Equal(original, File.ReadAllBytes(source));
@@ -129,6 +140,23 @@ public sealed class ProjectWorkbenchTests {
             Assert.Contains(services.Localizer.Get("Project.Protected"), model.Diagnostics);
             Assert.False(File.Exists(target));
             guard.Allowed = true;
+            if (format == ProjectFileFormat.Xml) {
+                string wrong = Path.Combine(root, "Wrong.mpp");
+                File.Copy(source, wrong);
+                var mismatch = new Dialogs(wrong, Path.Combine(root, "Copy.mpp"));
+                using var second = new ProjectWorkbenchViewModel(() => mismatch, services.Storage, guard, services.Localizer);
+                await second.OpenCommand.ExecuteAsync(null);
+                second.NewName = "Review";
+                await second.SaveCopyCommand.ExecuteAsync(null);
+                Assert.False(File.Exists(mismatch.Save));
+                Assert.Equal(services.Localizer.Get("Project.Invalid"), second.Diagnostics);
+            }
+            if (format == ProjectFileFormat.Mpp9) {
+                dialogs.Save = "content://officeimo/existing.mpp";
+                Assert.True(services.Storage.UsesProviderPublication(dialogs.Save));
+                await model.SaveCopyCommand.ExecuteAsync(null);
+                Assert.Equal(services.Localizer.Get("Project.LocalCopy"), model.Diagnostics);
+            }
             if (extension == "mpt") {
                 dialogs.Save = Path.Combine(root, "Global.mpt");
                 await model.SaveCopyCommand.ExecuteAsync(null);

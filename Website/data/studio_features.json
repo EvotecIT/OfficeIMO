@@ -477,8 +477,8 @@
           "detail": "Open MPP, MPT, MPX or Project XML, filter tasks and review stored dates and diagnostics",
           "support": { "windows": "partial", "linux": "partial", "mac": "planned", "ipad": "planned", "iphone": "planned" },
           "notes": {
-            "windows": "Rename one task at a time in a new copy when a strict save and readback succeed. Dates stay as stored.",
-            "linux": "Rename one task at a time in a new copy when a strict save and readback succeed. Dates stay as stored."
+            "windows": "Rename one task at a time in a new local copy when a strict save and readback succeed. Dates stay as stored.",
+            "linux": "Rename one task at a time in a new local copy when a strict save and readback succeed. Dates stay as stored."
           },
           "roadmap": "microsoft-project-document-library"
         },
