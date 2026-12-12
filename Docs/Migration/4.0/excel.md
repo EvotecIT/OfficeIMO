@@ -280,7 +280,7 @@ workbook.Save(path, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report,
 - `NoClobber = true` → `FileConflict = OfficeFileConflictPolicy.Fail`. A stream destination no longer rejects it; there is no file to keep.
 - `UseSharedStrings` → `SharedStrings`, `UseCellValueNumberFormats` → `CellValueNumberFormats`.
 - `SaveOptions` is never null. The default policy writes rows straight to the destination as `null` did; a policy that needs a save pass (validation, encryption, formula evaluation, a binary format and the like) still runs after the rows are written.
-- Row writers stop once the package passes `MaxOutputBytes`.
+- A row writer over a stream stops once the package passes `MaxOutputBytes`; one writing to a path checks the completed file and fails before publishing it.
 
 ```csharp
 // Before

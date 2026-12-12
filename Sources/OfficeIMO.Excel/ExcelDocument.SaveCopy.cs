@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel {
         /// <param name="options">Optional save policy settings.</param>
         public void SaveCopy(string filePath, ExcelSaveOptions? options = null) {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            options?.Validate();
+            options = CopyForSave(options);
 
             EnsureEarlyBiffOutputPath(filePath);
             ExcelFileFormat format = GetSaveCopyFormat(filePath);
@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel {
             ExcelSaveOptions? options = null,
             CancellationToken cancellationToken = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            options?.Validate();
+            options = CopyForSave(options);
             EnsureEarlyBiffOutputPath(filePath);
             ExcelFileFormat format = GetSaveCopyFormat(filePath);
             EnsureDestinationFileWritable(filePath);

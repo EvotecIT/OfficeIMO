@@ -177,6 +177,8 @@ namespace OfficeIMO.Excel {
                         exception);
                 }
 
+                // An embedded source is attached after the save checked its own output.
+                EnsureWithinOutputLimit(new FileInfo(stagingPath).Length, options.SaveOptions);
                 bool replacesExistingFile = File.Exists(paths.Destination);
                 try {
                     cancellationToken.ThrowIfCancellationRequested();

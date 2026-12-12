@@ -25,6 +25,73 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void PathSave_KeepsTheConflictPolicyItStartedWith() {
+            string path = Path.Combine(_directoryWithFiles, "SnapshotPolicy-" + Guid.NewGuid().ToString("N") + ".xlsx");
+            var options = new ExcelSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, FastPackageWriter = false };
+            using var document = ExcelDocument.Create();
+            document.AddSheet("Data").Cell(1, 1).Value("Kept out");
+            document.Execution.OnTiming = (_, _) => {
+                options.FileConflict = OfficeFileConflictPolicy.Replace;
+                File.WriteAllText(path, "Another creator's file");
+            };
+
+            Assert.ThrowsAny<IOException>(() => document.Save(path, options));
+            Assert.Equal(OfficeFileConflictPolicy.Replace, options.FileConflict);
+            Assert.Equal("Another creator's file", File.ReadAllText(path));
+        }
+
+        [Theory]
+        [InlineData(ExcelFileFormat.Xlsb, true, false)]
+        [InlineData(ExcelFileFormat.Xlsb, true, true)]
+        [InlineData(ExcelFileFormat.Xlsb, false, false)]
+        [InlineData(ExcelFileFormat.Xlsb, false, true)]
+        [InlineData(ExcelFileFormat.Xls, false, false)]
+        [InlineData(ExcelFileFormat.Xls, false, true)]
+        public async Task SeekableNativeSave_NeverHoldsMoreThanMaxOutputBytes(ExcelFileFormat format, bool unchanged, bool asynchronous) {
+            using var created = ExcelDocument.Create();
+            created.AddSheet("Data").Cell(1, 1).Value("Bounded");
+            using ExcelDocument document = unchanged ? ExcelDocument.Load(new MemoryStream(created.ToBytes(format))) : created;
+            var options = new ExcelSaveOptions { Format = format, MaxOutputBytes = 64 };
+
+            using var output = new MemoryStream();
+            if (asynchronous) await Assert.ThrowsAnyAsync<IOException>(() => document.SaveAsync(output, options));
+            else Assert.ThrowsAny<IOException>(() => document.Save(output, options));
+            Assert.InRange(output.Length, 0, 64);
+        }
+
+        [Fact]
+        public void VisualFallbackConversion_HonoursMaxOutputBytes() {
+            string source = Path.Combine(_directoryWithFiles, "Fallback-" + Guid.NewGuid().ToString("N") + ".xlsx");
+            string destination = Path.ChangeExtension(source, ".xls");
+            using (var document = ExcelDocument.Create(source)) {
+                ExcelSheet sheet = document.AddSheet("Chart");
+                sheet.Cell(1, 1).Value("Quarter");
+                sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(
+                        new[] { "Q1" }, new[] { new ExcelChartSeries("Sales", new[] { 10D }) }),
+                    new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(180) });
+                document.Save();
+            }
+
+            var options = new ExcelDocumentConversionOptions {
+                CompatibilityMode = OfficeCompatibilityMode.PreferVisual,
+                VisualFallbackMaxColumns = 16,
+                VisualFallbackMaxRows = 16,
+                SaveOptions = new ExcelSaveOptions { MaxOutputBytes = 1024 }
+            };
+            Assert.ThrowsAny<IOException>(() => ExcelDocument.Convert(source, destination, options));
+            Assert.False(File.Exists(destination));
+        }
+
+        [Fact]
+        public void RowWriter_KeepsAnExistingFileWhenTheNestedOptionsRefuseIt() {
+            string path = Path.Combine(_directoryWithFiles, "NestedConflict-" + Guid.NewGuid().ToString("N") + ".xlsx");
+            File.WriteAllText(path, "Another creator's file");
+            var options = new ExcelWriterOptions { SaveOptions = new ExcelSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail } };
+            Assert.ThrowsAny<IOException>(() => ExcelDocument.CreateWriter(path, options));
+            Assert.Equal("Another creator's file", File.ReadAllText(path));
+        }
+
+        [Fact]
         public void EncryptedStreamSave_ChecksTheEncryptedSize() {
             using var document = ExcelDocument.Create();
             document.AddSheet("Data").Cell(1, 1).Value("Encrypted");
@@ -124,6 +191,15 @@ namespace OfficeIMO.Tests {
                 writer.WriteTable("Data", Enumerable.Range(0, 5000), new[] { "Name", "Id" },
                     (row, index) => row.Write("Row " + index).Write(index));
             });
+        }
+
+        [Fact]
+        public void WriterOptionsClone_CopiesPropertyNamesThatDifferOnlyInCase() {
+            var options = new ExcelWriterOptions {
+                DocumentProperties = new Dictionary<string, object?>(StringComparer.Ordinal) { ["Author"] = "A", ["author"] = "B" }
+            };
+            Assert.Equal(2, options.Clone().DocumentProperties!.Count);
+            Assert.Throws<ArgumentException>(() => ExcelDocument.CreateWriter(new MemoryStream(), options));
         }
 
         [Fact]

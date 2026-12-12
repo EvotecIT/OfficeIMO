@@ -194,6 +194,7 @@ public partial class ExcelDocument {
             target,
             new ExcelSaveOptions {
                 LossPolicy = OfficeLossPolicy.Report,
+                MaxOutputBytes = (options.SaveOptions ?? DefaultSaveOptions).MaxOutputBytes,
                 XlsbUseSharedStrings = options.SaveOptions?.XlsbUseSharedStrings
             });
         if (!plan.EmbedSource) return bytes;

@@ -87,7 +87,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void SaveFileCore(string? filePath, ExcelSaveOptions? options) {
-            options?.Validate();
+            options = CopyForSave(options);
             BeginSave();
             if (string.IsNullOrEmpty(filePath) && string.IsNullOrEmpty(FilePath)) {
                 if (_sourceStream != null) {
@@ -264,7 +264,7 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A task representing the asynchronous operation.</returns>
         private async Task SaveFileAsyncCore(string? filePath, ExcelSaveOptions? options, CancellationToken cancellationToken) {
-            options?.Validate();
+            options = CopyForSave(options);
             BeginSave();
             if (string.IsNullOrEmpty(filePath) && string.IsNullOrEmpty(FilePath)) {
                 if (_sourceStream != null) {
@@ -430,6 +430,12 @@ namespace OfficeIMO.Excel {
                 ? destination
                 : new OfficeLimitedWriteStream(destination, (options ?? DefaultSaveOptions).MaxOutputBytes, leaveOpen: true);
 
+        /// <summary>Bounds what the native binary writers put into a seekable destination, which the limited stream keeps seekable.</summary>
+        private static Stream LimitNativeOutput(Stream destination, ExcelSaveOptions? options) =>
+            destination is OfficeLimitedWriteStream
+                ? destination
+                : new OfficeLimitedWriteStream(destination, (options ?? DefaultSaveOptions).MaxOutputBytes, leaveOpen: true, seekable: true);
+
         private void SaveToStreamCore(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options) {
             ArgumentNullException.ThrowIfNull(destination);
             if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
@@ -449,6 +455,7 @@ namespace OfficeIMO.Excel {
 
             if (format == ExcelFileFormat.Xlsb
                 && TryPrepareOwnedXlsbCreation(destination, options, CancellationToken.None, out ArraySegment<byte> native)) {
+                EnsureWithinOutputLimit(native.Count, options);
                 destination.Write(native.Array!, native.Offset, native.Count);
                 destination.Flush();
                 LastSaveDiagnostics = ExcelSaveDiagnostics.NativeBinaryDirectPackage();
@@ -456,7 +463,7 @@ namespace OfficeIMO.Excel {
             }
 
             OpenDeferredPackageForBinaryTarget(format is ExcelFileFormat.Xls or ExcelFileFormat.Xlsb, format == ExcelFileFormat.Xlsb);
-            if (TrySaveUnchangedXlsbToStream(destination, format, options)) {
+            if (TrySaveUnchangedXlsbToStream(LimitNativeOutput(destination, options), format, options)) {
                 return;
             }
 
@@ -635,6 +642,7 @@ namespace OfficeIMO.Excel {
 
             if (format == ExcelFileFormat.Xlsb
                 && TryPrepareOwnedXlsbCreation(destination, options, cancellationToken, out ArraySegment<byte> native)) {
+                EnsureWithinOutputLimit(native.Count, options);
                 await destination.WriteAsync(native.Array!, native.Offset, native.Count, cancellationToken).ConfigureAwait(false);
                 await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
                 LastSaveDiagnostics = ExcelSaveDiagnostics.NativeBinaryDirectPackage();
@@ -642,7 +650,7 @@ namespace OfficeIMO.Excel {
             }
 
             OpenDeferredPackageForBinaryTarget(format is ExcelFileFormat.Xls or ExcelFileFormat.Xlsb, format == ExcelFileFormat.Xlsb);
-            if (await TrySaveUnchangedXlsbToStreamAsync(destination, format, options, cancellationToken).ConfigureAwait(false)) {
+            if (await TrySaveUnchangedXlsbToStreamAsync(LimitNativeOutput(destination, options), format, options, cancellationToken).ConfigureAwait(false)) {
                 return;
             }
 

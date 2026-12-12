@@ -408,11 +408,12 @@ namespace OfficeIMO.Excel {
             // Imported workbooks must validate their candidate for adoption; cancellation and
             // timing callbacks also retain their original completion-before-publication boundary.
             Stream? directDestination = SourceFormat != ExcelFileFormat.Xls
-                && !cancellationToken.CanBeCanceled && Execution.OnTiming == null ? destination : null;
+                && !cancellationToken.CanBeCanceled && Execution.OnTiming == null ? LimitNativeOutput(destination, options) : null;
             byte[] xlsBytes = BuildNativeLegacyXls(options, cancellationToken, out bool directWrite, out bool preservedWrite, directDestination);
             var adoptedWorkbook = PrepareNativeLegacyXlsAdoption(xlsBytes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (!directWrite || directDestination == null) {
+                EnsureWithinOutputLimit(xlsBytes.LongLength, options);
                 PrepareDestinationStreamForWrite(destination);
                 destination.Write(xlsBytes, 0, xlsBytes.Length);
             }
@@ -439,6 +440,7 @@ namespace OfficeIMO.Excel {
             byte[] xlsBytes = BuildNativeLegacyXls(options, cancellationToken, out bool directWrite, out bool preservedWrite);
             var adoptedWorkbook = PrepareNativeLegacyXlsAdoption(xlsBytes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
+            EnsureWithinOutputLimit(xlsBytes.LongLength, options);
             PrepareDestinationStreamForWrite(destination);
             await destination.WriteAsync(xlsBytes, 0, xlsBytes.Length, cancellationToken).ConfigureAwait(false);
             try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }

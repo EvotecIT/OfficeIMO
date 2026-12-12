@@ -42,6 +42,8 @@ public partial class ExcelDocument {
         var snapshot = CreateRowWriteOptions(options ?? new ExcelWriterOptions { CreateTable = format == ExcelFileFormat.Xlsx });
         // The writer and its nested save settings each set an output limit; the smaller one bounds the output.
         snapshot.MaxOutputBytes = Math.Min(snapshot.MaxOutputBytes, snapshot.SaveOptions.MaxOutputBytes);
+        // Likewise either one can ask to keep an existing file.
+        if (snapshot.FileConflict == OfficeFileConflictPolicy.Replace) snapshot.FileConflict = snapshot.SaveOptions.FileConflict;
         if (snapshot.SharedStrings && format != ExcelFileFormat.Xls)
             throw new ArgumentException("The streaming writer requires SharedStrings=false.", nameof(options));
         if (snapshot.SaveOptions.XlsbUseSharedStrings is bool shared && (shared || format != ExcelFileFormat.Xlsb))

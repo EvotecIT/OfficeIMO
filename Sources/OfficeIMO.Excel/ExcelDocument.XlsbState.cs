@@ -192,6 +192,7 @@ namespace OfficeIMO.Excel {
             byte[] bytes = ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options));
             // Destination callbacks may open the package and edit the workbook after these bytes were prepared.
             bool refresh = ownedEdit == null && (!unchanged || !IsPackageDeferred);
+            EnsureWithinOutputLimit(bytes.LongLength, options);
             PrepareDestinationStreamForWrite(destination);
             destination.Write(bytes, 0, bytes.Length);
             try { destination.Flush(); } catch (NotSupportedException) { }
@@ -243,6 +244,7 @@ namespace OfficeIMO.Excel {
             // Destination callbacks may open the package and edit the workbook after these bytes were prepared.
             bool refresh = ownedEdit == null && (!unchanged || !IsPackageDeferred);
             cancellationToken.ThrowIfCancellationRequested();
+            EnsureWithinOutputLimit(bytes.LongLength, options);
             PrepareDestinationStreamForWrite(destination);
             await destination.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
             try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }
