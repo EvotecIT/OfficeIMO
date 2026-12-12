@@ -6,6 +6,30 @@ namespace OfficeIMO.Web.Converter.Tests;
 
 /// <summary>Runs the engine's tool handlers in-process, the same way engine-worker.js calls them in the browser.</summary>
 public sealed class EngineToolTests {
+    [Fact]
+    public void ScheduleInspectionAndRenameKeepTheSourceAndDiscardStaleDownloads() {
+        var session = new ToolSession();
+        byte[] source = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "wwwroot", "samples", "delivery.mpp"));
+        using var original = Project.ProjectDocument.Load(new MemoryStream(source));
+        var task = original.AllTasks.First(t => t.Uid > 0 && t.IsNull != true);
+        string uid = task.Uid.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        session.Stage(0, source.ToArray(), "Delivery.mpp");
+        var report = ProjectTool.Run(session, Options());
+        Assert.True(report.Ok);
+        Assert.Contains(uid + "\t" + task.Name, System.Text.Encoding.UTF8.GetString(session.Artifact(0)));
+        var edit = ProjectTool.Run(session, Options(("uid", uid), ("name", "Łódź")));
+        Assert.True(edit.Ok, edit.Verdict.Title);
+        using var copy = Project.ProjectDocument.Load(new MemoryStream(session.Artifact(0)));
+        Assert.Equal("Łódź", copy.Tasks.GetByUid(task.Uid).Name);
+        Assert.Equal(task.Start, copy.Tasks.GetByUid(task.Uid).Start);
+        Assert.Contains(uid + "\tŁódź", System.Text.Encoding.UTF8.GetString(session.Artifact(1)));
+        Assert.Equal(source, session.Input().Bytes);
+        Assert.False(ProjectTool.Run(session, Options(("uid", uid))).Ok);
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.Artifact(0));
+        Assert.False(ProjectTool.Run(session, Options(("uid", "9000000"), ("name", "Missing"))).Ok);
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.Artifact(0));
+    }
+
     [Theory]
     [InlineData("BT /F1 18 Tf 20 80 Td (Hello) Tj ET")]
     [InlineData("q UnknownPaint Q")]

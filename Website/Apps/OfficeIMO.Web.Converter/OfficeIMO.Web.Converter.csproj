@@ -28,6 +28,8 @@
     <ProjectReference Include="..\OfficeIMO.Web.Fonts.Fallback\OfficeIMO.Web.Fonts.Fallback.csproj" />
     <ProjectReference Include="..\OfficeIMO.Web.Fonts.Notebook\OfficeIMO.Web.Fonts.Notebook.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Core\OfficeIMO.Core.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Project\OfficeIMO.Project.csproj" />
+    <Content Include="../../../Sources/OfficeIMO.Project.Tests/Fixtures/Project2024/delivery.mpp" Link="wwwroot/samples/delivery.mpp" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Workflows\OfficeIMO.Workflows.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Drawing.HarfBuzz\OfficeIMO.Drawing.HarfBuzz.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Html.Pdf\OfficeIMO.Html.Pdf.csproj" />
@@ -90,6 +92,8 @@
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Word.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Excel.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.PowerPoint.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Project.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Rtf.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Publisher.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Pdf.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Html.wasm" />
