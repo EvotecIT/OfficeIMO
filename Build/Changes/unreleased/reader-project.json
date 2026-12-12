@@ -1,5 +1,6 @@
 {
   "kind": "changed",
+  "pr": 4476,
   "packages": ["OfficeIMO.Reader.Core", "OfficeIMO.Reader.Project", "OfficeIMO.Reader.All"],
   "description": "Reader extracts stored task, resource and assignment tables from Project schedules. Schema 20 adds the Project input kind.",
   "breaking": ["reader/reader-project"]
