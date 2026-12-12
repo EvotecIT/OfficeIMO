@@ -1,11 +1,32 @@
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectDesktopTaskNotesTests {
-    [Fact]
-    public void ResourceAndAssignmentNotesSurviveIndependentEditsAndClears() {
-        var path = ProjectNativeTests.Fixture("Notes.mpp", "DesktopTaskNotes");
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp12)]
+    [InlineData(ProjectFileFormat.Mpp14)]
+    public void StrictCreationKeepsEachNoteWithItsOwner(ProjectFileFormat format) {
+        using var project = ProjectNativeAuthoringTests.Create();
+        var job = project.Assignments.Single();
+        job.Notes = "New assignment";
+        job.Resource!.Notes = "New resource";
+        job.Task!.Notes = "New task";
+        using var output = new MemoryStream();
+        project.Save(output, new ProjectSaveOptions { Format = format });
+        output.Position = 0;
+        using var copy = ProjectDocument.Load(output);
+        var saved = Assert.Single(copy.Assignments);
+        Assert.Equal("New assignment", saved.Notes);
+        Assert.Equal("New resource", saved.Resource!.Notes);
+        Assert.Equal("New task", saved.Task!.Notes);
+    }
+
+    [Theory]
+    [InlineData("Notes")]
+    [InlineData("Notes12")]
+    public void ResourceAndAssignmentNotesSurviveIndependentEditsAndClears(string name) {
+        var path = ProjectNativeTests.Fixture(name + ".mpp", "DesktopTaskNotes");
         using var native = ProjectDocument.Load(path);
-        using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture("Notes.xml", "DesktopTaskNotes"));
+        using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".xml", "DesktopTaskNotes"));
         var engineer = native.Resources.GetByUid(1);
         var job = native.Assignments.GetByUid(2);
         Assert.Equal("Engineer notes", engineer.Notes);

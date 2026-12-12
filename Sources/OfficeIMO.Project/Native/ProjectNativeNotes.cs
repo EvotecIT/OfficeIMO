@@ -13,7 +13,7 @@ internal sealed class ProjectNativeNotes {
     };
 
     internal static void ReadRecord(ProjectDocument document, IProjectNoteOwner owner, ProjectNativeRecord record, CancellationToken token) {
-        bool modern = document.NativeInfo!.Profile == ProjectNativeProfile.Mpp14;
+        bool modern = document.NativeInfo!.Profile.HasExtendedRecords;
         if (!modern && owner is not ProjectTask) return;
         var fields = Fields(owner);
         if (record.Value(fields.Data) is ProjectNativeValue note && (!modern || record.Boolean(fields.Presence) != false))

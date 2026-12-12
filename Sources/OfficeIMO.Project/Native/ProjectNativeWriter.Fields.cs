@@ -3,17 +3,17 @@ namespace OfficeIMO.Project;
 internal sealed partial class ProjectNativeWriter {
     private void WriteNotes(IProjectNativeTableEditor editor, IProjectNoteOwner owner, string path) {
         string key = path + "/Notes";
-        if (_profile != ProjectNativeProfile.Mpp14 && owner is not ProjectTask) return;
+        if (!_profile.HasExtendedRecords || !Changed(key)) return;
         var fields = ProjectNativeNotes.Fields(owner);
-        if (!Changed(key) || !editor.HasField(fields.Data) ||
+        if (!editor.HasField(fields.Data) ||
             !editor.HasField(fields.Presence)) return;
         byte[]? bytes;
         ProjectNativeNotes? saved;
-        if (_new && (_profile == ProjectNativeProfile.Mpp12 || _profile == ProjectNativeProfile.Mpp14) &&
+        if (_new &&
             owner.Note.Native is { } source && source.Text == owner.Notes) {
             saved = source;
             bytes = source.CopySource();
-        } else if (_profile != ProjectNativeProfile.Mpp14 || !ProjectNativeNotes.TryEncode(owner, _token, out bytes, out saved)) {
+        } else if (!ProjectNativeNotes.TryEncode(owner, _token, out bytes, out saved)) {
             return;
         }
         if (_savedNotes != null && saved != owner.Note.Native) _savedNotes[owner] = saved;

@@ -39,3 +39,16 @@ Clearing the first pair left the second pair visible. A new MPP created with
 only the second pair of texts also retained both notes.
 - Notes.mpp SHA-256 f4401e29d5618337b42dc66e1f5ba6a01e77dd0acc45963c3d7ff8a9ec377211
 - Notes.xml SHA-256 ecdd5a11cd62dcd6609f2c9298c67937f6455cb696e1e7dbad108580be2db3e5
+
+## Project 2007 format
+
+Project 16.0.20625.20206 exported the same schedule with “Task notes” on
+the first task as Notes12.mpp and Notes12.xml. After editing all three types
+of note, the application retained all the replacements and additions listed
+above and “Task updated” on task 1. Clearing all three also survived another
+application save. A newly authored MPP12 retained “New task”, “New resource”
+and “New assignment”. This covers the modern application’s Project 2007
+format export and readback.
+
+- Notes12.mpp SHA-256 1099a5782a14959c8d750a57c5feff2865b2a65ed80530180659959911a91667
+- Notes12.xml SHA-256 d5ff0947378860127f5a2e9e27c9217e88025bfb91a11f0e1289800d386f9a7f
