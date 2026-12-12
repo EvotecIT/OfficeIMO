@@ -221,6 +221,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // refer to the unfragmented root, including paint crossing a page edge.
         if (_absoluteRootConsumedHeight > 0D && ReferenceEquals(request.ContainingBlock, _document.DocumentElement)
             && !request.IsViewportFixed) originY -= _absoluteRootConsumedHeight;
+        // Preserve the body's page range without making it part of normal flow.
+        if (_options.Mode == HtmlRenderMode.Paged && ReferenceEquals(request.Element, _document.Body)
+            && request.Style.Position == "absolute" && IsAbsoluteDocumentRoot(request.ContainingBlock)) {
+            _positionedBodyPaintBottom = originY + requestOriginY + layer.Y + layer.Block.PagedPaintExtent;
+        }
         IReadOnlyList<HtmlRenderVisual> clipEnvelopes = ResolveLocalFixedAncestorClips(request, containingWidth, containingHeight, originX, originY);
         bool followsColumnStaticPosition = _columnContentDepth > 0 && request.Style.Position == "absolute"
             && IsAutoInset(request.Style.Top) && IsAutoInset(request.Style.Bottom);

@@ -228,4 +228,16 @@ public sealed class HtmlAbsoluteRootTests {
         Assert.DoesNotContain(first, text => text.Text == "One");
         Assert.Equal(0D, Assert.Single(rendered.Pages[1].Visuals.OfType<HtmlRenderText>(), text => text.Text == "One").Y, 3);
     }
+
+    [Theory]
+    [InlineData(0, 0, 40D)]
+    [InlineData(10, 15, 65D)]
+    public void PositionedBodyPaintContinuesBeyondTheAbsoluteRootHeight(int rootTop, int bodyTop, double expectedY) {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<style>@page{size:100px;margin:0}html,body{position:absolute;left:0;top:0;width:100px;margin:0}" +
+            "html{height:60px;top:" + rootTop + "px}body{height:300px;top:" + bodyTop + "px;font:14px/20px Arial}</style>" +
+            "<div style='height:240px'></div><div>Tail</div>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        Assert.Equal(expectedY, Assert.Single(rendered.Pages[2].Visuals.OfType<HtmlRenderText>(), text => text.Text == "Tail").Y, 3);
+    }
 }

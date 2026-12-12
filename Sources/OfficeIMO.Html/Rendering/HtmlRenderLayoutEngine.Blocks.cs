@@ -577,6 +577,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IEnumerable<double> breakOffsets = contentBreakOffsets.Select(offset => contentYForBreaks + offset)
             .Concat(new[] { outerHeight });
         IEnumerable<HtmlRenderBreakRange> safeBreakRanges = contentSafeBreakRanges.Select(range => range.Translate(contentYForBreaks));
+        // The end of the root box must not force a short page while its
+        // positioned body continues. Exclude atomic paint below as usual.
+        if (IsAbsoluteDocumentRoot(element) && style.OverflowY == "visible"
+            && _positionedBodyPaintBottom > pagedPaintExtent + 0.0001D) {
+            safeBreakRanges = safeBreakRanges.Concat(new[] { new HtmlRenderBreakRange(pagedPaintExtent, _positionedBodyPaintBottom) });
+            pagedPaintExtent = _positionedBodyPaintBottom;
+        }
         bool hasPagedFloats = _options.Mode == HtmlRenderMode.Paged && contentFloats.HasFloats;
         if (pagedPaintExtent > outerHeight + 0.0001D || hasPagedFloats) {
             IReadOnlyList<(double Top, double Bottom)> atomicRanges = CollectAtomicParallelVisualRanges(visuals);

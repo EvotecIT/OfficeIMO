@@ -41,6 +41,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double _absoluteRootPaddingOrigin;
     private double _nestedSurfaceRight;
     private double _nestedSurfaceBottom;
+    private double _positionedBodyPaintBottom;
 
     private HtmlRenderFlowBlock LayoutAbsoluteDocumentRoot(IElement html, HtmlRenderBoxStyle style, double width,
         IElement? continuationTarget = null, int continuationCharacters = 0, double consumedHeight = 0D,
@@ -48,7 +49,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _registeredAbsoluteElements.Add(html);
         var request = new PositionedElementRequest(html, html, html, RootBoxStyle(html, style), style,
             0, 0, 0, null, Array.Empty<PositionedArtifactBoundary>(), Array.Empty<FlattenedSemanticBoundary>());
-        _nestedSurfaceRight = _nestedSurfaceBottom = 0D;
+        _nestedSurfaceRight = _nestedSurfaceBottom = _positionedBodyPaintBottom = 0D;
         // The first fragment includes the root inset. Descendant positions
         // are relative to the root and must exclude that inset exactly once.
         _absoluteRootConsumedHeight = continuationTarget == null ? 0D : consumedHeight - _absoluteRootPaddingOrigin;
