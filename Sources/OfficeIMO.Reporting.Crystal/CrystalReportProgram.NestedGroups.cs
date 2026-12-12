@@ -40,7 +40,7 @@ internal sealed partial class CrystalReportProgram {
             Require(count == 1 && tabularOnly, "XI nested sum options");
         }
         if (count == 0) {
-            Require(!_compactRootGroup || _group?.NumericKey is not null, "Missing nested group");
+            Require(!_compactRootGroup || _group?.NumericKey is not null || _mapAxes.Count != 0, "Missing nested group");
             return;
         }
         Require(_group is { IsCalendarMonth: false, NamedCurrency: null } && _numericGroupSource is null

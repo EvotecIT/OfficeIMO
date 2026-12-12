@@ -46,14 +46,11 @@ internal sealed partial class CrystalReportProgram {
         Require(_group is null || !_chartGridNames.ContainsKey(0), "The report group name ordinal also belongs to a detail value grid");
         var labels = new HashSet<int>();
         var groups = new HashSet<int>();
+        foreach (var axis in _mapAxes) ValidateGridOrder(axis);
         foreach (var entry in _chartGridSources) {
             token.ThrowIfCancellationRequested();
             var grid = entry.Value;
-            Require(_chartGridNames.TryGetValue(grid.Label.Index, out int id) && labels.Add(grid.Label.Index) && groups.Add(id)
-                && grid.Label.Name == "Group #" + id.ToString(CultureInfo.InvariantCulture) + " Name", "Unmatched detail value grid group name");
-            string order = "Detail Value Grid #" + id.ToString(CultureInfo.InvariantCulture) + " Order";
-            Require(grid.Order.Name == "@" + order && _chartGridOrder.TryGetValue(order, out var direction)
-                && direction == (grid.Key, grid.Order.Index), "Unmatched detail value grid order");
+            ValidateGridOrder(grid);
 
             var grouping = new ReportRecordGroup(grid.Key.Name, StringComparer.Ordinal) {
                 NumericKey = bindNumber(grid.Key.Name, grid.Key.Index)
@@ -62,6 +59,14 @@ internal sealed partial class CrystalReportProgram {
                 Calculation = measure.Pool == 1 ? bindNumber(measure.Name, measure.Index) : null
             }).ToArray();
             _chartGrids.Add(entry.Key, new ReportChartGrid(CrystalLayoutReader.DatasetName, grouping, summaries));
+        }
+
+        void ValidateGridOrder(ChartGridSource grid) {
+            Require(_chartGridNames.TryGetValue(grid.Label.Index, out int id) && labels.Add(grid.Label.Index) && groups.Add(id)
+                && grid.Label.Name == "Group #" + id.ToString(CultureInfo.InvariantCulture) + " Name", "Unmatched detail value grid group name");
+            string order = "Detail Value Grid #" + id.ToString(CultureInfo.InvariantCulture) + " Order";
+            Require(grid.Order.Name == "@" + order && _chartGridOrder.TryGetValue(order, out var direction)
+                && direction == (grid.Key, grid.Order.Index), "Unmatched detail value grid order");
         }
     }
 

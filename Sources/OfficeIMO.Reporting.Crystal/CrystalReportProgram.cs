@@ -128,10 +128,13 @@ internal sealed partial class CrystalReportProgram {
                     ReadSqlExpressionDeclaration(record);
                     break;
                 case 0x0079:
-                    ReadGroupName(record, ref groupName, isVersionFourteen);
+                    ReadGroupName(record, ref groupName, isVersionFourteen, isVersionEleven);
                     break;
                 case CrystalCrossTabRecords.OpeningTag:
                     ReadCrossTabAxes(record, records, token, isVersionEleven, isVersionFourteen);
+                    break;
+                case 0x00b6 when isVersionEleven && !_isChild:
+                    ReadMapGrid(record, records);
                     break;
                 case CrystalChartRecords.OpeningTag:
                     ReadProgramChart(record, records, isVersionTwelve, isVersionFourteen);
@@ -221,6 +224,7 @@ internal sealed partial class CrystalReportProgram {
         Require((_parameters.Count != 0) == (_promptStreamLength is > 0), "Unmatched report parameter declarations");
         Require(_parameterLinks is null || _parameters.Count == _parameterLinks.Count, "Unmatched subreport parameter links");
         Require(!HasReportVariables || _declaredVariables is not null, "Unmatched report variable directory");
+        tabularOnlyOptions |= _mapAxes.Count != 0;
         BindNestedGroups(isVersionEleven, rootInvocations is not null, tabularOnlyOptions);
         Require(!_sums.Any(s => s.CurrencyAggregate) || _group?.NumericKey is not null, "XI currency aggregate group");
         Require(groupName == (_group is not null) && (!_deferredReportGroupName || _group?.NamedCurrency is not null
@@ -290,7 +294,7 @@ internal sealed partial class CrystalReportProgram {
         Require(record.ReadUInt16() == 1 && (!(calendarMonth || calculated) || _topGroupCount == 0), "Top N group selection");
         ReadString(record);
         ReadReportGroupReferences(record);
-        _compactRootGroup = isVersionEleven && _deferredReportGroupName && (_nestedNameCount == 1 || integer) && _topGroupCount == 0;
+        _compactRootGroup = isVersionEleven && _deferredReportGroupName && (_nestedNameCount == 1 || integer || _mapAxes.Count != 0) && _topGroupCount == 0;
         Require(!integer || _compactRootGroup, "XI integer group options");
         ReadGroupOptions(record, _topGroupCount, compactAxis: _compactRootGroup);
         if (calculated) {
@@ -408,7 +412,7 @@ internal sealed partial class CrystalReportProgram {
             _ => string.Empty
         };
         bool crossTabOrder = kind == 5 && name != expectedName && IsCrossTabOrderName(name);
-        bool chartGridOrder = isVersionFourteen && kind == 5 && IsChartGridOrderName(name);
+        bool chartGridOrder = (isVersionFourteen || isVersionEleven) && kind == 5 && IsChartGridOrderName(name);
         bool nestedOrder = (isVersionEleven || isVersionFourteen) && kind == 5 && name is "Group #2 Order" or "Group #3 Order";
         Require(nestedOrder || crossTabOrder || chartGridOrder || (expectedName.Length != 0
             && (name == expectedName || (kind is 1 or 2 && name == expectedName.Replace(' ', '_')))
@@ -487,7 +491,7 @@ internal sealed partial class CrystalReportProgram {
             return;
         }
         if (chartGridOrder) {
-            Require(operand.Pool == 1 && IsAscendingNullGuard(source, operand.Name)
+            Require((isVersionFourteen ? operand.Pool == 1 : operand.Pool == 0) && IsAscendingNullGuard(source, operand.Name)
                 && !_chartGridOrder.ContainsKey(name), "Detail value grid order formula");
             _chartGridOrder.Add(name, (operand, ordinal));
             return;

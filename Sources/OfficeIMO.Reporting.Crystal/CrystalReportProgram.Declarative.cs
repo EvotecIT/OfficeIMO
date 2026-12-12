@@ -266,10 +266,11 @@ internal sealed partial class CrystalReportProgram {
         token.Kind == TokenKind.Word && string.Equals(token.Text, word, StringComparison.OrdinalIgnoreCase);
 
     private IReadOnlyList<CrystalRunningSum> BindDeclarativeFormulas(CancellationToken token) {
-        Require(_chartGridSources.Count == _chartGridNames.Count && _chartGridSources.Count == _chartGridOrder.Count,
+        int gridCount = _chartGridSources.Count + _mapAxes.Count;
+        Require(gridCount == _chartGridNames.Count && gridCount == _chartGridOrder.Count,
             "Unmatched detail value grid declarations");
         if (_declarativeFormulas.Count == 0 && _runningSumSources.Count == 0 && _calculatedSummaries.Count == 0
-            && _numericGroupSource is null && _chartGridSources.Count == 0) {
+            && _numericGroupSource is null && gridCount == 0) {
             return Array.Empty<CrystalRunningSum>();
         }
         var fields = _fields.Select((field, ordinal) => (field, ordinal))
@@ -295,6 +296,10 @@ internal sealed partial class CrystalReportProgram {
             Require(!summary.SumCalculatedCurrency || !readPassDependencies.Contains(inputOrdinal),
                 "Read-pass Currency sum");
             _sums.Add(summary with { Calculation = calculation.Expression! });
+        }
+        if (_mapCurrencyFormula is { } measure) {
+            BindSummableFormula(measure.Name, measure.Ordinal, "Map Currency summary operand", currency: true);
+            Require(!readPassDependencies.Contains(measure.Ordinal), "Map read-pass summary");
         }
         BindChartGrids((name, ordinal) => {
             const string reason = "Unresolved detail value grid Number formula";
