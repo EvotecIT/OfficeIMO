@@ -32,6 +32,11 @@
       "boundary": "Bounded forward-only native scans, deleted/overflow/fragmented rows, lazy fields and incremental binary streams. Qualified Jet3 single-byte scalar/Memo/OLE and Jet4/ACE Unicode, complex-value, attachment, BigInt and extended-date profiles; calculated/unknown values retain bytes and diagnostics."
     },
     {
+      "operation": "native.query.replace",
+      "supported": true,
+      "boundary": "Replace a saved SELECT in a fully loaded local Jet 4 or ACE 12 table catalog with built-in permissions and canonical single-table SELECT records only. Preserves query identity and other definitions. No SQL or VBA execution."
+    },
+    {
       "operation": "native.query.records.read",
       "supported": true,
       "boundary": "Exact inert Jet3/Jet4/ACE query records and typed parameter inventory. SQL reconstruction covers simple single-table SELECT, two-part UNION and qualified action, count crosstab and unconfigured pass-through records; other query SQL remains explicitly unavailable."

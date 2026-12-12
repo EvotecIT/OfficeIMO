@@ -66,7 +66,18 @@ database.Queries.Add("ById", projection.WhereEqual(id, "MatchId").OrderBy(name))
 database.Save("Customers.accdb");
 ```
 
-While the database is still a new model, use `database.Queries["ById"].Replace(projection.OrderBy(id))` to change the query and its parameters. Call `Rename("CustomerList")` on the same query or `database.Queries.Remove("ById")` to discard the original. A `BeginUpdate()` scope rolls back all three operations if disposed without committing. Loaded query definitions remain read-only.
+While the database is still a new model, use `database.Queries["ById"].Replace(projection.OrderBy(id))` to change the query and its parameters. Call `Rename("CustomerList")` on the same query or `database.Queries.Remove("ById")` to discard the original. A `BeginUpdate()` scope rolls back all three operations if disposed without committing. Loaded queries keep their original names. For a local Jet 4 or ACE 12 database containing only tables, relationships and supported SELECT definitions, use fields from the reopened document to replace a query.
+
+```csharp
+using var loaded = AccessDocument.Load("Customers.accdb");
+var fields = loaded.Tables["Customers"].Columns;
+loaded.Queries["ById"].Replace(new AccessSelect(fields["LastName"], fields["CustomerId"])
+    .WhereEqual(fields["CustomerId"], "MatchId")
+    .OrderBy(fields["LastName"], descending: true));
+loaded.Save("Updated.accdb");
+```
+
+All saved queries must match the [supported SELECT record layout](SUPPORT.md). Application objects, unrecognized query records and custom permissions block the operation. No query runs during editing or saving.
 
 Use `new AccessUnion(first, second, all: true)` to combine two unordered projections and retain duplicate rows. Both projections must have matching scalar types and no parameters. Omit `all` for distinct rows.
 

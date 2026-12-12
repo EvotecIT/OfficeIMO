@@ -14,15 +14,18 @@ namespace OfficeIMO.Access {
             Tables.AddItem(table, table);
         }
 
-        private AccessNativeDatabase RequireCatalogEdit() {
-            AccessNativeDatabase? source = _mutation?.ReadProjection ?? NativeDatabase;
-            if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) ||
-                CatalogStatus != AccessCatalogStatus.Decoded || source is not { SelectedTables: null, DecodeApplicationObjects: true } ||
-                Queries.Count != 0 || Forms.Count != 0 || Reports.Count != 0 || Macros.Count != 0 ||
-                VbaProject.Modules.Count != 0 || ApplicationStreams.Count != 0 || DataMacros.Count != 0 ||
-                CodePage != 1252 || SortOrder != 1033 || Tables.Any(t => t.IsLinked))
+        private bool SupportsCatalogEdit(bool allowSelects) =>
+            Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 &&
+            CatalogStatus == AccessCatalogStatus.Decoded &&
+            (_mutation?.ReadProjection ?? NativeDatabase) is { SelectedTables: null, DecodeApplicationObjects: true } &&
+            (allowSelects || Queries.Count == 0) && Forms.Count == 0 && Reports.Count == 0 && Macros.Count == 0 &&
+            VbaProject.Modules.Count == 0 && ApplicationStreams.Count == 0 && DataMacros.Count == 0 &&
+            CodePage == 1252 && SortOrder == 1033 && Tables.All(t => !t.IsLinked);
+
+        private AccessNativeDatabase RequireCatalogEdit(bool allowSelects = false) {
+            if (!SupportsCatalogEdit(allowSelects))
                 throw new NotSupportedException("This operation requires a fully loaded local Jet 4 or ACE 12 table catalog.");
-            return source;
+            return _mutation?.ReadProjection ?? NativeDatabase!;
         }
 
         internal void ChangeTable(AccessTable table, string? name) {

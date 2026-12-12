@@ -292,18 +292,31 @@ if (args.Length == 2 && args[0] == "--create-queries") {
         document.Queries.Add("Obsolete", select);
         document.Queries.Remove("Obsolete");
         match.Rename("MatchCustomer");
-        match.Replace(select.WhereEqual(id, "FilterId").WhereEqual(name, "FilterName")
-            .WhereEqual(date, "FilterDate").WhereEqual(price, "FilterPrice").OrderBy(name, descending: true));
+        var filtered = select.WhereEqual(id, "FilterId").WhereEqual(name, "FilterName")
+            .WhereEqual(date, "FilterDate").WhereEqual(price, "FilterPrice").OrderBy(name, descending: true);
         document.Queries.Add("AllCustomers", select.OrderBy(id));
         var other = document.Tables.Add("Other").Columns.Add("ItemId", AccessDataType.Int32);
+        name.Rename("Last Name");
+        table.Rename("Customers");
+        var extension = format == AccessFileFormat.Mdb ? "mdb" : "accdb";
+        using (var original = new MemoryStream()) {
+            match.Replace(new AccessSelect(other));
+            document.Save(original);
+            using var loaded = AccessDocument.Load(original);
+            var fields = loaded.Tables["Customers"].Columns;
+            loaded.Queries["MatchCustomer"].Replace(new AccessSelect(fields["Last Name"], fields["CustomerId"])
+                .WhereEqual(fields["CustomerId"], "FilterId").WhereEqual(fields["Last Name"], "FilterName")
+                .WhereEqual(fields["CreatedOn"], "FilterDate").WhereEqual(fields["Price"], "FilterPrice")
+                .OrderBy(fields["Last Name"], descending: true));
+            loaded.Save(Path.Combine(args[1], "replaced." + extension));
+        }
+        match.Replace(filtered);
         document.Queries.Add("Combined", new AccessUnion(new AccessSelect(id), new AccessSelect(other), all: true));
         document.Queries.Add("UniqueIds", new AccessUnion(new AccessSelect(id), new AccessSelect(other)));
         document.Queries.Add("RemoveById", AccessAction.DeleteWhereEqual(id, "MatchId"));
         document.Queries.Add("ChangeById", AccessAction.UpdateWhereEqual(id, "MatchId", name, "NewName"));
         document.Queries.Add("ByName", new AccessCrosstab(name, id, id));
         document.Queries.Add("RemoteQuery", new AccessPassThrough("SELECT 1 AS Example"));
-        name.Rename("Last Name");
-        table.Rename("Customers");
         document.Save(Path.Combine(args[1], format == AccessFileFormat.Mdb ? "queries.mdb" : "queries.accdb"));
     }
     return;

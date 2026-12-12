@@ -54,7 +54,7 @@ namespace OfficeIMO.Access {
     /// <summary>An inert query definition whose text is never executed by the document library.</summary>
     public sealed class AccessQueryDefinition : AccessNamedObject {
         internal AccessQuery? Model { get; set; }
-        private readonly string? _sql;
+        private string? _sql;
         internal AccessQueryDefinition(AccessDocument document, string name, string sql) : this(document, name, sql ?? throw new ArgumentNullException(nameof(sql)), Array.Empty<AccessQueryRecord>()) { }
         internal AccessQueryDefinition(AccessDocument document, string name, string? sql, AccessQueryRecord[] records) : base(document, name) { _sql = sql; NativeRecords = Array.AsReadOnly(records); }
         /// <summary>Renames this query in a new model. No SQL or VBA text is rewritten.</summary>
@@ -70,11 +70,29 @@ namespace OfficeIMO.Access {
             Document.Changed(() => Name = previous, Id, "query.rename");
         }
 
-        /// <summary>Replaces the definition in a new model, preserving the query name and identity.</summary>
+        internal Action PrepareNativeReplacement(AccessQueryDefinition replacement) {
+            var sql = _sql;
+            var records = NativeRecords;
+            var parameters = Parameters;
+            _sql = replacement.Sql;
+            NativeRecords = replacement.NativeRecords;
+            Parameters = replacement.Parameters;
+            return () => {
+                _sql = sql;
+                NativeRecords = records;
+                Parameters = parameters;
+            };
+        }
+
+        /// <summary>Replaces a modeled definition or a qualified native SELECT, preserving the query name and identity.</summary>
         public void Replace(AccessQuery definition) {
             EnsureAttached();
-            Document.EnsureMutable();
             if (definition == null) throw new ArgumentNullException(nameof(definition));
+            if (Document.CatalogStatus != AccessCatalogStatus.Modeled) {
+                Document.ReplaceNativeQuery(this, definition);
+                return;
+            }
+            Document.EnsureMutable();
             if (ReferenceEquals(definition, Model)) return;
             Document.Queries.RequireKnownReferences(this);
             definition.Validate(Document);
@@ -97,7 +115,7 @@ namespace OfficeIMO.Access {
         /// <summary>Whether Sql is available; native formatting is normalized rather than reproduced byte-for-byte.</summary>
         public bool HasSql => _sql != null;
         /// <summary>Inert native query records, including unsupported attributes and exact bytes.</summary>
-        public IReadOnlyList<AccessQueryRecord> NativeRecords { get; }
+        public IReadOnlyList<AccessQueryRecord> NativeRecords { get; private set; }
         /// <summary>Persisted query object flags.</summary>
         public int NativeFlags { get; internal set; }
         /// <summary>Declared native parameters, without execution or supplied values. Unqualified name encodings leave this inventory unavailable with query diagnostics; exact records remain available.</summary>

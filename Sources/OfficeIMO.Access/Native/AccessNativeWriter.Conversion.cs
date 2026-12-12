@@ -10,7 +10,8 @@ namespace OfficeIMO.Access {
 
         // A new native catalog has built-in permissions. Reject custom owners, missing
         // access records and extra principals even when presentation losses are allowed.
-        internal static void RequireTableCatalog(AccessDocument document, AccessNativeDatabase source, CancellationToken token) {
+        internal static void RequireTableCatalog(AccessDocument document, AccessNativeDatabase source, CancellationToken token,
+            bool allowSelects = false) {
             byte[] mask = SidMask(source.Snapshot().Take(PageSize).ToArray());
             int Principal(byte[]? bytes) => bytes?.Length == 2 ? (bytes[0] ^ mask[0]) | ((bytes[1] ^ mask[1]) << 8) : -1;
             var tables = new List<int>();
@@ -25,6 +26,11 @@ namespace OfficeIMO.Access {
             var ids = new HashSet<int>();
             var modeledTables = document.Tables.Where(t => t.NativeDefinitionPage != null).ToDictionary(t => t.Name, t => t.NativeDefinitionPage!.Value);
             var modeledRelations = new HashSet<string>(document.Relationships.Select(r => r.Name), StringComparer.OrdinalIgnoreCase);
+            var selects = new HashSet<string>(StringComparer.Ordinal);
+            if (allowSelects) foreach (var query in document.Queries) {
+                RequireCanonicalSelect(document, query);
+                if (!selects.Add(query.Name)) throw new NotSupportedException("Duplicate saved query name.");
+            }
             foreach (var entry in document.Catalog) {
                 token.ThrowIfCancellationRequested();
                 if (!ids.Add(entry.NativeId) || entry.NativePayloads.Count != 0)
@@ -32,6 +38,8 @@ namespace OfficeIMO.Access {
                 int owner = Principal(entry.Owner?.GetBytes());
                 if (entry.NativeType == 1 && entry.Flags == 0 && owner == 0x103 && entry.NativeParentId == 0x0f000001 &&
                     modeledTables.TryGetValue(entry.Name, out int page) && page == entry.NativeId) tables.Add(page);
+                else if (entry.NativeType == 5 && entry.Flags == 0 && owner == 0x103 && entry.NativeParentId == 0x0f000001 &&
+                    selects.Remove(entry.Name)) tables.Add(entry.NativeId);
                 else if (entry.NativeType == 8 && entry.Flags == 0 && owner == 0x103 && entry.NativeParentId == 0x0f000003 &&
                     modeledRelations.Remove(entry.Name)) relations.Add(entry.NativeId);
                 else if (entry.Flags == int.MinValue && owner is 0x103 or 0x302 && required.TryGetValue(entry.Name, out var identity) &&
@@ -43,8 +51,9 @@ namespace OfficeIMO.Access {
                     support.Add(entry.NativeId);
                 else throw new NotSupportedException("The operation requires a table-only catalog with built-in owners.");
             }
-            if (required.Count != 0 || tables.Count != modeledTables.Count || modeledRelations.Count != 0 ||
-                document.SystemTables["MSysQueries"].RowCount != 0)
+            if (required.Count != 0 || selects.Count != 0 || tables.Count != modeledTables.Count + (allowSelects ? document.Queries.Count : 0) ||
+                modeledRelations.Count != 0 || document.SystemTables["MSysQueries"].RowCount !=
+                    (allowSelects ? document.Queries.Sum(q => (long)q.NativeRecords.Count) : 0))
                 throw new NotSupportedException("The catalog contains definitions outside the table profile.");
 
             var expected = new HashSet<(int, int, int, bool)>();

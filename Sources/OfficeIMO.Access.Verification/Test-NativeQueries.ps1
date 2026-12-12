@@ -45,6 +45,10 @@ function Test-QueryDefinitions($Database) {
             if (($union.SQL -replace '\s+', ' ').Trim() -cne $expected) { throw "Unexpected union SQL $($union.SQL)" }
         } finally { $union.Close() }
     }
+    Test-CustomerSelect $Database
+}
+
+function Test-CustomerSelect($Database) {
     $query = $Database.QueryDefs.Item('MatchCustomer')
     try {
         $parameters = foreach ($parameter in $query.Parameters) { "$($parameter.Name)=$($parameter.Type)" }
@@ -82,7 +86,34 @@ try {
         if ($before -cne $after) { throw 'Access changed the saved query.' }
         dotnet $probe --check-queries $path
         if ($LASTEXITCODE) { throw 'Native query readback failed.' }
-        [ordered]@{ database = $name; sql = $after }
+        $edited = Join-Path $root ($name.Replace('queries.', 'replaced.'))
+        $db = $dao.OpenDatabase($edited, $false, $true)
+        try {
+            if ((Test-CustomerSelect $db) -cne $before) { throw 'Replacement differs from the original SELECT.' }
+            $other = $db.QueryDefs.Item('AllCustomers')
+            try {
+                $sibling = $other.SQL
+                if (($sibling -replace '\s+', ' ').Trim() -cne 'SELECT [Customers].[Last Name], [Customers].[CustomerId] FROM Customers ORDER BY [Customers].[CustomerId];') {
+                    throw "Unexpected sibling definition $sibling"
+                }
+            } finally { $other.Close() }
+        } finally { $db.Close() }
+        $app.OpenCurrentDatabase($edited, $true)
+        try {
+            $app.SaveAsText(1, 'MatchCustomer', "$edited.txt")
+            $db = $app.CurrentDb()
+            try {
+                $query = $db.QueryDefs.Item('MatchCustomer')
+                try { $query.SQL = $query.SQL } finally { $query.Close() }
+            } finally { $db.Close() }
+        } finally { $app.CloseCurrentDatabase() }
+        $db = $dao.OpenDatabase($edited, $false, $true)
+        try {
+            if ((Test-CustomerSelect $db) -cne $before -or $db.QueryDefs.Item('AllCustomers').SQL -cne $sibling) {
+                throw 'Replacement or sibling changed after Access saved the query.'
+            }
+        } finally { $db.Close() }
+        [ordered]@{ database = $name; sql = $after; replacement = (Get-FileHash -LiteralPath $edited).Hash }
     }
     [ordered]@{
         accessVersion = $app.Version

@@ -137,7 +137,70 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("KeyId", Assert.Single(saved.Parameters).Name);
             Assert.Throws<NotSupportedException>(() => saved.Rename("NewName"));
             Assert.Throws<NotSupportedException>(() => reopened.Queries.Remove(saved.Name));
-            Assert.Throws<NotSupportedException>(() => saved.Replace(new AccessSelect(reopened.Tables["Items"].Columns["Id"])));
+            saved.Replace(new AccessSelect(reopened.Tables["Items"].Columns["Id"]));
+            Assert.Empty(saved.Parameters);
+            Assert.Equal("SELECT [Items].[Id]\nFROM [Items];", saved.Sql);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void NativeReplacementRetainsSiblingBytesAndRollsBackDependencies(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var key = model.Tables.Add("Original").Columns.Add("KeyId", AccessDataType.Int32);
+            var fields = model.Tables.Add("Customers").Columns;
+            fields.Add("Id", AccessDataType.Int32);
+            fields.Add("Last Name", AccessDataType.ShortText);
+            model.Queries.Add("Listing", new AccessSelect(key));
+            model.Queries.Add("Sibling", new AccessSelect(key).OrderBy(key));
+            using var input = new MemoryStream();
+            model.Save(input);
+            using var database = AccessDocument.Load(input);
+            var query = database.Queries["Listing"];
+            var original = query.NativeRecords;
+            var dependencies = database.Dependencies;
+            var customers = database.Tables["Customers"];
+            var id = customers.Columns["Id"];
+            var name = customers.Columns["Last Name"];
+            var replacement = new AccessSelect(name, id).WhereEqual(name, "FilterName").WhereEqual(id, "FilterId").OrderBy(name, true);
+            using (database.BeginUpdate()) {
+                query.Replace(replacement);
+                Assert.Equal(new[] { "FilterName", "FilterId" }, query.Parameters.Select(p => p.Name));
+                Assert.Equal(customers.Id, database.Dependencies.Single(d => d.SourceObjectId == query.Id).TargetObjectId);
+                query.Replace(new AccessSelect(id));
+                Assert.Empty(query.Parameters);
+            }
+            Assert.Same(original, query.NativeRecords);
+            Assert.Same(dependencies, database.Dependencies);
+            Assert.Empty(database.ChangeJournal);
+            Assert.Throws<ArgumentException>(() => query.Replace(new AccessSelect(key)));
+            Assert.Throws<NotSupportedException>(() => query.Replace(AccessAction.DeleteWhereEqual(id, "FilterId")));
+            query.Replace(replacement);
+            Assert.Same(query, database.Queries["Listing"]);
+            using var output = new MemoryStream();
+            database.Save(output);
+            using var reopened = AccessDocument.Load(output);
+            Assert.Equal(query.Sql, reopened.Queries["Listing"].Sql);
+            Assert.Equal(new[] { "FilterName", "FilterId" }, reopened.Queries["Listing"].Parameters.Select(p => p.Name));
+            Assert.Equal(database.Queries["Sibling"].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray(),
+                reopened.Queries["Sibling"].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray());
+        }
+
+        [Fact]
+        public void NativeReplacementRefusesUnparsedSiblingSql() {
+            using var model = AccessDocument.Create();
+            var id = model.Tables.Add("Customers").Columns.Add("Id", AccessDataType.Int32);
+            model.Queries.Add("Listing", new AccessSelect(id));
+            model.Queries.Add("Remote", new AccessPassThrough("SELECT * FROM Listing"));
+            using var input = new MemoryStream();
+            model.Save(input);
+            using var database = AccessDocument.Load(input);
+            var field = database.Tables["Customers"].Columns["Id"];
+            Assert.Throws<NotSupportedException>(() => database.Queries["Listing"].Replace(new AccessSelect(field).OrderBy(field)));
+            Assert.Empty(database.ChangeJournal);
+            using var copy = new MemoryStream();
+            database.Save(copy);
+            Assert.Equal(input.ToArray(), copy.ToArray());
         }
 
         [Fact]
