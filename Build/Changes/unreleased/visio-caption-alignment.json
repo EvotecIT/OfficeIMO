@@ -1,4 +1,5 @@
 {
+  "pr": 4464,
   "kind": "fixed",
   "packages": ["OfficeIMO.ChartForgeX"],
   "description": "Editable Visio diagrams preserve draw.io text alignment supplied by the importer, topology connector widths and opaque connector label colors."
