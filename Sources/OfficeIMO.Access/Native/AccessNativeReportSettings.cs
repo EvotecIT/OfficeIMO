@@ -17,7 +17,30 @@ namespace OfficeIMO.Access {
                 throw new InvalidDataException("Saved report margins leave no printable area.");
             if ((long)left + right >= width) throw new ArgumentOutOfRangeException(nameof(width));
             if ((long)top + bottom >= height) throw new ArgumentOutOfRangeException(nameof(height));
-            return new AccessReportPageSettings(width, height, left, top, right, bottom);
+            return new AccessReportPageSettings(width, height, left, top, right, bottom,
+                sheet.HasValue ? null : Columns(data));
+        }
+
+        // PrtMip uses signed Long fields. The explicit-sheet overload retains
+        // its margin-only contract even when the file has an unsupported grid.
+        private static AccessReportColumns? Columns(byte[] data) {
+            int defaults = I32(data, 28), count = I32(data, 32);
+            int horizontal = I32(data, 36), vertical = I32(data, 40);
+            if (count < 1 || horizontal < 0 || vertical < 0)
+                throw new InvalidDataException("Invalid report column count or spacing.");
+            if (defaults is not (0 or 1 or -1) || I32(data, 16) != 0)
+                throw new NotSupportedException("Unsupported report sizing or data-only mode.");
+            if (count == 1 && defaults != 0 && vertical == 0) return null;
+            var order = I32(data, 44) switch {
+                1953 => AccessReportColumnOrder.AcrossThenDown,
+                1954 => AccessReportColumnOrder.DownThenAcross,
+                _ => throw new NotSupportedException("Unknown report column order.")
+            };
+            if (defaults != 0) return new AccessReportColumns(count, order, horizontal, vertical);
+            int width = I32(data, 20), height = I32(data, 24);
+            if (width <= 0 || height <= 0)
+                throw new InvalidDataException("The saved report item dimensions must be positive.");
+            return new AccessReportColumns(count, order, horizontal, vertical, width, height);
         }
 
         private static AccessDesignerProperty? Property(AccessDesignerNode report, uint id, ushort code) {

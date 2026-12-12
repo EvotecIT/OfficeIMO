@@ -80,9 +80,9 @@ namespace OfficeIMO.Access.Verification {
             double maxInkChange = 0;
             foreach (var placement in page.Sections) {
                 foreach (var control in placement.Content.Layout.Children) {
-                    int x = Pixel(page.Settings.LeftMargin + control.Left!.Value);
+                    int x = Pixel(placement.Left + control.Left!.Value);
                     int y = Pixel(placement.Top + control.Top!.Value);
-                    int right = Pixel(page.Settings.LeftMargin + control.Left.Value + control.Width!.Value);
+                    int right = Pixel(placement.Left + control.Left.Value + control.Width!.Value);
                     int bottom = Pixel(placement.Top + control.Top.Value + control.Height!.Value);
                     for (int line = y - 1; line <= bottom + 1; line++)
                         Array.Fill(occupied, true, line * after.Width + x - 1, right - x + 3);

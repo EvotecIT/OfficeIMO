@@ -370,7 +370,21 @@ foreach (var page in pages) {
 }
 ```
 
-Each `page.Sections` entry supplies the top and visible height in twips and the evaluated `Content`. The report header precedes the first page header. The report footer follows the last group. See the [fixed-height layout limits](SUPPORT.md#fixed-height-report-pages).
+Each `page.Sections` entry supplies `Left`, `Top` and visible `Height` in twips and the evaluated `Content`. Add a control’s local coordinates to the placement’s left and top to get its position on paper. The report header precedes the first page header. The report footer follows the last group. See the [fixed-height layout limits](SUPPORT.md#fixed-height-report-pages).
+
+### Print an ungrouped report in columns
+
+For a fixed-height label sheet, choose the order in which records fill the page. Omit `itemWidth` and `itemHeight` to use the report width and Detail height. The example uses an ungrouped `Items` plan and supplied records with controls that fit a 3500 × 1800 twip cell.
+
+```csharp
+var columns = new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross,
+    columnSpacing: 300, rowSpacing: 120, itemWidth: 3500, itemHeight: 1800);
+var sheet = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360, columns);
+var pages = plan.Paginate("Items", records,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), sheet);
+```
+
+Use `AccessReportColumnOrder.AcrossThenDown` to fill each row first. The parameterless `report.ReadPageSettings()` also reads the saved grid. The overload accepting paper dimensions reads margins only. These settings affect pagination and leave the database unchanged.
 
 ## Evaluate a control expression
 

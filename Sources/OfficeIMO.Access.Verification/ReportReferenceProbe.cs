@@ -78,12 +78,12 @@ namespace OfficeIMO.Access.Verification {
                     foreach (var page in pages) {
                         var drawing = page.CreateDrawing();
                         var frames = drawing.Elements.OfType<OfficeDrawingGroup>().ToArray();
-                        var controls = page.Sections.SelectMany(p => p.Content.Layout.Children.Select(c => (p.Top, Control: c))).ToArray();
+                        var controls = page.Sections.SelectMany(p => p.Content.Layout.Children.Select(c => (p.Left, p.Top, Control: c))).ToArray();
                         if (frames.Length != controls.Length) throw new InvalidDataException("Missing report text frames.");
                         for (int i = 0; i < frames.Length; i++) {
-                            var (top, control) = controls[i];
+                            var (left, top, control) = controls[i];
                             var frame = frames[i];
-                            if (frame.X * 20 != paper.LeftMargin + control.Left || frame.Y * 20 != top + control.Top ||
+                            if (frame.X * 20 != left + control.Left || frame.Y * 20 != top + control.Top ||
                                 frame.ClipPath.Width * 20 != control.Width || frame.ClipPath.Height * 20 != control.Height)
                                 throw new InvalidDataException($"Unexpected drawing bounds for {control.Name}.");
                         }
@@ -100,7 +100,7 @@ namespace OfficeIMO.Access.Verification {
                         sections = page.Sections.Select(p => new {
                             role = p.Content.Section.ToString(), p.Top, p.Height,
                             controls = p.Content.Layout.Children.Select(control => new {
-                                control.Name, left = paper.LeftMargin + control.Left, top = p.Top + control.Top,
+                                control.Name, left = p.Left + control.Left, top = p.Top + control.Top,
                                 control.Width, control.Height, value = Display(p.Content.Values[control.Name!])
                             })
                         })

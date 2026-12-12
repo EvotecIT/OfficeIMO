@@ -121,12 +121,106 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<OperationCanceledException>(() => page.CreateDrawing(cancellationToken: new CancellationToken(true)));
         }
 
+        [Theory]
+        [InlineData(AccessReportColumnOrder.AcrossThenDown)]
+        [InlineData(AccessReportColumnOrder.DownThenAcross)]
+        public void ColumnsPlaceRecordsAndDrawingsInPrintOrderAcrossPages(AccessReportColumnOrder order) {
+            var plan = Plan(true, false);
+            var sheet = new AccessReportPageSettings(5200, 1580, 100, 100, 100, 100,
+                new AccessReportColumns(2, order, columnSpacing: 200, rowSpacing: 60));
+            var pages = plan.Paginate("Items", Enumerable.Range(1, 7).Select(Row), Culture, Clock, sheet).ToArray();
+            Assert.Equal(2, pages.Length);
+            var expected = order == AccessReportColumnOrder.AcrossThenDown
+                ? new[] { (100, 340), (2700, 340), (100, 820), (2700, 820) }
+                : new[] { (100, 340), (100, 820), (2700, 340), (2700, 820) };
+            int value = 0;
+            foreach (var page in pages) {
+                var details = page.Sections.Where(p => p.Content.Section == AccessSection.Detail).ToArray();
+                Assert.Equal(expected.Take(page.Number == 1 ? 4 : 3), details.Select(p => (p.Left, p.Top)));
+                Assert.Equal((100, 100), (page.Sections[0].Left, page.Sections[0].Top));
+                var footer = page.Sections.Last();
+                Assert.Equal((100, 1240), (footer.Left, footer.Top));
+                foreach (var placement in details) Assert.Equal(++value, placement.Content.Values["Quantity"]);
+                var frames = page.CreateDrawing().Elements.OfType<OfficeDrawingGroup>().ToArray();
+                Assert.Equal(page.Sections.Select(p => (p.Left / 20d, p.Top / 20d)), frames.Select(f => (f.X, f.Y)));
+            }
+            Assert.Equal(7, value);
+        }
+
+        [Theory]
+        [InlineData(2240, 1, 1540)]
+        [InlineData(2239, 2, 340)]
+        public void ReportTotalFollowsDeepestOccupiedCellEvenWhenGridIsFull(int height, int pageCount, int totalTop) {
+            var plan = Plan(true, true);
+            var sheet = new AccessReportPageSettings(5200, height, 100, 100, 100, 100,
+                new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross, 200, 60));
+            var pages = plan.Paginate("Items", Enumerable.Range(1, 4).Select(Row), Culture, Clock, sheet).ToArray();
+            Assert.Equal(pageCount, pages.Length);
+            Assert.Equal(AccessSection.ReportHeader, pages[0].Sections[0].Content.Section);
+            Assert.Equal(400, pages[0].Sections[1].Top);
+            var total = Assert.Single(pages.Last().Sections, p => p.Content.Section == AccessSection.ReportFooter);
+            Assert.Equal((100, totalTop), (total.Left, total.Top));
+            Assert.Equal(10d, total.Content.Values["Grand"]);
+        }
+
+        [Fact]
+        public void ColumnLayoutStartsANewGridAfterATitleOnlyPageAndRejectsGroupedDetail() {
+            var sheet = new AccessReportPageSettings(4800, 660, 0, 0, 0, 0,
+                new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross));
+            var pages = Plan(false, true).Paginate("Items", new[] { Row(2), Row(3) }, Culture, Clock, sheet).ToArray();
+            Assert.Equal(3, pages.Length);
+            Assert.Equal(AccessSection.ReportHeader, Assert.Single(pages[0].Sections).Content.Section);
+            Assert.Equal(new[] { (0, 0), (2400, 0) }, pages[1].Sections.Select(p => (p.Left, p.Top)));
+            Assert.Equal(5d, Assert.Single(pages[2].Sections).Content.Values["Grand"]);
+
+            using var schema = AccessDocument.Create();
+            schema.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);
+            using var app = schema.BuildApplication();
+            var field = app.Tables["Items"].Columns["Units"];
+            var grouped = app.Reports.Add("Grouped", new AccessDesign("Items", 2400, 420)
+                .GroupBy(field, 200).TextBox("Quantity", field, 0, 0, 1200, 360)).PrepareReport();
+            Assert.Throws<NotSupportedException>(() => grouped.Paginate("Items", new[] { Row(1) }, Culture, Clock, sheet).ToArray());
+        }
+
+        [Fact]
+        public void ColumnGeometryIsCheckedBeforeReadingAndFullSheetsStreamWithoutReadAhead() {
+            var plan = Plan(false, false);
+            int reads = 0;
+            IEnumerable<AccessRowValues> Rows() {
+                while (true) yield return Row(++reads);
+            }
+            AccessReportPageSettings Sheet(AccessReportColumns columns) =>
+                new AccessReportPageSettings(2500, 360, 0, 0, 0, 0, columns);
+            const AccessReportColumnOrder order = AccessReportColumnOrder.AcrossThenDown;
+            foreach (var invalid in new[] {
+                new AccessReportColumns(2, order, 101, 0, 1200, 360),
+                new AccessReportColumns(2, order, 0, 0, 1199, 360),
+                new AccessReportColumns(2, order, 0, 0, 1200, 359),
+                new AccessReportColumns(int.MaxValue, order, int.MaxValue, 0, int.MaxValue, 360)
+            }) Assert.Throws<ArgumentException>(() => plan.Paginate("Items", Rows(), Culture, Clock, Sheet(invalid)).ToArray());
+            Assert.Equal(0, reads);
+            var sheet = Sheet(new AccessReportColumns(2, order, 100, int.MaxValue, 1200, 360));
+            Assert.Empty(plan.Paginate("Items", Array.Empty<AccessRowValues>(), Culture, Clock, sheet));
+            using var stop = new CancellationTokenSource();
+            using var pages = plan.Paginate("Items", Rows(), Culture, Clock, sheet, stop.Token).GetEnumerator();
+            Assert.True(pages.MoveNext());
+            Assert.Equal(2, reads);
+            Assert.Equal((1300, 360), (pages.Current.Sections[1].Left, pages.Current.Sections[1].Height));
+            stop.Cancel();
+            Assert.Throws<OperationCanceledException>(() => pages.MoveNext());
+            Assert.Equal(2, reads);
+        }
+
         [Fact]
         public void RejectsExcessivePageContentBeforeReturningThePage() {
             var plan = Plan(false, false);
             var sheet = new AccessReportPageSettings(2400, 420 * 5001, 0, 0, 0, 0);
             Assert.Throws<InvalidOperationException>(() => plan.Paginate("Items", Enumerable.Repeat(Row(1), 5001),
                 Culture, Clock, sheet).ToArray());
+            var grid = new AccessReportPageSettings(4800, 420 * 2501, 0, 0, 0, 0,
+                new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross));
+            Assert.Throws<InvalidOperationException>(() => plan.Paginate("Items", Enumerable.Repeat(Row(1), 5001),
+                Culture, Clock, grid).ToArray());
         }
 
         [Fact]

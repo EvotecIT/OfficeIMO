@@ -42,7 +42,7 @@ namespace OfficeIMO.Access.Tests {
             var report = document.Reports[0];
             SetModes(report, Mode(false, 13, 2, 0, 1000, 1500), Mode(true, 13, 2, 0, 1000, 1500));
             var root = report.Definition!;
-            var margins = new byte[56];
+            var margins = root.Properties.Single(p => p.NativeCode == 189).Payload.GetBytes();
             using (var writer = new BinaryWriter(new MemoryStream(margins))) {
                 foreach (int value in new[] { 200, 400, 600, 800 }) writer.Write(value);
             }
@@ -99,6 +99,37 @@ namespace OfficeIMO.Access.Tests {
             writer.Write((short)length);
             writer.Write((short)width);
             return new AccessDesignerProperty(unicode ? 419u : 235u, (ushort)(unicode ? 679 : 190), 11, 0, data, null, 0, 0);
+        }
+
+        [Theory]
+        [InlineData(1953, AccessReportColumnOrder.AcrossThenDown, 1)]
+        [InlineData(1954, AccessReportColumnOrder.DownThenAcross, 0)]
+        public void SavedColumnGridKeepsSpacingOrderAndOptionalItemSize(int layout, AccessReportColumnOrder order, int defaults) {
+            using var document = Load("Application/objects-ace12.accdb");
+            var report = document.Reports[0];
+            var root = report.Definition!;
+            void Grid(int count, int direction, int spacing) {
+                var data = root.Properties.Single(p => p.NativeCode == 189).Payload.GetBytes();
+                using var writer = new BinaryWriter(new MemoryStream(data));
+                writer.BaseStream.Position = 20;
+                foreach (int value in new[] { 2000, 600, defaults, count, spacing, 80, direction })
+                    writer.Write(value);
+                var properties = root.Properties.Select(p => p.NativeCode == 189
+                    ? new AccessDesignerProperty(234, 189, 11, 0, data, null, 0, 0) : p).ToArray();
+                report.Definition = new AccessDesignerNode(root.NativeKind, properties, root.Children.ToArray());
+            }
+            Grid(3, layout, 240);
+            var columns = Assert.IsType<AccessReportColumns>(report.ReadPageSettings().Columns);
+            Assert.Equal((3, order, 240, 80), (columns.Count, columns.Order, columns.ColumnSpacing, columns.RowSpacing));
+            Assert.Equal(defaults == 0 ? 2000 : (int?)null, columns.ItemWidth);
+            Assert.Equal(defaults == 0 ? 600 : (int?)null, columns.ItemHeight);
+            Grid(3, 0, 240);
+            Assert.Throws<NotSupportedException>(() => report.ReadPageSettings());
+            Assert.Null(report.ReadPageSettings(12000, 16000).Columns);
+            Grid(3, layout, -1);
+            Assert.Throws<InvalidDataException>(() => report.ReadPageSettings());
+            Grid(0, layout, 240);
+            Assert.Throws<InvalidDataException>(() => report.ReadPageSettings());
         }
 
         [Fact]

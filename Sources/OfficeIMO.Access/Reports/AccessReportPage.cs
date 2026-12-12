@@ -4,7 +4,8 @@ namespace OfficeIMO.Access {
     /// <summary>Explicit paper dimensions and printable margins in twips (1,440 per inch).</summary>
     public sealed class AccessReportPageSettings {
         /// <summary>Describe a page without consulting printer or operating system settings.</summary>
-        public AccessReportPageSettings(int width, int height, int leftMargin, int topMargin, int rightMargin, int bottomMargin) {
+        public AccessReportPageSettings(int width, int height, int leftMargin, int topMargin, int rightMargin, int bottomMargin,
+            AccessReportColumns? columns = null) {
             if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width));
             if (height <= 0) throw new ArgumentOutOfRangeException(nameof(height));
             if (leftMargin < 0 || leftMargin >= width) throw new ArgumentOutOfRangeException(nameof(leftMargin));
@@ -17,6 +18,7 @@ namespace OfficeIMO.Access {
             TopMargin = topMargin;
             RightMargin = rightMargin;
             BottomMargin = bottomMargin;
+            Columns = columns;
         }
 
         /// <summary>Paper width including margins.</summary>
@@ -31,19 +33,24 @@ namespace OfficeIMO.Access {
         public int RightMargin { get; }
         /// <summary>Space below the printable area.</summary>
         public int BottomMargin { get; }
+        /// <summary>Detail grid, or null for ordinary single-column pagination.</summary>
+        public AccessReportColumns? Columns { get; }
     }
 
     /// <summary>One evaluated section positioned on a report page.</summary>
     public sealed class AccessReportPlacement {
-        internal AccessReportPlacement(AccessReportSection section, int top, int height) {
+        internal AccessReportPlacement(AccessReportSection section, int left, int top, int height) {
             Content = section;
+            Left = left;
             Top = top;
             Height = height;
         }
 
         /// <summary>Evaluated controls with coordinates relative to the section.</summary>
         public AccessReportSection Content { get; }
-        /// <summary>Distance from the paper top, in twips. The left edge is the page's left margin.</summary>
+        /// <summary>Distance from the paper left edge in twips, including the margin and column offset.</summary>
+        public int Left { get; }
+        /// <summary>Distance from the paper top in twips.</summary>
         public int Top { get; }
         /// <summary>Height placed on this page, excluding any trailing blank space carried to the next page.</summary>
         public int Height { get; }

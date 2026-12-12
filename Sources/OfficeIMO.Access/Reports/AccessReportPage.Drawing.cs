@@ -16,7 +16,7 @@ namespace OfficeIMO.Access {
                 var section = placement.Content;
                 foreach (var control in section.Layout.Children) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    double x = (Settings.LeftMargin + control.Left!.Value) / twips;
+                    double x = (placement.Left + control.Left!.Value) / twips;
                     double y = (placement.Top + control.Top!.Value) / twips;
                     double width = Math.Min(control.Width!.Value / twips, drawing.Width - x);
                     double height = Math.Min(control.Height!.Value / twips, drawing.Height - y);
