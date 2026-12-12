@@ -223,6 +223,41 @@
         "RtfPdfContent"
       ],
       "replacement": "The include switches → `Content`, an `RtfPdfContent` flags value (`Default` leaves out hidden text); `IncludeImages` is kept as a flag. `ReadOptions` is removed."
+    },
+    {
+      "id": "asciidoc-latex-writer-options-base",
+      "title": "AsciiDoc and LaTeX writer options",
+      "action": "change",
+      "old": [
+        "AsciiDocWriterOptions.LineEnding",
+        "LatexWriterOptions.LineEnding",
+        "AsciiDocDocument.Save",
+        "AsciiDocDocument.SaveAsync",
+        "AsciiDocDocument.ToBytes",
+        "LatexDocument.Save",
+        "LatexDocument.SaveAsync",
+        "LatexDocument.ToBytes"
+      ],
+      "new": [
+        "AsciiDocWriterOptions.NewLine",
+        "AsciiDocWriterOptions.Encoding",
+        "LatexWriterOptions.NewLine",
+        "LatexWriterOptions.Encoding",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes"
+      ],
+      "replacement": "`AsciiDocWriterOptions` and `LatexWriterOptions` derive from `OfficeOutputOptions`. `LineEnding` is `NewLine`, and the `encoding` parameter of `Save`, `SaveAsync` and `ToBytes` moves to the options' `Encoding` (UTF-8 without a BOM when null). Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected.",
+      "renames": [
+        {
+          "old": "LineEnding",
+          "new": "NewLine"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "document.Save(path, new AsciiDocWriterOptions { LineEnding = \"\\r\\n\" }, Encoding.Unicode);",
+        "after": "document.Save(path, new AsciiDocWriterOptions { NewLine = \"\\r\\n\", Encoding = Encoding.Unicode });"
+      }
     }
   ]
 }

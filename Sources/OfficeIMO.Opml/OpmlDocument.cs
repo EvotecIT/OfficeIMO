@@ -268,7 +268,7 @@ public sealed partial class OpmlDocument {
 
     /// <summary>Returns OPML text, preserving the exact input while unchanged by default.</summary>
     public string ToOpml(OpmlSaveOptions? options = null) {
-        options ??= new OpmlSaveOptions();
+        options = OpmlSaveOptions.Snapshot(options);
         if (!HasChanges && options.PreserveUnchangedSource) {
             if (_originalText != null) return _originalText;
             if (_originalBytes != null) return OfficeXmlTextEncoding.Decode(_originalBytes, _xml.Declaration?.Encoding);
@@ -277,12 +277,16 @@ public sealed partial class OpmlDocument {
     }
 
     /// <summary>Writes OPML to a caller-owned stream and rewinds a seekable destination.</summary>
-    public void Save(Stream destination, OpmlSaveOptions? options = null) =>
-        OfficeStreamWriter.WriteAllBytes(destination, ToBytes(options));
+    public void Save(Stream destination, OpmlSaveOptions? options = null) {
+        options = OpmlSaveOptions.Snapshot(options);
+        OfficeOutputBytes.ToStream(destination, Encode(options), options);
+    }
 
     /// <summary>Writes OPML asynchronously to a caller-owned stream.</summary>
-    public Task SaveAsync(Stream destination, OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeStreamWriter.WriteAllBytesAsync(destination, ToBytes(options), cancellationToken);
+    public Task SaveAsync(Stream destination, OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = OpmlSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.ToStreamAsync(destination, Encode(options), options, cancellationToken);
+    }
 
     /// <summary>Saves to the associated path, failing when no destination is associated.</summary>
     public void Save(OpmlSaveOptions? options = null) =>
@@ -291,7 +295,8 @@ public sealed partial class OpmlDocument {
     /// <summary>Atomically saves native output and associates the successfully written path.</summary>
     public void Save(string path, OpmlSaveOptions? options = null) {
         string fullPath = Path.GetFullPath(path);
-        OfficeFileCommit.WriteAllBytes(fullPath, ToBytes(options));
+        options = OpmlSaveOptions.Snapshot(options);
+        OfficeOutputBytes.ToPath(fullPath, Encode(options), options);
         _filePath = fullPath;
     }
 
@@ -303,7 +308,8 @@ public sealed partial class OpmlDocument {
     public async Task SaveAsync(string path, OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         string fullPath = Path.GetFullPath(path);
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeFileCommit.WriteAllBytesAsync(fullPath, ToBytes(options), cancellationToken: cancellationToken).ConfigureAwait(false);
+        options = OpmlSaveOptions.Snapshot(options);
+        await OfficeOutputBytes.ToPathAsync(fullPath, Encode(options), options, cancellationToken).ConfigureAwait(false);
         _filePath = fullPath;
     }
 
@@ -314,10 +320,12 @@ public sealed partial class OpmlDocument {
 
     /// <summary>Serializes native bytes, preserving an unchanged source when requested.</summary>
     public byte[] ToBytes(OpmlSaveOptions? options = null) {
-        options ??= new OpmlSaveOptions();
-        if (!HasChanges && options.PreserveUnchangedSource && _originalBytes != null) return (byte[])_originalBytes.Clone();
-        return Serialize(options);
+        options = OpmlSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.Check(Encode(options), options);
     }
+
+    private byte[] Encode(OpmlSaveOptions options) =>
+        !HasChanges && options.PreserveUnchangedSource && _originalBytes != null ? (byte[])_originalBytes.Clone() : Serialize(options);
 
     private byte[] Serialize(OpmlSaveOptions options) {
         using var output = new MemoryStream();

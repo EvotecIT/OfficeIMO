@@ -30,7 +30,7 @@ public static partial class HtmlMarkdownConverterExtensions {
         using var value = document.ToMarkdown(options, out var report, cancellationToken);
         var saveOptions = options.MarkdownWriteOptions?.Clone() ?? new MarkdownSaveOptions();
         saveOptions.Encoding = options.Encoding;
-        saveOptions.AllowLoss = !options.FailOnLoss;
+        saveOptions.LossPolicy = options.FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report;
         OfficeConversionReport output = value.AssessNativeSave(saveOptions);
         if (options.FailOnLoss) output.ThrowIfLoss();
         report = new OfficeConversionReport(report.Source, report.Target, itemsWritten: report.ItemsWritten,
@@ -46,7 +46,7 @@ public static partial class HtmlMarkdownConverterExtensions {
         using var value = document.ToMarkdown(options, out var report, cancellationToken);
         var saveOptions = options.MarkdownWriteOptions?.Clone() ?? new MarkdownSaveOptions();
         saveOptions.Encoding = options.Encoding;
-        saveOptions.AllowLoss = !options.FailOnLoss;
+        saveOptions.LossPolicy = options.FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report;
         OfficeConversionReport output = value.AssessNativeSave(saveOptions);
         if (options.FailOnLoss) output.ThrowIfLoss();
         report = new OfficeConversionReport(report.Source, report.Target, itemsWritten: report.ItemsWritten,
@@ -62,7 +62,7 @@ public static partial class HtmlMarkdownConverterExtensions {
         using var value = document.ToMarkdown(options, out var report, cancellationToken);
         var saveOptions = options.MarkdownWriteOptions?.Clone() ?? new MarkdownSaveOptions();
         saveOptions.Encoding = options.Encoding;
-        saveOptions.AllowLoss = !options.FailOnLoss;
+        saveOptions.LossPolicy = options.FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report;
         OfficeConversionReport output = value.AssessNativeSave(saveOptions);
         if (options.FailOnLoss) output.ThrowIfLoss();
         report = new OfficeConversionReport(report.Source, report.Target, itemsWritten: report.ItemsWritten,
@@ -78,7 +78,7 @@ public static partial class HtmlMarkdownConverterExtensions {
         using var value = document.ToMarkdown(options, out var report, cancellationToken);
         var saveOptions = options.MarkdownWriteOptions?.Clone() ?? new MarkdownSaveOptions();
         saveOptions.Encoding = options.Encoding;
-        saveOptions.AllowLoss = !options.FailOnLoss;
+        saveOptions.LossPolicy = options.FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report;
         OfficeConversionReport output = value.AssessNativeSave(saveOptions);
         if (options.FailOnLoss) output.ThrowIfLoss();
         report = new OfficeConversionReport(report.Source, report.Target, itemsWritten: report.ItemsWritten,

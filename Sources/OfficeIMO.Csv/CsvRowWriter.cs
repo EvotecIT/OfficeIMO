@@ -73,7 +73,7 @@ public sealed partial class CsvRowWriter : IDisposable
     public CsvRowWriter(TextWriter writer, CsvSaveOptions? options = null, bool leaveOpen = false)
     {
         ArgumentNullException.ThrowIfNull(writer);
-        _options = options ?? new CsvSaveOptions();
+        _options = CsvSaveOptions.Snapshot(options);
         CsvQuotingTextWriter.ValidateEncodableDialect(_options, writer.Encoding);
         // Other quote or escape characters are applied to the RFC 4180 text the row paths write.
         _writer = CsvQuotingTextWriter.Wrap(writer, _options, leaveOpen);
@@ -82,7 +82,7 @@ public sealed partial class CsvRowWriter : IDisposable
         _delimiter = CsvWriter.GetDelimiterChar(_options);
         _delimiterText = CsvWriter.GetDelimiterText(_options);
         _useTextDelimiter = CsvWriter.UsesTextDelimiter(_options);
-        _useFormattedValueOptions = _options.NullValue is not null || _options.DateTimeFormat is not null || _options.UseUtc;
+        _useFormattedValueOptions = _options.NullValue is not null || _options.DateTimeFormat is not null || _options.ConvertToUtc;
         _batchFormattedTextDataReader = _useTextDelimiter && _useFormattedValueOptions;
         _useDefaultWritePath = !_useTextDelimiter
             && !_useFormattedValueOptions
@@ -137,7 +137,7 @@ public sealed partial class CsvRowWriter : IDisposable
         if (_columns != null &&
             _propertyTextProjector != null &&
             _propertyTextValues != null &&
-            _propertyTextProjector(item, _propertyTextValues, _options.Culture))
+            _propertyTextProjector(item, _propertyTextValues, _options.ValueCulture))
         {
             WriteTextBuffered(_propertyTextValues);
             return;
@@ -166,7 +166,7 @@ public sealed partial class CsvRowWriter : IDisposable
         {
             _propertyTextProjector = textProjector;
             _propertyTextValues = new string?[columns.Count];
-            textProjector!(item, _propertyTextValues, _options.Culture);
+            textProjector!(item, _propertyTextValues, _options.ValueCulture);
             WriteTextBuffered(_propertyTextValues);
             return;
         }
@@ -207,21 +207,21 @@ public sealed partial class CsvRowWriter : IDisposable
 
         if (_useDefaultWritePath && values is object?[] arrayValues)
         {
-            CsvWriter.WriteRecordBufferedDefault(_writer, RowBuffer, arrayValues, _delimiter, _options.NewLine, _options.Culture);
+            CsvWriter.WriteRecordBufferedDefault(_writer, RowBuffer, arrayValues, _delimiter, _options.NewLine, _options.ValueCulture);
         }
         else if (_useAlwaysQuotedWritePath && values is object?[] alwaysQuotedArrayValues)
         {
-            CsvWriter.WriteRecordBufferedAlwaysQuoted(_writer, RowBuffer, alwaysQuotedArrayValues, _delimiter, _options.NewLine, _options.Culture);
+            CsvWriter.WriteRecordBufferedAlwaysQuoted(_writer, RowBuffer, alwaysQuotedArrayValues, _delimiter, _options.NewLine, _options.ValueCulture);
         }
         else
         {
             if (_useTextDelimiter)
             {
-                CsvWriter.WriteRecordBuffered(_writer, RowBuffer, values, _delimiterText, _options.NewLine, _options.Culture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.UseUtc, _options.NullValue);
+                CsvWriter.WriteRecordBuffered(_writer, RowBuffer, values, _delimiterText, _options.NewLine, _options.ValueCulture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue);
             }
             else
             {
-                CsvWriter.WriteRecordBuffered(_writer, RowBuffer, values, _delimiter, _options.NewLine, _options.Culture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.UseUtc, _options.NullValue);
+                CsvWriter.WriteRecordBuffered(_writer, RowBuffer, values, _delimiter, _options.NewLine, _options.ValueCulture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue);
             }
         }
     }
@@ -357,11 +357,11 @@ public sealed partial class CsvRowWriter : IDisposable
 
         if (_useTextDelimiter)
         {
-            CsvWriter.WriteRecordBuffered<string?>(_writer, RowBuffer, values, _delimiterText, _options.NewLine, _options.Culture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.UseUtc, _options.NullValue);
+            CsvWriter.WriteRecordBuffered<string?>(_writer, RowBuffer, values, _delimiterText, _options.NewLine, _options.ValueCulture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue);
             return;
         }
 
-        CsvWriter.WriteRecordBuffered<string?>(_writer, RowBuffer, values, _delimiter, _options.NewLine, _options.Culture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.UseUtc, _options.NullValue);
+        CsvWriter.WriteRecordBuffered<string?>(_writer, RowBuffer, values, _delimiter, _options.NewLine, _options.ValueCulture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue);
     }
 
     /// <summary>
@@ -588,50 +588,50 @@ public sealed partial class CsvRowWriter : IDisposable
         {
             if (_stringWriterBuffer != null)
             {
-                CsvWriter.AppendRecordDefault(_stringWriterBuffer, values, _delimiter, _options.NewLine, _options.Culture);
+                CsvWriter.AppendRecordDefault(_stringWriterBuffer, values, _delimiter, _options.NewLine, _options.ValueCulture);
                 return;
             }
 
-            CsvWriter.WriteRecordBufferedDefault(_writer, RowBuffer, values, _delimiter, _options.NewLine, _options.Culture);
+            CsvWriter.WriteRecordBufferedDefault(_writer, RowBuffer, values, _delimiter, _options.NewLine, _options.ValueCulture);
             return;
         }
 
         if (_useAlwaysQuotedWritePath)
         {
-            CsvWriter.WriteRecordBufferedAlwaysQuoted(_writer, RowBuffer, values, _delimiter, _options.NewLine, _options.Culture);
+            CsvWriter.WriteRecordBufferedAlwaysQuoted(_writer, RowBuffer, values, _delimiter, _options.NewLine, _options.ValueCulture);
             return;
         }
 
         if (_useTextDelimiter)
         {
-            CsvWriter.WriteRecordBuffered(_writer, RowBuffer, values, _delimiterText, _options.NewLine, _options.Culture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.UseUtc, _options.NullValue);
+            CsvWriter.WriteRecordBuffered(_writer, RowBuffer, values, _delimiterText, _options.NewLine, _options.ValueCulture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue);
             return;
         }
 
-        CsvWriter.WriteRecordBuffered(_writer, RowBuffer, values, _delimiter, _options.NewLine, _options.Culture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.UseUtc, _options.NullValue);
+        CsvWriter.WriteRecordBuffered(_writer, RowBuffer, values, _delimiter, _options.NewLine, _options.ValueCulture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue);
     }
 
     private void WriteBuffered<TState>(int valueCount, TState state, Func<TState, int, object?> valueAccessor)
     {
         if (_useDefaultWritePath)
         {
-            CsvWriter.WriteRecordBufferedDefault(_writer, RowBuffer, valueCount, state, valueAccessor, _delimiter, _options.NewLine, _options.Culture);
+            CsvWriter.WriteRecordBufferedDefault(_writer, RowBuffer, valueCount, state, valueAccessor, _delimiter, _options.NewLine, _options.ValueCulture);
             return;
         }
 
         if (_useAlwaysQuotedWritePath)
         {
-            CsvWriter.WriteRecordBuffered(_writer, RowBuffer, valueCount, state, valueAccessor, _delimiter, _options.NewLine, _options.Culture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.UseUtc, _options.NullValue);
+            CsvWriter.WriteRecordBuffered(_writer, RowBuffer, valueCount, state, valueAccessor, _delimiter, _options.NewLine, _options.ValueCulture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue);
             return;
         }
 
         if (_useTextDelimiter)
         {
-            CsvWriter.WriteRecordBuffered(_writer, RowBuffer, valueCount, state, valueAccessor, _delimiterText, _options.NewLine, _options.Culture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.UseUtc, _options.NullValue);
+            CsvWriter.WriteRecordBuffered(_writer, RowBuffer, valueCount, state, valueAccessor, _delimiterText, _options.NewLine, _options.ValueCulture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue);
             return;
         }
 
-        CsvWriter.WriteRecordBuffered(_writer, RowBuffer, valueCount, state, valueAccessor, _delimiter, _options.NewLine, _options.Culture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.UseUtc, _options.NullValue);
+        CsvWriter.WriteRecordBuffered(_writer, RowBuffer, valueCount, state, valueAccessor, _delimiter, _options.NewLine, _options.ValueCulture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue);
     }
 
     private void WriteTextBuffered(string?[] values)
@@ -656,11 +656,11 @@ public sealed partial class CsvRowWriter : IDisposable
 
         if (_useTextDelimiter)
         {
-            CsvWriter.WriteRecordBuffered<string?>(_writer, RowBuffer, values, _delimiterText, _options.NewLine, _options.Culture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.UseUtc, _options.NullValue);
+            CsvWriter.WriteRecordBuffered<string?>(_writer, RowBuffer, values, _delimiterText, _options.NewLine, _options.ValueCulture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue);
             return;
         }
 
-        CsvWriter.WriteRecordBuffered<string?>(_writer, RowBuffer, values, _delimiter, _options.NewLine, _options.Culture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.UseUtc, _options.NullValue);
+        CsvWriter.WriteRecordBuffered<string?>(_writer, RowBuffer, values, _delimiter, _options.NewLine, _options.ValueCulture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue);
     }
 
     private void WriteTextBuffered<TState>(int valueCount, TState state, Func<TState, int, string?> valueAccessor)
@@ -679,11 +679,11 @@ public sealed partial class CsvRowWriter : IDisposable
 
         if (_useTextDelimiter)
         {
-            CsvWriter.WriteTextRecordBuffered(_writer, RowBuffer, valueCount, state, valueAccessor, _delimiterText, _options.NewLine, _options.Culture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.UseUtc, _options.NullValue);
+            CsvWriter.WriteTextRecordBuffered(_writer, RowBuffer, valueCount, state, valueAccessor, _delimiterText, _options.NewLine, _options.ValueCulture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue);
             return;
         }
 
-        CsvWriter.WriteTextRecordBuffered(_writer, RowBuffer, valueCount, state, valueAccessor, _delimiter, _options.NewLine, _options.Culture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.UseUtc, _options.NullValue);
+        CsvWriter.WriteTextRecordBuffered(_writer, RowBuffer, valueCount, state, valueAccessor, _delimiter, _options.NewLine, _options.ValueCulture, _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns, _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue);
     }
 
     /// <summary>Appends a default-rule text row to the destination string writer's builder.</summary>

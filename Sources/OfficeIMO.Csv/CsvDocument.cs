@@ -136,7 +136,7 @@ public sealed partial class CsvDocument : IDisposable
 
         ArgumentNullException.ThrowIfNull(items);
 
-        options ??= new CsvSaveOptions();
+        options = CsvSaveOptions.Snapshot(options);
 
         using var objectWriter = new CsvRowWriter(writer, options, leaveOpen: true);
         var wroteAny = false;
@@ -180,10 +180,10 @@ public sealed partial class CsvDocument : IDisposable
 
         ArgumentNullException.ThrowIfNull(reader);
 
-        options ??= new CsvSaveOptions();
-        if (options.Append || options.NoClobber)
+        options = CsvSaveOptions.Snapshot(options);
+        if (options.Append || options.RefusesExistingFile)
         {
-            throw new ArgumentException("Append and NoClobber apply only to path writes.", nameof(options));
+            throw new ArgumentException("Append and FileConflict apply only to path writes.", nameof(options));
         }
 
         WriteDataReaderCore(writer, reader, options, cancellationToken);
@@ -270,10 +270,10 @@ public sealed partial class CsvDocument : IDisposable
         }
         ArgumentNullException.ThrowIfNull(reader);
 
-        options ??= new CsvSaveOptions();
-        if (options.Append || options.NoClobber)
+        options = CsvSaveOptions.Snapshot(options);
+        if (options.Append || options.RefusesExistingFile)
         {
-            throw new ArgumentException("Append and NoClobber apply only to path writes.", nameof(options));
+            throw new ArgumentException("Append and FileConflict apply only to path writes.", nameof(options));
         }
         using var writer = CsvFile.CreateTextWriter(destination, options, leaveOpen, FileBufferSize);
         WriteDataReaderCore(writer, reader, options, cancellationToken);

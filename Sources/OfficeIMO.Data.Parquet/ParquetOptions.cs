@@ -43,7 +43,19 @@ public sealed class ParquetReadOptions {
 }
 
 /// <summary>Controls row grouping, encoding and output limits.</summary>
-public sealed class ParquetWriteOptions {
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>, as on every save; Parquet output
+/// keeps every value, so it has nothing to block. <see cref="OfficeOutputOptions.FileConflict"/> applies to path writes and
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the bytes written. Parquet values are not culture-formatted and the
+/// writer reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must
+/// stay null.
+/// </remarks>
+public sealed class ParquetWriteOptions : OfficeOutputOptions {
+    /// <summary>Creates write options with the defaults.</summary>
+    public ParquetWriteOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
+    }
+
     /// <summary>
     /// Gets or sets the maximum rows in each row group. A row group also closes when its buffered values reach
     /// <see cref="RowGroupBytes"/>, whichever comes first. The default matches the reader's <see cref="ParquetReadOptions.MaxRowsPerGroup"/>.
@@ -57,14 +69,14 @@ public sealed class ParquetWriteOptions {
     /// <summary>Gets or sets the compression codec.</summary>
     public ParquetCompression Compression { get; set; } = ParquetCompression.Snappy;
     /// <summary>Indicates whether to use dictionary encoding when it reduces the encoded size.</summary>
-    public bool UseDictionary { get; set; } = true;
+    public bool DictionaryEncoding { get; set; } = true;
     /// <summary>
     /// Indicates whether <see cref="ParquetType.Int32"/> and <see cref="ParquetType.Int64"/> columns use DELTA_BINARY_PACKED
     /// when dictionary encoding doesn't apply and delta encoding is smaller than PLAIN. Dates, times, timestamps and decimals
-    /// stay PLAIN because some readers don't accept them delta-encoded. Turn off, together with <see cref="UseDictionary"/>,
+    /// stay PLAIN because some readers don't accept them delta-encoded. Turn off, together with <see cref="DictionaryEncoding"/>,
     /// for readers that only accept PLAIN values.
     /// </summary>
-    public bool UseDeltaEncoding { get; set; } = true;
+    public bool DeltaEncoding { get; set; } = true;
     /// <summary>Gets or sets the maximum uncompressed page size in bytes.</summary>
     public int MaxPageBytes { get; set; } = 16 * 1024 * 1024;
     /// <summary>
@@ -78,4 +90,35 @@ public sealed class ParquetWriteOptions {
     public int MaxMetadataItems { get; set; } = 1_000_000;
     /// <summary>Gets or sets the maximum row group count.</summary>
     public int MaxRowGroups { get; set; } = 16384;
+
+    /// <summary>Creates an independent copy.</summary>
+    public ParquetWriteOptions Clone() => (ParquetWriteOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new ParquetWriteOptions {
+            RowsPerGroup = RowsPerGroup, RowGroupBytes = RowGroupBytes, Compression = Compression,
+            DictionaryEncoding = DictionaryEncoding, DeltaEncoding = DeltaEncoding,
+            MaxPageBytes = MaxPageBytes, MaxBufferedBytes = MaxBufferedBytes, MaxRowGroups = MaxRowGroups,
+            MaxFooterBytes = MaxFooterBytes, MaxMetadataItems = MaxMetadataItems
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        if (RowsPerGroup <= 0 || RowGroupBytes <= 0 || MaxPageBytes <= 0 || MaxBufferedBytes <= 0
+            || MaxRowGroups <= 0 || MaxFooterBytes <= 0 || MaxMetadataItems <= 0 || !Enum.IsDefined(typeof(ParquetCompression), Compression))
+            throw new ArgumentOutOfRangeException(nameof(ParquetWriteOptions), "Parquet write limits must be positive and the codec defined.");
+        RejectCulture("Parquet");
+        if (Progress != null) throw new ArgumentException("Parquet writing reports no progress, so Progress must stay null.", nameof(Progress));
+    }
+
+    /// <summary>The validated copy one write works on.</summary>
+    internal static ParquetWriteOptions Snapshot(ParquetWriteOptions? options) {
+        ParquetWriteOptions copy = options?.Clone() ?? new ParquetWriteOptions();
+        copy.Validate();
+        return copy;
+    }
 }

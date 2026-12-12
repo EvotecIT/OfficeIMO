@@ -158,11 +158,48 @@ public sealed class DocBookLoadOptions {
 }
 
 /// <summary>Controls DocBook serialization.</summary>
-public sealed class DocBookSaveOptions {
-    /// <summary>Pretty-prints changed XML.</summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>, as on every save.
+/// <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves and <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the encoded output.
+/// DocBook saves format no culture-dependent values and report no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
+public sealed class DocBookSaveOptions : OfficeOutputOptions {
+    /// <summary>Creates save options with the defaults.</summary>
+    public DocBookSaveOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
+    }
+
+    /// <summary>Pretty-prints changed XML. Defaults to true.</summary>
     public bool Indent { get; set; } = true;
-    /// <summary>Emits an unchanged parsed document byte-for-byte.</summary>
+
+    /// <summary>Emits an unchanged parsed document byte-for-byte. Defaults to true.</summary>
     public bool PreserveUnchangedSource { get; set; } = true;
+
+    /// <summary>Creates an independent copy.</summary>
+    public DocBookSaveOptions Clone() => (DocBookSaveOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new DocBookSaveOptions {
+            Indent = Indent,
+            PreserveUnchangedSource = PreserveUnchangedSource
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("DocBook");
+        if (Progress != null) throw new ArgumentException("DocBook saves report no progress, so Progress must stay null.", nameof(Progress));
+    }
+
+    /// <summary>The validated copy one save works on.</summary>
+    internal static DocBookSaveOptions Snapshot(DocBookSaveOptions? options) {
+        DocBookSaveOptions copy = options?.Clone() ?? new DocBookSaveOptions();
+        copy.Validate();
+        return copy;
+    }
 }
 
 /// <summary>Controls bounded common-structure validation diagnostics.</summary>

@@ -128,9 +128,9 @@ public sealed partial class CsvRowWriter
                 if (usesBatchedRecords)
                 {
                     CsvWriter.AppendDataReaderRecordBuffered(
-                        RowBuffer, rowValues, _delimiterText, _options.NewLine, _options.Culture,
+                        RowBuffer, rowValues, _delimiterText, _options.NewLine, _options.ValueCulture,
                         _options.FormulaInjectionPolicy, _options.ResolvedQuoteMode, _quoteFields, _columns,
-                        _options.DateTimeFormat, _options.UseUtc, _options.NullValue);
+                        _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue);
                     BufferCompletedRow();
                 }
                 else if (haveValues)

@@ -10,60 +10,67 @@ namespace OfficeIMO.Yaml;
 /// writes <c>key:\n  - item</c>.</para>
 /// <para>Output is deterministic: the same calls with the same options always produce the same text. The writer never
 /// folds long lines and always ends the stream with a line break.</para>
+/// <para>The writer drops nothing, so <see cref="OfficeOutputOptions.LossPolicy"/> has nothing to block.
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits what a writer over a stream encodes. The writer has no path, formats
+/// no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.FileConflict"/> stays
+/// <see cref="OfficeFileConflictPolicy.Replace"/> and <see cref="OfficeOutputOptions.Culture"/> and
+/// <see cref="OfficeOutputOptions.Progress"/> stay null.</para>
 /// </remarks>
-public sealed class YamlWriterOptions {
-    private int _mappingIndent = 2;
-    private int _sequenceIndent = 2;
-    private int _sequenceDashOffset;
-    private string _newLine = "\n";
-
+public sealed class YamlWriterOptions : OfficeOutputOptions {
     /// <summary>Gets the shared default options. The instance must not be modified.</summary>
     internal static YamlWriterOptions Default { get; } = new YamlWriterOptions();
 
     /// <summary>Gets or sets how far the keys of a nested mapping are indented from their parent key. Defaults to 2; 1 to 9.</summary>
-    public int MappingIndent {
-        get => _mappingIndent;
-        set => _mappingIndent = CheckRange(value, 1, 9, nameof(MappingIndent));
-    }
+    public int MappingIndent { get; set; } = 2;
 
     /// <summary>
     /// Gets or sets how far the content of a sequence item under a mapping key is indented from that key. Defaults to 2;
-    /// it must be at least <see cref="SequenceDashOffset"/> + 2 so the dash and a space fit before the content.
+    /// 2 to 10, and at least <see cref="SequenceDashOffset"/> + 2 so the dash and a space fit before the content.
     /// </summary>
-    public int SequenceIndent {
-        get => _sequenceIndent;
-        set => _sequenceIndent = CheckRange(value, 2, 10, nameof(SequenceIndent));
-    }
+    public int SequenceIndent { get; set; } = 2;
 
     /// <summary>
     /// Gets or sets how far the dash of a sequence item under a mapping key is indented from that key. Defaults to 0,
-    /// which writes <c>key:\n- item</c>; 2 with a sequence indent of 4 writes <c>key:\n  - item</c>.
+    /// which writes <c>key:\n- item</c>; 2 with a sequence indent of 4 writes <c>key:\n  - item</c>. 0 to 8.
     /// </summary>
-    public int SequenceDashOffset {
-        get => _sequenceDashOffset;
-        set => _sequenceDashOffset = CheckRange(value, 0, 8, nameof(SequenceDashOffset));
-    }
+    public int SequenceDashOffset { get; set; }
 
     /// <summary>Gets or sets the line break, <c>"\n"</c> (the default) or <c>"\r\n"</c>.</summary>
-    public string NewLine {
-        get => _newLine;
-        set {
-            if (value != "\n" && value != "\r\n") throw new ArgumentException("The line break must be \"\\n\" or \"\\r\\n\".", nameof(value));
-            _newLine = value;
-        }
-    }
+    public string NewLine { get; set; } = "\n";
 
     /// <summary>The spaces between a dash and its item's content, at least one.</summary>
-    internal int ItemPadding => Math.Max(1, _sequenceIndent - _sequenceDashOffset - 1);
+    internal int ItemPadding => Math.Max(1, SequenceIndent - SequenceDashOffset - 1);
 
-    internal void Validate() {
-        if (_sequenceIndent < _sequenceDashOffset + 2) {
-            throw new InvalidOperationException("SequenceIndent (" + _sequenceIndent + ") must be at least SequenceDashOffset (" + _sequenceDashOffset + ") + 2.");
-        }
+    /// <summary>Creates an independent copy.</summary>
+    public YamlWriterOptions Clone() => (YamlWriterOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new YamlWriterOptions {
+            MappingIndent = MappingIndent,
+            SequenceIndent = SequenceIndent,
+            SequenceDashOffset = SequenceDashOffset,
+            NewLine = NewLine
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
     }
 
-    private static int CheckRange(int value, int min, int max, string name) {
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        CheckRange(MappingIndent, 1, 9, nameof(MappingIndent));
+        CheckRange(SequenceIndent, 2, 10, nameof(SequenceIndent));
+        CheckRange(SequenceDashOffset, 0, 8, nameof(SequenceDashOffset));
+        if (SequenceIndent < SequenceDashOffset + 2) {
+            throw new ArgumentException("SequenceIndent (" + SequenceIndent + ") must be at least SequenceDashOffset (" + SequenceDashOffset + ") + 2.", nameof(SequenceIndent));
+        }
+        if (NewLine is not ("\n" or "\r\n")) throw new ArgumentException("The line break must be \"\\n\" or \"\\r\\n\".", nameof(NewLine));
+        if (FileConflict != OfficeFileConflictPolicy.Replace) throw new ArgumentException("The YAML writer has no path, so FileConflict must stay Replace.", nameof(FileConflict));
+        if (Progress != null) throw new ArgumentException("The YAML writer reports no progress, so Progress must stay null.", nameof(Progress));
+        RejectCulture("YAML");
+    }
+
+    private static void CheckRange(int value, int min, int max, string name) {
         if (value < min || value > max) throw new ArgumentOutOfRangeException(name, value, name + " must be between " + min + " and " + max + ".");
-        return value;
     }
 }

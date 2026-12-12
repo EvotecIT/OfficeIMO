@@ -489,7 +489,7 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
             QuoteMode = UseQuotes,
             // PowerShell's -UseQuotes Never writes fields unchanged; the engine rejects ambiguous fields by default.
             WriteUnquotedFieldsLiterally = UseQuotes == CsvQuoteMode.Never,
-            QuoteFields = QuoteFields,
+            QuoteFields = new List<string>(QuoteFields ?? Array.Empty<string>()),
             QuoteCharacter = QuoteCharacter,
             EscapeCharacter = EscapeCharacter
         };

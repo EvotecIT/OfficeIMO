@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.SharedSource.IO;
 
 namespace OfficeIMO.Yaml;
@@ -40,9 +41,11 @@ public sealed class YamlWriter : IDisposable {
     public YamlWriter(Stream utf8Stream, YamlWriterOptions? options = null) {
         if (utf8Stream is null) throw new ArgumentNullException(nameof(utf8Stream));
         if (!utf8Stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(utf8Stream));
-        _text = new PooledUtf8TextWriter(utf8Stream, Utf8, StreamBufferSize, leaveOpen: true);
+        options ??= YamlWriterOptions.Default;
+        var destination = new OfficeLimitedWriteStream(utf8Stream, options.MaxOutputBytes, leaveOpen: true);
+        _text = new PooledUtf8TextWriter(destination, Utf8, StreamBufferSize, leaveOpen: true);
         _ownsText = true;
-        _emitter = new YamlEmitter(_text, options ?? YamlWriterOptions.Default);
+        _emitter = new YamlEmitter(_text, options);
     }
 
     /// <summary>Creates a writer over a caller-owned <see cref="TextWriter"/>.</summary>

@@ -58,7 +58,7 @@ public class Markdown_FrontMatter_Yaml_Tests {
 
         var document = MarkdownDocument.Parse(markdown);
         document.DocumentHeader!.Yaml!.Set("title", "Final");
-        string output = document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" });
+        string output = document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" });
 
         Assert.StartsWith("---\n# Site settings\ntitle: Final   # working title\ntags: [a, b]\n---\n\n# Body", output, StringComparison.Ordinal);
     }
@@ -78,7 +78,7 @@ public class Markdown_FrontMatter_Yaml_Tests {
         Assert.StartsWith("line ", diagnostic.Location, StringComparison.Ordinal);
         Assert.True(int.Parse(diagnostic.Location!.Split(' ', ',')[1]) >= 3, diagnostic.Location);
         Assert.Equal("Body", Assert.IsType<HeadingBlock>(Assert.Single(document.Blocks)).Text);
-        Assert.StartsWith("---\ntitle: ok\nbad: [unclosed\n---\n", document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" }), StringComparison.Ordinal);
+        Assert.StartsWith("---\ntitle: ok\nbad: [unclosed\n---\n", document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" }), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public class Markdown_FrontMatter_Yaml_Tests {
                 continue;
             }
 
-            string output = document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" });
+            string output = document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" });
             if (!output.StartsWith(frontMatter, StringComparison.Ordinal)) failures.Add(path + ": front matter changed on save");
         }
 

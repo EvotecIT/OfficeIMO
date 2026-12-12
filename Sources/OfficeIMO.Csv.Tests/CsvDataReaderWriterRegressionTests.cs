@@ -108,7 +108,7 @@ public class CsvDataReaderWriterRegressionTests
             DelimiterText = "||",
             NewLine = "\n",
             DateTimeFormat = "O",
-            UseUtc = true,
+            ConvertToUtc = true,
             NullValue = "=empty",
             FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape,
             QuoteMode = quoteMode
@@ -149,7 +149,7 @@ public class CsvDataReaderWriterRegressionTests
             new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.FromHours(2)), new DateTime(2025, 12, 31, 23, 59, 59, DateTimeKind.Utc), 1.5m);
         table.Rows.Add(DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value);
         table.Rows.Add(3, "plain", new DateTime(2024, 2, 29), new DateTimeOffset(2024, 2, 29, 0, 0, 0, TimeSpan.Zero), "text", -2m);
-        var options = new CsvSaveOptions { NewLine = "\n", DateTimeFormat = format, UseUtc = useUtc, NullValue = nullValue };
+        var options = new CsvSaveOptions { NewLine = "\n", DateTimeFormat = format, ConvertToUtc = useUtc, NullValue = nullValue };
 
         using var reader = table.CreateDataReader();
         using var typed = new StringWriter(CultureInfo.InvariantCulture);
@@ -208,7 +208,7 @@ public class CsvDataReaderWriterRegressionTests
             });
         }
         var options = new CsvSaveOptions {
-            NewLine = "\n", DateTimeFormat = format, UseUtc = useUtc, NullValue = nullValue,
+            NewLine = "\n", DateTimeFormat = format, ConvertToUtc = useUtc, NullValue = nullValue,
             Culture = cultureName.Length == 0 ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(cultureName)
         };
 
@@ -283,7 +283,7 @@ public class CsvDataReaderWriterRegressionTests
         var options = new CsvSaveOptions {
             Delimiter = delimiter, NewLine = "\r\n",
             Culture = cultureName.Length == 0 ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(cultureName),
-            DateTimeFormat = formatted ? "yyyy-MM-dd, HH:mm" : null, UseUtc = formatted, NullValue = formatted ? "n,a" : null
+            DateTimeFormat = formatted ? "yyyy-MM-dd, HH:mm" : null, ConvertToUtc = formatted, NullValue = formatted ? "n,a" : null
         };
 
         using var rows = new StringWriter(CultureInfo.InvariantCulture);

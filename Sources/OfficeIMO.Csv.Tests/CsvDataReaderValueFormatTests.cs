@@ -25,7 +25,7 @@ public sealed class CsvDataReaderValueFormatTests {
             IncludeHeader = true,
             Culture = CultureInfo.InvariantCulture,
             DateTimeFormat = dateTimeFormat,
-            UseUtc = useUtc,
+            ConvertToUtc = useUtc,
             NullValue = nullValue
         };
 

@@ -36,7 +36,7 @@ public class CsvAsyncFormattingContractTests
             case "EmptyQuoteFields": options.QuoteFields = new[] { "", "  " }; break;
             case "CustomValues":
                 options.DateTimeFormat = "O";
-                options.UseUtc = true;
+                options.ConvertToUtc = true;
                 options.NullValue = "<missing, value>";
                 break;
             case "EscapeFormulas": options.FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape; break;

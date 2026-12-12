@@ -41,7 +41,7 @@ properties, cell and output types and MIME alternatives are carried forward.
 This is structural preservation. The writer can change formatting and property
 order, gives older cells IDs, and repairs missing, invalid or duplicate IDs.
 Legacy v3 worksheets load as one ordered cell list. Saving their normalized form
-requires `JupyterSaveOptions.AllowLoss`, since v4 has no worksheet boundaries.
+requires `JupyterSaveOptions.LossPolicy = OfficeLossPolicy.Report`, since v4 has no worksheet boundaries.
 
 For v4 inputs, `JupyterDocument.Diagnostics` identifies malformed known fields
 by location. Set `JupyterLoadOptions.RequireValidStructure` to reject these

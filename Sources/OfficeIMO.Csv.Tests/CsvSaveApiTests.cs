@@ -138,7 +138,7 @@ public class CsvSaveApiTests
             File.WriteAllText(path, "existing");
 
             Assert.Throws<IOException>(() =>
-                CsvFile.CreateTextWriter(path, new CsvSaveOptions { NoClobber = true }));
+                CsvFile.CreateTextWriter(path, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
 
             Assert.Equal("existing", File.ReadAllText(path));
         }

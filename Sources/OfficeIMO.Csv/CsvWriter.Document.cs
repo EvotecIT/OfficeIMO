@@ -21,7 +21,7 @@ internal static partial class CsvWriter
     {
         var delimiter = GetDelimiterChar(options);
         var delimiterText = GetDelimiterText(options);
-        var culture = options.Culture;
+        var culture = options.ValueCulture;
         var includeHeader = options.IncludeHeader;
         var newLine = options.NewLine;
         var formulaInjectionPolicy = options.FormulaInjectionPolicy;
@@ -41,7 +41,7 @@ internal static partial class CsvWriter
         }
 
         if (writer is StringWriter textWriter && delimiterText.Length == 1
-            && options.NullValue == null && options.DateTimeFormat == null && !options.UseUtc
+            && options.NullValue == null && options.DateTimeFormat == null && !options.ConvertToUtc
             && formulaInjectionPolicy == CsvFormulaInjectionPolicy.Preserve
             && quoteMode == CsvQuoteMode.AsNeeded && quoteFields == null)
         {
@@ -54,11 +54,11 @@ internal static partial class CsvWriter
         {
             if (delimiterText.Length == 1)
             {
-                WriteRecord(writer, row.Values, delimiter, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Header, options.DateTimeFormat, options.UseUtc, options.NullValue);
+                WriteRecord(writer, row.Values, delimiter, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Header, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
             }
             else
             {
-                WriteRecord(writer, row.Values, delimiterText, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Header, options.DateTimeFormat, options.UseUtc, options.NullValue);
+                WriteRecord(writer, row.Values, delimiterText, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Header, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
             }
         }
     }

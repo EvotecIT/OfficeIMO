@@ -637,7 +637,7 @@ public partial class MarkdownDocument : MarkdownObject {
 
         return options.FrontMatterRendering switch {
             // The block's text uses LF; match the platform line ending the rest of the document uses when none is set.
-            MarkdownFrontMatterRenderingMode.Preserve => options.OutputLineEnding == null && Environment.NewLine != "\n"
+            MarkdownFrontMatterRenderingMode.Preserve => options.NewLine == null && Environment.NewLine != "\n"
                 ? frontMatter.RenderFrontMatter().Replace("\n", Environment.NewLine)
                 : frontMatter.RenderFrontMatter(),
             MarkdownFrontMatterRenderingMode.Omit => null,

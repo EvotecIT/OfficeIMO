@@ -1,1 +1,2 @@
 #nullable enable
+OfficeIMO.Toml.TomlWriterOptions.Clone() -> OfficeIMO.Toml.TomlWriterOptions!

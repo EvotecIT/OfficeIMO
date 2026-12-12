@@ -27,7 +27,7 @@ public class Markdown_FrontMatter_Toml_Tests {
     [Fact]
     public void Edited_Toml_Front_Matter_Saves_Unedited_Text_Byte_For_Byte_And_Rewrites_Only_The_Change() {
         var document = MarkdownDocument.Parse(Post);
-        var save = new MarkdownSaveOptions { OutputLineEnding = "\n" };
+        var save = new MarkdownSaveOptions { NewLine = "\n" };
         string frontMatter = Post.Substring(0, Post.IndexOf("\n+++\n", StringComparison.Ordinal) + 5);
 
         Assert.StartsWith(frontMatter, document.ToMarkdown(save), StringComparison.Ordinal);
@@ -54,7 +54,7 @@ public class Markdown_FrontMatter_Toml_Tests {
         Assert.DoesNotContain("(line ", diagnostic.Message, StringComparison.Ordinal);
         Assert.Equal("line 3, column 1", diagnostic.Location);
         Assert.Equal("Body", Assert.IsType<HeadingBlock>(Assert.Single(document.Blocks)).Text);
-        Assert.StartsWith("+++\ntitle = \"ok\"\ntitle = \"again\"\n+++\n", document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" }), StringComparison.Ordinal);
+        Assert.StartsWith("+++\ntitle = \"ok\"\ntitle = \"again\"\n+++\n", document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" }), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class Markdown_FrontMatter_Toml_Tests {
         document.Add(FrontMatterBlock.FromToml(toml));
         document.H1("Body");
 
-        string markdown = document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" });
+        string markdown = document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" });
         FrontMatterBlock parsed = MarkdownDocument.Parse(markdown).DocumentHeader!;
 
         Assert.StartsWith("+++\n", markdown, StringComparison.Ordinal);

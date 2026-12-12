@@ -11,6 +11,7 @@ public partial class MarkdownDocument {
     public string ToMarkdown(MarkdownSaveOptions? options, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         options ??= MarkdownSaveOptions.CreateOfficeIMOProfile();
+        options.Validate();
         var (blocks, headingCatalog) = GetBlocksAndHeadingSlugs(cancellationToken: cancellationToken);
         var context = new MarkdownWriteContext(this, blocks, options, headingCatalog, cancellationToken);
         using var _ctx = MarkdownRenderContext.Push(context);
@@ -29,7 +30,7 @@ public partial class MarkdownDocument {
             if (i < blocks.Count - 1) sb.AppendLine();
         }
         string markdown = MarkdownStringBuilderCache.GetDocumentStringAndRelease(sb);
-        if (options.OutputLineEnding != null) markdown = NormalizeLineEndings(markdown, options.OutputLineEnding);
+        if (options.NewLine != null) markdown = NormalizeLineEndings(markdown, options.NewLine);
         cancellationToken.ThrowIfCancellationRequested();
         return markdown;
     }

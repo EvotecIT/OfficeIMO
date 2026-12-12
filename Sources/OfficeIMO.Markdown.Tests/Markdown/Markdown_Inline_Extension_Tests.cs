@@ -321,7 +321,7 @@ public sealed class Markdown_Inline_Extension_Tests {
     [Fact]
     public void InlineMarkdownRenderExtensions_Use_Last_Registration_And_Null_Fallback() {
         var options = new MarkdownSaveOptions {
-            OutputLineEnding = "\n"
+            NewLine = "\n"
         };
         options.InlineRenderExtensions.Add(new MarkdownInlineMarkdownRenderExtension(
             "first",
@@ -340,7 +340,7 @@ public sealed class Markdown_Inline_Extension_Tests {
 
     [Fact]
     public void InlineMarkdownRenderExtensions_Output_For_Text_Is_Written_As_Returned() {
-        var options = new MarkdownSaveOptions { OutputLineEnding = "\n" };
+        var options = new MarkdownSaveOptions { NewLine = "\n" };
         options.InlineRenderExtensions.Add(new MarkdownInlineMarkdownRenderExtension(
             "math", typeof(MarkdownTextRun), static (inline, _) => "\\(" + ((MarkdownTextRun)inline).Text + "\\)"));
 
@@ -361,7 +361,7 @@ Lead {{core}} tail
 """, readerOptions).Document;
 
         var options = new MarkdownSaveOptions {
-            OutputLineEnding = "\n"
+            NewLine = "\n"
         };
         options.InlineRenderExtensions.Add(MarkdownInlineMarkdownRenderExtension.CreateContextual(
             "double-brace-contextual-markdown",
@@ -393,7 +393,7 @@ Lead {{core}} tail
     [Fact]
     public void InlineMarkdownRenderExtensions_Fall_Back_When_Renderer_Returns_Null() {
         var options = new MarkdownSaveOptions {
-            OutputLineEnding = "\n"
+            NewLine = "\n"
         };
         options.InlineRenderExtensions.Add(new MarkdownInlineMarkdownRenderExtension(
             "fallback",

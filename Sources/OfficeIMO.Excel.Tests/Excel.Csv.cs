@@ -110,7 +110,7 @@ public class ExcelCsvExtensionsTests {
         File.WriteAllText(path, "retained");
         try {
             OfficeConversionException conflict = Assert.Throws<OfficeConversionException>(() =>
-                sheet.SaveAsCsv(path, new ExcelCsvOptions { CsvSave = new CsvSaveOptions { NoClobber = true } }));
+                sheet.SaveAsCsv(path, new ExcelCsvOptions { CsvSave = new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail } }));
             Assert.IsAssignableFrom<IOException>(conflict.InnerException);
             Assert.Contains(conflict.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
             Assert.Equal("retained", File.ReadAllText(path));

@@ -194,6 +194,41 @@
         "TomlDocument.Set"
       ],
       "replacement": "`YamlScalar.SetValue(...)` and `TomlValue.SetValue(value)` are `scalar.Value(...)` and `value.Value(value)`, with the same overloads and the same spelling-preserving write. `YamlMapping.Set`, `YamlDocument.Set`, `TomlTable.Set`, `TomlArray.Set` and `TomlDocument.Set` keep their names. In PowerShell, call `[OfficeIMO.Yaml.YamlScalarFluent]::Value($scalar, 'text')`."
+    },
+    {
+      "id": "yaml-save-options-base",
+      "title": "`YamlSaveOptions` and `YamlWriterOptions`",
+      "action": "change",
+      "old": [
+        "YamlSaveOptions.WriterOptions"
+      ],
+      "new": [
+        "YamlSaveOptions.MappingIndent",
+        "YamlSaveOptions.SequenceIndent",
+        "YamlSaveOptions.SequenceDashOffset",
+        "YamlSaveOptions.NewLine",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes"
+      ],
+      "replacement": "`YamlSaveOptions` derives from `OfficeOutputOptions`; its nested `WriterOptions` is replaced by nullable `MappingIndent`, `SequenceIndent`, `SequenceDashOffset` and `NewLine`, where null keeps the layout inferred from the loaded document. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. `YamlWriterOptions` also derives from `OfficeOutputOptions`; its values are checked when a write starts instead of in their setters, `MaxOutputBytes` limits stream writers, and `FileConflict`, `Culture` and `Progress` are rejected.",
+      "example": {
+        "language": "csharp",
+        "before": "document.Save(path, new YamlSaveOptions { Reformat = true, WriterOptions = new YamlWriterOptions { MappingIndent = 4 } });",
+        "after": "document.Save(path, new YamlSaveOptions { Reformat = true, MappingIndent = 4 });"
+      }
+    },
+    {
+      "id": "toml-writer-options-base",
+      "title": "`TomlWriterOptions`",
+      "action": "change",
+      "old": [
+        "TomlWriterOptions"
+      ],
+      "new": [
+        "OfficeOutputOptions.MaxOutputBytes",
+        "TomlWriterOptions.Clone"
+      ],
+      "replacement": "`TomlWriterOptions` derives from `OfficeOutputOptions`. `NewLine` is checked when the writer is created instead of in its setter, `MaxOutputBytes` limits stream writers, and `FileConflict`, `Culture` and `Progress` are rejected."
     }
   ]
 }

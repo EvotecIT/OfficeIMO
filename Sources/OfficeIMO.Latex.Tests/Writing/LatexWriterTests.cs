@@ -31,7 +31,7 @@ public sealed class LatexWriterTests {
         const string source = "\\documentclass{article}\r\n\\begin{document}\rText\n\\end{document}";
         LatexDocument document = LatexDocument.Parse(source).Document;
 
-        string canonical = document.ToLatex(new LatexWriterOptions { Mode = LatexWriterMode.Canonical, LineEnding = "\n" });
+        string canonical = document.ToLatex(new LatexWriterOptions { Mode = LatexWriterMode.Canonical, NewLine = "\n" });
 
         Assert.Equal("\\documentclass{article}\n\\begin{document}\nText\n\\end{document}", canonical);
     }

@@ -35,7 +35,7 @@ internal static class AccessTableExport {
                 CsvDocument.WriteDataReader(destination, reader, new CsvSaveOptions {
                     DateTimeFormat = "O",
                     FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape,
-                    NoClobber = true
+                    FileConflict = OfficeFileConflictPolicy.Fail
                 }, token);
             } else {
                 using var workbook = ExcelDocument.CreateWriter(destination, new ExcelWriterOptions { NoClobber = true });

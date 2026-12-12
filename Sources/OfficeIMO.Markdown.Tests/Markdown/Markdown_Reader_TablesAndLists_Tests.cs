@@ -131,7 +131,7 @@ First paragraph
             options.GenericAttributes = true;
 
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md, options);
-            var written = doc.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" });
+            var written = doc.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" });
 
             Assert.Contains("{title=\"a\\|b\"}", written, StringComparison.Ordinal);
 

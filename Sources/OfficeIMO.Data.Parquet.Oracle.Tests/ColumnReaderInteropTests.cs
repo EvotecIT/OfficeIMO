@@ -61,7 +61,7 @@ public sealed class ColumnReaderInteropTests {
         };
         var groups = new List<(long[] Ids, int?[] Counts, double?[] Scores, bool[] Flags, string?[] Labels, DateTime?[] Times)>();
         using var file = new MemoryStream();
-        using (var writer = ParquetDocument.CreateColumns(file, schema, new ParquetWriteOptions { Compression = codec, UseDictionary = useDictionary })) {
+        using (var writer = ParquetDocument.CreateColumns(file, schema, new ParquetWriteOptions { Compression = codec, DictionaryEncoding = useDictionary })) {
             for (int g = 0; g < 3; g++) {
                 int rows = 900 + g * 211;
                 var group = (Enumerable.Range(0, rows).Select(i => (long)g * 10_000 + i * 3).ToArray(),
@@ -106,7 +106,7 @@ public sealed class ColumnReaderInteropTests {
         var schema = new[] { ParquetField.Primitive("id", ParquetType.Int64) };
         using var file = new MemoryStream();
         using (var writer = ParquetDocument.CreateColumns(file, schema,
-                   new ParquetWriteOptions { UseDictionary = false, MaxPageBytes = 96, Compression = ParquetCompression.Uncompressed }))
+                   new ParquetWriteOptions { DictionaryEncoding = false, MaxPageBytes = 96, Compression = ParquetCompression.Uncompressed }))
             WriteNullable(writer, values);
 
         file.Position = 0;

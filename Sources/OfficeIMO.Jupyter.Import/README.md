@@ -12,7 +12,7 @@ using var notebook = imported.Value;
 foreach (var finding in imported.Report.Diagnostics) {
     Console.WriteLine(finding.Message);
 }
-notebook.Save("report.ipynb", new JupyterSaveOptions { AllowLoss = true });
+notebook.Save("report.ipynb", new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 ```
 
 The returned document can also be used with the focused notebook PDF, HTML,

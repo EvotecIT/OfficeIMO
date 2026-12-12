@@ -79,7 +79,7 @@ public sealed class AsciiDocPreserveWriterTests {
 
         string canonical = document.ToAsciiDoc(new AsciiDocWriterOptions {
             Mode = AsciiDocWriterMode.Canonical,
-            LineEnding = "\n"
+            NewLine = "\n"
         });
 
         Assert.Equal("= Title\n\n* item\ncustom::target[]", canonical);

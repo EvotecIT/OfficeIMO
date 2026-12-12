@@ -172,10 +172,10 @@ polish.Lines.Add(new InvoiceLine {
     Tax = new InvoiceTaxCategory { Code = "S", Rate = 23 }
 });
 
-var national = new Fa3InvoiceWriteOptions(
-    Fa3InvoiceKind.TaxInvoice,
-    new DateTimeOffset(2026, 9, 30, 12, 0, 0, TimeSpan.Zero),
-    new Fa3InvoiceAnnotations());
+var national = new Fa3InvoiceWriteOptions {
+    Kind = Fa3InvoiceKind.TaxInvoice,
+    CreatedAt = new DateTimeOffset(2026, 9, 30, 12, 0, 0, TimeSpan.Zero)
+};
 
 foreach (InvoiceDiagnostic finding in Fa3InvoiceWriter.Inspect(polish, national)) {
     Console.WriteLine($"{finding.Code}: {finding.Message}");

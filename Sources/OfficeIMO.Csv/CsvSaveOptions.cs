@@ -7,15 +7,40 @@ namespace OfficeIMO.Csv;
 /// <summary>
 /// Options controlling how CSV content is serialized.
 /// </summary>
-public sealed class CsvSaveOptions
+/// <remarks>
+/// <para>The dialect settings (<see cref="Delimiter"/>, <see cref="OfficeOutputOptions.Culture"/> and <see cref="Encoding"/>) are
+/// optional. Left unset, a document save keeps the dialect the document was loaded or created with, and a writer uses comma,
+/// the invariant culture and UTF-8 without a byte-order mark.</para>
+/// <para><see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>, as on every save; CSV
+/// output keeps every field, so it has nothing to block. <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves
+/// that replace the file; <see cref="Append"/> adds to an existing file instead, and with
+/// <see cref="OfficeFileConflictPolicy.Fail"/> it requires a new file. <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits
+/// the bytes written. CSV writing reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.</para>
+/// </remarks>
+public sealed class CsvSaveOptions : OfficeOutputOptions
 {
     private const char DefaultDelimiter = ',';
     internal CsvFormulaInjectionPolicy? ConfiguredFormulaInjectionPolicy { get; private set; }
 
+    /// <summary>Creates save options with the defaults.</summary>
+    public CsvSaveOptions()
+    {
+        LossPolicy = OfficeLossPolicy.Fail;
+    }
+
     /// <summary>
-    /// Gets or sets the field delimiter character. Default is <c>,</c>.
+    /// Gets or sets the field delimiter character, or <see langword="null"/> (the default) for the document's own delimiter;
+    /// writers use <c>,</c>.
     /// </summary>
-    public char Delimiter { get; set; } = DefaultDelimiter;
+    public char? Delimiter { get; set; }
+
+    /// <summary>The delimiter writers use.</summary>
+    internal char DelimiterChar => Delimiter ?? DefaultDelimiter;
+
+    internal bool RefusesExistingFile => FileConflict == OfficeFileConflictPolicy.Fail;
+
+    /// <summary>The culture writers format values with.</summary>
+    internal CultureInfo ValueCulture => Culture ?? CultureInfo.InvariantCulture;
 
     /// <summary>
     /// Gets or sets the field delimiter text. Leave unset to use <see cref="Delimiter"/>.
@@ -35,12 +60,8 @@ public sealed class CsvSaveOptions
     public bool IncludeHeader { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets the culture used for formatting values. Defaults to <see cref="CultureInfo.InvariantCulture"/>.
-    /// </summary>
-    public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
-
-    /// <summary>
-    /// Gets or sets the text encoding used when writing to files or streams. Defaults to UTF-8 without BOM when omitted.
+    /// Gets or sets the text encoding used when writing to files or streams, or <see langword="null"/> (the default) for the
+    /// document's own encoding; writers use UTF-8 without a byte-order mark.
     /// </summary>
     public Encoding? Encoding { get; set; }
 
@@ -67,17 +88,12 @@ public sealed class CsvSaveOptions
     /// <summary>
     /// Gets or sets whether date/time values are converted to UTC before formatting.
     /// </summary>
-    public bool UseUtc { get; set; }
+    public bool ConvertToUtc { get; set; }
 
     /// <summary>
-    /// Gets or sets whether file output appends to an existing CSV file.
+    /// Gets or sets whether file output appends to an existing CSV file. Applies only to path saves.
     /// </summary>
     public bool Append { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether file output should fail if the destination already exists.
-    /// </summary>
-    public bool NoClobber { get; set; }
 
     /// <summary>
     /// Gets or sets how formula-like values are handled before writing CSV output. Default preserves values exactly.
@@ -135,15 +151,34 @@ public sealed class CsvSaveOptions
     /// <summary>
     /// Gets or sets field names that should always be quoted when <see cref="QuoteMode"/> is <see cref="CsvQuoteMode.AsNeeded"/>.
     /// </summary>
-    public string[]? QuoteFields { get; set; }
+    public IList<string> QuoteFields { get; set; } = new List<string>();
 
     /// <summary>
     /// Creates an independent copy of these save options.
     /// </summary>
-    public CsvSaveOptions Clone()
+    public CsvSaveOptions Clone() => (CsvSaveOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore()
     {
         var clone = (CsvSaveOptions)MemberwiseClone();
-        clone.QuoteFields = QuoteFields is null ? null : (string[])QuoteFields.Clone();
+        clone.QuoteFields = QuoteFields is null ? null! : new List<string>(QuoteFields);
         return clone;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore()
+    {
+        if (NewLine is null) throw new ArgumentException("NewLine cannot be null.", nameof(NewLine));
+        if (QuoteFields is null) throw new ArgumentException("QuoteFields cannot be null; clear it instead.", nameof(QuoteFields));
+        if (Progress != null) throw new ArgumentException("CSV writing reports no progress, so Progress must stay null.", nameof(Progress));
+    }
+
+    /// <summary>The validated copy one save or writer works on.</summary>
+    internal static CsvSaveOptions Snapshot(CsvSaveOptions? options)
+    {
+        CsvSaveOptions copy = options?.Clone() ?? new CsvSaveOptions();
+        copy.Validate();
+        return copy;
     }
 }

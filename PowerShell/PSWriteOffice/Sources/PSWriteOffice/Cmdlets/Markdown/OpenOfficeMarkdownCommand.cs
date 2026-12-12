@@ -71,7 +71,7 @@ public sealed class OpenOfficeMarkdownCommand : OfficeLifecycleCmdlet<MarkdownDo
             return;
         }
         MarkdownSaveOptions writer = WriteOptions?.Clone() ?? new MarkdownSaveOptions();
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) writer.AllowLoss = AllowLoss.IsPresent;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) writer.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         bool literal = ParameterSetName == "LiteralPath";
         foreach (string source in OfficePath.ResolveInput(SessionState, literal ? LiteralPath : Path, literal)) {
             RunDocument(source, isNew: false, force: false, path => MarkdownDocument.Load(path!, reader),

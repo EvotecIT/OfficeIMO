@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Data.Common;
 
 namespace OfficeIMO.Data.Parquet;
@@ -65,6 +66,19 @@ public static class ParquetDocument {
         ParquetWriter.Write(destination, fields, source, options, cancellationToken);
     }
 
+    /// <summary>
+    /// Writes records in column order to a file. The file is published after the footer is written, so a failed write
+    /// leaves no partial file; <see cref="OfficeOutputOptions.FileConflict"/> decides what happens to an existing one.
+    /// </summary>
+    public static void Write(string path, DbDataReader source, IReadOnlyList<ParquetField>? schema = null,
+        ParquetWriteOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(source);
+        ParquetWriteOptions settings = ParquetWriteOptions.Snapshot(options);
+        OfficeFileCommit.Write(Path.GetFullPath(path), stream => Write(stream, source, schema, settings, cancellationToken), cancellationToken,
+            OfficeFileCommit.ForSave(settings.FileConflict, nameof(OfficeOutputOptions.FileConflict)));
+    }
+
     /// <summary>Starts a Parquet stream that is written one whole column at a time. Disposing the writer writes the footer.</summary>
     public static ParquetColumnWriter CreateColumns(Stream destination, IReadOnlyList<ParquetField> schema, ParquetWriteOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -77,13 +91,31 @@ public static class ParquetDocument {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(schema);
         cancellationToken.ThrowIfCancellationRequested();
-        var destination = File.Create(path);
+        ParquetWriteOptions settings = ParquetWriteOptions.Snapshot(options);
+        OfficeFileCommit.ForSave(settings.FileConflict, nameof(OfficeOutputOptions.FileConflict));
+        var destination = new FileStream(path, settings.FileConflict == OfficeFileConflictPolicy.Fail ? FileMode.CreateNew : FileMode.Create,
+            FileAccess.Write, FileShare.Read);
         try {
-            return new ParquetColumnWriter(ParquetWriter.Start(destination, schema.ToArray(), options, cancellationToken), destination);
+            return new ParquetColumnWriter(ParquetWriter.Start(destination, schema.ToArray(), settings, cancellationToken), destination);
         } catch {
             destination.Dispose();
             throw;
         }
+    }
+
+    /// <summary>
+    /// Writes an enumerable to a file using an explicit schema and row projection. The file is published after the footer is
+    /// written; <see cref="OfficeOutputOptions.FileConflict"/> decides what happens to an existing one.
+    /// </summary>
+    public static void Write<T>(string path, IEnumerable<T> source, IReadOnlyList<ParquetField> schema,
+        Func<T, IReadOnlyList<object?>> project, ParquetWriteOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(schema);
+        ArgumentNullException.ThrowIfNull(project);
+        ParquetWriteOptions settings = ParquetWriteOptions.Snapshot(options);
+        OfficeFileCommit.Write(Path.GetFullPath(path), stream => Write(stream, source, schema, project, settings, cancellationToken), cancellationToken,
+            OfficeFileCommit.ForSave(settings.FileConflict, nameof(OfficeOutputOptions.FileConflict)));
     }
 
     /// <summary>Writes an enumerable using an explicit schema and row projection, including in Native AOT applications.</summary>

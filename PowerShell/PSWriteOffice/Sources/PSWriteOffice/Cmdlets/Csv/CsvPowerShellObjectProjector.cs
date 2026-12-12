@@ -32,11 +32,11 @@ internal sealed class CsvPowerShellObjectProjector
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        _allowTrustedTextRows = options.DateTimeFormat == null && !options.UseUtc;
+        _allowTrustedTextRows = options.DateTimeFormat == null && !options.ConvertToUtc;
         _typedDataReaderOptions = WritesTypedDataReaderValues(options);
         _normalizerOptions = new PowerShellObjectNormalizerOptions
         {
-            Culture = options.Culture,
+            Culture = options.Culture ?? CultureInfo.InvariantCulture,
             FormatScalarValuesAsText = _allowTrustedTextRows,
             RoundTripScalarText = true,
             MaxCollectionItems = maxCollectionItems,
@@ -75,7 +75,7 @@ internal sealed class CsvPowerShellObjectProjector
         && options.EscapeMode == CsvEscapeMode.None
         && options.QuoteCharacter == '"'
         && (options.EscapeCharacter is null || options.EscapeCharacter == '"')
-        && options.QuoteFields is not { Length: > 0 }
+        && options.QuoteFields.Count == 0
         && options.FormulaInjectionPolicy == CsvFormulaInjectionPolicy.Preserve;
 
     private static bool HasOnlyTypedScalarColumns(IDataReader reader)

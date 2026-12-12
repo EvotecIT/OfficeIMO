@@ -31,7 +31,7 @@ public sealed class BibliographyReviewWave57RegressionTests {
         document.Items.Add(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
-            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, FailOnLoss = true }));
+            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
         Assert.Contains(exception.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV244" && diagnostic.Field == "contributors");
     }
@@ -53,7 +53,7 @@ public sealed class BibliographyReviewWave57RegressionTests {
         Assert.DoesNotContain(document.Items[0].NativeFields,
             field => field.Format == format && (field.Name == "DO" || field.Name == "SN" || field.Name == "AN" || field.Name == "IS" || field.Name == "LID" || field.Name == "AID"));
 
-        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, FailOnLoss = true });
+        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyIdentifier reopened = Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items[0].Identifiers,
             candidate => string.Equals(candidate.Scheme, scheme, StringComparison.OrdinalIgnoreCase) && candidate.Value == value);
         Assert.Equal(value, reopened.Value);

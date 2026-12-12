@@ -35,8 +35,13 @@ public sealed partial class YamlDocument {
     public void Save(string path, YamlSaveOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string fullPath = Path.GetFullPath(path);
-        List<YamlTextSegment> segments = CollectSegments(options);
-        OfficeFileCommit.Write(fullPath, stream => Write(stream, segments));
+        YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(OfficeOutputOptions.FileConflict));
+        List<YamlTextSegment> segments = CollectSegments(effective);
+        OfficeFileCommit.Write(fullPath, stream => {
+            using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
+            Write(limited, segments);
+        }, conflict);
         _path = fullPath;
     }
 
@@ -48,11 +53,14 @@ public sealed partial class YamlDocument {
     /// <param name="options">Save settings, or <see langword="null"/> for a minimal-change save.</param>
     public void Save(Stream stream, YamlSaveOptions? options = null) {
         RequireWritable(stream);
-        if (!_partsDirty && options?.Reformat != true && _utf8 is { } input) {
+        YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
+        if (!_partsDirty && !effective.Reformat && _utf8 is { } input) {
+            OfficeBoundedDocumentSave.EnsureWithinLimit(_utf8Length, effective);
             stream.Write(input, 0, _utf8Length);
             return;
         }
-        Write(stream, CollectSegments(options));
+        using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
+        Write(limited, CollectSegments(effective));
     }
 
     /// <summary>Saves the document to its <see cref="FilePath"/> asynchronously; see <see cref="Save()"/>.</summary>
@@ -66,8 +74,13 @@ public sealed partial class YamlDocument {
     public async Task SaveAsync(string path, YamlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string fullPath = Path.GetFullPath(path);
-        List<YamlTextSegment> segments = CollectSegments(options);
-        await OfficeFileCommit.WriteAsync(fullPath, (stream, token) => WriteAsync(stream, segments, token), cancellationToken: cancellationToken).ConfigureAwait(false);
+        YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(OfficeOutputOptions.FileConflict));
+        List<YamlTextSegment> segments = CollectSegments(effective);
+        await OfficeFileCommit.WriteAsync(fullPath, async (stream, token) => {
+            using var limited = new OfficeLimitedWriteStream(stream, effective.MaxOutputBytes, leaveOpen: true);
+            await WriteAsync(limited, segments, token).ConfigureAwait(false);
+        }, conflict, cancellationToken).ConfigureAwait(false);
         _path = fullPath;
     }
 
@@ -80,8 +93,17 @@ public sealed partial class YamlDocument {
     /// <param name="cancellationToken">Observed between writes.</param>
     public Task SaveAsync(Stream stream, YamlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RequireWritable(stream);
-        if (!_partsDirty && options?.Reformat != true && _utf8 is { } input) return stream.WriteAsync(input, 0, _utf8Length, cancellationToken);
-        return WriteAsync(stream, CollectSegments(options), cancellationToken);
+        YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
+        if (!_partsDirty && !effective.Reformat && _utf8 is { } input) {
+            OfficeBoundedDocumentSave.EnsureWithinLimit(_utf8Length, effective);
+            return stream.WriteAsync(input, 0, _utf8Length, cancellationToken);
+        }
+        return WriteLimitedAsync(stream, CollectSegments(effective), effective, cancellationToken);
+    }
+
+    private async Task WriteLimitedAsync(Stream stream, List<YamlTextSegment> segments, YamlSaveOptions options, CancellationToken cancellationToken) {
+        using var limited = new OfficeLimitedWriteStream(stream, options.MaxOutputBytes, leaveOpen: true);
+        await WriteAsync(limited, segments, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -93,7 +115,7 @@ public sealed partial class YamlDocument {
 
     /// <summary>Returns the document as YAML text with save settings; see <see cref="ToString()"/>.</summary>
     public string ToString(YamlSaveOptions? options) {
-        List<YamlTextSegment> segments = CollectSegments(options);
+        List<YamlTextSegment> segments = CollectSegments(options is null ? null : YamlSaveOptions.Snapshot(options));
         if (segments.Count == 1 && segments[0].Start == 0 && segments[0].Length == segments[0].Text.Length) return segments[0].Text;
         int length = 0;
         for (int i = 0; i < segments.Count; i++) length += segments[i].Length;
@@ -119,7 +141,7 @@ public sealed partial class YamlDocument {
     /// one range covering the whole source; a reformat writes everything through the emitter.
     /// </summary>
     internal List<YamlTextSegment> CollectSegments(YamlSaveOptions? options) {
-        if (options?.Reformat == true) return Reformat(options.WriterOptions ?? WriterOptions, options.QuoteStyle);
+        if (options?.Reformat == true) return Reformat(options.ResolveLayout(WriterOptions), options.QuoteStyle);
         if (!_partsDirty) {
             var whole = new List<YamlTextSegment>(1);
             if (_source.Length > 0) whole.Add(new YamlTextSegment(_source, 0, _source.Length));

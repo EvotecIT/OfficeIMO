@@ -1142,7 +1142,7 @@ const blob = await writeCsv([{ name: "Łódź", healthy: false }], {
 
 `headerRows` and `footer: { rows }` accept the same rectangular matrices as XLSX. CSV preserves their physical rows and requires `spanMode` whenever an emitted matrix spans cells: `"repeat"` writes the anchor value in every covered field; `"anchors"` writes it once and leaves covered fields empty. `includeHeader: false` suppresses the heading matrix. Display selection, quoting and formula protection still apply; column value formatters run only on data rows. Metadata rows do not increase data-row progress or completion counts.
 
-The [shared vectors](../OfficeIMO.TestAssets/CSV/browser-exports.json) qualify byte-identical output with C#. The C# date lane uses `UseUtc = true` and `DateTimeFormat = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'"`. JavaScript and .NET use their own floating-point formatting conventions; equality is qualified for the shared numeric vectors, not every possible double.
+The [shared vectors](../OfficeIMO.TestAssets/CSV/browser-exports.json) qualify byte-identical output with C#. The C# date lane uses `ConvertToUtc = true` and `DateTimeFormat = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'"`. JavaScript and .NET use their own floating-point formatting conventions; equality is qualified for the shared numeric vectors, not every possible double.
 
 ## Core: sinks, cancellation and download
 
