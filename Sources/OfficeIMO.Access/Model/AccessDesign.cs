@@ -33,6 +33,23 @@ namespace OfficeIMO.Access {
         public AccessDesign Button(string name, string caption, int left, int top, int width, int height) =>
             Add(104, name, caption, null, left, top, width, height);
 
+        internal AccessColumn? GroupField { get; private set; }
+        internal int GroupHeight { get; private set; }
+
+        /// <summary>Groups a report by one local integer field with a group header measured in twips.</summary>
+        public AccessDesign GroupBy(AccessColumn field, int headerHeight) {
+            if (field == null) throw new ArgumentNullException(nameof(field));
+            field.EnsureAttached();
+            if (headerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(headerHeight));
+            if (GroupField != null) throw new InvalidOperationException("Only one group level is supported.");
+            if (field.DataType != AccessDataType.Int32) throw new NotSupportedException("Group by an Int32 field.");
+            if (Source != null && Source != field.Table) throw new ArgumentException("Bind to one table.", nameof(field));
+            Source = field.Table;
+            GroupField = field;
+            GroupHeight = headerHeight;
+            return this;
+        }
+
         internal static void ValidateCaption(string caption) {
             if (string.IsNullOrEmpty(caption) || caption.Length > 255 || caption.IndexOf('\0') >= 0)
                 throw new ArgumentException("Supply 1 to 255 text characters without nulls.", nameof(caption));
@@ -67,6 +84,10 @@ namespace OfficeIMO.Access {
         internal void Validate(AccessDocument document) {
             if (Source == null) return;
             Source.EnsureAttached();
+            GroupField?.EnsureAttached();
+            if (GroupField != null && (Controls.Any(c => c.Name.Equals("GroupHeader0", StringComparison.OrdinalIgnoreCase))
+                || Source.Columns.Any(c => c.Name.Equals("GroupHeader0", StringComparison.OrdinalIgnoreCase))))
+                throw new ArgumentException("GroupHeader0 is reserved for the report section.");
             ValidateName(Source.Name);
             if (Source.Document != document || !document.Tables.Contains(Source) || Source.IsLinked)
                 throw new ArgumentException("Bind to a local table in this database.");

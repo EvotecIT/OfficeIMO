@@ -109,7 +109,7 @@
     {
       "operation": "application.designer.create",
       "supported": true,
-      "boundary": "Create a form or report in a loaded Jet 4 or ACE 12 application with one Detail section, labels, buttons and local text box bindings."
+      "boundary": "Create a form or report in a loaded Jet 4 or ACE 12 application with one Detail section, labels, buttons and local text box bindings. Reports can include one integer group and its header."
     },
     {
       "operation": "application.designer.edit",

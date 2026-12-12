@@ -21,6 +21,10 @@ namespace OfficeIMO.Access.Tests {
             Assert.NotSame(id, field);
             application.Forms.Add("Inventory", new AccessDesign("Items", 7200, 1440)
                 .TextBox("ItemId", field, 100, 120, 1100, 360));
+            var grouped = new AccessDesign("Items by ID").GroupBy(field, 480);
+            Assert.Throws<ArgumentException>(() => application.Forms.Add("Invalid", grouped));
+            Assert.Throws<InvalidOperationException>(() => grouped.GroupBy(field, 240));
+            application.Reports.Add("ByItem", grouped);
             application.Macros.Add("Review", AccessMacroAction.StopMacro);
             Assert.Empty(model.Forms);
             Assert.Empty(model.Macros);
@@ -30,6 +34,10 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(format, reopened.Format);
             Assert.Equal("Inventory", reopened.Properties["AppTitle"]);
             Assert.Equal("ById", Assert.Single(reopened.Queries).Name);
+            var sections = reopened.Reports["ByItem"].Definition!.Children;
+            Assert.Equal("Id", sections.Single(n => n.GroupSource != null).GroupSource);
+            Assert.Equal(480, sections.Single(n => n.Name == "GroupHeader0").Height);
+            Assert.Contains(reopened.Dependencies, d => d.Kind == "group-source" && d.TargetObjectId == reopened.Tables["Items"].Columns["Id"].Id);
             Assert.Equal("Id", reopened.Forms["Inventory"].Definition!.Children.Single().Children.Single().ControlSource);
             Assert.Single(reopened.Macros["Review"].ActionMacro!.Actions, AccessMacroAction.StopMacro);
         }

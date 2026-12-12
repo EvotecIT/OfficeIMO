@@ -105,6 +105,8 @@ database.Forms.Add("ItemsForm", layout);
 database.Save("Directory.accdb");
 ```
 
+To group a report on a local Int32 field, add `layout.GroupBy(database.Tables["Batches"].Columns["GroupId"], headerHeight: 480)` before calling `Reports.Add`. Use a separate layout for the form. The group header is empty and the controls stay in Detail.
+
 Each addition takes a snapshot of the layout. Later changes to the layout leave the saved report definition unchanged.
 
 ## Edit an existing form or report

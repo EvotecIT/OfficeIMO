@@ -30,7 +30,20 @@ namespace OfficeIMO.Access {
             Property(208, 376, 9, 0, Guid.NewGuid().ToByteArray());
             if (layout.Source != null) Property(220, 156, 12, 4, unicode.GetBytes(layout.Source.Name));
             Property(221, 17, 12, 4, unicode.GetBytes(layout.Caption));
-            Marker(254); // Single Detail section
+            if (layout.GroupField != null) {
+                Marker(255);
+                writer.Write((ushort)3);
+                writer.Write((short)159); // Group level
+                Property(1, 175, 1, 1, Array.Empty<byte>());
+                Property(220, 27, 12, 4, unicode.GetBytes(layout.GroupField.Name));
+                Marker(253);
+                writer.Write((short)157); // Group header
+                Property(0, 75, 1, 1, Array.Empty<byte>());
+                Property(96, 44, 3, 4, BitConverter.GetBytes((short)layout.GroupHeight));
+                Property(223, 20, 10, 4, unicode.GetBytes("GroupHeader0"));
+                Property(231, 376, 9, 0, Guid.NewGuid().ToByteArray());
+                Marker(253);
+            } else Marker(254);
             writer.Write((short)152);
             Property(96, 44, 3, 4, BitConverter.GetBytes(checked((short)layout.DetailHeight)));
             Property(223, 20, 10, 4, unicode.GetBytes("Detail"));
@@ -60,7 +73,7 @@ namespace OfficeIMO.Access {
             types.Write(0xaccdeaf7u);
             types.Write(report ? 407 : 150);
             types.Write(-1);
-            types.Write(1 + layout.Controls.Count + (layout.Source?.Columns.Count ?? 0));
+            types.Write((layout.GroupField == null ? 1 : 2) + layout.Controls.Count + (layout.Source?.Columns.Count ?? 0));
             types.Write(Guid.NewGuid().ToByteArray());
             types.Write((byte)152);
             types.Write((byte)(report ? 25 : 24));
@@ -83,6 +96,13 @@ namespace OfficeIMO.Access {
                 types.Write((short)0);
                 types.Write(++ordinal);
                 types.Write(Encoding.ASCII.GetBytes(column.Name + "\0\0"));
+            }
+            if (layout.GroupField != null) {
+                types.Write((byte)157);
+                types.Write((byte)25);
+                types.Write((short)0);
+                types.Write(++ordinal);
+                types.Write(Encoding.ASCII.GetBytes("GroupHeader0\0\0"));
             }
             types.Flush();
             return (blob.ToArray(), info.ToArray());

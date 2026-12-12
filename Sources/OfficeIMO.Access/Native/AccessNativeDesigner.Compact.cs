@@ -68,15 +68,18 @@ namespace OfficeIMO.Access {
                     if (properties.Count != 0 && properties.Last().NativeId >= id)
                         throw new InvalidDataException("Compact property identities must be unique and ordered.");
                     (int code, int type) = (kind, id) switch {
+                        (159, 1) => (175, 1),
+                        (159, 220) => (27, 12),
+                        (157, 0) => (75, 1),
                         (150 or 151, 227) => (77, 12),
                         (100, 223) or (109, 242) => (126, 12),
                         (109, 227) => (86, 12),
                         (150 or 151, 99) => (150, 3),
-                        (150 or 151, 208) or (152, 231) or (100, 234) or (104, 245) or (109, 250) => (376, 9),
+                        (150 or 151, 208) or (152 or 157, 231) or (100, 234) or (104, 245) or (109, 250) => (376, 9),
                         (150 or 151, 220) => (156, 12),
                         (150 or 151 or 100 or 104, 221) => (17, 12),
-                        (152, 96) => (44, 3),
-                        (152, 223) or (100 or 104 or 109, 220) => (20, 10),
+                        (152 or 157, 96) => (44, 3),
+                        (152 or 157, 223) or (100 or 104 or 109, 220) => (20, 10),
                         (100 or 104 or 109, 96) => (54, 3),
                         (100 or 104 or 109, 97) => (141, 3),
                         (100 or 104 or 109, 98) => (150, 3),
@@ -84,11 +87,11 @@ namespace OfficeIMO.Access {
                         (109, 221) => (27, 12),
                         _ => throw new InvalidDataException("Unqualified compact designer property.")
                     };
-                    int length = id < 206 ? 2 : bytes[Take(1)];
+                    int length = type == 1 ? 0 : id < 206 ? 2 : bytes[Take(1)];
                     if (length == 255) length = U16(bytes, Take(2));
                     var payload = new byte[length];
                     Buffer.BlockCopy(bytes, Take(length), payload, 0, length);
-                    var property = new AccessDesignerProperty(id, (ushort)code, (uint)type, type == 9 ? 0U : 4U, payload, Decode((uint)type, payload));
+                    var property = new AccessDesignerProperty(id, (ushort)code, (uint)type, type == 1 ? 1U : type == 9 ? 0U : 4U, payload, Decode((uint)type, payload));
                     positions.Add(property, start);
                     properties.Add(property);
                 }

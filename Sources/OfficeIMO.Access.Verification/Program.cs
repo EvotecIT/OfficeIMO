@@ -139,7 +139,7 @@ if (args.Length == 3 && args[0] == "--edit-macro") {
     return;
 }
 
-if (args.Length == 2 && args[0] == "--verify-created-designers") {
+if (args.Length == 2 && args[0] is "--verify-created-designers" or "--verify-new-application") {
     using var document = AccessDocument.Load(args[1]);
     var form = document.Forms["DirectoryForm"].Definition!;
     var report = document.Reports["DirectoryReport"].Definition!;
@@ -150,6 +150,7 @@ if (args.Length == 2 && args[0] == "--verify-created-designers") {
         !controls.Single(x => x.Name == "ItemText").EventBindings.Any(x => x.Name == "AfterUpdate" && x.Expression == "StopReview") ||
         !report.EventBindings.Any(x => x.Name == "Open" && x.Expression == "StopReview") ||
         form.RecordSource != "Batches" || report.RecordSource != "Batches" ||
+        (args[0] == "--verify-new-application" && !report.Children.Any(n => n.GroupSource == "GroupId")) ||
         controls.Single(x => x.Name == "Done").Caption != "Complete" ||
         controls.Single(x => x.Name == "ItemText").ControlSource != "Item" ||
         report.Children.Single(x => x.Name == "Detail").Children.Single(x => x.Name == "ReportItem").ControlSource != "Units")
@@ -164,9 +165,11 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
         .Label("Title", "Item name", 100, 120, 1100, 360)
         .TextBox("ItemText", field, 1400, 120, 2800, 360)
         .Button("Done", "Finish", 4800, 120, 1400, 360));
-    document.Reports.Add("DirectoryReport", new AccessDesign("Directory summary", 8100, 1800)
+    var layout = new AccessDesign("Directory summary", 8100, 1800)
         .Label("Heading", "Item", 200, 200, 1200, 400)
-        .TextBox("ReportItem", field, 1500, 200, 3000, 400));
+        .TextBox("ReportItem", field, 1500, 200, 3000, 400);
+    if (args[0] == "--new-application") layout.GroupBy(document.Tables["Batches"].Columns["GroupId"], 480);
+    document.Reports.Add("DirectoryReport", layout);
     var form = document.Forms["DirectoryForm"];
     document.Macros.Add("StopReview", AccessMacroAction.StopMacro);
     form.CodeBehind("Private Sub Title_Click()\r\n    ' Inert fixture\r\nEnd Sub\r\n");

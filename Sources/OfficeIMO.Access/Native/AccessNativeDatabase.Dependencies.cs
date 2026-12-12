@@ -16,7 +16,8 @@ namespace OfficeIMO.Access {
                 AccessTable[] sources = _document.Tables.Where(x => StringComparer.OrdinalIgnoreCase.Equals(x.Name, recordSource)).ToArray();
                 AccessNamedObject[] columns = sources.Length == 1 ? sources[0].Columns.Cast<AccessNamedObject>().ToArray() : Array.Empty<AccessNamedObject>();
                 foreach (AccessDesignerNode node in Nodes(obj.Definition)) {
-                    if (node.ControlSource != null) Add(obj.Id, "control-source", node.ControlSource, columns);
+                    if (node.GroupSource != null) Add(obj.Id, "group-source", node.GroupSource, columns);
+                    else if (node.ControlSource != null) Add(obj.Id, "control-source", node.ControlSource, columns);
                     if (node.RowSource != null) Add(obj.Id, "row-source", node.RowSource);
                 }
             }

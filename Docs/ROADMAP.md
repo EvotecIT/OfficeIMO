@@ -982,7 +982,7 @@ Acceptance: Access opens changed/generated files without repair, independently o
 - [ ] Author saved select/action/crosstab/union/pass-through query definitions and typed parameters without executing them. Preserve original SQL for unsupported grammar, qualify dependency-aware structural edits against Access's query design and reopened state, and block unproven rename/reference rewrites rather than replacing text across arbitrary SQL/VBA.
 - [ ] Create/edit standalone and embedded macro actions and the qualified table-data-macro subset, retaining action arguments and event associations. Saving their definitions never invokes them.
 - [ ] Extend the [qualified VBA and event authoring contract](../Sources/OfficeIMO.Access/SUPPORT.md#native-vba-persistence) to Jet compact version-19 event designers, remaining control/event layouts and incremental designer deltas without losing unknown native records.
-- [ ] Qualify a complete small native application in both supported file families: related tables, a saved parameter query, a bound form, a grouped report, a macro and a module/event binding. Separate modern-only object features and their conversion losses.
+- [ ] Extend the [small application profile](../Sources/OfficeIMO.Access/SUPPORT.md#native-vba-persistence) to distinguish modern-only object features and their conversion losses.
 
 Acceptance: Access can inspect, edit and re-save newly authored and edited application objects, with independent object exports/state comparisons. Copied opaque blobs satisfy preservation only. Neither ACE/COM generation nor object-text export closes native authoring.
 
