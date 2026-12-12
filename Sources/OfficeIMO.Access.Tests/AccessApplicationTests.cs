@@ -47,7 +47,28 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains(document.ApplicationStreams, x => x.Path == module.StoragePath);
             Assert.Equal(document.Catalog["FixtureForm"], document.Forms["FixtureForm"].CatalogEntry);
             Assert.Equal("Forms/0/", document.Forms["FixtureForm"].StoragePath);
-            Assert.Single(document.Macros["FixtureMacro"].ActionMacro!.Actions, "StopMacro");
+            Assert.Single(document.Macros["FixtureMacro"].ActionMacro!.Actions, AccessMacroAction.StopMacro);
+        }
+
+        [Theory]
+        [InlineData("Application/objects-jet4.mdb")]
+        [InlineData("Application/objects-ace12.accdb")]
+        public void StandaloneActionsPreserveVbaAndRollBackInOrder(string file) {
+            using var document = AccessDocument.Load(Fixture(file));
+            var macro = document.Macros["FixtureMacro"];
+            var source = document.VbaProject.Modules.Single().Source;
+            Assert.Throws<ArgumentOutOfRangeException>(() => macro.SetActions((AccessMacroAction)1000));
+            using (document.BeginUpdate()) {
+                macro.SetActions(AccessMacroAction.StopAllMacros);
+                Assert.Single(macro.ActionMacro!.Actions, AccessMacroAction.StopAllMacros);
+            }
+            Assert.Single(macro.ActionMacro!.Actions, AccessMacroAction.StopMacro);
+            macro.SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            using var reopened = AccessDocument.Load(stream);
+            Assert.Equal(new[] { AccessMacroAction.Beep, AccessMacroAction.StopMacro }, reopened.Macros["FixtureMacro"].ActionMacro!.Actions);
+            Assert.Equal(source, reopened.VbaProject.Modules.Single().Source);
         }
 
         [Fact]
@@ -94,7 +115,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Caption 1", section.Children.Single(x => x.Name == "Title1").Caption);
             AccessDesignerEvent click = Assert.Single(section.Children.Single(x => x.Name == "Title1").EventBindings);
             Assert.Equal("Click", click.Name); Assert.Equal("[Embedded Macro]", click.Expression);
-            Assert.Single(click.EmbeddedMacro!.Actions, "StopMacro"); Assert.Equal(76, click.NativeEmbeddedMacro!.Length);
+            Assert.Single(click.EmbeddedMacro!.Actions, AccessMacroAction.StopMacro); Assert.Equal(76, click.NativeEmbeddedMacro!.Length);
             Assert.Equal("DisplayName", section.Children.Single(x => x.Name == "DisplayName1").ControlSource);
             AccessDesignerNode combo = section.Children.Single(x => x.Name == "GroupChoice1"); Assert.Equal((ushort)111, combo.NativeKind);
             Assert.Equal("GroupId", combo.ControlSource); Assert.Equal("SELECT Id, Label FROM Groups; ", combo.RowSource);
@@ -106,7 +127,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains(document.Dependencies, x => x.Kind == "row-source" && x.TargetObjectId == null);
             Assert.Equal("Synthetic OfficeIMO application", document.Properties["AppTitle"]);
             Assert.Contains("Zażółć gęślą jaźń", document.VbaProject.Modules.Single().Source);
-            Assert.Single(document.Macros["AutoExec"].ActionMacro!.Actions, "StopMacro");
+            Assert.Single(document.Macros["AutoExec"].ActionMacro!.Actions, AccessMacroAction.StopMacro);
             AccessDataMacroInfo dataMacro = Assert.Single(document.DataMacros);
             Assert.Equal(document.Catalog["Contacts"], dataMacro.CatalogEntry); Assert.Equal("AfterInsert", dataMacro.Event);
             Assert.Contains("Inert synthetic data macro", dataMacro.Xml); Assert.Single(dataMacro.Statements, "Comment");
@@ -198,7 +219,7 @@ namespace OfficeIMO.Access.Tests {
             });
             Assert.Equal(directory, document.ApplicationStreams.Single(x => x.Path == "Forms/\u0003DirData").Payload.GetBytes());
             Assert.NotNull(document.Reports["BoundReport"].StoragePath);
-            Assert.Single(document.Macros["AutoExec"].ActionMacro!.Actions, "StopMacro");
+            Assert.Single(document.Macros["AutoExec"].ActionMacro!.Actions, AccessMacroAction.StopMacro);
             Assert.Contains("Zażółć", Assert.Single(document.VbaProject.Modules).Source);
             Assert.True(document.Tables["Contacts"].RowCount > 0);
             using MemoryStream output = new MemoryStream(); document.Save(output);
@@ -223,7 +244,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(2, document.Forms.Count);
             Assert.All(document.Forms, form => { Assert.Null(form.StoragePath); Assert.Null(form.Definition); Assert.Empty(form.Streams); });
             Assert.Equal(directory, document.ApplicationStreams.Single(x => x.Path == "Forms/\u0003DirData").Payload.GetBytes());
-            Assert.NotNull(document.Reports["BoundReport"].StoragePath); Assert.Single(document.Macros["AutoExec"].ActionMacro!.Actions, "StopMacro");
+            Assert.NotNull(document.Reports["BoundReport"].StoragePath); Assert.Single(document.Macros["AutoExec"].ActionMacro!.Actions, AccessMacroAction.StopMacro);
             Assert.Contains("Zażółć", Assert.Single(document.VbaProject.Modules).Source);
             using MemoryStream output = new MemoryStream(); document.Save(output); Assert.Equal(bytes, output.ToArray());
             AssertUnrelatedApplicationEdits(document, bytes, name.EndsWith("accdb"));

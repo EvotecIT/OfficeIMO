@@ -76,7 +76,7 @@ The Access adapter reads Jet `MSysAccessObjects` compound storage and ACE `MSysA
 | Content | Qualified interpretation | Preserve-only boundary |
 | --- | --- | --- |
 | Forms and reports | ACE designer version 21 property trees, native sections/control kinds, Name/Caption, record/control/row sources, explicit size properties and Open, Click and AfterUpdate bindings | Jet compact version 19, unknown node/property semantics and delta merging; missing defaults are not invented |
-| Action macros | Independently observed 76-byte single `StopMacro` definition, standalone and embedded | Other actions/argument layouts retain exact streams; action macros are distinct from VBA |
+| Action macros | One or two argument-free `Beep`, `StopMacro` or `StopAllMacros` actions in canonical version 33 records. `SetActions` edits standalone non-startup definitions on Jet 4 and ACE 12. `Test-NativeMacroEdits.ps1` verifies the ordered pair in Access exports | Other actions/argument layouts retain exact streams; action macros are distinct from VBA |
 | Table data macros | MR2 wide-property map, qualified Access XML namespace, event/name and top-level statement names; exact XML retained with DTD/resolver disabled | No action execution, expression evaluation or editing |
 | Resources | `MSysResources` identity/type/name metadata and attachment access through the existing reader | No automatic theme unpacking, rendering or OLE activation |
 | Startup settings | Qualified database property maps, including AppTitle and stored AccessVersion | Unknown property records retain exact payloads |
@@ -138,7 +138,7 @@ New Jet 4 and ACE 12 databases can include typed single-table SELECT queries. Pr
 
 `Test-NativeQueries.ps1` in the verification project builds both databases, checks DAO parameter order and SQL, exports the design with Access, resaves the definition and reopens it with DAO and the native reader. No query is executed.
 
-Fresh application/VBA creation, arbitrary SQL authoring, designer/macro authoring, descending and other scalar index key codecs, modern complex/rich-text/calculated/Int64/extended-date fields, encryption and signatures remain unsupported. Existing native VBA applications use the persistence contract above; offline edits use the same explicit save lifecycle.
+Fresh application/VBA creation, arbitrary SQL authoring, general designer/macro authoring, descending and other scalar index key codecs, modern complex/rich-text/calculated/Int64/extended-date fields, encryption and signatures remain unsupported. Existing native VBA applications use the persistence contract above; offline edits use the same explicit save lifecycle.
 
 The portable `--create` example produces empty, multi-table and boundary databases. Independent DAO checks both file families with 255 ordinary fields, 255 long-value fields, 6000 wide rows beyond the inline allocation map, inline/single/chained long-value boundaries, scalar precision and primary/text/composite index seeks. Microsoft Access opens separate owned copies without repair, rejects duplicate keys and orphan references, updates/appends/deletes rows and re-saves. DAO and OfficeIMO independently reopen those saved files and verify the retained schema, relationships, values and edits. Fragmented/deleted/overflow input reading remains covered by the independent reader corpus; fresh creation packs new rows rather than manufacturing fragmentation.
 

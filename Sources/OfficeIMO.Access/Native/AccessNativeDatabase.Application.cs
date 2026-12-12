@@ -62,7 +62,7 @@ namespace OfficeIMO.Access {
                     else model.Definition = AccessNativeDesigner.Read(payload, MaxCatalogObjects, cancellation);
                 }
                 model.Diagnostics = Array.AsReadOnly(new[] { new AccessDiagnostic(model.ActionMacro != null ? "access.application.action-macro-inert" : model.Definition == null ? "access.application.preserve-only" : "access.application.partial-designer",
-                    model.ActionMacro != null ? "The qualified single StopMacro action is read without execution; other action layouts remain preserve-only."
+                    model.ActionMacro != null ? "Argument-free actions are read without execution. Other layouts remain preserve-only."
                         : model.Definition == null ? "This application's native payload remains preserve-only; typed designer semantics are unqualified."
                         : "The expanded designer tree is read inertly. Unknown/default properties and incremental deltas remain preserve-only; no events, expressions or controls are instantiated.", model.Id) });
                 collection.AddNativeItem(model);

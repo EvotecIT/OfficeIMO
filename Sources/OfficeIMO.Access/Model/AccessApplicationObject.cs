@@ -22,6 +22,9 @@ namespace OfficeIMO.Access {
             if (field == null) throw new ArgumentNullException(nameof(field));
             Document.EditDesigner(this, controlName, field, field.Name, cancellationToken);
         }
+        /// <summary>Replace the actions of a supported existing stand-alone macro without running it.</summary>
+        public void SetActions(params AccessMacroAction[] actions) => Document.EditMacro(this, actions);
+
         /// <summary>Qualified action-macro definition; null means the action representation remains preserve-only.</summary>
         public AccessActionMacroInfo? ActionMacro { get; internal set; }
         /// <summary>Object payloads including base, delta, type and unknown streams, without evaluating active content.</summary>
@@ -98,9 +101,9 @@ namespace OfficeIMO.Access {
 
     /// <summary>An independently qualified inert action-macro definition, distinct from VBA source.</summary>
     public sealed class AccessActionMacroInfo {
-        internal AccessActionMacroInfo(string[] actions) { Actions = Array.AsReadOnly(actions); }
+        internal AccessActionMacroInfo(AccessMacroAction[] actions) { Actions = Array.AsReadOnly(actions); }
         /// <summary>Qualified action names in stored order. Reading or saving never runs them.</summary>
-        public IReadOnlyList<string> Actions { get; }
+        public IReadOnlyList<AccessMacroAction> Actions { get; }
     }
 
     /// <summary>One native designer property and its exact payload.</summary>

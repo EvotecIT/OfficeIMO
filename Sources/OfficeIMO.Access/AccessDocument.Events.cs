@@ -46,12 +46,33 @@ namespace OfficeIMO.Access {
                 field == null ? "designer.caption" : "designer.bind", new OfficeVbaWriteOptions(), cancellation);
         }
 
+        internal void EditMacro(AccessApplicationObject macro, AccessMacroAction[] actions) {
+            EnsureMutationAllowed();
+            macro.EnsureAttached();
+            if (!Macros.Contains(macro) || macro.StoragePath == null || macro.ActionMacro == null ||
+                macro.Name.Equals("AutoExec", StringComparison.OrdinalIgnoreCase) ||
+                Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
+                throw new NotSupportedException("Choose a supported stand-alone non-startup macro in Jet 4 or ACE 12.");
+            ValidateSourceIdentity(default);
+            var options = new OfficeVbaWriteOptions();
+            ValidateNativeApplicationMutation(options);
+            var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native macro.");
+            byte[] original = native.GetDesignerBlob(macro);
+            byte[] changed = AccessNativeActionMacro.Write(actions);
+            ReplaceApplicationBlob(macro, native, original, changed, "macro.actions", options, default);
+        }
+
         private void EditDesignerString(AccessApplicationObject host, AccessNativeDatabase native, string? controlName,
             ushort code, string? expression, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation) {
             ValidateNativeApplicationMutation(options);
             byte[] blob = native.GetDesignerBlob(host);
             byte[] changed = AccessNativeDesigner.ReplaceString(blob, controlName, code, expression,
                 native.MaxCatalogObjects, native.MaxMetadataBytes, cancellation);
+            ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation);
+        }
+
+        private void ReplaceApplicationBlob(AccessApplicationObject host, AccessNativeDatabase native, byte[] blob,
+            byte[] changed, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation) {
             if (blob.SequenceEqual(changed)) return;
             long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes));
             AccessNativeWriter plan;

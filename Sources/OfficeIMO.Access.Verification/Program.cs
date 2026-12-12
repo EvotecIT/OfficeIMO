@@ -131,6 +131,13 @@ if (args.Length == 3 && args[0] == "--edit-rows") {
     return;
 }
 
+if (args.Length == 3 && args[0] == "--edit-macro") {
+    using var document = AccessDocument.Load(args[1]);
+    document.Macros["FixtureMacro"].SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+    document.Save(args[2]);
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--edit-captions") {
     using var document = AccessDocument.Load(args[1]);
     if (document.Profile != AccessFormatProfile.Ace12) throw new InvalidDataException("Expected ACE 12.");

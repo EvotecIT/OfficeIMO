@@ -84,12 +84,17 @@
     {
       "operation": "application.objects.read",
       "supported": true,
-      "boundary": "Jet3 catalog identities and exact catalog payloads with preserve-only definitions; Jet4/ACE application inventory and exact payloads; qualified ACE version-21 designer sections/controls/sources/event metadata, 76-byte StopMacro definitions, table data-macro XML and resource metadata. Jet version-19 designers and unknown definitions are preserve-only. Dependency references are partial and inert."
+      "boundary": "Jet3 catalog identities and exact catalog payloads with preserve-only definitions; Jet4/ACE application inventory and exact payloads; qualified ACE version-21 designer sections/controls/sources/event metadata, one or two argument-free Beep, StopMacro or StopAllMacros actions, table data-macro XML and resource metadata. Jet version-19 designers and unknown definitions are preserve-only. Dependency references are partial and inert."
     },
     {
       "operation": "application.objects.write",
       "supported": false,
-      "boundary": "Form/report object creation, general designer changes and macro authoring are unqualified. Code-behind uses vba.edit; selected inert event edits use application.events.write."
+      "boundary": "Form/report object creation, general designer changes and macro creation are unqualified. Code-behind uses vba.edit; selected inert event edits use application.events.write."
+    },
+    {
+      "operation": "application.macro.edit",
+      "supported": true,
+      "boundary": "Existing standalone non-startup macros in Jet 4 and ACE 12. One or two argument-free Beep, StopMacro or StopAllMacros actions."
     },
     {
       "operation": "application.designer.edit",

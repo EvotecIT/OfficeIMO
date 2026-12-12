@@ -34,21 +34,23 @@ namespace OfficeIMO.Access {
         }
 
         private (Action Apply, Action Undo) PrepareVbaHostRefresh(AccessDocument candidate) {
-            var updated = candidate.Forms.Concat(candidate.Reports).ToDictionary(x => (x.CatalogEntry.NativeType, x.CatalogEntry.NativeId));
+            var updated = candidate.Forms.Concat(candidate.Reports).Concat(candidate.Macros).ToDictionary(x => (x.CatalogEntry.NativeType, x.CatalogEntry.NativeId));
             // Nullable paths intentionally represent preserve-only hosts. Native catalog
             // identity remains stable even when two unrelated objects have no mapping.
-            var originals = Forms.Concat(Reports).Select(host => {
+            var originals = Forms.Concat(Reports).Concat(Macros).Select(host => {
                 if (!updated.TryGetValue((host.CatalogEntry.NativeType, host.CatalogEntry.NativeId), out AccessApplicationObject? next))
-                    throw new InvalidDataException("The native candidate did not retain a form/report catalog identity.");
-                return new { Host = host, host.Streams, host.Definition, host.Diagnostics, NextStreams = next.Streams, NextDefinition = next.Definition,
+                    throw new InvalidDataException("The native candidate did not retain an application catalog identity.");
+                return new { Host = host, host.Streams, host.Definition, host.Diagnostics, host.ActionMacro, NextMacro = next.ActionMacro, NextStreams = next.Streams, NextDefinition = next.Definition,
                     NextDiagnostics = Array.AsReadOnly(next.Diagnostics.Select(x => new AccessDiagnostic(x.Code, x.Message, host.Id)).ToArray()) };
             }).ToArray();
             return (() => {
                 foreach (var state in originals) {
+                    state.Host.ActionMacro = state.NextMacro;
                     state.Host.Streams = state.NextStreams; state.Host.Definition = state.NextDefinition; state.Host.Diagnostics = state.NextDiagnostics;
                 }
             }, () => {
                 foreach (var state in originals) {
+                    state.Host.ActionMacro = state.ActionMacro;
                     state.Host.Streams = state.Streams; state.Host.Definition = state.Definition; state.Host.Diagnostics = state.Diagnostics;
                 }
             });
