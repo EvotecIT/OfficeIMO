@@ -15,7 +15,7 @@ public class RtfPdfConverterTests {
         document.AddParagraph("bounded font resolution");
 
         Assert.Throws<ArgumentOutOfRangeException>(() => (document.ToPdf(new RtfPdfExportOptions {
-            MaximumSystemFontFamilies = -1
+            MaxSystemFontFamilies = -1
         })).ToBytes());
     }
 
@@ -32,10 +32,10 @@ public class RtfPdfConverterTests {
         run.FontId = fontId;
 
         PdfCore.PdfDocument portable = document.ToPdf(new RtfPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         });
         PdfCore.PdfDocument trusted = document.ToPdf(new RtfPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
         });
 
         Assert.Empty(portable.Options.EmbeddedFonts);
@@ -60,8 +60,7 @@ public class RtfPdfConverterTests {
         policy.AllowDocumentFontEmbedding = false;
 
         PdfCore.PdfDocument converted = document.ToPdf(new RtfPdfExportOptions {
-            ResourcePolicy = policy,
-            PdfOptions = new PdfCore.PdfCreateOptions { EmbedDefaultFonts = embedDefaultFonts }
+            PdfOptions = new PdfCore.PdfCreateOptions { EmbedDefaultFonts = embedDefaultFonts, ResourcePolicy = policy }
         });
 
         if (embedDefaultFonts) Assert.NotEmpty(converted.Options.EmbeddedFonts);
@@ -83,8 +82,8 @@ public class RtfPdfConverterTests {
         document.AddParagraph().AddText("installed run").FontId = installedFontId;
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new RtfPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost(),
-            MaximumSystemFontFamilies = 2
+            MaxSystemFontFamilies = 2,
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
         });
 
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "SystemFontResolutionLimitExceeded");
@@ -102,13 +101,12 @@ public class RtfPdfConverterTests {
         int fontId = document.AddFont(installedFamily);
         document.Settings.DefaultFont(fontId);
         document.AddParagraph("RTF configured default marker");
-        var callerPdfOptions = new PdfCore.PdfCreateOptions {
+        var callerPdfOptions = new PdfCore.PdfCreateOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost(),
             CompressContentStreams = false
         };
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new RtfPdfExportOptions {
-            PdfOptions = callerPdfOptions,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost()
+            PdfOptions = callerPdfOptions
         });
 
         Assert.False(callerPdfOptions.HasExplicitDefaultFont);
@@ -126,14 +124,13 @@ public class RtfPdfConverterTests {
         RtfDocument document = RtfDocument.Create();
         document.Settings.DefaultFont(0);
         document.AddParagraph("RTF explicit PDF default marker");
-        var callerPdfOptions = new PdfCore.PdfCreateOptions {
+        var callerPdfOptions = new PdfCore.PdfCreateOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             DefaultFont = PdfCore.PdfStandardFont.Courier,
             PageSetup = { Header = { StandardFont = PdfCore.PdfStandardFont.TimesRoman } }
         };
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new RtfPdfExportOptions {
-            PdfOptions = callerPdfOptions,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = callerPdfOptions
         });
 
         Assert.True(callerPdfOptions.HasExplicitDefaultFont);
@@ -147,7 +144,7 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_ReportsFontSlotExhaustionAndUsesDefaultRunSlot() {
         int[] scalars = Enumerable.Range(32, 95).ToArray();
-        var pdfOptions = new PdfCore.PdfCreateOptions {
+        var pdfOptions = new PdfCore.PdfCreateOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost(), TextFallbacks = PdfCore.PdfTextFallbackFeatures.None,
             DefaultFont = PdfCore.PdfStandardFont.Helvetica,
             DefaultFontSize = OfficeLength.Points(10)
         };
@@ -169,9 +166,7 @@ public class RtfPdfConverterTests {
         byte[] sourceBefore = document.ToBytes();
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new RtfPdfExportOptions {
-            PdfOptions = pdfOptions,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost(),
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+            PdfOptions = pdfOptions
         });
 
         PdfCore.PdfConversionWarning warning = Assert.Single(result.Warnings, item =>
@@ -266,7 +261,7 @@ public class RtfPdfConverterTests {
 
         string defaultText = PdfCore.PdfReadDocument.Open((document.ToPdf()).ToBytes()).ExtractText();
         string includedText = PdfCore.PdfReadDocument.Open((document.ToPdf(new RtfPdfExportOptions {
-            IncludeHiddenText = true
+            Content = RtfPdfContent.All
         })).ToBytes()).ExtractText();
 
         Assert.Contains("Visible", defaultText, StringComparison.Ordinal);
@@ -286,9 +281,7 @@ public class RtfPdfConverterTests {
         document.AddImage(RtfImageFormat.Emf, new byte[] { 0x01, 0x02, 0x03 });
 
         var options = new RtfPdfExportOptions {
-            IncludeHeaderFooters = false,
-            IncludeNotes = false,
-            IncludeTables = false
+            Content = RtfPdfContent.Default & ~RtfPdfContent.HeaderFooters & ~RtfPdfContent.Notes & ~RtfPdfContent.Tables
         };
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
@@ -342,7 +335,7 @@ public class RtfPdfConverterTests {
         document.AddParagraph().AddText("Hidden").Hidden();
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new RtfPdfExportOptions {
-            IncludeHiddenText = true
+            Content = RtfPdfContent.All
         });
 
         PdfCore.PdfConversionWarning warning = Assert.Single(result.Warnings,
@@ -790,7 +783,7 @@ public class RtfPdfConverterTests {
 
         string defaultText = PdfCore.PdfReadDocument.Open((document.ToPdf()).ToBytes()).ExtractText();
         string skippedText = PdfCore.PdfReadDocument.Open((document.ToPdf(new RtfPdfExportOptions {
-            IncludeNotes = false
+            Content = RtfPdfContent.Default & ~RtfPdfContent.Notes
         })).ToBytes()).ExtractText();
 
         Assert.Contains("Body", defaultText, StringComparison.Ordinal);
@@ -860,7 +853,7 @@ public class RtfPdfConverterTests {
         document.AddParagraph("Visible body");
 
         byte[] pdf = (document.ToPdf(new RtfPdfExportOptions {
-            IncludeHeaderFooters = false
+            Content = RtfPdfContent.Default & ~RtfPdfContent.HeaderFooters
         })).ToBytes();
         string text = PdfCore.PdfReadDocument.Open(pdf,
             new PdfCore.PdfLoadOptions { IncludeArtifactText = true }).ExtractText();

@@ -106,7 +106,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
         Assert.Single(pdf.Pages);
         Assert.Equal("Testing Tables on Load Another table on load", NormalizedText(pdf));
         Assert.Equal(sourceLoss, OmittedLocations(report, sourceLoss));
-        Assert.Throws<OfficeConversionException>(() => source.ToPdf(new OdtPdfExportOptions { FailOnLoss = true }, out _));
+        Assert.ThrowsAny<OfficeConversionException>(() => source.ToPdf(new OdtPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out _));
     }
 
     [Theory]
@@ -122,7 +122,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
         Assert.Equal("This is test Another Test Mmmm", NormalizedText(pdf.Pages[0].ExtractText()));
         Assert.Equal("Another one Test", NormalizedText(pdf.Pages[1].ExtractText()));
         Assert.Equal(sourceLoss, OmittedLocations(report, sourceLoss));
-        Assert.Throws<OfficeConversionException>(() => source.ToPdf(new OdsPdfExportOptions { FailOnLoss = true }, out _));
+        Assert.ThrowsAny<OfficeConversionException>(() => source.ToPdf(new OdsPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out _));
     }
 
     [Theory]
@@ -138,7 +138,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
         Assert.Equal(960, width, 0);
         Assert.Equal(540, height, 0);
         Assert.Equal(sourceLoss, OmittedLocations(report, sourceLoss));
-        Assert.Throws<OfficeConversionException>(() => source.ToPdf(new OdpPdfExportOptions { FailOnLoss = true }, out _));
+        Assert.ThrowsAny<OfficeConversionException>(() => source.ToPdf(new OdpPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out _));
     }
 
     [Theory]
@@ -183,7 +183,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
         .ToArray();
 
     private static PdfDocument ExportPdf(PdfDocument pdf) {
-        using (pdf) return PdfDocument.Load(new MemoryStream(pdf.ToBytes(new PdfSaveOptions { AllowLoss = true })));
+        using (pdf) return PdfDocument.Load(new MemoryStream(pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
     }
 
     private static string NormalizedText(PdfDocument pdf) => NormalizedText(pdf.ExtractText());

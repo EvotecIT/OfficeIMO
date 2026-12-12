@@ -65,7 +65,7 @@ public partial class Word {
         Assert.True(enabled.StyleParagraphProperties?.PageBreakBefore?.Val?.Value ?? enabled.StyleParagraphProperties?.PageBreakBefore != null);
         Assert.Equal(2, enabled.StyleParagraphProperties?.OutlineLevel?.Val?.Value);
         using UglyToad.PdfPig.PdfDocument pdf = UglyToad.PdfPig.PdfDocument.Open(reopened.ToPdf(
-            new OfficeIMO.Word.Pdf.WordPdfExportOptions { IncludePageNumbers = false, FontFamily = "Helvetica" }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            new OfficeIMO.Word.Pdf.WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = { FontFamily = "Helvetica" } }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.Contains("Styled direct off", pdf.GetPage(1).Text);
     }

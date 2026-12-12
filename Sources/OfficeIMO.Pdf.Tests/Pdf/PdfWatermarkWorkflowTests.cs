@@ -271,7 +271,7 @@ public sealed class PdfWatermarkWorkflowTests {
         byte[] watermarked = PdfDocument.Load(Source()).Stamp.Watermark(settings).ToBytes();
         var optimization = PdfOptimizer.Optimize(watermarked, new PdfOptimizationOptions {
             Profile = PdfOptimizationProfile.Custom,
-            MinimumStreamCompressionBytes = 0,
+            MinStreamCompressionBytes = 0,
             KeepOriginalWhenNotSmaller = false
         });
 

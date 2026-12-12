@@ -442,7 +442,7 @@ public sealed class WordPdfBarTabTests {
             ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.i".Select(character => (int)character).Concat(Enumerable.Range(32, 95)).Distinct().ToArray())));
         return new WordPdfExportOptions {
             IncludePageNumbers = false,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = pdf
+            PdfOptions = (pdf).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
         };
     }
 

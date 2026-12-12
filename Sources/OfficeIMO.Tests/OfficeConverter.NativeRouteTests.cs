@@ -79,7 +79,7 @@ public sealed class OfficeConverterNativeRouteTests {
     public void SourcePasswordAndInputLimitApplyToEncryptedPdfReconstruction() {
         using var pdf = PdfDocument.Create(new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("synthetic-open")));
         pdf.Compose(document => document.Content(content => content.Paragraph("Encrypted PDF input")));
-        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var source = new MemoryStream(bytes);
         using var target = new MemoryStream();
         OfficeConverter.Convert(source, OfficeDocumentFormat.Pdf, target, OfficeDocumentFormat.Word,

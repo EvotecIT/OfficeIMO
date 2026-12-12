@@ -17,8 +17,7 @@ public sealed class HtmlPdfSvgFontTests {
     public void SvgTextRegistersExplicitUnicodeFontsInsideDrawingGroups(string rootAttributes, string beforeText, string afterText) {
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(PolishText.Select(character => (int)character).Distinct().ToArray());
         var options = new HtmlPdfExportOptions {
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { TextFallbacks = PdfCore.PdfTextFallbackFeatures.None, ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.Fonts.Add("Chart Unicode", font);
         string html = "<svg xmlns='http://www.w3.org/2000/svg' width='400' height='80' " + rootAttributes + ">"
@@ -34,8 +33,8 @@ public sealed class HtmlPdfSvgFontTests {
     [Fact]
     public void SvgUnicodeTextStillRequiresCoverageWhenHostFontsAreDisabled() {
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            LossPolicy = OfficeLossPolicy.Fail
+            LossPolicy = OfficeLossPolicy.Fail,
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         const string html = "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='60'><svg width='200' height='60'><text x='5' y='30'>ęłź</text></svg></svg>";
 

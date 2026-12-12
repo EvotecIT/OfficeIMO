@@ -698,7 +698,7 @@ public class PowerPointPdfTableImportTests {
         long oneBackgroundBytes = Assert.IsType<byte[]>(rendered.Bytes).LongLength;
         var options = PdfPowerPointExportOptions.CreateHybrid();
         options.MaxRowsPerSlide = 1;
-        options.MaxTotalOutputBytes = oneBackgroundBytes * 2;
+        options.MaxOutputBytes = oneBackgroundBytes * 2;
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             source.ConvertToPowerPointWithEvidence(options));
@@ -778,7 +778,8 @@ public class PowerPointPdfTableImportTests {
             })
             .ToBytes();
         var options = PdfPowerPointExportOptions.CreateHybrid();
-        options.MaxPixelsPerPage = 10;
+        options.PageImages.MaxRasterPixels = 10;
+        options.PageImages.RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw;
 
         PdfPowerPointConversionResult result = PdfCore.PdfDocument.Load(pdf).ConvertToPowerPointWithEvidence(options);
 
@@ -1059,7 +1060,8 @@ public class PowerPointPdfTableImportTests {
         byte[] pdf = PdfCore.PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Invoice"))
             .ToBytes();
         var options = PdfPowerPointExportOptions.CreateVisualPages();
-        options.MaxPixelsPerPage = 10;
+        options.PageImages.MaxRasterPixels = 10;
+        options.PageImages.RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw;
 
         PdfPowerPointConversionResult result = PdfCore.PdfDocument.Load(pdf).ConvertToPowerPointWithEvidence(options);
         using (result.Value) {
@@ -1370,7 +1372,7 @@ public class PowerPointPdfTableImportTests {
 
         PdfPowerPointConversionResult result = LoadTables(pdf).ConvertToPowerPointWithEvidence(new PdfPowerPointExportOptions {
             Mode = PowerPointPdfImportMode.EditableTables,
-            SuppressRepeatedBodyHeaderRows = true
+            TableContinuation = new PdfCore.PdfLogicalTableContinuationOptions { SuppressRepeatedBodyHeaderRows = true }
         });
         PdfPowerPointTableImportEntry entry = Assert.Single(result.Report.TableEntries);
 

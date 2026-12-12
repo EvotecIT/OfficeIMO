@@ -11,7 +11,7 @@ Creates discoverable RTF-to-PDF conversion options for Convert-OfficeDocument -T
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeRtfPdfOptions [-PdfOptions <PdfCreateOptions>] [-IncludeHiddenText] [-NoImages] [-DefaultImageWidth <OfficeLength>] [-DefaultImageHeight <OfficeLength>] [-NoMetadata] [-NoTables] [-NoHeaderFooters] [-NoNotes] [-MaximumSystemFontFamilies <Int32>] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [<CommonParameters>]
+New-OfficeRtfPdfOptions [-PdfOptions <PdfCreateOptions>] [-Content <RtfPdfContent>] [-DefaultImageWidth <OfficeLength>] [-DefaultImageHeight <OfficeLength>] [-MaximumSystemFontFamilies <Int32>] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,7 +21,7 @@ Pass the result to Convert-OfficeDocument -Options when converting RTF files to 
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeRtfPdfOptions -NoImages -NoTables -NoHeaderFooters -MaximumSystemFontFamilies 32
+PS> $options = New-OfficeRtfPdfOptions -Content Notes, Metadata -MaximumSystemFontFamilies 32
 Convert-OfficeDocument -To Pdf -Path .\Report.rtf -OutputPath .\Report.pdf -Options $options
 ```
 
@@ -52,6 +52,23 @@ Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
 Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Content
+Document content drawn in the PDF: Images, Tables, HeaderFooters, Notes, Metadata and HiddenText. Defaults to
+Default (everything except hidden text); All adds hidden text.
+
+```yaml
+Type: RtfPdfContent
+Parameter Sets: Default
+Aliases: None
+Possible values: None, Images, Tables, HeaderFooters, Notes, Metadata, Default, HiddenText, All
 
 Required: False
 Position: named
@@ -92,107 +109,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -IncludeHiddenText
-Include text marked hidden.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -MaximumSystemFontFamilies
 Maximum number of system font families to discover.
 
 ```yaml
 Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoHeaderFooters
-Render headers and footers.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoImages
-Render images.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoMetadata
-Copy document metadata into the PDF.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoNotes
-Render document notes.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoTables
-Render tables.
-
-```yaml
-Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
 Possible values:

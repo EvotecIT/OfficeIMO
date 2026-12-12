@@ -58,6 +58,7 @@ public class RtfPdfTableImportDefaultsTests {
         };
         RtfPdfExportOptions options = Options();
         options.PdfOptions = caller;
+        options.WithPortableResources();
         PdfCore.PdfDocument mapped = ReadTable().ToPdf(options);
         PdfCore.TableBlock table = Assert.Single(mapped.Blocks.OfType<PdfCore.TableBlock>());
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255), table.Style!.BorderColor);
@@ -80,11 +81,9 @@ public class RtfPdfTableImportDefaultsTests {
         @"\trowd\trgaph0\trleft0" + cellControls + @"\cellx2880\pard\intbl\f0\fs24 A\cell\row}").Document;
 
     private static RtfPdfExportOptions Options(bool includePdfOptions = true) => new RtfPdfExportOptions {
-        ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-        TextFallbacks = PdfCore.PdfTextFallbackFeatures.None,
         PdfOptions = includePdfOptions ? new PdfCore.PdfCreateOptions {
             DefaultFont = PdfCore.PdfStandardFont.Helvetica,
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D)
-        } : null
-    };
+        } : new PdfCore.PdfCreateOptions()
+    }.WithPortableResources();
 }

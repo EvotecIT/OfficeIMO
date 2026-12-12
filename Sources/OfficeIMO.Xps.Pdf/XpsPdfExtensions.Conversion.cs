@@ -15,10 +15,10 @@ public static partial class XpsPdfExtensions {
     public static PdfDocument ToPdf(this XpsDocument document, XpsPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
+        XpsPdfExportOptions effective = XpsPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(options, cancellationToken);
-        return PdfConversionEvidence.CompleteModel(converted, Source, options?.FailOnLoss == true,
-            timer, cancellationToken, out report);
+        PdfDocumentConversionResult converted = Convert(document, effective, cancellationToken);
+        return PdfConversionEvidence.CompleteModel(converted, Source, effective, timer, cancellationToken, out report);
     }
 
     /// <summary>Converts the XPS document, returning the model and report together.</summary>
@@ -26,12 +26,11 @@ public static partial class XpsPdfExtensions {
     public static async Task<OfficeConversionResult<PdfDocument>> ToPdfAsync(this XpsDocument document,
         XpsPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        options = (options ?? new XpsPdfExportOptions()).Clone();
+        XpsPdfExportOptions effective = XpsPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
-            () => document.ConvertToPdfWithEvidence(options, cancellationToken), cancellationToken).ConfigureAwait(false);
-        PdfDocument value = PdfConversionEvidence.CompleteModel(converted, Source, options.FailOnLoss,
-            timer, cancellationToken, out OfficeConversionReport report);
+            () => Convert(document, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        PdfDocument value = PdfConversionEvidence.CompleteModel(converted, Source, effective, timer, cancellationToken, out OfficeConversionReport report);
         return new OfficeConversionResult<PdfDocument>(value, report);
     }
 
@@ -40,13 +39,10 @@ public static partial class XpsPdfExtensions {
         XpsPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfConversionEvidence.ValidateDestination(path);
+        XpsPdfExportOptions effective = XpsPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(options, cancellationToken);
-        using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? PdfConversionEvidence.SaveLossless(converted, Source, path, timer, cancellationToken)
-            : PdfConversionEvidence.RunOutput(converted, Source, () => converted.Save(path, cancellationToken));
-        return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
+        PdfDocumentConversionResult converted = Convert(document, effective, cancellationToken);
+        return PdfConversionEvidence.SaveReport(converted, Source, path, effective, timer, cancellationToken);
     }
 
     /// <summary>Writes the XPS document as PDF to a caller-owned stream and returns the complete conversion report.</summary>
@@ -54,13 +50,10 @@ public static partial class XpsPdfExtensions {
         XpsPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfConversionEvidence.ValidateDestination(stream);
+        XpsPdfExportOptions effective = XpsPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(options, cancellationToken);
-        using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? PdfConversionEvidence.SaveLossless(converted, Source, stream, timer, cancellationToken)
-            : PdfConversionEvidence.RunOutput(converted, Source, () => converted.Save(stream, cancellationToken));
-        return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
+        PdfDocumentConversionResult converted = Convert(document, effective, cancellationToken);
+        return PdfConversionEvidence.SaveReport(converted, Source, stream, effective, timer, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the XPS document as a PDF file and returns the complete conversion report.</summary>
@@ -69,15 +62,11 @@ public static partial class XpsPdfExtensions {
         XpsPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfConversionEvidence.ValidateDestination(path);
-        options = (options ?? new XpsPdfExportOptions()).Clone();
+        XpsPdfExportOptions effective = XpsPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
-            () => document.ConvertToPdfWithEvidence(options, cancellationToken), cancellationToken).ConfigureAwait(false);
-        using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options.FailOnLoss
-            ? await PdfConversionEvidence.SaveLosslessAsync(converted, Source, path, timer, cancellationToken).ConfigureAwait(false)
-            : await PdfConversionEvidence.RunOutputAsync(converted, Source, () => converted.SaveAsync(path, cancellationToken)).ConfigureAwait(false);
-        return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
+            () => Convert(document, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await PdfConversionEvidence.SaveReportAsync(converted, Source, path, effective, timer, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes the XPS document as PDF to a caller-owned stream and returns the complete conversion report.</summary>
@@ -86,14 +75,10 @@ public static partial class XpsPdfExtensions {
         XpsPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfConversionEvidence.ValidateDestination(stream);
-        options = (options ?? new XpsPdfExportOptions()).Clone();
+        XpsPdfExportOptions effective = XpsPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
-            () => document.ConvertToPdfWithEvidence(options, cancellationToken), cancellationToken).ConfigureAwait(false);
-        using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options.FailOnLoss
-            ? await PdfConversionEvidence.SaveLosslessAsync(converted, Source, stream, timer, cancellationToken).ConfigureAwait(false)
-            : await PdfConversionEvidence.RunOutputAsync(converted, Source, () => converted.SaveAsync(stream, cancellationToken)).ConfigureAwait(false);
-        return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
+            () => Convert(document, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await PdfConversionEvidence.SaveReportAsync(converted, Source, stream, effective, timer, cancellationToken).ConfigureAwait(false);
     }
 }

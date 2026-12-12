@@ -263,7 +263,7 @@ public sealed partial class PdfBatchExportViewModel {
         Add("Pages", "Pages: {0}", options.PdfLoad?.PageSelection);
         Add("Word", "PDF to Word: {0}", options.PdfWord?.Mode);
         Add("Slides", "PDF to slides: {0}", options.PdfPowerPoint?.Mode);
-        Add("Dpi", "Raster resolution: {0} DPI", options.PdfWord?.Dpi ?? options.PdfPowerPoint?.Dpi);
+        Add("Dpi", "Raster resolution: {0} DPI", (options.PdfWord?.PageImages ?? options.PdfPowerPoint?.PageImages) is { } images ? Math.Round(images.Scale * 96D, 2) : null);
         Add("Worksheet", "Worksheet layout: {0}", options.Excel?.WorksheetLayout);
         Add("Html", "HTML layout: {0}", options.PdfHtml?.Profile);
         if (options.CompressPdfOutput) extra.Add(T("Compression", "Lossless PDF compression"));

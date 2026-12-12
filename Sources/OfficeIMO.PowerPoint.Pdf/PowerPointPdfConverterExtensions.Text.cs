@@ -9,7 +9,7 @@ public static partial class PowerPointPdfConverterExtensions {
         var diagnostics = new List<OfficeImageExportDiagnostic>();
         OfficeDrawing drawing = PptCore.PowerPointSlideImageRenderer.CreateTextBoxDrawing(
             textBox, width, height, diagnostics, options.NativeTextMeasure!, options.NativeTextDefaultFontFamily, options.CancellationToken);
-        bool renderedGeometry = options.IncludeAutoShapes && RenderTextBoxGeometry(
+        bool renderedGeometry = options.Includes(PowerPointPdfContent.AutoShapes) && RenderTextBoxGeometry(
             canvas, textBox, x, y, drawing.Width, drawing.Height, slideNumber, options);
         if (!renderedGeometry) RenderTextBoxFrame(canvas, textBox, x, y, drawing.Width, drawing.Height, slideNumber, options);
         foreach (OfficeImageExportDiagnostic diagnostic in diagnostics) {

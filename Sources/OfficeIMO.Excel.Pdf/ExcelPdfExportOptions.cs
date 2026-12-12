@@ -5,11 +5,16 @@ namespace OfficeIMO.Excel.Pdf {
     /// <summary>
     /// Options controlling first-party OfficeIMO Excel-to-PDF export.
     /// </summary>
+    /// <remarks>
+    /// PDF writer settings, including the body font, the host-resource policy, text fallbacks, document metadata and the
+    /// page theme, live on <see cref="PdfOptions"/>. <see cref="OfficeOutputOptions.LossPolicy"/> is the only loss switch
+    /// and <see cref="OfficeOutputOptions.MaxOutputBytes"/> the only output byte limit.
+    /// <see cref="OfficeOutputOptions.Culture"/> formats the date and time of header and footer fields; null uses the
+    /// current culture, as Excel does. Excel to PDF reports no progress, so <see cref="OfficeOutputOptions.Progress"/>
+    /// must stay null.
+    /// </remarks>
     [PowerForge.Fluent.Fluent]
-    public sealed class ExcelPdfExportOptions {
-        /// <summary>Blocks output when conversion reports fidelity loss.</summary>
-        public bool FailOnLoss { get; set; }
-
+    public sealed class ExcelPdfExportOptions : OfficeOutputOptions {
         private global::OfficeIMO.OfficeChartRenderOptions _chartRendering = new global::OfficeIMO.OfficeChartRenderOptions();
 
         /// <summary>How native charts are drawn, including what happens to formatting the chart renderer cannot reproduce exactly.</summary>
@@ -24,18 +29,17 @@ namespace OfficeIMO.Excel.Pdf {
         internal Func<string, int, int, (double Left, double Top, double Right, double Bottom)?>? WorksheetCellInsets { get; set; }
         internal IReadOnlyList<WorksheetCanvasGroup>? WorksheetCanvasGroups { get; set; }
 
-        private int _headerRowCount = 1;
-        private bool _headerRowCountSpecified;
-        private int? _maxRowsPerSheet;
-        private long _maxMaterializedWorksheetCells = 1_000_000;
-        private PdfCore.PdfCreateOptions? _pdfOptions;
+        /// <summary>Default for <see cref="MaxMaterializedWorksheetCells"/> (1,000,000).</summary>
+        public const long DefaultMaxMaterializedWorksheetCells = 1_000_000;
+
+        private PdfCore.PdfCreateOptions _pdfOptions = new PdfCore.PdfCreateOptions();
         private bool _pdfOptionsCreatedByRenderingProfile;
+        // The caller assigned PdfOptions: like a caller-built PDF configuration, it counts as an explicit font choice.
+        private bool _pdfOptionsAssignedByCaller;
         private long? _fontlessRenderingProfileFontConfigurationState;
         private long? _fontlessRenderingProfileFontAssignmentVersion;
         private long? _renderingProfileOwnedFontConfigurationState;
         private long? _renderingProfileOwnedFontAssignmentVersion;
-        private PdfCore.PdfResourcePolicy _resourcePolicy = PdfCore.PdfResourcePolicy.CreateDefault();
-        private long? _renderingProfilePageSizeConfigurationState;
 
         /// <summary>
         /// Warnings populated when workbook content cannot be mapped faithfully.
@@ -56,23 +60,30 @@ namespace OfficeIMO.Excel.Pdf {
         internal double? RunningLineFontSize { get; set; }
 
         /// <summary>
-        /// PDF creation options passed to the first-party PDF engine. The options are cloned before export.
+        /// PDF writer settings. <see cref="PdfCore.PdfCreateOptions.FontFamily"/> is the workbook body font used instead of
+        /// the workbook's own; <see cref="PdfCore.PdfCreateOptions.ResourcePolicy"/> decides whether installed fonts may be
+        /// embedded, so a policy that forbids them also turns <see cref="PdfCore.PdfCreateOptions.EmbedDefaultFonts"/> off for
+        /// the conversion; <see cref="PdfCore.PdfCreateOptions.Metadata"/> sets the document information. Page styling is
+        /// neutral unless <see cref="PdfCore.PdfCreateOptions.Theme"/> is set. Set <see cref="OfficeOutputOptions.MaxOutputBytes"/>
+        /// instead of <see cref="PdfCore.PdfCreateOptions.MaxGeneratedOutputBytes"/>. The options are copied before export.
         /// </summary>
-        public PdfCore.PdfCreateOptions? PdfOptions {
+        public PdfCore.PdfCreateOptions PdfOptions {
             get => _pdfOptions;
             set {
-                _pdfOptions = value;
+                _pdfOptions = value ?? throw new ArgumentNullException(nameof(value));
+                _pdfOptionsAssignedByCaller = true;
                 _pdfOptionsCreatedByRenderingProfile = false;
                 _fontlessRenderingProfileFontConfigurationState = null;
                 _fontlessRenderingProfileFontAssignmentVersion = null;
                 _renderingProfileOwnedFontConfigurationState = null;
                 _renderingProfileOwnedFontAssignmentVersion = null;
-                _renderingProfilePageSizeConfigurationState = null;
             }
         }
 
+        // The default PDF settings select no font until the caller sets a body font, font files or a body size.
         internal bool HasExplicitPdfFontConfiguration =>
-            _pdfOptions != null
+            (_pdfOptionsAssignedByCaller || _pdfOptionsCreatedByRenderingProfile || _pdfOptions.HasDocumentFontConfiguration
+                || _pdfOptions.HasNamedFontFamilies || _pdfOptions.DefaultFontSizeAssignmentVersion != 0L)
             && (!_fontlessRenderingProfileFontConfigurationState.HasValue
                 || _pdfOptions.FontConfigurationState
                     != _fontlessRenderingProfileFontConfigurationState.Value
@@ -80,27 +91,8 @@ namespace OfficeIMO.Excel.Pdf {
                 || _pdfOptions.FontConfigurationAssignmentVersion
                     != _fontlessRenderingProfileFontAssignmentVersion.Value);
 
-        internal bool HasExplicitPdfPageSizeConfiguration =>
-            _pdfOptions != null
-            && (!_renderingProfilePageSizeConfigurationState.HasValue
-                || _pdfOptions.PageSizeConfigurationState
-                    != _renderingProfilePageSizeConfigurationState.Value);
-
-        /// <summary>
-        /// Optional workbook default font family used by the first-party PDF engine.
-        /// </summary>
-        public string? FontFamily { get; set; }
-
-        /// <summary>Host-resource policy. Defaults to balanced conversion: system fonts and bounded in-source resources are allowed, while local and remote reads are denied.</summary>
-        public PdfCore.PdfResourcePolicy ResourcePolicy {
-            get => _resourcePolicy;
-            set => _resourcePolicy = value ?? throw new ArgumentNullException(nameof(value));
-        }
-
-        /// <summary>
-        /// Built-in generated-text fallback groups applied by the Excel PDF converter.
-        /// </summary>
-        public PdfCore.PdfTextFallbackFeatures TextFallbacks { get; set; } = PdfCore.PdfTextFallbackFeatures.Default;
+        // A rendering profile never sets the page size, so only the caller's own setting counts.
+        internal bool HasExplicitPdfPageSizeConfiguration => _pdfOptions.HasExplicitPageSize;
 
         /// <summary>
         /// Optional first-party page size in PDF points.
@@ -125,71 +117,16 @@ namespace OfficeIMO.Excel.Pdf {
         public IReadOnlyList<OfficeSheetSelector>? Sheets { get; set; }
 
         /// <summary>
-        /// When true, hidden workbook worksheets are omitted from the default all-sheets export. Explicit Sheets still export requested sheets. Defaults to true.
+        /// Worksheet settings and content the export carries over. Defaults to <see cref="ExcelPdfWorksheetFeatures.All"/>.
         /// </summary>
-        public bool RespectWorkbookSheetVisibility { get; set; } = true;
+        public ExcelPdfWorksheetFeatures WorksheetFeatures { get; set; } = ExcelPdfWorksheetFeatures.All;
 
-        /// <summary>
-        /// When true, worksheet print areas are used instead of the used range when configured. Defaults to true.
-        /// </summary>
-        public bool UseWorksheetPrintAreas { get; set; } = true;
-
-        /// <summary>
-        /// When true, worksheet orientation and margins are applied when explicit PDF options do not replace them. Defaults to true.
-        /// </summary>
-        public bool UseWorksheetPageSetup { get; set; } = true;
-
-        /// <summary>
-        /// When true, worksheet repeated print-title rows are exported as PDF table header rows. Defaults to true.
-        /// </summary>
-        public bool UseWorksheetPrintTitleRows { get; set; } = true;
-
-        /// <summary>
-        /// Repeats the worksheet's print-title columns on horizontal pages, including
-        /// title columns outside the selected print area. Defaults to true.
-        /// </summary>
-        public bool UseWorksheetPrintTitleColumns { get; set; } = true;
-
-        /// <summary>
-        /// When true, manual worksheet row page breaks split the exported PDF table across pages. Defaults to true.
-        /// </summary>
-        public bool UseWorksheetPageBreaks { get; set; } = true;
-
-        /// <summary>
-        /// When true, simple worksheet header/footer text zones are exported to PDF page header/footer zones. Defaults to true.
-        /// </summary>
-        public bool UseWorksheetHeadersAndFooters { get; set; } = true;
+        internal bool Uses(ExcelPdfWorksheetFeatures feature) => (WorksheetFeatures & feature) == feature;
 
         /// <summary>
         /// Optional local date/time provider used when expanding Excel header/footer &amp;D and &amp;T fields.
         /// </summary>
         public Func<DateTime>? HeaderFooterDateTimeProvider { get; set; }
-
-        /// <summary>
-        /// When true, supported worksheet header/footer images are exported to PDF header/footer image zones. Defaults to true.
-        /// </summary>
-        public bool UseWorksheetHeaderFooterImages { get; set; } = true;
-
-        /// <summary>
-        /// When true, simple worksheet cell number formats, font emphasis, colors, alignment, and borders are exported to PDF table cells. Defaults to true.
-        /// </summary>
-        public bool UseWorksheetCellStyles { get; set; } = true;
-
-        /// <summary>
-        /// When true, external worksheet cell hyperlinks and internal workbook links to exported sheets are exported as PDF table-cell link annotations. Defaults to true.
-        /// </summary>
-        public bool UseWorksheetHyperlinks { get; set; } = true;
-
-        /// <summary>
-        /// When true, supported worksheet pictures, shapes, and text boxes are exported at worksheet
-        /// coordinates in canvas mode. Flow mode exports pictures and reports omitted shapes. Defaults to true.
-        /// </summary>
-        public bool UseWorksheetImages { get; set; } = true;
-
-        /// <summary>
-        /// When true, supported worksheet charts are exported as first-party PDF drawing snapshots. Defaults to true.
-        /// </summary>
-        public bool UseWorksheetCharts { get; set; } = true;
 
         /// <summary>
         /// Optional shared chart style applied to exported worksheet chart snapshots and generated chart legend tables.
@@ -202,78 +139,32 @@ namespace OfficeIMO.Excel.Pdf {
         public DrawingCore.OfficeChartLayout? ChartLayout { get; set; }
 
         /// <summary>
-        /// When true, worksheet merged cells are exported as PDF table column and row spans. Defaults to true.
-        /// </summary>
-        public bool UseWorksheetMergedCells { get; set; } = true;
-
-        /// <summary>
-        /// When true, explicit worksheet column widths influence PDF table column proportions. Defaults to true.
-        /// </summary>
-        public bool UseWorksheetColumnWidths { get; set; } = true;
-
-        /// <summary>
-        /// When true, explicit worksheet row heights influence PDF table row heights. Defaults to true.
-        /// </summary>
-        public bool UseWorksheetRowHeights { get; set; } = true;
-
-        /// <summary>
-        /// When true, hidden worksheet rows and columns are omitted from the exported PDF table. Defaults to true.
-        /// </summary>
-        public bool RespectWorksheetHiddenRowsAndColumns { get; set; } = true;
-
-        /// <summary>
         /// Determines whether exported sheets start with a generated worksheet-name heading. Defaults to false.
         /// </summary>
         public bool IncludeSheetHeadings { get; set; }
 
         /// <summary>
-        /// Number of leading worksheet rows styled as table headers. Defaults to one row.
+        /// Number of leading worksheet rows styled as table headers. Null, the default, uses none on the worksheet canvas,
+        /// which repeats only print-title rows as a spreadsheet does, and one row in flow layout. Must not be negative.
         /// </summary>
-        public int HeaderRowCount {
-            get => _headerRowCount;
-            set {
-                if (value < 0) {
-                    throw new ArgumentOutOfRangeException(nameof(value), "Header row count cannot be negative.");
-                }
-
-                _headerRowCount = value;
-                _headerRowCountSpecified = true;
-            }
-        }
-
-        /// <summary>True when the caller set <see cref="HeaderRowCount"/> instead of keeping the default.</summary>
-        internal bool HeaderRowCountSpecified => _headerRowCountSpecified;
+        public int? HeaderRowCount { get; set; }
 
         /// <summary>
-        /// Optional maximum number of used-range rows exported from each sheet.
+        /// Optional maximum number of used-range rows exported from each sheet. Null exports every row. Must be positive.
         /// </summary>
-        public int? MaxRowsPerSheet {
-            get => _maxRowsPerSheet;
-            set {
-                if (value.HasValue && value.Value <= 0) {
-                    throw new ArgumentOutOfRangeException(nameof(value), "Maximum exported row count must be positive.");
-                }
-
-                _maxRowsPerSheet = value;
-            }
-        }
+        public int? MaxRowsPerSheet { get; set; }
 
         /// <summary>
         /// Maximum dense worksheet positions retained across all export ranges, including empty cells.
-        /// Defaults to 1,000,000. Raise this only for trusted workbooks with sufficient memory.
+        /// Defaults to <see cref="DefaultMaxMaterializedWorksheetCells"/>. Raise this only for trusted workbooks with sufficient memory.
         /// </summary>
-        public long MaxMaterializedWorksheetCells {
-            get => _maxMaterializedWorksheetCells;
-            set => _maxMaterializedWorksheetCells = value > 0
-                ? value : throw new ArgumentOutOfRangeException(nameof(value));
-        }
+        public long MaxMaterializedWorksheetCells { get; set; } = DefaultMaxMaterializedWorksheetCells;
 
         /// <summary>
-        /// When true together with <see cref="MaxRowsPerSheet"/>, worksheet values and direct cell styles are read
-        /// only through the bounded worksheet range. Metadata stored after the worksheet cell stream, such as
-        /// print settings, merges, hyperlinks, and drawing anchors, is not materialized. Defaults to false.
+        /// How much of each worksheet is read. Defaults to <see cref="ExcelPdfWorksheetRead.Full"/>;
+        /// <see cref="ExcelPdfWorksheetRead.Bounded"/> requires <see cref="MaxRowsPerSheet"/>.
         /// </summary>
-        public bool UseBoundedWorksheetRead { get; set; }
+        public ExcelPdfWorksheetRead WorksheetRead { get; set; }
 
         /// <summary>
         /// Text used for empty worksheet cells in the exported PDF table. Defaults to an empty string.
@@ -304,32 +195,20 @@ namespace OfficeIMO.Excel.Pdf {
                 throw new ArgumentOutOfRangeException(nameof(mode));
             }
 
-            bool createdPdfOptions = _pdfOptions == null;
+            // The default PDF settings count as created by the first profile while nothing has configured their fonts.
+            bool createdPdfOptions = !_pdfOptionsCreatedByRenderingProfile && !_pdfOptionsAssignedByCaller
+                && !_pdfOptions.HasDocumentFontConfiguration && !_pdfOptions.HasNamedFontFamilies;
             bool profileOwnsCurrentFontConfiguration =
-                _pdfOptions != null
-                && _renderingProfileOwnedFontConfigurationState.HasValue
+                _renderingProfileOwnedFontConfigurationState.HasValue
                 && _pdfOptions.FontConfigurationState
                     == _renderingProfileOwnedFontConfigurationState.Value
                 && _renderingProfileOwnedFontAssignmentVersion.HasValue
                 && _pdfOptions.FontConfigurationAssignmentVersion
                     == _renderingProfileOwnedFontAssignmentVersion.Value;
-            bool profileOwnsCurrentPageSize =
-                createdPdfOptions
-                || (_pdfOptions != null
-                    && _renderingProfilePageSizeConfigurationState.HasValue
-                    && _pdfOptions.PageSizeConfigurationState
-                        == _renderingProfilePageSizeConfigurationState.Value);
-            PdfCore.PdfCreateOptions target = _pdfOptions ?? PdfCore.PdfCreateOptions.CreateNeutralOptions();
+            PdfCore.PdfCreateOptions target = _pdfOptions;
             target.UseRenderingProfile(profile, mode);
             if (createdPdfOptions) {
-                _pdfOptions = target;
                 _pdfOptionsCreatedByRenderingProfile = true;
-            }
-            if (profileOwnsCurrentPageSize) {
-                _renderingProfilePageSizeConfigurationState =
-                    target.PageSizeConfigurationState;
-            } else {
-                _renderingProfilePageSizeConfigurationState = null;
             }
             if (profile.Fonts.Faces.Count > 0) {
                 _fontlessRenderingProfileFontConfigurationState = null;
@@ -364,110 +243,95 @@ namespace OfficeIMO.Excel.Pdf {
         /// </summary>
         [PowerForge.Fluent.FluentMutator("Profile")]
         internal ExcelPdfExportOptions UseProfile(PdfCore.PdfExportProfile profile) {
+            const ExcelPdfWorksheetFeatures richContent = ExcelPdfWorksheetFeatures.HeaderFooterImages
+                | ExcelPdfWorksheetFeatures.Hyperlinks | ExcelPdfWorksheetFeatures.Images | ExcelPdfWorksheetFeatures.Charts;
             switch (profile) {
                 case PdfCore.PdfExportProfile.Faithful:
+                case PdfCore.PdfExportProfile.PrintReady:
                     WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas;
-                    RespectWorkbookSheetVisibility = true;
-                    UseWorksheetPrintAreas = true;
-                    UseWorksheetPageSetup = true;
-                    UseWorksheetPrintTitleRows = true;
-                    UseWorksheetPrintTitleColumns = true;
-                    UseWorksheetPageBreaks = true;
-                    UseWorksheetHeadersAndFooters = true;
-                    UseWorksheetHeaderFooterImages = true;
-                    UseWorksheetCellStyles = true;
-                    UseWorksheetHyperlinks = true;
-                    UseWorksheetImages = true;
-                    UseWorksheetCharts = true;
-                    UseWorksheetMergedCells = true;
-                    UseWorksheetColumnWidths = true;
-                    UseWorksheetRowHeights = true;
-                    RespectWorksheetHiddenRowsAndColumns = true;
-                    IncludeSheetHeadings = false;
+                    WorksheetFeatures = ExcelPdfWorksheetFeatures.All;
                     break;
                 case PdfCore.PdfExportProfile.Lightweight:
                     WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable;
-                    RespectWorkbookSheetVisibility = true;
-                    UseWorksheetPrintAreas = true;
-                    UseWorksheetPageSetup = true;
-                    UseWorksheetPrintTitleRows = true;
-                    UseWorksheetPrintTitleColumns = true;
-                    UseWorksheetPageBreaks = true;
-                    UseWorksheetHeadersAndFooters = true;
-                    UseWorksheetHeaderFooterImages = false;
-                    UseWorksheetCellStyles = true;
-                    UseWorksheetHyperlinks = false;
-                    UseWorksheetImages = false;
-                    UseWorksheetCharts = false;
-                    UseWorksheetMergedCells = true;
-                    UseWorksheetColumnWidths = true;
-                    UseWorksheetRowHeights = true;
-                    RespectWorksheetHiddenRowsAndColumns = true;
-                    IncludeSheetHeadings = false;
-                    break;
-                case PdfCore.PdfExportProfile.PrintReady:
-                    WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas;
-                    RespectWorkbookSheetVisibility = true;
-                    UseWorksheetPrintAreas = true;
-                    UseWorksheetPageSetup = true;
-                    UseWorksheetPrintTitleRows = true;
-                    UseWorksheetPrintTitleColumns = true;
-                    UseWorksheetPageBreaks = true;
-                    UseWorksheetHeadersAndFooters = true;
-                    UseWorksheetHeaderFooterImages = true;
-                    UseWorksheetCellStyles = true;
-                    UseWorksheetHyperlinks = true;
-                    UseWorksheetImages = true;
-                    UseWorksheetCharts = true;
-                    UseWorksheetMergedCells = true;
-                    UseWorksheetColumnWidths = true;
-                    UseWorksheetRowHeights = true;
-                    RespectWorksheetHiddenRowsAndColumns = true;
-                    IncludeSheetHeadings = false;
+                    WorksheetFeatures = ExcelPdfWorksheetFeatures.All & ~richContent;
                     break;
                 case PdfCore.PdfExportProfile.TextOnly:
                     WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable;
-                    RespectWorkbookSheetVisibility = true;
-                    UseWorksheetPrintAreas = true;
-                    UseWorksheetPageSetup = true;
-                    UseWorksheetPrintTitleRows = true;
-                    UseWorksheetPrintTitleColumns = true;
-                    UseWorksheetPageBreaks = true;
-                    UseWorksheetHeadersAndFooters = true;
-                    UseWorksheetHeaderFooterImages = false;
-                    UseWorksheetCellStyles = false;
-                    UseWorksheetHyperlinks = false;
-                    UseWorksheetImages = false;
-                    UseWorksheetCharts = false;
-                    UseWorksheetMergedCells = true;
-                    UseWorksheetColumnWidths = true;
-                    UseWorksheetRowHeights = true;
-                    RespectWorksheetHiddenRowsAndColumns = true;
-                    IncludeSheetHeadings = false;
+                    WorksheetFeatures = ExcelPdfWorksheetFeatures.All & ~(richContent | ExcelPdfWorksheetFeatures.CellStyles);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(profile), profile, "Unsupported PDF export profile.");
             }
-
+            IncludeSheetHeadings = false;
             return this;
         }
 
-        /// <summary>Creates an independent copy of renderer settings, including PDF options.</summary>
-        public ExcelPdfExportOptions Clone() {
-            var copy = CloneForConversion();
-            copy._pdfOptions = PdfOptions?.Clone();
-            return copy;
+        /// <summary>Creates an independent copy of these settings, including the PDF options. Never validates.</summary>
+        public ExcelPdfExportOptions Clone() => (ExcelPdfExportOptions)CloneCore();
+
+        /// <inheritdoc />
+        protected override OfficeOutputOptions CloneCore() {
+            var clone = new ExcelPdfExportOptions {
+                ChartRendering = ChartRendering.Clone(),
+                WorksheetCellInsets = WorksheetCellInsets,
+                WorksheetCanvasGroups = WorksheetCanvasGroups,
+                PageSize = PageSize,
+                Margins = Margins,
+                WorksheetLayout = WorksheetLayout,
+                Sheets = Sheets?.ToArray(),
+                WorksheetFeatures = WorksheetFeatures,
+                HeaderFooterDateTimeProvider = HeaderFooterDateTimeProvider,
+                ChartStyle = ChartStyle,
+                ChartLayout = ChartLayout,
+                IncludeSheetHeadings = IncludeSheetHeadings,
+                HeaderRowCount = HeaderRowCount,
+                MaxRowsPerSheet = MaxRowsPerSheet,
+                MaxMaterializedWorksheetCells = MaxMaterializedWorksheetCells,
+                WorksheetRead = WorksheetRead,
+                EmptyCellText = EmptyCellText,
+                DiagnosticsDetail = DiagnosticsDetail
+            };
+            CopyOutputOptionsTo(clone);
+            // The setter would forget what the rendering profile owns of the PDF settings, so the fields move directly.
+            clone._pdfOptions = _pdfOptions.Clone();
+            clone._pdfOptionsCreatedByRenderingProfile = _pdfOptionsCreatedByRenderingProfile;
+            clone._pdfOptionsAssignedByCaller = _pdfOptionsAssignedByCaller;
+            clone._fontlessRenderingProfileFontConfigurationState = _fontlessRenderingProfileFontConfigurationState;
+            clone._fontlessRenderingProfileFontAssignmentVersion = _fontlessRenderingProfileFontAssignmentVersion;
+            clone._renderingProfileOwnedFontConfigurationState = _renderingProfileOwnedFontConfigurationState;
+            clone._renderingProfileOwnedFontAssignmentVersion = _renderingProfileOwnedFontAssignmentVersion;
+            return clone;
         }
 
-        internal ExcelPdfExportOptions CloneForConversion() {
-            var clone = (ExcelPdfExportOptions)MemberwiseClone();
-            clone._chartRendering = ChartRendering.Clone();
-            clone._pdfOptions = PdfOptions?.CreateDocumentSnapshot(useThemeDefaults: false);
-            clone.Sheets = Sheets?.ToArray();
-            clone.ResourcePolicy = ResourcePolicy.Clone();
-            clone.Warnings = new List<ExcelPdfExportWarning>();
-            clone.Report = new PdfCore.PdfConversionReport();
-            return clone;
+        /// <inheritdoc />
+        protected override void ValidateCore() {
+            if (Progress != null) throw new ArgumentException("Excel to PDF reports no progress, so Progress must stay null.", nameof(Progress));
+            if (!Enum.IsDefined(typeof(ExcelPdfWorksheetLayoutMode), WorksheetLayout)) throw new ArgumentOutOfRangeException(nameof(WorksheetLayout));
+            if ((WorksheetFeatures & ~ExcelPdfWorksheetFeatures.All) != 0) throw new ArgumentOutOfRangeException(nameof(WorksheetFeatures));
+            if (!Enum.IsDefined(typeof(ExcelPdfWorksheetRead), WorksheetRead)) throw new ArgumentOutOfRangeException(nameof(WorksheetRead));
+            if (!Enum.IsDefined(typeof(ExcelPdfDiagnosticsDetail), DiagnosticsDetail)) throw new ArgumentOutOfRangeException(nameof(DiagnosticsDetail));
+            if (HeaderRowCount < 0) throw new ArgumentOutOfRangeException(nameof(HeaderRowCount), "Header row count cannot be negative.");
+            if (MaxRowsPerSheet <= 0) throw new ArgumentOutOfRangeException(nameof(MaxRowsPerSheet), "Maximum exported row count must be positive.");
+            if (MaxMaterializedWorksheetCells < 1) throw new ArgumentOutOfRangeException(nameof(MaxMaterializedWorksheetCells), "The cell limit must be positive.");
+            if (WorksheetRead == ExcelPdfWorksheetRead.Bounded && !MaxRowsPerSheet.HasValue) {
+                throw new ArgumentException("A bounded worksheet read needs MaxRowsPerSheet.", nameof(WorksheetRead));
+            }
+            if (EmptyCellText == null) throw new ArgumentNullException(nameof(EmptyCellText));
+            if (_pdfOptions.MaxGeneratedOutputBytes.HasValue) {
+                throw new ArgumentException("Set MaxOutputBytes on ExcelPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
+            }
+        }
+
+        /// <summary>
+        /// The validated copy one conversion works on: the PDF settings become a conversion snapshot (neutral unless a
+        /// theme is set) limited to <see cref="OfficeOutputOptions.MaxOutputBytes"/>, and per-call state starts empty.
+        /// </summary>
+        internal static ExcelPdfExportOptions CreateEffective(ExcelPdfExportOptions? options) {
+            ExcelPdfExportOptions effective = (options ?? new ExcelPdfExportOptions()).Clone();
+            effective.Validate();
+            effective._pdfOptions = PdfCore.PdfCreateOptions.CreateConversionSnapshot(effective._pdfOptions);
+            effective._pdfOptions.MaxGeneratedOutputBytes = effective.MaxOutputBytes;
+            return effective;
         }
     }
 }

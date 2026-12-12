@@ -37,7 +37,7 @@ public class PdfBatesNumbererTests {
                 StartNumber = 42,
                 Prefix = "CASE-",
                 Suffix = "-EV",
-                MinimumDigits = 4,
+                MinDigits = 4,
                 Position = PdfBatesPosition.TopCenter
             });
 
@@ -77,10 +77,10 @@ public class PdfBatesNumbererTests {
         byte[] source = PdfProductionWorkflowTestSupport.CreatePdf("Body marker");
         byte[] top = PdfBatesNumberer.Apply(
             new[] { new PdfBatesDocument(source) },
-            new PdfBatesNumberingOptions { Prefix = "TOP-", MinimumDigits = 2, Position = PdfBatesPosition.TopLeft }).Documents[0].ToBytes();
+            new PdfBatesNumberingOptions { Prefix = "TOP-", MinDigits = 2, Position = PdfBatesPosition.TopLeft }).Documents[0].ToBytes();
         byte[] bottom = PdfBatesNumberer.Apply(
             new[] { new PdfBatesDocument(source) },
-            new PdfBatesNumberingOptions { Prefix = "BOTTOM-", MinimumDigits = 2, Position = PdfBatesPosition.BottomLeft }).Documents[0].ToBytes();
+            new PdfBatesNumberingOptions { Prefix = "BOTTOM-", MinDigits = 2, Position = PdfBatesPosition.BottomLeft }).Documents[0].ToBytes();
 
         PdfLogicalTextBlock topBlock = Assert.Single(PdfDocumentReadResult.Load(top).TextBlocks, static block => block.Text.Contains("TOP-01", StringComparison.Ordinal));
         PdfLogicalTextBlock bottomBlock = Assert.Single(PdfDocumentReadResult.Load(bottom).TextBlocks, static block => block.Text.Contains("BOTTOM-01", StringComparison.Ordinal));

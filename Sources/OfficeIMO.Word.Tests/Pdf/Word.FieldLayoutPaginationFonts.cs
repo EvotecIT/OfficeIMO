@@ -33,7 +33,7 @@ public sealed class WordFieldLayoutPaginationFontsTests {
 
     [Fact]
     public void PortableResourcePolicyKeepsInstalledFontsOutOfTableOfContentsPages() {
-        var options = new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        var options = new WordPdfExportOptions { PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
         using WordDocument document = CreateChapters("Calibri");
 
         document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination(options));
@@ -54,8 +54,7 @@ public sealed class WordFieldLayoutPaginationFontsTests {
     public void LayoutOptionsAreCopiedWhenSelected() {
         WordPdfExportOptions options = CreateWideFontOptions(portable: true);
         WordFieldUpdateOptions selected = new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination(options);
-        options.PdfOptions = null;
-        options.ResourcePolicy = PdfResourcePolicy.CreateDefault();
+        options.PdfOptions = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreateDefault() };
 
         using WordDocument document = CreateChapters(SourceFamily);
         document.UpdateFields(selected);
@@ -82,7 +81,7 @@ public sealed class WordFieldLayoutPaginationFontsTests {
             ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 900, Enumerable.Range(32, 95).ToArray())));
         pdf.RegisterFontFamilySubstitution(SourceFamily, WideFamily, PdfFontFamilySubstitutionImpact.Compatible);
         var options = new WordPdfExportOptions { PdfOptions = pdf };
-        if (portable) options.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
+        if (portable) options.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
         return options;
     }
 

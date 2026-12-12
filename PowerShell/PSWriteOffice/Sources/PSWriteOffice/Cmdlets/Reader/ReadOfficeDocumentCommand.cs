@@ -227,7 +227,7 @@ public sealed partial class ReadOfficeDocumentCommand : OfficeInputCmdlet {
                         common.MaxInputBytes = Math.Min(common.MaxInputBytes ?? long.MaxValue, allowance);
                     }
                     return await OfficeReadOcr.ReadReviewAsync(path, _ => reviewEngine.Value, _ocrOptions!, common,
-                        _configuration.Formats.Pdf?.ReadOptions ?? _configuration.Formats.Pdf?.LoadOptions, token);
+                        _configuration.Formats.Pdf?.LoadOptions, token);
                 }, "Recognize documents");
             } finally { _configuration.Common.OpenPassword = null; }
             return;

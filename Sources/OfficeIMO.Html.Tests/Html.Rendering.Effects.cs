@@ -678,11 +678,12 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlClipPath_Standard14WithoutOutlinesKeepsItsStrictUnmeasuredBoundsDiagnostic() {
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             Mode = HtmlRenderMode.Paged,
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(120D / 96D), global::OfficeIMO.OfficeLength.Inches(50D / 96D)),
-            HonorCssPageRules = false, Margins = HtmlRenderMargins.All(0D),
-            LossPolicy = OfficeLossPolicy.Fail
+            HonorCssPageRules = false,
+            Margins = HtmlRenderMargins.All(0D),
+            LossPolicy = OfficeLossPolicy.Fail,
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         HtmlConversionException error = Assert.Throws<HtmlConversionException>(() => (HtmlConversionDocument.Parse(
             "<div style='width:100px;height:30px;margin:0;clip-path:ellipse(50% 45% at center);font-size:10px'>ClipPathPdfMarker</div>")
@@ -698,9 +699,8 @@ public sealed partial class HtmlRenderingTests {
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(120D / HtmlRenderOptions.CssPixelsPerInch), global::OfficeIMO.OfficeLength.Inches(50D / HtmlRenderOptions.CssPixelsPerInch)),
             HonorCssPageRules = false,
             Margins = HtmlRenderMargins.All(0D),
-            FontFamily = SvgPaintedText.CreatePinnedFamily(),
             LossPolicy = OfficeLossPolicy.Fail
-        };
+        }.WithEmbeddedFontFamily(SvgPaintedText.CreatePinnedFamily());
 
         byte[] pdf = (HtmlConversionDocument.Parse(supported).ToPdf(options)).ToBytes();
         string extracted = string.Concat(PdfCore.PdfReadDocument.Open(pdf).ExtractText().Where(character => !char.IsWhiteSpace(character)));

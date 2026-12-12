@@ -20,12 +20,11 @@ public sealed class ExcelPdfOptionsWorkflowTests {
         runspace.SessionStateProxy.SetVariable("live", live);
         using var shell = PowerShell.Create();
         shell.Runspace = runspace;
-        shell.AddScript("New-OfficeExcelPdfOptions -Sheet @($live, 2) -PageSize A4 -UseWorksheetCellStyles:$false -RespectWorkbookSheetVisibility");
+        shell.AddScript("New-OfficeExcelPdfOptions -Sheet @($live, 2) -PageSize A4 -WorksheetFeatures SheetVisibility, PrintAreas");
         var options = Assert.IsType<ExcelPdfExportOptions>(Assert.Single(shell.Invoke()).BaseObject);
         Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
         Assert.Equal(PdfPageSizes.A4.Width, Assert.IsType<PdfPageSize>(options.PageSize).Width);
-        Assert.False(options.UseWorksheetCellStyles);
-        Assert.True(options.RespectWorkbookSheetVisibility);
+        Assert.Equal(ExcelPdfWorksheetFeatures.SheetVisibility | ExcelPdfWorksheetFeatures.PrintAreas, options.WorksheetFeatures);
         Assert.NotNull(options.Sheets);
         Assert.Equal(2, options.Sheets.Count);
         Assert.Equal("Hidden Inputs", options.Sheets[0].Name);
@@ -40,7 +39,7 @@ public sealed class ExcelPdfOptionsWorkflowTests {
         shell.Commands.Clear();
         shell.AddCommand("New-OfficeExcelPdfOptions");
         var defaults = Assert.IsType<ExcelPdfExportOptions>(Assert.Single(shell.Invoke()).BaseObject);
-        Assert.Equal(new ExcelPdfExportOptions().UseWorksheetCellStyles, defaults.UseWorksheetCellStyles);
+        Assert.Equal(new ExcelPdfExportOptions().WorksheetFeatures, defaults.WorksheetFeatures);
         Assert.Null(defaults.Sheets);
     }
 

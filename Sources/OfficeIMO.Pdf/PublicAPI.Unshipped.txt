@@ -130,9 +130,7 @@ static OfficeIMO.Pdf.PdfTableStyleFluent.VerticalAlignments(this OfficeIMO.Pdf.P
 *REMOVED*OfficeIMO.Pdf.PdfSaveOptions.ConflictPolicy.get -> OfficeIMO.OfficeConversionFileConflictPolicy
 *REMOVED*static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.FileConflictPolicy(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.FileConflict(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Pdf.PdfImageExportOptions!
-OfficeIMO.Pdf.PdfSaveOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
 static OfficeIMO.Pdf.PdfSaveOptionsFluent.FileConflict(this OfficeIMO.Pdf.PdfSaveOptions! pdfSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Pdf.PdfSaveOptions!
-OfficeIMO.Pdf.PdfSaveOptions.FileConflict.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfDocument.AssessRenderCompatibility(OfficeIMO.Pdf.PdfLoadOptions? options = null) -> OfficeIMO.Pdf.PdfRenderCompatibilityReport!
 *REMOVED*OfficeIMO.Pdf.PdfDocument.AssessRenderCompatibility(OfficeIMO.Pdf.PdfLoadOptions? options, OfficeIMO.Pdf.PdfPageRenderOptions? renderOptions) -> OfficeIMO.Pdf.PdfRenderCompatibilityReport!
 *REMOVED*OfficeIMO.Pdf.PdfDocumentRenderer.CapabilityDiagnostics(int pageNumber) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfRenderCapabilityDiagnostic!>!
@@ -280,3 +278,281 @@ static OfficeIMO.Pdf.PdfImageExportOptionsFluent.MaxRasterPixels(this OfficeIMO.
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.MaxTotalRasterPixels(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, long value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.Progress(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.Target(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, OfficeIMO.Pdf.PdfImageTarget value) -> OfficeIMO.Pdf.PdfImageExportOptions!
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.AlignNumericMarkdownColumns.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.AlignNumericMarkdownColumns.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.EmitHtmlDocumentShell.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.EmitHtmlDocumentShell.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.EmptyTableMessage.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.EmptyTableMessage.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.HtmlDocumentTitle.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.HtmlDocumentTitle.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.IncludeEmptyMessage.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.IncludeEmptyMessage.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.IncludePageSeparators.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.IncludePageSeparators.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.IncludeSourceCaptions.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.IncludeSourceCaptions.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.LayoutOptions.get -> OfficeIMO.Pdf.PdfTextLayoutOptions?
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.LayoutOptions.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.MaxRows.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.MaxRows.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.PageRanges.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageRange>?
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.PageRanges.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.PageSeparator.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.PageSeparator.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.PdfLogicalTableTextExportOptions() -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent
+*REMOVED*OfficeIMO.Pdf.PdfSaveOptions.AllowLoss.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfSaveOptions.AllowLoss.set -> void
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.AlignNumericMarkdownColumns(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, bool value = true) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.EmitHtmlDocumentShell(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, bool value = true) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.EmptyTableMessage(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, string! value) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.HtmlDocumentTitle(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, string! value) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.IncludeEmptyMessage(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, bool value = true) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.IncludePageSeparators(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, bool value = true) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.IncludeSourceCaptions(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, bool value = true) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.LayoutOptions(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, OfficeIMO.Pdf.PdfTextLayoutOptions? value) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.LayoutOptions(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, System.Action<OfficeIMO.Pdf.PdfTextLayoutOptions!>! configure) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.MaxRows(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, int value) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.PageRanges(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageRange>? value) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.PageSeparator(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, string! value) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfSaveOptionsFluent.AllowLoss(this OfficeIMO.Pdf.PdfSaveOptions! pdfSaveOptions, bool value = true) -> OfficeIMO.Pdf.PdfSaveOptions!
+OfficeIMO.Pdf.PdfAConversionOptions.Clone() -> OfficeIMO.Pdf.PdfAConversionOptions!
+OfficeIMO.Pdf.PdfCreateOptions.FontFamily.get -> string?
+OfficeIMO.Pdf.PdfCreateOptions.FontFamily.set -> void
+OfficeIMO.Pdf.PdfCreateOptions.Metadata.get -> OfficeIMO.Pdf.PdfDocumentMetadata!
+OfficeIMO.Pdf.PdfCreateOptions.Metadata.set -> void
+OfficeIMO.Pdf.PdfCreateOptions.ResourcePolicy.get -> OfficeIMO.Pdf.PdfResourcePolicy!
+OfficeIMO.Pdf.PdfCreateOptions.ResourcePolicy.set -> void
+OfficeIMO.Pdf.PdfCreateOptions.TextFallbacks.get -> OfficeIMO.Pdf.PdfTextFallbackFeatures
+OfficeIMO.Pdf.PdfCreateOptions.TextFallbacks.set -> void
+OfficeIMO.Pdf.PdfDocumentMetadata
+OfficeIMO.Pdf.PdfDocumentMetadata.Author.get -> string?
+OfficeIMO.Pdf.PdfDocumentMetadata.Author.set -> void
+OfficeIMO.Pdf.PdfDocumentMetadata.Clone() -> OfficeIMO.Pdf.PdfDocumentMetadata!
+OfficeIMO.Pdf.PdfDocumentMetadata.Keywords.get -> string?
+OfficeIMO.Pdf.PdfDocumentMetadata.Keywords.set -> void
+OfficeIMO.Pdf.PdfDocumentMetadata.PdfDocumentMetadata() -> void
+OfficeIMO.Pdf.PdfDocumentMetadata.Subject.get -> string?
+OfficeIMO.Pdf.PdfDocumentMetadata.Subject.set -> void
+OfficeIMO.Pdf.PdfDocumentMetadata.Title.get -> string?
+OfficeIMO.Pdf.PdfDocumentMetadata.Title.set -> void
+OfficeIMO.Pdf.PdfDocumentMetadataFluent
+OfficeIMO.Pdf.PdfSaveOptions.Clone() -> OfficeIMO.Pdf.PdfSaveOptions!
+static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Culture(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Pdf.PdfAConversionOptions!
+static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Culture(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Pdf.PdfAConversionOptions!
+static OfficeIMO.Pdf.PdfAConversionOptionsFluent.FileConflict(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Pdf.PdfAConversionOptions!
+static OfficeIMO.Pdf.PdfAConversionOptionsFluent.LossPolicy(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Pdf.PdfAConversionOptions!
+static OfficeIMO.Pdf.PdfAConversionOptionsFluent.MaxOutputBytes(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, long value) -> OfficeIMO.Pdf.PdfAConversionOptions!
+static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Progress(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.PdfAConversionOptions!
+static OfficeIMO.Pdf.PdfCreateOptionsFluent.FontFamily(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, string? value) -> OfficeIMO.Pdf.PdfCreateOptions!
+static OfficeIMO.Pdf.PdfCreateOptionsFluent.Metadata(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfDocumentMetadata! value) -> OfficeIMO.Pdf.PdfCreateOptions!
+static OfficeIMO.Pdf.PdfCreateOptionsFluent.Metadata(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfDocumentMetadata!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
+static OfficeIMO.Pdf.PdfCreateOptionsFluent.ResourcePolicy(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfResourcePolicy! value) -> OfficeIMO.Pdf.PdfCreateOptions!
+static OfficeIMO.Pdf.PdfCreateOptionsFluent.ResourcePolicy(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfResourcePolicy!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
+static OfficeIMO.Pdf.PdfDocumentMetadataFluent.Author(this OfficeIMO.Pdf.PdfDocumentMetadata! pdfDocumentMetadata, string? value) -> OfficeIMO.Pdf.PdfDocumentMetadata!
+static OfficeIMO.Pdf.PdfDocumentMetadataFluent.Keywords(this OfficeIMO.Pdf.PdfDocumentMetadata! pdfDocumentMetadata, string? value) -> OfficeIMO.Pdf.PdfDocumentMetadata!
+static OfficeIMO.Pdf.PdfDocumentMetadataFluent.Subject(this OfficeIMO.Pdf.PdfDocumentMetadata! pdfDocumentMetadata, string? value) -> OfficeIMO.Pdf.PdfDocumentMetadata!
+static OfficeIMO.Pdf.PdfDocumentMetadataFluent.Title(this OfficeIMO.Pdf.PdfDocumentMetadata! pdfDocumentMetadata, string? value) -> OfficeIMO.Pdf.PdfDocumentMetadata!
+static OfficeIMO.Pdf.PdfSaveOptionsFluent.Culture(this OfficeIMO.Pdf.PdfSaveOptions! pdfSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Pdf.PdfSaveOptions!
+static OfficeIMO.Pdf.PdfSaveOptionsFluent.Culture(this OfficeIMO.Pdf.PdfSaveOptions! pdfSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Pdf.PdfSaveOptions!
+static OfficeIMO.Pdf.PdfSaveOptionsFluent.LossPolicy(this OfficeIMO.Pdf.PdfSaveOptions! pdfSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Pdf.PdfSaveOptions!
+static OfficeIMO.Pdf.PdfSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Pdf.PdfSaveOptions! pdfSaveOptions, long value) -> OfficeIMO.Pdf.PdfSaveOptions!
+static OfficeIMO.Pdf.PdfSaveOptionsFluent.Progress(this OfficeIMO.Pdf.PdfSaveOptions! pdfSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.PdfSaveOptions!
+*REMOVED*OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions.MaximumRelationships.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions.MaximumRelationships.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions.MaximumThreadDepth.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions.MaximumThreadDepth.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfAssetExtractionOptions.MaximumInspectionWork.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfAssetExtractionOptions.MaximumInspectionWork.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfAssetExtractionOptions.MaximumOutputBytes.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfAssetExtractionOptions.MaximumOutputBytes.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfAssetExtractionOptions.MaximumPages.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfAssetExtractionOptions.MaximumPages.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfBatesNumberingOptions.MinimumDigits.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfBatesNumberingOptions.MinimumDigits.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfImageEditOptions.MaximumEncodedImageBytes.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfImageEditOptions.MaximumEncodedImageBytes.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfImageImportOptions.MaximumEncodedImageBytes.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfImageImportOptions.MaximumEncodedImageBytes.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfImageImportOptions.MaximumPageDimension.get -> OfficeIMO.OfficeLength
+*REMOVED*OfficeIMO.Pdf.PdfImageImportOptions.MaximumPageDimension.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfImageStampOptions.MaximumEncodedImageBytes.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfImageStampOptions.MaximumEncodedImageBytes.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalParagraphContinuationOptions.MaximumSegmentsPerParagraph.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfLogicalParagraphContinuationOptions.MaximumSegmentsPerParagraph.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalParagraphContinuationOptions.MinimumConfidence.get -> double
+*REMOVED*OfficeIMO.Pdf.PdfLogicalParagraphContinuationOptions.MinimumConfidence.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableContinuationOptions.MaximumSegmentsPerTable.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableContinuationOptions.MaximumSegmentsPerTable.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableContinuationOptions.MinimumConfidence.get -> double
+*REMOVED*OfficeIMO.Pdf.PdfLogicalTableContinuationOptions.MinimumConfidence.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfOptimizationOptions.MaximumDecodedImageBytes.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfOptimizationOptions.MaximumDecodedImageBytes.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfOptimizationOptions.MaximumOutputBytes.get -> long?
+*REMOVED*OfficeIMO.Pdf.PdfOptimizationOptions.MaximumOutputBytes.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfOptimizationOptions.MaximumTotalDecodedImageBytes.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfOptimizationOptions.MaximumTotalDecodedImageBytes.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfOptimizationOptions.MinimumStreamCompressionBytes.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfOptimizationOptions.MinimumStreamCompressionBytes.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfProductionPreflightOptions.MinimumImagePpi.get -> double?
+*REMOVED*OfficeIMO.Pdf.PdfProductionPreflightOptions.MinimumImagePpi.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfProductionSplitOptions.MaximumArtifactProbes.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfProductionSplitOptions.MaximumArtifactProbes.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfProductionSplitOptions.MaximumCumulativeArtifactBytes.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfProductionSplitOptions.MaximumCumulativeArtifactBytes.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfProductionSplitOptions.MaximumPagesPerPart.get -> int?
+*REMOVED*OfficeIMO.Pdf.PdfProductionSplitOptions.MaximumPagesPerPart.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfRedactionAnnotationOptions.MaximumAnnotations.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfRedactionAnnotationOptions.MaximumAnnotations.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfRedactionApplyOptions.MaximumDecodedImageBytes.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfRedactionApplyOptions.MaximumDecodedImageBytes.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfRedactionSearchOptions.MaximumCandidates.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfRedactionSearchOptions.MaximumCandidates.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfRepairArtifactOptions.MaximumOutputBytes.get -> long?
+*REMOVED*OfficeIMO.Pdf.PdfRepairArtifactOptions.MaximumOutputBytes.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfStampAnnotationOptions.MaximumEncodedImageBytes.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfStampAnnotationOptions.MaximumEncodedImageBytes.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfStaticFormRecognitionOptions.MinimumConfidence.get -> double
+*REMOVED*OfficeIMO.Pdf.PdfStaticFormRecognitionOptions.MinimumConfidence.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfTableOfContentsOptions.MaximumLevel.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfTableOfContentsOptions.MaximumLevel.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfTableOfContentsOptions.MinimumLevel.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfTableOfContentsOptions.MinimumLevel.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfTextEditOptions.MinimumFontSize.get -> double
+*REMOVED*OfficeIMO.Pdf.PdfTextEditOptions.MinimumFontSize.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfTextImportOptions.MaximumCharacters.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfTextImportOptions.MaximumCharacters.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfTextImportOptions.MaximumPages.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfTextImportOptions.MaximumPages.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfTextRedlineOptions.MinimumMoveLength.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfTextRedlineOptions.MinimumMoveLength.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.MaximumEncodedImageBytes.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.MaximumEncodedImageBytes.set -> void
+*REMOVED*static OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptionsFluent.MaximumRelationships(this OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions! pdfAnnotationReviewCatalogOptions, int value) -> OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptionsFluent.MaximumThreadDepth(this OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions! pdfAnnotationReviewCatalogOptions, int value) -> OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfBatesNumberingOptionsFluent.MinimumDigits(this OfficeIMO.Pdf.PdfBatesNumberingOptions! pdfBatesNumberingOptions, int value) -> OfficeIMO.Pdf.PdfBatesNumberingOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfImageEditOptionsFluent.MaximumEncodedImageBytes(this OfficeIMO.Pdf.PdfImageEditOptions! pdfImageEditOptions, long value) -> OfficeIMO.Pdf.PdfImageEditOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfImageImportOptionsFluent.MaximumEncodedImageBytes(this OfficeIMO.Pdf.PdfImageImportOptions! pdfImageImportOptions, long value) -> OfficeIMO.Pdf.PdfImageImportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfImageImportOptionsFluent.MaximumPageDimension(this OfficeIMO.Pdf.PdfImageImportOptions! pdfImageImportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfImageImportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfImageStampOptionsFluent.MaximumEncodedImageBytes(this OfficeIMO.Pdf.PdfImageStampOptions! pdfImageStampOptions, long value) -> OfficeIMO.Pdf.PdfImageStampOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.MaximumDecodedImageBytes(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, int value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.MaximumOutputBytes(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, long? value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.MaximumTotalDecodedImageBytes(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, long value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.MinimumStreamCompressionBytes(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, int value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfProductionPreflightOptionsFluent.MinimumImagePpi(this OfficeIMO.Pdf.PdfProductionPreflightOptions! pdfProductionPreflightOptions, double? value) -> OfficeIMO.Pdf.PdfProductionPreflightOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfProductionSplitOptionsFluent.MaximumArtifactProbes(this OfficeIMO.Pdf.PdfProductionSplitOptions! pdfProductionSplitOptions, int value) -> OfficeIMO.Pdf.PdfProductionSplitOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfProductionSplitOptionsFluent.MaximumCumulativeArtifactBytes(this OfficeIMO.Pdf.PdfProductionSplitOptions! pdfProductionSplitOptions, long value) -> OfficeIMO.Pdf.PdfProductionSplitOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfProductionSplitOptionsFluent.MaximumPagesPerPart(this OfficeIMO.Pdf.PdfProductionSplitOptions! pdfProductionSplitOptions, int? value) -> OfficeIMO.Pdf.PdfProductionSplitOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfRedactionAnnotationOptionsFluent.MaximumAnnotations(this OfficeIMO.Pdf.PdfRedactionAnnotationOptions! pdfRedactionAnnotationOptions, int value) -> OfficeIMO.Pdf.PdfRedactionAnnotationOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfRedactionApplyOptionsFluent.MaximumDecodedImageBytes(this OfficeIMO.Pdf.PdfRedactionApplyOptions! pdfRedactionApplyOptions, int value) -> OfficeIMO.Pdf.PdfRedactionApplyOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfRedactionSearchOptionsFluent.MaximumCandidates(this OfficeIMO.Pdf.PdfRedactionSearchOptions! pdfRedactionSearchOptions, int value) -> OfficeIMO.Pdf.PdfRedactionSearchOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfRepairArtifactOptionsFluent.MaximumOutputBytes(this OfficeIMO.Pdf.PdfRepairArtifactOptions! pdfRepairArtifactOptions, long? value) -> OfficeIMO.Pdf.PdfRepairArtifactOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfStampAnnotationOptionsFluent.MaximumEncodedImageBytes(this OfficeIMO.Pdf.PdfStampAnnotationOptions! pdfStampAnnotationOptions, long value) -> OfficeIMO.Pdf.PdfStampAnnotationOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfStaticFormRecognitionOptionsFluent.MinimumConfidence(this OfficeIMO.Pdf.PdfStaticFormRecognitionOptions! pdfStaticFormRecognitionOptions, double value) -> OfficeIMO.Pdf.PdfStaticFormRecognitionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfTableOfContentsOptionsFluent.MaximumLevel(this OfficeIMO.Pdf.PdfTableOfContentsOptions! pdfTableOfContentsOptions, int value) -> OfficeIMO.Pdf.PdfTableOfContentsOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfTableOfContentsOptionsFluent.MinimumLevel(this OfficeIMO.Pdf.PdfTableOfContentsOptions! pdfTableOfContentsOptions, int value) -> OfficeIMO.Pdf.PdfTableOfContentsOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfTextEditOptionsFluent.MinimumFontSize(this OfficeIMO.Pdf.PdfTextEditOptions! pdfTextEditOptions, double value) -> OfficeIMO.Pdf.PdfTextEditOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfTextImportOptionsFluent.MaximumCharacters(this OfficeIMO.Pdf.PdfTextImportOptions! pdfTextImportOptions, int value) -> OfficeIMO.Pdf.PdfTextImportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfTextImportOptionsFluent.MaximumPages(this OfficeIMO.Pdf.PdfTextImportOptions! pdfTextImportOptions, int value) -> OfficeIMO.Pdf.PdfTextImportOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfTextRedlineOptionsFluent.MinimumMoveLength(this OfficeIMO.Pdf.PdfTextRedlineOptions! pdfTextRedlineOptions, int value) -> OfficeIMO.Pdf.PdfTextRedlineOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptionsFluent.MaximumEncodedImageBytes(this OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions! pdfVisibleSignatureAppearanceOptions, long value) -> OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions!
+OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions.MaxRelationships.get -> int
+OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions.MaxRelationships.set -> void
+OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions.MaxThreadDepth.get -> int
+OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions.MaxThreadDepth.set -> void
+OfficeIMO.Pdf.PdfAssetExtractionOptions.MaxInspectionWork.get -> int
+OfficeIMO.Pdf.PdfAssetExtractionOptions.MaxInspectionWork.init -> void
+OfficeIMO.Pdf.PdfAssetExtractionOptions.MaxOutputBytes.get -> long
+OfficeIMO.Pdf.PdfAssetExtractionOptions.MaxOutputBytes.init -> void
+OfficeIMO.Pdf.PdfAssetExtractionOptions.MaxPages.get -> int
+OfficeIMO.Pdf.PdfAssetExtractionOptions.MaxPages.init -> void
+OfficeIMO.Pdf.PdfBatesNumberingOptions.MinDigits.get -> int
+OfficeIMO.Pdf.PdfBatesNumberingOptions.MinDigits.set -> void
+OfficeIMO.Pdf.PdfImageEditOptions.MaxEncodedImageBytes.get -> long
+OfficeIMO.Pdf.PdfImageEditOptions.MaxEncodedImageBytes.set -> void
+OfficeIMO.Pdf.PdfImageImportOptions.MaxEncodedImageBytes.get -> long
+OfficeIMO.Pdf.PdfImageImportOptions.MaxEncodedImageBytes.set -> void
+OfficeIMO.Pdf.PdfImageImportOptions.MaxPageDimension.get -> OfficeIMO.OfficeLength
+OfficeIMO.Pdf.PdfImageImportOptions.MaxPageDimension.set -> void
+OfficeIMO.Pdf.PdfImageStampOptions.MaxEncodedImageBytes.get -> long
+OfficeIMO.Pdf.PdfImageStampOptions.MaxEncodedImageBytes.set -> void
+OfficeIMO.Pdf.PdfLogicalParagraphContinuationOptions.MaxSegmentsPerParagraph.get -> int
+OfficeIMO.Pdf.PdfLogicalParagraphContinuationOptions.MaxSegmentsPerParagraph.init -> void
+OfficeIMO.Pdf.PdfLogicalParagraphContinuationOptions.MinConfidence.get -> double
+OfficeIMO.Pdf.PdfLogicalParagraphContinuationOptions.MinConfidence.init -> void
+OfficeIMO.Pdf.PdfLogicalTableContinuationOptions.MaxSegmentsPerTable.get -> int
+OfficeIMO.Pdf.PdfLogicalTableContinuationOptions.MaxSegmentsPerTable.init -> void
+OfficeIMO.Pdf.PdfLogicalTableContinuationOptions.MinConfidence.get -> double
+OfficeIMO.Pdf.PdfLogicalTableContinuationOptions.MinConfidence.init -> void
+OfficeIMO.Pdf.PdfOptimizationOptions.MaxDecodedImageBytes.get -> int
+OfficeIMO.Pdf.PdfOptimizationOptions.MaxDecodedImageBytes.set -> void
+OfficeIMO.Pdf.PdfOptimizationOptions.MaxOutputBytes.get -> long?
+OfficeIMO.Pdf.PdfOptimizationOptions.MaxOutputBytes.set -> void
+OfficeIMO.Pdf.PdfOptimizationOptions.MaxTotalDecodedImageBytes.get -> long
+OfficeIMO.Pdf.PdfOptimizationOptions.MaxTotalDecodedImageBytes.set -> void
+OfficeIMO.Pdf.PdfOptimizationOptions.MinStreamCompressionBytes.get -> int
+OfficeIMO.Pdf.PdfOptimizationOptions.MinStreamCompressionBytes.set -> void
+OfficeIMO.Pdf.PdfProductionPreflightOptions.MinImagePpi.get -> double?
+OfficeIMO.Pdf.PdfProductionPreflightOptions.MinImagePpi.set -> void
+OfficeIMO.Pdf.PdfProductionSplitOptions.MaxArtifactProbes.get -> int
+OfficeIMO.Pdf.PdfProductionSplitOptions.MaxArtifactProbes.set -> void
+OfficeIMO.Pdf.PdfProductionSplitOptions.MaxCumulativeArtifactBytes.get -> long
+OfficeIMO.Pdf.PdfProductionSplitOptions.MaxCumulativeArtifactBytes.set -> void
+OfficeIMO.Pdf.PdfProductionSplitOptions.MaxPagesPerPart.get -> int?
+OfficeIMO.Pdf.PdfProductionSplitOptions.MaxPagesPerPart.set -> void
+OfficeIMO.Pdf.PdfRedactionAnnotationOptions.MaxAnnotations.get -> int
+OfficeIMO.Pdf.PdfRedactionAnnotationOptions.MaxAnnotations.set -> void
+OfficeIMO.Pdf.PdfRedactionApplyOptions.MaxDecodedImageBytes.get -> int
+OfficeIMO.Pdf.PdfRedactionApplyOptions.MaxDecodedImageBytes.set -> void
+OfficeIMO.Pdf.PdfRedactionSearchOptions.MaxCandidates.get -> int
+OfficeIMO.Pdf.PdfRedactionSearchOptions.MaxCandidates.set -> void
+OfficeIMO.Pdf.PdfRepairArtifactOptions.MaxOutputBytes.get -> long?
+OfficeIMO.Pdf.PdfRepairArtifactOptions.MaxOutputBytes.set -> void
+OfficeIMO.Pdf.PdfStampAnnotationOptions.MaxEncodedImageBytes.get -> long
+OfficeIMO.Pdf.PdfStampAnnotationOptions.MaxEncodedImageBytes.set -> void
+OfficeIMO.Pdf.PdfStaticFormRecognitionOptions.MinConfidence.get -> double
+OfficeIMO.Pdf.PdfStaticFormRecognitionOptions.MinConfidence.set -> void
+OfficeIMO.Pdf.PdfTableOfContentsOptions.MaxLevel.get -> int
+OfficeIMO.Pdf.PdfTableOfContentsOptions.MaxLevel.set -> void
+OfficeIMO.Pdf.PdfTableOfContentsOptions.MinLevel.get -> int
+OfficeIMO.Pdf.PdfTableOfContentsOptions.MinLevel.set -> void
+OfficeIMO.Pdf.PdfTextEditOptions.MinFontSize.get -> double
+OfficeIMO.Pdf.PdfTextEditOptions.MinFontSize.set -> void
+OfficeIMO.Pdf.PdfTextImportOptions.MaxCharacters.get -> int
+OfficeIMO.Pdf.PdfTextImportOptions.MaxCharacters.set -> void
+OfficeIMO.Pdf.PdfTextImportOptions.MaxPages.get -> int
+OfficeIMO.Pdf.PdfTextImportOptions.MaxPages.set -> void
+OfficeIMO.Pdf.PdfTextRedlineOptions.MinMoveLength.get -> int
+OfficeIMO.Pdf.PdfTextRedlineOptions.MinMoveLength.set -> void
+OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.MaxEncodedImageBytes.get -> long
+OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions.MaxEncodedImageBytes.set -> void
+static OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptionsFluent.MaxRelationships(this OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions! pdfAnnotationReviewCatalogOptions, int value) -> OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions!
+static OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptionsFluent.MaxThreadDepth(this OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions! pdfAnnotationReviewCatalogOptions, int value) -> OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions!
+static OfficeIMO.Pdf.PdfBatesNumberingOptionsFluent.MinDigits(this OfficeIMO.Pdf.PdfBatesNumberingOptions! pdfBatesNumberingOptions, int value) -> OfficeIMO.Pdf.PdfBatesNumberingOptions!
+static OfficeIMO.Pdf.PdfImageEditOptionsFluent.MaxEncodedImageBytes(this OfficeIMO.Pdf.PdfImageEditOptions! pdfImageEditOptions, long value) -> OfficeIMO.Pdf.PdfImageEditOptions!
+static OfficeIMO.Pdf.PdfImageImportOptionsFluent.MaxEncodedImageBytes(this OfficeIMO.Pdf.PdfImageImportOptions! pdfImageImportOptions, long value) -> OfficeIMO.Pdf.PdfImageImportOptions!
+static OfficeIMO.Pdf.PdfImageImportOptionsFluent.MaxPageDimension(this OfficeIMO.Pdf.PdfImageImportOptions! pdfImageImportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfImageImportOptions!
+static OfficeIMO.Pdf.PdfImageStampOptionsFluent.MaxEncodedImageBytes(this OfficeIMO.Pdf.PdfImageStampOptions! pdfImageStampOptions, long value) -> OfficeIMO.Pdf.PdfImageStampOptions!
+static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.MaxDecodedImageBytes(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, int value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
+static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.MaxOutputBytes(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, long? value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
+static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.MaxTotalDecodedImageBytes(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, long value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
+static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.MinStreamCompressionBytes(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, int value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
+static OfficeIMO.Pdf.PdfProductionPreflightOptionsFluent.MinImagePpi(this OfficeIMO.Pdf.PdfProductionPreflightOptions! pdfProductionPreflightOptions, double? value) -> OfficeIMO.Pdf.PdfProductionPreflightOptions!
+static OfficeIMO.Pdf.PdfProductionSplitOptionsFluent.MaxArtifactProbes(this OfficeIMO.Pdf.PdfProductionSplitOptions! pdfProductionSplitOptions, int value) -> OfficeIMO.Pdf.PdfProductionSplitOptions!
+static OfficeIMO.Pdf.PdfProductionSplitOptionsFluent.MaxCumulativeArtifactBytes(this OfficeIMO.Pdf.PdfProductionSplitOptions! pdfProductionSplitOptions, long value) -> OfficeIMO.Pdf.PdfProductionSplitOptions!
+static OfficeIMO.Pdf.PdfProductionSplitOptionsFluent.MaxPagesPerPart(this OfficeIMO.Pdf.PdfProductionSplitOptions! pdfProductionSplitOptions, int? value) -> OfficeIMO.Pdf.PdfProductionSplitOptions!
+static OfficeIMO.Pdf.PdfRedactionAnnotationOptionsFluent.MaxAnnotations(this OfficeIMO.Pdf.PdfRedactionAnnotationOptions! pdfRedactionAnnotationOptions, int value) -> OfficeIMO.Pdf.PdfRedactionAnnotationOptions!
+static OfficeIMO.Pdf.PdfRedactionApplyOptionsFluent.MaxDecodedImageBytes(this OfficeIMO.Pdf.PdfRedactionApplyOptions! pdfRedactionApplyOptions, int value) -> OfficeIMO.Pdf.PdfRedactionApplyOptions!
+static OfficeIMO.Pdf.PdfRedactionSearchOptionsFluent.MaxCandidates(this OfficeIMO.Pdf.PdfRedactionSearchOptions! pdfRedactionSearchOptions, int value) -> OfficeIMO.Pdf.PdfRedactionSearchOptions!
+static OfficeIMO.Pdf.PdfRepairArtifactOptionsFluent.MaxOutputBytes(this OfficeIMO.Pdf.PdfRepairArtifactOptions! pdfRepairArtifactOptions, long? value) -> OfficeIMO.Pdf.PdfRepairArtifactOptions!
+static OfficeIMO.Pdf.PdfStampAnnotationOptionsFluent.MaxEncodedImageBytes(this OfficeIMO.Pdf.PdfStampAnnotationOptions! pdfStampAnnotationOptions, long value) -> OfficeIMO.Pdf.PdfStampAnnotationOptions!
+static OfficeIMO.Pdf.PdfStaticFormRecognitionOptionsFluent.MinConfidence(this OfficeIMO.Pdf.PdfStaticFormRecognitionOptions! pdfStaticFormRecognitionOptions, double value) -> OfficeIMO.Pdf.PdfStaticFormRecognitionOptions!
+static OfficeIMO.Pdf.PdfTableOfContentsOptionsFluent.MaxLevel(this OfficeIMO.Pdf.PdfTableOfContentsOptions! pdfTableOfContentsOptions, int value) -> OfficeIMO.Pdf.PdfTableOfContentsOptions!
+static OfficeIMO.Pdf.PdfTableOfContentsOptionsFluent.MinLevel(this OfficeIMO.Pdf.PdfTableOfContentsOptions! pdfTableOfContentsOptions, int value) -> OfficeIMO.Pdf.PdfTableOfContentsOptions!
+static OfficeIMO.Pdf.PdfTextEditOptionsFluent.MinFontSize(this OfficeIMO.Pdf.PdfTextEditOptions! pdfTextEditOptions, double value) -> OfficeIMO.Pdf.PdfTextEditOptions!
+static OfficeIMO.Pdf.PdfTextImportOptionsFluent.MaxCharacters(this OfficeIMO.Pdf.PdfTextImportOptions! pdfTextImportOptions, int value) -> OfficeIMO.Pdf.PdfTextImportOptions!
+static OfficeIMO.Pdf.PdfTextImportOptionsFluent.MaxPages(this OfficeIMO.Pdf.PdfTextImportOptions! pdfTextImportOptions, int value) -> OfficeIMO.Pdf.PdfTextImportOptions!
+static OfficeIMO.Pdf.PdfTextRedlineOptionsFluent.MinMoveLength(this OfficeIMO.Pdf.PdfTextRedlineOptions! pdfTextRedlineOptions, int value) -> OfficeIMO.Pdf.PdfTextRedlineOptions!
+static OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptionsFluent.MaxEncodedImageBytes(this OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions! pdfVisibleSignatureAppearanceOptions, long value) -> OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions!

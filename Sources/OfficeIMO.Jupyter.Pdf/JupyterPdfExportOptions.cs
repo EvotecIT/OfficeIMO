@@ -1,14 +1,16 @@
 using OfficeIMO.Markdown.Pdf;
 using OfficeIMO.Jupyter.Markdown;
-using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Jupyter.Pdf;
 
 /// <summary>Controls presentation and layout when converting saved notebook cells to PDF.</summary>
-public sealed class JupyterPdfExportOptions {
-    private MarkdownPdfExportOptions _markdownOptions = new MarkdownPdfExportOptions {
-        ResourcePolicy = PdfResourcePolicy.CreateLibraryFontDefault()
-    };
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> and the other shared settings on this object apply to the whole call.
+/// The route reports no progress and formats no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/>
+/// and <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// </remarks>
+public sealed class JupyterPdfExportOptions : OfficeOutputOptions {
+    private MarkdownPdfExportOptions _markdownOptions = new MarkdownPdfExportOptions();
 
     /// <summary>Includes code inputs. This setting is independent of saved outputs.</summary>
     public bool IncludeCode { get; set; } = true;
@@ -19,34 +21,54 @@ public sealed class JupyterPdfExportOptions {
     /// <summary>Includes stored execution counts alongside the corresponding inputs and results.</summary>
     public bool IncludeExecutionCounts { get; set; } = true;
 
-    /// <summary>Shows a title above the notebook and sets the PDF title.</summary>
-    public string? Title { get; set; }
-
-    /// <summary>Shows an author label above the notebook and sets the PDF author.</summary>
-    public string? Author { get; set; }
-
-    /// <summary>Rejects the artifact before publication if a completed conversion stage reports fidelity loss.</summary>
-    public bool FailOnLoss { get; set; }
-
-    /// <summary>Shared PDF layout, pagination, fonts, and image limits. Notebook export always disables file and remote image resolution.</summary>
+    /// <summary>
+    /// Shared PDF layout, pagination, fonts, metadata and image limits; the title and author in
+    /// <c>MarkdownOptions.PdfOptions.Metadata</c> set the PDF document information and are shown above the first cell. Notebook export always disables file and remote image resolution and
+    /// front matter. The shared settings of this <see cref="JupyterPdfExportOptions"/> (loss policy, file conflict, culture,
+    /// progress and output byte limit) replace the ones on this nested object for the call.
+    /// </summary>
     public MarkdownPdfExportOptions MarkdownOptions {
         get => _markdownOptions;
         set => _markdownOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
 
     /// <summary>Creates an independent snapshot of the notebook export and layout settings.</summary>
-    public JupyterPdfExportOptions Clone() {
-        var copy = (JupyterPdfExportOptions)MemberwiseClone();
-        copy._markdownOptions = _markdownOptions.Clone();
+    public JupyterPdfExportOptions Clone() => (JupyterPdfExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new JupyterPdfExportOptions {
+            IncludeCode = IncludeCode,
+            IncludeOutputs = IncludeOutputs,
+            IncludeExecutionCounts = IncludeExecutionCounts,
+            MarkdownOptions = _markdownOptions.Clone()
+        };
+        CopyOutputOptionsTo(copy);
         return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Jupyter PDF");
+        if (Progress != null) throw new ArgumentException("Jupyter to PDF reports no progress, so Progress must stay null.", nameof(Progress));
+        _markdownOptions.Validate();
+    }
+
+    /// <summary>The validated copy an entry point works on; the nested Markdown options take this object's shared settings.</summary>
+    internal static JupyterPdfExportOptions CreateEffective(JupyterPdfExportOptions? options) {
+        JupyterPdfExportOptions effective = (options ?? new JupyterPdfExportOptions()).Clone();
+        effective.CopyOutputOptionsTo(effective._markdownOptions);
+        effective.Validate();
+        return effective;
     }
 
     internal JupyterMarkdownExportOptions CreateProjectionOptions() => new JupyterMarkdownExportOptions {
         IncludeCode = IncludeCode,
         IncludeOutputs = IncludeOutputs,
         IncludeExecutionCounts = IncludeExecutionCounts,
-        Title = Title,
-        Author = Author,
-        MaxImageBytes = MarkdownOptions.MaximumDataUriImageBytes
+        // A notebook shows its document title and author above the first cell, as it always has.
+        Title = MarkdownOptions.PdfOptions.Metadata.Title,
+        Author = MarkdownOptions.PdfOptions.Metadata.Author,
+        MaxImageBytes = MarkdownOptions.MaxDataUriImageBytes
     };
 }

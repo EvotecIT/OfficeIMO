@@ -40,7 +40,7 @@ internal static class PackedSiteBundleContract {
 
         HtmlRenderRequest pdfRequest = HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions {
-                ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+                PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
             });
         foreach (HtmlPdfRenderRequestResult result in new[] {
             bundle.ToPdf(pdfRequest),

@@ -98,7 +98,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         PdfEpubOptions epub = GetPdfEpubOptions(options);
         if (epub.Layout == PdfEpubLayout.FixedLayout)
             throw new PSArgumentException("OCR requires automatic or reflowable EPUB layout.");
-        epub.OcrLanguage = OcrLanguage ?? epub.OcrLanguage;
+        epub.OcrOptions.Language = OcrLanguage ?? epub.OcrOptions.Language;
         epub.OcrPages = OcrPage?.Selection ?? epub.OcrPages;
         try {
             epub.OcrEngine ??= TesseractOcrEngine.CreateDefault();
@@ -121,12 +121,12 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (Page != null) (options.PdfLoad ??= new PdfLoadOptions()).PageSelection = Page.Selection;
         if (Dpi.HasValue) {
             foreach (var route in routes) {
-                if (route.TargetExtension == ".docx") (options.PdfWord ??= new OfficeIMO.Pdf.Word.PdfWordExportOptions()).Dpi = Dpi.Value;
-                else if (route.TargetExtension == ".pptx") (options.PdfPowerPoint ??= new OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions()).Dpi = Dpi.Value;
+                if (route.TargetExtension == ".docx") (options.PdfWord ??= new OfficeIMO.Pdf.Word.PdfWordExportOptions()).PageImages.Scale = Dpi.Value / 96D;
+                else if (route.TargetExtension == ".pptx") (options.PdfPowerPoint ??= new OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions()).PageImages.Scale = Dpi.Value / 96D;
                 else if (route.Id == "pdf-epub") {
                     PdfEpubOptions epub = GetPdfEpubOptions(options);
                     epub.RenderDpi = Dpi.Value;
-                    if (HasOcrRequest) epub.OcrDpi = Dpi.Value;
+                    if (HasOcrRequest) epub.OcrOptions.Dpi = Dpi.Value;
                 }
                 else throw new PSArgumentException("Dpi applies to OCR and PDF to Word, PowerPoint or EPUB raster projections.");
             }

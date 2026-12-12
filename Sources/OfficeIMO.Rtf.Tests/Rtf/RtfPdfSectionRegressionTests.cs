@@ -149,14 +149,13 @@ public class RtfPdfSectionRegressionTests {
         RtfSection third = document.AddSection();
         third.PageSetup.Landscape(false);
         third.AddParagraph("Explicit portrait body");
-        var caller = new PdfCore.PdfCreateOptions { PageSetup = {
+        var caller = new PdfCore.PdfCreateOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(), PageSetup = {
             Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(500)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(17) }
         } };
 
         byte[] bytes = (document.ToPdf(new RtfPdfExportOptions {
-            PdfOptions = caller,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = caller
         })).ToBytes();
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
         Assert.Equal(3, info.PageCount);

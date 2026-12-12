@@ -5,6 +5,8 @@ namespace OfficeIMO.Pdf;
 public sealed partial class PdfCreateOptions {
     internal const int MaximumNamedFontFamilies = 64;
 
+    internal bool HasNamedFontFamilies => _namedFontFamilies is { Count: > 0 };
+
     /// <summary>
     /// Embedded named font families available to run-level text without consuming a standard-font slot.
     /// </summary>

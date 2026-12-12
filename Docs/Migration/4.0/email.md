@@ -51,3 +51,7 @@ them with new ones.
 
 - `EmailImageExportOptions.CloneEmail` → `Clone`; `RemoteResourcePolicy` → `ResourceResolver` with `ResourceUrlPolicy`; the inline limits → `MaxResourceCount` and `MaxTotalResourceBytes`.
 - `EmailPdfExportOptions` moves the same settings under `Pdf`, with defaults of 256 resources and 50 MB (were 128 and 256 MB).
+
+## Email and CHM PDF options
+
+`EmailPdfExportOptions.Pdf` → `HtmlPdfOptions`; `ChmPdfExportOptions.PdfOptions` → `HtmlPdfOptions`. Email PDF export gains the standard `ToPdf` and `SaveAsPdf` overloads.

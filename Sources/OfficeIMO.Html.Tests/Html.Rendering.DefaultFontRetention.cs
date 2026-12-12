@@ -17,10 +17,11 @@ public sealed partial class HtmlRenderingTests {
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithVerticalMetrics('A', 1100, -200, 1050);
         var family = new PdfCore.PdfEmbeddedFontFamily("Default Fixture", data);
         var options = new HtmlPdfExportOptions {
-            Margins = HtmlRenderMargins.All(0D), AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            Margins = HtmlRenderMargins.All(0D),
+            AllowSystemFontFallback = false,
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
-        if (registration == "document") options.FontFamily = family;
+        if (registration == "document") options.WithEmbeddedFontFamily(family);
         else if (registration == "named")
             options.PdfOptions.RegisterNamedFontFamily(new PdfCore.PdfEmbeddedFontFamily("Arial", data));
         else if (registration == "standard")
@@ -50,10 +51,10 @@ public sealed partial class HtmlRenderingTests {
         byte[] supplied = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A');
         byte[] target = ManagedTextShapingTestAssets.CreateFontWithVerticalMetrics('A', 1100, -200, 1050);
         var options = new HtmlPdfExportOptions {
-            FontFamily = new PdfCore.PdfEmbeddedFontFamily("Other Default", target),
-            Margins = HtmlRenderMargins.All(0D), AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
-        };
+            Margins = HtmlRenderMargins.All(0D),
+            AllowSystemFontFallback = false,
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
+        }.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily("Other Default", target));
         options.Fonts.Add("Arial", supplied);
 
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(
@@ -69,11 +70,11 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlDefaultFont_ExplicitRetentionHonoursDecodedResourceBudget() {
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A');
         var options = new HtmlPdfExportOptions {
-            FontFamily = new PdfCore.PdfEmbeddedFontFamily("Default Fixture", data),
             AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            MaxResourceBytes = data.Length, MaxTotalResourceBytes = data.Length
-        };
+            MaxResourceBytes = data.Length,
+            MaxTotalResourceBytes = data.Length,
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
+        }.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily("Default Fixture", data));
 
         var warmOptions = (HtmlPdfExportOptions)options.Clone();
         warmOptions.MaxTotalResourceBytes = data.Length * 3;
@@ -92,11 +93,10 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlDefaultFont_RejectedRetentionReportsItsOwnApproximation() {
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A');
         var options = new HtmlPdfExportOptions {
-            FontFamily = new PdfCore.PdfEmbeddedFontFamily("Default Fixture", data),
             AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            MaxResourceBytes = 1
-        };
+            MaxResourceBytes = 1,
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
+        }.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily("Default Fixture", data));
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(
             HtmlConversionDocument.Parse("<p style='font:20px Arial'>A</p>"), options);
 
@@ -111,8 +111,9 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlDefaultFont_RegularOnlyStandardRegistrationKeepsSynthesizedItalicPaint() {
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A');
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false, Margins = HtmlRenderMargins.All(0D),
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            AllowSystemFontFallback = false,
+            Margins = HtmlRenderMargins.All(0D),
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.PdfOptions.RegisterFontFamily(PdfCore.PdfStandardFont.Helvetica,
             new PdfCore.PdfEmbeddedFontFamily("Default Fixture", data));
@@ -138,9 +139,11 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlPdfRenderRequestResult Render(string alias, string text) {
             var options = new HtmlPdfExportOptions {
-                FontFamily = family, DefaultFontFamily = alias, AllowSystemFontFallback = false,
-                Margins = HtmlRenderMargins.All(0D), ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
-            };
+                DefaultFontFamily = alias,
+                AllowSystemFontFallback = false,
+                Margins = HtmlRenderMargins.All(0D),
+                PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
+            }.WithEmbeddedFontFamily(family);
             return HtmlConversionDocument.Parse("<p style='margin:0'>" + text + "</p>").ToPdf(
                 HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
         }

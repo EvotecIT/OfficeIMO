@@ -316,15 +316,15 @@ public sealed class PdfHtmlPageAppearanceTests {
         Assert.ThrowsAny<OperationCanceledException>(() => pdf.ToHtmlResult(PdfHtmlExportOptions.CreatePositionedReviewProfile(), cancellation.Token));
         var options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
         string complete = pdf.ToHtml(options);
-        options.MaximumOutputCharacters = complete.Length;
+        options.MaxOutputCharacters = complete.Length;
         Assert.Equal(complete, pdf.ToHtml(options));
         const string prefix = "<img class=\"pdf-page-appearance\" aria-hidden=\"true\" alt=\"\" draggable=\"false\" decoding=\"sync\" src=\"data:image/svg+xml;base64,";
         const string suffix = "\" style=\"position:absolute;inset:0;width:100%;height:100%;user-select:none;pointer-events:none\" />\n";
         int appearanceStart = complete.IndexOf(prefix, StringComparison.Ordinal);
         int appearanceEnd = complete.IndexOf(suffix, appearanceStart, StringComparison.Ordinal);
-        options.MaximumOutputCharacters = appearanceEnd + suffix.Length - 4;
+        options.MaxOutputCharacters = appearanceEnd + suffix.Length - 4;
         var exception = Assert.Throws<OfficeImageExportBatchLimitException>(() => pdf.ToHtmlResult(options));
-        long remaining = options.MaximumOutputCharacters.Value - appearanceStart;
+        long remaining = options.MaxOutputCharacters.Value - appearanceStart;
         Assert.InRange(exception.Maximum, 1L,
             (remaining - prefix.Length - suffix.Length) / 4L * 3L);
     }

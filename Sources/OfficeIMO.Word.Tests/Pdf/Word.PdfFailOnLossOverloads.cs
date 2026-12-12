@@ -16,7 +16,7 @@ public partial class Word {
         WordParagraph paragraph = AddFieldCacheDiagnosticParagraph(document, "body");
         AppendDiagnosticField(paragraph, complex: true, " LISTNUM CustomHeadings \\l 5 ", cache: "missing");
         WordPdfExportOptions options = FieldCacheDiagnosticOptions();
-        options.FailOnLoss = true;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         string path = Path.Combine(Path.GetTempPath(), "officeimo-failonloss-" + Guid.NewGuid().ToString("N") + ".pdf");
         try {
             await Assert.ThrowsAnyAsync<OfficeConversionException>(async () => {

@@ -219,6 +219,11 @@ public sealed partial class PdfCreateOptions {
         };
         clone._theme = _theme;
         clone._useOfficeThemeDefaults = _useOfficeThemeDefaults;
+        clone._metadata = _metadata.Clone();
+        clone._resourcePolicy = _resourcePolicy.Clone();
+        clone.ResourcePolicyAssigned = ResourcePolicyAssigned;
+        clone.FontFamily = FontFamily;
+        clone.TextFallbacks = TextFallbacks;
         clone._hasExplicitDefaultFontSize = _hasExplicitDefaultFontSize;
         clone._hasExplicitFooterFontSize = _hasExplicitFooterFontSize;
         clone._useAutomaticPdfXProductionMetadata = _useAutomaticPdfXProductionMetadata;

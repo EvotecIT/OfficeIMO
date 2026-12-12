@@ -271,7 +271,7 @@ internal static partial class PdfImageEditor {
             Height = global::OfficeIMO.OfficeLength.Points(height * userUnit),
             RotationDegrees = rotationDegrees,
             RotationInUserSpace = true,
-            MaximumEncodedImageBytes = options.MaximumEncodedImageBytes,
+            MaxEncodedImageBytes = options.MaxEncodedImageBytes,
             BehindContent = options.Layer == PdfImageEditLayer.BehindExistingContent
         };
 

@@ -122,7 +122,7 @@ public class PdfFontFamilyExplicitLigatureTests {
 
         byte[] bytes = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText("office" + fallbackText))
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string raw = Encoding.ASCII.GetString(bytes);
         string extracted = PdfReadDocument.Open(bytes).ExtractText();

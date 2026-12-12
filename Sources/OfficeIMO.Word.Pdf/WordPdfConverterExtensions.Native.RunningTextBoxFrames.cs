@@ -234,7 +234,7 @@ public static partial class WordPdfConverterExtensions {
             source.WChild("pPr").WChild("framePr").Exists) return false;
         // Boxes that must not overlap would need Word's repositioning; keep the bounded flow.
         if (defaults?.RunningStoryHasDisallowedTextBoxPeers == true) return false;
-        int pictureLimit = options?.MaxImagesPerParagraph ?? 1_000;
+        int pictureLimit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
         int pictureCount = 0;
         foreach (WordParagraph run in runs) {
             if (IsNativeHiddenTextRun(run, paragraph)) continue;

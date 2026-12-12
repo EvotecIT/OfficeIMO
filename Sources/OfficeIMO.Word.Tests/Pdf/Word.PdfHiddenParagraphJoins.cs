@@ -122,9 +122,11 @@ public partial class Word {
         using WordDocument document = CreateJoinedParagraphDocument();
         WordParagraph alpha = document.AddParagraph("ALPHA"); HideJoinMark(alpha, true);
         document.AddParagraph("BETA").PageBreakBeforeOverride = true;
-        var options = new WordPdfExportOptions { IncludePageNumbers = false,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        var options = new WordPdfExportOptions {
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+        };
+        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.Contains("ALPHA", pdf.GetPage(1).Text); Assert.Contains("BETA", pdf.GetPage(2).Text);
     }
@@ -135,8 +137,10 @@ public partial class Word {
         WordParagraph alpha = document.AddParagraph("ALPHA"); HideJoinMark(alpha, true);
         alpha.Edit(p => p.ParagraphProperties!.AddChild(new W.Shading { Fill = "FFCC00", Val = W.ShadingPatternValues.Clear }, true));
         document.AddParagraph("BETA");
-        var options = new WordPdfExportOptions { IncludePageNumbers = false,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        var options = new WordPdfExportOptions {
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+        };
         var result = document.ConvertToPdfWithEvidence(options);
         using var pdf = PdfPigDocument.Open(result.Value.ToBytes());
         Assert.Contains("ALPHA", pdf.GetPage(1).Text); Assert.Contains("BETA", pdf.GetPage(1).Text);
@@ -231,5 +235,5 @@ public partial class Word {
     }
 
     private static PdfPigDocument OpenJoinedParagraphPdf(WordDocument document) => PdfPigDocument.Open(document.ToPdf(
-        new WordPdfExportOptions { IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
 }

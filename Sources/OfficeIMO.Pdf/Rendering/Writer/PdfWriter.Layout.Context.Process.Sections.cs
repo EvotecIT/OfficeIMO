@@ -57,7 +57,7 @@ internal static partial class PdfWriter {
                 .Select(section => new PdfTableOfContentsEntry(section.Title, section.DestinationName, section.Options.Level)).ToArray();
             var items = new List<(int Level, IPdfBlock Paragraph)>();
             foreach (PdfTableOfContentsEntry entry in source) {
-                if (entry.Level < options.MinimumLevel || entry.Level > options.MaximumLevel) {
+                if (entry.Level < options.MinLevel || entry.Level > options.MaxLevel) {
                     continue;
                 }
 
@@ -67,7 +67,7 @@ internal static partial class PdfWriter {
                     style = entry.ParagraphStyle.Clone();
                     style.KeepTogether = true;
                 } else {
-                    double leftIndent = (entry.Level - options.MinimumLevel) * options.IndentPerLevel.ToPoints();
+                    double leftIndent = (entry.Level - options.MinLevel) * options.IndentPerLevel.ToPoints();
                     style = new PdfParagraphStyle {
                         LeftIndent = global::OfficeIMO.OfficeLength.Points(leftIndent),
                         SpacingAfter = global::OfficeIMO.OfficeLength.Points(2D),

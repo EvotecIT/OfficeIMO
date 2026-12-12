@@ -33,7 +33,7 @@ internal static partial class RtfPdfConverter {
         PdfCore.PdfCreateOptions pageOptions, RtfPdfExportOptions options, PdfRenderState state,
         IReadOnlyList<RtfHeaderFooter> declarations, Action<Action<PdfCore.PdfHeaderBuilder>> configureHeader,
         Action<Action<PdfCore.PdfFooterBuilder>> configureFooter) {
-        if (!options.IncludeHeaderFooters || declarations.Count == 0) return;
+        if (!options.Includes(RtfPdfContent.HeaderFooters) || declarations.Count == 0) return;
 
         if (!HasRunningStoryPresentationOverrides(options.PdfOptions, isFooter: false)) {
             OfficeLength distance = OfficeLength.Points(GetRunningStoryDistance(setup.HeaderDistanceTwips));
@@ -140,7 +140,7 @@ internal static partial class RtfPdfConverter {
     /// <summary>Detects replaced rich destinations and edge geometry even when their flattened text is unchanged.</summary>
     private static bool RunningStoriesDiffer(RtfDocument document, RtfSection currentSection, RtfSection requestedSection,
         RtfPdfExportOptions options, bool isFooter) {
-        if (!options.IncludeHeaderFooters || HasRunningStoryPresentationOverrides(options.PdfOptions, isFooter)) return false;
+        if (!options.Includes(RtfPdfContent.HeaderFooters) || HasRunningStoryPresentationOverrides(options.PdfOptions, isFooter)) return false;
         IReadOnlyList<RtfHeaderFooter> current = document.GetEffectiveHeaderFooters(currentSection);
         IReadOnlyList<RtfHeaderFooter> requested = document.GetEffectiveHeaderFooters(requestedSection);
         RtfPageSetup currentSetup = document.GetPageSetup(currentSection);

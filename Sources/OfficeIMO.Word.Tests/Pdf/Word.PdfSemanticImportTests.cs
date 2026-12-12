@@ -566,9 +566,7 @@ public partial class Word {
             .Image(PdfPngTestImages.CreateRgbPng(1, 1), 24, 24, altText: "Placeholder policy pixel")
             .ToBytes();
         var options = new PdfWordExportOptions {
-            ImportImages = false,
-            IncludeImagePlaceholders = true,
-
+            ImageImport = PdfWordImageImport.Placeholders
         };
 
         PdfWordConversionResult conversion = LoadSemanticPdf(pdf).ConvertToWordWithEvidence(options);

@@ -36,7 +36,7 @@ internal static partial class NativeAdapters {
                 var imageOptions = Images<VisioImageExportOptions>(suite, profile);
                 var pdfOptions = new VisioPdfExportOptions {
                     Mode = VisioPdfProjectionMode.SemanticReport,
-                    ProjectionOptions = new PdfProjectionOptions { PdfOptions = new PdfCreateOptions().RenderingProfile(profile) }
+                    PdfOptions = new PdfCreateOptions().RenderingProfile(profile)
                 };
                 using (PdfDocument pdf = document.ToPdf(pdfOptions, out OfficeConversionReport pdfReport, token))
                     return Capture(pdf, pdfReport,

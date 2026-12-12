@@ -72,7 +72,7 @@ public sealed class XpsWorkflowTests {
             ConversionOptions = (new OfficeConversionOptions() {
                 RouteOptions = new OfficeIMO.Workflows.OfficeWorkflowRouteOptions {
                     Xps = new XpsPdfExportOptions {
-                        PreserveLogicalStructure = false
+                        PdfOptions = new PdfCreateOptions()
                     }
                 }
             }
@@ -176,7 +176,7 @@ public sealed class XpsWorkflowTests {
         Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request)).Reused);
         var changed = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request with {
             ConversionOptions = new() {
-                RouteOptions = new OfficeWorkflowRouteOptions { Xps = new() { PreserveLogicalStructure = false } }
+                RouteOptions = new OfficeWorkflowRouteOptions { Xps = new() { PdfOptions = new PdfCreateOptions() } }
             }
         });
         Assert.Equal(1, changed.Failed);
@@ -212,14 +212,14 @@ public sealed class XpsWorkflowTests {
     public void RouteSettingsAreSnapshottedAndRemainSpecificToXps() {
         var options = new OfficeConversionOptions {
             RouteOptions = new OfficeWorkflowRouteOptions {
-                Xps = new() { PreserveLogicalStructure = false, PdfOptions = new PdfCreateOptions().Encryption("original") }
+                Xps = new() { MaxPathCommands = 100, PdfOptions = new PdfCreateOptions().Encryption("original") }
             }
         };
         OfficeConversionOptions snapshot = options.Clone();
         var native = Assert.IsType<OfficeWorkflowRouteOptions>(options.RouteOptions).Xps!;
-        native.PreserveLogicalStructure = true; native.PdfOptions!.Encryption("changed");
+        native.MaxPathCommands = 200; native.PdfOptions.Encryption("changed");
         var copied = Assert.IsType<OfficeWorkflowRouteOptions>(snapshot.RouteOptions).Xps!;
-        Assert.False(copied.PreserveLogicalStructure); Assert.Equal("original", copied.PdfOptions!.Encryption!.UserPassword);
+        Assert.Equal(100, copied.MaxPathCommands); Assert.Equal("original", copied.PdfOptions.Encryption!.UserPassword);
         Assert.Null(options.ForRoute("txt-pdf").RouteOptions);
         Assert.Throws<ArgumentException>(() => OfficeWorkflowRenderingOptions.Capture(options).Snapshot(OfficeWorkflowCatalog.FindExecutable("txt-pdf")!));
     }

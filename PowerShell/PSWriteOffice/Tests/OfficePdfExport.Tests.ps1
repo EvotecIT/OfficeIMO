@@ -11,16 +11,16 @@ BeforeAll {
 Describe 'Office document PDF exports' {
     It 'preserves the caller font-embedding policy when constructing Word options' {
         $balanced = New-OfficeWordPdfOptions
-        $balanced.ResourcePolicy.AllowSystemFontEmbedding | Should -BeTrue
-        $balanced.ResourcePolicy.AllowDocumentFontEmbedding | Should -BeTrue
+        $balanced.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding | Should -BeTrue
+        $balanced.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding | Should -BeTrue
 
         $template = New-OfficeWordPdfOptions -AllowSystemFontEmbedding:$false -AllowDocumentFontEmbedding:$false
-        $template.ResourcePolicy.AllowSystemFontEmbedding | Should -BeFalse
-        $template.ResourcePolicy.AllowDocumentFontEmbedding | Should -BeFalse
+        $template.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding | Should -BeFalse
+        $template.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding | Should -BeFalse
 
         $restricted = New-OfficeWordPdfOptions -AllowDocumentFontEmbedding -AllowSystemFontEmbedding:$false
-        $restricted.ResourcePolicy.AllowDocumentFontEmbedding | Should -BeTrue
-        $restricted.ResourcePolicy.AllowSystemFontEmbedding | Should -BeFalse
+        $restricted.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding | Should -BeTrue
+        $restricted.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding | Should -BeFalse
     }
 
     It 'builds every format-specific PDF option through ordinary PowerShell parameters' {
@@ -29,53 +29,47 @@ Describe 'Office document PDF exports' {
             -IncludePageNumbers `
             -DefaultTableBorders:$false
         $word.GetType().FullName | Should -Be 'OfficeIMO.Word.Pdf.WordPdfExportOptions'
-        $word.Title | Should -Be 'Service report'
+        $word.PdfOptions.Metadata.Title | Should -Be 'Service report'
         $word.IncludePageNumbers | Should -BeTrue
         $word.DefaultTableBorders | Should -BeFalse
 
         $excel = New-OfficeExcelPdfOptions `
             -Sheet Summary, Services `
-            -UseWorksheetCharts `
-            -UseWorksheetImages:$false `
+            -WorksheetFeatures Charts, CellStyles `
             -MaxRowsPerSheet 50
         $excel.GetType().FullName | Should -Be 'OfficeIMO.Excel.Pdf.ExcelPdfExportOptions'
         @($excel.Sheets | ForEach-Object Name) | Should -Be @('Summary', 'Services')
-        $excel.UseWorksheetCharts | Should -BeTrue
-        $excel.UseWorksheetImages | Should -BeFalse
+        $excel.WorksheetFeatures.ToString() | Should -Be 'CellStyles, Charts'
         $excel.MaxRowsPerSheet | Should -Be 50
 
         $powerPoint = New-OfficePowerPointPdfOptions `
             -PageLayout Handouts `
             -HandoutSlidesPerPage 3 `
-            -NoSpeakerNotes:$false `
-            -IncludeHiddenSlides:$false
+            -Content Default
         $powerPoint.GetType().FullName | Should -Be 'OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions'
         $powerPoint.PageLayout.ToString() | Should -Be 'Handouts'
         $powerPoint.HandoutSlidesPerPage | Should -Be 3
-        $powerPoint.IncludeSpeakerNotes | Should -BeTrue
-        $powerPoint.IncludeHiddenSlides | Should -BeFalse
+        $powerPoint.Content.ToString() | Should -Be 'Default'
 
         $rtf = New-OfficeRtfPdfOptions `
-            -NoImages:$false `
-            -NoTables `
+            -Content Images, HeaderFooters, Notes, Metadata `
             -MaximumSystemFontFamilies 32
         $rtf.GetType().FullName | Should -Be 'OfficeIMO.Rtf.Pdf.RtfPdfExportOptions'
-        $rtf.IncludeImages | Should -BeTrue
-        $rtf.IncludeTables | Should -BeFalse
-        $rtf.MaximumSystemFontFamilies | Should -Be 32
+        $rtf.Content.ToString() | Should -Be 'Images, HeaderFooters, Notes, Metadata'
+        $rtf.MaxSystemFontFamilies | Should -Be 32
     }
 
     It 'builds Markdown PDF options through discoverable PowerShell parameters' {
         $base = New-OfficeMarkdownPdfOptions -Title 'Base title' -IncludeLocalImages -IncludeDataUriImages:$false
         $derived = $base | New-OfficeMarkdownPdfOptions -Author 'Evotec' -IncludeDataUriImages
 
-        $base.Title | Should -Be 'Base title'
-        $base.Author | Should -BeNullOrEmpty
-        $base.ResourcePolicy.AllowDataUris | Should -BeFalse
-        $derived.Title | Should -Be 'Base title'
-        $derived.Author | Should -Be 'Evotec'
-        $derived.ResourcePolicy.AllowLocalFileAccess | Should -BeTrue
-        $derived.ResourcePolicy.AllowDataUris | Should -BeTrue
+        $base.PdfOptions.Metadata.Title | Should -Be 'Base title'
+        $base.PdfOptions.Metadata.Author | Should -BeNullOrEmpty
+        $base.PdfOptions.ResourcePolicy.AllowDataUris | Should -BeFalse
+        $derived.PdfOptions.Metadata.Title | Should -Be 'Base title'
+        $derived.PdfOptions.Metadata.Author | Should -Be 'Evotec'
+        $derived.PdfOptions.ResourcePolicy.AllowLocalFileAccess | Should -BeTrue
+        $derived.PdfOptions.ResourcePolicy.AllowDataUris | Should -BeTrue
     }
 
     It 'exports Markdown with builder options and exposes conversion evidence variables' {

@@ -176,11 +176,8 @@ public sealed class RtfPdfInheritedFontTests {
     }
 
     private static RtfPdfExportOptions PortableOptions() => new RtfPdfExportOptions {
-        ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-        TextFallbacks = PdfCore.PdfTextFallbackFeatures.None,
         PdfOptions = new PdfCore.PdfCreateOptions {
             DefaultFont = PdfCore.PdfStandardFont.Helvetica,
-            DefaultFontSize = OfficeLength.Points(12)
-        }
+            DefaultFontSize = OfficeLength.Points(12), ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfCore.PdfTextFallbackFeatures.None }
     };
 }

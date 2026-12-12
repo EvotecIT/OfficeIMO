@@ -50,10 +50,10 @@ public sealed class PdfAnnotationReviewCatalogOptions : IPdfOperationCancellatio
     object IPdfOperationCancellation.CloneForOperation() => MemberwiseClone();
 
     /// <summary>Maximum nested reply depth. Defaults to 128 and cannot exceed 512.</summary>
-    public int MaximumThreadDepth { get; set; } = 128;
+    public int MaxThreadDepth { get; set; } = 128;
 
     /// <summary>Maximum /IRT relationships represented by one catalog.</summary>
-    public int MaximumRelationships { get; set; } = 100_000;
+    public int MaxRelationships { get; set; } = 100_000;
 }
 
 /// <summary>One annotation and its nested replies in a review thread.</summary>
@@ -128,10 +128,10 @@ public sealed class PdfAnnotationReviewCatalog {
         PdfAnnotationReviewCatalogOptions effectiveOptions = options ?? new PdfAnnotationReviewCatalogOptions();
         cancellationToken = effectiveOptions.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
-        if (effectiveOptions.MaximumThreadDepth <= 0 || effectiveOptions.MaximumThreadDepth > 512) {
+        if (effectiveOptions.MaxThreadDepth <= 0 || effectiveOptions.MaxThreadDepth > 512) {
             throw new ArgumentOutOfRangeException(nameof(options), "Maximum annotation thread depth must be between 1 and 512.");
         }
-        if (effectiveOptions.MaximumRelationships <= 0) {
+        if (effectiveOptions.MaxRelationships <= 0) {
             throw new ArgumentOutOfRangeException(nameof(options), "Maximum annotation relationships must be positive.");
         }
 
@@ -152,7 +152,7 @@ public sealed class PdfAnnotationReviewCatalog {
             PdfAnnotationReviewInfo? review = annotation.Review;
             if (review?.InReplyToObjectNumber.HasValue == true) {
                 relationshipCount++;
-                if (relationshipCount > effectiveOptions.MaximumRelationships) {
+                if (relationshipCount > effectiveOptions.MaxRelationships) {
                     throw new InvalidOperationException("Annotation review catalog exceeded the configured relationship limit.");
                 }
             }
@@ -178,7 +178,7 @@ public sealed class PdfAnnotationReviewCatalog {
                 byObjectNumber.ContainsKey(parentObjectNumber.Value);
             if (hasValidParent) continue;
             threads.Add(new PdfAnnotationReviewThread(
-                BuildEntry(annotation, children, visited, new HashSet<int>(), effectiveOptions.MaximumThreadDepth, cancellationToken),
+                BuildEntry(annotation, children, visited, new HashSet<int>(), effectiveOptions.MaxThreadDepth, cancellationToken),
                 isReply && parentObjectNumber.HasValue));
         }
 
@@ -186,7 +186,7 @@ public sealed class PdfAnnotationReviewCatalog {
             cancellationToken.ThrowIfCancellationRequested();
             if (visited.Contains(annotation)) continue;
             threads.Add(new PdfAnnotationReviewThread(
-                BuildEntry(annotation, children, visited, new HashSet<int>(), effectiveOptions.MaximumThreadDepth, cancellationToken),
+                BuildEntry(annotation, children, visited, new HashSet<int>(), effectiveOptions.MaxThreadDepth, cancellationToken),
                 isOrphanedReply: true));
         }
 

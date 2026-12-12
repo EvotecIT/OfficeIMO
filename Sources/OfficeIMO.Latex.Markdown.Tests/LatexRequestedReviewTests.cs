@@ -58,7 +58,7 @@ public sealed class LatexRequestedReviewTests {
         Assert.Contains(@"\title{A \textbf{rich} title}", resultReport.GeneratedSource, StringComparison.Ordinal);
         Assert.Contains(result.Labels, label => label.Name == "intro");
         Assert.Contains("[Read **title**](#intro)", ((result.ToMarkdown().ToMarkdown())), StringComparison.Ordinal);
-        Assert.NotEmpty(result.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        Assert.NotEmpty(result.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class LatexRequestedReviewTests {
     [InlineData(@"\label{p:x}Body. See \ref{p:x}", "Body")]
     public void NonHeadingLabelsProduceWorkingPdfDestinations(string body, string marker) {
         var document = LatexDocument.Parse(@"\documentclass{article}\begin{document}" + body + @"\end{document}").Document;
-        byte[] bytes = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Contains(marker, OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(bytes)).ExtractText(), StringComparison.Ordinal);
     }
 
@@ -103,7 +103,7 @@ public sealed class LatexRequestedReviewTests {
     public void MissingReferencesRetainVisibleTextWithAnExportDiagnostic() {
         var document = LatexDocument.Parse(@"\documentclass{article}\begin{document}See \ref{missing:x}\end{document}").Document;
         var result = document.ToPdf(null, out OfficeConversionReport resultReport);
-        byte[] bytes = result.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = result.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Contains("missing:x", OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(bytes)).ExtractText(), StringComparison.Ordinal);
         Assert.Contains(resultReport.Diagnostics, warning => warning.Code == "UnresolvedInternalLink");
     }
@@ -114,7 +114,7 @@ public sealed class LatexRequestedReviewTests {
     public void ProjectionDoesNotExposeInertSourceAfterDocumentEnd(string trailer) {
         var document = LatexDocument.Parse(@"\documentclass{article}\begin{document}Public\end{document}" + trailer).Document;
         Assert.Equal("Public", Assert.IsType<MarkdownTextRun>(Assert.Single(Assert.Single(document.ToMarkdown().Blocks.OfType<ParagraphBlock>()).Inlines.Nodes)).Text);
-        string text = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
+        string text = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
         Assert.Contains("Public", text, StringComparison.Ordinal);
         Assert.DoesNotContain("TRAILING", text, StringComparison.Ordinal);
     }

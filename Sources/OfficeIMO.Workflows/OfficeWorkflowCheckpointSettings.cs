@@ -8,7 +8,7 @@ namespace OfficeIMO.Workflows;
 
 internal static class OfficeWorkflowCheckpointSettings {
     private static readonly JsonSerializerOptions ConfigurationJson = new() { IncludeFields = true,
-        Converters = { new PdfConfigurationConverter(), new OfficeLengthFingerprintConverter(), new OfficeColorFingerprintConverter() } };
+        Converters = { new PdfConfigurationConverter(), new VisioConfigurationConverter(), new OfficeLengthFingerprintConverter(), new OfficeColorFingerprintConverter() } };
     private static readonly OfficeConversionConfigurationJsonContext ConfigurationContext = new(ConfigurationJson);
 
     internal static string Capture(OfficeConversionOptions settings, string routeId) {
@@ -27,6 +27,24 @@ internal static class OfficeWorkflowCheckpointSettings {
             stream.FlushFinalBlock();
         }
         return OfficeRuntimeCompatibility.ToHexString(hash.Hash!);
+    }
+
+    // Workflow Visio conversion always renders diagram pages, so the semantic-report bags never affect the output.
+    internal sealed class VisioConfigurationConverter : JsonConverter<OfficeIMO.Visio.Pdf.VisioPdfExportOptions> {
+        public override OfficeIMO.Visio.Pdf.VisioPdfExportOptions Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            throw new NotSupportedException();
+        public override void Write(Utf8JsonWriter writer, OfficeIMO.Visio.Pdf.VisioPdfExportOptions value, JsonSerializerOptions options) {
+            writer.WriteStartObject();
+            writer.WriteString("Mode", value.Mode.ToString());
+            writer.WriteString("SourceName", value.SourceName);
+            writer.WriteString("LossPolicy", value.LossPolicy.ToString());
+            writer.WriteNumber("MaxOutputBytes", value.MaxOutputBytes);
+            writer.WritePropertyName("DrawingOptions");
+            JsonSerializer.Serialize(writer, value.DrawingOptions, options.GetTypeInfo(typeof(OfficeIMO.Visio.VisioDrawingOptions)));
+            writer.WritePropertyName("PdfOptions");
+            JsonSerializer.Serialize(writer, value.PdfOptions, options.GetTypeInfo(typeof(PdfCreateOptions)));
+            writer.WriteEndObject();
+        }
     }
 
     internal sealed class PdfConfigurationConverter : JsonConverter<PdfCreateOptions> {

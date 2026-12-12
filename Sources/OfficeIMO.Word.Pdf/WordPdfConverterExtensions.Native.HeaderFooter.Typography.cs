@@ -90,12 +90,16 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static PdfCore.PdfStandardFont ResolveNativeHeaderFooterBaseFont(WordDocument document, WordPdfExportOptions? options, bool isHeader) {
-            if (options?.PdfOptions != null) {
-                return PdfCore.PdfStandardFontMapper.GetFontFamily(isHeader ? options.PdfOptions.PageSetup.Header.StandardFont : options.PdfOptions.PageSetup.Footer.StandardFont);
+            // A header or footer font set on the PDF settings wins; otherwise running text follows the one body font
+            // source: PdfOptions.FontFamily, then the document's own defaults.
+            var running = options == null ? null
+                : isHeader ? options.PdfOptions.PageSetup.Header : options.PdfOptions.PageSetup.Footer;
+            if (running?.HasExplicitStandardFont == true) {
+                return PdfCore.PdfStandardFontMapper.GetFontFamily(running.StandardFont);
             }
 
             NativeDocumentDefaults defaults = GetNativeDocumentDefaults(document);
-            if (PdfCore.PdfStandardFontMapper.TryMapFontFamily(options?.FontFamily, out PdfCore.PdfStandardFont optionFont)) {
+            if (PdfCore.PdfStandardFontMapper.TryMapFontFamily(options?.PdfOptions.FontFamily, out PdfCore.PdfStandardFont optionFont)) {
                 return PdfCore.PdfStandardFontMapper.GetFontFamily(optionFont);
             }
             foreach (string? familyName in EnumerateNativeFontFamilies(defaults.FontFamily, defaults.FontFamilies).Concat(new[] {

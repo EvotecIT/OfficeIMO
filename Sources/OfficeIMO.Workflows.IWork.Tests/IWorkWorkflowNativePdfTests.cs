@@ -264,9 +264,9 @@ public sealed partial class IWorkWorkflowTests {
         settings.PagesPdfOptions.RenderingProfile(profile);
         settings.NumbersPdfOptions.RenderingProfile(profile);
         settings.KeynotePdfOptions.RenderingProfile(profile);
-        settings.PagesPdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
-        settings.NumbersPdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
-        settings.KeynotePdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
+        settings.PagesPdfOptions.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
+        settings.NumbersPdfOptions.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
+        settings.KeynotePdfOptions.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
         return settings;
     }
 

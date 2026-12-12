@@ -129,7 +129,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == "powerpoint-text-overflow");
         Assert.Equal(source, box.XmlElement.OuterXml());
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         Assert.Contains("FIRSTSECONDLAST", pdf.GetPage(1).Text, StringComparison.Ordinal);
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.InRange(letter.FontSize, 23.9D, 24.1D));
@@ -161,7 +161,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         Assert.Equal("FIRSTSECONDLAST", string.Concat(page.GetTextSpans().Select(span => span.Text)));
         Assert.Equal(source, box.XmlElement.OuterXml());
 
-        var geometryOnly = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions { IncludeTextBoxes = false });
+        var geometryOnly = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions { Content = PowerPointPdfContent.Default & ~PowerPointPdfContent.TextBoxes });
         var geometryPage = OfficeIMO.Pdf.PdfReadDocument.Open(geometryOnly.ToBytes()).Pages[0];
         var authoredFrame = Assert.Single(geometryPage.ToDrawing().Shapes,
             shape => shape.Shape.FillColor == OfficeColor.FromRgb(18, 100, 163));
@@ -196,7 +196,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         if (mode == PowerPointTextAutoFit.Normal) Assert.InRange(text.Runs[0].FontSize, 1D, 23.99D);
         else Assert.Equal(24D, text.Runs[0].FontSize);
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         var page = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Pages[0];
         var spans = page.GetTextSpans();
         Assert.Equal(value, string.Concat(spans.Select(span => span.Text)));

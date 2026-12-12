@@ -15,7 +15,7 @@ public sealed class StudioLocalDocumentFontTests {
             _ => Task.FromResult<IReadOnlyList<string>>([]), _ => Task.FromResult<string?>(null));
         var job = new ConversionJobViewModel("local-document", workbench.Routes.Single(route => route.Route.Id == routeId));
         OfficeConversionOptions conversion = job.CreateConversionOptions();
-        PdfResourcePolicy policy = conversion.Word?.ResourcePolicy ?? conversion.Excel?.ResourcePolicy ?? conversion.PowerPoint!.ResourcePolicy;
+        PdfResourcePolicy policy = conversion.Word?.PdfOptions.ResourcePolicy ?? conversion.Excel?.PdfOptions.ResourcePolicy ?? conversion.PowerPoint!.PdfOptions.ResourcePolicy;
         Assert.True(policy.AllowSystemFontEmbedding);
         Assert.True(policy.AllowDocumentFontEmbedding);
         Assert.False(policy.AllowLocalFileAccess);
@@ -24,7 +24,7 @@ public sealed class StudioLocalDocumentFontTests {
         policy.AllowDocumentFontEmbedding = false;
         Assert.True(PdfResourcePolicy.CreateDefault().AllowDocumentFontEmbedding);
         OfficeConversionOptions another = job.CreateConversionOptions();
-        Assert.True((another.Word?.ResourcePolicy ?? another.Excel?.ResourcePolicy ?? another.PowerPoint!.ResourcePolicy).AllowDocumentFontEmbedding);
+        Assert.True((another.Word?.PdfOptions.ResourcePolicy ?? another.Excel?.PdfOptions.ResourcePolicy ?? another.PowerPoint!.PdfOptions.ResourcePolicy).AllowDocumentFontEmbedding);
     }
 
     [Theory]
@@ -41,6 +41,6 @@ public sealed class StudioLocalDocumentFontTests {
         var options = job.CreateConversionOptions().Word!;
         Assert.Equal(borders, options.DefaultTableBorders);
         Assert.False(options.IncludePageNumbers);
-        Assert.True(options.ResourcePolicy.AllowDocumentFontEmbedding);
+        Assert.True(options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding);
     }
 }
