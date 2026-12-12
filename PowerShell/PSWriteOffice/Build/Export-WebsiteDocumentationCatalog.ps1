@@ -84,7 +84,8 @@ $familyDefinitions = @(
         id = 'before-sharing'; title = 'Before sharing'; description = 'Find and remove comments, authors, hidden content and image metadata, and check Content Credentials and AI labels before a file leaves your team.'
         docs = 'before-sharing'; examples = "$examplesRoot/Workflows"
         samples = @('Remove-OfficeHiddenData', 'New-OfficeHiddenDataOptions', 'Get-OfficeDocumentProvenance')
-        nouns = @('OfficeHiddenData', 'OfficeDocumentProvenance')
+        nouns = @('OfficeHiddenData', 'OfficeDocumentProvenance', 'OfficeEntity')
+        commands = @('Protect-OfficeText')
     }
     [ordered]@{
         id = 'printing'; title = 'Printing'; description = 'Print any document OfficeIMO can turn into PDF on a named printer queue or IPP printer, read printer capabilities, and follow or cancel jobs. Requires PowerShell 7.6 or newer.'

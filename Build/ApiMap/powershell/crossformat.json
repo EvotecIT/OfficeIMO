@@ -10382,6 +10382,252 @@
           "code": "$googleSession = New-OfficeGoogleWorkspaceSession -KeyPath .\\Secrets\\reporting-sa.json -Subject 'reports@example.com' -Scope Spreadsheets, DriveFile\nExport-OfficeExcelGoogleSpreadsheet -Path .\\Reports\\Q3-Sales.xlsx -Session $googleSession -FailOnLoss"
         }
       ]
+    },
+    {
+      "name": "Test-OfficeEntity",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Checks a field against a registered scheme.",
+      "outputType": "PSObject",
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Scheme",
+              "type": "string",
+              "mandatory": true
+            },
+            {
+              "name": "Value",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "value",
+              "position": 0
+            },
+            {
+              "name": "IncludeValue",
+              "type": "switch"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Check a tax number",
+          "description": "Report the local validation status.",
+          "code": "Test-OfficeEntity -Scheme PL.NIP -Value '5260001246'"
+        },
+        {
+          "title": "Show normalized values",
+          "description": "Include the supplied and normalized values.",
+          "code": "$values | Test-OfficeEntity -Scheme EMAIL -IncludeValue"
+        }
+      ]
+    },
+    {
+      "name": "Find-OfficeEntity",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Finds identifiers in document text or strings.",
+      "outputType": "PSObject",
+      "parameterSets": [
+        {
+          "name": "Text",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Text",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "value",
+              "position": 0
+            },
+            {
+              "name": "Entity",
+              "type": "string[]",
+              "aliases": [
+                "Kind",
+                "Scheme"
+              ]
+            },
+            {
+              "name": "MinimumConfidence",
+              "type": "double"
+            },
+            {
+              "name": "IncludeValue",
+              "type": "switch"
+            }
+          ]
+        },
+        {
+          "name": "Path",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "wildcards": true
+            },
+            {
+              "name": "Entity",
+              "type": "string[]",
+              "aliases": [
+                "Kind",
+                "Scheme"
+              ]
+            },
+            {
+              "name": "MinimumConfidence",
+              "type": "double"
+            },
+            {
+              "name": "IncludeValue",
+              "type": "switch"
+            }
+          ]
+        },
+        {
+          "name": "LiteralPath",
+          "default": false,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "propertyName",
+              "aliases": [
+                "FullName"
+              ]
+            },
+            {
+              "name": "Entity",
+              "type": "string[]",
+              "aliases": [
+                "Kind",
+                "Scheme"
+              ]
+            },
+            {
+              "name": "MinimumConfidence",
+              "type": "double"
+            },
+            {
+              "name": "IncludeValue",
+              "type": "switch"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Inspect a contract",
+          "description": "Report offsets without the matched values.",
+          "code": "Find-OfficeEntity -Path ./contract.docx -Entity NationalId"
+        },
+        {
+          "title": "Find email addresses",
+          "description": "Include matched values in the result.",
+          "code": "$text | Find-OfficeEntity -Entity Email -IncludeValue"
+        }
+      ]
+    },
+    {
+      "name": "Protect-OfficeText",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Masks recognized identifiers in a string.",
+      "outputType": "string",
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Text",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "value",
+              "position": 0
+            },
+            {
+              "name": "Entity",
+              "type": "string[]",
+              "aliases": [
+                "Kind",
+                "Scheme"
+              ]
+            },
+            {
+              "name": "MinimumConfidence",
+              "type": "double"
+            },
+            {
+              "name": "MaskStyle",
+              "type": "EntityMaskStyle"
+            },
+            {
+              "name": "PseudonymKey",
+              "type": "byte[]"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Mask tax numbers",
+          "description": "Replace recognized Polish tax numbers with labels.",
+          "code": "$text | Protect-OfficeText -Entity PL.NIP"
+        },
+        {
+          "title": "Mask addresses",
+          "description": "Use a fixed character for the whole address.",
+          "code": "Protect-OfficeText -Text $text -Entity Email -MaskStyle Fixed"
+        }
+      ]
+    },
+    {
+      "name": "Get-OfficeEntityScheme",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Lists registered identifier schemes.",
+      "outputType": "EntityScheme",
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Scheme",
+              "type": "string",
+              "position": 0
+            },
+            {
+              "name": "Country",
+              "type": "string"
+            },
+            {
+              "name": "Kind",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "List Polish schemes",
+          "description": "Filter schemes by country.",
+          "code": "Get-OfficeEntityScheme -Country PL"
+        },
+        {
+          "title": "Inspect the IBAN scheme",
+          "description": "Look up a scheme by identifier.",
+          "code": "Get-OfficeEntityScheme -Scheme IBAN"
+        }
+      ]
     }
   ],
   "map": [
