@@ -50,10 +50,7 @@ internal static partial class ProjectNativeCodec {
             int calendarId = record.Integer(0x0b400191) ?? -1;
             if (document.CalendarIndex.TryGetValue(calendarId, out var calendar)) task.Calendar = calendar;
             else if (calendarId > 0) task.SourceCalendarUid = calendarId;
-            if (record.Value(ProjectNativeTaskNotes.FieldId) is ProjectNativeValue note &&
-                (document.NativeInfo.Profile != ProjectNativeProfile.Mpp14 ||
-                 record.Boolean(ProjectNativeTaskNotes.PresenceFieldId) != false))
-                ProjectNativeTaskNotes.Read(document, task, note, token);
+            ProjectNativeNotes.ReadRecord(document, task, record, token);
             ReadTaskBaseline(document, record, task);
             ReadCustomValues(document, record, definitions, task.CustomFields, true, token);
             if (document.TaskIndex.ContainsKey(task.Uid)) throw new InvalidDataException("Duplicate native task UID.");

@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 /// <summary>A task or summary in a project hierarchy; stored schedule values remain distinct from calculation.</summary>
-public sealed partial class ProjectTask : ProjectNamedEntity {
+public sealed partial class ProjectTask : ProjectNamedEntity, IProjectNoteOwner {
     internal ProjectTask(ProjectDocument document, int uid) : base(document, uid) {
         TimephasedData = new ProjectCollection<ProjectTimephasedValue>(document, () => new ProjectTimephasedValue(document), true, this);
         Baselines = new ProjectCollection<ProjectBaseline>(document, () => new ProjectBaseline(document), owner: this);
@@ -170,33 +170,20 @@ public sealed partial class ProjectTask : ProjectNamedEntity {
     /// <summary>Stored fixed cost; null represents an absent source value.</summary>
     public decimal? FixedCost { get => _fixedCost; set => Set(ref _fixedCost, value, true); }
 
-    private string? _notes;
-    /// <summary>Stored notes; null represents an absent source value.</summary>
-    public string? Notes { get => _notes; set => Set(ref _notes, value); }
+    private ProjectNote _note;
+    ref ProjectNote IProjectNoteOwner.Note => ref _note;
+    /// <summary>Stored notes. Null represents an absent source value.</summary>
+    public string? Notes { get => _note.Text; set => Set(ref _note.Text, value); }
 
-    internal ProjectNativeTaskNotes? NativeTaskNotes { get; set; }
-    internal bool HasUnreadableNativeNotes { get; set; }
-    internal long RichNotesRevision { get; private set; }
-
-    /// <summary>Copies formatted text paragraphs into the task and updates Notes. Use Notes = null to clear.
+    /// <summary>Copies formatted text paragraphs into the note and updates Notes. Use Notes = null to clear.
     /// The caller retains ownership of the RTF document. Plain-text exports report formatting loss.</summary>
-    public void SetRichNotes(OfficeIMO.Rtf.RtfDocument notes, CancellationToken cancellationToken = default) {
-        EnsureAttached();
-        ArgumentNullException.ThrowIfNull(notes);
-        if (HasUnreadableNativeNotes) throw new NotSupportedException("An unreadable native note cannot be replaced.");
-        var replacement = ProjectNativeTaskNotes.FromRichText(notes, cancellationToken);
-        _notes = replacement.Text;
-        NativeTaskNotes = replacement;
-        RichNotesRevision++;
-        Document.Touch(false);
-    }
+    public void SetRichNotes(OfficeIMO.Rtf.RtfDocument notes, CancellationToken cancellationToken = default) =>
+        _note.SetRich(this, notes, cancellationToken);
 
-    /// <summary>Reads the original rich task note into an independent RTF document.</summary>
+    /// <summary>Reads the original rich note into an independent RTF document.</summary>
     /// <returns>Null for a plain-text source or if the original native note is unavailable or has been replaced.</returns>
     public OfficeIMO.Rtf.RtfDocument? ReadRichNotes(CancellationToken cancellationToken = default) =>
-        NativeTaskNotes is { } native && StringComparer.Ordinal.Equals(Notes, native.Text)
-            ? native.ReadDocument(cancellationToken)
-            : null;
+        _note.ReadRich(cancellationToken);
 
     private string? _contact;
     /// <summary>Stored contact; null represents an absent source value.</summary>

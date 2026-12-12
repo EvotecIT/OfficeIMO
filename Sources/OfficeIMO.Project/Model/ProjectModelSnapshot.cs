@@ -46,12 +46,12 @@ internal static partial class ProjectModelSnapshot {
             Items(task.OutlineCodes, path + "/OutlineCode", Fields);
         }
         foreach (var resource in document.Resources) {
-            string path = Entity(resource, "Resource"); Fields(resource, path, values); Rich(resource.Baselines, resource.CustomFields, resource.TimephasedData, path);
+            string path = Entity(resource, "Resource"); Fields(resource, path, values); comparison?.Note(resource, path, values); Rich(resource.Baselines, resource.CustomFields, resource.TimephasedData, path);
             Items(resource.AvailabilityPeriods, path + "/Availability", Fields); Items(resource.Rates, path + "/Rate", Fields);
             Items(resource.OutlineCodes, path + "/OutlineCode", Fields);
         }
         foreach (var assignment in document.Assignments) {
-            string path = Entity(assignment, "Assignment"); Fields(assignment, path, values);
+            string path = Entity(assignment, "Assignment"); Fields(assignment, path, values); comparison?.Note(assignment, path, values);
             values[path + "/Task"] = assignment.Task?.Uid ?? assignment.SourceTaskUid; values[path + "/Resource"] = assignment.Resource?.Uid ?? assignment.SourceResourceUid;
             Rich(assignment.Baselines, assignment.CustomFields, assignment.TimephasedData, path);
         }

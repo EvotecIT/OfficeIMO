@@ -2,6 +2,59 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectDesktopTaskNotesTests {
     [Fact]
+    public void ResourceAndAssignmentNotesSurviveIndependentEditsAndClears() {
+        var path = ProjectNativeTests.Fixture("Notes.mpp", "DesktopTaskNotes");
+        using var native = ProjectDocument.Load(path);
+        using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture("Notes.xml", "DesktopTaskNotes"));
+        var engineer = native.Resources.GetByUid(1);
+        var job = native.Assignments.GetByUid(2);
+        Assert.Equal("Engineer notes", engineer.Notes);
+        Assert.Equal("Assignment notes", job.Notes);
+        Assert.Equal(xml.Resources.GetByUid(1).Notes, engineer.Notes);
+        Assert.Equal(xml.Assignments.GetByUid(2).Notes, job.Notes);
+        using var original = new MemoryStream();
+        native.Save(original);
+        Assert.Equal(File.ReadAllBytes(path), original.ToArray());
+
+        engineer.Notes = "Reviewed resource Łódź";
+        job.Notes = "Reviewed assignment";
+        native.Resources.GetByUid(2).Notes = "New resource";
+        native.Assignments.GetByUid(4).Notes = "New assignment";
+        using var changed = native.Clone();
+        Assert.Equal(engineer.Notes, changed.Resources.GetByUid(1).Notes);
+        Assert.Equal(job.Notes, changed.Assignments.GetByUid(2).Notes);
+        changed.Resources.GetByUid(1).Notes = null;
+        changed.Assignments.GetByUid(2).Notes = null;
+        using var cleared = changed.Clone();
+        Assert.Null(cleared.Resources.GetByUid(1).Notes);
+        Assert.Null(cleared.Assignments.GetByUid(2).Notes);
+        Assert.Equal("New resource", cleared.Resources.GetByUid(2).Notes);
+        Assert.Equal("New assignment", cleared.Assignments.GetByUid(4).Notes);
+    }
+
+    [Fact]
+    public void FormattingOnlyChangesOnResourceAndAssignmentHaveSeparateIdentity() {
+        var path = ProjectNativeTests.Fixture("Notes.mpp", "DesktopTaskNotes");
+        using var native = ProjectDocument.Load(path);
+        var resource = native.Resources.GetByUid(1);
+        var assignment = native.Assignments.GetByUid(2);
+        using var first = resource.ReadRichNotes()!;
+        using var second = assignment.ReadRichNotes()!;
+        first.Paragraphs[0].Inlines.Cast<OfficeIMO.Rtf.RtfRun>().First().Bold = true;
+        second.Paragraphs[0].Inlines.Cast<OfficeIMO.Rtf.RtfRun>().First().Italic = true;
+        resource.SetRichNotes(first);
+        assignment.SetRichNotes(second);
+        using var changed = native.Clone();
+        using var bold = changed.Resources.GetByUid(1).ReadRichNotes()!;
+        using var italic = changed.Assignments.GetByUid(2).ReadRichNotes()!;
+        Assert.Contains(bold.Paragraphs[0].Inlines.Cast<OfficeIMO.Rtf.RtfRun>(), run => run.Bold);
+        Assert.Contains(italic.Paragraphs[0].Inlines.Cast<OfficeIMO.Rtf.RtfRun>(), run => run.Italic);
+        var warnings = changed.AssessSave("copy.xml").Diagnostics.Where(d => d.Code == "PROJECT_NATIVE_RTF_NOTES_FORMATTING");
+        Assert.Contains(warnings, d => d.Location == "/Resource[UID=1]/Notes");
+        Assert.Contains(warnings, d => d.Location == "/Assignment[UID=2]/Notes");
+    }
+
+    [Fact]
     public void HiddenNativeRtfIsPreservedWithoutExposingItAsTaskText() {
         var path = ProjectNativeTests.Fixture("Hidden.mpp", "DesktopTaskNotes");
         using var document = ProjectDocument.Load(path);
@@ -142,11 +195,11 @@ public sealed class ProjectDesktopTaskNotesTests {
         using var project = ProjectDocument.Create();
         var task = project.Tasks.Add("Stock review");
         byte[] bytes = System.Text.Encoding.ASCII.GetBytes(rtf);
-        ProjectNativeTaskNotes.Read(project, task, new ProjectNativeValue(bytes, 0, bytes.Length), default);
+        ProjectNativeNotes.Read(project, task, new ProjectNativeValue(bytes, 0, bytes.Length), default);
 
         Assert.Equal(expected, task.Notes);
         var findings = new List<OfficeDiagnostic>();
-        ProjectNativeTaskNotes.AssessPlainText(project, findings, default);
+        ProjectNativeNotes.AssessPlainText(project, findings, default);
         Assert.Equal("PROJECT_NATIVE_RTF_NOTES_FORMATTING", Assert.Single(findings).Code);
         using var converted = ProjectDocument.Parse(project.ToXml(new ProjectSaveOptions { AllowLoss = true }));
         Assert.Equal(expected, Assert.Single(converted.AllTasks).Notes);
@@ -166,13 +219,13 @@ public sealed class ProjectDesktopTaskNotesTests {
         using var project = ProjectDocument.Create();
         var task = project.Tasks.Add("Stock review");
         byte[] bytes = Encoding.ASCII.GetBytes(rtf.ToString());
-        ProjectNativeTaskNotes.Read(project, task, new ProjectNativeValue(bytes, 0, bytes.Length), default);
+        ProjectNativeNotes.Read(project, task, new ProjectNativeValue(bytes, 0, bytes.Length), default);
 
         Assert.Null(task.Notes);
         const string unreadableCode = "PROJECT_NATIVE_RTF_NOTES_UNREADABLE";
         Assert.Equal(unreadableCode, Assert.Single(project.ReadDiagnostics).Code);
         var findings = new List<OfficeDiagnostic>();
-        ProjectNativeTaskNotes.AssessPlainText(project, findings, default);
+        ProjectNativeNotes.AssessPlainText(project, findings, default);
         Assert.Equal(unreadableCode, Assert.Single(findings).Code);
     }
 

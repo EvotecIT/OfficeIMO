@@ -4,15 +4,28 @@ using OfficeIMO.Rtf.Diagnostics;
 namespace OfficeIMO.Project;
 
 /// <summary>Keeps the native RTF together with its plain-text interchange projection.</summary>
-internal sealed class ProjectNativeTaskNotes {
-    internal const uint PresenceFieldId = 0x0b4000c7;
-    internal const uint FieldId = 0x0b40000f;
+internal sealed class ProjectNativeNotes {
+    internal static (uint Data, uint Presence, string Kind) Fields(IProjectNoteOwner owner) => owner switch {
+        ProjectTask => (0x0b40000f, 0x0b4000c7, "Task"),
+        ProjectResource => (0x0c400014, 0x0c400054, "Resource"),
+        ProjectAssignment => (0x0f400047, 0x0f400046, "Assignment"),
+        _ => throw new ArgumentException("Unsupported native note owner.", nameof(owner))
+    };
+
+    internal static void ReadRecord(ProjectDocument document, IProjectNoteOwner owner, ProjectNativeRecord record, CancellationToken token) {
+        bool modern = document.NativeInfo!.Profile == ProjectNativeProfile.Mpp14;
+        if (!modern && owner is not ProjectTask) return;
+        var fields = Fields(owner);
+        if (record.Value(fields.Data) is ProjectNativeValue note && (!modern || record.Boolean(fields.Presence) != false))
+            Read(document, owner, note, token);
+    }
+
     private const int MaxNoteBytes = 16 * 1024 * 1024;
     private const string UnreadableCode = "PROJECT_NATIVE_RTF_NOTES_UNREADABLE";
     private readonly ProjectNativeValue _source;
     private readonly bool _hasRichFeatures;
 
-    private ProjectNativeTaskNotes(ProjectNativeValue source, string text, bool hasRichFeatures) {
+    private ProjectNativeNotes(ProjectNativeValue source, string text, bool hasRichFeatures) {
         _source = source;
         Text = text;
         _hasRichFeatures = hasRichFeatures;
@@ -23,11 +36,11 @@ internal sealed class ProjectNativeTaskNotes {
 
     internal RtfDocument ReadDocument(CancellationToken token) => Load(_source, token).Document;
 
-    internal static bool TryEncode(ProjectTask task, CancellationToken token, out byte[]? bytes, out ProjectNativeTaskNotes? saved) {
+    internal static bool TryEncode(IProjectNoteOwner owner, CancellationToken token, out byte[]? bytes, out ProjectNativeNotes? saved) {
         bytes = null;
         saved = null;
-        if (task.HasUnreadableNativeNotes) return false;
-        string? text = task.Notes;
+        if (owner.Note.Unreadable) return false;
+        string? text = owner.Notes;
         if (text == null) return true;
         if (text.Length == 0 || text.Length > MaxNoteBytes) return false;
         int paragraphs = 1;
@@ -36,7 +49,7 @@ internal sealed class ProjectNativeTaskNotes {
                 if (++paragraphs > 4096) return false;
             } else if (char.IsControl(character)) return false;
         }
-        var native = task.NativeTaskNotes;
+        var native = owner.Note.Native;
         if (native != null && native.Text == text) {
             saved = native;
             bytes = native.CopySource();
@@ -51,7 +64,7 @@ internal sealed class ProjectNativeTaskNotes {
         }
     }
 
-    internal static ProjectNativeTaskNotes FromRichText(RtfDocument document, CancellationToken token) {
+    internal static ProjectNativeNotes FromRichText(RtfDocument document, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (document.Blocks.Count is < 1 or > 4096 || document.Blocks.Count != document.Paragraphs.Count ||
             document.HeaderFooters.Count > 0 || document.Notes.Count > 0 || document.FileReferences.Count > 0 ||
@@ -75,7 +88,7 @@ internal sealed class ProjectNativeTaskNotes {
     }
 
     private static bool Encode(RtfDocument document, string text, CancellationToken token,
-        out byte[]? bytes, out ProjectNativeTaskNotes? saved) {
+        out byte[]? bytes, out ProjectNativeNotes? saved) {
         bytes = null;
         saved = null;
         byte[] encoded = document.ToBytes(new RtfSaveOptions { MaximumCharacters = MaxNoteBytes }, null, token);
@@ -86,7 +99,7 @@ internal sealed class ProjectNativeTaskNotes {
         using var verified = result.Document;
         if (result.Diagnostics.Any(d => d.Severity == RtfDiagnosticSeverity.Error)) return false;
         if (ProjectText(verified.Blocks) != text) return false;
-        saved = new ProjectNativeTaskNotes(source, text, HasRichFeatures(result));
+        saved = new ProjectNativeNotes(source, text, HasRichFeatures(result));
         bytes = encoded;
         return true;
     }
@@ -176,7 +189,7 @@ internal sealed class ProjectNativeTaskNotes {
         result.Document.Paragraphs.Any(paragraph => HasRichFormatting(result.Document, paragraph)) ||
         result.Diagnostics.Any(diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Warning);
 
-    internal static void Read(ProjectDocument document, ProjectTask task, ProjectNativeValue source, CancellationToken token) {
+    internal static void Read(ProjectDocument document, IProjectNoteOwner owner, ProjectNativeValue source, CancellationToken token) {
         if (source.Length == 0) return;
         try {
             RtfReadResult result = Load(source, token);
@@ -186,12 +199,12 @@ internal sealed class ProjectNativeTaskNotes {
             string text = ProjectText(decoded.Blocks);
 
             bool rich = HasRichFeatures(result);
-            task.Notes = text;
-            task.NativeTaskNotes = new ProjectNativeTaskNotes(source, text, rich);
+            owner.Notes = text;
+            owner.Note.Native = new ProjectNativeNotes(source, text, rich);
         } catch (Exception exception) when (exception is InvalidDataException or RtfReadLimitException or NotSupportedException) {
-            task.HasUnreadableNativeNotes = true;
+            owner.Note.Unreadable = true;
             document.AddReadDiagnostic(ProjectDiagnostics.Create(UnreadableCode, OfficeDiagnosticSeverity.Warning,
-                "The task note is retained in the native source because its RTF could not be decoded.", Location(task)));
+                "The note is retained in the native source because its RTF could not be decoded.", Location(owner)));
         }
     }
 
@@ -199,7 +212,7 @@ internal sealed class ProjectNativeTaskNotes {
     private const int MaxTableDepth = 64;
 
     private static string ProjectText(IReadOnlyList<IRtfBlock> blocks, int depth = 0) {
-        if (depth > MaxTableDepth) throw new InvalidDataException("The task note nests tables too deeply.");
+        if (depth > MaxTableDepth) throw new InvalidDataException("The note nests tables too deeply.");
         return string.Join("\n", blocks.Select(block => block switch {
             RtfParagraph paragraph => paragraph.ToPlainText(),
             RtfTable table => string.Join("\n", table.Rows.Select(row =>
@@ -232,15 +245,16 @@ internal sealed class ProjectNativeTaskNotes {
     }
 
     internal static void AssessPlainText(ProjectDocument document, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
-        foreach (ProjectTask task in document.AllTasks) {
+        foreach (IProjectNoteOwner owner in document.AllTasks.Cast<IProjectNoteOwner>().Concat(document.Resources).Concat(document.Assignments)) {
             token.ThrowIfCancellationRequested();
-            string location = Location(task);
-            if (task.Notes == null && task.HasUnreadableNativeNotes) {
+            if (owner.Note.Native == null && !owner.Note.Unreadable) continue;
+            string location = Location(owner);
+            if (owner.Notes == null && owner.Note.Unreadable) {
                 diagnostics.Add(ProjectDiagnostics.Create(UnreadableCode, OfficeDiagnosticSeverity.Warning,
                     "The undecoded native note cannot be included in the text output.", location, OfficeConversionLossKind.Omission));
-            } else if (task.NativeTaskNotes is { _hasRichFeatures: true } && task.Notes != null) {
+            } else if (owner.Note.Native is { _hasRichFeatures: true } && owner.Notes != null) {
                 diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_RTF_NOTES_FORMATTING", OfficeDiagnosticSeverity.Warning,
-                    "The task note is exported as text. Rich note formatting and objects require a native target.", location,
+                    "The note is exported as text. Rich note formatting and objects require a native target.", location,
                     OfficeConversionLossKind.Approximation));
             }
         }
@@ -250,7 +264,7 @@ internal sealed class ProjectNativeTaskNotes {
         if (source.Length > MaxNoteBytes || source.Length < 6
             || source.Byte(0) != '{' || source.Byte(1) != '\\' || source.Byte(2) != 'r'
             || source.Byte(3) != 't' || source.Byte(4) != 'f')
-            throw new InvalidDataException("The native task note is not a bounded RTF document.");
+            throw new InvalidDataException("The native note is not a bounded RTF document.");
 
         int length = source.Length;
         while (length > 0 && source.Byte(length - 1) == 0) length--;
@@ -259,5 +273,5 @@ internal sealed class ProjectNativeTaskNotes {
         }, token);
     }
 
-    private static string Location(ProjectTask task) => $"/Task[UID={task.Uid}]/Notes";
+    private static string Location(IProjectNoteOwner owner) => $"/{Fields(owner).Kind}[UID={owner.Uid}]/Notes";
 }

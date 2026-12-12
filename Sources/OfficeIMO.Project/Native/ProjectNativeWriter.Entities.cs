@@ -51,7 +51,7 @@ internal sealed partial class ProjectNativeWriter {
             if (_new && _profile == ProjectNativeProfile.Mpp14 && task.TotalSlackMinutes.HasValue &&
                 task.TotalSlackMinutes == ProjectNativeSchedulingProfile.DerivedTotalSlack(task, _token))
                 Handle(path + "/TotalSlackMinutes");
-            WriteTaskNotes(editor, task, path);
+            WriteNotes(editor, task, path);
             if (task.IsNull != true) Handle(path + "/IsNull");
             Handle(path + "/Uid"); Handle(path + "/Parent"); Handle(path + "/Position"); Handle(path + "/IsSummary");
             int displayId = task.Uid == 0 ? 0 : ++row;
@@ -135,6 +135,7 @@ internal sealed partial class ProjectNativeWriter {
             }
             if (_profile == ProjectNativeProfile.Mpp14 && ChangedTree(path + "/Rate") &&
                 editor is ProjectNativeTableEditor modern) WriteRates(modern, resource, path);
+            WriteNotes(editor, resource, path);
             WriteBaselines(editor, resource.Uid, path, resource.Baselines, 1);
             if (_new && _profile == ProjectNativeProfile.Mpp14 && WriteBaselineCurves(editor, resource, resource.Baselines, resource.TimephasedData))
                 HandleTree(path + "/Timephased");
@@ -197,6 +198,7 @@ internal sealed partial class ProjectNativeWriter {
                 Loss("PROJECT_NATIVE_ASSIGNMENT_DELAY", "The assignment start does not match the task start and working delay. Recalculate with CalculateAssignments enabled before saving.", path + "/DelayMinutes");
             if ((_taskGuidsChanged || Changed(path + "/Task")) && assignment.Task != null) Identity(editor, assignment.Uid, 0x0f40027d, EntityGuid(assignment.Task, 1));
             if ((_resourceGuidsChanged || Changed(path + "/Resource")) && assignment.Resource != null) Identity(editor, assignment.Uid, 0x0f40027e, EntityGuid(assignment.Resource, 2));
+            WriteNotes(editor, assignment, path);
             WriteBaselines(editor, assignment.Uid, path, assignment.Baselines, 2);
         }
         editor.Export(_replacements);

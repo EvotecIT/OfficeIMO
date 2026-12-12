@@ -60,8 +60,7 @@ internal static partial class ProjectModelSnapshot {
         values[path + "/RemainingCost"] = item.RemainingCost;
         values[path + "/FixedCost"] = item.FixedCost;
         // A formatting-only edit must invalidate the native note even if the text is unchanged.
-        values[path + "/Notes"] = item.RichNotesRevision == 0 || item.Notes == null
-            ? (object?)item.Notes : (item.Notes, item.RichNotesRevision);
+        values[path + "/Notes"] = ((IProjectNoteOwner)item).Note.Snapshot;
         values[path + "/Contact"] = item.Contact;
         values[path + "/Hyperlink"] = item.Hyperlink;
         values[path + "/HyperlinkAddress"] = item.HyperlinkAddress;
@@ -92,7 +91,7 @@ internal static partial class ProjectModelSnapshot {
         values[path + "/Work"] = item.Work;
         values[path + "/ActualWork"] = item.ActualWork;
         values[path + "/RemainingWork"] = item.RemainingWork;
-        values[path + "/Notes"] = item.Notes;
+        values[path + "/Notes"] = ((IProjectNoteOwner)item).Note.Snapshot;
         values[path + "/IsNull"] = item.IsNull;
     }
     private static void Fields(ProjectAssignment item, string path, ProjectModelValues values) {
@@ -116,7 +115,7 @@ internal static partial class ProjectModelSnapshot {
         values[path + "/ActualCost"] = item.ActualCost;
         values[path + "/RemainingCost"] = item.RemainingCost;
         values[path + "/PercentWorkComplete"] = item.PercentWorkComplete;
-        values[path + "/Notes"] = item.Notes;
+        values[path + "/Notes"] = ((IProjectNoteOwner)item).Note.Snapshot;
     }
     private static void Fields(ProjectCalendar item, string path, ProjectModelValues values) {
         values[path + "/IsBaseCalendar"] = item.IsBaseCalendar;

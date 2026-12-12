@@ -167,7 +167,7 @@ public sealed partial class ProjectDocument {
         long revision = Revision; var format = ResolveFormat(options);
         var assessment = AssessFormat(options, format, token, includeWriterPlan: false); assessment.ThrowIfErrors();
         if (!options.AllowLoss) assessment.ThrowIfLoss();
-        Dictionary<ProjectTask, ProjectNativeTaskNotes?>? savedNotes = null;
+        Dictionary<IProjectNoteOwner, ProjectNativeNotes?>? savedNotes = null;
         byte[] bytes; ProjectNativeSource? native = null; ProjectMpxSource? mpx = null;
         if (format == ProjectFileFormat.Mpx4) {
             var plan = ProjectMpxWriter.Plan(this, WithFormat(options, format), true, token);
@@ -187,7 +187,7 @@ public sealed partial class ProjectDocument {
                 if (NativeSource!.Bytes.Length > options.MaxOutputBytes) throw new InvalidDataException("Native output exceeds the configured byte limit.");
                 bytes = NativeSource.Bytes; native = NativeSource;
             } else {
-                savedNotes = new Dictionary<ProjectTask, ProjectNativeTaskNotes?>();
+                savedNotes = new Dictionary<IProjectNoteOwner, ProjectNativeNotes?>();
                 var plan = ProjectNativeWriter.Plan(this, WithFormat(options, format), true, token, savedNotes);
                 plan.Report.ThrowIfErrors(); if (!options.AllowLoss) plan.Report.ThrowIfLoss();
                 bytes = plan.Bytes!;
@@ -227,7 +227,7 @@ public sealed partial class ProjectDocument {
         _savedRevision = prepared.Revision; _associatedFormat = prepared.Format;
         if (prepared.Native != null) NativeSource = prepared.Native;
         if (prepared.SavedNotes != null)
-            foreach (var note in prepared.SavedNotes) note.Key.NativeTaskNotes = note.Value;
+            foreach (var note in prepared.SavedNotes) note.Key.Note.Native = note.Value;
         if (prepared.Mpx != null) MpxSource = prepared.Mpx;
     }
     private sealed class ProjectSerialization {
@@ -236,9 +236,9 @@ public sealed partial class ProjectDocument {
         internal readonly long Revision;
         internal readonly ProjectNativeSource? Native;
         internal readonly ProjectMpxSource? Mpx;
-        internal readonly Dictionary<ProjectTask, ProjectNativeTaskNotes?>? SavedNotes;
+        internal readonly Dictionary<IProjectNoteOwner, ProjectNativeNotes?>? SavedNotes;
         internal ProjectSerialization(byte[] bytes, ProjectFileFormat format, long revision, ProjectNativeSource? native, ProjectMpxSource? mpx,
-            Dictionary<ProjectTask, ProjectNativeTaskNotes?>? savedNotes) {
+            Dictionary<IProjectNoteOwner, ProjectNativeNotes?>? savedNotes) {
             SavedNotes = savedNotes;
             Bytes = bytes; Format = format; Revision = revision; Native = native; Mpx = mpx;
         }

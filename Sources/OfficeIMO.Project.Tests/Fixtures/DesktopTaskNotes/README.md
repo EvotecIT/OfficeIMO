@@ -25,3 +25,17 @@ on task 1. Microsoft Project 16.0.20625.20206 saved the file with “Maple”
 in bold between plain “Stock: ” and “ pending”. After replacing the word
 with “Birch”, inserting “Check Łódź” before “Sign off” and removing “Sign off”,
 the application saves preserved bold on “Birch” and plain text around it.
+
+## Resource and assignment notes
+
+Microsoft Project 16.0.20625.20206 created Notes.mpp and Notes.xml with two
+one-day tasks. Engineer and Tester each have one assignment. Only Engineer
+and the first assignment carry notes. Both pairs use the same resource and
+assignment UIDs. The files are synthetic and covered by the repository license.
+
+In the edited MPP, Project retained “Reviewed resource Łódź” and “Reviewed
+assignment” alongside “New resource” and “New assignment” after another save.
+Clearing the first pair left the second pair visible. A new MPP created with
+only the second pair of texts also retained both notes.
+- Notes.mpp SHA-256 f4401e29d5618337b42dc66e1f5ba6a01e77dd0acc45963c3d7ff8a9ec377211
+- Notes.xml SHA-256 ecdd5a11cd62dcd6609f2c9298c67937f6455cb696e1e7dbad108580be2db3e5

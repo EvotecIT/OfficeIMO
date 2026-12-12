@@ -18,6 +18,7 @@ internal static partial class ProjectNativeCodec {
             };
             decimal? units = record.Number(0x0c400004);
             if (units.HasValue) resource.MaxUnits = ProjectUnits.Fraction(units.Value / 10000m);
+            ProjectNativeNotes.ReadRecord(document, resource, record, token);
             resource.Guid = EntityGuid(document, record, 0x0c4002d8, 2);
             int calendarId = record.Integer(0x0c400038) ?? -1;
             if (document.CalendarIndex.TryGetValue(calendarId, out var calendar)) {
@@ -69,6 +70,7 @@ internal static partial class ProjectNativeCodec {
                 else Warn(document, "PROJECT_NATIVE_RATE_TABLE_UNKNOWN", "The assignment selects an unknown cost table.", $"/Assignment[UID={record.Uid}]/CostRateTable");
             }
             decimal? units = record.Number(0x0f400007);
+            ProjectNativeNotes.ReadRecord(document, assignment, record, token);
             if (units.HasValue) assignment.Units = ProjectUnits.Fraction(units.Value / 10000m);
             assignment.Guid = EntityGuid(document, record, 0x0f40027c, 3);
             if (document.AssignmentIndex.ContainsKey(assignment.Uid)) throw new InvalidDataException("Duplicate native assignment UID.");

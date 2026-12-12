@@ -169,3 +169,7 @@ OfficeIMO.Project.ProjectNativePresentationInfo.Kind.get -> OfficeIMO.Project.Pr
 OfficeIMO.Project.ProjectNativePresentationInfo.Name.get -> string!
 *REMOVED*OfficeIMO.Project.ProjectDocument.NormalizeDisplayIds() -> void
 OfficeIMO.Project.ProjectDocument.NormalizeDisplayIds(bool overwriteExplicit = true) -> void
+OfficeIMO.Project.ProjectAssignment.ReadRichNotes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument?
+OfficeIMO.Project.ProjectAssignment.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Project.ProjectResource.ReadRichNotes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument?
+OfficeIMO.Project.ProjectResource.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void

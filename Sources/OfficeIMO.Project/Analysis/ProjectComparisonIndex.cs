@@ -46,12 +46,12 @@ internal sealed class ProjectComparisonIndex {
     private static string Field(string id) => "FieldId=" + Escape(ProjectCustomFieldIdentity.NormalizeId(id));
     private static string Escape(string value) => value.Replace("%", "%25").Replace("/", "%2F").Replace("[", "%5B").Replace("]", "%5D");
 
-    internal void Note(ProjectTask task, string path, ProjectModelValues values) {
+    internal void Note(IProjectNoteOwner task, string path, ProjectModelValues values) {
         // The native writer uses an edit counter. Independent revisions need content identity.
         values[path + "/Notes"] = task.Notes;
-        if (task.NativeTaskNotes != null && task.Notes != null) {
+        if (task.Note.Native != null && task.Notes != null) {
             using var hash = System.Security.Cryptography.SHA256.Create();
-            values[path + "/RichNotesHash"] = Convert.ToBase64String(hash.ComputeHash(task.NativeTaskNotes.CopySource()));
+            values[path + "/RichNotesHash"] = Convert.ToBase64String(hash.ComputeHash(task.Note.Native.CopySource()));
         }
     }
 

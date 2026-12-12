@@ -1,23 +1,25 @@
 namespace OfficeIMO.Project;
 
 internal sealed partial class ProjectNativeWriter {
-    private void WriteTaskNotes(IProjectNativeTableEditor editor, ProjectTask task, string path) {
+    private void WriteNotes(IProjectNativeTableEditor editor, IProjectNoteOwner owner, string path) {
         string key = path + "/Notes";
-        if (!Changed(key) || !editor.HasField(ProjectNativeTaskNotes.FieldId) ||
-            !editor.HasField(ProjectNativeTaskNotes.PresenceFieldId)) return;
+        if (_profile != ProjectNativeProfile.Mpp14 && owner is not ProjectTask) return;
+        var fields = ProjectNativeNotes.Fields(owner);
+        if (!Changed(key) || !editor.HasField(fields.Data) ||
+            !editor.HasField(fields.Presence)) return;
         byte[]? bytes;
-        ProjectNativeTaskNotes? saved;
+        ProjectNativeNotes? saved;
         if (_new && (_profile == ProjectNativeProfile.Mpp12 || _profile == ProjectNativeProfile.Mpp14) &&
-            task.NativeTaskNotes is { } source && source.Text == task.Notes) {
+            owner.Note.Native is { } source && source.Text == owner.Notes) {
             saved = source;
             bytes = source.CopySource();
-        } else if (_profile != ProjectNativeProfile.Mpp14 || !ProjectNativeTaskNotes.TryEncode(task, _token, out bytes, out saved)) {
+        } else if (_profile != ProjectNativeProfile.Mpp14 || !ProjectNativeNotes.TryEncode(owner, _token, out bytes, out saved)) {
             return;
         }
-        if (_savedNotes != null && saved != task.NativeTaskNotes) _savedNotes[task] = saved;
-        // Project preserves orphan RTF bytes but omits them from the task and XML export.
-        editor.Set(task.Uid, ProjectNativeTaskNotes.FieldId, bytes);
-        editor.Set(task.Uid, ProjectNativeTaskNotes.PresenceFieldId, bytes == null ? null : new byte[] { 1 });
+        if (_savedNotes != null && saved != owner.Note.Native) _savedNotes[owner] = saved;
+        // Project preserves orphan RTF bytes but omits them from the owner and XML export.
+        editor.Set(owner.Uid, fields.Data, bytes);
+        editor.Set(owner.Uid, fields.Presence, bytes == null ? null : new byte[] { 1 });
         Handle(key);
     }
 

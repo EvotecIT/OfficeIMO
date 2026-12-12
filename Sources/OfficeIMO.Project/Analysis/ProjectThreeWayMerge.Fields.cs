@@ -23,7 +23,7 @@ internal sealed partial class ProjectThreeWayMerge {
             case (ProjectTask s, ProjectTask d, "ConstraintDate"): d.ConstraintDate = s.ConstraintDate; break;
             case (ProjectTask s, ProjectTask d, "FixedCost"): d.FixedCost = s.FixedCost; break;
             case (ProjectTask s, ProjectTask d, "Contact"): d.Contact = s.Contact; break;
-            case (ProjectTask s, ProjectTask d, "Notes") when s.NativeTaskNotes == null && d.NativeTaskNotes == null:
+            case (IProjectNoteOwner s, IProjectNoteOwner d, "Notes") when s.Note.Native == null && d.Note.Native == null && !s.Note.Unreadable && !d.Note.Unreadable:
                 d.Notes = s.Notes; break;
             case (ProjectResource s, ProjectResource d, "StandardRate"): d.StandardRate = s.StandardRate; break;
             case (ProjectResource s, ProjectResource d, "OvertimeRate"): d.OvertimeRate = s.OvertimeRate; break;
@@ -31,10 +31,8 @@ internal sealed partial class ProjectThreeWayMerge {
             case (ProjectResource s, ProjectResource d, "MaxUnits"): d.MaxUnits = s.MaxUnits; break;
             case (ProjectResource s, ProjectResource d, "Group"): d.Group = s.Group; break;
             case (ProjectResource s, ProjectResource d, "EmailAddress"): d.EmailAddress = s.EmailAddress; break;
-            case (ProjectResource s, ProjectResource d, "Notes"): d.Notes = s.Notes; break;
             case (ProjectAssignment s, ProjectAssignment d, "Units"): d.Units = s.Units; break;
             case (ProjectAssignment s, ProjectAssignment d, "Work"): d.Work = s.Work; break;
-            case (ProjectAssignment s, ProjectAssignment d, "Notes"): d.Notes = s.Notes; break;
             case (ProjectDependency s, ProjectDependency d, "Type"): d.Type = s.Type; break;
             case (ProjectDependency s, ProjectDependency d, "Lag") when d.LagPercent == null: d.Lag = s.Lag; break;
             case (ProjectBaseline s, ProjectBaseline d, "Cost"): d.Cost = s.Cost; break;

@@ -115,7 +115,7 @@ public sealed partial class ProjectDocument {
             if (NativeInfo.HasSignatureStorage) Loss("PROJECT_NATIVE_SIGNATURE_LOSS", "Native signatures do not apply to the converted XML and are omitted.");
         }
         if (format == ProjectFileFormat.Xml || format == ProjectFileFormat.Mpx4)
-            ProjectNativeTaskNotes.AssessPlainText(this, diagnostics, token);
+            ProjectNativeNotes.AssessPlainText(this, diagnostics, token);
         if (format == ProjectFileFormat.Xml && MpxSource != null) {
             if (Settings.CurrencyCode == null) diagnostics.Add(ProjectDiagnostics.Create("PROJECT_CURRENCY_CODE", OfficeDiagnosticSeverity.Error,
                 "Set a currency code before converting MPX to MSPDI; an MPX symbol does not identify a currency unambiguously.", "/Project/CurrencyCode"));
