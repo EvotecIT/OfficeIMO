@@ -135,3 +135,50 @@ Reader projection, or pass `--assets` to extract assets separately.
 - XPS: `PreserveLogicalStructure` → `PdfOptions.TaggedStructureMode`. The default `PdfOptions` maps the structure (`CatalogMarkers`); a `PdfCreateOptions` you assign starts at `None`, so set the mode on it to keep the structure; `MaximumSvgCharacters` and `MaximumPathCommands` → `MaxSvgCharacters` and `MaxPathCommands`.
 - Invoices: `InvoicePdfLayoutOptions.MaxGeneratedPages` and `MaxOutputBytes` are removed; set `PdfCreateOptions.MaxGeneratedPages` and `MaxGeneratedOutputBytes`, which default to 100 pages and 32 MiB for invoices. Rendering no longer forces multilingual font fallbacks.
 - `PdfEpubOptions`: `OcrLanguage` and `OcrDpi` → `OcrOptions` (`PdfOcrMergeOptions`); `MaximumPages` → `MaxPages`.
+
+## `OdfSaveOptions`
+
+`OdfSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()` that also copies `Encryption`. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. `Encryption` stays null unless the output should be encrypted.
+
+```csharp
+// Before
+document.Save(path, new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 });
+
+// After
+document.Save(path, new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13, FileConflict = OfficeFileConflictPolicy.Fail });
+```
+
+## iWork save options
+
+`IWorkNativeSaveOptions`, `IWorkPagesSaveOptions`, `IWorkNumbersSaveOptions` and `IWorkKeynoteSaveOptions` derive from `OfficeOutputOptions` and have a public `Clone()`. The `overwrite` parameter of the path saves is gone: path saves honour `FileConflict`, which replaces an existing file by default, so `overwrite: false` becomes `FileConflict = OfficeFileConflictPolicy.Fail`. Stream saves replace a seekable stream's previous contents instead of writing at its current position. `Culture` and `Progress` are rejected.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `IWorkNativeSaveOptions.AllowUnassessedVisualCaches = true` | `LossPolicy = OfficeLossPolicy.Report` | Edited saves still keep native previews unrefreshed; the default `Fail` refuses them as before. |
+| `MaxPackageBytes` | `MaxOutputBytes` | Same 64 MiB default; values above `int.MaxValue` are rejected. |
+| `Save(path, overwrite: true, options)` | `Save(path, options)` |  |
+| `Save(path, overwrite: false, options)` | `options.FileConflict = OfficeFileConflictPolicy.Fail; Save(path, options)` |  |
+
+```csharp
+// Before
+edit.Save(path, overwrite: true, new IWorkNativeSaveOptions { AllowUnassessedVisualCaches = true });
+
+// After
+edit.Save(path, new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+```
+
+## `PublisherSaveOptions`
+
+`PublisherSaveOptions` derives from `OfficeOutputOptions`, defaults to `LossPolicy = Fail` and has a public `Clone()`: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`. Path saves now replace an existing file by default, like every other save; set `FileConflict = OfficeFileConflictPolicy.Fail` to keep it. `MaxOutputBytes` still defaults to 64 MiB, and `Culture` and `Progress` are rejected.
+
+```csharp
+// Before
+document.Save(path, new PublisherSaveOptions { AllowLoss = true });
+
+// After
+document.Save(path, new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+```
+
+## `OneNoteSaveOptions`
+
+`OneNoteSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()`. `MaxOutputBytes` comes from the base class with the same 512 MiB default. Section, table-of-contents and package path saves honour `FileConflict`; a notebook directory save still never overwrites files. Section stream saves replace a seekable stream's previous contents. `Culture` and `Progress` are rejected.

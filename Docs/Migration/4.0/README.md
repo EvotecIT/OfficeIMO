@@ -29,6 +29,6 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | [YAML and TOML](yaml-toml.md) | `OfficeIMO.Yaml`, `OfficeIMO.Toml` | 6 |
 | [OfficeIMO.Email](email.md) | `OfficeIMO.Email` | 7 |
 | [Microsoft Project](project.md) | `OfficeIMO.Project` | 9 |
-| [Other formats](other-formats.md) | `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool`, `OfficeIMO.DjVu`, `OfficeIMO.Bibliography` | 20 |
+| [Other formats](other-formats.md) | `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool`, `OfficeIMO.DjVu`, `OfficeIMO.Bibliography` | 24 |
 | [ChartForgeX in Office visual adapters](chartforgex.md) | `OfficeIMO.ChartForgeX`, `OfficeIMO.ChartForgeX.Markdown` | 1 |
 | [PSWriteOffice](pswriteoffice.md) | `PSWriteOffice` | 10 |

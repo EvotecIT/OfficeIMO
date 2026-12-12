@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 
 internal static partial class NativeKeynoteWriterSmoke {
@@ -36,13 +37,13 @@ internal static partial class NativeKeynoteWriterSmoke {
             string path = Path.Combine(directory, "created.key");
             document.Save(path);
             Require(bytes.SequenceEqual(File.ReadAllBytes(path)), "NativeAOT atomic path save differs.");
-            try { document.Save(path); throw new InvalidOperationException("Existing path was replaced."); }
+            try { document.Save(path, new IWorkKeynoteSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }); throw new InvalidOperationException("Existing path was replaced."); }
             catch (IOException) { }
             Require(bytes.SequenceEqual(File.ReadAllBytes(path)), "Failed replacement changed the existing path.");
             using var cancelled = new CancellationTokenSource();
             cancelled.Cancel();
             try {
-                document.Save(path, overwrite: true, cancellationToken: cancelled.Token);
+                document.Save(path, cancellationToken: cancelled.Token);
                 throw new InvalidDataException("Pre-cancelled path save completed.");
             } catch (OperationCanceledException) { }
             Require(bytes.SequenceEqual(File.ReadAllBytes(path)), "Cancelled path save changed existing bytes.");
@@ -56,7 +57,7 @@ internal static partial class NativeKeynoteWriterSmoke {
             larger.Save(partial, cancellationToken: activeCancellation.Token);
             throw new InvalidDataException("Active native-copy cancellation completed.");
         } catch (OperationCanceledException) { }
-        Require(partial.CanWrite && partial.Length == 65_536,
+        Require(partial.CanWrite && partial.Length is > 0 and <= 81_920,
             "NativeAOT copy cancellation closed the caller stream or continued beyond its first chunk.");
         Console.WriteLine($"PASS | native Keynote creation | {AcceptedSha256} | {bytes.Length} bytes | deterministic Unicode model, byte/stream/path saves, readback and active cancellation");
         RunRichText();

@@ -18,7 +18,7 @@ public sealed class PublisherTextFormattingReplacementTests {
         sourceRuns[1] = language ? sourceRuns[1].WithLanguageId(1036) : sourceRuns[1].WithAutomaticPairKerningThreshold(8);
         sourceParagraphs[0] = Copy(sourceParagraphs[0], sourceRuns);
         document.ReplaceStoryParagraphs(story.Id, sourceParagraphs);
-        document = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        document = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         story = document.TextStories.Single(s => s.Id == story.Id);
         if (language) Assert.Equal(1036U, story.Paragraphs[0].Runs[1].LanguageId);
         else Assert.Equal(8D, story.Paragraphs[0].Runs[1].AutomaticPairKerningThreshold);
@@ -26,7 +26,7 @@ public sealed class PublisherTextFormattingReplacementTests {
         if (!supplied) runs = runs.Select(r => language ? r.WithLanguageId(null) : r.WithAutomaticPairKerningThreshold(null)).ToArray();
         var requested = story.Paragraphs.ToArray(); requested[0] = Copy(requested[0], runs);
         document.ReplaceStoryParagraphs(story.Id, requested);
-        var options = new PublisherSaveOptions { AllowLoss = true };
+        var options = new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         if (!supplied) Assert.Throws<OfficeConversionException>(() => document.ToBytes(options));
         else {
             PublisherDocument saved = PublisherDocument.Load(document.ToBytes(options));
@@ -53,7 +53,7 @@ public sealed class PublisherTextFormattingReplacementTests {
         var requested = before.ToArray(); requested[0] = replacement;
         if (cells) document.ReplaceTableCellParagraphs(table!.Id, 0, 0, requested);
         else document.ReplaceStoryParagraphs(story.Id, requested);
-        byte[] output = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] output = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument saved = PublisherDocument.Load(output);
         var actual = cells ? saved.Pages[0].Tables.Single().Cells[0].Paragraphs : saved.TextStories.Single(s => s.Id == story.Id).Paragraphs;
         Assert.True(PublisherTextComparison.ParagraphEqual(replacement, actual[0]));
@@ -100,7 +100,7 @@ public sealed class PublisherTextFormattingReplacementTests {
         var requested = before.ToArray(); requested[0] = Copy(before[0], new[] { RequestedRun("Completely changed ", 0), RequestedRun("body", 1) });
         if (cells) document.ReplaceTableCellParagraphs(table!.Id, 0, 0, requested);
         else document.ReplaceStoryParagraphs(storyId, requested);
-        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     private static OfficeRichTextRun RequestedRun(string text, int index) => new OfficeRichTextRun(text, index % 2 == 0 ? 12 : 14,
