@@ -7,9 +7,9 @@
     "testProjectCount": 80,
     "benchmarkProjectCount": 52,
     "validationProjectCount": 106,
-    "apiReferenceCount": 171,
+    "apiReferenceCount": 180,
     "conceptualPageCount": 247,
-    "conceptualWordCount": 157817
+    "conceptualWordCount": 157942
   },
   "categories": [
     {
@@ -621,7 +621,7 @@
       "description": "Shared document, security, drawing, color, image, and font primitives for OfficeIMO projects.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Core/OfficeIMO.Core.csproj",
-      "sourceFileCount": 1573,
+      "sourceFileCount": 1574,
       "referencingTestProjectCount": 14,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/core/",
@@ -639,7 +639,7 @@
       "description": "A fluent, strongly-typed CSV document model for OfficeIMO.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Csv/OfficeIMO.Csv.csproj",
-      "sourceFileCount": 145,
+      "sourceFileCount": 146,
       "referencingTestProjectCount": 6,
       "docsUrl": "/docs/csv/",
       "apiUrl": "/api/csv/",
@@ -3005,7 +3005,7 @@
       "sourceFileCount": 80,
       "referencingTestProjectCount": 0,
       "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
+      "apiUrl": "/api/reporting/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reporting",
       "targetFrameworks": [
         "netstandard2.0",
@@ -3023,7 +3023,7 @@
       "sourceFileCount": 78,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
+      "apiUrl": "/api/reporting-crystal/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reporting.Crystal",
       "targetFrameworks": [
         "netstandard2.0",
@@ -3041,7 +3041,7 @@
       "sourceFileCount": 1,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
+      "apiUrl": "/api/reporting-csv/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reporting.Csv",
       "targetFrameworks": [
         "netstandard2.0",
@@ -3059,7 +3059,7 @@
       "sourceFileCount": 7,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
+      "apiUrl": "/api/reporting-excel/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reporting.Excel",
       "targetFrameworks": [
         "netstandard2.0",
@@ -3077,7 +3077,7 @@
       "sourceFileCount": 5,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
+      "apiUrl": "/api/reporting-html/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reporting.Html",
       "targetFrameworks": [
         "netstandard2.0",
@@ -3095,7 +3095,7 @@
       "sourceFileCount": 3,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
+      "apiUrl": "/api/reporting-pdf/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reporting.Pdf",
       "targetFrameworks": [
         "netstandard2.0",
@@ -3113,7 +3113,7 @@
       "sourceFileCount": 29,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
+      "apiUrl": "/api/reporting-rdl/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reporting.Rdl",
       "targetFrameworks": [
         "netstandard2.0",
@@ -3131,7 +3131,7 @@
       "sourceFileCount": 3,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
+      "apiUrl": "/api/reporting-rtf/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reporting.Rtf",
       "targetFrameworks": [
         "netstandard2.0",
@@ -3149,7 +3149,7 @@
       "sourceFileCount": 5,
       "referencingTestProjectCount": 2,
       "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
+      "apiUrl": "/api/reporting-word/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reporting.Word",
       "targetFrameworks": [
         "netstandard2.0",

@@ -23,4 +23,4 @@ Each format page lists the tasks, .NET packages, main types and every PSWriteOff
 | [CSV, YAML and TOML](/docs/formats/data-formats/) | 30 | OfficeIMO.Csv, OfficeIMO.Yaml, OfficeIMO.Toml | [CSV, YAML and TOML guide](/docs/data-conversions/) |
 | [Archives](/docs/formats/archives/) | 12 | OfficeIMO.Archives, OfficeIMO.Reader.Archives | [Archives guide](/docs/archives/) |
 | [Extraction and OCR](/docs/formats/reader/) | 7 | OfficeIMO.Reader.All, OfficeIMO.Reader.Core, OfficeIMO.Reader.Ocr, … | [Extraction and OCR guide](/docs/reader/) |
-| [Cross-format operations](/docs/formats/cross-format/) | 44 | OfficeIMO, OfficeIMO.Core, OfficeIMO.Workflows, … | [Cross-format operations guide](/docs/capabilities/conversions/) |
+| [Cross-format operations](/docs/formats/cross-format/) | 46 | OfficeIMO, OfficeIMO.Core, OfficeIMO.Workflows, … | [Cross-format operations guide](/docs/capabilities/conversions/) |
