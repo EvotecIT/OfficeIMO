@@ -189546,7 +189546,7 @@ document through the writer.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>PDF files are printed directly; other documents are converted to PDF in memory first, and conversion warnings are written as warnings. Send-OfficePrinter remains an alias of this command. PrinterName accepts an installed queue name or an ipp:// or ipps:// printer URI.</maml:para>
+      <maml:para>PDF files are printed directly; other documents are converted to PDF in memory first, and conversion warnings are written as warnings. Windows uses the installed queue unless PreferDirect is specified. PrinterName accepts an installed queue name or an ipp:// or ipps:// printer URI.</maml:para>
       <maml:para>Without PaperSize, sheets use the printer's default media. The returned receipt proves queue acceptance, not physical delivery. Follow it with Get-OfficePrintJob, and check the queue after an interrupted submission before retrying.</maml:para>
     </maml:description>
     <command:syntax>
@@ -189819,6 +189819,18 @@ document through the writer.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferDirect</maml:name>
+          <maml:description>
+            <maml:para>Try encrypted direct PDF delivery for a Windows queue before using its driver.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PrinterName</maml:name>
           <maml:description>
@@ -189852,7 +189864,7 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RasterizeGrayscale</maml:name>
           <maml:description>
-            <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.</maml:para>
+            <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues receive grayscale jobs as raster sheets.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -190218,6 +190230,18 @@ document through the writer.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferDirect</maml:name>
+          <maml:description>
+            <maml:para>Try encrypted direct PDF delivery for a Windows queue before using its driver.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PrinterName</maml:name>
           <maml:description>
@@ -190251,7 +190275,7 @@ document through the writer.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RasterizeGrayscale</maml:name>
           <maml:description>
-            <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.</maml:para>
+            <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues receive grayscale jobs as raster sheets.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -190629,6 +190653,18 @@ document through the writer.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PreferDirect</maml:name>
+        <maml:description>
+          <maml:para>Try encrypted direct PDF delivery for a Windows queue before using its driver.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PrinterName</maml:name>
         <maml:description>
@@ -190662,7 +190698,7 @@ document through the writer.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RasterizeGrayscale</maml:name>
         <maml:description>
-          <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.</maml:para>
+          <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues receive grayscale jobs as raster sheets.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -224354,7 +224390,7 @@ signature and preservation policies. Only the selected files are written; other 
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PaperSize</maml:name>
-    <maml:description>
+          <maml:description>
             <maml:para>Paper size. Defaults to the printer's default media, or A4 when the printer reports none.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficePageSize</command:parameterValue>
@@ -224400,6 +224436,18 @@ signature and preservation policies. Only the selected files are written; other 
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferDirect</maml:name>
+          <maml:description>
+            <maml:para>Try encrypted direct PDF delivery for a Windows queue before using its driver.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PrinterName</maml:name>
           <maml:description>
@@ -224433,7 +224481,7 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RasterizeGrayscale</maml:name>
           <maml:description>
-            <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.</maml:para>
+            <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues receive grayscale jobs as raster sheets.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -224762,7 +224810,7 @@ signature and preservation policies. Only the selected files are written; other 
           <dev:type>
             <maml:name>String</maml:name>
             <maml:uri />
-        </dev:type>
+          </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
@@ -224774,7 +224822,19 @@ signature and preservation policies. Only the selected files are written; other 
           <dev:type>
             <maml:name>SecureString</maml:name>
             <maml:uri />
-        </dev:type>
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreferDirect</maml:name>
+          <maml:description>
+            <maml:para>Try encrypted direct PDF delivery for a Windows queue before using its driver.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
@@ -224810,7 +224870,7 @@ signature and preservation policies. Only the selected files are written; other 
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RasterizeGrayscale</maml:name>
           <maml:description>
-            <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.</maml:para>
+            <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues receive grayscale jobs as raster sheets.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -224821,9 +224881,9 @@ signature and preservation policies. Only the selected files are written; other 
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RequireEncryptedIpp</maml:name>
-    <maml:description>
+          <maml:description>
             <maml:para>Reject explicit unencrypted IPP addresses.</maml:para>
-    </maml:description>
+          </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
@@ -224889,9 +224949,9 @@ signature and preservation policies. Only the selected files are written; other 
     <command:parameters>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Borderless</maml:name>
-          <maml:description>
+        <maml:description>
           <maml:para>Print to the paper edges. IPP printers that report zero margins accept it, and Windows drivers whose print ticket offers borderless pages.</maml:para>
-          </maml:description>
+        </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
           <maml:name>SwitchParameter</maml:name>
@@ -225166,6 +225226,18 @@ signature and preservation policies. Only the selected files are written; other 
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PreferDirect</maml:name>
+        <maml:description>
+          <maml:para>Try encrypted direct PDF delivery for a Windows queue before using its driver.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PrinterName</maml:name>
         <maml:description>
@@ -225199,7 +225271,7 @@ signature and preservation policies. Only the selected files are written; other 
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RasterizeGrayscale</maml:name>
         <maml:description>
-          <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.</maml:para>
+          <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues receive grayscale jobs as raster sheets.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>

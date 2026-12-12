@@ -11,12 +11,12 @@ Checks printer settings and estimates physical sheets without submitting the doc
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Test-OfficePrintJob [-Path] <string[]> -PrinterName <string> [-RequireExactSettings] [-RequireEncryptedIpp] [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-PaperSize <OfficePageSize>] [-Finishing <string[]>] [-Quality <string>] [-MediaTypeId <string>] [-Borderless] [-UsePrintQueue] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [-Password <securestring>] [<CommonParameters>]
+Test-OfficePrintJob [-Path] <string[]> -PrinterName <string> [-RequireExactSettings] [-RequireEncryptedIpp] [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-PaperSize <OfficePageSize>] [-Finishing <string[]>] [-Quality <string>] [-MediaTypeId <string>] [-Borderless] [-PreferDirect] [-UsePrintQueue] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [-Password <securestring>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Test-OfficePrintJob -LiteralPath <string[]> -PrinterName <string> [-RequireExactSettings] [-RequireEncryptedIpp] [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-PaperSize <OfficePageSize>] [-Finishing <string[]>] [-Quality <string>] [-MediaTypeId <string>] [-Borderless] [-UsePrintQueue] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [-Password <securestring>] [<CommonParameters>]
+Test-OfficePrintJob -LiteralPath <string[]> -PrinterName <string> [-RequireExactSettings] [-RequireEncryptedIpp] [-Page <OfficePageSelector>] [-PagesPerSheet <int>] [-PageSubset <string>] [-Grayscale] [-RasterizeGrayscale] [-Copies <int>] [-Duplex <string>] [-PaperSourceId <string>] [-OutputPath <string>] [-Dpi <double>] [-Margin <OfficeLength>] [-Orientation <OfficePageOrientation>] [-ScaleMode <string>] [-PaperSize <OfficePageSize>] [-Finishing <string[]>] [-Quality <string>] [-MediaTypeId <string>] [-Borderless] [-PreferDirect] [-UsePrintQueue] [-Credential <pscredential>] [-TrustedCertificateFingerprint <string[]>] [-Password <securestring>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -336,6 +336,22 @@ Accept pipeline input: False
 Accept wildcard characters: True
 ```
 
+### -PreferDirect
+Try encrypted direct PDF delivery for a Windows queue before using its driver.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -PrinterName
 Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI.
 
@@ -369,7 +385,7 @@ Accept wildcard characters: False
 ```
 
 ### -RasterizeGrayscale
-With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.
+With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues receive grayscale jobs as raster sheets.
 
 ```yaml
 Type: SwitchParameter
