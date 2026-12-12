@@ -41,7 +41,13 @@ public sealed class FindOfficeEntityCommand : PSCmdlet {
         }
         bool literal = ParameterSetName == "LiteralPath";
         foreach (var file in OfficePath.ResolveInputs(this, literal ? LiteralPath : Path, literal)) {
-            var document = ReaderCommandUtilities.Reader.ReadDocument(file);
+            OfficeDocumentReadResult document;
+            try {
+                document = ReaderCommandUtilities.Reader.ReadDocument(file);
+            } catch (Exception error) when (error is not (OperationCanceledException or PipelineStoppedException or ActionPreferenceStopException)) {
+                WriteError(OfficeError.Create(error, "input-unreadable", file));
+                continue;
+            }
             if (ReaderCommandUtilities.HasSourceLimit(document)) WriteWarning("Document processing reached a source limit. Results may be incomplete.");
             Inspect(document.GetText(), file);
         }

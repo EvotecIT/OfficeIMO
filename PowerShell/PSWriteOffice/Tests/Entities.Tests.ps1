@@ -23,6 +23,31 @@ Describe 'Entity commands' {
         ('PESEL: 44051401359' | Find-OfficeEntity -Scheme PL.PESEL -IncludeValue).Value | Should -Be '44051401359'
     }
 
+    It 'reports an unreadable document and searches the remaining files unless Stop is requested' {
+        $bad = Join-Path $TestDrive 'broken.docx'
+        $good = Join-Path $TestDrive 'records.txt'
+        [IO.File]::WriteAllText($bad, 'Invalid document')
+        [IO.File]::WriteAllText($good, 'PESEL: 44051401359')
+        $found = Find-OfficeEntity -LiteralPath $bad, $good -Scheme PL.PESEL -ErrorAction SilentlyContinue -ErrorVariable readErrors
+        $readErrors[0].FullyQualifiedErrorId | Should -Match '^input-unreadable,'
+        $readErrors[0].TargetObject | Should -Be $bad
+        $found.Path | Should -Be $good
+        $found.Scheme | Should -Be 'PL.PESEL'
+        { Find-OfficeEntity -Path $bad, $good -ErrorAction Stop } | Should -Throw -ErrorId 'input-unreadable,*'
+    }
+
+    It 'finds and masks a spaced <scheme> under its own label' -TestCases @(
+        @{ scheme = 'PL.PASSPORT'; label = 'Polish passport'; number = 'ZS4 001107' }
+        @{ scheme = 'PL.IDCARD'; label = 'Polish identity card'; number = 'ABA 300000' }
+    ) {
+        param($scheme, $label, $number)
+        $text = "$($label): $number"
+        $match = Find-OfficeEntity -Text $text -Entity $scheme -IncludeValue
+        $match.Value | Should -Be $number
+        $match.Scheme | Should -Be $scheme
+        (Protect-OfficeText -Text $text -Entity $scheme) | Should -Not -Match ([regex]::Escape($number))
+    }
+
     It 'masks selected identifiers and rejects misspelled selectors' {
         $masked = 'NIP: 5260001246 person@example.org' | Protect-OfficeText -Entity PL.NIP
         $masked | Should -Not -Match '5260001246'
