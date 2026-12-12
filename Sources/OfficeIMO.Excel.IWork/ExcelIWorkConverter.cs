@@ -380,7 +380,7 @@ public static partial class ExcelIWorkConverter {
                     double destinationWidth = PointsToExcelColumnWidth(columnWidth);
                     if (!IsFinite(columnWidth) || !IsFinite(destinationWidth)
                         || destinationWidth > 255d
-                        || OfficeRounding.Round(destinationWidth, 2) <= 0d) {
+                        || destinationWidth <= 0d) {
                         return $"Numbers table '{table.Name}' has a default column width outside the XLSX-supported range.";
                     }
                 }
@@ -388,7 +388,7 @@ public static partial class ExcelIWorkConverter {
                     || table.ColumnWidths.Values.Any(width => !IsFinite(width)
                         || !IsFinite(PointsToExcelColumnWidth(width))
                         || PointsToExcelColumnWidth(width) > 255d
-                        || OfficeRounding.Round(PointsToExcelColumnWidth(width), 2) <= 0d)) {
+                        || PointsToExcelColumnWidth(width) <= 0d)) {
                     return $"Numbers table '{table.Name}' has individual row or column sizing outside the XLSX-supported range.";
                 }
                 foreach (IWorkTableCell cell in table.Cells) {

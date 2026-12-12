@@ -106,7 +106,7 @@ internal static partial class JupyterZeppelinImporter {
         }
         return OfficeImageReader.TryIdentifyByContent(bytes, fileName: null, out OfficeImageInfo info) &&
             info.MimeType is "image/png" or "image/jpeg"
-            ? Display(info.MimeType, payload)
+            ? Display(info.MimeType, Convert.ToBase64String(bytes))
             : null;
     }
 

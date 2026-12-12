@@ -171,7 +171,7 @@ internal static class XmlDigitalSignatureService {
         var signedXml = new SignedXml(document) { Resolver = null! };
         try {
             signedXml.LoadXml(signatureElement);
-        } catch (CryptographicException exception) {
+        } catch (Exception exception) when (exception is CryptographicException or FormatException) {
             findings.Add(Finding(SecurityFindingSeverity.Error, "XmlSignatureMalformed",
                 "The XML DSig structure is invalid: " + exception.Message));
             return Result(SecurityValidationStatus.Invalid, Array.Empty<X509Certificate2>(), findings);

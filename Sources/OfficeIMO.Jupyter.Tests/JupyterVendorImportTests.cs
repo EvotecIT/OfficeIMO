@@ -217,6 +217,16 @@ public sealed class JupyterVendorImportTests {
             JupyterImportFormat.Zeppelin));
     }
 
+    [Fact]
+    public void ZeppelinImagesUseStandardBase64WhenTheSourceHasUnusedBits() {
+        const string png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==";
+        byte[] input = VendorImageInput(JupyterImportFormat.Zeppelin, png.Replace("ggg==", "ggh=="));
+
+        using JupyterDocument notebook = JupyterImporter.Load(input, JupyterImportFormat.Zeppelin).Value;
+
+        Assert.Equal(png, Assert.Single(Assert.Single(notebook.Cells).Outputs).Data["image/png"].GetString());
+    }
+
     private static byte[] VendorImageInput(JupyterImportFormat format, string uri) => Encoding.UTF8.GetBytes(
         format == JupyterImportFormat.Deepnote ? $$$"""
             version: 1.0.0
