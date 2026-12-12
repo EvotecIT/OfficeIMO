@@ -1,6 +1,6 @@
 namespace OfficeIMO.Access {
     // A result name belongs to the saved projection. Its source column still
-    // owns identity and type, even for an Int32 calculation supplied by a caller.
+    // owns identity and type, even for a type-preserving calculation supplied by a caller.
     internal sealed class AccessRecordProjection {
         private readonly Dictionary<AccessColumn, string> _names = new();
         private readonly Dictionary<string, AccessColumn> _fields = new(StringComparer.OrdinalIgnoreCase);

@@ -20,17 +20,19 @@ namespace OfficeIMO.Access {
 
         internal static AccessProjectionCalculation Parse(AccessColumn first, string suffix, bool qualified) {
             NotSupportedException Invalid() => new NotSupportedException(
-                "Start with an Int32 field. Use local Byte, Int16 or Int32 operands, nonnegative integer literals and positive literal divisors.");
-            if (first.DataType != AccessDataType.Int32) throw Invalid();
+                "Use type-preserving arithmetic on an Int32, Currency or Double field with local numeric operands and positive literal divisors.");
+            var type = first.DataType;
+            if (type is not (AccessDataType.Int32 or AccessDataType.Currency or AccessDataType.Double)) throw Invalid();
             var terms = new List<(string, AccessColumn?, string?)>();
             string prefix = qualified ? $"[{first.Table.Name}].[" : "[";
             int position = 0;
             while (position < suffix.Length) {
                 if (terms.Count >= 127) throw Invalid();
                 int start = position;
-                bool divisor = suffix[position] == '\\';
+                bool divisor = (type == AccessDataType.Int32 && suffix[position] == '\\') ||
+                    (type == AccessDataType.Double && suffix[position] == '/');
                 if (divisor || suffix[position] is '+' or '-' or '*') position++;
-                else if (string.CompareOrdinal(suffix, position, " Mod ", 0, 5) == 0) {
+                else if (type == AccessDataType.Int32 && string.CompareOrdinal(suffix, position, " Mod ", 0, 5) == 0) {
                     divisor = true;
                     position += 5;
                 } else throw Invalid();
@@ -41,7 +43,12 @@ namespace OfficeIMO.Access {
                     if (end <= position || end - position > 64) throw Invalid();
                     string name = suffix.Substring(position, end - position);
                     var field = first.Table.Columns.FirstOrDefault(c => c.Name == name);
-                    if (field == null || field.DataType is not (AccessDataType.Byte or AccessDataType.Int16 or AccessDataType.Int32)) throw Invalid();
+                    // Preserve the projected type for UNION matching and designer bindings.
+                    // DAO promotes Single arithmetic to Double and mixes Currency and Double
+                    // differently for addition and multiplication.
+                    if (field == null || (field.DataType != type &&
+                        field.DataType is not (AccessDataType.Byte or AccessDataType.Int16 or AccessDataType.Int32) &&
+                        !(type == AccessDataType.Double && field.DataType == AccessDataType.Single))) throw Invalid();
                     AccessNativeWriter.ValidateName(field.Name);
                     terms.Add((op, field, null));
                     position = end + 1;
@@ -55,7 +62,7 @@ namespace OfficeIMO.Access {
                 string literal = suffix.Substring(start, length);
                 if (!int.TryParse(literal, NumberStyles.None, CultureInfo.InvariantCulture, out int value)) throw Invalid();
                 // Reject computed divisors such as [Code]\2*0.
-                if (divisor && (value == 0 || (position < suffix.Length && suffix[position] is not ('+' or '-'))))
+                if (divisor && (value == 0 || (type == AccessDataType.Int32 && position < suffix.Length && suffix[position] is not ('+' or '-'))))
                     throw Invalid();
                 terms.Add((op, null, literal));
             }

@@ -27,6 +27,11 @@ function Test-QueryDefinition($Database, $Name, $Expected, $Type = 128, $FieldCo
             ($query.Fields.Item(1).Name -cne 'Output Code' -or $query.Fields.Item(1).Type -ne 4)) {
             throw "Unexpected output alias or type for $Name."
         }
+        if ($Name -match 'Measure(Select|Union)$' -and
+            ($query.Fields.Item(0).Name -cne 'Amount' -or $query.Fields.Item(0).Type -ne 5 -or
+             $query.Fields.Item(1).Name -cne 'Length' -or $query.Fields.Item(1).Type -ne 7)) {
+            throw "Unexpected Currency or Double output for $Name."
+        }
         if ($Name -eq 'AllRows') {
             $fields = $Database.TableDefs.Item('Items').Fields
             if ($fields.Count -ne $FieldCount) { throw 'Unexpected wildcard source width.' }
@@ -43,6 +48,9 @@ function Test-QueryDefinition($Database, $Name, $Expected, $Type = 128, $FieldCo
 
 function Get-ScalarOrdering($Direction) {
     $arithmetic = if ($Direction) { '\3-[Items].[OffsetValue]+[Items].[Weight]-[Items].[LevelId]' } else { '*[Items].[OffsetValue] Mod 10+1+[Items].[LevelId]-[Items].[Weight]' }
+    $amount = if ($Direction) { '+[Items].[Price]-[Items].[Weight]' } else { '*[Items].[Code]+1' }
+    $length = if ($Direction) { '*[Items].[Rate]-[Items].[LevelId]' } else { '/1000+[Items].[Distance]' }
+    $measures = "SELECT [Items].[Price]$amount AS [Amount], [Items].[Distance]$length AS [Length]"
     $keys = 'Recorded','Price','Sold','Token','LevelId','Weight','Rate','Distance','Quantity'
     $columns = ($keys | ForEach-Object { "[Items].[$_]" }) -join ', '
     $projection = "SELECT $columns FROM [Items]"
@@ -51,6 +59,8 @@ function Get-ScalarOrdering($Direction) {
     return [ordered]@{
         ScalarSelect = "SELECT $columns FROM Items ORDER BY $qualified;"
         ScalarUnion = "$projection UNION ALL $projection ORDER BY $combined;"
+        MeasureSelect = "SELECT [Items].[Price]$amount AS Amount, [Items].[Distance]$length AS Length FROM Items ORDER BY [Items].[Price]$Direction;"
+        MeasureUnion = "$measures FROM [Items] UNION ALL SELECT [Items].[Price], [Items].[Distance] FROM [Items] ORDER BY [Amount]$Direction, [Length];"
         NamedSelect = "SELECT [Items].[Item label], [Items].[Code]$arithmetic AS [Output Code] FROM Items ORDER BY [Items].[Code]$Direction;"
         NamedUnion = "SELECT [Items].[Item label], [Items].[Code]$arithmetic AS [Output Code] FROM [Items] UNION ALL SELECT [Archive].[Title], [Archive].[RefId] FROM [Archive] ORDER BY [Output Code]$Direction, [Item label];"
     }
@@ -60,6 +70,8 @@ function Test-ScalarOrdering($Database, $Direction, $Prefix = '') {
     $expected = Get-ScalarOrdering $Direction
     Test-QueryDefinition $Database "${Prefix}ScalarSelect" $expected.ScalarSelect 0 9
     Test-QueryDefinition $Database "${Prefix}ScalarUnion" $expected.ScalarUnion 128 9
+    Test-QueryDefinition $Database "${Prefix}MeasureSelect" $expected.MeasureSelect 0
+    Test-QueryDefinition $Database "${Prefix}MeasureUnion" $expected.MeasureUnion
     Test-QueryDefinition $Database "${Prefix}NamedSelect" $expected.NamedSelect 0
     Test-QueryDefinition $Database "${Prefix}NamedUnion" $expected.NamedUnion
 }
@@ -90,7 +102,7 @@ try {
             } finally { $db.Close() }
             $db = Open-AccessFixture $dao $path
             try {
-                if ($db.QueryDefs.Count -ne 13) { throw 'DAO did not persist all definitions.' }
+                if ($db.QueryDefs.Count -ne 17) { throw 'DAO did not persist all definitions.' }
                 Test-QueryDefinition $db 'AllRows' 'SELECT * FROM [Items] UNION ALL SELECT * FROM [Items] ORDER BY [Code];' 128 12
                 Test-QueryDefinition $db 'AllItems' 'SELECT * FROM Items ORDER BY [Items].[Code];' 0 12
                 Test-ScalarOrdering $db ''

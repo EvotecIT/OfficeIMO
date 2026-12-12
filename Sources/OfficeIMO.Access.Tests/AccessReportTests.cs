@@ -450,6 +450,52 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void ComputedUnionPreservesCurrencyAndDoubleTypesThroughReportBinding(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var fields = model.Tables.Add("Lines").Columns;
+            var price = fields.Add("Price", AccessDataType.Currency);
+            var distance = fields.Add("Distance", AccessDataType.Double);
+            var factor = fields.Add("Factor", AccessDataType.Single);
+            fields.Add("Units", AccessDataType.Int32);
+            var projection = new AccessSelect(price, distance);
+            foreach (var invalid in new[] { "=[Price]/2", "=[Price]*[Distance]", "=[Price] Mod 2" })
+                Assert.Throws<NotSupportedException>(() => projection.As(price, "Amount", AccessExpression.Parse(invalid)));
+            foreach (var invalid in new[] { "=[Distance]+[Price]", "=[Distance]/0", "=[Distance]/[Units]", @"=[Distance]\2" })
+                Assert.Throws<NotSupportedException>(() => projection.As(distance, "Length", AccessExpression.Parse(invalid)));
+            Assert.Throws<NotSupportedException>(() => new AccessSelect(factor).As(factor, "Scaled", AccessExpression.Parse("=[Factor]*2")));
+            var computed = projection.As(price, "Amount", AccessExpression.Parse("=[Price]*[Units]+[Price]"))
+                .As(distance, "Length", AccessExpression.Parse("=[Distance]*[Factor]/1000"));
+            model.Queries.Add("Listing", new AccessUnion(computed, projection, all: true).OrderBy(price).ThenBy(distance));
+            using var app = model.BuildApplication();
+            var columns = app.Tables["Lines"].Columns;
+            app.Reports.Add("Summary", new AccessDesign("Totals", 6000, 420).Bind(app.Queries["Listing"])
+                .TextBox("Charge", columns["Price"], 0, 0, 2400, 360)
+                .TextBox("Travel", columns["Distance"], 2600, 0, 2400, 360)
+                .ReportSections(420, 420)
+                .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Amount])"), 0, 0, 2400, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("Longest", AccessExpression.Parse("=Max([Length])"), 2600, 0, 2400, 360, AccessSection.ReportFooter));
+            using var output = new MemoryStream();
+            app.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            Assert.EndsWith("ORDER BY [Amount], [Length];", copy.Queries["Listing"].Sql);
+            var plan = copy.Reports["Summary"].PrepareReport();
+            Assert.Equal(AccessDataType.Currency, plan.RequiredFields["Amount"]);
+            Assert.Equal(AccessDataType.Double, plan.RequiredFields["Length"]);
+            var rows = new[] {
+                new AccessRowValues { ["Amount"] = 1.2345m, ["Length"] = 4.25d },
+                new AccessRowValues { ["Amount"] = 2m, ["Length"] = null }
+            };
+            var sections = plan.Evaluate("Listing", rows, Culture, Clock).ToArray();
+            Assert.Equal(1.2345m, sections[1].Values["Charge"]);
+            Assert.Null(sections[2].Values["Travel"]);
+            Assert.Equal(3.2345m, sections.Last().Values["Total"]);
+            Assert.Equal(4.25d, sections.Last().Values["Longest"]);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void AliasedQueriesBindControlsAndCalculationsByOutputNameAndKeepSourceIdentity(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var stock = model.Tables.Add("Stock").Columns;

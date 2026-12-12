@@ -107,7 +107,7 @@ namespace OfficeIMO.Access.Verification {
             foreach (string extension in new[] { "mdb", "accdb" }) {
                 foreach (string kind in new[] { "native", "application" }) {
                     using var database = AccessDocument.Load(Path.Combine(directory, $"{kind}.{extension}"));
-                    if (database.Queries.Count != 13 || database.Tables.Count != 2 ||
+                    if (database.Queries.Count != 17 || database.Tables.Count != 2 ||
                         !database.Queries["ByPosition"].Sql.EndsWith("ORDER BY 2 DESC, 1;", StringComparison.Ordinal) ||
                         !database.Queries["ByTitle"].Sql.EndsWith("ORDER BY [Item label] DESC, [Code];", StringComparison.Ordinal) ||
                         !database.Queries["AddedByDao"].Sql.EndsWith("ORDER BY [Item label], [Code] DESC;", StringComparison.Ordinal))
@@ -145,10 +145,21 @@ namespace OfficeIMO.Access.Verification {
                 .As(fields["Code"], "Output Code", AccessExpression.Parse(replace ? @"=[Code]\3-[OffsetValue]+[Weight]-[LevelId]" : "=[Code]*[OffsetValue] Mod 10+1+[LevelId]-[Weight]"));
             var namedUnion = new AccessUnion(named, new AccessSelect(archive["Title"], archive["RefId"]), all: true)
                 .OrderBy(fields["Code"], replace).ThenBy(fields["Item label"]);
+            var price = fields["Price"];
+            var distance = fields["Distance"];
+            var measures = new AccessSelect(price, distance)
+                .As(price, "Amount", AccessExpression.Parse(replace ? "=[Price]+[Price]-[Weight]" : "=[Price]*[Code]+1"))
+                .As(distance, "Length", AccessExpression.Parse(replace ? "=[Distance]*[Rate]-[LevelId]" : "=[Distance]/1000+[Distance]"));
+            var combined = new AccessUnion(measures, new AccessSelect(price, distance), all: true)
+                .OrderBy(price, replace).ThenBy(distance);
             if (replace) {
+                document.Queries["DaoMeasureSelect"].Replace(measures.OrderBy(price, true));
+                document.Queries["DaoMeasureUnion"].Replace(combined);
                 document.Queries["DaoNamedSelect"].Replace(named.OrderBy(fields["Code"], true));
                 document.Queries["DaoNamedUnion"].Replace(namedUnion);
             } else {
+                document.Queries.Add("MeasureSelect", measures.OrderBy(price));
+                document.Queries.Add("MeasureUnion", combined);
                 document.Queries.Add("NamedSelect", named.OrderBy(fields["Code"]));
                 document.Queries.Add("NamedUnion", namedUnion);
             }
