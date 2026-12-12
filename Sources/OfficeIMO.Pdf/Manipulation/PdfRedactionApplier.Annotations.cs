@@ -85,8 +85,8 @@ internal static partial class PdfRedactionApplier {
         string? subtype = TryReadName(objects, annotation, "Subtype");
         for (int i = 0; i < annotationMatches.Length; i++) {
             PdfRedactionMatch match = annotationMatches[i];
-            if (!string.IsNullOrEmpty(match.Subtype) &&
-                !string.Equals(match.Subtype, subtype, StringComparison.OrdinalIgnoreCase)) {
+            if (!string.IsNullOrEmpty(match.SourceSubtype) &&
+                !string.Equals(match.SourceSubtype, subtype, StringComparison.OrdinalIgnoreCase)) {
                 continue;
             }
 

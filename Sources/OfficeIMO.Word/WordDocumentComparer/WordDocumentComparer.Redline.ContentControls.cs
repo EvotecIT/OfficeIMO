@@ -8,7 +8,8 @@ namespace OfficeIMO.Word {
         /// comparison numbered, and a deleted control already copied with its paragraph isn't inserted again.
         /// </summary>
         private static void ApplyContentControlFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options,
-            HashSet<OfficeXmlNode> targetOwnControls, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
+            HashSet<OfficeXmlNode> targetOwnControls, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
+            List<(OfficeXmlNode Row, Action Insert)> rowControls) {
             List<RedlineContentControlEntry> sourceControls = GetRedlineContentControlEntries(sourceDocument);
             List<RedlineContentControlEntry> targetControls = GetRedlineContentControlEntries(targetDocument, targetOwnControls);
             List<OfficeXmlNode> copiedControls = GetRedlineContentControlEntries(targetDocument)
@@ -18,10 +19,11 @@ namespace OfficeIMO.Word {
             HashSet<int> deletedSourceIndexes = GetDeletedContentControlRedlineSourceIndexes(result, options, sourceControls);
             HashSet<int> redlineTargetIndexes = GetContentControlRedlineTargetIndexes(result, options, targetControls);
             var rewrittenControls = new HashSet<int>();
+            var appendedControls = new SortedDictionary<int, OfficeXmlNode>();
             HashSet<OfficeXmlNode> insertedTables = GetInsertedRedlineTables(GetRedlineTableEntries(targetDocument), result);
 
             foreach (WordComparisonFinding finding in result.Findings) {
-                if (TryApplyDeletedContentControlFinding(finding, options, sourceControls, targetControls, deletedSourceIndexes, targetDocument, copiedControls, targetForSourceParagraph)) {
+                if (TryApplyDeletedContentControlFinding(finding, options, sourceControls, targetControls, deletedSourceIndexes, targetDocument, copiedControls, targetForSourceParagraph, rowControls, appendedControls)) {
                     continue;
                 }
 
@@ -105,7 +107,9 @@ namespace OfficeIMO.Word {
             ISet<int> deletedSourceIndexes,
             WordPackageView targetDocument,
             List<OfficeXmlNode> copiedControls,
-            Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
+            Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
+            List<(OfficeXmlNode Row, Action Insert)> rowControls,
+            SortedDictionary<int, OfficeXmlNode> appendedControls) {
             if (!ShouldTrackFinding(finding, options) ||
                 finding.Scope != WordComparisonScope.ContentControl ||
                 finding.ChangeKind != WordComparisonChangeKind.Deleted ||
@@ -142,12 +146,23 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            OfficeXmlNode placed = InsertDeletedContentControl(targetDocument, sourceControls, targetControls, sourceIndex, deletedControl, deletedKind, targetForSourceParagraph);
-            OfficeXmlNode sourceContent = sourceControls[sourceIndex].ContentControl.Child(W, "sdtContent");
-            if (deletedKind == SdtKind.Block && placed.Is(W, "sdt") && sourceContent.Exists && RedlineStories.Active is { } stories) {
-                stories.DeferDeletedBlockControl(placed.Child(W, "sdtContent"), sourceContent, sourceControls[sourceIndex].LocationKind == WordFieldLocationKind.Body);
-            }
+            // A deleted row or table can bring its controls back with their original
+            // cells. Wait for placement before adding a separate copy of the control.
+            OfficeXmlNode row = AncestorW(sourceControls[sourceIndex].ContentControl, "tr");
+            // With image tracking off the rebuilt row omits the drawing, even
+            // when its text box contains a separately tracked control.
+            bool omittedDrawing = !RedlineStories.TracksImages(options) && HasAncestorW(sourceControls[sourceIndex].ContentControl, "txbxContent");
+            if (row.Exists && deletedKind != SdtKind.Block && !omittedDrawing) rowControls.Add((row, Insert));
+            else Insert();
             return true;
+
+            void Insert() {
+                OfficeXmlNode placed = InsertDeletedContentControl(targetDocument, sourceControls, targetControls, sourceIndex, deletedControl, deletedKind, targetForSourceParagraph, appendedControls);
+                OfficeXmlNode sourceContent = sourceControls[sourceIndex].ContentControl.Child(W, "sdtContent");
+                if (deletedKind == SdtKind.Block && placed.Is(W, "sdt") && sourceContent.Exists && RedlineStories.Active is { } stories) {
+                    stories.DeferDeletedBlockControl(placed.Child(W, "sdtContent"), sourceContent, sourceControls[sourceIndex].LocationKind == WordFieldLocationKind.Body);
+                }
+            }
         }
 
         private static bool IsCopyOfContentControl(OfficeXmlNode copy, OfficeXmlNode source) {
@@ -607,7 +622,8 @@ namespace OfficeIMO.Word {
             int sourceIndex,
             OfficeXmlNode deletedControl,
             SdtKind deletedKind,
-            Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
+            Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
+            SortedDictionary<int, OfficeXmlNode> appendedControls) {
             RedlineContentControlEntry entry = sourceControls[sourceIndex];
             if (deletedKind == SdtKind.Block && entry.ContentControl.NextSibling is { Exists: true } next && next.Is(W, "p")) {
                 OfficeXmlNode anchor = targetForSourceParagraph(next);
@@ -623,7 +639,13 @@ namespace OfficeIMO.Word {
             }
 
             OfficeXmlNode block = CreateDeletedContentControlRedlineBlock(targetContainer, deletedControl, deletedKind);
-            return InsertContentControlRedlineElement(targetContainer, block);
+            // A row control can arrive after a later body control. Order only
+            // the copies without a surviving anchor, within their own story.
+            OfficeXmlNode nextCopy = appendedControls.FirstOrDefault(pair =>
+                pair.Key > sourceIndex && pair.Value.Parent == targetContainer).Value;
+            return appendedControls[sourceIndex] = nextCopy.Exists
+                ? InsertRedlineCopy(targetContainer, block, nextCopy)
+                : InsertContentControlRedlineElement(targetContainer, block);
         }
 
         /// <summary>A block that can hold a deleted control where blocks go: the control itself, or a paragraph or table around it.</summary>

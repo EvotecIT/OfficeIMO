@@ -33,6 +33,8 @@ search_terms:
 dotnet add package OfficeIMO.Toml
 ```
 
+Moving from Tomlyn, CsToml or Tomlet? [Compare the APIs and run a file-preserving edit](/docs/toml/migration/).
+
 | Type | Use it to |
 |---|---|
 | `TomlDocument` | Load, edit and save a file losslessly. |

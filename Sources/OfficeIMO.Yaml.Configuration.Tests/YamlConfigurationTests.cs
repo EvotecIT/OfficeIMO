@@ -9,6 +9,28 @@ using Xunit;
 namespace OfficeIMO.Yaml.Configuration.Tests;
 
 public sealed class YamlConfigurationTests {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ProviderAppliesInputLimitBeforeBinding(bool fromFile) {
+        var limits = new YamlLoadOptions { MaxInputBytes = 4 };
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes("name: test"));
+        if (fromFile) {
+            var source = new YamlConfigurationSource { LoadOptions = limits };
+            using var provider = new YamlConfigurationProvider(source);
+            AssertLimit(provider.Load);
+        } else {
+            var source = new YamlStreamConfigurationSource { LoadOptions = limits };
+            AssertLimit(new YamlStreamConfigurationProvider(source).Load);
+        }
+
+        void AssertLimit(Action<Stream> read) {
+            var error = Assert.Throws<FormatException>(() => read(stream));
+            Assert.IsType<YamlLimitExceededException>(error.InnerException);
+            Assert.Equal(5, stream.Position);
+        }
+    }
+
     [Fact]
     public void BindsNestedObjectsListsAndDictionariesThroughOptions() {
         IConfiguration configuration = Build("""

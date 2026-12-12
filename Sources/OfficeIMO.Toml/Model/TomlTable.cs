@@ -269,8 +269,23 @@ public sealed class TomlTable : TomlNode, IReadOnlyCollection<KeyValuePair<strin
         return index.TryGetValue(key, out int found) ? found : -1;
     }
 
+    // While loading a wide table, check uniqueness and record the slot with a single hash probe.
+    internal bool TryAddEntry(string key, TomlNode node) {
+#if NET8_0_OR_GREATER
+        if (_count > LinearLookupLimit) {
+            Dictionary<string, int> index = _index ??= BuildIndex();
+            if (!index.TryAdd(key, _count)) return false;
+            AppendNode(key, node);
+            return true;
+        }
+#endif
+        if (_count != 0 && IndexOf(key) >= 0) return false;
+        AddEntry(key, node);
+        return true;
+    }
+
     private Dictionary<string, int> BuildIndex() {
-        var index = new Dictionary<string, int>(_count, StringComparer.Ordinal);
+        var index = new Dictionary<string, int>(Math.Max(LinearLookupLimit * 2, _count), StringComparer.Ordinal);
         for (int i = 0; i < _count; i++) index[_nodes[i]._key!] = i;
         return index;
     }
@@ -297,9 +312,13 @@ public sealed class TomlTable : TomlNode, IReadOnlyCollection<KeyValuePair<strin
 
     /// <summary>Adds an entry without change tracking; the builder and editing both use it.</summary>
     internal void AddEntry(string key, TomlNode node) {
+        _index?.Add(key, _count);
+        AppendNode(key, node);
+    }
+
+    private void AppendNode(string key, TomlNode node) {
         if (_count == _nodes.Length) Array.Resize(ref _nodes, Math.Max(4, _count * 2));
         _nodes[_count] = node;
-        _index?.Add(key, _count);
         _count++;
         node._parent = this;
         node._key = key;

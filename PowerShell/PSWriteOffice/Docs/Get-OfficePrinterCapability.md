@@ -85,7 +85,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Workflows.PdfPrinterCapabilities`
+- `OfficeIMO.Workflows.PrinterCapabilities`
 
 ## RELATED LINKS
 

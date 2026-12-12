@@ -14,7 +14,7 @@ internal static class YamlReaderAdapter {
         if (path.Length == 0) throw new ArgumentException("Path cannot be empty.", nameof(path));
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
-        ReaderInputLimits.EnforceFileSize(path, effectiveReaderOptions.MaxInputBytes);
+        ReaderInputLimits.EnforceFileSize(path, BuildLoadOptions(yamlOptions?.LoadOptions, effectiveReaderOptions.MaxInputBytes).MaxInputBytes);
 
         var source = BuildSourceMetadataFromPath(path, effectiveReaderOptions.ComputeHashes);
 
@@ -42,17 +42,18 @@ internal static class YamlReaderAdapter {
         var sourcePath = source.Path;
         bool computeHashes = effectiveReaderOptions.ComputeHashes;
 
+        var loadOptions = BuildLoadOptions(yamlOptions?.LoadOptions, effectiveReaderOptions.MaxInputBytes);
         YamlDocument? document = null;
         string? parseError = null;
         var parseStream = ReaderInputLimits.EnsureSeekableReadStream(
             stream,
-            effectiveReaderOptions.MaxInputBytes,
+            loadOptions.MaxInputBytes,
             cancellationToken,
             out var ownsParseStream);
         try {
             UpdateSourceMetadataFromSeekableStream(source, parseStream, computeHashes);
             cancellationToken.ThrowIfCancellationRequested();
-            document = YamlDocument.Load(parseStream, BuildLoadOptions(yamlOptions?.LoadOptions, effectiveReaderOptions.MaxInputBytes));
+            document = YamlDocument.Load(parseStream, loadOptions, cancellationToken);
         } catch (YamlException ex) {
             parseError = "YAML parse error (" + ex.Code + "): " + ex.Message;
         } finally {
@@ -66,6 +67,7 @@ internal static class YamlReaderAdapter {
             yield break;
         }
 
+        using var lifetime = document;
         if (document!.Documents.Count == 0) {
             yield return EnrichChunk(BuildWarningChunk(sourcePath, "yaml-warning-0001", "YAML stream does not contain any documents."), source, computeHashes);
             yield break;
