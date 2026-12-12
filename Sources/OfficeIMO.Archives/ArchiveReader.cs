@@ -1,3 +1,4 @@
+using OfficeIMO.Archives.Compression;
 using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
@@ -23,6 +24,8 @@ public sealed partial class ArchiveReader : IDisposable {
     private long _readBytes;
     private bool _disposed;
     private long _retiredContainerWork;
+    // Streams on a seekable file keep charging it after the reader is disposed.
+    private ZstandardSeekableWork? _seekableWork;
 
     internal ArchiveReader(byte[] input, ArchiveLimits limits, int directoryRecords, CancellationToken token, ArchiveFormatKind format) {
         _limits = limits; _directoryRecords = directoryRecords; InputLength = input.LongLength;
@@ -97,8 +100,9 @@ public sealed partial class ArchiveReader : IDisposable {
                 _tar = TarSource.OpenContent(snapshot, limits, token,
                     format is ArchiveFormatKind.LzmaAlone or ArchiveFormatKind.Brotli or ArchiveFormatKind.TarBrotli
                         ? StreamCodecs.Of(format) : StreamCodec.None,
-                    namedBrotliTar: format == ArchiveFormatKind.TarBrotli);
+                    namedBrotliTar: format == ArchiveFormatKind.TarBrotli, seekable: true);
                 _tarWorkBytes = _tar.DecodeWork;
+                _seekableWork = _tar.SeekableWork;
                 StreamCodec codec = _tar.Codec;
                 if (codec == StreamCodec.None && !_tar.IsTar) throw new NotSupportedException("A TAR archive is required.");
                 Kind = _tar.IsTar ? StreamCodecs.TarFormat(codec) : StreamCodecs.FileFormat(codec);
@@ -128,7 +132,7 @@ public sealed partial class ArchiveReader : IDisposable {
     /// <summary>Cumulative CAB frame or ZIP processing work charged across member reads, including failed attempts after charging.
     /// Units bound frame setup and processing rather than exact CPU time or expanded payload size.</summary>
     public long DecompressionWorkBytes { get { lock (_gate) return _limits.DecompressionWork.ConsumedBytes + _zipWorkBytes + _tarWorkBytes
-        + (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + (_rarLegacy?.Work ?? 0) + (_package?.Work ?? 0) + _retiredContainerWork; } }
+        + (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + (_rarLegacy?.Work ?? 0) + (_package?.Work ?? 0) + (_seekableWork?.Total ?? 0) + _retiredContainerWork; } }
 
     /// <summary>Returns a read-only stream containing one complete length-validated member. Every nonzero CAB frame checksum
     /// in its containing folder is checked; absent checksums do not establish authenticity. The source ordinal selects duplicate names

@@ -9,7 +9,7 @@
     "validationProjectCount": 105,
     "apiReferenceCount": 170,
     "conceptualPageCount": 245,
-    "conceptualWordCount": 156132
+    "conceptualWordCount": 156134
   },
   "categories": [
     {
@@ -368,7 +368,7 @@
       "description": "Managed inspection, verification and extraction for ZIP, 7z, RAR5, CAB, MSI, ar, cpio, TAR, gzip, Zstandard, xz, lzip, LZ4 and bzip2. Deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, TAR, gzip, Zstandard, LZ4 and bzip2 creation, with ZIP AES support and ZIP editing.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Archives/OfficeIMO.Archives.csproj",
-      "sourceFileCount": 250,
+      "sourceFileCount": 252,
       "referencingTestProjectCount": 4,
       "docsUrl": "/docs/archives/",
       "apiUrl": "/api/archives/",
@@ -3495,7 +3495,7 @@
       "description": "PDF converter for OfficeIMO.Word - Export Word documents to PDF using the first-party OfficeIMO.Pdf engine.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj",
-      "sourceFileCount": 141,
+      "sourceFileCount": 142,
       "referencingTestProjectCount": 10,
       "docsUrl": "/docs/word/",
       "apiUrl": "/api/word-pdf/",

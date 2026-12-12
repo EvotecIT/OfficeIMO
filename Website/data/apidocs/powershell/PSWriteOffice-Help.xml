@@ -73993,6 +73993,20 @@ threads can encode them at once. The output depends only on the input, the level
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SeekTable</maml:name>
+          <maml:description>
+            <maml:para>For Zstandard with -PartSize: writes each part as its own frame and appends a seek table (the Zstandard seekable
+format), so a reader can decompress a range by decoding only the frames that hold it. Decoders that don't use the
+table still decode the whole stream.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ThrottleLimit</maml:name>
           <maml:description>
             <maml:para>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</maml:para>
@@ -74106,6 +74120,20 @@ threads can encode them at once. The output depends only on the input, the level
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
             <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SeekTable</maml:name>
+          <maml:description>
+            <maml:para>For Zstandard with -PartSize: writes each part as its own frame and appends a seek table (the Zstandard seekable
+format), so a reader can decompress a range by decoding only the frames that hold it. Decoders that don't use the
+table still decode the whole stream.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -74253,6 +74281,20 @@ threads can encode them at once. The output depends only on the input, the level
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SeekTable</maml:name>
+        <maml:description>
+          <maml:para>For Zstandard with -PartSize: writes each part as its own frame and appends a seek table (the Zstandard seekable
+format), so a reader can decompress a range by decoding only the frames that hold it. Decoders that don't use the
+table still decode the whole stream.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ThrottleLimit</maml:name>
         <maml:description>
           <maml:para>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</maml:para>
@@ -74301,6 +74343,13 @@ threads can encode them at once. The output depends only on the input, the level
       <command:example>
         <maml:title>Compress a large file to xz on eight threads, in 16 MB parts.</maml:title>
         <dev:code>ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Compress a log to seekable Zstandard in 1 MB frames, so readers can decompress any range on its own.</maml:title>
+        <dev:code>ConvertTo-OfficeCompressedData -LiteralPath ./app.log -DestinationPath ./app.log.zst -Method Zstandard -PartSize 1MB -SeekTable</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
