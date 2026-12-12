@@ -19,6 +19,8 @@ internal static class ScheduleCorpus {
             ["Project2024Mpp12"] = (BaseScheduleScenarios, BaseNonScheduleScenarios),
             ["Project2024Semantics"] = (["constraints", "backward", "work-cost", "rich-fields"], []),
             ["Project2024WorkWeeks"] = (["working-weeks"], []),
+            ["Project2024Rotation"] = (["Boundary", "Boundary12", "Daily", "Ends", "Ends12", "Months", "Months12",
+                "Multi", "Rotation", "Rotation12", "Shift", "Shift12"], []),
             ["Project2024Interactions"] = (["mixed", "span", "external"], [])
         };
 
