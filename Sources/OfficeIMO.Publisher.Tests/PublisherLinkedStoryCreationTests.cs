@@ -34,7 +34,7 @@ public sealed class PublisherLinkedStoryCreationTests {
                     run.Bold, run.Italic, run.Underline, run.FontFamily) }, template.Alignment, template.LineHeight,
                     template.Margins, template.Indent, template.LineHeightFactor).WithTabStops(template.TabStops)
             });
-            byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true }, out PublisherSaveReport saveReport);
+            byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
             Assert.False(saveReport.HasErrors);
             PublisherNativeWritingTests.AssertPreservedStorage(source, savedBytes, "Quill/QuillSub/CONTENTS");
             Assert.Equal(Layout(source), Layout(savedBytes));
