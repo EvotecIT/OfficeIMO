@@ -50,7 +50,7 @@ namespace OfficeIMO.Access {
             Events("$root");
             bool pages = layout.PageHeaderHeight > 0;
             int sectionCount = 1 + (layout.GroupFooterHeight.HasValue ? 1 : 0) + (pages ? 2 : 0) + (layout.GroupField != null ? 1 : 0);
-            int childCount = sectionCount + (layout.GroupField != null ? 1 : 0);
+            int childCount = sectionCount + (layout.GroupField != null ? 1 : 0) + (layout.OrderField != null ? 1 : 0);
             Marker(childCount == 1 ? (byte)254 : (byte)255);
             if (childCount > 1) writer.Write((ushort)childCount);
             if (layout.GroupField != null) {
@@ -58,6 +58,11 @@ namespace OfficeIMO.Access {
                 Property(1, 175, 1, 1, Array.Empty<byte>());
                 if (layout.GroupFooterHeight.HasValue) Property(2, 176, 1, 1, Array.Empty<byte>());
                 Property(220, 27, 12, 4, unicode.GetBytes(layout.GroupField.Name));
+                Marker(253);
+            }
+            if (layout.OrderField != null) {
+                writer.Write((short)159); // Sort-only level, no header or footer.
+                Property(220, 27, 12, 4, unicode.GetBytes(layout.OrderField.Name));
                 Marker(253);
             }
             if (pages) Section(155, "PageHeaderSection", AccessSection.PageHeader, layout.PageHeaderHeight);

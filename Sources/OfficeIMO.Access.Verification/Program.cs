@@ -4,6 +4,21 @@ using System.Data;
 using System.Text;
 using System.Text.Json;
 
+if (args.Length == 3 && args[0] == "--verify-report-order") {
+    using var file = AccessDocument.Load(args[1]);
+    var levels = file.Reports["Inventory"].Definition!.Children.Where(n => n.NativeKind == 159).ToArray();
+    bool grouped = args[2] != "8";
+    if (levels.Length != (grouped ? 2 : 1) || levels.Last().OrderSource != "Units" ||
+        (grouped && levels.First().GroupSource != "Batch"))
+        throw new InvalidDataException("Access-resaved sort or group levels differ.");
+    return;
+}
+
+if (args.Length == 2 && args[0] == "--report-reference") {
+    OfficeIMO.Access.Verification.ReportReferenceProbe.Create(args[1]);
+    return;
+}
+
 if (args.Length == 2 && args[0] == "--form-preview") {
     OfficeIMO.Access.Verification.FormPreviewProbe.Create(args[1]);
     return;

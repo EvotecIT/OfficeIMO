@@ -42,8 +42,8 @@ namespace OfficeIMO.Access {
             var objects = report ? Reports : Forms;
             if (objects.Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("Choose a unique object name.", nameof(name));
-            if (!report && (layout.GroupField != null || layout.PageHeaderHeight > 0))
-                throw new ArgumentException("Group and page sections require a report.", nameof(layout));
+            if (!report && (layout.OrderField != null || layout.GroupField != null || layout.PageHeaderHeight > 0))
+                throw new ArgumentException("Ordering, grouping and page sections require a report.", nameof(layout));
             layout.Validate(this);
             if (objects.CatalogStatus != AccessCatalogStatus.Decoded || Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                 throw new NotSupportedException("Load a Jet 4 or ACE 12 application with a decoded catalog.");
@@ -95,7 +95,7 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Choose a unique text box in a report or form section.", nameof(controlName));
             var role = matches[0].section.NativeKind switch {
                 152 => AccessSection.Detail,
-                158 when Reports.Contains(host) && root.Children.Count(c => c.NativeKind == 159) == 1 => AccessSection.GroupFooter,
+                158 when Reports.Contains(host) && root.Children.Count(c => c.GroupSource != null) == 1 => AccessSection.GroupFooter,
                 _ => throw new NotSupportedException("Choose a Detail text box or a single group footer.")
             };
             AccessDesign.ValidateCalculation(expression, role);

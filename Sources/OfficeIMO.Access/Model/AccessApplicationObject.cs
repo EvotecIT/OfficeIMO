@@ -61,7 +61,9 @@ namespace OfficeIMO.Access {
         /// <summary>Inert form/report record source. SQL text is not executed or inferred as a resolved dependency.</summary>
         public string? RecordSource => Properties.FirstOrDefault(x => x.NativeCode == 156)?.Value as string;
         /// <summary>Inert grouping field or expression for a report group level.</summary>
-        public string? GroupSource => NativeKind == 159 ? ControlSource : null;
+        public string? GroupSource => NativeKind == 159 && Properties.Any(p => p.NativeCode is 175 or 176) ? ControlSource : null;
+        /// <summary>Source of a sort-only report level with no group header or footer.</summary>
+        public string? OrderSource => NativeKind == 159 && Properties.Count == 1 ? ControlSource : null;
         /// <summary>Inert control field/expression source.</summary>
         public string? ControlSource => Properties.FirstOrDefault(x => x.NativeCode == 27)?.Value as string;
         /// <summary>Inert combo/list row source.</summary>

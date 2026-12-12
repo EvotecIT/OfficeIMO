@@ -138,6 +138,7 @@ var grouped = new AccessDesign("Items by group")
     .Label("PageTitle", "Inventory", 100, 20, 2000, 400, AccessSection.PageHeader)
     .Label("PageNote", "Internal", 100, 20, 1800, 300, AccessSection.PageFooter)
     .GroupBy(group, headerHeight: 480, footerHeight: 390)
+    .OrderBy(database.Tables["Batches"].Columns["Units"])
     .Label("GroupEnd", "End of batch", 120, 10, 2200, 340, AccessSection.GroupFooter)
     .CalculatedTextBox("GroupTotal", AccessExpression.Parse("=Sum([Units])"),
         2800, 20, 2400, 360, AccessSection.GroupFooter)
@@ -190,13 +191,13 @@ For an unbound form with only labels and buttons, use `form.CreateFormPreview()`
 
 ## Evaluate report sections
 
-For the grouped report above, supply rows ordered by `GroupId` with nulls first. The plan checks the report before reading any data. Each section exposes its layout in twips and values keyed by control name.
+For the grouped report above, supply rows ordered by `GroupId`, then `Units`, with nulls first. `OrderBy` stores a native detail sort level. Without it, Access can rearrange rows with the same group key. The streaming evaluator checks the supplied order and leaves sorting to the caller. The plan checks the report before reading any data. Each section exposes its layout in twips and values keyed by control name.
 
 ```csharp
 var plan = database.Reports["GroupedItems"].PrepareReport();
 var records = new[] {
-    new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Pear", ["Units"] = 12 },
-    new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Apple", ["Units"] = 4 }
+    new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Apple", ["Units"] = 4 },
+    new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Pear", ["Units"] = 12 }
 };
 foreach (var section in plan.Evaluate("Batches", records,
     System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23))) {

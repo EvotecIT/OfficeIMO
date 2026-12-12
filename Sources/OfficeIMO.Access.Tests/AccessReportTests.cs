@@ -263,6 +263,42 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(new object?[] { null, 6d, 15d }, totals);
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void DetailOrderingSurvivesReopenAndRestartsAtEachGroup(AccessFileFormat format) {
+            using var app = Create(format);
+            var report = app.Reports["Summary"];
+            var columns = app.Tables["Items"].Columns;
+            Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.OrderBy(columns["Batch"])));
+            Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.OrderBy(columns["Item"])));
+            Assert.Throws<ArgumentException>(() => app.Forms.Add("Invalid", new AccessDesign("Items").OrderBy(columns["Units"])));
+            report.EditLayout(d => d.OrderBy(columns["Units"]));
+            Assert.Contains(app.Dependencies, d => d.Kind == "order-source" && d.TargetObjectId == columns["Units"].Id);
+            report.SetTextBoxExpression("Total", AccessExpression.Parse("=Sum([Units]*2)"));
+            using var file = new MemoryStream();
+            app.Save(file);
+            file.Position = 0;
+            using var loaded = AccessDocument.Load(file);
+            var ordered = loaded.Reports["Summary"];
+            var plan = ordered.PrepareReport();
+            Assert.Equal("Units", plan.OrderField);
+            Assert.Equal("Batch", plan.GroupField);
+            var rows = new[] { Row(null, null), Row(null, 2), Row(1, -3), Row(1, 0), Row(2, null), Row(2, 1) };
+            var totals = plan.Evaluate("Items", rows, Culture, Clock).Where(s => s.Section == AccessSection.GroupFooter);
+            Assert.Equal(new object?[] { 4d, -6d, 2d }, totals.Select(s => s.Values["Total"]));
+            Assert.Throws<ArgumentException>(() => plan.Evaluate("Items", new[] { Row(1, 2), Row(1, 1) }, Culture, Clock).ToArray());
+            Assert.Throws<ArgumentException>(() => plan.Evaluate("Items", new[] { Row(null, 1), Row(null, null) }, Culture, Clock).ToArray());
+            ordered.EditLayout(d => d.RemoveGrouping());
+            var flat = ordered.PrepareReport();
+            Assert.Null(flat.GroupField);
+            Assert.Equal("Units", flat.OrderField);
+            Assert.Throws<ArgumentException>(() => flat.Evaluate("Items", rows, Culture, Clock).ToArray());
+            ordered.EditLayout(d => d.RemoveOrdering());
+            Assert.DoesNotContain(loaded.Dependencies, d => d.Kind == "order-source");
+            Assert.Equal(rows.Length, ordered.PrepareReport().Evaluate("Items", rows, Culture, Clock).Count());
+        }
+
         [Fact]
         public void UngroupedReportsBindCallerValuesAndRejectUnresolvedOrInteractiveLayouts() {
             using var app = Create(AccessFileFormat.Accdb);

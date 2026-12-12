@@ -25,8 +25,8 @@ namespace OfficeIMO.Access {
             EnsureMutationAllowed();
             cancellation.ThrowIfCancellationRequested();
             ValidateSourceIdentity(cancellation);
-            if (!report && (layout.GroupField != null || layout.PageHeaderHeight != 0))
-                throw new ArgumentException("Page and group sections require a report.", nameof(edit));
+            if (!report && (layout.OrderField != null || layout.GroupField != null || layout.PageHeaderHeight != 0))
+                throw new ArgumentException("Ordering, grouping and page sections require a report.", nameof(edit));
             layout.Validate(this);
             foreach (var name in layout.Removed) state.Remove(name);
             var changed = AccessNativeDesigner.Create(report, layout, compact, state);

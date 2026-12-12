@@ -134,6 +134,27 @@ namespace OfficeIMO.Access {
             }
         }
 
+        internal AccessColumn? OrderField { get; private set; }
+
+        /// <summary>Orders detail rows by one ascending Int32 field within each group or the entire report.</summary>
+        public AccessDesign OrderBy(AccessColumn field) {
+            if (field == null) throw new ArgumentNullException(nameof(field));
+            field.EnsureAttached();
+            if (OrderField != null) throw new InvalidOperationException("Only one detail sort field is supported.");
+            if (field == GroupField) throw new ArgumentException("Choose a field distinct from the group key.", nameof(field));
+            if (field.DataType != AccessDataType.Int32) throw new ArgumentException("Order by a local Int32 field.", nameof(field));
+            Bind(field.Table);
+            OrderField = field;
+            return this;
+        }
+
+        /// <summary>Removes the detail sort field without changing grouping or the record source.</summary>
+        public AccessDesign RemoveOrdering() {
+            if (OrderField == null) throw new InvalidOperationException("The layout has no detail ordering.");
+            OrderField = null;
+            return this;
+        }
+
         internal AccessColumn? GroupField { get; private set; }
         internal int GroupHeaderHeight { get; private set; }
         internal int? GroupFooterHeight { get; private set; }
@@ -145,6 +166,7 @@ namespace OfficeIMO.Access {
             if (headerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(headerHeight));
             if (footerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(footerHeight));
             if (GroupField != null) throw new InvalidOperationException("Only one group level is supported.");
+            if (field == OrderField) throw new ArgumentException("Choose a field distinct from the detail sort field.", nameof(field));
             if (field.DataType != AccessDataType.Int32) throw new NotSupportedException("Group by an Int32 field.");
             if (Source != null && Source != field.Table) throw new ArgumentException("Bind to one table.", nameof(field));
             Source = field.Table;
@@ -205,6 +227,7 @@ namespace OfficeIMO.Access {
         internal Dictionary<string, AccessDataType> RequiredFields() {
             var fields = new Dictionary<string, AccessDataType>(StringComparer.OrdinalIgnoreCase);
             if (GroupField != null) fields[GroupField.Name] = GroupField.DataType;
+            if (OrderField != null) fields[OrderField.Name] = OrderField.DataType;
             foreach (var control in Controls) {
                 if (control.Field != null) fields[control.Field.Name] = control.Field.DataType;
                 if (control.Expression is not AccessExpression expression) continue;
@@ -228,6 +251,7 @@ namespace OfficeIMO.Access {
             }
             Source.EnsureAttached();
             GroupField?.EnsureAttached();
+            OrderField?.EnsureAttached();
             ValidateName(Source.Name);
             if (Source.Document != document || !document.Tables.Contains(Source) || Source.IsLinked)
                 throw new ArgumentException("Bind to a local table in this database.");

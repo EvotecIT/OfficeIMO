@@ -10,8 +10,10 @@ namespace OfficeIMO.Access {
         public string RecordSource { get; }
         /// <summary>Ascending integer key, or null for an ungrouped report.</summary>
         public string? GroupField { get; }
+        /// <summary>Ascending detail key within each group, or null for unspecified detail order.</summary>
+        public string? OrderField { get; }
 
-        /// <summary>Streams group headers, details and group footers in caller order. Supply ascending groups with nulls first.</summary>
+        /// <summary>Streams group headers, details and group footers in caller order. Supply ascending group and detail keys with nulls first.</summary>
         public IEnumerable<AccessReportSection> Evaluate(string recordSource, IEnumerable<IReadOnlyDictionary<string, object?>> rows,
             CultureInfo culture, DateTime asOf, CancellationToken cancellationToken = default) {
             if (!RecordSource.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
@@ -28,7 +30,7 @@ namespace OfficeIMO.Access {
             bool footer = _sections.ContainsKey(AccessSection.GroupFooter);
             var totals = footer ? new AccessAggregateScope.Group(_expressions.Values, cancellation) : null;
             AccessExpressionContext? previous = null;
-            int? key = null;
+            int? key = null, lastOrder = null;
             int count = 0;
             foreach (var values in rows) {
                 cancellation.ThrowIfCancellationRequested();
@@ -36,8 +38,14 @@ namespace OfficeIMO.Access {
                 if (values == null) throw new ArgumentException($"Missing row {count}.", nameof(rows));
                 var row = new AccessExpressionContext(inputs, values);
                 row.ValidateRow(_fields, count, nameof(rows));
+                int? current = GroupField == null ? null : (int?)row.Resolve(GroupField);
+                if (OrderField != null) {
+                    int? order = (int?)row.Resolve(OrderField);
+                    if (current == key && Nullable.Compare(order, lastOrder) < 0)
+                        throw new ArgumentException($"Order records by [{OrderField}] ascending within each group, nulls first. Invalid row {count}.", nameof(rows));
+                    lastOrder = order;
+                }
                 if (GroupField != null) {
-                    int? current = (int?)row.Resolve(GroupField);
                     if (Nullable.Compare(current, key) < 0)
                         throw new ArgumentException($"Order records by [{GroupField}] ascending, nulls first. Invalid row {count}.", nameof(rows));
                     if (previous == null || current != key) {

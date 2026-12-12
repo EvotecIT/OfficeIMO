@@ -38,10 +38,17 @@ namespace OfficeIMO.Access {
             else Check(root, 150, 376, 156, 17);
             if (root.NativeKind == 150 && root.Children.Count != 1)
                 throw new NotSupportedException("A form requires a single Detail section.");
-            if (root.Children.Count > 6) throw new NotSupportedException("Unsupported report section count.");
-            var group = root.Children.FirstOrDefault(n => n.NativeKind == 159);
+            if (root.Children.Count > 7) throw new NotSupportedException("Unsupported report section count.");
+            var group = root.Children.FirstOrDefault(n => n.GroupSource != null);
+            var order = root.Children.FirstOrDefault(n => n.OrderSource != null);
+            if (order != null) {
+                if (order.Children.Count != 0 || root.Children.ElementAtOrDefault(group == null ? 0 : 1) != order ||
+                    (group != null && root.Children[0] != group))
+                    throw new NotSupportedException("Expected one detail sort level after any grouping.");
+                Check(order, 27);
+            }
             foreach (var node in root.Children) {
-                if (node == group) continue;
+                if (node == group || node == order) continue;
                 AccessSection section = node.NativeKind switch {
                     152 => AccessSection.Detail,
                     155 => AccessSection.PageHeader,
@@ -73,6 +80,7 @@ namespace OfficeIMO.Access {
                 return column;
             }
 
+            if (order != null) layout.OrderBy(RequireField(order.OrderSource!));
             int? footer = Height(AccessSection.GroupFooter);
             if (group != null) {
                 if (group.Children.Count != 0 || group.GroupSource == null || Height(AccessSection.GroupHeader) is not int groupHeight)

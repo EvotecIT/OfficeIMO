@@ -9,6 +9,7 @@ namespace OfficeIMO.Access {
             Definition = report.Definition!;
             RecordSource = layout.Source!.Name;
             GroupField = layout.GroupField?.Name;
+            OrderField = layout.OrderField?.Name;
             _fields = layout.RequiredFields();
             foreach (var control in layout.Controls)
                 if (control.Expression != null) _expressions.Add(control.Name, control.Expression);
