@@ -1,32 +1,68 @@
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectNativeSchedulingProfile {
-    // MPP14 single-span assignment baselines have two independent variable records.
+    private static readonly DateTime BaselineEpoch = new DateTime(1983, 12, 31);
+    private const long BaselineTick = TimeSpan.TicksPerSecond * 6;
+
+    internal static (uint Field, int Work, int Cost) BaselineFields(ProjectEntity owner, int number) {
+        (int Work, int Cost) types;
+        uint field;
+        if (owner is ProjectTask) {
+            types = ProjectBaselineTypes.Task(number);
+            field = number == 0 ? 0x0b4000adu : ProjectNativeCodec.TaskBaselineFields(number, ProjectNativeProfile.Mpp14).Start + 9;
+        } else if (owner is ProjectResource) {
+            types = ProjectBaselineTypes.Resource(number);
+            field = number == 0 ? 0x0c400044u : 0x0c40015eu + (uint)(number - 1) * 10;
+        } else {
+            types = ProjectBaselineTypes.Assignment(number);
+            field = number == 0 ? 0x0f400034u : 0x0f400123u + (uint)(number - 1) * 9;
+        }
+        return (field, types.Work, types.Cost);
+    }
+
+    // MPP14 single-span baselines have two independent variable records.
     // Qualify both against their slot before adding either interval to the model.
-    internal static void ReadAssignmentBaselines(ProjectDocument document, ProjectNativeTable table,
-        ProjectLoadOptions options, CancellationToken token) {
+    internal static void ReadBaselineCurves(ProjectDocument document, ProjectNativeTable tasks, ProjectNativeTable resources,
+        ProjectNativeTable assignments, ProjectLoadOptions options, CancellationToken token) {
         long count = document.Assignments.Sum(a => (long)a.TimephasedData.Count);
-        foreach (var record in table.Records) {
+        foreach (var record in assignments.Records) {
             token.ThrowIfCancellationRequested();
-            if (!document.AssignmentIndex.TryGetValue(record.Uid, out var assignment) ||
-                assignment.Resource?.Type != ProjectResourceType.Work) continue;
-            foreach (var slot in assignment.Baselines) {
-                if (slot.Number is not int number || slot.Start is not DateTime start || slot.Finish is not DateTime finish ||
-                    finish <= start || slot.Work is not ProjectWork work || work.Minutes <= 0 ||
+            if (document.AssignmentIndex.TryGetValue(record.Uid, out var item) && item.Resource?.Type == ProjectResourceType.Work)
+                Read(record, item, item.Baselines, item.TimephasedData);
+        }
+        foreach (var record in tasks.Records) {
+            token.ThrowIfCancellationRequested();
+            if (document.TaskIndex.TryGetValue(record.Uid, out var item))
+                Read(record, item, item.Baselines, item.TimephasedData);
+        }
+        foreach (var record in resources.Records) {
+            token.ThrowIfCancellationRequested();
+            if (document.ResourceIndex.TryGetValue(record.Uid, out var item) && item.Type == ProjectResourceType.Work)
+                Read(record, item, item.Baselines, item.TimephasedData);
+        }
+
+        void Read(ProjectNativeRecord record, ProjectEntity owner, ProjectCollection<ProjectBaseline> slots,
+            ProjectCollection<ProjectTimephasedValue> values) {
+            foreach (var slot in slots) {
+                if (slot.Number is not int number || number < 0 || number > 10 || document.BaselineSavedAt[number] == null ||
+                    slot.Work is not ProjectWork work || work.Minutes <= 0 ||
                     slot.Cost is not decimal cost || cost < 0 || cost > decimal.MaxValue / 100) continue;
-                uint field = number == 0 ? 0x0f400034u : 0x0f400123u + (uint)(number - 1) * 9;
-                if (record.Value(field) is not ProjectNativeValue hours || record.Value(field + 1) is not ProjectNativeValue money ||
-                    !MatchesBaseline(hours, money, start, finish, work.Minutes, cost)) continue;
+                var types = BaselineFields(owner, number);
+                if (record.Value(types.Field) is not ProjectNativeValue hours || hours.Length != 88 ||
+                    record.Value(types.Field + 1) is not ProjectNativeValue money) continue;
+                DateTime start = BaselineEpoch.AddTicks(hours.UInt32(44) * BaselineTick);
+                DateTime finish = BaselineEpoch.AddTicks(hours.UInt32(64) * BaselineTick);
+                if (finish <= start || owner is not ProjectResource && (slot.Start != start || slot.Finish != finish) ||
+                    !MatchesBaseline(hours, money, work.Minutes, cost)) continue;
                 if (count + 2 > options.MaxTimephasedValues) throw new InvalidDataException("Project exceeds MaxTimephasedValues.");
                 count += 2;
-                var types = ProjectBaselineTypes.Assignment(number);
                 Add(types.Work, ProjectXmlValue.Work(work));
                 Add(types.Cost, ProjectXmlValue.Money(cost));
 
                 void Add(int kind, string? value) {
-                    var item = assignment.TimephasedData.Add();
+                    var item = values.Add();
                     item.Type = kind;
-                    item.Uid = assignment.Uid;
+                    item.Uid = owner.Uid;
                     item.Start = start;
                     item.Finish = finish;
                     item.Unit = 1;
@@ -36,14 +72,11 @@ internal static partial class ProjectNativeSchedulingProfile {
         }
     }
 
-    private static bool MatchesBaseline(ProjectNativeValue hours, ProjectNativeValue money, DateTime start, DateTime finish,
+    private static bool MatchesBaseline(ProjectNativeValue hours, ProjectNativeValue money,
         decimal minutes, decimal cost) {
         if (hours.Length != 88 || hours.UInt32() != 0x00100003 || hours.UInt32(4) != 28 ||
             money.Length != 76 || money.UInt32() != 0x00040003 || money.UInt32(4) != 16) return false;
-        var epoch = new DateTime(1983, 12, 31);
-        const long tick = TimeSpan.TicksPerSecond * 6;
-        if ((start - epoch).Ticks != hours.UInt32(44) * tick || (finish - epoch).Ticks != hours.UInt32(64) * tick ||
-            hours.UInt32(44) != money.UInt32(32) || hours.UInt32(64) != money.UInt32(52) ||
+        if (hours.UInt32(44) != money.UInt32(32) || hours.UInt32(64) != money.UInt32(52) ||
             hours.UInt32(84) != 0x340a75f7 || money.UInt32(72) != 0x340a75f7) return false;
         if (hours.Int32(20) <= 0 || hours.Int32(20) != hours.Int32(56) || hours.Int32(76) != 0 ||
             hours.Double(8) != (double)minutes * 1000 || hours.Double(48) != hours.Double(8) ||

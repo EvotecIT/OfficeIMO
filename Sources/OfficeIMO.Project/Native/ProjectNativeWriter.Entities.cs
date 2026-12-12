@@ -72,6 +72,8 @@ internal sealed partial class ProjectNativeWriter {
                 AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_DURATION_FORMAT", OfficeDiagnosticSeverity.Error,
                     "Native task duration, actual duration, and remaining duration share one format. Use the same unit and flags.", path));
             WriteBaselines(editor, task.Uid, path, task.Baselines, 0);
+            if (_new && _profile == ProjectNativeProfile.Mpp14 && WriteBaselineCurves(editor, task, task.Baselines, task.TimephasedData))
+                HandleTree(path + "/Timephased");
             WriteCustomFields(editor, task.Uid, path, task.CustomFields, true);
         }
         editor.Export(_replacements);
@@ -134,6 +136,8 @@ internal sealed partial class ProjectNativeWriter {
             if (_profile == ProjectNativeProfile.Mpp14 && ChangedTree(path + "/Rate") &&
                 editor is ProjectNativeTableEditor modern) WriteRates(modern, resource, path);
             WriteBaselines(editor, resource.Uid, path, resource.Baselines, 1);
+            if (_new && _profile == ProjectNativeProfile.Mpp14 && WriteBaselineCurves(editor, resource, resource.Baselines, resource.TimephasedData))
+                HandleTree(path + "/Timephased");
             WriteCustomFields(editor, resource.Uid, path, resource.CustomFields, false);
         }
         editor.Export(_replacements);
@@ -166,6 +170,7 @@ internal sealed partial class ProjectNativeWriter {
             }
             Handle(path + "/Uid"); WriteAssignmentFields(editor, assignment.Uid, path);
             if (_new && _profile == ProjectNativeProfile.Mpp14 && editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
+                WriteBaselineCurves(editor, assignment, assignment.Baselines, assignment.TimephasedData) &&
                 ProjectNativeSchedulingProfile.TryEncodeFlatWork(assignment, _token, out var curve)) {
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.RemainingWorkCurve, curve);
                 HandleTree(path + "/Timephased");

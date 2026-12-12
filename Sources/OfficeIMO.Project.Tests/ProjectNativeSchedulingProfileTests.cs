@@ -4,16 +4,64 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeSchedulingProfileTests {
     [Fact]
+    public void StrictCaptureWritesAllElevenBaselineSlotsWithoutInvalidatingCurrentWork() {
+        using var document = ProjectDocument.Create().StandardWorkingWeek();
+        var start = new DateTime(2026, 10, 5, 8, 0, 0);
+        document.Settings.StartDate = start;
+        var task = document.Tasks.Add("Install");
+        task.Duration = ProjectDuration.WorkingDays(2);
+        var engineer = document.Resources.AddWork("Engineer");
+        engineer.StandardRate = 125;
+        var assignment = document.Assignments.Add(task, engineer, ProjectUnits.Percent(50));
+        var calculate = new ProjectScheduleOptions { CalculateAssignments = true };
+        document.Recalculate(calculate);
+        for (int i = 0; i <= 10; i++) document.CaptureBaseline(document.CalculateSchedule(calculate), i);
+        Assert.False(document.IsScheduleStale);
+        Assert.False(document.AreWorkCostTotalsStale);
+
+        var save = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 };
+        var first = assignment.TimephasedData.First(t => t.Type == 4);
+        var original = first.Value;
+        first.Value = "PT9H0M0S";
+        Assert.True(document.AssessSave(save).HasLoss);
+        first.Value = original;
+        using var output = new MemoryStream();
+        document.Save(output, save);
+        output.Position = 0;
+        using var saved = ProjectDocument.Load(output);
+        Check(saved.Tasks.GetByUid(task.Uid).TimephasedData, 9, 18);
+        Check(saved.Resources.GetByUid(engineer.Uid).TimephasedData, 7, 20);
+        Check(saved.Assignments.GetByUid(assignment.Uid).TimephasedData, 4, 16);
+
+        void Check(IEnumerable<ProjectTimephasedValue> values, int firstType, int numberedType) {
+            var intervals = values.Where(t => t.Type > 3).ToDictionary(t => t.Type!.Value);
+            Assert.Equal(22, intervals.Count);
+            for (int i = 0; i <= 10; i++) {
+                int work = i == 0 ? firstType : numberedType + (i - 1) * 6;
+                Assert.Equal("PT8H0M0S", intervals[work].Value);
+                Assert.Equal("100000", intervals[work + 1].Value);
+            }
+            Assert.All(intervals.Values, item => {
+                Assert.Equal(start, item.Start);
+                Assert.Equal(start.AddHours(33), item.Finish);
+            });
+        }
+    }
+
+
+    [Fact]
     public void SingleSpanBaselinePairsMatchTheProducerAndShareTheIntervalBudget() {
         string path = ProjectNativeTests.Fixture("rich-fields.mpp", "Project2024Semantics");
         using var oracle = ProjectDocument.Load(ProjectNativeTests.Fixture("rich-fields.xml", "Project2024Semantics"));
-        using var native = ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 23 });
+        using var native = ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 67 });
         var expected = oracle.Assignments.GetByUid(4).TimephasedData.Where(t => t.Type > 3).ToArray();
         Assert.Equal(22, expected.Length);
         var actual = native.Assignments.GetByUid(4).TimephasedData;
         Assert.Equal(expected.Select(Interval), actual.Where(t => t.Type > 3).Select(Interval));
         Assert.Single(actual, t => t.Type == 1);
-        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 22 }));
+        Assert.Equal(oracle.Tasks.GetByUid(3).TimephasedData.Select(Interval), native.Tasks.GetByUid(3).TimephasedData.Select(Interval));
+        Assert.Equal(oracle.Resources.GetByUid(1).TimephasedData.Select(Interval), native.Resources.GetByUid(1).TimephasedData.Select(Interval));
+        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 66 }));
 
         native.Tasks.GetByUid(3).Name = "Review build";
         using var output = new MemoryStream();

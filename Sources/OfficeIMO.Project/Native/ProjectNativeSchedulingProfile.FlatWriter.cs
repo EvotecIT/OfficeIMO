@@ -23,7 +23,8 @@ internal static partial class ProjectNativeSchedulingProfile {
             DateTime cursor = start;
             foreach (var part in assignment.TimephasedData) {
                 token.ThrowIfCancellationRequested();
-                if (part.Type != 1 || part.Uid != assignment.Uid || part.Unit is not (null or 1) ||
+                if (part.Type != 1) continue; // Caller has already validated and encoded all baseline intervals.
+                if (part.Uid != assignment.Uid || part.Unit is not (null or 1) ||
                     part.Start != cursor || part.Finish is not DateTime end || end <= cursor || end > finish ||
                     part.Value == null) return false;
                 decimal working = calendar.Between(cursor, end);

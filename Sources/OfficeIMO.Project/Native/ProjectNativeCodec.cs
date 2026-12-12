@@ -77,8 +77,10 @@ internal static partial class ProjectNativeCodec {
             if (profile == ProjectNativeProfile.Mpp14) ReadFieldMetadata(document, file, properties, fields, options, nativeBudget, token);
             var calendarTable = Table(file, profile, properties, "Cal", 0x16, options, nativeBudget, token);
             ReadCalendars(document, calendarTable, properties, options, token);
-            ReadTasks(document, Table(file, profile, properties, "Task", 0x14, options, nativeBudget, token), fields, options, token);
-            ReadResources(document, Table(file, profile, properties, "Rsc", 0x15, options, nativeBudget, token), fields, options, nativeBudget, token);
+            var taskTable = Table(file, profile, properties, "Task", 0x14, options, nativeBudget, token);
+            ReadTasks(document, taskTable, fields, options, token);
+            var resourceTable = Table(file, profile, properties, "Rsc", 0x15, options, nativeBudget, token);
+            ReadResources(document, resourceTable, fields, options, nativeBudget, token);
             bool inspectWeeklyAssignments = profile == ProjectNativeProfile.Mpp14 && !document.NativeSource.Info.IsTemplate
                 && document.NativeSource.SchedulingProfileIssue == null;
             var assignmentTable = Table(file, profile, properties, "Assn", 0x17, options, nativeBudget, token);
@@ -88,8 +90,12 @@ internal static partial class ProjectNativeCodec {
                 document.NativeSource.WeeklyAssignmentProfileQualified = ProjectNativeSchedulingProfile.ReadWeeklyAssignments(document, assignmentTable, options, token);
             if (profile == ProjectNativeProfile.Mpp14 && !document.NativeSource.WeeklyAssignmentProfileQualified)
                 ProjectNativeSchedulingProfile.ReadFlatAssignments(document, assignmentTable, options, token);
-            if (profile == ProjectNativeProfile.Mpp14)
-                ProjectNativeSchedulingProfile.ReadAssignmentBaselines(document, assignmentTable, options, token);
+            if (profile == ProjectNativeProfile.Mpp14) {
+                for (int i = 0; i < document.BaselineSavedAt.Length; i++)
+                    if (properties.TryGetValue(0x02401395u + (uint)i, out var saved) && saved.Length == 4)
+                        document.BaselineSavedAt[i] = saved.Date();
+                ProjectNativeSchedulingProfile.ReadBaselineCurves(document, taskTable, resourceTable, assignmentTable, options, token);
+            }
             if (profile == ProjectNativeProfile.Mpp14 && document.NativeSource.CreatedByOfficeIMO) {
                 document.Settings.ExternallyEdited = false;
                 foreach (var task in document.AllTasks)

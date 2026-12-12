@@ -1,0 +1,100 @@
+namespace OfficeIMO.Project;
+
+internal sealed partial class ProjectNativeWriter {
+    private readonly SortedSet<int> _writtenBaselineSlots = new();
+
+    // All non-current intervals must be accounted for before the caller can handle the tree.
+    private bool WriteBaselineCurves(IProjectNativeTableEditor editor, ProjectEntity owner,
+        ProjectCollection<ProjectBaseline> slots, ProjectCollection<ProjectTimephasedValue> values) {
+        if (values.Count == 0) return true;
+        int represented = 0;
+        if (owner is ProjectAssignment) {
+            foreach (var item in values) {
+                _token.ThrowIfCancellationRequested();
+                if (item.Type == 1) represented++;
+            }
+            if (represented == values.Count) return true;
+        }
+        var byType = values.ToLookup(item => { _token.ThrowIfCancellationRequested(); return item.Type; });
+        var records = new List<(int Number, uint Id, byte[] Work, byte[] Cost)>();
+        foreach (var slot in slots) {
+            _token.ThrowIfCancellationRequested();
+            if (slot.Number is not int number || number < 0 || number > 10) return false;
+            var ids = ProjectNativeSchedulingProfile.BaselineFields(owner, number);
+            var hours = byType[ids.Work].ToArray();
+            var costs = byType[ids.Cost].ToArray();
+            if (hours.Length == 0 && costs.Length == 0) continue;
+            if (_document.BaselineSavedAt[number] == null || hours.Length == 0 || hours.Length != costs.Length || !editor.HasField(ids.Field) || !editor.HasField(ids.Field + 1) ||
+                !ProjectNativeSchedulingProfile.TryEncodeBaseline(owner, slot, hours, costs, _token, out var work, out var cost))
+                return false;
+            records.Add((number, ids.Field, work, cost));
+            represented += hours.Length + costs.Length;
+        }
+        if (represented != values.Count) return false;
+        foreach (var record in records) {
+            _writtenBaselineSlots.Add(record.Number);
+            editor.Set(owner.Uid, record.Id, record.Work);
+            editor.Set(owner.Uid, record.Id + 1, record.Cost);
+        }
+        return true;
+    }
+}
+
+internal static partial class ProjectNativeSchedulingProfile {
+    internal static bool TryEncodeBaseline(ProjectEntity owner, ProjectBaseline slot, ProjectTimephasedValue[] hours,
+        ProjectTimephasedValue[] costs, CancellationToken token, out byte[] work, out byte[] money) {
+        work = money = Array.Empty<byte>();
+        if (slot.Work is not ProjectWork total || total.Minutes <= 0 || slot.Cost is not decimal amount || amount <= 0 ||
+            hours[0].Start is not DateTime start || hours[hours.Length - 1].Finish is not DateTime finish ||
+            finish <= start || (finish.Date - start.Date).Days >= 366 || start < BaselineEpoch ||
+            owner is not ProjectResource && (start != slot.Start || finish != slot.Finish)) return false;
+        ProjectCalendar? calendar = owner.Document.Calendar;
+        if (calendar == null || owner is ProjectTask task && task.Calendar != null && task.Calendar != calendar ||
+            owner is ProjectResource res && res.Type != ProjectResourceType.Work ||
+            owner is ProjectAssignment a && (a.Resource?.Type != ProjectResourceType.Work || a.Task?.Calendar != null && a.Task.Calendar != calendar))
+            return false;
+        try {
+            var math = new ProjectCalendarMath(new[] { calendar }, 367, token);
+            decimal span = math.Between(start, finish);
+            if (span <= 0 || !(total.Minutes == span || total.Minutes * 2 == span) ||
+                (start - BaselineEpoch).Ticks % BaselineTick != 0 || (finish - BaselineEpoch).Ticks % BaselineTick != 0 ||
+                span * 10 != decimal.Truncate(span * 10) || (decimal)(double)(amount * 100) != amount * 100) return false;
+            var cursor = start;
+            for (int i = 0; i < hours.Length; i++) {
+                token.ThrowIfCancellationRequested();
+                var h = hours[i];
+                var c = costs[i];
+                if (h.Uid != owner.Uid || c.Uid != owner.Uid || h.Unit != 1 || c.Unit != 1 ||
+                    h.Start is not DateTime from || h.Finish is not DateTime to || to <= from || from < cursor ||
+                    from != c.Start || to != c.Finish || h.Value == null || c.Value == null ||
+                    math.Snap(cursor, true) != from || math.Snap(to, false) != to) return false;
+                decimal duration = math.Between(from, to);
+                if (duration <= 0 || ProjectXmlValue.ParseWork(h.Value).Minutes * span != total.Minutes * duration ||
+                    ProjectXmlValue.ParseMoney(c.Value) * span != amount * duration) return false;
+                cursor = to;
+            }
+            uint first = checked((uint)((start - BaselineEpoch).Ticks / BaselineTick));
+            uint last = checked((uint)((finish - BaselineEpoch).Ticks / BaselineTick));
+            int durationTicks = checked((int)(span * 10));
+            double minutes = (double)(total.Minutes * 1000m), cents = (double)(amount * 100);
+            using var w = new MemoryStream(88);
+            using var m = new MemoryStream(76);
+            using var ww = new BinaryWriter(w);
+            using var mw = new BinaryWriter(m);
+            const ulong empty = 0xbeb0c6f7a0b5ed8d;
+            const uint end = 0x340a75f7;
+            ww.Write(0x00100003); ww.Write(28); ww.Write(minutes); ww.Write(0); ww.Write(durationTicks); ww.Write(0);
+            ww.Write(empty); ww.Write(0); ww.Write(1);
+            ww.Write(first); ww.Write(minutes); ww.Write(durationTicks); ww.Write(0);
+            ww.Write(last); ww.Write(minutes); ww.Write(0); ww.Write(1); ww.Write(end);
+            mw.Write(0x00040003); mw.Write(16); mw.Write(0L); mw.Write(1L); mw.Write(empty);
+            mw.Write(first); mw.Write(0L); mw.Write(cents);
+            mw.Write(last); mw.Write(1L); mw.Write(cents); mw.Write(end);
+            work = w.ToArray();
+            money = m.ToArray();
+            return true;
+        } catch (Exception ex) when (ex is InvalidDataException or FormatException or InvalidOperationException or OverflowException) {
+            return false;
+        }
+    }
+}
