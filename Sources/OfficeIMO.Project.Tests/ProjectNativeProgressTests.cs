@@ -36,6 +36,37 @@ public sealed class ProjectNativeProgressTests {
         Assert.Equal(File.ReadAllBytes(path), output.ToArray());
     }
 
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp9)]
+    [InlineData(ProjectFileFormat.Mpt9)]
+    public void Project2000PartialProgressRequiresFullUnitsAndPositiveRemainingWork(ProjectFileFormat format) {
+        using var export = ProjectDocument.Load(ProjectNativeTests.Fixture("Progress.xml", "Project2024Progress"));
+        var options = new ProjectSaveOptions { Format = format, AllowLoss = true };
+        var report = export.AssessSave(options);
+        using var output = new MemoryStream();
+        export.Save(output, options);
+        output.Position = 0;
+        using var copy = ProjectDocument.Load(output);
+        foreach (var source in export.Assignments) {
+            var stored = copy.Assignments.GetByUid(source.Uid);
+            bool unsupported = source.Units!.Value.Value != 1 || source.RemainingWork!.Value.Minutes == 0;
+            Assert.Equal(unsupported, report.Diagnostics.Any(d => d.Code == "PROJECT_NATIVE_WORK_CURVE" &&
+                d.Location == $"/Assignment[UID={source.Uid}]/Work"));
+            if (unsupported) continue;
+            Assert.Equal(source.Stop, stored.Stop);
+            Assert.Equal(source.Resume, stored.Resume);
+            Assert.Equal(source.PercentWorkComplete, stored.PercentWorkComplete);
+            foreach (int kind in new[] { 1, 2 }) {
+                var parts = source.TimephasedData.Where(t => t.Type == kind).ToArray();
+                var actual = Assert.Single(stored.TimephasedData, t => t.Type == kind);
+                Assert.Equal(parts.First().Start, actual.Start);
+                Assert.Equal(parts.Last().Finish, actual.Finish);
+                Assert.Equal(parts.Sum(t => System.Xml.XmlConvert.ToTimeSpan(t.Value!).Ticks),
+                    System.Xml.XmlConvert.ToTimeSpan(actual.Value!).Ticks);
+            }
+        }
+    }
+
     [Fact]
     public void BothProgressIntervalsCountTowardTheDocumentBudget() {
         string file = ProjectNativeTests.Fixture("Progress.mpp", "Project2024Progress");

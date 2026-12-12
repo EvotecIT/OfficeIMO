@@ -53,7 +53,7 @@ internal sealed partial class ProjectNativeWriter {
                 "The qualified Project 98 date profile requires Finish and EarlyFinish to agree. Independent readers use the early-finish cache for the displayed finish.", path + "/Finish"));
         Field(editor, uid, path, "LateStart", 0x0b400000u | 0x27, Kind.Date, 1);
         Field(editor, uid, path, "LateFinish", 0x0b400000u | 0x28, Kind.Date, 1);
-        if (_profile.HasExtendedRecords) {
+        if (_profile.Version >= 9) {
             Field(editor, uid, path, "Stop", 0x0b400064, Kind.Date, 1);
             Field(editor, uid, path, "Resume", 0x0b400063, Kind.Date, 1);
         }
@@ -125,7 +125,7 @@ internal sealed partial class ProjectNativeWriter {
         Field(editor, uid, path, "Guid", 0x0f400000u | 0x27c, Kind.Guid, 1);
         Field(editor, uid, path, "Start", 0x0f400000u | 0x14, Kind.Date, 1);
         Field(editor, uid, path, "Finish", 0x0f400000u | 0x15, Kind.Date, 1);
-        if (_profile.HasExtendedRecords) {
+        if (_profile.Version >= 9) {
             Field(editor, uid, path, "Stop", 0x0f400108, Kind.Date, 1);
             Field(editor, uid, path, "Resume", 0x0f400018, Kind.Date, 1);
         }

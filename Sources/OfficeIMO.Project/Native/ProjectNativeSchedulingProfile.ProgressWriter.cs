@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectNativeSchedulingProfile {
-    internal static bool TryEncodeProgress(ProjectAssignment assignment, CancellationToken token,
+    internal static bool TryEncodeProgress(ProjectAssignment assignment, ProjectNativeProfile profile, CancellationToken token,
         out byte[] completed, out byte[] pending) {
         completed = pending = Array.Empty<byte>();
         if (assignment.Task is not ProjectTask task || assignment.Resource?.Type != ProjectResourceType.Work ||
@@ -18,6 +18,8 @@ internal static partial class ProjectNativeSchedulingProfile {
             assignment.ActualFinish != (remaining.Minutes == 0 ? finish : (DateTime?)null) ||
             task.ActualFinish != assignment.ActualFinish || (assignment.OvertimeWork?.Minutes ?? 0m) != 0 ||
             (assignment.ActualOvertimeWork?.Minutes ?? 0m) != 0) return false;
+        bool legacy = profile == ProjectNativeProfile.Mpp9;
+        if (legacy && (assignment.Units.Value.Value != 1m || remaining.Minutes == 0)) return false;
         var calendars = ProjectCalendarMath.AssignmentCalendars(assignment);
         if (calendars.Length == 0) return false;
         decimal units = assignment.Units.Value.Value;
@@ -40,17 +42,22 @@ internal static partial class ProjectNativeSchedulingProfile {
                 cursor = end;
             }
             if (cursor != finish) return false;
-            completed = EncodeProgressCurve(actual.Minutes, units, true);
-            pending = EncodeProgressCurve(remaining.Minutes, units, false);
-            return IsFlatActual(new ProjectNativeValue(completed, 0, completed.Length), actual.Minutes, units) &&
-                IsFlatRemainder(new ProjectNativeValue(pending, 0, pending.Length), remaining.Minutes, units);
+            completed = EncodeProgressCurve(actual.Minutes, units, actual: true, legacy: legacy);
+            pending = EncodeProgressCurve(remaining.Minutes, units, actual: false, legacy: legacy);
+
+            var remainder = new ProjectNativeValue(pending, 0, pending.Length);
+            if (!IsFlatActual(new ProjectNativeValue(completed, 0, completed.Length), actual.Minutes, units)) return false;
+            return legacy ? IsMpp9Remainder(remainder, remaining.Minutes, true) :
+                IsFlatRemainder(remainder, remaining.Minutes, units);
         } catch (Exception ex) when (ex is InvalidDataException or FormatException or NotSupportedException or InvalidOperationException or OverflowException or ArgumentOutOfRangeException) {
             return false;
         }
     }
 
-    private static byte[] EncodeProgressCurve(decimal minutes, decimal units, bool actual) {
-        var bytes = new byte[actual ? 56 : minutes == 0 ? 72 : 100];
+    private static byte[] EncodeProgressCurve(decimal minutes, decimal units, bool actual, bool legacy) {
+        // Project 2000 adds a 24-byte opaque trailer to the two remaining-work segments.
+        int pendingSize = legacy ? 124 : minutes == 0 ? 72 : 100;
+        var bytes = new byte[actual ? 56 : pendingSize];
         using var buffer = new MemoryStream(bytes);
         using var writer = new BinaryWriter(buffer);
         uint span = checked((uint)(minutes / units * CurveClockUnitsPerMinute));
