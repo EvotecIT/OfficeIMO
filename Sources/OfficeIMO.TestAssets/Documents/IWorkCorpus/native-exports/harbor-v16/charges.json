@@ -1,0 +1,25 @@
+{
+  "source": "native-exports/harbor-v16/charges.numbers",
+  "sourceSha256": "657dd47791531c3f716d34a72140084d6b195d30fd6a88fe3e1a6110e10d45a8",
+  "producer": "Numbers 16.0",
+  "buildHistory": [
+    "Template: Blank (dev/winter2026)",
+    "M16.0-7052.0.68-2"
+  ],
+  "license": "MIT (OfficeIMO authored content)",
+  "origin": "Blank template. Numbers calculated two products and their sum before saving and exporting.",
+  "artifacts": [
+    {
+      "path": "native-exports/harbor-v16/charges.xlsx",
+      "sha256": "a9d39f0c53e2052467d9f900a867ce420dce52a47c4b9db1b6e4e285cf9ff70e"
+    },
+    {
+      "path": "native-exports/harbor-v16/charges.pdf",
+      "sha256": "e919986de6a78033e301d79b9009308fa9f553fc1c8e1b317c20365e6bccbd84"
+    }
+  ],
+  "fonts": [
+    "HelveticaNeue"
+  ],
+  "comparison": "The Apple export adds a merged title row. The converted workbook omits the title, uses a PLN prefix and keeps the products and sum numeric. Numbers reimport shows a larger empty grid, different borders and tighter rows. Changing A2 from 4 to 8 in the imported workbook recalculated C2 from 5 to 10 and C4 from 20 to 25."
+}

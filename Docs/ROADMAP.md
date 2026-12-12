@@ -252,8 +252,8 @@ Completion evidence: result APIs and downstream workflow evidence distinguish re
 
 Owners: the licensed iWork corpus and its executable checks, with the relevant source and destination libraries. Apple applications and independent decoders/renderers are qualification tools.
 
-- [ ] Extend the [everyday Apple export references](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/README.md#everyday-apple-export-references) beyond the tested Apple 16.0 templates and Numbers formula pair. Include multi-page Pages tables, Keynote auto-height text geometry, broader Numbers formula and formatting semantics, and ZIP, nested-index and directory-container parity where supported.
-- [ ] Compare saved-and-reopened editable outputs with native Apple exports for complete content and order, table dimensions and merges, formulas and recalculated values, comments, geometry, and rendered appearance. Cover DOCX, XLSX, and PPTX using independent destination readers/renderers and explicit font inputs; establish fixture-specific acceptance and known losses. Keep parser-boundary tests separate from document-level quality evidence; run the iWork contract on macOS as well as Windows and Linux.
+- [ ] Extend the [Apple export references](officeimo.iwork-support-matrix.md#qualified-everyday-subset) to additional producer versions and locales. Compare pagination, multiline text geometry and formula-result formatting on each new fixture.
+- [ ] Extend the native comment comparison to Pages and Keynote, including rendered annotations, and check recalculation after edits to cross-table dependencies in additional Numbers workbooks.
 
 Completion evidence: each admitted feature has a source fixture, independent expected content and a saved destination check. Appearance claims additionally require inspected rendered comparisons across every affected page or slide. Keep source-reading evidence, Apple export equivalence, destination recalculation and native application acceptance distinct.
 
