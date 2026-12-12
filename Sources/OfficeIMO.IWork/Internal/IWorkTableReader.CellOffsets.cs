@@ -20,7 +20,7 @@ internal static partial class IWorkTableReader {
         var selectedOffsets = new HashSet<int>();
         var physicalOffsets = new HashSet<int>();
         int selectedCount = 0;
-        bool duplicateSelectedOffset = false;
+        HashSet<int>? aliases = null;
         bool populatedTrailingOffset = false;
         for (int column = 0; column < slotCount; column++) {
             source.CancellationToken.ThrowIfCancellationRequested();
@@ -30,17 +30,18 @@ internal static partial class IWorkTableReader {
             physicalOffsets.Add(offset);
             if (column < availableColumns) {
                 selectedCount++;
-                if (!selectedOffsets.Add(offset)) duplicateSelectedOffset = true;
+                if (!selectedOffsets.Add(offset)) (aliases ??= new HashSet<int>()).Add(offset);
             } else populatedTrailingOffset = true;
         }
         if (populatedTrailingOffset)
             RecordInvalidCellOffsets(row, tile, position, references, diagnostics, ref supportsEditableReconstruction);
-        AssessRowStorageSelection(row, tile, position, bufferLength, selectedCount,
+        AssessRowStorageSelection(row, tile, position, bufferLength > 0 && !selectedOffsets.Contains(0), selectedCount,
             references, diagnostics, ref supportsEditableReconstruction);
-        if (duplicateSelectedOffset) {
+        if (aliases != null) {
             RecordInvalidTileRow(tile, position, references);
             MarkCellStorageUnsupported(tile, diagnostics, ref supportsEditableReconstruction);
-            return false;
+            // Aliases still delimit adjacent records but cannot identify a unique source cell.
+            selectedOffsets.ExceptWith(aliases);
         }
         int[] orderedOffsets = physicalOffsets.ToArray();
         Array.Sort(orderedOffsets);

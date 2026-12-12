@@ -19,6 +19,11 @@ public sealed partial class IWorkBoundaryTests {
         package.Position = 0;
         IWorkConversionReport report = ConvertUnitReport(package, kind, visual: false);
         Assert.True(report.IsPartialEditableReconstruction);
+        var issue = Assert.Single(report.CellFidelityIssues);
+        Assert.Equal(10ul, issue.TableIdentity!.RecordIdentifier);
+        Assert.Equal((1, 1), (issue.Row, issue.Column));
+        Assert.Equal(cell.UnsupportedFeatures, issue.UnsupportedFeatures);
+        Assert.False(issue.NumericValueIsApproximate);
         AssertTileDeclaration(Assert.Single(report.SourceDeclarationIssues, issue => issue.Owner.RecordIdentifier == 12), "5[1]/6", 1,
             IWorkSourceDeclarationIssueKind.UnsupportedField);
         Assert.Empty(report.SourceCellIssues);

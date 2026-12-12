@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(3, lineToRows.Length);
             // Native geometry is local to the connector; transform it to page inches.
-            double Read(XElement element, string name) => double.Parse(CellValue(element, ns, name), System.Globalization.CultureInfo.InvariantCulture);
+            double Read(XElement element, string name) => double.Parse(Assert.IsType<string>(CellValue(element, ns, name)), System.Globalization.CultureInfo.InvariantCulture);
             var frame = new VisioShape("frame") {
                 PinXInches = Read(connectorShape, "PinX"), PinYInches = Read(connectorShape, "PinY"),
                 LocPinXInches = Read(connectorShape, "LocPinX"), LocPinYInches = Read(connectorShape, "LocPinY"), Angle = Read(connectorShape, "Angle")
@@ -451,7 +451,7 @@ namespace OfficeIMO.Tests {
                     string.Equals((string?)shape.Attribute("NameU"), "Connector", StringComparison.Ordinal) ||
                     string.Equals((string?)shape.Attribute("NameU"), "Dynamic connector", StringComparison.Ordinal));
 
-            double ReadCell(string name) => double.Parse(ShapeCellValue(connectorShape, ns, name), System.Globalization.CultureInfo.InvariantCulture);
+            double ReadCell(string name) => double.Parse(Assert.IsType<string>(ShapeCellValue(connectorShape, ns, name)), System.Globalization.CultureInfo.InvariantCulture);
             var labelFrame = new VisioShape("frame") { PinX = OfficeLength.Inches(ReadCell("PinX")), PinY = OfficeLength.Inches(ReadCell("PinY")), LocPinX = OfficeLength.Inches(ReadCell("LocPinX")), LocPinY = OfficeLength.Inches(ReadCell("LocPinY")), Angle = ReadCell("Angle") };
             var labelPoint = labelFrame.GetAbsolutePoint(ReadCell("TxtPinX"), ReadCell("TxtPinY"));
             Assert.Equal(4.25, labelPoint.X, 8); Assert.Equal(5.35, labelPoint.Y, 8);
@@ -506,6 +506,8 @@ namespace OfficeIMO.Tests {
         }
 
         private static RouteSegment[] GetRouteSegments(VisioConnector connector) {
+            Assert.NotNull(connector.From);
+            Assert.NotNull(connector.To);
             ResolveEndpoint(connector.From, connector.To, connector.FromConnectionPoint, out RoutePoint start);
             ResolveEndpoint(connector.To, connector.From, connector.ToConnectionPoint, out RoutePoint end);
             List<(double X, double Y)> waypoints = connector.Waypoints
