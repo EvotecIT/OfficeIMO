@@ -393,7 +393,9 @@ namespace OfficeIMO.Word {
             // control takes text only, and Word won't open a document with a picture in one.
             for (int distance = 0; distance < targetParagraphs.Count; distance++) {
                 foreach (int index in new[] { targetParagraphIndex + distance, targetParagraphIndex - distance }) {
-                    if (index < 0 || index >= targetParagraphs.Count || IsInTextOnlyContentControl(targetParagraphs[index])) continue;
+                    // Word also rejects a drawing nested in a text box.
+                    if (index < 0 || index >= targetParagraphs.Count || HasAncestorW(targetParagraphs[index], "txbxContent") ||
+                        IsInTextOnlyContentControl(targetParagraphs[index])) continue;
                     targetParagraphs[index].Append(deleted);
                     return true;
                 }

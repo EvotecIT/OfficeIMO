@@ -255,6 +255,7 @@ namespace OfficeIMO.Word {
             List<RedlineTableEntry> targetTables = GetRedlineTableEntries(targetDocument);
             HashSet<string> nestedTableParentCellKeys = GetNestedTableParentCellKeys(sourceTables, targetTables, result, options);
             var rewrittenCells = new HashSet<string>(StringComparer.Ordinal);
+            var placedCells = new Dictionary<OfficeXmlNode, int>();
             // Resolve target indices before deleted cells shift them.
             foreach (WordComparisonFinding finding in OrderedTableFindings(result, WordComparisonScope.TableCell)) {
                 if (!ShouldTrackFinding(finding, options) ||
@@ -312,20 +313,26 @@ namespace OfficeIMO.Word {
 
                             OfficeXmlNode targetRow = targetRows[targetRowIndex];
                             List<OfficeXmlNode> targetCells = RowCells(targetRow);
-                            int targetCellIndex = cellIndex;
-                            List<OfficeXmlNode> sourceCells = RowCells(sourceRows[rowIndex]);
-                            if (cellIndex >= 0 && cellIndex < sourceCells.Count) {
-                                targetCellIndex = FindTargetGapByNeighborIdentity(sourceCells, targetCells, cellIndex, GetOpenXmlCellText, GetOpenXmlCellText);
+                            // The alignment already accounts for edited neighbours. Only deleted cells
+                            // actually inserted into this row shift the original target gap.
+                            placedCells.TryGetValue(targetRow, out int placed);
+                            int targetCellIndex = finding.DeletedCellTargetIndex + placed;
+                            // Empty slots give no ordering information. Keep the original column
+                            // when the gap moved past nothing but blank cells.
+                            while (targetCellIndex > cellIndex && targetCellIndex <= targetCells.Count &&
+                                   string.IsNullOrEmpty(GetOpenXmlCellText(targetCells[targetCellIndex - 1]))) {
+                                targetCellIndex--;
                             }
-
+                            List<OfficeXmlNode> sourceCells = RowCells(sourceRows[rowIndex]);
                             string deletedCellKey = CreateTableCellKey(tableIndex, targetRowIndex, targetCellIndex) + "/deleted/" + rowIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + cellIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                            if (rewrittenCells.Contains(deletedCellKey) || nestedTableParentCellKeys.Contains(CreateTableCellKey(tableIndex, targetRowIndex, targetCellIndex))) {
+                            if (rewrittenCells.Contains(deletedCellKey) || nestedTableParentCellKeys.Contains(CreateTableCellKey(tableIndex, targetRowIndex, finding.DeletedCellTargetIndex))) {
                                 break;
                             }
 
                             OfficeXmlNode sourceCell = cellIndex >= 0 && cellIndex < sourceCells.Count ? sourceCells[cellIndex] : default;
                             InsertDeletedCell(targetRow, targetCells, targetCellIndex, sourceCell, finding.SourceText!, options);
                             RemoveEmptyWordColorAttributes(targetTables[tableIndex].Table);
+                            placedCells[targetRow] = placed + 1;
                             rewrittenCells.Add(deletedCellKey);
                         }
 

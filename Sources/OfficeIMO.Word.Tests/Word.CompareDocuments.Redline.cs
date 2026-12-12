@@ -1634,6 +1634,32 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareKeepsDeletedPictureOutsideTextBoxAtAlignedGap() {
+            string source = Path.Combine(_directoryWithFiles, "deleted_picture_box_source.docx");
+            string target = Path.Combine(_directoryWithFiles, "deleted_picture_box_target.docx");
+            string output = Path.Combine(_directoryWithFiles, "deleted_picture_box_result.docx");
+            using (WordDocument document = WordDocument.Create(source)) {
+                document.AddParagraph("Before");
+                document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.Save();
+            }
+            using (WordDocument document = WordDocument.Create(target)) {
+                document.AddParagraph("Before").AddTextBox("Caption", WordImageTextWrapping.Square);
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                OutputMode = WordComparisonOutputMode.TrackedChanges,
+                IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Image }
+            });
+
+            using WordDocument redline = WordDocument.Load(output, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            Body body = WordPartXml.Body(redline);
+            DeletedRun picture = Assert.Single(body.Descendants<DeletedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+            Assert.DoesNotContain(picture.Ancestors(), node => node.LocalName == "txbxContent");
+        }
+
+        [Fact]
         public void CompareStructureCreatesInPlaceTargetRedlineForDeletedImages() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_image_deleted_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
@@ -2068,6 +2094,20 @@ namespace OfficeIMO.Tests {
 
             var errors = redline.ValidateDocument();
             Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+        }
+
+        [Fact]
+        public void CompareStructureRejectsEditedCellsInOrderAfterAnEmptyCellIsRemoved() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_row_without_empty_label");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "", "Autumn", "Spring", "Summer" }));
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "Portfolio:", "Minister for State Development" }));
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var cells = rejected.MainDocumentPart!.Document.Body!.Descendants<TableCell>();
+            Assert.Equal(new[] { "Autumn", "Spring", "Summer" }, cells.Select(cell => cell.InnerText).Where(text => text.Length > 0));
         }
 
         [Fact]

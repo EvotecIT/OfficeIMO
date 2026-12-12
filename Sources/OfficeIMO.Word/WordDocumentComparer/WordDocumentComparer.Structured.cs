@@ -552,7 +552,7 @@ namespace OfficeIMO.Word {
                     sourceIndex + 1 < sourceEnd &&
                     GetCellSimilarity(sourceCellComparisonTexts[sourceIndex + 1], targetCellComparisonTexts[targetIndex], comparisonWorkBudget) >
                     GetCellSimilarity(sourceCellComparisonTexts[sourceIndex], targetCellComparisonTexts[targetIndex], comparisonWorkBudget)) {
-                    AddDeletedTableCellFinding(sourceCells, tableIndex, tableDocumentOrder, sourceRowIndex, targetRowIndex, sourceIndex, result);
+                    AddDeletedTableCellFinding(sourceCells, tableIndex, tableDocumentOrder, sourceRowIndex, targetRowIndex, sourceIndex, targetIndex, result);
                     sourceIndex++;
                     continue;
                 }
@@ -590,7 +590,7 @@ namespace OfficeIMO.Word {
             }
 
             while (sourceIndex < sourceEnd) {
-                AddDeletedTableCellFinding(sourceCells, tableIndex, tableDocumentOrder, sourceRowIndex, targetRowIndex, sourceIndex, result);
+                AddDeletedTableCellFinding(sourceCells, tableIndex, tableDocumentOrder, sourceRowIndex, targetRowIndex, sourceIndex, targetIndex, result);
                 sourceIndex++;
             }
         }
@@ -608,7 +608,7 @@ namespace OfficeIMO.Word {
                 GetTableChildDocumentOrder(tableDocumentOrder, targetCells[cellIndex]));
         }
 
-        private static void AddDeletedTableCellFinding(IReadOnlyList<OfficeXmlNode> sourceCells, int tableIndex, int tableDocumentOrder, int sourceRowIndex, int targetRowIndex, int cellIndex, WordComparisonResult result) {
+        private static void AddDeletedTableCellFinding(IReadOnlyList<OfficeXmlNode> sourceCells, int tableIndex, int tableDocumentOrder, int sourceRowIndex, int targetRowIndex, int cellIndex, int targetIndex, WordComparisonResult result) {
             result.Add(new WordComparisonFinding(
                 WordComparisonScope.TableCell,
                 WordComparisonChangeKind.Deleted,
@@ -617,7 +617,7 @@ namespace OfficeIMO.Word {
                 null,
                 GetCellText(sourceCells[cellIndex]),
                 null,
-                "Table cell deleted.") { DeletedCellTargetRow = targetRowIndex },
+                "Table cell deleted.") { DeletedCellTargetRow = targetRowIndex, DeletedCellTargetIndex = targetIndex },
                 GetTableChildDocumentOrder(tableDocumentOrder, sourceCells[cellIndex]));
         }
 
