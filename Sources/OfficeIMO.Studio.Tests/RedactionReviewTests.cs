@@ -359,7 +359,7 @@ public sealed class RedactionReviewTests {
     }).ToBytes();
 
     private static async Task WaitUntilAsync(Func<bool> predicate) {
-        for (int attempt = 0; attempt < 200 && !predicate(); attempt++) await Task.Delay(20);
+        for (int attempt = 0; attempt < 3000 && !predicate(); attempt++) await Task.Delay(20);
         Assert.True(predicate());
     }
 

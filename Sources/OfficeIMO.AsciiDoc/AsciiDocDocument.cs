@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.AsciiDoc;
 
 /// <summary>
@@ -119,6 +121,9 @@ public sealed partial class AsciiDocDocument {
         AsciiDocWriter.Write(this, new AsciiDocWriterOptions { Mode = mode });
 
     /// <summary>Writes this document with explicit options.</summary>
-    public string ToAsciiDoc(AsciiDocWriterOptions? options) => AsciiDocWriter.Write(this, options);
+    public string ToAsciiDoc(AsciiDocWriterOptions? options) {
+        options = AsciiDocWriterOptions.Snapshot(options);
+        return OfficeOutputBytes.Check(AsciiDocWriter.Write(this, options), options.EffectiveEncoding, options);
+    }
 
 }

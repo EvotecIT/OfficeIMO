@@ -1,10 +1,11 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Bibliography;
 
 internal static class BibliographyWriter {
     internal static BibliographyWriteResult Write(BibliographyDocument document, BibliographyWriteOptions? options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(document);
-        options ??= new BibliographyWriteOptions();
-        options.Validate();
+        options = BibliographyWriteOptions.Snapshot(options);
         cancellationToken.ThrowIfCancellationRequested();
         BibliographyFormat format = options.Format ?? document.SourceFormat;
         var report = new BibliographyConversionReport();
@@ -12,8 +13,9 @@ internal static class BibliographyWriter {
         if (options.Mode == BibliographyWriterMode.Preserve && format == document.SourceFormat && !document.IsModifiedWithCancellation(cancellationToken) && document.OriginalText != null) {
             Encoding preservedEncoding = document.OriginalBytes == null ? ResolvePreservedEncoding(document.OriginalText, format, options.Encoding, cancellationToken) : options.Encoding;
             if (document.OriginalBytes == null) InspectEncoding(document.OriginalText, preservedEncoding, report, cancellationToken);
-            if (options.FailOnLoss) report.ThrowIfLoss();
+            if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             byte[] bytes = document.OriginalBytes != null ? BibliographyEncoding.CloneBytes(document.OriginalBytes, cancellationToken) : BibliographyEncoding.Encode(document.OriginalText, preservedEncoding, cancellationToken);
+            OfficeBoundedDocumentSave.EnsureWithinLimit(bytes.Length, options);
             return new BibliographyWriteResult(document.OriginalText, bytes, format, true, report);
         }
 
@@ -40,8 +42,10 @@ internal static class BibliographyWriter {
                 throw new ArgumentOutOfRangeException(nameof(options), format, "Unknown bibliography format.");
         }
         InspectEncoding(content, options.Encoding, report, cancellationToken);
-        if (options.FailOnLoss) report.ThrowIfLoss();
-        return new BibliographyWriteResult(content, BibliographyEncoding.Encode(content, options.Encoding, cancellationToken), format, false, report);
+        if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
+        byte[] encoded = BibliographyEncoding.Encode(content, options.Encoding, cancellationToken);
+        OfficeBoundedDocumentSave.EnsureWithinLimit(encoded.Length, options);
+        return new BibliographyWriteResult(content, encoded, format, false, report);
     }
 
     private static void InspectEncoding(string value, Encoding encoding, BibliographyConversionReport report, CancellationToken cancellationToken) {

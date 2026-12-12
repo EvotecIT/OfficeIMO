@@ -767,7 +767,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
 
         var options = new HtmlMarkdownExportOptions {
             MarkdownWriteOptions = new MarkdownSaveOptions {
-                OutputLineEnding = "\n",
+                NewLine = "\n",
                 UnorderedListMarker = '*'
             }
         };

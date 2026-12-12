@@ -13,14 +13,17 @@ namespace OfficeIMO.Data.Parquet;
 public sealed class ParquetColumnWriter : IDisposable {
     private readonly ParquetWriter _file;
     private readonly Stream? _ownedStream;
+    private readonly Action<bool>? _closed;
     private int _next;
     private int _groupRows;
     private bool _failed;
     private bool _disposed;
 
-    internal ParquetColumnWriter(ParquetWriter file, Stream? ownedStream) {
+    /// <summary><paramref name="closed"/> runs after the owned stream closes and is told whether the file is complete.</summary>
+    internal ParquetColumnWriter(ParquetWriter file, Stream? ownedStream, Action<bool>? closed = null) {
         _file = file;
         _ownedStream = ownedStream;
+        _closed = closed;
         Schema = file.Roots.Select(root => root.Field).ToArray();
     }
 
@@ -86,14 +89,27 @@ public sealed class ParquetColumnWriter : IDisposable {
         }
     }
 
-    /// <summary>Writes the footer, unless a row group is unfinished or a column failed, and closes a file this writer opened.</summary>
+    /// <summary>
+    /// Writes the footer, unless a row group is unfinished or a column failed, and publishes a complete file this writer opened.
+    /// </summary>
     public void Dispose() {
         if (_disposed) return;
         _disposed = true;
+        bool complete = false;
         try {
-            if (!_failed && _next == 0) _file.WriteFooter();
+            if (!_failed && _next == 0) {
+                _file.WriteFooter();
+                complete = true;
+            }
         } finally {
-            _ownedStream?.Dispose();
+            try {
+                _ownedStream?.Dispose();
+            } catch {
+                complete = false;
+                throw;
+            } finally {
+                _closed?.Invoke(complete);
+            }
         }
     }
 }

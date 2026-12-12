@@ -20,7 +20,7 @@ public sealed class CsvLifecycleTests {
             Assert.Equal(2, System.Linq.Enumerable.Count(reread.AsEnumerable()));
             loaded.Save(second);
             Assert.Equal(Path.GetFullPath(second), loaded.FilePath);
-            Assert.Throws<IOException>(() => loaded.Save(first, new CsvSaveOptions { NoClobber = true }));
+            Assert.Throws<IOException>(() => loaded.Save(first, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
             Assert.Equal(Path.GetFullPath(second), loaded.FilePath);
             using var stream = new MemoryStream();
             await loaded.SaveAsync(stream);

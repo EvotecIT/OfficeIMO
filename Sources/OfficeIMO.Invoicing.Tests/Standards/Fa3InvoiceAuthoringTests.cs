@@ -3,6 +3,18 @@ using OfficeIMO.Invoicing.Tests;
 namespace OfficeIMO.Invoicing.Validation.Tests;
 
 public class Fa3InvoiceAuthoringTests {
+    [Fact]
+    public void CloningOptionsCopiesAnOrderOnlyWithinTheModelLimits() {
+        var line = Fa3InvoiceFixture.Create().Lines[0];
+        var options = Fa3InvoiceFixture.Options(Fa3InvoiceKind.Advance);
+        options.Order = new Fa3Order(123, new[] { line });
+        Assert.NotSame(line, options.Clone().Order!.Lines[0]);
+
+        for (int index = 0; index < 100; index++) line.Attributes.Add(new InvoiceItemAttribute { Name = "Size", Value = "1" });
+        options.Order = new Fa3Order(123, Enumerable.Repeat(line, 10_000));
+        Assert.Same(options.Order, options.Clone().Order);
+    }
+
     [Theory]
     [InlineData("CreatedAt")]
     [InlineData("IssueDate")]
@@ -19,7 +31,7 @@ public class Fa3InvoiceAuthoringTests {
         var document = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(Fa3InvoiceWriter.Write(invoice, options)));
         var ns = document.Root!.Name.Namespace;
         switch (field) {
-            case "CreatedAt": options = new Fa3InvoiceWriteOptions(options.Kind, new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero), options.Annotations); document.Descendants(ns + "DataWytworzeniaFa").Single().Value = "2024-01-01T00:00:00Z"; break;
+            case "CreatedAt": options.CreatedAt = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero); document.Descendants(ns + "DataWytworzeniaFa").Single().Value = "2024-01-01T00:00:00Z"; break;
             case "IssueDate": invoice.IssueDate = new DateTime(2005, 1, 1); document.Descendants(ns + "P_1").Single().Value = "2005-01-01"; break;
             case "DueDate": invoice.DueDate = new DateTime(2015, 1, 1); document.Descendants(ns + "Fa").Single().Add(new System.Xml.Linq.XElement(ns + "Platnosc", new System.Xml.Linq.XElement(ns + "TerminPlatnosci", new System.Xml.Linq.XElement(ns + "Termin", "2015-01-01")))); break;
             case "TaxPointDate": invoice.TaxPointDate = new DateTime(2050, 1, 2); document.Descendants(ns + "P_2").Single().AddAfterSelf(new System.Xml.Linq.XElement(ns + "P_6", "2050-01-02")); break;

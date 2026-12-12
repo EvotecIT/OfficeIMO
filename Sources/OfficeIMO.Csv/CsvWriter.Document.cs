@@ -21,7 +21,7 @@ internal static partial class CsvWriter
     {
         var delimiter = GetDelimiterChar(options);
         var delimiterText = GetDelimiterText(options);
-        var culture = options.Culture;
+        var culture = options.ValueCulture;
         var newLine = options.NewLine;
         var formulaInjectionPolicy = options.FormulaInjectionPolicy;
         var quoteMode = options.ResolvedQuoteMode;
@@ -40,11 +40,11 @@ internal static partial class CsvWriter
         {
             if (delimiterText.Length == 1)
             {
-                WriteRecord(writer, row.Values, delimiter, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Header, options.DateTimeFormat, options.UseUtc, options.NullValue);
+                WriteRecord(writer, row.Values, delimiter, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Header, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
             }
             else
             {
-                WriteRecord(writer, row.Values, delimiterText, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Header, options.DateTimeFormat, options.UseUtc, options.NullValue);
+                WriteRecord(writer, row.Values, delimiterText, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Header, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
             }
         }
     }
@@ -65,7 +65,7 @@ internal static partial class CsvWriter
 
     private static bool UsesDefaultRecordText(CsvSaveOptions options, string delimiterText, HashSet<string>? quoteFields) =>
         delimiterText.Length == 1
-        && options.NullValue == null && options.DateTimeFormat == null && !options.UseUtc
+        && options.NullValue == null && options.DateTimeFormat == null && !options.ConvertToUtc
         && options.FormulaInjectionPolicy == CsvFormulaInjectionPolicy.Preserve
         && options.ResolvedQuoteMode == CsvQuoteMode.AsNeeded && quoteFields == null;
 
@@ -146,7 +146,7 @@ internal static partial class CsvWriter
                 _next = 0;
             }
 
-            CultureInfo culture = options.Culture;
+            CultureInfo culture = options.ValueCulture;
             string newLine = options.NewLine;
             while (_next < rows.Count && Batch.Length < InMemoryBatchCharacters)
                 AppendRecordDefault(Batch, rows[_next++].Values, delimiter, newLine, culture);

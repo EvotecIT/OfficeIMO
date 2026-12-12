@@ -1,4 +1,3 @@
-using System.IO.Packaging;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Visio {
@@ -8,77 +7,72 @@ namespace OfficeIMO.Visio {
 
         private sealed class PreservedVbaRelationship {
             internal PreservedVbaRelationship(string id, string type,
-                Uri targetUri, TargetMode targetMode) {
+                string target, bool isExternal) {
                 Id = id;
                 Type = type;
-                TargetUri = targetUri;
-                TargetMode = targetMode;
+                Target = target;
+                IsExternal = isExternal;
             }
             internal string Id { get; }
             internal string Type { get; }
-            internal Uri TargetUri { get; }
-            internal TargetMode TargetMode { get; }
+            internal string Target { get; }
+            internal bool IsExternal { get; }
         }
 
         private sealed class PreservedVbaPart {
-            internal PreservedVbaPart(Uri uri, string contentType, byte[] data,
+            internal PreservedVbaPart(string name, string contentType, byte[] data,
                 IReadOnlyList<PreservedVbaRelationship> relationships) {
-                Uri = uri;
+                Name = name;
                 ContentType = contentType;
                 Data = data;
                 Relationships = relationships;
             }
-            internal Uri Uri { get; }
+            internal string Name { get; }
             internal string ContentType { get; }
             internal byte[] Data { get; }
             internal IReadOnlyList<PreservedVbaRelationship> Relationships { get; }
         }
 
-        private static void LoadVbaProject(PackagePart documentPart, VisioDocument document) {
-            PackageRelationship[] relationships = documentPart
-                .GetRelationshipsByType(VbaProjectRelationshipType).ToArray();
+        private static void LoadVbaProject(VisioPackagePart documentPart, VisioDocument document) {
+            OfficeOpcRelationship[] relationships = documentPart
+                .GetRelationships(VbaProjectRelationshipType).ToArray();
             if (relationships.Length > 1)
                 throw new InvalidDataException("A Visio document may contain only one VBA project relationship.");
-            PackageRelationship? relationship = relationships.SingleOrDefault();
+            OfficeOpcRelationship? relationship = relationships.SingleOrDefault();
             if (relationship == null) return;
-            if (relationship.TargetMode != TargetMode.Internal) {
+            if (relationship.IsExternal) {
                 throw new InvalidDataException("A Visio VBA project relationship must target an internal package part.");
             }
 
-            Uri partUri = PackUriHelper.ResolvePartUri(documentPart.Uri,
-                relationship.TargetUri);
-            Package package = documentPart.Package;
-            if (!package.PartExists(partUri)) {
+            string partName = VisioPackage.GetTargetName(relationship);
+            VisioPackage package = documentPart.Package;
+            if (!package.PartExists(partName)) {
                 throw new InvalidDataException("The Visio VBA project relationship targets a missing package part.");
             }
 
-            CaptureVbaSubtree(package, partUri, document);
-            PreservedVbaPart root = document._preservedVbaParts[
-                partUri.OriginalString];
-            document._vbaProjectPartUri = partUri;
+            CaptureVbaSubtree(package, partName, document);
+            PreservedVbaPart root = document._preservedVbaParts[package.GetPart(partName).Name];
+            document._vbaProjectPartName = partName;
             document._vbaProjectBytes = root.Data;
             document._vbaProjectContentType = root.ContentType;
         }
 
-        private static void CaptureVbaSubtree(Package package, Uri rootUri,
+        private static void CaptureVbaSubtree(VisioPackage package, string rootName,
             VisioDocument document) {
-            var pending = new Queue<Uri>();
+            var pending = new Queue<string>();
             var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            pending.Enqueue(rootUri);
+            pending.Enqueue(rootName);
             long totalBytes = 0L;
             while (pending.Count > 0) {
-                Uri uri = pending.Dequeue();
-                if (!visited.Add(uri.OriginalString)) continue;
+                string name = pending.Dequeue();
+                VisioPackagePart part = package.GetPart(name);
+                // Targets may spell one part differently, for example with escapes, so the stored name identifies it.
+                if (!visited.Add(part.Name)) continue;
                 if (visited.Count > MaximumVbaSubtreeParts)
                     throw new InvalidDataException(
                         "The Visio VBA relationship subtree contains too many package parts.");
-                if (!package.PartExists(uri))
-                    throw new InvalidDataException(
-                        $"The Visio VBA relationship subtree targets missing part '{uri}'.");
-                PackagePart part = package.GetPart(uri);
                 byte[] bytes;
-                using (Stream stream = part.GetStream(FileMode.Open,
-                           FileAccess.Read)) {
+                using (Stream stream = part.OpenRead()) {
                     bytes = OfficeStreamReader.ReadAllBytes(stream,
                         64L * 1024L * 1024L);
                 }
@@ -86,19 +80,11 @@ namespace OfficeIMO.Visio {
                 if (totalBytes > MaximumVbaSubtreeBytes)
                     throw new InvalidDataException(
                         "The Visio VBA relationship subtree exceeds the supported preservation size.");
-                List<PreservedVbaRelationship> relationships = part
-                    .GetRelationships().Select(item =>
-                        new PreservedVbaRelationship(item.Id,
-                            item.RelationshipType, item.TargetUri,
-                            item.TargetMode)).ToList();
-                document._preservedVbaParts[uri.OriginalString] =
-                    new PreservedVbaPart(uri, part.ContentType, bytes,
-                        relationships);
-                foreach (PreservedVbaRelationship item in relationships
-                             .Where(item => item.TargetMode ==
-                                            TargetMode.Internal)) {
-                    Uri target = PackUriHelper.ResolvePartUri(uri,
-                        item.TargetUri);
+                IReadOnlyList<OfficeOpcRelationship> relationships = part.GetRelationships();
+                document._preservedVbaParts[part.Name] = new PreservedVbaPart(name, part.ContentType, bytes,
+                    relationships.Select(item => new PreservedVbaRelationship(item.Id, item.Type, item.Target, item.IsExternal)).ToList());
+                foreach (OfficeOpcRelationship item in relationships.Where(item => !item.IsExternal)) {
+                    string target = VisioPackage.GetTargetName(item);
                     if (!package.PartExists(target))
                         throw new InvalidDataException(
                             $"The Visio VBA relationship subtree targets missing part '{target}'.");
