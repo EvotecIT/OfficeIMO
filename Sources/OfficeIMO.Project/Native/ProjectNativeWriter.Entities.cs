@@ -181,7 +181,7 @@ internal sealed partial class ProjectNativeWriter {
                 (_profile == ProjectNativeProfile.Mpp14
                     ? WriteBaselineCurves(editor, assignment, assignment.Baselines, assignment.TimephasedData)
                     : ProjectNativeSchedulingProfile.IsMpp12FlatAssignment(assignment, assignment.TimephasedData.Count == 0) && assignment.TimephasedData.All(t => t.Type == 1)) &&
-                ProjectNativeSchedulingProfile.TryEncodeRemainingWork(assignment, _token, out var curve, out invalidDelay)) {
+                ProjectNativeSchedulingProfile.TryEncodeRemainingWork(assignment, _profile, _token, out var curve, out invalidDelay)) {
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.RemainingWorkCurve, curve);
                 if (!assignment.RemainingWork.HasValue)
                     Loss("PROJECT_NATIVE_REMAINING_WORK", "Project reads absent remaining work as zero. For unstarted flat assignments set RemainingWork to Work or calculate assignments before saving.", path + "/RemainingWork");

@@ -34,10 +34,14 @@ public sealed class ProjectNativeContourTests {
     [Theory]
     [InlineData(ProjectFileFormat.Mpp12)]
     [InlineData(ProjectFileFormat.Mpp14)]
+    [InlineData(ProjectFileFormat.Mpp9)]
+    [InlineData(ProjectFileFormat.Mpt9)]
     public void FlatTotalsMatchingTheShiftCreateDatedWorkWithoutScheduling(ProjectFileFormat format) {
         using var project = ProjectNativeAuthoringTests.Create();
         var assignment = project.Assignments.Single();
         assignment.ActualWork = ProjectWork.Hours(0);
+        if (format is ProjectFileFormat.Mpp9 or ProjectFileFormat.Mpt9)
+            project.Calendar!.Exceptions.Single().Name = null;
         var options = new ProjectSaveOptions { Format = format };
         using var output = new MemoryStream();
         project.Save(output, options);

@@ -3,7 +3,7 @@ namespace OfficeIMO.Project;
 internal static partial class ProjectNativeSchedulingProfile {
     // MPP12 and MPP14 store flat work as one summary, even when the schedule contains a
     // separate interval for every shift. A zero interval must be nonworking time.
-    internal static bool TryEncodeRemainingWork(ProjectAssignment assignment, CancellationToken token, out byte[] bytes, out bool invalidDelay) {
+    internal static bool TryEncodeRemainingWork(ProjectAssignment assignment, ProjectNativeProfile profile, CancellationToken token, out byte[] bytes, out bool invalidDelay) {
         invalidDelay = false;
         bytes = Array.Empty<byte>();
         bool scalar = assignment.TimephasedData.Count == 0;
@@ -82,7 +82,9 @@ internal static partial class ProjectNativeSchedulingProfile {
                 calendar.Snap(start, true) != start || calendar.Add(start, minutes) != finish ||
                 (decimal)(double)(total.Minutes * 1000m) != total.Minutes * 1000m) return false;
 
-            using var stream = new MemoryStream(new byte[segments == null ? 72 : CurveHeaderSize + segments.Length * CurveSegmentSize]);
+            // Project 2000 has a 24-byte trailer. Leave its opaque producer bytes at zero.
+            int flatSize = profile == ProjectNativeProfile.Mpp9 ? 68 : 72;
+            using var stream = new MemoryStream(new byte[segments == null ? flatSize : CurveHeaderSize + segments.Length * CurveSegmentSize]);
             using var writer = new BinaryWriter(stream);
             writer.Write((ushort)(segments?.Length ?? 0));
             writer.Write((ushort)32);
