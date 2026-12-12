@@ -18,7 +18,7 @@ public sealed class ProjectOutlineCodeTests {
     public void ProducerSharedScalarLookupFeedsFormulasAndExplicitSelection() {
         using var project = ProjectDocument.Load(ProjectResourceCapacityTests.Fixture("fields"));
         var definition = project.CustomFields.Single(f => f.FieldId == "188743734");
-        var table = project.GetCustomFieldLookupTable(definition)!;
+        var table = definition.GetLookupTable()!;
         Assert.NotNull(table); Assert.Empty(definition.LookupValues);
         var task = project.Tasks.GetByUid(1);
         project.SetCustomFieldLookupValue(task, definition, table.Values.Single(v => v.Value == "Waiting"));
@@ -26,7 +26,7 @@ public sealed class ProjectOutlineCodeTests {
         var result = project.CalculateCustomFields(new ProjectCustomFieldCalculationOptions { CultureName = "pl-PL" });
         result.Report.ThrowIfErrors();
         Assert.Equal("Waiting", result.Values.Single(v => v.EntityUid == task.Uid && v.FieldId == formula.FieldId).Value);
-        using var copy = project.Clone(new ProjectSaveOptions { AllowLoss = true });
+        using var copy = project.Clone(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var selected = copy.Tasks.GetByUid(1).CustomFields.Single(v => v.FieldId == definition.FieldId);
         Assert.Equal("Waiting", selected.Value); Assert.NotNull(selected.ValueGuid);
     }

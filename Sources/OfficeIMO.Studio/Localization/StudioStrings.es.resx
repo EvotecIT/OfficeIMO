@@ -7449,6 +7449,63 @@ Opción 2</value>
   <data name="Commands.Provenance.Description" xml:space="preserve">
     <value>Evalúe los registros de origen compatibles y los hallazgos Unicode, revise la eliminación de los portadores seleccionados y exporte un informe.</value>
   </data>
+  <data name="Commands.Project.Title" xml:space="preserve">
+    <value>Programaciones de Project</value>
+  </data>
+  <data name="Commands.Project.Description" xml:space="preserve">
+    <value>Revisa las fechas guardadas y cambia el nombre de una tarea en una copia independiente.</value>
+  </data>
+  <data name="Project.Open" xml:space="preserve">
+    <value>Abrir programación</value>
+  </data>
+  <data name="Project.Summary" xml:space="preserve">
+    <value>Tareas {0}  ·  Recursos {1}  ·  Asignaciones {2}</value>
+  </data>
+  <data name="Project.Task" xml:space="preserve">
+    <value>Tarea</value>
+  </data>
+  <data name="Project.Start" xml:space="preserve">
+    <value>Inicio</value>
+  </data>
+  <data name="Project.Finish" xml:space="preserve">
+    <value>Fin</value>
+  </data>
+  <data name="Project.Rename" xml:space="preserve">
+    <value>Nuevo nombre de tarea</value>
+  </data>
+  <data name="Project.Save" xml:space="preserve">
+    <value>Guardar copia con el cambio</value>
+  </data>
+  <data name="Project.Saved" xml:space="preserve">
+    <value>Se guardó y verificó {0}.</value>
+  </data>
+  <data name="Project.Protected" xml:space="preserve">
+    <value>Elige un archivo nuevo para proteger el original y los demás documentos abiertos.</value>
+  </data>
+  <data name="Project.Invalid" xml:space="preserve">
+    <value>Usa el mismo tipo de archivo y un nombre distinto de Global.mpt.</value>
+  </data>
+  <data name="Project.Empty" xml:space="preserve">
+    <value>Abre un archivo MPP, MPT, MPX o XML de Project. Se conservan las fechas y los costos guardados.</value>
+  </data>
+  <data name="Project.Failed" xml:space="preserve">
+    <value>No se pudo completar la operación.</value>
+  </data>
+  <data name="Project.Filter" xml:space="preserve">
+    <value>Buscar tarea por nombre o UID</value>
+  </data>
+  <data name="Project.Copy" xml:space="preserve">
+    <value>copia</value>
+  </data>
+  <data name="Project.NoMatch" xml:space="preserve">
+    <value>No hay tareas coincidentes.</value>
+  </data>
+  <data name="Project.Uid" xml:space="preserve">
+    <value>UID</value>
+  </data>
+  <data name="Project.LocalCopy" xml:space="preserve">
+    <value>Elige un archivo local nuevo. En esta ubicación se podría sobrescribir un archivo existente.</value>
+  </data>
   <data name="Conversion.Route.mdb-accdb.Label" xml:space="preserve">
     <value>MDB → ACCDB</value>
   </data>

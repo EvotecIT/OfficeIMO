@@ -1001,6 +1001,10 @@ public class HtmlTextFormattingConversionTests {
         Assert.Equal(OfficeConversionInputKind.ObjectModel,
             OfficeConversionCapabilityCatalog.Find("confluence-html")!.InputKind);
 
+        Assert.All(new[] { "project-html", "project-docx", "project-pptx", "project-xlsx" }, id =>
+            Assert.Equal(OfficeConversionTextFormattingKind.GeneratedReport,
+                OfficeConversionCapabilityCatalog.Find(id)!.TextFormatting));
+
         Assert.Equal(OfficeConversionTextFormattingKind.DataOnly,
             OfficeConversionCapabilityCatalog.Find("csv-xlsx")!.TextFormatting);
         Assert.Equal(OfficeConversionTextFormattingKind.DataOnly,

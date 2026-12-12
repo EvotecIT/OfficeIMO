@@ -27,21 +27,17 @@ internal static partial class ProjectNativeCodec {
             }
         }
     }
-    private static void ReadCustomAliases(ProjectDocument document, OfficeCompoundFile file, ProjectNativeProfile profile, CancellationToken token) {
+    private static void ReadCustomAliases(ProjectDocument document, OfficeCompoundFile file, ProjectNativeProfile profile, Dictionary<uint, ProjectCustomFieldDefinition> definitions, CancellationToken token) {
         foreach (var name in new[] { "Task", "Rsc", "Assn" }) {
             if (!file.Streams.TryGetValue(profile.DataRoot + "/TBknd" + name + "/Props", out var bytes)) continue;
             var properties = ProjectNativeProperties.Read(bytes, token);
             if (!properties.TryGetValue(0x04400001, out var values)) continue;
-            int length = checked(values.Int32() + 4), count = values.Int32(8);
-            if (length < 12 || length > values.Length || values.Int32() != values.Int32(4) || count < 0 || count > (length - 12) / 112 || length != 12 + count * 112)
-                throw new NotSupportedException("Unqualified native custom-field alias table.");
-            for (int index = 0; index < count; index++) {
-                token.ThrowIfCancellationRequested();
-                int offset = 12 + index * 112;
-                string id = values.UInt32(offset).ToString(CultureInfo.InvariantCulture);
-                if (document.CustomFields.Any(f => f.FieldId == id)) throw new InvalidDataException("Duplicate custom-field alias.");
-                var definition = document.CustomFields.Add(); definition.FieldId = id;
-                string alias = values.Slice(offset + 8, 104).Unicode().Split('\0')[0];
+            foreach (var entry in ProjectNativeAliases.Read(values, token, out _)) {
+                uint id = entry.Key;
+                if (definitions.ContainsKey(id)) throw new InvalidDataException("Duplicate custom-field alias.");
+                var definition = document.CustomFields.Add(); definition.FieldId = id.ToString(CultureInfo.InvariantCulture);
+                definitions.Add(id, definition);
+                string alias = entry.Value.Unicode().Split('\0')[0];
                 definition.Alias = alias.Length == 0 ? null : alias;
             }
         }

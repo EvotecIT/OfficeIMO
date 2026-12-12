@@ -10,7 +10,7 @@ internal sealed partial class ProjectMpxWriter {
     private readonly CancellationToken _token;
     private readonly Dictionary<string, object?> _snapshot;
     private readonly HashSet<string> _handled = new HashSet<string>(StringComparer.Ordinal);
-    private readonly List<ProjectDiagnostic> _diagnostics = new List<ProjectDiagnostic>();
+    private readonly List<OfficeDiagnostic> _diagnostics = new List<OfficeDiagnostic>();
     private readonly MemoryStream? _output;
     private long _length;
     private readonly char _separator;
@@ -35,7 +35,7 @@ internal sealed partial class ProjectMpxWriter {
         if (CanRetain(document, options)) {
             var source = document.MpxSource!;
             var findings = source.Unrepresented.ToList();
-            if (source.Bytes.LongLength > options.MaxOutputBytes) findings.Add(new ProjectDiagnostic("PROJECT_MPX_OUTPUT_LIMIT", ProjectDiagnosticSeverity.Error, "MPX exceeds MaxOutputBytes.", "/"));
+            if (source.Bytes.LongLength > options.MaxOutputBytes) findings.Add(ProjectDiagnostics.Create("PROJECT_MPX_OUTPUT_LIMIT", OfficeDiagnosticSeverity.Error, "MPX exceeds MaxOutputBytes.", "/"));
             return (new ProjectReport(document.Revision, findings), serialize ? source.Bytes : null);
         }
         var writer = new ProjectMpxWriter(document, options, serialize, token);
@@ -45,18 +45,18 @@ internal sealed partial class ProjectMpxWriter {
                 writer.Diagnostic("PROJECT_MPX_UNREPRESENTABLE", ex.Message, "/", false);
             }
             var report = new ProjectReport(document.Revision, writer._diagnostics);
-            return (report, serialize && !report.HasErrors && !(report.HasLoss && !options.AllowLoss) ? writer._output!.ToArray() : null);
+            return (report, serialize && !report.HasErrors && !(report.HasLoss && options.LossPolicy == OfficeLossPolicy.Fail) ? writer._output!.ToArray() : null);
         } finally { writer._output?.Dispose(); }
     }
     private void Diagnostic(string code, string message, string path, bool loss = true) {
-        if (_diagnostics.Count < 1000) _diagnostics.Add(new ProjectDiagnostic(code, loss ? ProjectDiagnosticSeverity.Warning : ProjectDiagnosticSeverity.Error, message, path, loss));
-        else if (_diagnostics.Count == 1000) _diagnostics.Add(new ProjectDiagnostic("PROJECT_MPX_DIAGNOSTICS_LIMIT", ProjectDiagnosticSeverity.Error, "MPX assessment exceeded its diagnostic budget.", "/"));
+        if (_diagnostics.Count < 1000) _diagnostics.Add(ProjectDiagnostics.Create(code, loss ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error, message, path, loss));
+        else if (_diagnostics.Count == 1000) _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_MPX_DIAGNOSTICS_LIMIT", OfficeDiagnosticSeverity.Error, "MPX assessment exceeded its diagnostic budget.", "/"));
     }
     private void Omission(string code, string message, string path) {
-        if (_diagnostics.Count < 1000) _diagnostics.Add(new ProjectDiagnostic(code, ProjectDiagnosticSeverity.Warning,
+        if (_diagnostics.Count < 1000) _diagnostics.Add(ProjectDiagnostics.Create(code, OfficeDiagnosticSeverity.Warning,
             message, path, OfficeConversionLossKind.Omission));
-        else if (_diagnostics.Count == 1000) _diagnostics.Add(new ProjectDiagnostic("PROJECT_MPX_DIAGNOSTICS_LIMIT",
-            ProjectDiagnosticSeverity.Error, "MPX assessment exceeded its diagnostic budget.", "/"));
+        else if (_diagnostics.Count == 1000) _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_MPX_DIAGNOSTICS_LIMIT",
+            OfficeDiagnosticSeverity.Error, "MPX assessment exceeded its diagnostic budget.", "/"));
     }
     private static string Path(ProjectEntity entity, string type) => "/" + type + "[UID=" + entity.Uid + "]";
     private void Handle(string key) => _handled.Add(key);
@@ -108,8 +108,8 @@ internal sealed partial class ProjectMpxWriter {
         }
         if (_document.Source?.HasOpaqueStructures == true) Omission("PROJECT_MPX_XML_CONTENT_LOSS", "Unmodeled XML elements and attributes are omitted from MPX.", "/");
         if (_document.NativeSource != null) Omission("PROJECT_MPX_NATIVE_CONTENT_LOSS", "Native presentation, macros, embedded content, signatures, and unmodeled records are omitted from MPX.", "/");
-        foreach (var diagnostic in _document.MpxSource?.Unmodeled ?? Array.Empty<ProjectDiagnostic>())
-            Omission("PROJECT_MPX_SOURCE_CONTENT_LOSS", diagnostic.Message + " Rewriting omits this unmodeled content.", diagnostic.Location);
+        foreach (var diagnostic in _document.MpxSource?.Unmodeled ?? Array.Empty<OfficeDiagnostic>())
+            Omission("PROJECT_MPX_SOURCE_CONTENT_LOSS", diagnostic.Message + " Rewriting omits this unmodeled content.", diagnostic.Location ?? "/");
     }
     private static bool MpxDefines(ProjectCustomFieldValue value, ProjectMpxFields.CustomMapping mapping) =>
         value.FieldId == mapping.FieldId && value.Value != null && (mapping.Kind != "Text" || value.Value.Length != 0)
@@ -117,6 +117,7 @@ internal sealed partial class ProjectMpxWriter {
     private void Settings() {
         var s = _document.Settings;
         // MPX has no stored threshold. A zero value is equivalent to the default on reopen.
+        if (s.MultipleCriticalPaths == false) Handle("/Settings/MultipleCriticalPaths");
         if (s.CriticalSlackLimitDays == 0) Handle("/Settings/CriticalSlackLimitDays");
         if (s.CurrencyDigits > 2) throw new NotSupportedException("MPX supports at most two currency decimal digits.");
         if (s.CurrencySymbol != null && ProjectMpxValues.Empty(s.CurrencySymbol))
@@ -135,7 +136,12 @@ internal sealed partial class ProjectMpxWriter {
             if (time != decimal.Truncate(time)) throw new NotSupportedException("MPX default time is measured in whole minutes.");
             defaultTime = ProjectMpxValues.Text(time);
         }
-        Record("12", "2", "1", defaultTime, "/", ":", "AM", "PM", _document.MpxSource?.DateFormat ?? "0", _document.MpxSource?.BarDateFormat ?? "0");
+        // Style 9 expects a weekday prefix. Rewrites emit numeric year-first dates.
+        string date = _document.MpxSource?.DateFormat ?? "0";
+        string bar = _document.MpxSource?.BarDateFormat ?? "0";
+        if (date == "9")
+            Diagnostic("PROJECT_MPX_DATE_STYLE", "Rewriting numeric dates replaces weekday-prefixed date style 9 with style 0.", "/MPX/DateFormat");
+        Record("12", "2", "1", defaultTime, "/", ":", "AM", "PM", date == "9" ? "0" : date, bar);
     }
     private void Header() {
         string calendar = "Standard";

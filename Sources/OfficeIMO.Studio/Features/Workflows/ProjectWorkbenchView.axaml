@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:OfficeIMO.Studio.Infrastructure.Localization" xmlns:workflow="using:OfficeIMO.Studio.Features.Workflows"
+             x:Class="OfficeIMO.Studio.Features.Workflows.ProjectWorkbenchView" x:DataType="workflow:ProjectWorkbenchViewModel">
+  <UserControl.Styles>
+    <Style Selector="workflow|ProjectWorkbenchView.compact :is(Control).wideOnly"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="workflow|ProjectWorkbenchView:not(.compact) Grid.compactOnly"><Setter Property="IsVisible" Value="False" /></Style>
+  </UserControl.Styles>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+  <Grid x:Name="Page" RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="24,16" MaxWidth="1200" RowSpacing="{StaticResource StudioSpaceM}">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{StaticResource StudioSpaceM}">
+      <StackPanel Classes="pageHeading">
+        <TextBlock Classes="pageTitle" Text="{loc:Loc Commands.Project.Title}" />
+        <TextBlock Classes="muted wideOnly" Text="{loc:Loc Commands.Project.Description}" TextWrapping="Wrap" />
+      </StackPanel>
+      <Button Grid.Column="1" Classes="tool" Content="{loc:Loc Project.Open}" Command="{Binding OpenCommand}" VerticalAlignment="Center" IsVisible="{Binding !ConfirmOpen}" />
+      <StackPanel Grid.Column="1" IsVisible="{Binding ConfirmOpen}" VerticalAlignment="Center" Spacing="4">
+        <TextBlock Text="{loc:Loc Dialog.UnsavedChanges}" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button Content="{loc:Loc Common.Cancel}" Command="{Binding KeepEditingCommand}" />
+          <Button Content="{loc:Loc Common.Discard}" Command="{Binding DiscardAndOpenCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+    <Grid x:Name="Details" Grid.Row="1" RowDefinitions="Auto,Auto" ColumnDefinitions="*,240" ColumnSpacing="12" IsVisible="{Binding Loaded}">
+      <StackPanel>
+        <TextBlock Classes="sectionTitle" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FileName}" />
+        <TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" />
+      </StackPanel>
+      <TextBox x:Name="Search" Grid.Column="1" Text="{Binding Filter}" PlaceholderText="{loc:Loc Project.Filter}" AutomationProperties.Name="{loc:Loc Project.Filter}"
+               VerticalAlignment="Center" IsEnabled="{Binding CanEdit}" />
+    </Grid>
+    <Border Grid.Row="2" MinHeight="168" Classes="card" Padding="12">
+      <Grid RowDefinitions="Auto,*">
+        <TextBlock Grid.RowSpan="2" Text="{loc:Loc Project.Empty}" Classes="muted" IsVisible="{Binding !Loaded}" TextWrapping="Wrap"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440" TextAlignment="Center" />
+        <Grid x:Name="Headings" IsVisible="{Binding Loaded}" ColumnDefinitions="58,*,142,142" ColumnSpacing="8" Margin="4,4,3,10">
+          <TextBlock Text="{loc:Loc Project.Uid}" Classes="muted" />
+          <TextBlock Grid.Column="1" Text="{loc:Loc Project.Task}" Classes="muted" />
+          <TextBlock Classes="muted wideOnly" Grid.Column="2" Text="{loc:Loc Project.Start}" />
+          <TextBlock Classes="muted wideOnly" Grid.Column="3" Text="{loc:Loc Project.Finish}" />
+        </Grid>
+        <ListBox Grid.Row="1" IsVisible="{Binding Loaded}" IsEnabled="{Binding CanEdit}" ItemsSource="{Binding Rows}"
+                 SelectedItem="{Binding Selected, Mode=TwoWay}" AutomationProperties.Name="{loc:Loc Project.Task}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="workflow:ScheduleTaskRow">
+              <Panel>
+              <Grid Classes="wideOnly" ColumnDefinitions="58,*,142,142" ColumnSpacing="8" Margin="0,6">
+                <TextBlock Text="{Binding Uid}" />
+                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}"
+                           Classes.summary="{Binding Summary}">
+                  <TextBlock.Styles><Style Selector="TextBlock.summary"><Setter Property="FontWeight" Value="Bold" /></Style></TextBlock.Styles>
+                </TextBlock>
+                <TextBlock Grid.Column="2" Text="{Binding Start}" />
+                <TextBlock Grid.Column="3" Text="{Binding Finish}" />
+              </Grid>
+              <Grid Classes="compactOnly" RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="58,*" ColumnSpacing="8" RowSpacing="2" Margin="0,5">
+                <TextBlock Text="{Binding Uid}" />
+                <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Classes="muted" Text="{loc:Loc Project.Start}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Start}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="2" Classes="muted" Text="{loc:Loc Project.Finish}" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Finish}" TextWrapping="Wrap" />
+              </Grid>
+              </Panel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Grid.Row="1" Classes="muted" Text="{loc:Loc Project.NoMatch}" IsVisible="{Binding NoMatches}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+    <StackPanel Grid.Row="3" Spacing="6" IsVisible="{Binding Loaded}" IsEnabled="{Binding CanEdit}">
+      <TextBlock Text="{loc:Loc Project.Rename}" FontWeight="SemiBold" />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <TextBox Text="{Binding NewName, Mode=TwoWay}" MaxLength="255" AutomationProperties.Name="{loc:Loc Project.Rename}" />
+        <Button Grid.Column="1" Classes="primary" Content="{loc:Loc Project.Save}" Command="{Binding SaveCopyCommand}" />
+      </Grid>
+    </StackPanel>
+    <StackPanel Grid.Row="4" Spacing="4">
+      <Grid IsVisible="{Binding IsBusy}" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <ProgressBar IsIndeterminate="True" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="{loc:Loc Common.Cancel}" Command="{Binding CancelCommand}" />
+      </Grid>
+      <TextBlock Text="{Binding Status}" IsVisible="{Binding !!Status}" TextWrapping="Wrap" FontWeight="SemiBold" />
+      <ScrollViewer IsVisible="{Binding !!Diagnostics}" MaxHeight="86">
+        <SelectableTextBlock Text="{Binding Diagnostics}" TextWrapping="Wrap" FontSize="{StaticResource StudioSecondaryFontSize}" />
+      </ScrollViewer>
+    </StackPanel>
+  </Grid>
+  </ScrollViewer>
+</UserControl>

@@ -29,6 +29,8 @@ public sealed class ReaderAccessTests {
         Assert.DoesNotContain("Gdańsk", json);
         Assert.DoesNotContain("Confidential", json);
         var invalid = JsonNode.Parse(json)!.AsObject();
+        invalid["schemaVersion"] = 19;
+        Assert.Equal(ReaderInputKind.Access, OfficeDocumentReadResultJson.Deserialize(invalid.ToJsonString()).Kind);
         invalid["schemaVersion"] = 18;
         Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.Deserialize(invalid.ToJsonString()));
     }

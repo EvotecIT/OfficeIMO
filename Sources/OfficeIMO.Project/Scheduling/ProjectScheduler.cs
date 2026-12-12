@@ -15,11 +15,12 @@ internal sealed partial class ProjectScheduler {
     private readonly ProjectExternalProjectContext _externalContext;
     private readonly Dictionary<ProjectDependency, (ProjectTaskSchedule Task, ProjectDocument Document)> _externalDependencies = new();
     private readonly Dictionary<ProjectDocument, ProjectExternalScheduleSource> _externalSources = new();
-    private readonly List<ProjectDiagnostic> _diagnostics = new List<ProjectDiagnostic>();
+    private readonly List<OfficeDiagnostic> _diagnostics = new List<OfficeDiagnostic>();
     private readonly Dictionary<ProjectTask, Node> _nodes = new Dictionary<ProjectTask, Node>();
     private readonly List<Node> _order = new List<Node>();
     private readonly Dictionary<string, ProjectCalendarMath> _calendars = new Dictionary<string, ProjectCalendarMath>(StringComparer.Ordinal);
     private sealed class Node {
+        internal List<ProjectScheduleDecision>? Decisions;
         internal ProjectTask Task = null!;
         internal ProjectCalendarMath Calendar = null!;
         internal decimal Minutes;
@@ -36,15 +37,15 @@ internal sealed partial class ProjectScheduler {
         _notBefore = notBefore;
         _splits = splits;
         _document = document;
-        _options = options.Snapshot();
+        _options = options.Snapshot(includeDurations: externalContext == null);
         _criticalSlackMinutes = _options.CriticalSlackMinutesOverride ?? (document.Settings.CriticalSlackLimitDays ?? 0) *
             ProjectTimeUnits.MinutesPerUnit(ProjectDurationUnit.Day, false, document.Settings);
         _token = token; _revision = document.Revision;
         _externalContext = externalContext ?? new ProjectExternalProjectContext(_options, token);
     }
-    private void Error(string code, string message, ProjectTask? task = null) => _diagnostics.Add(new ProjectDiagnostic(code,
-        ProjectDiagnosticSeverity.Error, message, task == null ? "/Project" : "/Task[UID=" + task.Uid + "]"));
-    private bool Failed => _diagnostics.Any(d => d.Severity == ProjectDiagnosticSeverity.Error);
+    private void Error(string code, string message, ProjectTask? task = null) => _diagnostics.Add(ProjectDiagnostics.Create(code,
+        OfficeDiagnosticSeverity.Error, message, task == null ? "/Project" : "/Task[UID=" + task.Uid + "]"));
+    private bool Failed => _diagnostics.Any(d => d.Severity == OfficeDiagnosticSeverity.Error);
     internal ProjectScheduleResult Calculate() {
         _externalContext.Enter(_document);
         try { return CalculateCore(); }
@@ -52,7 +53,7 @@ internal sealed partial class ProjectScheduler {
     }
     private ProjectScheduleResult CalculateCore() {
         _token.ThrowIfCancellationRequested();
-        _diagnostics.AddRange(_document.Validate(_token).NativeDiagnostics.Where(d => d.Severity == ProjectDiagnosticSeverity.Error));
+        _diagnostics.AddRange(_document.Validate(_token).Diagnostics.Where(d => d.Severity == OfficeDiagnosticSeverity.Error));
         if (Failed) return Result();
         try {
             Prepare();
@@ -69,9 +70,13 @@ internal sealed partial class ProjectScheduler {
                 Backward(horizon);
                 origin = _order.Min(n => n.LateStart);
                 Forward(origin);
+                // An ASAP successor can consume float from a late predecessor.
+                // Keep the successor's own late dates for its slack calculation.
+                if (_order.Any(n => UsesLateDates(n) && n.Out.Any(link => !UsesLateDates(_nodes[link.Successor]))))
+                    Backward(horizon, bindEarlySuccessors: true);
             }
             foreach (var node in _order) {
-                bool late = !forward || node.Task.ConstraintType == ProjectConstraintType.AsLateAsPossible;
+                bool late = UsesLateDates(node);
                 node.Start = late ? node.LateStart : node.EarlyStart;
                 node.Finish = late ? node.LateFinish : node.EarlyFinish;
                 node.PlanAnchor = late ? node.LateAnchor : node.EarlyAnchor;
@@ -98,6 +103,16 @@ internal sealed partial class ProjectScheduler {
             _externalSources.Values, _options.RecalculateActualCosts);
     }
     private void Prepare() {
+        if (_options.TaskDurationOverrides != null) {
+            foreach (var pair in _options.TaskDurationOverrides) {
+                _token.ThrowIfCancellationRequested();
+                if (!_options.CalculateAssignments || pair.Key <= 0 || !_document.TaskIndex.TryGetValue(pair.Key, out var selected) ||
+                    selected.IsSummary || selected.IsNull == true || selected.IsActive == false || selected.IsManual == true ||
+                    selected.Type != ProjectTaskType.FixedUnits || selected.EffortDriven == true || selected.ActualFinish.HasValue ||
+                    pair.Value.IsElapsed || pair.Value.Value <= 0)
+                    throw new NotSupportedException($"Duration override for UID {pair.Key} requires assignment calculation and a positive working duration on an active automatic fixed-units leaf without effort redistribution or completed progress.");
+            }
+        }
         var all = _document.AllTasks.ToArray();
         CheckSourceProfile();
         var allAssignments = _document.Assignments.Where(a => a.Task != null &&
@@ -124,14 +139,14 @@ internal sealed partial class ProjectScheduler {
                 Error("PROJECT_PROGRESS_SCHEDULING", "Progress and status-date rescheduling are not qualified by the date-only scheduling profile.", task);
             var calendars = new List<ProjectCalendar> { calendar };
             assignments.TryGetValue(task, out var assigned);
-            if (assigned != null && !_options.CalculateAssignments) {
+            if (assigned != null && !_options.CalculateAssignments && task.IgnoreResourceCalendar != true) {
                 var resourceCalendars = assigned.Select(a => a.Resource!.Calendar ?? _document.Calendar ?? calendar).Distinct().ToArray();
                 if (resourceCalendars.Length > 1) Error("PROJECT_RESOURCE_CALENDAR_SCHEDULING", "Assignments with different resource calendars require independent assignment scheduling.", task);
                 if (task.Calendar == null) calendars.Clear();
                 calendars.AddRange(resourceCalendars);
             }
             var math = CalendarMath(calendars);
-            var duration = task.Duration ?? ProjectDuration.WorkingMinutes(math.Between(task.Start!.Value, task.Finish!.Value));
+            var duration = _options.DurationFor(task) ?? ProjectDuration.WorkingMinutes(math.Between(task.Start!.Value, task.Finish!.Value));
             if (task.Type == ProjectTaskType.FixedWork && task.IsManual != true && !_options.CalculateAssignments) {
                 decimal units = assigned?.Sum(a => a.Units?.Value ?? 0m) ?? 0m;
                 if (!task.Work.HasValue || units <= 0 || duration.IsElapsed)
@@ -155,8 +170,8 @@ internal sealed partial class ProjectScheduler {
                 if (!_nodes.TryGetValue(link.Successor, out var local)) { Error("PROJECT_DEPENDENCY_PROFILE", "External dependencies require an active local successor.", link.Successor); continue; }
                 var resolved = _externalContext.Resolve(_document, link);
                 _externalDependencies.Add(link, (resolved.Task, resolved.Schedule.Document));
-                if (!_externalSources.ContainsKey(resolved.Schedule.Document)) foreach (var diagnostic in resolved.Schedule.Report.NativeDiagnostics.Where(d => d.Severity != ProjectDiagnosticSeverity.Error))
-                    _diagnostics.Add(new ProjectDiagnostic(diagnostic.Code, diagnostic.Severity, "External project: " + diagnostic.Message,
+                if (!_externalSources.ContainsKey(resolved.Schedule.Document)) foreach (var diagnostic in resolved.Schedule.Report.Diagnostics.Where(d => d.Severity != OfficeDiagnosticSeverity.Error))
+                    _diagnostics.Add(ProjectDiagnostics.Create(diagnostic.Code, diagnostic.Severity, "External project: " + diagnostic.Message,
                         "/ExternalProject[" + resolved.Reference + "]" + diagnostic.Location, diagnostic.LossKind));
                 _externalSources[resolved.Schedule.Document] = new ProjectExternalScheduleSource(resolved.Reference, resolved.Schedule.Document, resolved.Schedule.ModelRevision);
                 foreach (var source in resolved.Schedule.ExternalSources) _externalSources[source.Document] = source;
@@ -175,7 +190,7 @@ internal sealed partial class ProjectScheduler {
             foreach (var link in node.Out) { var successor = _nodes[link.Successor]; if (--degrees[successor] == 0) ready.Enqueue(successor); }
         }
         if (_order.Count != _nodes.Count) Error("PROJECT_DEPENDENCY_CYCLE", "The schedule contains a dependency cycle.");
-        if (_externalSources.Count > 0) _diagnostics.Add(new ProjectDiagnostic("PROJECT_EXTERNAL_SCHEDULE_BOUNDARIES", ProjectDiagnosticSeverity.Information,
+        if (_externalSources.Count > 0) _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_EXTERNAL_SCHEDULE_BOUNDARIES", OfficeDiagnosticSeverity.Information,
             "External predecessor dates were calculated through the caller resolver. Task, assignment, slack, and resource-capacity results remain scoped to the local project.", "/Project"));
     }
     private DateTime Add(Node node, DateTime date, decimal minutes) {

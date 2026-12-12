@@ -73,7 +73,6 @@ OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions
 OfficeIMO.PowerPoint.IWork.KeynotePowerPointExportOptions
 OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentConversionOptions
 OfficeIMO.PowerPoint.PowerPointSaveOptions
-OfficeIMO.Project.ProjectSaveOptions
 OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions
 OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions
 OfficeIMO.Rtf.RtfSaveOptions

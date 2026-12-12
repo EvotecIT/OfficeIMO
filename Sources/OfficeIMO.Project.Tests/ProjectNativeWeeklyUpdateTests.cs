@@ -19,6 +19,7 @@ public sealed class ProjectNativeWeeklyUpdateTests {
             Assert.Equal(At(7, 8), parts[1].Start);
         }
 
+        Assert.Equal(ProjectNativeEditProfile.WeeklyAssignments, document.Inspect().NativeEditProfile);
         var impact = document.PreviewDependencyLag(link, ProjectDuration.WorkingDays(1));
         Assert.False(document.IsModified);
         Assert.Equal(At(beforeDay, 17), impact.AfterRestriction.PredecessorFinish);

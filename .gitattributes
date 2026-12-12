@@ -35,6 +35,19 @@ Sources/OfficeIMO.Publisher.Tests/Fixtures/NativeComparison/**/*.pub -text -diff
 
 # Microsoft Project's MSPDI oracle is checked against the exact producer bytes.
 Sources/OfficeIMO.Project.Tests/Fixtures/DesktopTaskNotes/Workshop.xml -text -whitespace
+Sources/OfficeIMO.Project.Tests/Fixtures/MpxLocalized/**/*.mpx -text -diff
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Rotation/*.xml -text -diff
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Rotation/*.mpp -text -diff
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024BaselineCost/*.xml -text -diff
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024BaselineCost/*.mpp -text -diff
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Rates/*.xml -text -diff
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Rates/*.mpp -text -diff
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Contours/*.xml -text -diff
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Contours/*.mpp -text -diff
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Progress/*.xml -text -diff
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Progress/*.mpp -text -diff
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Interactions/*.xml -text -diff
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Interactions/*.mpp -text -diff
 
 # DjVu inputs and decoded/text references have manifest-bound producer bytes.
 Sources/OfficeIMO.DjVu.Tests/Fixtures/** -text -whitespace
@@ -234,6 +247,9 @@ Sources/OfficeIMO.OpenDocument.Tests/Fixtures/Drawing/*.fodg -text
 Sources/OfficeIMO.OpenDocument.Tests/Fixtures/Drawing/*.fodp -text
 
 # Project producer files and observations are checked against exact hashes.
+Sources/OfficeIMO.Project.Tests/Fixtures/DesktopTaskNotes/*.xml -text -whitespace
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Insertions/Master.xml -text -whitespace
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Insertions/Predecessor.xml -text -whitespace
 Sources/OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/*.mpp -text -diff
 Sources/OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/*.xml -text -whitespace
 Sources/OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/weekly-observations.json -text -whitespace

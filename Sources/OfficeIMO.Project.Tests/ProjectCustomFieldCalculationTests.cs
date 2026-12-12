@@ -2,6 +2,54 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectCustomFieldCalculationTests {
     [Fact]
+    public void ReplacingNativeTaskTextDoesNotInvalidateStoredWorkOrHideScheduleEdits() {
+        using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("custom-fields.mpp", "Project2024"));
+        var task = document.Tasks.GetByUid(2);
+        var field = document.CustomFields.Single(f => f.FieldId == "188743731");
+        document.SetCustomFieldValue(task, field, "Engineering");
+        Assert.False(document.IsScheduleStale);
+        Assert.False(document.AreWorkCostTotalsStale);
+        using var copy = document.Clone();
+        Assert.Equal("Engineering", copy.Tasks.GetByUid(2).CustomFields.Single(f => f.FieldId == field.FieldId).Value);
+        task.Duration = ProjectDuration.WorkingDays(4);
+        Assert.Contains(document.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_STORED_TOTALS");
+    }
+
+    [Fact]
+    public void ScalarAssignmentReusesNormalizedIdentityAndClearsLookupMetadata() {
+        using var document = ProjectDocument.Create();
+        var task = document.Tasks.Add("Plan");
+        var field = document.CustomFields.Add();
+        field.FieldId = "188743731";
+        var entry = field.LookupValues.Add();
+        entry.Id = 7;
+        entry.Value = "Selected";
+        entry.Guid = Guid.NewGuid().ToString();
+        document.SetCustomFieldLookupValue(task, field, entry);
+        var value = Assert.Single(task.CustomFields);
+        value.FieldId = "0188743731";
+        field.RestrictValues = true;
+        Assert.Throws<InvalidOperationException>(() => document.SetCustomFieldValue(task, field, "Free"));
+        Assert.Equal("7", value.ValueId);
+        field.RestrictValues = false;
+        document.SetCustomFieldValue(task, field, "Free");
+        Assert.Same(value, Assert.Single(task.CustomFields));
+        Assert.Null(value.ValueId);
+        Assert.Null(value.ValueGuid);
+        Assert.Equal("Free", value.Value);
+        var resource = document.Resources.AddWork("Engineer");
+        Assert.Throws<ArgumentException>(() => document.SetCustomFieldValue(resource, field, "Wrong owner"));
+        Assert.Empty(resource.CustomFields);
+        var resourceField = document.CustomFields.Add();
+        resourceField.FieldId = "205520904";
+        document.SetCustomFieldValue(resource, resourceField, "Engineering");
+        Assert.Equal("Engineering", Assert.Single(resource.CustomFields).Value);
+        field.Formula = "[Name]";
+        Assert.Throws<InvalidOperationException>(() => document.SetCustomFieldValue(task, field, "Override"));
+        Assert.Equal("Free", value.Value);
+    }
+
+    [Fact]
     public void ProducerFormulasMatchApplicationValuesAndSurviveApplyAndXmlReopen() {
         using var document = ProjectDocument.Load(ProjectResourceCapacityTests.Fixture("fields"));
         var task = document.Tasks.GetByUid(1);
@@ -24,7 +72,7 @@ public sealed class ProjectCustomFieldCalculationTests {
         Assert.Equal(revision, document.Revision);
         document.ApplyCustomFields(result);
         // The controlled producer fixture contains opaque lookup/UI metadata; adding absent zero values triggers the structural retention warning.
-        using var copy = document.Clone(new ProjectSaveOptions { AllowLoss = true });
+        using var copy = document.Clone(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Equal("DESIGN:" + revisedNumber.Replace('.', ','), copy.Tasks.GetByUid(1).CustomFields.Single(f => f.FieldId == "188743731").Value);
         var reopened = copy.CalculateCustomFields(options); reopened.Report.ThrowIfErrors();
         Assert.Equal(result.Values.Select(v => (v.EntityKind, v.EntityUid, v.FieldId, v.Value)), reopened.Values.Select(v => (v.EntityKind, v.EntityUid, v.FieldId, v.Value)));

@@ -41,6 +41,7 @@ search_terms:
   - "PowerPoint"
   - "PPTX"
   - "Project"
+  - "Project XML"
   - "RTF"
   - "SVG"
   - "TIFF"
@@ -69,7 +70,7 @@ search_terms:
 | `OfficeIMO.Pdf.Word` | [OfficeIMO.Pdf.Word API](/api/pdf-word/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOCX, PDF |
 | `OfficeIMO.Pdf.Excel` | [OfficeIMO.Pdf.Excel API](/api/pdf-excel/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | PDF, XLSX |
 | `OfficeIMO.Pdf.PowerPoint` | [OfficeIMO.Pdf.PowerPoint API](/api/pdf-power-point/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | PDF, PPTX |
-| `OfficeIMO.Workflows` | [OfficeIMO.Workflows API](/api/workflows/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | AZW3, Book project, Comic book 7z, Comic book RAR 5, Comic book TAR, Comic book ZIP, DOCX, EPUB, FictionBook 2, HTML, JPEG, Markdown, Mobipocket and Kindle, ODT, PDF, Plain text, PNG, PowerPoint, Project, RTF, SVG, TIFF, Web article list, WebP |
+| `OfficeIMO.Workflows` | [OfficeIMO.Workflows API](/api/workflows/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | AZW3, Book project, Comic book 7z, Comic book RAR 5, Comic book TAR, Comic book ZIP, DOCX, EPUB, FictionBook 2, HTML, JPEG, Markdown, Mobipocket and Kindle, ODT, PDF, Plain text, PNG, PowerPoint, PPTX, Project, Project XML, RTF, SVG, TIFF, Web article list, WebP, XLSX |
 
 Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`PdfDocumentBuilder`](/api/pdf/officeimo-pdf-pdfdocumentbuilder/), [`PdfPrintJob`](/api/workflows/officeimo-workflows-pdfprintjob/), [`PdfPrinterService`](/api/workflows/officeimo-workflows-pdfprinterservice/).
 

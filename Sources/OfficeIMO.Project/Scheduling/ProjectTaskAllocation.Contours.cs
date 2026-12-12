@@ -1,10 +1,7 @@
 namespace OfficeIMO.Project;
 
 internal sealed partial class ProjectTaskAllocation {
-    private Curve[] NamedCurves(ProjectWorkContour contour, decimal duration, decimal regularWork) {
-        if (contour == ProjectWorkContour.Custom) throw new InvalidOperationException("A custom contour requires explicit remaining-work timephased intervals.");
-        if (contour == ProjectWorkContour.Turtle) throw new NotSupportedException("Turtle contour calculation requires explicit timephased intervals to retain producer rounding.");
-        decimal[] weights = contour switch {
+    internal static decimal[] ContourWeights(ProjectWorkContour contour) => contour switch {
             ProjectWorkContour.Flat => new[] { 1m },
             ProjectWorkContour.BackLoaded => new[] { .1m, .15m, .25m, .5m, .5m, .75m, .75m, 1m, 1m, 1m },
             ProjectWorkContour.FrontLoaded => new[] { 1m, 1m, 1m, .75m, .75m, .5m, .5m, .25m, .15m, .1m },
@@ -14,6 +11,11 @@ internal sealed partial class ProjectTaskAllocation {
             ProjectWorkContour.Bell => new[] { .1m, .2m, .4m, .8m, 1m, 1m, .8m, .4m, .2m, .1m },
             _ => throw new NotSupportedException("Unknown work contour.")
         };
+
+    private Curve[] NamedCurves(ProjectWorkContour contour, decimal duration, decimal regularWork) {
+        if (contour == ProjectWorkContour.Custom) throw new InvalidOperationException("A custom contour requires explicit remaining-work timephased intervals.");
+        if (contour == ProjectWorkContour.Turtle) throw new NotSupportedException("Turtle contour calculation requires explicit timephased intervals to retain producer rounding.");
+        var weights = ContourWeights(contour);
         decimal sum = weights.Sum();
         if (_task.Type != ProjectTaskType.FixedDuration) duration = ProjectTimeUnits.MultiplyDivideMinutes(duration, weights.Length, sum);
         var result = new Curve[weights.Length]; decimal used = 0;

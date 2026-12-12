@@ -7,7 +7,9 @@ public class ModelContracts {
         var task = document.Tasks.Add("Root");
         for (int i = 1; i < 130; i++) task = task.Children.Add("Level " + i);
         Assert.Throws<InvalidDataException>(() => document.Clone());
-        using var clone = document.Clone(loadOptions: new ProjectLoadOptions { MaxOutlineDepth = 130 });
+        var limits = new ProjectLoadOptions { MaxOutlineDepth = 130 };
+        Assert.Throws<OperationCanceledException>(() => document.Clone(null, limits, new CancellationToken(true)));
+        using var clone = document.Clone(loadOptions: limits);
         Assert.Equal(130, clone.AllTasks.Count());
         Assert.Equal(task.Uid, clone.AllTasks.Last().Uid);
         Assert.Equal(129, clone.AllTasks.Last().Parent!.Uid);
@@ -36,8 +38,8 @@ public class ModelContracts {
         var phase = fluent.Tasks.AddSummary("Delivery").Alias("delivery");
         phase.Children.Add("Design").Alias("design").Duration(ProjectDuration.WorkingDays(3));
         phase.Children.Add("Build").Alias("build").Duration(ProjectDuration.WorkingDays(5)).After("design").Assign("engineer", ProjectUnits.Percent(50));
-        fluent.End();
-        var allowXml = new ProjectSaveOptions { AllowLoss = true };
+        fluent.ResolveReferences();
+        var allowXml = new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         Assert.Equal(normal.ToXml(allowXml), fluent.ToXml(allowXml));
         fluent.Tasks.GetByUid(build.Uid).Notes = "Mixed normal/fluent edit";
         using var copy = ProjectDocument.Parse(fluent.ToXml(allowXml));
@@ -78,7 +80,7 @@ public class ModelContracts {
         fluent.Resources.AddWork("Draft").Name("Steel").Material("t");
         fluent.Resources.AddWork("Engineer").MaxUnits(ProjectUnits.Percent(50)).Calendar(fluentCalendar);
 
-        var allowXml = new ProjectSaveOptions { AllowLoss = true };
+        var allowXml = new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         Assert.Equal(normal.ToXml(allowXml), fluent.ToXml(allowXml));
         Assert.Same(fluentCalendar, fluent.Tasks.Single(t => t.Name == "Build").Calendar);
     }
@@ -148,14 +150,32 @@ public class ModelContracts {
     }
 
     [Fact]
+    public void PendingReferencesCannotDisappearThroughUnchangedNativeSave() {
+        var path = ProjectNativeTests.Fixture("Workshop.mpp", "DesktopTaskNotes");
+        using var document = ProjectDocument.Load(path);
+        document.Tasks.GetByUid(2).Assign("engineer");
+        using var output = new MemoryStream();
+        var options = new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report };
+        Assert.Throws<InvalidDataException>(() => document.Save(output, options));
+        Assert.Equal(0, output.Length);
+        Assert.True(document.IsModified);
+        Assert.Contains(document.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_PENDING_REFERENCES");
+        document.DiscardPendingReferences();
+        Assert.False(document.IsModified);
+        document.Save(output);
+        Assert.Equal(File.ReadAllBytes(path), output.ToArray());
+    }
+
+    [Fact]
     public void ForwardReferencesResolveTogetherAndMissingAliasesDoNotAddPartialLinks() {
         using var document = ProjectDocument.Create();
         document.Tasks.Add("First").Alias("first").After("second");
         document.Tasks.Add("Second").Alias("second").After("missing");
-        Assert.Throws<InvalidOperationException>(() => document.End());
+        Assert.Contains(document.Validate().Diagnostics, d => d.Code == "PROJECT_PENDING_REFERENCES");
+        Assert.Throws<InvalidOperationException>(() => document.ResolveReferences());
         Assert.Empty(document.Dependencies);
         document.Tasks.Add("Third").Alias("missing");
-        document.End();
+        document.ResolveReferences();
         Assert.Equal(2, document.Dependencies.Count);
         Assert.Same(document.Tasks[1], document.Dependencies[0].Predecessor);
     }
@@ -165,16 +185,16 @@ public class ModelContracts {
         using var document = ProjectDocument.Create();
         document.Tasks.Add("Predecessor").Alias("before");
         var task = document.Tasks.Add("Successor").After("before").Assign("engineer");
-        Assert.Throws<InvalidOperationException>(() => document.End());
+        Assert.Throws<InvalidOperationException>(() => document.ResolveReferences());
         Assert.Empty(document.Dependencies);
         Assert.Empty(document.Assignments);
         var resource = document.Resources.AddWork("Engineer").Alias("engineer");
-        Assert.Same(document, document.End());
+        Assert.Same(document, document.ResolveReferences());
         Assert.Same(resource, Assert.Single(document.Assignments).Resource);
         Assert.Single(document.Dependencies);
         Assert.Null(task.Start);
         task.Assign("engineer");
-        Assert.Throws<InvalidOperationException>(() => document.End());
+        Assert.Throws<InvalidOperationException>(() => document.ResolveReferences());
         Assert.Single(document.Assignments);
         Assert.Single(document.Dependencies);
     }

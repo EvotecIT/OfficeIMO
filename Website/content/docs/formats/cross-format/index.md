@@ -57,6 +57,7 @@ search_terms:
   - "PPTM"
   - "PPTX"
   - "Project"
+  - "Project XML"
   - "RTF"
   - "Structured text"
   - "SVG"
@@ -90,7 +91,7 @@ search_terms:
 | --- | --- | --- | --- |
 | `OfficeIMO` | [OfficeIMO API](/api/officeimo/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOC, DOCM, DOCX, DOTM, DOTX, Email, EPUB, Excel, PDF, Plain text, POT, POTM, POTX, PowerPoint, PPAM, PPS, PPSM, PPSX, PPT, PPTM, PPTX, Visio, Word, Word XML, XLAM, XLS, XLSB, XLSM, XLSX, XLTM, XLTX, XML Spreadsheet 2003 |
 | `OfficeIMO.Core` | [OfficeIMO.Core API](/api/core/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Image provenance, Structured text |
-| `OfficeIMO.Workflows` | [OfficeIMO.Workflows API](/api/workflows/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | AZW3, Book project, Comic book 7z, Comic book RAR 5, Comic book TAR, Comic book ZIP, DOCX, EPUB, FictionBook 2, HTML, JPEG, Markdown, Mobipocket and Kindle, ODT, PDF, Plain text, PNG, PowerPoint, Project, RTF, SVG, TIFF, Web article list, WebP |
+| `OfficeIMO.Workflows` | [OfficeIMO.Workflows API](/api/workflows/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | AZW3, Book project, Comic book 7z, Comic book RAR 5, Comic book TAR, Comic book ZIP, DOCX, EPUB, FictionBook 2, HTML, JPEG, Markdown, Mobipocket and Kindle, ODT, PDF, Plain text, PNG, PowerPoint, PPTX, Project, Project XML, RTF, SVG, TIFF, Web article list, WebP, XLSX |
 | `OfficeIMO.GoogleWorkspace` | [OfficeIMO.GoogleWorkspace API](/api/google-workspace/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
 | `OfficeIMO.Confluence` | [OfficeIMO.Confluence API](/api/confluence/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Confluence, HTML, Markdown |
 | `OfficeIMO.Jupyter` | [OfficeIMO.Jupyter API](/api/jupyter/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |

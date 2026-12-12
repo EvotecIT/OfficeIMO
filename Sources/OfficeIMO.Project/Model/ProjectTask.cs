@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 /// <summary>A task or summary in a project hierarchy; stored schedule values remain distinct from calculation.</summary>
-public sealed partial class ProjectTask : ProjectNamedEntity {
+public sealed partial class ProjectTask : ProjectNamedEntity, IProjectNoteOwner {
     internal ProjectTask(ProjectDocument document, int uid) : base(document, uid) {
         TimephasedData = new ProjectCollection<ProjectTimephasedValue>(document, () => new ProjectTimephasedValue(document), true, this);
         Baselines = new ProjectCollection<ProjectBaseline>(document, () => new ProjectBaseline(document), owner: this);
@@ -32,14 +32,34 @@ public sealed partial class ProjectTask : ProjectNamedEntity {
     public ProjectTask? Parent { get; internal set; }
     /// <summary>True for a summary task, including an imported summary with no modeled children.</summary>
     public bool IsSummary => Children.Count != 0 || SourceSummary;
+    /// <summary>Inserted schedule reference when decoded from the source. Its tasks remain external.</summary>
+    [PowerForge.Fluent.NoFluent]
+    public ProjectSubprojectReference? Subproject { get; internal set; }
     internal bool SourceSummary { get; set; }
     internal int? SourceOutlineLevel { get; set; }
     /// <summary>Moves this task and its children, retaining identities and relationships.</summary>
     public void MoveTo(ProjectTask? parent, int? index = null) => Document.MoveTask(this, parent, index);
 
     private int? _displayId;
+    private bool _generatedDisplayId;
     /// <summary>Display row identifier, separate from the stable UID.</summary>
-    public int? DisplayId { get => _displayId; set => Set(ref _displayId, value); }
+    public int? DisplayId {
+        get => _displayId;
+        set {
+            bool explicitChange = _generatedDisplayId && _displayId == value;
+            Set(ref _displayId, value);
+            if (explicitChange) Document.Touch(false);
+            _generatedDisplayId = false;
+        }
+    }
+
+    internal bool HasExplicitDisplayId => !_generatedDisplayId && DisplayId.HasValue;
+
+    internal void AssignDisplayId(int id, bool overwrite) {
+        if (!overwrite && HasExplicitDisplayId) return;
+        Set(ref _displayId, (int?)id);
+        _generatedDisplayId = true;
+    }
 
     private string? _wbs;
     /// <summary>Stored wbs; null represents an absent source value.</summary>
@@ -157,19 +177,20 @@ public sealed partial class ProjectTask : ProjectNamedEntity {
     /// <summary>Stored fixed cost; null represents an absent source value.</summary>
     public decimal? FixedCost { get => _fixedCost; set => Set(ref _fixedCost, value, true); }
 
-    private string? _notes;
-    /// <summary>Stored notes; null represents an absent source value.</summary>
-    public string? Notes { get => _notes; set => Set(ref _notes, value); }
+    private ProjectNote _note;
+    ref ProjectNote IProjectNoteOwner.Note => ref _note;
+    /// <summary>Stored notes. Null represents an absent source value.</summary>
+    public string? Notes { get => _note.Text; set => _note.SetText(this, value); }
 
-    internal ProjectNativeTaskNotes? NativeTaskNotes { get; set; }
-    internal bool HasUnreadableNativeNotes { get; set; }
+    /// <summary>Copies formatted text paragraphs into the note and updates Notes. Use Notes = null to clear.
+    /// The caller retains ownership of the RTF document. Plain-text exports report formatting loss.</summary>
+    public void SetRichNotes(OfficeIMO.Rtf.RtfDocument notes, CancellationToken cancellationToken = default) =>
+        _note.SetRich(this, notes, cancellationToken);
 
-    /// <summary>Reads the original rich task note into an independent RTF document.</summary>
+    /// <summary>Reads the original rich note into an independent RTF document.</summary>
     /// <returns>Null for a plain-text source or if the original native note is unavailable or has been replaced.</returns>
     public OfficeIMO.Rtf.RtfDocument? ReadRichNotes(CancellationToken cancellationToken = default) =>
-        NativeTaskNotes is { } native && StringComparer.Ordinal.Equals(Notes, native.Text)
-            ? native.ReadDocument(cancellationToken)
-            : null;
+        _note.ReadRich(cancellationToken);
 
     private string? _contact;
     /// <summary>Stored contact; null represents an absent source value.</summary>

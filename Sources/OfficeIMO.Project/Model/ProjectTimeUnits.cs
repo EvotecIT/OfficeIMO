@@ -12,6 +12,15 @@ internal static class ProjectTimeUnits {
     }
     internal static int Percentage(ProjectWork actual, ProjectWork total) => total.Minutes <= 0 ? 0 :
         (int)decimal.Round(Math.Min(100, actual.Ratio(total, 100)), 0, MidpointRounding.AwayFromZero);
+    internal static decimal MaterialRateMinutes(int scale, ProjectSettings settings) => MinutesPerUnit(scale switch {
+        1 => ProjectDurationUnit.Minute,
+        2 => ProjectDurationUnit.Hour,
+        3 => ProjectDurationUnit.Day,
+        4 => ProjectDurationUnit.Week,
+        5 => ProjectDurationUnit.Month,
+        _ => throw new NotSupportedException("Unsupported variable-material rate scale.")
+    }, false, settings);
+
     internal static decimal Minutes(ProjectDuration duration, ProjectSettings settings) => duration.Minutes(MinutesPerUnit(duration.Unit, duration.IsElapsed, settings));
     internal static decimal Ticks(ProjectDuration duration, ProjectSettings settings) => duration.Ticks(MinutesPerUnit(duration.Unit, duration.IsElapsed, settings));
     internal static decimal ScaledMinutes(ProjectDuration duration, ProjectSettings settings, decimal scale) => duration.ScaledMinutes(MinutesPerUnit(duration.Unit, duration.IsElapsed, settings), scale);

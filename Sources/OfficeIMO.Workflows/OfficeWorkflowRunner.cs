@@ -633,6 +633,11 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                     stream,
                     cancellationToken: cancellationToken).ConfigureAwait(false)) { }
                 break;
+            case ".xml" when request.Route?.Id == "project-xml":
+            case ".mpp" when request.Route?.Id == "project-xml-mpp":
+                using (FileStream stream = OpenStagedArtifact(stagingPath))
+                    await ValidateProjectOutputAsync(stream, request.Route.Id, request.UnifiedConversionOptions, request.Limits.MaximumOutputBytes, cancellationToken).ConfigureAwait(false);
+                break;
             case ".xlsx":
                 using (FileStream stream = OpenStagedArtifact(stagingPath))
                 using (ExcelDocument document = await ExcelDocument.LoadAsync(

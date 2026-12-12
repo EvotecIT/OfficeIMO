@@ -313,8 +313,15 @@ internal sealed partial class OfficeImoAgentService {
         long maximumOutputBytes = 512L * 1024L * 1024L,
         OfficeConversionProfile outputProfile = OfficeConversionProfile.Faithful,
         PdfEpubLayout? epubLayout = null, bool ocr = false, string? ocrLanguage = null, string? ocrPages = null,
-        EpubReaderProfile? epubProfile = null, bool epubGrayscale = false) {
+        EpubReaderProfile? epubProfile = null, bool epubGrayscale = false, string? projectFormat = null, string? projectCurrencyCode = null) {
         string requested = format.ToLowerInvariant();
+        var generation = projectFormat == null ? null : RouteConvertArguments.ParseProjectFormat(projectFormat);
+        if (projectCurrencyCode != null && (requested != "xml" || iworkOptions != null ||
+            OfficeConversionCapabilityCatalog.GetSourceExtension(path).ToLowerInvariant() is not (".mpx" or ".mpp" or ".mpt")))
+            throw new AgentUsageException("Use projectCurrencyCode for Project XML output from MPX, MPP or MPT.");
+        if (projectFormat != null && (generation == null || requested != "mpp" || iworkOptions != null ||
+            !string.Equals(OfficeConversionCapabilityCatalog.GetSourceExtension(path), ".xml", StringComparison.OrdinalIgnoreCase)))
+            throw new AgentUsageException("Choose mpp14, mpp12, mpp9 or mpp8 for Project XML to MPP conversion.");
         bool useOcr = ocr || ocrLanguage != null || ocrPages != null;
         if ((epubProfile.HasValue || epubGrayscale) && (requested != "epub" || iworkOptions != null))
             throw new AgentUsageException("EPUB reader profiles require EPUB output.");
@@ -337,7 +344,7 @@ internal sealed partial class OfficeImoAgentService {
             }
             return await ConvertRouteAsync(path, outputPath, requested, overwrite, maximumInputBytes,
                 maximumOutputBytes, outputProfile, cancellationToken, epubLayout, useOcr, ocrLanguage, ocrPages,
-                epubProfile, epubGrayscale).ConfigureAwait(false);
+                epubProfile, epubGrayscale, generation, projectCurrencyCode).ConfigureAwait(false);
         }
         RequireDefaultOutputProfile(outputProfile);
         string inputPath = _pathPolicy.ResolveInput(path);

@@ -7449,6 +7449,63 @@ Option 2</value>
   <data name="Commands.Provenance.Description" xml:space="preserve">
     <value>Unterstützte Herkunftsangaben und Unicode-Befunde bewerten, das Entfernen ausgewählter Träger prüfen und einen Bericht exportieren.</value>
   </data>
+  <data name="Commands.Project.Title" xml:space="preserve">
+    <value>Projektpläne</value>
+  </data>
+  <data name="Commands.Project.Description" xml:space="preserve">
+    <value>Gespeicherte Termine prüfen und einen Vorgang in einer separaten Kopie umbenennen.</value>
+  </data>
+  <data name="Project.Open" xml:space="preserve">
+    <value>Projektplan öffnen</value>
+  </data>
+  <data name="Project.Summary" xml:space="preserve">
+    <value>Vorgänge {0}  ·  Ressourcen {1}  ·  Zuordnungen {2}</value>
+  </data>
+  <data name="Project.Task" xml:space="preserve">
+    <value>Vorgang</value>
+  </data>
+  <data name="Project.Start" xml:space="preserve">
+    <value>Anfang</value>
+  </data>
+  <data name="Project.Finish" xml:space="preserve">
+    <value>Ende</value>
+  </data>
+  <data name="Project.Rename" xml:space="preserve">
+    <value>Neuer Vorgangsname</value>
+  </data>
+  <data name="Project.Save" xml:space="preserve">
+    <value>Umbenannte Kopie speichern</value>
+  </data>
+  <data name="Project.Saved" xml:space="preserve">
+    <value>{0} gespeichert und überprüft.</value>
+  </data>
+  <data name="Project.Protected" xml:space="preserve">
+    <value>Wählen Sie eine neue Datei, um die Quelle und andere geöffnete Dokumente zu schützen.</value>
+  </data>
+  <data name="Project.Invalid" xml:space="preserve">
+    <value>Verwenden Sie denselben Dateityp und einen anderen Namen als Global.mpt.</value>
+  </data>
+  <data name="Project.Empty" xml:space="preserve">
+    <value>Öffnen Sie eine MPP-, MPT-, MPX- oder Project-XML-Datei. Termine und Kosten bleiben wie gespeichert.</value>
+  </data>
+  <data name="Project.Failed" xml:space="preserve">
+    <value>Der Vorgang konnte nicht abgeschlossen werden.</value>
+  </data>
+  <data name="Project.Filter" xml:space="preserve">
+    <value>Vorgang nach Name oder UID suchen</value>
+  </data>
+  <data name="Project.Copy" xml:space="preserve">
+    <value>Kopie</value>
+  </data>
+  <data name="Project.NoMatch" xml:space="preserve">
+    <value>Keine passenden Vorgänge.</value>
+  </data>
+  <data name="Project.Uid" xml:space="preserve">
+    <value>UID</value>
+  </data>
+  <data name="Project.LocalCopy" xml:space="preserve">
+    <value>Wählen Sie eine neue lokale Datei. An diesem Speicherort könnte eine vorhandene Datei überschrieben werden.</value>
+  </data>
   <data name="Conversion.Route.mdb-accdb.Label" xml:space="preserve">
     <value>MDB → ACCDB</value>
   </data>

@@ -26,7 +26,8 @@ public sealed partial class MainWindow : Window {
 
     public MainWindow() : this((Application.Current as App)?.Services ?? StudioApplicationServices.CreateDefault()) { }
 
-    internal MainWindow(StudioApplicationServices services) {
+    internal MainWindow(StudioApplicationServices services, IStudioFileDialogs? fileDialogs = null) {
+        _fileDialogs = fileDialogs;
         _services = services ?? throw new ArgumentNullException(nameof(services));
         _services.Storage.Attach(() => StorageProvider);
         // One document-less owner keeps Convert, OCR, Jobs, Settings and the other workbenches for the whole window.

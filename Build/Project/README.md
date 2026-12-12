@@ -5,8 +5,8 @@ These opt-in tools produce synthetic fixtures and compare OfficeIMO output with 
 ## Build and run
 
 ```powershell
-dotnet test OfficeIMO.Project.Tests -c Release
-dotnet build OfficeIMO.Project.Verification -c Release
+dotnet test Sources/OfficeIMO.Project.Tests -c Release
+dotnet build Sources/OfficeIMO.Project.Verification -c Release
 
 # Windows PowerShell 5.1 and an installed, licensed Microsoft Project are required.
 powershell.exe -NoProfile -File Build/Project/New-ProjectFixtures.ps1 -OutputPath ./artifacts/project/fixtures
@@ -18,7 +18,7 @@ powershell.exe -NoProfile -File Build/Project/Test-ProjectInteroperability.ps1 `
     -InputPath ./artifacts/project/xml-proof/authored.xml -OutputPath ./artifacts/project/readback
 ```
 
-The default console operation verifies unchanged bytes, checks imported work/cost against the delivery fixture, edits its name/notes, and authors a separate project. The application oracle records tasks, resource types, assignments, calendar exceptions, producer build, and hashes. Optional `-ExpectedPath` accepts a JSON subset of expected records, selected by UID or name, and fails when selected values differ. `-NativeRoundTrip` saves another MPP through Microsoft Project, reopens it, and fails if the observed model changes. `-ApplicationAlerts` enables application dialogs for an attended run.
+The default console operation verifies unchanged bytes, checks imported work/cost against the delivery fixture, edits its name/notes, and authors a separate project. The application oracle records tasks, resource types, assignments, calendar exceptions, producer build, and hashes. Optional `-ExpectedPath` accepts a JSON subset of expected records, selected by UID or name, and fails when selected values differ. Lifecycle cases also check the task count, parent UIDs and all task/resource assignment pairs. The application hides its Project 98 baseline calendar from `BaseCalendars`. The `exportedCalendars` section checks its UID, name and exception count against the application XML export. `-NativeRoundTrip` saves another MPP through Microsoft Project, reopens it, and fails if the observed model changes. `-ApplicationAlerts` enables application dialogs for an attended run.
 
 Other console operations:
 
@@ -29,7 +29,8 @@ Other console operations:
 | `schema` | input XML, local XSD | Validate offline; report whether the documented application namespace alias was applied |
 | `cancellation` | 100,000-task input XML, new output directory | Request cancellation during load/save, check the five-second response budget and unchanged file destination |
 | `native-probe` | paired MPP path, new output directory | Bounded compound/record inspection, stream-preserving rewrite, fixed-width name edit, and minimal new-container experiment |
-| `native-corpus` | paired fixture path/directory, new output directory, optional file pattern | Compare native/MPX fields and effective calendars with independent XML; retain defaults, calculated values, cache differences, and unqualified fields as separate observations |
+| `native-corpus` | paired fixture path/directory, new output directory, optional file pattern | Compare native/MPX fields and effective calendars with independent XML, checking scalar task and resource custom fields in both directions; retain defaults, calculated values, cache differences, and unqualified fields as separate observations |
+| `raw-work` | input MPP, independent raw work JSON | Compare all actual and remaining regular work intervals by assignment UID, type, start, finish and minutes. Verify source SHA-256, reader version and unchanged-save bytes. |
 | `native-author-proof` | output MPP path, optional `Mpp8`, `Mpp9`, `Mpp12`, or `Mpp14` | Author a native project without a seed, with hierarchy, dependency, resource assignment, calendars, baseline, and custom alias/value |
 | `native-lifecycle-proof` | source MPP path, new output directory | Exercise field growth, add/delete/reparent, calendar edits, templates, and template instantiation while retaining the source generation |
 | `mpx-lifecycle-proof` | `new` or source MPX path, new output directory | Exercise unchanged save, field growth, structural/calendar edits, notes, and clearing values |
@@ -56,6 +57,8 @@ The native probe requires the paired XML beside the MPP for record comparison. I
 Use `New-ProjectFixtures.ps1 -NativeFormat MPP12` to create the tested Project 2007 export from a modern installed application. The normal output uses MPP14. `-NativeRoundTrip` saves in the installed application's default native format; use the recorded input/output generation when interpreting a legacy import check.
 
 The optional [independent verifier](../../Sources/OfficeIMO.Project.IndependentVerification/README.md) uses MPXJ only as an external reader/writer oracle. It is outside the normal solution and runtime package. [Historical fixture provenance](historical-fixtures.json) records immutable source URLs, hashes, and the upstream repository license. Those third-party binaries are not redistributed here. Download only fixtures needed for a selected check into a separate verification directory and verify their SHA-256 values.
+
+For the MPP8 task schema run `native-schema` on `Xtask-flags-project98-mpp8.mpp` and compare the emitted `ProjectNativeSchema8Catalog.Task.cs`. The 316-byte Project 98 and 366-byte Project 2003 task layouts have the same 263 field descriptors and different record state, presence and index offsets. Check each authored task flag separately in MPP8 and MPT8 with one true flag per row. Compare the source field IDs and values in both directions because the independent XML export can omit a flag entirely. Use `mpp8flags1.mpp` and `mpp8flags2.mpp` for retired records. The first retains live assignment UIDs 1, 3, 8, 10, 12, 14, 16 and 17. Its task UIDs 5 to 8 and the second file's assignment UID 37 are retired.
 
 Independent-reader acceptance, mapped-field comparison, and Microsoft Project readback are separate checks. The matrix's core identity checks alone do not establish calendar, custom-field, or application fidelity. Run the independent export and `native-corpus` comparison, then the application oracle on formats that the installed application supports. Calendar comparisons include ordinary weeks and dated exceptions; observations distinguish stored values from independently derived defaults, WBS, remaining duration, and critical flags.
 
@@ -126,10 +129,20 @@ The suite uses one warmup and three measured iterations, rotated order, and no d
 
 Record CPU topology, affinity, priority, power mode, SDK/runtime, input hashes, and the candidate revision with retained evidence. Do not compare timings from unrelated CPU/power configurations as if they were equivalent. Synthetic scale inputs do not represent all opaque structures in real MPP/XML exports.
 
-`Invoke-BenchmarkSuite -Path Build/Project/project-schedule.benchmark.ps1` measures startup, graph creation, calculation, and independent validation for 1,000/10,000/100,000 tasks. Each one-minute task has up to four predecessors; a closed-form working-week finish and zero critical-path float validate the result. Its allocation metric covers calculation and its peak-memory metric covers the child process. Use `schedule-scale 100000 cancel` separately to check the five-second cancellation-response budget.
+`Invoke-BenchmarkSuite -Path Build/Project/project-schedule.benchmark.ps1` measures startup, graph creation, calculation, and independent validation for 1,000/10,000/100,000 tasks. Each one-minute task has up to four predecessors; a closed-form working week checks each task UID, start, finish, critical flag and zero total float. CalculationMs and CalculationAllocatedBytes cover calculation only. PeakWorkingSetBytes covers the child process. Use `schedule-scale 100000 cancel` separately to check the five-second cancellation-response budget.
 
-`Invoke-BenchmarkSuite -Path Build/Project/project-save.benchmark.ps1` measures an explicit `AssessSave` followed by an edited `Save` for XML projects with 1,000/10,000 tasks and MPP14 projects with 1,000 tasks. Each task has a work assignment. `OperationMs` and `OperationAllocatedBytes` cover assessment and save; input preparation and output reopening are excluded. The outer duration and peak working set cover the child process. Reopening verifies task and assignment identities, the edited name, and total work. Build `OfficeIMO.Project.Verification` in Release first; use `save-scale 1000 Xml` or `save-scale 1000 Mpp14` for a direct smoke run.
+`Invoke-BenchmarkSuite -Path Build/Project/project-save.benchmark.ps1 -OutputRoot <scratch-directory>` measures an explicit `AssessSave` followed by an edited `Save` under strict loss policy for XML and MPP14 projects with 1,000 or 10,000 tasks each. Each task has a work assignment. `OperationMs` and `OperationAllocatedBytes` cover assessment and save. Input preparation, replay and output reopening are excluded. A second load from the same input repeats the edit without a prior assessment and must produce identical bytes. The outer duration and peak working set cover the child process. Reopening verifies task and assignment identities, the edited name, and total work. Build `OfficeIMO.Project.Verification` in Release first; use `save-scale 1000 Xml` or `save-scale 1000 Mpp14` for a direct smoke run.
 
 `Invoke-BenchmarkSuite -Path Build/Project/project-weekly-update.benchmark.ps1 -OutputRoot <scratch-directory>` measures the managed weekly update on the flat and split producer cases. Each sample includes verifier startup, fixture load, preview, apply, strict save, independent expected-value checks, and managed reopen. It validates the saved MPP14, total assignment work, and the expected compact work record shape. Run the [application readback](#weekly-mpp14-dependency-update) to verify the Microsoft Project open and save workflow.
 
 Application readback limitations, native outcomes, and runtime boundaries are listed in [the package support matrix](../../Sources/OfficeIMO.Project/SUPPORT.md). Keep compact reproducible evidence and fixture manifests; remove superseded outputs, SDK extraction files, and scale inputs after validation.
+
+### Native container inventory
+
+Run the same inventory query through a full read and through the metadata reader on one MPP or MPT input.
+
+```powershell
+dotnet run -c Release --project Sources/OfficeIMO.Project.Verification -- native-inventory Sources/OfficeIMO.Project.Tests/Fixtures/Project2024/delivery.mpp 50
+```
+
+The runner reads the file into memory once and checks generation, producer, storage flags, stream paths, lengths, presentation kinds and stream position on every pass. After three warmups per operation, it reports elapsed time, managed allocations on the calling thread and files per second. The metadata path checks the allocation chains and reads the generation header, project properties and clipboard identifier. The source must be seekable to avoid a whole-file buffer. Use the same input and host when comparing measurements.

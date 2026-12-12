@@ -38,7 +38,7 @@ public sealed class AddOfficeProjectResourceCommand : PSCmdlet {
         var resource = Document.Resources.AddWork(Name);
         resource.StandardRate = StandardRate;
         resource.IsNull = false;
-        Document.NormalizeDisplayIds();
+        Document.NormalizeDisplayIds(overwriteExplicit: false);
         if (PassThru.IsPresent) WriteObject(resource);
     }
 }

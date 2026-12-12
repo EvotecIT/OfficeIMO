@@ -1,4 +1,5 @@
 using OfficeIMO.Pdf;
+using OfficeIMO.Project;
 using OfficeIMO.Studio.Features.Shell;
 using OfficeIMO.Studio.Features.Workflows;
 using OfficeIMO.Workflows;
@@ -168,6 +169,49 @@ public sealed class WorkflowViewModelTests {
         Assert.Equal("Compare PDFs", viewModel.WorkbenchTitle);
         Assert.Equal("Run compare", viewModel.RunActionLabel);
         Assert.EndsWith("first.comparison.html", viewModel.OutputPreviewPath, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ConversionWorkbenchRunsProjectExportsAndShowsProjectionWarnings() {
+        using var session = TestAppBuilder.StartSession();
+        await session.Dispatch(async () => {
+            using var scope = new TestDirectory();
+            string input = Path.Combine(scope.Path, "schedule.xml");
+            using var plan = ProjectDocument.Create();
+            plan.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+            plan.Calendar = plan.Calendars.AddStandardWorkingWeek();
+            var task = plan.Tasks.Add("Review");
+            task.Duration = ProjectDuration.WorkingDays(2);
+            var worker = plan.Resources.AddWork("Reviewer");
+            plan.Assignments.Add(task, worker, ProjectUnits.Percent(100));
+            plan.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+            plan.Save(input);
+            async Task<ConversionJobViewModel> Run(string route, string file, string folder) {
+                using var queue = new ConversionWorkbenchViewModel(
+                    _ => Task.FromResult<IReadOnlyList<string>>([file]),
+                    _ => Task.FromResult<string?>(Directory.CreateDirectory(Path.Combine(scope.Path, folder)).FullName));
+                queue.SelectedRoute = queue.Routes.Single(choice => choice.Route.Id == route);
+                await queue.AddFilesCommand.ExecuteAsync(null);
+                await queue.ChooseOutputFolderCommand.ExecuteAsync(null);
+                await queue.RunQueueCommand.ExecuteAsync(null);
+                var job = Assert.Single(queue.Jobs);
+                Assert.True(File.Exists(job.OutputPath), job.Status);
+                Assert.Contains(job.Diagnostics, d => d.Code == "conversion-output-reopened");
+                return job;
+            }
+            var created = await Run("project-xml-mpp", input, "native");
+            var exported = await Run("project-xml", created.OutputPath!, "export");
+            Assert.Contains(exported.Diagnostics, d => d.Code == "PROJECT_NATIVE_PRESENTATION_LOSS");
+            using var restored = ProjectDocument.Load(exported.OutputPath!);
+            Assert.Equal("Review", restored.Tasks.GetByUid(task.Uid).Name);
+            var report = await Run("project-xlsx", created.OutputPath!, "report");
+            Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_TABLE_PROJECTION");
+            foreach (var format in new[] { "pdf", "html", "docx", "pptx" }) {
+                var gantt = await Run("project-" + format, created.OutputPath!, format);
+                Assert.Contains(gantt.Diagnostics, d => d.Code == "PROJECT_STORED_REPORT");
+            }
+            return true;
+        }, CancellationToken.None);
     }
 
     [Fact]

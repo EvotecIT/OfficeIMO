@@ -35,7 +35,7 @@ public sealed class ProjectTaskEarnedValue {
 
 /// <summary>Immutable earned-value analysis. Missing baseline curves produce diagnostics and unknown values, rather than a fabricated uniform budget.</summary>
 public sealed class ProjectEarnedValueResult {
-    internal ProjectEarnedValueResult(long revision, DateTime status, int number, IEnumerable<ProjectTaskEarnedValue> tasks, IEnumerable<ProjectDiagnostic> diagnostics) {
+    internal ProjectEarnedValueResult(long revision, DateTime status, int number, IEnumerable<ProjectTaskEarnedValue> tasks, IEnumerable<OfficeDiagnostic> diagnostics) {
         ModelRevision = revision; StatusDate = status; BaselineNumber = number;
         Tasks = new ReadOnlyCollection<ProjectTaskEarnedValue>(tasks.ToArray()); Report = new ProjectReport(revision, diagnostics);
     }

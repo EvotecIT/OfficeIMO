@@ -7,6 +7,7 @@ internal static partial class ProjectModelSnapshot {
         values[path + "/StartDate"] = item.StartDate;
         values[path + "/FinishDate"] = item.FinishDate;
         values[path + "/ScheduleFromStart"] = item.ScheduleFromStart;
+        values[path + "/MultipleCriticalPaths"] = item.MultipleCriticalPaths;
         values[path + "/CriticalSlackLimitDays"] = item.CriticalSlackLimitDays;
         values[path + "/MinutesPerDay"] = item.MinutesPerDay;
         values[path + "/MinutesPerWeek"] = item.MinutesPerWeek;
@@ -59,7 +60,8 @@ internal static partial class ProjectModelSnapshot {
         values[path + "/ActualCost"] = item.ActualCost;
         values[path + "/RemainingCost"] = item.RemainingCost;
         values[path + "/FixedCost"] = item.FixedCost;
-        values[path + "/Notes"] = item.Notes;
+        // A formatting-only edit must invalidate the native note even if the text is unchanged.
+        values[path + "/Notes"] = ((IProjectNoteOwner)item).Note.Snapshot;
         values[path + "/Contact"] = item.Contact;
         values[path + "/Hyperlink"] = item.Hyperlink;
         values[path + "/HyperlinkAddress"] = item.HyperlinkAddress;
@@ -90,7 +92,7 @@ internal static partial class ProjectModelSnapshot {
         values[path + "/Work"] = item.Work;
         values[path + "/ActualWork"] = item.ActualWork;
         values[path + "/RemainingWork"] = item.RemainingWork;
-        values[path + "/Notes"] = item.Notes;
+        values[path + "/Notes"] = ((IProjectNoteOwner)item).Note.Snapshot;
         values[path + "/IsNull"] = item.IsNull;
     }
     private static void Fields(ProjectAssignment item, string path, ProjectModelValues values) {
@@ -114,7 +116,7 @@ internal static partial class ProjectModelSnapshot {
         values[path + "/ActualCost"] = item.ActualCost;
         values[path + "/RemainingCost"] = item.RemainingCost;
         values[path + "/PercentWorkComplete"] = item.PercentWorkComplete;
-        values[path + "/Notes"] = item.Notes;
+        values[path + "/Notes"] = ((IProjectNoteOwner)item).Note.Snapshot;
     }
     private static void Fields(ProjectCalendar item, string path, ProjectModelValues values) {
         values[path + "/IsBaseCalendar"] = item.IsBaseCalendar;
@@ -179,6 +181,16 @@ internal static partial class ProjectModelSnapshot {
         values[path + "/ToDate"] = item.ToDate;
     }
     private static void Fields(ProjectCalendarException item, string path, ProjectModelValues values) {
+        if (item.Pattern is { } pattern) {
+            values[path + "/Type"] = pattern.Type;
+            values[path + "/Period"] = pattern.Period;
+            values[path + "/DaysOfWeek"] = pattern.Mask;
+            values[path + "/Month"] = pattern.Month;
+            values[path + "/MonthDay"] = pattern.Day;
+            values[path + "/MonthItem"] = pattern.Item;
+            values[path + "/MonthPosition"] = pattern.Position;
+            values[path + "/Occurrences"] = pattern.Count;
+        }
         values[path + "/Name"] = item.Name;
         values[path + "/FromDate"] = item.FromDate;
         values[path + "/ToDate"] = item.ToDate;

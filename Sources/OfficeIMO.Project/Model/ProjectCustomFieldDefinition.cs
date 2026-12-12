@@ -5,7 +5,10 @@ public sealed class ProjectCustomFieldDefinition : ProjectObject {
     internal ProjectCustomFieldDefinition(ProjectDocument document) : base(document) {
         LookupValues = new ProjectCollection<ProjectLookupValue>(document, () => new ProjectLookupValue(document), owner: this);
     }
-    /// <summary>Allowed or suggested lookup values.</summary>
+    /// <summary>Resolves the shared lookup table, or returns null for a field without a shared table.</summary>
+    public ProjectOutlineCodeDefinition? GetLookupTable() => Document.GetCustomFieldLookupTable(this);
+
+    /// <summary>Allowed or suggested inline values in legacy documents.</summary>
     public ProjectCollection<ProjectLookupValue> LookupValues { get; }
 
     private string? _fieldId;

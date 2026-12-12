@@ -130,7 +130,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
                 "email-msg-eml", "email-pdf", "email-tnef-msg", "epub-azw3", "epub-docx", "epub-epub", "epub-html", "epub-pdf", "heic-pdf", "html-azw3", "html-docx", "html-epub", "html-pdf",
                 "markdown-azw3", "markdown-docx", "markdown-epub", "markdown-pdf", "mdb-accdb", "notebook-docx", "notebook-html", "notebook-markdown", "notebook-pdf", "notebook-source-ipynb",
                 "notebook-source-pdf", "odg-pdf", "odp-pdf", "odp-pptx", "ods-pdf", "ods-xlsx", "odt-docx", "odt-epub", "odt-pdf",
-                "pdf-docx", "pdf-epub", "pdf-html", "pdf-pptx", "pdf-xlsx", "pptx-odp", "pptx-pdf", "publisher-pdf", "rtf-docx",
+                "pdf-docx", "pdf-epub", "pdf-html", "pdf-pptx", "pdf-xlsx", "pptx-odp", "pptx-pdf", "project-docx", "project-html", "project-pdf", "project-pptx", "project-xlsx", "project-xml", "project-xml-mpp", "publisher-pdf", "rtf-docx",
                 "rtf-epub", "rtf-pdf", "txt-epub", "txt-pdf", "visio-pdf", "web-articles-epub", "xlsx-csv", "xlsx-ods", "xlsx-pdf", "xps-pdf",
             ],
             OfficeWorkflowCatalog.ExecutableRoutes.Select(route => route.Id).OrderBy(id => id, StringComparer.Ordinal));

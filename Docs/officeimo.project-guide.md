@@ -23,16 +23,29 @@ phase.Children.Add("Build").Alias("build")
     .After("design").Assign("engineer", ProjectUnits.Percent(50));
 phase.Children.Add("Design").Alias("design")
     .Duration(ProjectDuration.WorkingDays(3));
-project.End();
+project.ResolveReferences();
 project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
 project.Save("delivery.xml");
 ```
 
-Aliases identify native tasks and resources independently of their display names. Scalar edits take effect immediately. `End()` validates all pending aliases, duplicate relationships and membership before adding any pending relationship. A failed validation leaves the batch available for correction and retry. It returns the same document and never saves or calculates a schedule.
+Aliases identify native tasks and resources independently of their display names. Scalar edits take effect immediately. `ResolveReferences()` validates all pending aliases, duplicate relationships and membership before adding any pending relationship. A failed validation leaves the batch available for correction and retry. The method returns the same document and never saves or calculates a schedule. Saving with pending references fails even when loss is allowed. Use `DiscardPendingReferences()` to cancel the queued relationships without undoing other edits.
 
 Every settable property of tasks, resources, assignments, calendars, settings and the option types has a method that sets it and returns the same object, such as `task.Notes("Signed off")` or `resource.MaxUnits(ProjectUnits.Percent(50))`. The method has the property's name, without an `Is` prefix for flags (`task.Manual()` sets `IsManual`); `calendar.AsBaseCalendar()` sets `IsBaseCalendar`. `Dates(start, finish)` sets both stored dates, `Milestone()` also sets a zero duration, and `Material(label)` makes a resource a material resource with that label.
 
 ## Inspect and edit
+
+For external files, start with read-only access and tighter input limits. Each call to `UntrustedDefaults` returns independent options.
+
+```csharp
+using var plan = ProjectDocument.Load("delivery.mpp", ProjectLoadOptions.UntrustedDefaults);
+var inventory = plan.Inspect();
+Console.WriteLine($"{inventory.TaskCount} tasks, {inventory.ResourceCount} resources");
+Console.WriteLine(inventory.NativeInfo?.ProducerVersion);
+```
+
+`Inspect()` summarizes the loaded model without calculating dates. Counts exclude the reserved project summary, empty rows and unassigned placeholders. Use `AssessSave` to check a particular output format.
+
+Load with read/write access for edits.
 
 
 ```csharp
@@ -51,6 +64,8 @@ project.Save("delivery-edited.xml");
 UIDs remain stable across edits and task moves; display IDs follow document order when a structural edit is saved. `Tasks` contains root tasks, `Children` contains immediate children, and `AllTasks` walks the whole hierarchy. Imported projects can include Microsoft's reserved UID 0 summary as a separate root metadata row. That row cannot be moved or used as an outline parent; ordinary root tasks remain parentless.
 
 Use `MoveTo`, collection removal with an explicit `ProjectRemovalMode`, and `Clone` to maintain relationship integrity. `Clone(loadOptions: ...)` accepts explicit input limits for unusually large or deep projects. Objects from another document or removed objects cannot be attached through public setters. `BeginUpdate()` batches revision changes; finish the scope before saving. The document is mutable and is not intended for concurrent mutation.
+
+In MPP12 and MPP14, tasks, resources and assignments share the same note API. Set `Notes` to text, separate paragraphs with `\n`, or assign `null` to clear a readable note. Use `ReadRichNotes()` to obtain a detached RTF document, edit its text runs and call `SetRichNotes(notes)` to copy the replacement back. Dispose the detached document when done. A plain-text change within one formatted run can retain its style. Check `AssessSave` for ambiguous edits, linked content and formatting loss on text export.
 
 ## Streams and lifecycle
 
@@ -73,7 +88,7 @@ Caller streams remain open. Seekable input is read from its beginning and its po
 
 An unchanged byte-loaded document saves byte-for-byte by default. For edited documents, the codec updates modeled values in retained source XML, including unknown safe elements and attributes. `ReadDiagnostics` identifies preserved unmodeled content by location. Preservation does not mean that OfficeIMO understands or validates that content.
 
-Structural edits can invalidate references inside unmodeled structures. `AssessSave()` reports this risk and the default loss policy blocks the save. A caller that has reviewed the findings can explicitly choose `new ProjectSaveOptions { AllowLoss = true }` from `OfficeIMO.Core`. Validation errors still block output. Fractional dependency lag also requires explicit loss permission because MSPDI writes integer tenths of a minute or integer percent.
+Structural edits can invalidate references inside unmodeled structures. `AssessSave()` reports this risk and the default loss policy blocks the save. A caller that has reviewed the findings can explicitly choose `new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report }` with `OfficeLossPolicy` from the `OfficeIMO` namespace. Validation errors still block output. Fractional dependency lag also requires explicit loss permission because MSPDI writes integer tenths of a minute or integer percent.
 
 Schedule-affecting mutations set `IsScheduleStale`; validation reports the stale stored task dates. Applying a date-only schedule leaves `AreWorkCostTotalsStale` set. Applying a complete assignment calculation updates the work/cost totals and clears that flag when every relevant task and assignment is covered. These flags describe edits in the current document; they do not certify the consistency of imported caches. Dates use `DateTimeKind.Unspecified` and represent local project wall time; no host timezone conversion occurs. Working durations use the project's minutes-per-day/week and days-per-month settings. Elapsed durations count continuous time. Costs are public currency amounts; the XML codec handles MSPDI monetary scaling. New documents use USD deterministically; set `Settings.CurrencyCode` to the intended currency. Loaded documents retain their declared currency or its absence.
 
@@ -94,6 +109,10 @@ foreach (var resource in analysis.Resources)
 
 Calculation is non-mutating and its result belongs to one document revision. Applying an error-free result rejects another document, stale revisions, and unfinished update scopes. A date-only result updates task dates, unstarted automatic-task remaining durations, and missing assignment endpoints while leaving work/cost amounts unchanged. `Recalculate()` combines calculation and application. The scheduling profile covers calendar inheritance, dated work weeks and exceptions, split/overnight shifts, all four dependency kinds, working/elapsed/percentage lag, forward/backward scheduling, constraints, deadlines, summary dates, and float. Use `CalculateAssignments` for the supported work/cost, progress, delay/contour, and differing-calendar profiles. A date-only result with conflicting stored assignment dates cannot be applied. Review [the scheduling boundary](../Sources/OfficeIMO.Project/SUPPORT.md#scheduling-and-assignment-analysis) before relying on an imported project's calculation.
 
+Use `project.Settings.CriticalSlackLimitDays` to classify tasks by their slack. With eight-hour working days, a one-day threshold includes a task with 480 minutes of slack. An explicit `ProjectScheduleOptions.CriticalSlackMinutes` overrides the document value for that calculation, including when set to zero. MPP14 supports thresholds of zero, one and two days.
+
+Use `project.Settings.MultipleCriticalPaths = true` to calculate slack separately for independent paths. For example, when two unlinked tasks start together and have no deadlines, both can be critical even if one finishes earlier. In a finish-based schedule, an explicit `AsSoonAsPossible` constraint selects the early dates. Leave the preference unset to schedule from the finish.
+
 Calendar methods `AddWorkingMinutes`, `WorkingMinutesBetween`, and `GetWorkingIntervals` also work independently of the scheduler. Calendar searches have explicit day limits and cancellation support. `ProjectWorkEquation` exposes uniform work/duration/units and rate equations. `AnalyzeAssignments` reports stored assignment aggregates, actual/remaining inconsistencies, cached resource-total differences, and estimates where uniform rates apply. It never overwrites stored costs or actuals, applies dated rate tables, or levels resources.
 
 When a Project XML file defines `CriticalSlackLimit`, calculation marks a task critical if its total float is at or below that threshold. The threshold is in working days and uses the project's minutes per day. Set `ProjectScheduleOptions.CriticalSlackMinutes` to override it for one calculation. An explicit zero marks tasks with zero or negative total float as critical.
@@ -109,7 +128,7 @@ foreach (var task in native.AllTasks)
 native.Save("delivery-copy.mpp");
 ```
 
-The native codecs use separate generation profiles for Project 98 (MPP8), Project 2000–2003 (MPP9), Project 2007 (MPP12), and modern MPP14. Unchanged saves retain the entire input file exactly. Mapped field edits update source records and retain other streams. Structural changes and schedule edits carry explicit warnings about opaque references, curves, and stored totals; review `AssessSave` and select an allow-loss policy only when those limitations are acceptable. Editing an unsupported native field remains an error even with allow-loss selected.
+The native codecs use separate generation profiles for Project 98 (MPP8), Project 2000–2003 (MPP9), Project 2007 (MPP12), and modern MPP14. Unchanged saves retain the entire input file exactly. Mapped field edits update source records and retain other streams. Check `project.Inspect().NativeEditProfile` before making a structural change. For an editable MPP12 or MPP14 file, `Rebuild` allows the writer to reconstruct a supported plan after edits. On disk reopen this requires an exact byte match. A file saved by another producer can retain opaque references, curves and calculated totals. Review `AssessSave` and select an allow-loss policy only when the reported limitations are acceptable. Editing an unsupported native field remains an error even with allow-loss selected.
 
 New native documents use the same model. Set a project start and base calendar, and give each assigned work resource its own derived calendar. Save to `.mpp`, or select `ProjectFileFormat.Mpp14` for a stream:
 
@@ -149,7 +168,7 @@ File extensions select XML, MPX, project, or template output. A loaded native do
 ```csharp
 var downgrade = new ProjectSaveOptions {
     Format = ProjectFileFormat.Mpp9,
-    AllowLoss = true
+    LossPolicy = OfficeLossPolicy.Report
 };
 var assessment = project.AssessSave("delivery-2003.mpp", downgrade);
 assessment.ThrowIfErrors();
@@ -160,7 +179,11 @@ project.Save("delivery-2003.mpp", downgrade);
 
 Changing generations creates target records from the model and reports omitted source content. Older generations cannot represent every modern field, calendar structure, or resource type. XML-to-native conversion uses the same new-document writer. Native-to-XML conversion, including `ToXml`, reports omitted presentation records, curves/rates, custom metadata, and detected notes, calendar metadata, macros, embedded content, or signatures. It requires explicit loss permission. Review the report for the intended format with `AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Xml })` before converting.
 
-The milestone update profile exposes flat and single-interruption remaining-work intervals. Other native curves, enterprise fields, formulas, lookups, and presentation records remain opaque. The default native schedule calculation projects decoded model values and reports that limitation. Read-password and write-reservation fixtures are rejected explicitly. Macro, signature, and embedded-content inventory reports conventional names without executing or verifying their content.
+MPP14 supports selected flat, interrupted and named work contours, actual work, baseline intervals and dated rates. The milestone lag update has its own narrower requirements. MPP12 supports a flat work profile. Selected Project 2000 assignments expose actual and remaining work intervals. Check the [operation matrix](../Sources/OfficeIMO.Project/SUPPORT.md) before relying on a particular field, formula or lookup table. Read-password and write-reservation fixtures are rejected explicitly.
+
+For a new MPP14 file, set `Formula` on a local Text, Number or Flag definition and set `SummaryCalculation` to 2 to evaluate the expression for summary tasks too. Calculate dates and costs first if the expression uses them. Call `project.ApplyCustomFields(project.CalculateCustomFields())` after the last edit and before saving. Applying formula values keeps existing schedule warnings until you recalculate the schedule. Project may rewrite named references such as `[Name]` as numeric references on its next save.
+
+Use `ProjectNativeInfo.Read(stream)` for a bounded inventory without decoding the schedule. It can identify storage classes, selected presentation records and VBA directory metadata. It does not execute content or verify signatures.
 
 For imported MPP14 projects that must meet the qualified date-only profile, calculate with `new ProjectScheduleOptions { RequireQualifiedNativeInput = true }` and check `schedule.Report` before applying the proposal. The report identifies native timing records outside the supported profile. For assignment work or costs, export MSPDI XML from the producer and check its calculation report. See the [native scheduling boundaries](../Sources/OfficeIMO.Project/SUPPORT.md#scheduling-and-assignment-analysis).
 
@@ -207,13 +230,13 @@ var options = new ProjectSaveOptions {
     Format = ProjectFileFormat.Mpx4,
     MpxEncoding = ProjectMpxEncoding.Windows1252,
     MpxSeparator = ';',
-    AllowLoss = true
+    LossPolicy = OfficeLossPolicy.Report
 };
 exchange.AssessSave("delivery-edited.mpx", options).ThrowIfErrors();
 exchange.Save("delivery-edited.mpx", options);
 ```
 
-MPX 4.0/4.1 input supports English field values, numeric field tables, declared numeric/date conventions, quoted fields, multiline notes, and ANSI Windows-1252, DOS 437/850, or Macintosh Roman. New output uses MPX 4.0 and writes explicit date/time values. Unchanged output retains the original bytes; edited output uses a canonical record layout. Unsupported fields and records remain in the original bytes and require explicit loss permission before a rewrite omits them. Encodings never silently replace unsupported characters.
+MPX 4.0/4.1 input supports English field values, [selected localized tables and values](../Sources/OfficeIMO.Project.Tests/Fixtures/MpxLocalized/README.md), numeric field tables, declared numeric/date conventions, quoted fields, multiline notes, and ANSI Windows-1252, DOS 437/850, or Macintosh Roman. New output uses MPX 4.0 and writes explicit date/time values. Unchanged output retains the original bytes; edited output uses a canonical record layout. Unsupported fields and records remain in the original bytes and require explicit loss permission before a rewrite omits them. Encodings never silently replace unsupported characters.
 
 MPX carries currency formatting rather than a currency identity. Set `Settings.CurrencyCode` explicitly before converting an MPX input without that identity to XML. Conversion does not infer a currency from `$` or another display symbol. Calendar labels, additional baseline slots, unsupported custom fields, and features outside the MPX profile appear in the pre-write report. See [the MPX matrix](../Sources/OfficeIMO.Project/SUPPORT.md#mpx-exchange) for limits.
 

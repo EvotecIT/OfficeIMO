@@ -3,6 +3,7 @@ using OfficeIMO.Email;
 using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.Project;
 using OfficeIMO.Tool.Agent;
 using OfficeIMO.Visio;
 using OfficeIMO.Word;
@@ -13,6 +14,100 @@ namespace OfficeIMO.Tool.Tests;
 // The CLI resolves these routes from the shared catalog; each family proves a real artifact through `officeimo convert`.
 public sealed class HostConversionRouteTests {
     private const string Marker = "Host route marker";
+
+    [Theory]
+    [InlineData("mpp8", ProjectFileFormat.Mpp8)]
+    [InlineData("mpp9", ProjectFileFormat.Mpp9)]
+    [InlineData("mpp12", ProjectFileFormat.Mpp12)]
+    [InlineData("mpp14", ProjectFileFormat.Mpp14)]
+    public async Task ProjectGenerationIsHonoredByCliAndAgent(string generation, ProjectFileFormat expected) {
+        string directory = CreateDirectory();
+        try {
+            string source = Path.Combine(directory, "source.xml");
+            string cli = Path.Combine(directory, "cli.mpp");
+            string agent = Path.Combine(directory, "agent.mpp");
+            using var plan = ProjectDocument.Create();
+            plan.Calendar = plan.Calendars.AddStandardWorkingWeek();
+            plan.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+            var task = plan.Tasks.Add(Marker);
+            task.Duration = ProjectDuration.WorkingDays(2);
+            plan.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+            // Keep the schedule within the intersection of the four writer profiles.
+            task.TotalSlackMinutes = null;
+            plan.Settings.ExternallyEdited = null;
+            plan.Save(source);
+            await ConvertAsync(source, cli, "--project-format", generation);
+            var service = new OfficeImoAgentService();
+            var result = await service.ConvertAsync(source, agent, "mpp", projectFormat: generation);
+            Assert.True(result.Workflow?.Succeeded, result.Workflow?.Summary);
+            foreach (string output in new[] { cli, agent }) {
+                using var restored = ProjectDocument.Load(output);
+                Assert.Equal(expected, restored.Inspect().DefaultSaveFormat);
+                var actual = restored.Tasks.GetByUid(task.Uid);
+                Assert.Equal((Marker, task.Start, task.Finish), (actual.Name, actual.Start, actual.Finish));
+            }
+            byte[] original = File.ReadAllBytes(agent);
+            await Assert.ThrowsAsync<AgentUsageException>(() => service.ConvertAsync(source, agent, "mpp", overwrite: true, projectFormat: "9"));
+            plan.Settings.ExternallyEdited = true;
+            plan.Save(source);
+            var rejected = await service.ConvertAsync(source, agent, "mpp", overwrite: true, projectFormat: generation);
+            Assert.False(rejected.Workflow?.Succeeded);
+            Assert.Equal(original, File.ReadAllBytes(agent));
+        } finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public async Task ProjectRoutesShareNativeCreationInspectionExportAndStoredScheduleReports() {
+        string directory = CreateDirectory();
+        try {
+            string source = Path.Combine(directory, "source.xml");
+            string native = Path.Combine(directory, "plan.mpp");
+            string xml = Path.Combine(directory, "export.xml");
+            string report = Path.Combine(directory, "report.xlsx");
+            using var plan = ProjectDocument.Create();
+            plan.Calendar = plan.Calendars.AddStandardWorkingWeek();
+            plan.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+            var task = plan.Tasks.Add(Marker);
+            task.Duration = ProjectDuration.WorkingDays(2);
+            var resource = plan.Resources.AddWork("Reviewer");
+            plan.Assignments.Add(task, resource, ProjectUnits.Percent(100));
+            plan.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+            plan.Save(source);
+            await ConvertAsync(source, native);
+            var service = new OfficeImoAgentService();
+            var inspection = await service.InspectAsync(native);
+            Assert.Equal("Project", inspection.Kind);
+            Assert.Contains(inspection.Metadata, m => m.Name == "Format" && m.Value == "Mpp14");
+            Assert.Contains(inspection.Metadata, m => m.Name == "EditProfile" && m.Value == "PreserveSource");
+            var notices = await ConvertAsync(native, xml);
+            Assert.Contains("PROJECT_NATIVE_PRESENTATION_LOSS", notices, StringComparison.Ordinal);
+            using var restored = ProjectDocument.Load(xml);
+            Assert.Equal(Marker, restored.Tasks.GetByUid(task.Uid).Name);
+            AgentConvertResult result = await service.ConvertAsync(native, report, "xlsx");
+            Assert.True(result.Workflow?.Succeeded, result.Workflow?.Summary);
+            using var workbook = ExcelDocument.Load(report);
+            Assert.Contains(workbook.Sheets, s => s.Name == "Transfer notes");
+            string pdf = Path.ChangeExtension(report, ".pdf");
+            string html = Path.ChangeExtension(report, ".html");
+            string word = Path.ChangeExtension(report, ".docx");
+            string slides = Path.ChangeExtension(report, ".pptx");
+            var warning = await ConvertAsync(native, pdf);
+            Assert.Contains("PROJECT_STORED_REPORT", warning);
+            AssertPdfText(pdf, Marker);
+            await ConvertAsync(native, html);
+            Assert.Contains(Marker, File.ReadAllText(html));
+            Assert.Contains("<svg", File.ReadAllText(html));
+            foreach (var target in new[] { word, slides }) {
+                var exported = await service.ConvertAsync(native, target, Path.GetExtension(target).Substring(1));
+                Assert.True(exported.Workflow?.Succeeded, exported.Workflow?.Summary);
+            }
+            using var document = WordDocument.Load(word);
+            Assert.Contains(document.Tables.SelectMany(t => t.Rows).SelectMany(r => r.Cells).SelectMany(c => c.Paragraphs),
+                paragraph => paragraph.Text.Contains(Marker));
+            using var deck = PowerPointDocument.Load(slides);
+            Assert.Contains(deck.Slides, slide => slide.Shapes.Any(shape => shape is PowerPointTable));
+        } finally { Directory.Delete(directory, true); }
+    }
 
     [Theory]
     [InlineData(".docx", ".odt")]

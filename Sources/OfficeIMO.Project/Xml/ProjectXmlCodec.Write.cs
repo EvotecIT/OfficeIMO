@@ -128,6 +128,23 @@ internal static partial class ProjectXmlCodec {
         foreach (var pair in source.Elements) {
             token.ThrowIfCancellationRequested();
             known.Add(pair.Value);
+            // Pattern fields are preserved verbatim on imported, unedited exceptions.
+            // Only recognize the selectors actually decoded for this specific rule.
+            if (pair.Key is ProjectCalendarException { Pattern: { } pattern }) {
+                void Recognize(string name) {
+                    if (pair.Value.Element(pair.Value.Name.Namespace + name) is XElement scalar) known.Add(scalar);
+                }
+                Recognize("Type");
+                Recognize("Occurrences");
+                Recognize("EnteredByOccurrences");
+                Recognize(pattern.Type is 2 or 3 ? "Month" : "Period");
+                if (pattern.Type == 6) Recognize("DaysOfWeek");
+                else if (pattern.Type is 2 or 4) Recognize("MonthDay");
+                else {
+                    Recognize("MonthItem");
+                    Recognize("MonthPosition");
+                }
+            }
             foreach (string field in source.MappedFields(pair.Key)) {
                 token.ThrowIfCancellationRequested();
                 foreach (var scalar in pair.Value.Elements(pair.Value.Name.Namespace + field)) known.Add(scalar);
@@ -136,7 +153,7 @@ internal static partial class ProjectXmlCodec {
             }
         }
         var mirrorFields = new HashSet<string>("DayType DayWorking FromDate ToDate FromTime ToTime WorkingTime".Split(' '), StringComparer.Ordinal);
-        foreach (var mirror in source.LegacyCalendarMirrors.Values) {
+        foreach (var mirror in source.LegacyCalendarMirrors.Values.Concat(source.RecurrenceMirrors.Values.SelectMany(rows => rows.Select(row => row.Row)))) {
             token.ThrowIfCancellationRequested();
             known.Add(mirror);
             foreach (var node in mirror.Descendants()) {
@@ -152,12 +169,12 @@ internal static partial class ProjectXmlCodec {
             bool understood = known.Contains(element) || (element.Name.NamespaceName == source.NamespaceName && containers.Contains(element.Name.LocalName));
             if (!understood || element.Attributes().Any(a => !a.IsNamespaceDeclaration)) {
                 source.HasOpaqueStructures = true;
-                if (++count <= options.MaxDiagnostics) document.AddReadDiagnostic(new ProjectDiagnostic("PROJECT_XML_PRESERVED", ProjectDiagnosticSeverity.Information,
+                if (++count <= options.MaxDiagnostics) document.AddReadDiagnostic(ProjectDiagnostics.Create("PROJECT_XML_PRESERVED", OfficeDiagnosticSeverity.Information,
                     "XML content or attributes are retained but not semantically interpreted; structural edits may invalidate their references.", ProjectXmlValue.Location(element.Parent ?? element) + "/" + element.Name.LocalName));
             }
             if (understood) foreach (var child in element.Elements()) pending.Push(child);
         }
-        if (count > options.MaxDiagnostics) document.AddReadDiagnostic(new ProjectDiagnostic("PROJECT_DIAGNOSTICS_TRUNCATED", ProjectDiagnosticSeverity.Warning,
+        if (count > options.MaxDiagnostics) document.AddReadDiagnostic(ProjectDiagnostics.Create("PROJECT_DIAGNOSTICS_TRUNCATED", OfficeDiagnosticSeverity.Warning,
             "Additional preserved-content diagnostics exceeded MaxDiagnostics.", "/Project"));
     }
 }

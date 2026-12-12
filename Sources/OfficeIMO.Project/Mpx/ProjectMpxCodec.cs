@@ -8,8 +8,8 @@ internal sealed class ProjectMpxSource {
     internal char Separator = ',';
     internal string CurrencyPosition = "1", DateFormat = "0", BarDateFormat = "0";
     internal IReadOnlyList<string[]> Comments = Array.Empty<string[]>();
-    internal IReadOnlyList<ProjectDiagnostic> Unmodeled = Array.Empty<ProjectDiagnostic>();
-    internal IReadOnlyList<ProjectDiagnostic> Unrepresented = Array.Empty<ProjectDiagnostic>();
+    internal IReadOnlyList<OfficeDiagnostic> Unmodeled = Array.Empty<OfficeDiagnostic>();
+    internal IReadOnlyList<OfficeDiagnostic> Unrepresented = Array.Empty<OfficeDiagnostic>();
 }
 
 internal static partial class ProjectMpxCodec {
@@ -27,7 +27,7 @@ internal static partial class ProjectMpxCodec {
 
     private sealed partial class Reader {
         internal readonly ProjectDocument Document = ProjectDocument.CreateForRead();
-        internal readonly List<ProjectDiagnostic> Unmodeled = new List<ProjectDiagnostic>();
+        internal readonly List<OfficeDiagnostic> Unmodeled = new List<OfficeDiagnostic>();
         internal readonly List<string[]> Comments = new List<string[]>();
         internal string CurrencyPosition = "1", DateFormat = "0", BarDateFormat = "0";
         private readonly ProjectLoadOptions _options;
@@ -57,7 +57,7 @@ internal static partial class ProjectMpxCodec {
         private static bool Has(string[] record, int index) => !ProjectMpxValues.Empty(Get(record, index));
         private string Location => "/MPX/Record[" + _row + "]";
         private void Opaque(string message, string? location = null) {
-            var diagnostic = new ProjectDiagnostic("PROJECT_MPX_UNMODELED", ProjectDiagnosticSeverity.Warning, message, location ?? Location, true);
+            var diagnostic = ProjectDiagnostics.Create("PROJECT_MPX_UNMODELED", OfficeDiagnosticSeverity.Warning, message, location ?? Location, true);
             Document.AddReadDiagnostic(diagnostic);
             if (Unmodeled.Count < _options.MaxDiagnostics) Unmodeled.Add(diagnostic);
         }
@@ -74,6 +74,7 @@ internal static partial class ProjectMpxCodec {
         }
         internal void Read(ProjectMpxRecords input) {
             _listSeparator = input.Separator;
+            _values.ReadVocabulary(input.Records, _token);
             for (int i = 1; i < input.Records.Count; i++) {
                 _token.ThrowIfCancellationRequested(); _row = i + 1;
                 var r = input.Records[i]; int kind = ProjectMpxValues.Integer(r[0]);

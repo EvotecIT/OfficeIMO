@@ -7,6 +7,7 @@ internal readonly struct ProjectNativeValue {
     private readonly byte[] _bytes;
     private readonly int _offset;
     internal int Length { get; }
+    internal int Offset => _offset;
     internal ProjectNativeValue(byte[] bytes, int offset, int length) {
         if (offset < 0 || length < 0 || offset > bytes.Length - length) throw new InvalidDataException("Native value lies outside its stream.");
         _bytes = bytes; _offset = offset; Length = length;

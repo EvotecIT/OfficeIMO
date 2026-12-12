@@ -29,8 +29,8 @@ public sealed class ProjectDependencyLagImpactResult {
         OriginalLag = originalLag;
         ProposedLag = proposedLag;
         ModelRevision = before.ModelRevision;
-        Before = new ProjectDependencyLagSchedule(before);
-        After = new ProjectDependencyLagSchedule(after);
+        Before = new ProjectScheduleSnapshot(before);
+        After = new ProjectScheduleSnapshot(after);
         BeforeRestriction = beforeRestriction;
         AfterRestriction = afterRestriction;
         PredecessorTaskUid = dependency.Predecessor!.Uid;
@@ -52,29 +52,13 @@ public sealed class ProjectDependencyLagImpactResult {
     /// <summary>The requested working lag.</summary>
     public ProjectDuration ProposedLag { get; }
     /// <summary>The calculated schedule for the original document.</summary>
-    public ProjectDependencyLagSchedule Before { get; }
+    public ProjectScheduleSnapshot Before { get; }
     /// <summary>The calculated preview for an isolated candidate. Apply the impact to commit the edit.</summary>
-    public ProjectDependencyLagSchedule After { get; }
+    public ProjectScheduleSnapshot After { get; }
     /// <summary>The link restriction that controls the original milestone date.</summary>
     public ProjectDependencyLagRestriction BeforeRestriction { get; }
     /// <summary>The link restriction that controls the proposed milestone date.</summary>
     public ProjectDependencyLagRestriction AfterRestriction { get; }
-}
-
-/// <summary>Read-only task dates, float, and assignment work for a native lag preview. The preview omits costs.</summary>
-public sealed class ProjectDependencyLagSchedule {
-    internal ProjectDependencyLagSchedule(ProjectScheduleResult schedule) {
-        Tasks = schedule.Tasks;
-        Assignments = schedule.Assignments;
-        Report = schedule.Report;
-    }
-
-    /// <summary>Calculated task dates, float, and work totals.</summary>
-    public IReadOnlyList<ProjectTaskSchedule> Tasks { get; }
-    /// <summary>Calculated work intervals on the resource calendar.</summary>
-    public IReadOnlyList<ProjectAssignmentSchedule> Assignments { get; }
-    /// <summary>Diagnostics for the preview calculation.</summary>
-    public ProjectReport Report { get; }
 }
 
 /// <summary>Revision-bound field changes prepared by the qualified native milestone apply operation.</summary>

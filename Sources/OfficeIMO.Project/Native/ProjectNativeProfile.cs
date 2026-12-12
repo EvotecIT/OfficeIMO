@@ -41,12 +41,14 @@ internal sealed class ProjectNativeProfile {
     };
     private ProjectNativeProfile(int version) { Version = version; }
 
-    internal static ProjectNativeProfile Detect(OfficeCompoundFile file) {
-        var matches = new[] { Mpp14, Mpp12, Mpp9, Mpp8 }.Where(p => file.Streams.ContainsKey(p.Header)).ToArray();
+    internal static ProjectNativeProfile Detect(OfficeCompoundFile file) => Detect(file.Streams.ContainsKey);
+
+    internal static ProjectNativeProfile Detect(Func<string, bool> contains) {
+        var matches = new[] { Mpp14, Mpp12, Mpp9, Mpp8 }.Where(p => contains(p.Header)).ToArray();
         if (matches.Length != 1)
             throw new NotSupportedException("The native container has an unsupported or ambiguous generation header.");
         var profile = matches[0];
-        if (!file.Streams.ContainsKey(profile.Properties))
+        if (!contains(profile.Properties))
             throw new InvalidDataException("The native generation's project property stream is missing.");
         return profile;
     }

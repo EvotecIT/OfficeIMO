@@ -10,6 +10,10 @@ internal sealed class ProjectCustomFieldIdentity {
     internal static string NormalizeId(string value) => uint.TryParse(value, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out uint id)
         ? id.ToString(System.Globalization.CultureInfo.InvariantCulture) : value;
     internal static bool SameId(string? first, string? second) => first != null && second != null && NormalizeId(first) == NormalizeId(second);
+    // Project's built-in field GUID ends with its big-endian field ID.
+    internal static Guid BuiltInGuid(uint field) => new Guid(0x39b7, unchecked((short)0x8bbe), 0x4ceb,
+        0x82, 0xc4, 0xfa, 0x8c, (byte)(field >> 24), (byte)(field >> 16), (byte)(field >> 8), (byte)field);
+
     internal string Name => _nameKind + Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
     private ProjectCustomFieldIdentity(bool task, uint relative, string kind, int number, string? nameKind = null) {
         IsTask = task;
@@ -17,6 +21,10 @@ internal sealed class ProjectCustomFieldIdentity {
         DurationFormat = task && kind == "Duration" ? 0x0b400000u | (number <= 3 ? 0xb7u + (uint)number - 1 : 0x151u + (uint)number - 4) : 0;
     }
     internal static readonly IReadOnlyList<ProjectCustomFieldIdentity> TaskFields = Build(true), ResourceFields = Build(false);
+    internal static bool IsTaskText(string? id) =>
+        uint.TryParse(id, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out uint number) &&
+        TaskFields.Any(field => field.Id == number && field.Kind == "Text");
+
     private static IReadOnlyList<ProjectCustomFieldIdentity> Build(bool task) {
         uint[] taskText = { 0x33, 0x36, 0x39, 0x3c, 0x3f, 0x42, 0x43, 0x44, 0x45, 0x46 };
         uint[] resourceText = { 8, 9, 0x1e, 0x1f, 0x20, 0x61, 0x62, 0x63, 0x64, 0x65 };
@@ -33,9 +41,10 @@ internal sealed class ProjectCustomFieldIdentity {
             Field(number <= 3 ? (task ? 0x6au : 0x7bu) + (uint)number - 1 : (task ? 0x102u : 0xa6u) + (uint)number - 4, "Cost", number);
             Field(number <= 3 ? (task ? 0x67u : 0x75u) + (uint)number - 1 : (task ? 0x113u : 0xb7u) + (uint)number - 4, "Duration", number);
         }
-        if (task) for (int number = 1; number <= 5; number++) {
-            fields.Add(new ProjectCustomFieldIdentity(true, 0x34u + (uint)(number - 1) * 3, "Date", number, "Start"));
-            fields.Add(new ProjectCustomFieldIdentity(true, 0x35u + (uint)(number - 1) * 3, "Date", number, "Finish"));
+        if (task) for (int number = 1; number <= 10; number++) {
+            uint start = number <= 5 ? 0x34u + (uint)(number - 1) * 3 : 0x11au + (uint)(number - 6) * 2;
+            fields.Add(new ProjectCustomFieldIdentity(true, start, "Date", number, "Start"));
+            fields.Add(new ProjectCustomFieldIdentity(true, start + 1, "Date", number, "Finish"));
         }
         return fields;
     }

@@ -23,7 +23,9 @@ public sealed partial class ProjectDocument {
             foreach (var exception in calendar.Exceptions) {
                 token.ThrowIfCancellationRequested();
                 if (!exception.FromDate.HasValue || !exception.ToDate.HasValue)
-                    add("PROJECT_CALENDAR_PERIOD", "An incomplete calendar-exception date range is retained in XML; calendar arithmetic and native output require both bounds.", location + "/Exception", ProjectDiagnosticSeverity.Warning);
+                    add("PROJECT_CALENDAR_PERIOD", "An incomplete calendar-exception date range is retained in XML; calendar arithmetic and native output require both bounds.", location + "/Exception", OfficeDiagnosticSeverity.Warning);
+                if (exception.IsRotationEdited)
+                    add("PROJECT_CALENDAR_ROTATION_EDIT", "Editing the range or hours of a recurring exception is unsupported.", location + "/Exception");
                 CheckDateRange(exception.FromDate, exception.ToDate, location + "/Exception", add);
                 CheckIntervals(exception.WorkingTimes, location + "/Exception", add, token);
                 CheckWorkingStatus(exception.IsWorking, exception.WorkingTimes.Count, location + "/Exception", add);
@@ -32,7 +34,7 @@ public sealed partial class ProjectDocument {
                 var week = calendar.WorkWeeks[weekIndex];
                 token.ThrowIfCancellationRequested();
                 if (!week.FromDate.HasValue || !week.ToDate.HasValue)
-                    add("PROJECT_CALENDAR_PERIOD", "An incomplete work-week date range is retained in XML; calendar arithmetic and native output require both bounds.", location + "/WorkWeek", ProjectDiagnosticSeverity.Warning);
+                    add("PROJECT_CALENDAR_PERIOD", "An incomplete work-week date range is retained in XML; calendar arithmetic and native output require both bounds.", location + "/WorkWeek", OfficeDiagnosticSeverity.Warning);
                 CheckDateRange(week.FromDate, week.ToDate, location + "/WorkWeek", add);
                 var weekdays = new HashSet<DayOfWeek>();
                 for (int dayIndex = 0; dayIndex < week.WeekDays.Count; dayIndex++) {
@@ -48,11 +50,46 @@ public sealed partial class ProjectDocument {
                 }
             }
             CheckCalendarOverlaps(calendar.WorkWeeks.Select(w => (w.FromDate, w.ToDate)), location + "/WorkWeek", add, token);
-            if (!calendar.HasUnqualifiedNativeRecurrence)
-                CheckCalendarOverlaps(calendar.Exceptions.Where(e => !e.HasUnqualifiedRecurrence).Select(e => (e.FromDate, e.ToDate))
+            if (!calendar.HasUnqualifiedNativeRecurrence && calendar.Exceptions.Any(e => e.Pattern != null))
+                CheckRecurringOverlaps(calendar, location + "/Exception", add, token);
+            else if (!calendar.HasUnqualifiedNativeRecurrence)
+                CheckCalendarOverlaps(calendar.Exceptions.Where(e => !e.HasUnqualifiedRecurrence && e.Pattern == null).Select(e => (e.FromDate, e.ToDate))
                     .Concat(calendar.WeekDays.Where(d => d.Day == null).Select(d => (d.FromDate, d.ToDate))), location + "/Exception", add, token);
         }
     }
+    private static void CheckRecurringOverlaps(ProjectCalendar calendar, string location, Finding add, CancellationToken token) {
+        // Merge occurrence streams without expanding long rotations into lists.
+        // At most one entry per rule is live. Stop at the first collision.
+        var queue = new SortedSet<(DateTime Start, int Id, DateTime End, int Index)>();
+        for (int i = 0; i < calendar.Exceptions.Count; i++) {
+            token.ThrowIfCancellationRequested();
+            var rule = calendar.Exceptions[i];
+            if (rule.IsRotationEdited || (rule.HasUnqualifiedRecurrence && rule.Pattern == null)) continue;
+            var start = rule.FromDate?.Date ?? DateTime.MinValue;
+            if (rule.Pattern != null) { var first = rule.Pattern.Occurrence(0); queue.Add((first, i, first, 0)); }
+            else queue.Add((start, i, rule.ToDate?.Date ?? DateTime.MaxValue.Date, -1));
+        }
+        int id = calendar.Exceptions.Count;
+        foreach (var day in calendar.WeekDays) {
+            token.ThrowIfCancellationRequested();
+            if (day.Day == null) queue.Add((day.FromDate?.Date ?? DateTime.MinValue, id++, day.ToDate?.Date ?? DateTime.MaxValue.Date, -1));
+        }
+        while (queue.Count > 1) {
+            token.ThrowIfCancellationRequested();
+            var row = queue.Min;
+            queue.Remove(row);
+            if (queue.Min.Start <= row.End) {
+                add("PROJECT_CALENDAR_OVERLAP", "Calendar overrides at the same precedence cannot overlap inclusive dates.", location);
+                return;
+            }
+            if (row.Index < 0) continue;
+            var rule = calendar.Exceptions[row.Id];
+            if (row.Index + 1 >= rule.Pattern!.Count) continue;
+            var next = rule.Pattern.Occurrence(row.Index + 1);
+            queue.Add((next, row.Id, next, row.Index + 1));
+        }
+    }
+
     private static void CheckCalendarOverlaps(IEnumerable<(DateTime? From, DateTime? To)> periods, string location, Finding add, CancellationToken token) {
         DateTime? previousEnd = null;
         foreach (var period in periods.OrderBy(p => p.From?.Date ?? DateTime.MinValue)) {
@@ -113,7 +150,7 @@ public sealed partial class ProjectDocument {
                 }
                 decimal? rawLag = ProjectXmlCodec.DependencyLag(link, this);
                 if (rawLag.HasValue && rawLag.Value != decimal.Truncate(rawLag.Value))
-                    add("PROJECT_LAG_PRECISION", "MSPDI stores lag as integer tenths of a minute or integer percent; saving rounds midpoint values away from zero.", location + "/LinkLag", ProjectDiagnosticSeverity.Warning, true);
+                    add("PROJECT_LAG_PRECISION", "MSPDI stores lag as integer tenths of a minute or integer percent; saving rounds midpoint values away from zero.", location + "/LinkLag", OfficeDiagnosticSeverity.Warning, true);
             } catch (OverflowException) {
                 add("PROJECT_LAG_RANGE", "The dependency lag exceeds the representable range.", location + "/LinkLag");
             }
@@ -123,7 +160,7 @@ public sealed partial class ProjectDocument {
             }
             if (link.Predecessor == null) {
                 add("PROJECT_PREDECESSOR_REFERENCE", link.CrossProject == true ? "An external predecessor is preserved but not resolved or calculated." : "The predecessor task is missing.", location,
-                    link.CrossProject == true ? ProjectDiagnosticSeverity.Warning : ProjectDiagnosticSeverity.Error);
+                    link.CrossProject == true ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error);
                 continue;
             }
             if (link.Predecessor == link.Successor) add("PROJECT_DEPENDENCY_SELF", "A task cannot depend on itself.", location);

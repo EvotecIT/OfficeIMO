@@ -1,13 +1,76 @@
 using OfficeIMO.Project;
 using System.Text.Json;
+using System.Security.Cryptography;
 
 internal static class NativeCorpus {
+    private const string IndependentReader = "MPXJ.Net, Version=16.7.0.0, Culture=neutral, PublicKeyToken=8783d630753e2b3f";
+    private sealed record WorkInterval(int uid, int type, DateTime start, DateTime finish, decimal minutes);
+    private sealed record WorkExport(string hash, string reader, WorkInterval[] intervals);
+
+    internal static int CompareRawWork(string input, string export) {
+        var reference = JsonSerializer.Deserialize<WorkExport>(File.ReadAllText(export))!;
+        var bytes = File.ReadAllBytes(input);
+        if (reference.reader != IndependentReader || reference.hash != Convert.ToHexString(SHA256.HashData(bytes)) ||
+            reference.intervals.Length == 0) throw new InvalidDataException("Invalid independent work reference.");
+        using var project = ProjectDocument.Load(new MemoryStream(bytes));
+        var actual = project.Assignments.SelectMany(a => a.TimephasedData.Where(t => t.Type is 1 or 2)
+            .Select(t => new WorkInterval(a.Uid, t.Type!.Value, t.Start!.Value, t.Finish!.Value,
+                System.Xml.XmlConvert.ToTimeSpan(t.Value!).Ticks / (decimal)TimeSpan.TicksPerMinute))).ToArray();
+        static IEnumerable<WorkInterval> Ordered(IEnumerable<WorkInterval> values) =>
+            values.OrderBy(x => x.uid).ThenBy(x => x.start).ThenBy(x => x.type).ThenBy(x => x.finish).ThenBy(x => x.minutes);
+        if (reference.intervals.Length != actual.Length)
+            throw new InvalidDataException($"Expected {reference.intervals.Length} work intervals, read {actual.Length}.");
+        foreach (var pair in Ordered(reference.intervals).Zip(Ordered(actual)))
+            if (pair.First != pair.Second)
+                throw new InvalidDataException($"Expected {pair.First}, read {pair.Second}.");
+        using var saved = new MemoryStream();
+        project.Save(saved);
+        if (!saved.ToArray().SequenceEqual(bytes)) throw new InvalidDataException("Unchanged save altered the source.");
+        Console.WriteLine("Matching raw work intervals=" + actual.Length);
+        return 0;
+    }
+
+    private sealed record Export(string file, bool passed, string inputHash, string exportHash, string reader);
+
+    private static bool IsIndependentExport(string path, Export entry) {
+        static string Hash(string file) {
+            using var stream = File.OpenRead(file);
+            return Convert.ToHexString(SHA256.HashData(stream));
+        }
+        if (!entry.passed || Hash(path) != entry.inputHash || Hash(Path.ChangeExtension(path, ".xml")) != entry.exportHash)
+            throw new InvalidDataException("Independent export failed or its file hashes changed: " + entry.file);
+        return entry.reader == IndependentReader;
+    }
+
+    private static string? IndependentDefault(ProjectDocument document, ProjectTask actual, ProjectTask expected, string property) {
+        bool mpx = document.MpxSource != null;
+        if (!mpx && document.NativeSource?.CreatedByOfficeIMO != true) return null;
+        if (property == "Type" && actual.Type == null && expected.Type == ProjectTaskType.FixedUnits ||
+            property == "ConstraintType" && actual.ConstraintType == null && expected.ConstraintType == ProjectConstraintType.AsSoonAsPossible ||
+            mpx && property == "IsActive" && actual.IsActive == null && expected.IsActive == true ||
+            mpx && property == "IsManual" && actual.IsManual == null && expected.IsManual == false)
+            return "mpxj-supplies-omitted-task-default";
+        if (property == "Priority" && actual.Priority == null &&
+            expected.Priority == (mpx ? 500 : document.NativeInfo!.Profile.Version == 8 ? 100 : 0))
+            return "mpxj-priority-for-absent-field";
+        return null;
+    }
+
     internal static int Run(string input, string output, string pattern = "*.mpp") {
         if (Directory.Exists(output)) throw new IOException("Choose a new output directory.");
         Directory.CreateDirectory(output);
+        var manifest = Path.Combine(File.Exists(input) ? Path.GetDirectoryName(Path.GetFullPath(input))! : input, "independent-batch.json");
+        var exports = File.Exists(manifest) ? JsonSerializer.Deserialize<Export[]>(File.ReadAllText(manifest))!.ToDictionary(e => e.file) : null;
         var failures = new List<string>(); var observations = new List<object>(); int comparisons = 0;
         foreach (var path in File.Exists(input) ? new[] { input } : Directory.GetFiles(input, pattern).Where(p => new[] { ".mpp", ".mpt", ".mpx" }.Contains(Path.GetExtension(p).ToLowerInvariant()))) {
             string name = Path.GetFileName(path);
+            bool independent;
+            try {
+                independent = exports != null && exports.TryGetValue(name, out var entry) && IsIndependentExport(path, entry);
+            } catch (InvalidDataException ex) {
+                failures.Add(ex.Message);
+                continue;
+            }
             using var native = ProjectDocument.Load(path);
             using var xml = ProjectDocument.Load(Path.ChangeExtension(path, ".xml"));
             var totals = native.AnalyzeAssignments().Resources.ToDictionary(r => r.ResourceUid);
@@ -49,8 +112,23 @@ internal static class NativeCorpus {
                 Compare(actual.Value.IsEstimated, expected.Value.IsEstimated, field + "/IsEstimated", baseline && actual.Value.IsEstimated && !expected.Value.IsEstimated ? "xml-baseline-omits-estimate-marker" : null);
                 Compare(actual.Value.Unit, expected.Value.Unit, field + "/Unit", actualMinutes == expectedMinutes ? "equivalent-duration-display-units" : null);
             }
+            // MPXJ writes the true flag values and omits the false defaults on sibling
+            // tasks. Only classify the omission when the same flag is exported as true.
+            var exportedTaskFlags = new HashSet<string?>(xml.AllTasks.SelectMany(t => t.CustomFields)
+                .Where(v => v.Value == "1" && v.ValueId == null && v.ValueGuid == null)
+                .Select(v => v.FieldId), StringComparer.Ordinal);
             void Custom(IEnumerable<ProjectCustomFieldValue> actuals, IEnumerable<ProjectCustomFieldValue> expecteds, string owner) {
-                foreach (var expected in expecteds.Where(v => v.Value != null && v.ValueId == null && v.ValueGuid == null)) {
+                var scalars = expecteds.Where(v => v.Value != null && v.ValueId == null && v.ValueGuid == null).ToArray();
+                var exported = new HashSet<string?>(scalars.Select(v => v.FieldId), StringComparer.Ordinal);
+                foreach (var actual in actuals) {
+                    if (actual.Value == null || actual.ValueId != null || actual.ValueGuid != null || exported.Contains(actual.FieldId)) continue;
+                    bool omittedFalse = independent && actual.Value == "0" && exportedTaskFlags.Contains(actual.FieldId) &&
+                        uint.TryParse(actual.FieldId, out uint id) &&
+                        ProjectCustomFieldIdentity.TaskFields.Any(f => f.Id == id && f.Kind == "Flag");
+                    Compare(actual.Value, null, owner + "/Custom[" + actual.FieldId + "]",
+                        omittedFalse ? "mpxj-omits-false-task-flag" : null);
+                }
+                foreach (var expected in scalars) {
                     var actual = actuals.SingleOrDefault(v => v.FieldId == expected.FieldId);
                     if (native.MpxSource != null && actual?.Value != null) {
                         var mapping = ProjectMpxFields.CustomMappings(true).Concat(ProjectMpxFields.CustomMappings(false)).FirstOrDefault(f => f.FieldId == expected.FieldId);
@@ -94,6 +172,11 @@ internal static class NativeCorpus {
             }
             foreach (var expected in xml.AllTasks) {
                 var task = native.AllTasks.SingleOrDefault(t => t.Uid == expected.Uid);
+                if (independent && task == null && native.NativeSource?.HasSyntheticSummary == true &&
+                    expected.Uid == 0 && expected.IsSummary && expected.SourceOutlineLevel == 0 && expected.Name == native.Name) {
+                    Compare(null, expected.Name, "task 0", "mpxj-exposes-generated-project-summary");
+                    continue;
+                }
                 if (task == null) { failures.Add(name + " task missing " + expected.Uid); continue; }
                 foreach (var property in new[] { "Name", "DisplayId", "Start", "Finish", "EarlyStart", "EarlyFinish", "LateStart", "LateFinish", "ActualStart", "ActualFinish",
                     "Work", "ActualWork", "RemainingWork", "Cost", "ActualCost", "FixedCost", "RemainingCost", "PercentComplete", "PercentWorkComplete", "IsManual", "IsActive",
@@ -114,6 +197,7 @@ internal static class NativeCorpus {
                         (property == "ConstraintType" && expected.ConstraintType == ProjectConstraintType.AsSoonAsPossible ||
                          property == "Type" && expected.Type == ProjectTaskType.FixedUnits || property == "Priority" && expected.Priority == 0))
                         representation = "independent-reader-supplies-reserved-summary-default";
+                    if (independent) representation ??= IndependentDefault(native, task, expected, property);
                     Compare(info.GetValue(task), info.GetValue(expected), "task " + task.Uid + "/" + property, representation);
                 }
                 Compare(task.Parent?.Uid, expected.Parent?.Uid, "task " + task.Uid + "/Parent");
@@ -151,6 +235,9 @@ internal static class NativeCorpus {
                     var info = typeof(ProjectResource).GetProperty(property)!;
                     var actualValue = info.GetValue(resource); var expectedValue = info.GetValue(expected);
                     string? classification = null;
+                    if (independent && native.MpxSource != null && resource.Uid == 0 && property == "MaxUnits" &&
+                        actualValue == null && expected.MaxUnits?.Value == 1m)
+                        classification = "mpxj-supplies-reserved-resource-capacity";
                     if (expectedValue == null && resource.Type != ProjectResourceType.Work &&
                         (actualValue is decimal zero && zero == 0 || actualValue is ProjectWork || actualValue is ProjectUnits))
                         classification = "xml-omits-inapplicable-resource-field";
@@ -173,6 +260,10 @@ internal static class NativeCorpus {
                 foreach (var property in new[] { "Start", "Finish", "Work", "ActualWork", "RemainingWork", "Cost", "ActualCost", "RemainingCost", "Units" }) {
                     var info = typeof(ProjectAssignment).GetProperty(property)!;
                     Compare(info.GetValue(assignment), info.GetValue(expected), "assignment " + assignment.Uid + "/" + property,
+                        independent && native.MpxSource != null && property == "RemainingWork" && assignment.RemainingWork == null &&
+                        assignment.Work.HasValue && assignment.ActualWork.HasValue && expected.RemainingWork.HasValue &&
+                        assignment.Work.Value.Minutes - assignment.ActualWork.Value.Minutes == expected.RemainingWork.Value.Minutes
+                            ? "mpxj-derives-work-minus-actual" :
                         property == "Units" && expected.Units == null && assignment.Resource?.Type == ProjectResourceType.Cost ? "xml-omits-cost-resource-units" : null);
                 }
                 Compare(assignment.Task?.Uid, expected.Task?.Uid, "assignment task " + assignment.Uid);
@@ -188,8 +279,9 @@ internal static class NativeCorpus {
             }
             Console.WriteLine(name + " tasks=" + native.AllTasks.Count() + " resources=" + native.Resources.Count + " assignments=" + native.Assignments.Count);
         }
+        if (comparisons == 0) failures.Add("No comparable records found.");
         File.WriteAllText(Path.Combine(output, "comparison.json"), JsonSerializer.Serialize(new { comparisons, observations, failures }, new JsonSerializerOptions { WriteIndented = true }));
-        Console.WriteLine("Differences: " + failures.Count);
+        Console.WriteLine($"Comparisons={comparisons} observations={observations.Count} unexplained={failures.Count}");
         foreach (var failure in failures.Take(20)) Console.WriteLine(failure);
         return failures.Count == 0 ? 0 : 1;
     }

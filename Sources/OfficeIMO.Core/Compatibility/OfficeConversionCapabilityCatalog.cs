@@ -56,7 +56,9 @@ public enum OfficeConversionTextFormattingKind {
     /// <summary>The destination retains rendered pixels and cannot retain editable text or font semantics.</summary>
     FlattenedRaster,
     /// <summary>The format carries tabular values only and has no font or text-style model.</summary>
-    DataOnly
+    DataOnly,
+    /// <summary>The destination applies its own report styles to source values without retaining source formatting.</summary>
+    GeneratedReport
 }
 
 /// <summary>One package-neutral conversion route exposed by OfficeIMO.</summary>
@@ -252,6 +254,7 @@ public static partial class OfficeConversionCapabilityCatalog {
     // The shared host route set. OfficeIMO.Workflows executes exactly these routes and the Tool CLI and MCP server
     // resolve conversions from it; host tests verify every id has an implementation.
     private static readonly HashSet<string> HostExecutableIds = new(StringComparer.OrdinalIgnoreCase) {
+        "project-xml", "project-xlsx", "project-xml-mpp", "project-pdf", "project-html", "project-docx", "project-pptx",
         "doc-pdf", "txt-pdf", "docx-pdf", "xlsx-pdf", "pptx-pdf", "html-pdf", "markdown-pdf",
         "notebook-pdf", "notebook-markdown", "notebook-html", "notebook-docx", "notebook-source-ipynb", "notebook-source-pdf", "rtf-pdf", "xps-pdf", "djvu-pdf", "heic-pdf",
         "pdf-docx", "pdf-xlsx", "pdf-pptx", "pdf-html", "pdf-epub", "book-project-epub", "odg-pdf", "visio-pdf", "publisher-pdf", "chm-pdf", "chm-markdown", "chm-epub",
@@ -606,6 +609,13 @@ public static partial class OfficeConversionCapabilityCatalog {
         Route("visio-binary-pdf", "Binary Visio", "PDF", OfficeConversionInputKind.File, new[] { ".vsd", ".vst" }, ".pdf", "OfficeIMO.Visio.Pdf", "var imported = VisioDocument.LoadLegacyBinary(sourcePath); var importReport = imported.Report; var saved = imported.Value.SaveAsPdf(output, new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages })", "Infer the drawing or template family from the source path and project pages through the existing PDF engine; retain source import and projection diagnostics.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
         Route("visio-pdf", "Visio", "PDF", OfficeConversionInputKind.File, new[] { ".vsdx", ".vdx", ".vtx" }, ".pdf", "OfficeIMO.Visio.Pdf", "VisioDocument.Load(stream).SaveAsPdf(output, options)", "Export cached diagram pages or a semantic text and topology report, with explicit source and PDF loss diagnostics.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
         Route("odg-pdf", "ODG/FODG", "PDF", OfficeConversionInputKind.File, new[] { ".odg", ".fodg" }, ".pdf", "OfficeIMO.OpenDocument.Odg.Pdf", "OdgDocument.Load(stream) or LoadFlatXml(stream), then SaveAsPdf(output, options)", "Render Draw pages at their source dimensions with page-qualified projection losses.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
+        Route("project-xml", "Project", "Project XML", OfficeConversionInputKind.File, new[] { ".mpp", ".mpt", ".mpx" }, ".xml", "OfficeIMO.Workflows", "ProjectDocument.Load(stream).Save(output, options)", "Export the stored schedule to Project XML with field and preservation diagnostics.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
+        Route("project-xml-mpp", "Project XML", "Project", OfficeConversionInputKind.File, new[] { ".xml" }, ".mpp", "OfficeIMO.Workflows", "ProjectDocument.Load(stream).Save(output, options)", "Create a schedule from representable Project XML. MPP14 is the default. Reject any fidelity loss.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
+        Route("project-pdf", "Project", "PDF", OfficeConversionInputKind.File, new[] { ".mpp", ".mpt", ".mpx" }, ".pdf", "OfficeIMO.Workflows", "ProjectReportWorkflow.ToPdf(project.CreateStoredView())", "Render stored task dates as a portable Gantt report.", OfficeConversionFidelityKind.FixedLayout, "byte[]"),
+        Route("project-html", "Project", "HTML", OfficeConversionInputKind.File, new[] { ".mpp", ".mpt", ".mpx" }, ".html", "OfficeIMO.Workflows", "ProjectReportWorkflow.ToHtml(project.CreateStoredView())", "Export stored task dates as an HTML table and Gantt report.", OfficeConversionFidelityKind.Semantic, "string"),
+        Route("project-docx", "Project", "DOCX", OfficeConversionInputKind.File, new[] { ".mpp", ".mpt", ".mpx" }, ".docx", "OfficeIMO.Workflows", "ProjectReportWorkflow.CreateWord(project.CreateStoredView())", "Create a Word report of stored tasks and dates with a Gantt chart.", OfficeConversionFidelityKind.Semantic, "WordDocument"),
+        Route("project-pptx", "Project", "PPTX", OfficeConversionInputKind.File, new[] { ".mpp", ".mpt", ".mpx" }, ".pptx", "OfficeIMO.Workflows", "ProjectReportWorkflow.CreatePowerPoint(project.CreateStoredView())", "Present stored tasks and dates with a Gantt chart.", OfficeConversionFidelityKind.Semantic, "PowerPointDocument"),
+        Route("project-xlsx", "Project", "XLSX", OfficeConversionInputKind.File, new[] { ".mpp", ".mpt", ".mpx" }, ".xlsx", "OfficeIMO.Workflows", "ProjectDataWorkflow.CreateExcel(project.ExportTables(allowLossyProjection: true))", "Report stored tasks, resources, assignments and calendars in four worksheets with transfer notes.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("publisher-pdf", "Publisher", "PDF", OfficeConversionInputKind.File, new[] { ".pub" }, ".pdf", "OfficeIMO.Publisher.Pdf", "PublisherDocument.Load(stream, readOptions).SaveAsPdf(output, pdfOptions)", "Recover native publication pages with searchable text and carry source and PDF fidelity diagnostics.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport", browser: true)
         };
 
@@ -794,6 +804,13 @@ public static partial class OfficeConversionCapabilityCatalog {
     private static (OfficeConversionTextFormattingKind Kind, string Contract) GetTextFormattingContract(
         string source,
         string target) {
+        if (source == "Project" && target == "PDF")
+            return (OfficeConversionTextFormattingKind.FixedLayoutAppearance,
+                "Renders stored schedule values with fixed Gantt report typography. Project views and source fonts are omitted.");
+        if (source == "Project" && target is "PPTX" or "DOCX" or "HTML" or "XLSX") {
+            return (OfficeConversionTextFormattingKind.GeneratedReport,
+                "Uses report or table typography for stored schedule values. Project views, fonts and text styling are omitted.");
+        }
         if (target == "AZW3") {
             return (OfficeConversionTextFormattingKind.SyntaxSubset,
                 "Preserves semantic chapter markup, supported reflowable styles, and embedded TrueType and OpenType fonts.");

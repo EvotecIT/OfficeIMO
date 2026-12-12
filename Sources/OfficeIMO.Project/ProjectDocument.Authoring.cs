@@ -29,26 +29,36 @@ public sealed partial class ProjectDocument {
         _assignments.Add(new PendingAssignment(task, resource, units));
     }
 
-    /// <summary>Resolves pending aliases and returns the underlying document. No save or calculation occurs.</summary>
-    /// <remarks>Scalar edits are immediate. Unresolved aliases create no pending relationships and can be corrected before retrying End.</remarks>
-    public ProjectDocument End() {
+    internal bool HasPendingReferences => _links.Count != 0 || _assignments.Count != 0;
+
+    /// <summary>Discards queued dependencies and assignments. Registered aliases and applied edits are unchanged.</summary>
+    public void DiscardPendingReferences() {
         EnsureMutable();
-        var edges = new HashSet<string>(Dependencies.Where(d => d.Predecessor != null).Select(d => d.Predecessor!.Uid + ":" + d.Successor.Uid), StringComparer.Ordinal);
-        var assigned = new HashSet<string>(Assignments.Where(a => a.Task != null && a.Resource != null).Select(a => a.Task!.Uid + ":" + a.Resource!.Uid), StringComparer.Ordinal);
+        _links.Clear();
+        _assignments.Clear();
+    }
+
+    /// <summary>Resolves pending aliases and returns the underlying document. No save or calculation occurs.</summary>
+    /// <remarks>Scalar edits are immediate. Unresolved aliases create no pending relationships and can be corrected before retrying ResolveReferences.</remarks>
+    public ProjectDocument ResolveReferences() {
+        EnsureMutable();
+        var edges = new HashSet<(int, int)>(DependencyPairs);
+        var assigned = new HashSet<(int, int)>(AssignmentPairs);
         foreach (var item in _links) {
             if (!_taskAliases.TryGetValue(item.Alias, out var predecessor)) throw new InvalidOperationException("Unresolved task alias: " + item.Alias);
             CheckMember(predecessor); CheckMember(item.Successor);
-            if (predecessor == item.Successor || !Enum.IsDefined(typeof(ProjectDependencyType), item.Type) || !edges.Add(predecessor.Uid + ":" + item.Successor.Uid))
+            if (predecessor == item.Successor || !Enum.IsDefined(typeof(ProjectDependencyType), item.Type) || !edges.Add(PairKey(predecessor.Uid, item.Successor.Uid)))
                 throw new InvalidOperationException("Invalid or duplicate deferred dependency: " + item.Alias);
         }
         foreach (var item in _assignments) {
             if (!_resourceAliases.TryGetValue(item.Alias, out var resource)) throw new InvalidOperationException("Unresolved resource alias: " + item.Alias);
             CheckMember(resource); CheckMember(item.Task);
-            if (!assigned.Add(item.Task.Uid + ":" + resource.Uid)) throw new InvalidOperationException("Duplicate deferred assignment: " + item.Alias);
+            if (!assigned.Add(PairKey(item.Task.Uid, resource.Uid))) throw new InvalidOperationException("Duplicate deferred assignment: " + item.Alias);
         }
         foreach (var item in _links) Dependencies.Add(_taskAliases[item.Alias], item.Successor, item.Type).Lag = item.Lag;
         foreach (var item in _assignments) Assignments.Add(item.Task, _resourceAliases[item.Alias], item.Units);
-        _links.Clear(); _assignments.Clear(); return this;
+        DiscardPendingReferences();
+        return this;
     }
     private static void CheckAlias<T>(string alias, Dictionary<string, T> aliases) {
         ArgumentException.ThrowIfNullOrWhiteSpace(alias);

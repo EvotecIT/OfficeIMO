@@ -3,16 +3,23 @@ using System.Globalization;
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectNativeCodec {
-    private static void ReadCustomValues(ProjectDocument document, ProjectNativeRecord record, ProjectCollection<ProjectCustomFieldValue> values, bool task, CancellationToken token) {
+    private static void ReadCustomValues(ProjectDocument document, ProjectNativeRecord record,
+        Dictionary<uint, ProjectCustomFieldDefinition> definitions, ProjectCollection<ProjectCustomFieldValue> values, bool task, CancellationToken token) {
         uint prefix = task ? 0x0b400000u : 0x0c400000u;
         void Field(uint relative, string kind, int number, string name) {
             token.ThrowIfCancellationRequested();
             uint id = prefix | relative;
             string fieldId = id.ToString(CultureInfo.InvariantCulture);
             string? text = null; int? durationFormat = null;
+            if (kind == "Text" && document.NativeSource!.LookupFields.Contains(id)) {
+                var lookup = definitions[id];
+                if (record.Value(id) is ProjectNativeValue reference)
+                    ReadLookupSelection(document, lookup, reference, values);
+                return;
+            }
             if (kind == "Flag") {
                 bool? flag = record.Boolean(id);
-                if (flag == true || (flag.HasValue && document.CustomFields.Any(f => f.FieldId == fieldId))) text = flag == true ? "1" : "0";
+                if (flag == true || (flag.HasValue && definitions.ContainsKey(id))) text = flag == true ? "1" : "0";
             } else if (record.Value(id).HasValue) {
                 switch (kind) {
                     case "Text": text = record.Text(id); break;
@@ -25,9 +32,9 @@ internal static partial class ProjectNativeCodec {
                 }
             }
             if (text == null) return;
-            var value = values.Add(); value.FieldId = fieldId; value.Value = text; value.DurationFormat = durationFormat;
-            var definition = document.CustomFields.FirstOrDefault(f => f.FieldId == fieldId);
+            definitions.TryGetValue(id, out var definition);
             if (definition != null) definition.FieldName = name;
+            var value = values.Add(); value.FieldId = fieldId; value.Value = text; value.DurationFormat = durationFormat;
         }
         foreach (var field in task ? ProjectCustomFieldIdentity.TaskFields : ProjectCustomFieldIdentity.ResourceFields) Field(field.Relative, field.Kind, field.Number, field.Name);
     }

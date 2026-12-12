@@ -44,7 +44,7 @@ public sealed class ProjectViewRow {
     public DateTime? BaselineStart { get; }
     /// <summary>Selected baseline finish when available.</summary>
     public DateTime? BaselineFinish { get; }
-    /// <summary>Work hours intersecting each visible bucket, including actual and overtime work.</summary>
+    /// <summary>Work hours intersecting each visible bucket, including actual and overtime work. Empty for stored task views without interval calculations.</summary>
     public IReadOnlyList<decimal> BucketWorkHours { get; }
     /// <summary>Invariant text for an explicitly selected report column.</summary>
     public string GetText(ProjectViewColumn column) => column switch {
@@ -89,7 +89,7 @@ public sealed class ProjectViewLink {
 public sealed partial class ProjectView {
     internal readonly ProjectViewOptions Layout;
     internal ProjectView(string title, long revision, ProjectViewOptions layout, ProjectViewColumn[] columns,
-        ProjectViewRow[] rows, ProjectViewBucket[] buckets, ProjectViewLink[] links, ProjectDiagnostic[] diagnostics) {
+        ProjectViewRow[] rows, ProjectViewBucket[] buckets, ProjectViewLink[] links, OfficeDiagnostic[] diagnostics) {
         Title = title; ModelRevision = revision; Layout = layout; Kind = layout.Kind;
         Columns = Array.AsReadOnly(columns); Rows = Array.AsReadOnly(rows);
         Buckets = Array.AsReadOnly(buckets); Links = Array.AsReadOnly(links);

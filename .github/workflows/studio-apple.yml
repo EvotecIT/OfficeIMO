@@ -41,7 +41,7 @@ jobs:
     if: needs.changes.outputs.selected == 'true'
     name: Native Apple qualification
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 210
     permissions:
       contents: read
       actions: read
@@ -114,8 +114,16 @@ jobs:
             echo "The $ENGINE engine declares every export in $header."
           else
             echo "current=false" >> "$GITHUB_OUTPUT"
-            echo "::warning title=Studio engine is older than the native header::The $ENGINE engine lacks: $(paste -sd, - <<< "$missing"). A pull request that adds exports compiles once the Studio Apple engine workflow has built them from master."
+            echo "::warning title=Studio engine is older than the native header::The $ENGINE engine lacks: $(paste -sd, - <<< "$missing"). Building the engine from this checkout."
           fi
+      - uses: actions/setup-dotnet@v6
+        if: steps.check.outputs.current == 'false'
+        with:
+          global-json-file: global.json
+      - name: Build the checkout engine for new exports
+        if: steps.check.outputs.current == 'false'
+        shell: pwsh
+        run: ./Build/Studio/Apple/Build-StudioEngine.ps1 -Force -WorkDirectory (Join-Path $env:RUNNER_TEMP 'studio-engine')
       - name: Swift state contracts
         run: >-
           swift test --package-path Apple --scratch-path "$RUNNER_TEMP/studio-state"

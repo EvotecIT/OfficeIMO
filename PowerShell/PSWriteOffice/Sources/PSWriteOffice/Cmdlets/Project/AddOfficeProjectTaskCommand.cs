@@ -58,7 +58,7 @@ public sealed class AddOfficeProjectTaskCommand : PSCmdlet {
         task.IsCritical = false;
         task.EffortDriven = false;
         if (DurationDays.HasValue) task.Duration = ProjectDuration.WorkingDays(DurationDays.Value);
-        Document.NormalizeDisplayIds();
+        Document.NormalizeDisplayIds(overwriteExplicit: false);
         if (PassThru.IsPresent) WriteObject(task);
     }
 }

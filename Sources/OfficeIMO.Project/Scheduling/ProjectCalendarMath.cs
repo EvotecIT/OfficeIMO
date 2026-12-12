@@ -25,6 +25,18 @@ public sealed partial class ProjectCalendar {
 
 /// <summary>One calculation's bounded calendar intersection, shared by duration, dependency, and resource analysis.</summary>
 internal sealed class ProjectCalendarMath {
+    internal static ProjectCalendar[] AssignmentCalendars(ProjectAssignment assignment) {
+        var task = assignment.Task!;
+        var fallback = assignment.Document.Calendar ?? task.Calendar;
+        if (task.IgnoreResourceCalendar == true) {
+            var selected = task.Calendar ?? fallback;
+            return selected == null ? Array.Empty<ProjectCalendar>() : new[] { selected };
+        }
+        var resource = assignment.Resource?.Calendar ?? fallback;
+        if (resource == null) return Array.Empty<ProjectCalendar>();
+        return task.Calendar == null || task.Calendar == resource ? new[] { resource } : new[] { resource, task.Calendar };
+    }
+
     private readonly ProjectCalendar[] _calendars;
     private readonly int _maxDays;
     private readonly CancellationToken _token;
@@ -58,7 +70,7 @@ internal sealed class ProjectCalendarMath {
                 if (!week.FromDate.HasValue || !week.ToDate.HasValue)
                     throw new NotSupportedException("Work-week calculation requires explicit start and finish dates.");
             foreach (var exception in current.Exceptions) {
-                if (exception.HasUnqualifiedRecurrence) throw new NotSupportedException("Recurring calendar exceptions require an expanded, qualified date range before calculation.");
+                if (exception.IsRotationEdited || (exception.HasUnqualifiedRecurrence && exception.Pattern == null)) throw new NotSupportedException("Recurring calendar exceptions require an expanded, qualified date range before calculation.");
                 if (!exception.FromDate.HasValue || !exception.ToDate.HasValue)
                     throw new NotSupportedException("Calendar-exception calculation requires explicit start and finish dates.");
             }
@@ -132,7 +144,7 @@ internal sealed class ProjectCalendarMath {
         // Exceptions inherited from a base remain effective even when a derived calendar supplies an ordinary weekday.
         for (var current = calendar; current != null; current = current.BaseCalendar) {
             _token.ThrowIfCancellationRequested();
-            var exceptions = current.Exceptions.Where(e => Covers(e.FromDate, e.ToDate, date)).ToArray();
+            var exceptions = current.Exceptions.Where(e => Covers(e.FromDate, e.ToDate, date) && e.MatchesDay(date)).ToArray();
             var legacy = current.WeekDays.Where(d => d.Day == null && Covers(d.FromDate, d.ToDate, date)).ToArray();
             if (exceptions.Length + legacy.Length > 1) throw new InvalidDataException("Overlapping calendar exceptions are ambiguous.");
             if (exceptions.Length == 1) return Times(exceptions[0].IsWorking, exceptions[0].WorkingTimes);
