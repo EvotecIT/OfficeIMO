@@ -243,7 +243,8 @@ public sealed partial class CrystalReportProgramTests {
         byte[]? footerObject = null, byte[]? extraProgram = null, int repeatGroupHeader = 0, bool includeFooterCaption = false,
         byte[]? groupRecords = null, byte[]? groupOrder = null, byte[]? groupName = null,
         bool compactGroupBands = false, bool groupAreaBreak = false, int? producerMajor = null, byte[]? recordSelection = null,
-        byte[][]? footerObjects = null, byte[][]? reportFooterObjects = null, byte[]? reportHeaderExtra = null, bool textRegister = false, string? visibilityKey = null, byte[]? footerPredicate = null, bool footerRecord = false) {
+        byte[][]? footerObjects = null, byte[][]? reportFooterObjects = null, byte[]? reportHeaderExtra = null, bool textRegister = false, string? visibilityKey = null, byte[]? footerPredicate = null, bool footerRecord = false,
+        (int Index, byte[] Header, byte[] Footer, byte[] Definition)[]? nestedBands = null) {
         byte[] font = [
             .. Record(0x0101, Record(0x0100, Dword(0x00800000)), UnsetTextReferences(6)),
             .. Record(0x0008, Name("Arial"), new byte[11], Word(700), Dword(280)), .. Record(0x0102)
@@ -268,6 +269,13 @@ public sealed partial class CrystalReportProgramTests {
                 : includeFooterCaption || (!inHeader && !inDetail) ? [caption] : [])),
             .. groupRecords ?? [.. Group(textRegister ? 0 : 1), .. Record(0x00e6)], .. Record(0x0089)
         ];
+        if (nestedBands is not null) {
+            groupLayout = nestedBands.SelectMany(level => new byte[][] {
+                Record(0x0088, Word(0), Word(0), [0, 0, 0, 0, 57, 81, 7, 0], groupAreaExtension),
+                Record(0x009b, [3], Word(level.Index)), Area(true, [level.Header]), Area(false, [level.Footer]),
+                level.Definition, Record(0x0089)
+            }.SelectMany(data => data)).ToArray();
+        }
         int? major = compactGroupBands ? 11 : producerMajor;
         byte[] version = major is int value ? Record(0x0064, Word(value), Word(0), [0, 0, 0]) : [];
         byte[]? promptDirectory = visibilityKey is null && footerPredicate is null ? null

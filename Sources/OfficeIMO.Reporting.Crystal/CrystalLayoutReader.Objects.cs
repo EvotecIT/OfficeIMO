@@ -506,7 +506,7 @@ internal sealed partial class CrystalLayoutReader {
                 Require(detail.Name == field.Name, "Conflicting qualified field name");
                 Require(detail.Type != CrystalSavedFieldType.Memo, "Native memo field layout");
                 if (bandType is 0x0097 or 0x0099 && detail.Type == CrystalSavedFieldType.String
-                    && _dataset.Execution?.Group?.Field == detail.Name) {
+                    && _currentGroup?.Field == detail.Name) {
                     return (GroupKeyExpression(field.Name), detail.Type, null);
                 }
                 Require(BindRecordScope(bandType), "Unresolved record field");
@@ -598,7 +598,7 @@ internal sealed partial class CrystalLayoutReader {
     private (ReportExpression Expression, CrystalSavedFieldType Type, string? Format) ReadSummaryField(
         (string Name, int Pool, int Index) field, ushort bandType) {
         Require(_sums.TryGetValue(field.Index, out var summary) && bandType != 0x0095, "Unresolved summary scope");
-        Require(!summary!.InGroup || bandType is 0x0097 or 0x0099, "Unresolved group summary scope");
+        Require(!summary!.InGroup || (bandType is 0x0097 or 0x0099 && summary.GroupLevel == _groupAreaCount + 1), "Unresolved group summary scope");
         string prefix = summary.Operation switch {
             ReportSummaryOperation.Sum => summary.AsPercentageOfReport ? "Percentage of Sum of " : "Sum of ",
             ReportSummaryOperation.Average => "Avg of ",
@@ -646,8 +646,9 @@ internal sealed partial class CrystalLayoutReader {
         new(source, scope => scope.GroupKey ?? throw Unsupported("Missing group name"),
             definition: new ReportExpressionDefinition.GroupKey());
 
-    private static bool IsGroupNameField((string Name, int Pool, int Index) field, ushort bandType) =>
-        field is ("Group #1 Name", 4, 0) && bandType is 0x0097 or 0x0099;
+    private bool IsGroupNameField((string Name, int Pool, int Index) field, ushort bandType) =>
+        bandType is 0x0097 or 0x0099 && field.Pool == 4 && field.Index == _groupAreaCount &&
+        field.Name == (_groupAreaCount switch { 0 => "Group #1 Name", 1 => "Group #2 Name", _ => "Group #3 Name" });
 
     private bool IsXiPageFooterNumber((string Name, int Pool, int Index) field, ushort bandType) =>
         _isVersionEleven && !_subreport && bandType == 0x0093 && field is ("Page Number", 3, 9);

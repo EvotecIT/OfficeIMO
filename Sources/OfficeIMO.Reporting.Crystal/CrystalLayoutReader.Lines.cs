@@ -74,7 +74,9 @@ internal sealed partial class CrystalLayoutReader {
             || ((legacyLine || _isVersionEleven) && bandType == 0x0095);
         return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke),
             ToRgb(color & 0xffffff), dashStyle) {
-            CenteredOnBandTop = sharedBandBoundary && top == 0 && edges[2] == 1 && stroke == 20
+            // The outer edge of the nested subtotal stroke extends a quarter point into the preceding band.
+            AllowedTopOverlap = HasNestedBands && bandType == 0x0099 && top == .5 && stroke == 30 && edges[2] == 1 ? .25
+                : sharedBandBoundary && top == 0 && edges[2] == 1 && stroke == 20 ? .5 : 0
         };
     }
 

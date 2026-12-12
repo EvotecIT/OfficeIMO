@@ -18,7 +18,9 @@ internal sealed partial class CrystalLayoutReader {
 
     private void ValidateInBandDrawings(double printableWidth) {
         foreach (var drawing in _inBandDrawingAnchors) {
-            int ordinal = drawing.Key.Index;
+            // Group pairs are stored outer to inner, but their footers print inner to outer.
+            int ordinal = HasNestedBands && drawing.Key.Type == 0x0099
+                ? _groupAreaCount - 1 - drawing.Key.Index : drawing.Key.Index;
             foreach (ushort type in BandPrintOrder) {
                 if (type == drawing.Key.Type) break;
                 if (_authoredBandCounts.TryGetValue(type, out int count)) ordinal += count;
@@ -28,10 +30,20 @@ internal sealed partial class CrystalLayoutReader {
         Require(_inBandDrawingRight <= printableWidth + .001, "In-band drawing printable width");
     }
 
+    private void ValidateNestedGroupArea() {
+        Require(_betweenGroups == ReportPageBreak.None && IsLevelBand(0x0097) && IsLevelBand(0x0099),
+            "Nested group section layout");
+
+        bool IsLevelBand(ushort tag) =>
+            _authoredBandCounts[tag] == _groupAreaCount && Bands(tag).Count == _groupAreaCount &&
+            Bands(tag)[_groupAreaCount - 1] is { HasSectionSuppression: false, PageBreakBefore: ReportPageBreak.None,
+                RestartPageNumberAfter: false, SuppressesIfBlank: false };
+    }
+
     private void ReadAreaPair(CrystalRecordReader records, ushort pairEnd, ushort header, ushort footer, int areaKind,
         bool emptyFooter = false, bool grouped = false) {
         var code = records.ReadRecord(0x009b, Schema);
-        Require(code.ReadNarrow() == areaKind && code.ReadUInt16() == 0 && code.Remaining == 0, "Area kind or group index");
+        Require(code.ReadNarrow() == areaKind && code.ReadUInt16() == (grouped ? _groupAreaCount : 0) && code.Remaining == 0, "Area kind or group index");
         ReadArea(records, header);
         ReadArea(records, emptyFooter ? null : footer);
         if (grouped) {

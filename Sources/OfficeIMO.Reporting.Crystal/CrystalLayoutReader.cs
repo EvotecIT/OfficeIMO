@@ -52,7 +52,10 @@ internal sealed partial class CrystalLayoutReader {
     private bool _footerRequiresPageCount;
     private bool _reportHeaderRequiresPageCount;
     private bool _headerRequiresPageCount;
-    private bool _hasGroupBands;
+    private int _groupAreaCount;
+    private bool _hasGroupBands => _groupAreaCount > 0;
+    private bool HasNestedBands => _dataset.Execution?.Group?.Child is not null;
+    private ReportRecordGroup? _currentGroup;
     private bool _compactGroupBands;
     private bool _keepGroupTogether;
     private bool _repeatGroupHeaders;
@@ -72,7 +75,7 @@ internal sealed partial class CrystalLayoutReader {
         _chartGrids = compiled.ChartGrids;
         _runningSums = compiled.RunningSums;
         Require(!compiled.IsVersionEleven || _dataset.Execution?.Group?.NumericKey is null, "XI integer group print sections");
-        Require(_dataset.Execution?.Group?.Child is null, "Nested group print sections");
+        Require(!HasNestedBands || (compiled.IsVersionFourteen && _crossTabs.Count == 0), "Nested group print sections");
         Require(!compiled.HasTabularOnlyOptions, "Report options qualified only for tabular output");
         _resources = resources;
         _limits = limits;
@@ -209,7 +212,8 @@ internal sealed partial class CrystalLayoutReader {
                     break;
                 case 0x0088:
                     _compactGroupBands = _isVersionEleven && value.Remaining == 12;
-                    Require(!_hasGroupBands && (_compactGroupBands || value.Remaining == 24), "Multiple or unqualified group areas");
+                    _currentGroup = _hasGroupBands ? _currentGroup?.Child : _dataset.Execution?.Group;
+                    Require((!_hasGroupBands || _currentGroup is not null) && (_compactGroupBands || value.Remaining == 24), "Multiple or unqualified group areas");
                     int repeatGroupHeader = value.ReadUInt16();
                     int keepTogether = value.ReadUInt16();
                     Require(repeatGroupHeader is 0 or 1 && keepTogether is 0 or 1
@@ -217,8 +221,10 @@ internal sealed partial class CrystalLayoutReader {
                             : value.Matches([0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 255, 255])), "Multiple or unqualified group areas");
                     _keepGroupTogether = keepTogether == 1;
                     _repeatGroupHeaders = repeatGroupHeader == 1;
+                    Require(!HasNestedBands || (!_keepGroupTogether && !_repeatGroupHeaders), "Nested group pagination");
                     ReadAreaPair(reader, 0x0089, 0x0097, 0x0099, areaKind: 3, grouped: true);
-                    _hasGroupBands = true;
+                    _groupAreaCount++;
+                    if (HasNestedBands) ValidateNestedGroupArea();
                     break;
                 case 0x0116 when variableCount > 0:
                     // The data compiler already validated the variable declarations.
@@ -255,6 +261,7 @@ internal sealed partial class CrystalLayoutReader {
             && paperWidth == 12240 && paperHeight == 15840), "Explicit Letter paper rectangle");
         Require(!standalonePaperExtension || (paperRectangleCount == 1 && pageSetupCount == 1),
             "Multiple or missing paper rectangles or page setups");
+        Require(!HasNestedBands || (_currentGroup is { Child: null } && detailColumns is null), "Missing nested group bands");
         Require(mailingLabelSetup == detailColumns.HasValue, "Multi-column layout");
         if (mailingLabelSetup) {
             Require(detailColumnDeclarations == 1, "Multiple column declarations");
@@ -366,7 +373,7 @@ internal sealed partial class CrystalLayoutReader {
             && !band.Items.OfType<ReportTextItem>().Any(item => item.UsesPageScope))), "Repeating group header layout");
         ReportItem detailBody = _hasGroupBands
             ? new ReportPositionedGroupItem(DatasetName, groupHeaders, details, Bands(0x0099), _betweenGroups) {
-                KeepTogether = _keepGroupTogether, RepeatHeadersOnNewPage = _repeatGroupHeaders
+                KeepTogether = _keepGroupTogether, RepeatHeadersOnNewPage = _repeatGroupHeaders, HasNestedBands = HasNestedBands
             }
             : details.Count == 1 && detailColumns is null ? details[0]
             : new ReportPositionedDetails(DatasetName, details) { Columns = detailColumns };

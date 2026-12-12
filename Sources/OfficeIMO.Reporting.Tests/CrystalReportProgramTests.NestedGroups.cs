@@ -5,6 +5,10 @@ using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
+using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Reporting.Rdl;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Reporting.Tests;
 
@@ -202,8 +206,43 @@ public sealed partial class CrystalReportProgramTests {
         return CrystalReportImport.LoadReport(native, [], useSavedData: false, 360).Definition;
     }
 
+    [Fact]
+    public void NestedBandsPrintChildTotalsBeforeParentTotalsAndRestartAtEachParent() {
+        var definition = NestedGroups(print: true);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add("West", "Alpha", "C", 41d);
+        rows.Rows.Add("East", "Beta", "A", 31d);
+        rows.Rows.Add("East", "Alpha", "B", 21d);
+        rows.Rows.Add("East", "Alpha", "A", 11d);
+        rows.Rows.Add("East", "Alpha", "A", 12d);
+        var options = new ReportRunOptions { Culture = System.Globalization.CultureInfo.InvariantCulture };
+        options.SetData("Records", rows);
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        Assert.True(result.PageCount > 1);
+        Assert.Equal(new[] { "East", "Alpha", "A", "23.00", "B", "21.00", "44.00", "Beta", "A", "31.00",
+            "31.00", "75.00", "West", "Alpha", "C", "41.00", "41.00", "41.00" },
+            result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>().Select(text => text.Value));
+        using var pdf = new MemoryStream();
+        result.SaveAsPdf(pdf);
+        using var document = PdfDocument.Load(pdf.ToArray());
+        Assert.Contains("75.00", document.ExtractText());
+        using var rdl = new MemoryStream();
+        var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_LAYOUT");
+        Assert.Empty(rdl.ToArray());
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void NestedBandScopeMismatchBlocksPrintButPreservesTabularData(bool badIndex, bool badSummary) {
+        var definition = NestedGroups(print: true, badIndex: badIndex, badSummary: badSummary);
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);
+        definition.Compile(ReportOutputs.TabularXlsx);
+    }
+
     private static ReportDefinition NestedGroups(int orderOrdinal = 3, int summaryLevel = 3, int labelOrdinal = 2,
-        string team = "Accounts.Team") {
+        string team = "Accounts.Team", bool print = false, bool badIndex = false, bool badSummary = false) {
         string[] fields = [GroupField, team, "Accounts.Agent"];
         var orders = fields.SelectMany((field, i) => Formula($"Group #{i + 1} Order", 5,
             "if IsNull ({" + field + "})\r\nthen 2\r\nelse 2", [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8],
@@ -211,10 +250,17 @@ public sealed partial class CrystalReportProgramTests {
         var labels = fields.SelectMany((_, i) => Record(0x0079,
             Record(0x0071, [0, 0, 0, 1, 0, 11], Word(41), Dword(1), [0, 0, 0], Word(82)),
             Word(0), [(byte)i, 0, 0, 0, 1, 0])).ToArray();
-        var groups = fields.SelectMany((field, i) => Group(i == 2 ? orderOrdinal : i + 1, field: field, fieldOrdinal: i,
+        var definitions = fields.Select((field, i) => Group(i == 2 ? orderOrdinal : i + 1, field: field, fieldOrdinal: i,
             groupLabel: ($"Group #{i + 1} Name", i == 2 ? labelOrdinal : i), orderName: $"@Group #{i + 1} Order")
-            .Concat(Record(0x00e6))).ToArray();
-        return ReadGroupCaption(inHeader: true, producerMajor: 14, groupOrder: orders, groupName: labels, groupRecords: groups,
+            .Concat(Record(0x00e6)).ToArray()).ToArray();
+        byte[] number = Record(0x00f8, Word(0), [1], Word(1), Word(1), Word(2), [9, 0], Word(0),
+            [0], Name(","), Name("."), Name(string.Empty), Word(0), new byte[4], Name("<Default Format>"));
+        var bands = fields.Select((field, i) => (badIndex && i == 1 ? 0 : i,
+            i == 1 ? StandaloneGroupName("Group #2 Name", 4, i) : StandaloneGroupName(field, 0, i),
+            StandaloneGroupName("Sum of Accounts.Amount", 2, badSummary && i == 1 ? 0 : 2 - i, number),
+            definitions[i])).ToArray();
+        return ReadGroupCaption(inHeader: true, producerMajor: 14, groupOrder: orders, groupName: labels,
+            groupRecords: definitions.SelectMany(data => data).ToArray(), nestedBands: print ? bands : null,
             extraProgram: [.. Field(team.Substring("Accounts.".Length), CrystalSavedFieldType.String), .. Field("Agent", CrystalSavedFieldType.String),
                 .. Field("Amount", CrystalSavedFieldType.Number),
                 .. new[] { summaryLevel, 2, 1, 0 }.SelectMany(level => NativeRecordSummary(0, "Accounts.Amount", 3, 6, 8, level))]);

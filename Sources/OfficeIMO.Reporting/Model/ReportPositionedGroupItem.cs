@@ -15,6 +15,8 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
     internal IReadOnlyList<ReportPositionedBandItem> Details => _details;
     internal IReadOnlyList<ReportPositionedBandItem> Footers => _footers;
     internal ReportPageBreak BetweenGroups => _betweenGroups;
+    // A nested layout has one header and footer per level, stored outermost first.
+    internal bool HasNestedBands { get; init; }
     internal bool KeepTogether { get; init; }
     internal bool RepeatHeadersOnNewPage { get; init; }
 
@@ -45,14 +47,17 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
         bool skipEmptySections = _details.Count > 1 || _details.Any(detail => detail.SuppressesIfBlank);
         foreach (var group in scope.RecordGroups(_dataset)) {
             cancellationToken.ThrowIfCancellationRequested();
-            yield return MeasureGroup(group, pageBreak);
+            yield return MeasureGroup(group, pageBreak, 0);
             pageBreak = _betweenGroups;
         }
 
-        IEnumerable<ReportBand> MeasureGroup(ReportGroupResult group, ReportPageBreak pageBreak) {
+        IEnumerable<ReportBand> MeasureGroup(ReportGroupResult group, ReportPageBreak pageBreak, int level) {
+            cancellationToken.ThrowIfCancellationRequested();
             var groupScope = scope.ForGroup(group);
             List<ReportBand>? repeatedHeaders = RepeatHeadersOnNewPage && _details.Count != 0 ? new() : null;
-            foreach (var header in _headers) {
+            int endHeader = HasNestedBands ? level + 1 : _headers.Count;
+            for (int i = level; i < endHeader; i++) {
+                var header = _headers[i];
                 var band = header.MeasureOnce(groupScope, availableWidth, availableBandHeight, cancellationToken);
                 if (band.Height == 0) continue;
                 repeatedHeaders?.Add(band);
@@ -62,7 +67,13 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
                 };
                 pageBreak = ReportPageBreak.None;
             }
-            var detailRows = _details.Count == 0 ? Array.Empty<DataRow>() : group.Rows;
+            bool leaf = !HasNestedBands || level == _headers.Count - 1;
+            if (!leaf) {
+                foreach (var child in group.Children) {
+                    foreach (var band in MeasureGroup(child, ReportPageBreak.None, level + 1)) yield return band;
+                }
+            }
+            var detailRows = !leaf || _details.Count == 0 ? Array.Empty<DataRow>() : group.Rows;
             foreach (var row in detailRows) {
                 var rowScope = groupScope.WithRecord(row);
                 foreach (var detail in _details) {
@@ -75,7 +86,9 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
                     pageBreak = ReportPageBreak.None;
                 }
             }
-            foreach (var footer in _footers) {
+            int endFooter = HasNestedBands ? level + 1 : _footers.Count;
+            for (int i = level; i < endFooter; i++) {
+                var footer = _footers[i];
                 var band = footer.MeasureOnce(groupScope, availableWidth, availableBandHeight, cancellationToken);
                 if (skipEmptySections && band.Height == 0 && band.Items.Count == 0) continue;
                 yield return band with {
