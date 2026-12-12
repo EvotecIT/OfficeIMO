@@ -178,6 +178,9 @@ internal sealed partial class CrystalLayoutReader {
             Require(records.ReadRecord(0x00a0, Schema).Remaining == 0, "Field object boundary");
         }
 
+        bool detailPageText = bandType == 0x0095 && expressions.Any(expression => expression.DependsOnPage);
+        Require(!detailPageText || (tag == 0x009f && expressions.Count == 1 && conditions is null
+            && !canGrow && !visibility.Suppressed && visibility.DisplayString is null), "Conditional detail page counter");
         return new ReportTextItem(new ReportRectangle(left, top, width, height), expressions, font.Size,
             alignment, font.Bold, formatting.Pattern, new ReportTextDecoration(font.Underline, border.Top, border.Bottom),
             isFieldHeading, new ReportTextAppearance(font.Italic, font.Color, border.Fill, border.Frame, border.Shadow) {
@@ -185,6 +188,7 @@ internal sealed partial class CrystalLayoutReader {
                 BorderRgb = border.Rgb
             }, clipOverflow: clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel, currencyHighlights: highlights,
             conditions: conditions, runFormats: runFormats) {
+                DeferToDetailPage = detailPageText,
                 NumberCulture = formatting.Culture,
                 HasFixedScalarClipping = hasFixedScalarClipping,
                 IsFixedRightAlignedTitle = isFixedRightAlignedTitle,
@@ -533,7 +537,9 @@ internal sealed partial class CrystalLayoutReader {
                     throw Unsupported("Unqualified calculated field or scope.");
                 }
                 if (expression is CrystalDeclarativeFormula { DependsOnPage: true } pageFormula) {
-                    Require(bandType is 0x008d or 0x0091 or 0x0093, "Page formula outside report header or page furniture");
+                    Require(bandType is 0x008d or 0x0091 or 0x0093
+                        || (bandType == 0x0095 && !_subreport && !pageFormula.RequiresDetailRows
+                            && calculation.Type == CrystalSavedFieldType.String), "Page formula outside supported print scope");
                     _requiresPageScope = true;
                     if (pageFormula.RequiresPageCount) {
                         _reportHeaderRequiresPageCount |= bandType == 0x008d;

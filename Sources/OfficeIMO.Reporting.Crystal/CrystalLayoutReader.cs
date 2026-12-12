@@ -315,6 +315,9 @@ internal sealed partial class CrystalLayoutReader {
         var details = Bands(0x0095);
         Require(_authoredBandCounts.TryGetValue(0x0095, out int authoredDetails) && authoredDetails > 0, "Missing or empty detail area");
         Require(details.Count != 0 || !_requiresPageFooterRecord, "Record-scoped page footer with suppressed details");
+        bool detailPageText = details.Any(band => band.Items.OfType<ReportTextItem>().Any(item => item.DeferToDetailPage));
+        Require(!detailPageText || (detailColumns is null && details.All(band => !band.SuppressesIfBlank)),
+            "Detail page counters with multiple columns or blank suppression");
         if (detailColumns is { } labelColumns) ValidateMailingLabelBands(details, labelColumns, measurementWidth);
         bool hasPageSpanningFrame = _spanningBoxes.Any(box => box is not ReportHeaderSpanningBox);
         if (hasPageSpanningFrame) {
@@ -335,11 +338,12 @@ internal sealed partial class CrystalLayoutReader {
             _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount,
             FirstPageHeaderRequiresPageCount: _reportHeaderRequiresPageCount || _headerRequiresPageCount,
             HeaderRequiresPageCount: _headerRequiresPageCount) {
+            HasDeferredDetailText = detailPageText,
             HeaderRecordDataset = _requiresPageHeaderRecord ? DatasetName : null,
             FooterRecordDataset = _requiresPageFooterRecord ? DatasetName : null,
             RequiresDataRefresh = _requiresDataRefresh
         };
-        Require(!(_footerRequiresPageCount || _reportHeaderRequiresPageCount || _headerRequiresPageCount)
+        Require(!(_footerRequiresPageCount || _reportHeaderRequiresPageCount || _headerRequiresPageCount || details.Any(band => band.UsesPageCount))
             || (_betweenGroups != ReportPageBreak.BeforeBandAndRestartNumbering &&
                 !Bands(0x0097).Any(band => band.RestartPageNumberAfter)),
             "Page totals with group numbering resets");

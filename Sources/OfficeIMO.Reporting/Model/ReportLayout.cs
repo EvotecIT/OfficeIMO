@@ -25,6 +25,7 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
 internal sealed record ReportPageBands(IReadOnlyList<ReportItem> FirstPageHeader, IReadOnlyList<ReportItem> Header,
     IReadOnlyList<ReportItem> Footer, bool RequiresPageScope = false, bool RequiresPrintDate = false,
     bool FooterRequiresPageCount = false, bool FirstPageHeaderRequiresPageCount = false, bool HeaderRequiresPageCount = false) {
+    internal bool HasDeferredDetailText { get; init; }
     internal string? HeaderRecordDataset { get; init; }
     internal string? FooterRecordDataset { get; init; }
     internal bool RequiresDataRefresh { get; init; }
@@ -65,6 +66,7 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     internal bool FitSingleLineWidth { get; init; }
     internal bool IsFixedRightAlignedTitle { get; init; }
     internal bool HasFixedTextOverflow => ClipOverflow || TruncateWrappedLines;
+    internal ReportTextItem? DeferredDetailText { get; init; }
     internal bool DependsOnPage { get; init; }
     internal string? FlowValue { get; init; }
     internal string? FlowLabel { get; init; }

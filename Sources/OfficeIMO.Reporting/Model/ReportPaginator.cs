@@ -99,7 +99,7 @@ internal static partial class ReportPaginator {
             bool isFirstPage = pages.Count == firstPageIndex;
             bool captureFlowFooter = flowSection is not null && (footerUsesRecord ? isLastPage : isFirstPage);
             DataRow? footerRecord = footerUsesRecord ? lastRecord : null;
-            if (deferredHeader is not null || footerNeedsPageCount) {
+            if (deferredHeader is not null || footerNeedsPageCount || pageBands?.HasDeferredDetailText == true) {
                 deferredBands.Add(new DeferredPageBands(section, pages.Count, pageNumber, horizontalPage, width, height, bodyBottom,
                     deferredHeader, headerRecord, footerNeedsPageCount, footerRecord, isFirstPage,
                     isFirstPage ? flowSection : null, captureFlowFooter ? flowSection : null));

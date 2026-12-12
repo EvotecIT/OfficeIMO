@@ -66,6 +66,7 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool GregorianDate { get; init; }
     internal bool AppendTwelveHourClock { get; init; }
     internal bool SuppressZeroDisplay { get; init; }
+    internal bool DeferToDetailPage { get; init; }
     internal bool Grows { get; init; }
     internal bool MustFitAuthoredHeight { get; init; }
     internal bool TruncateWrappedLines { get; init; }
@@ -97,7 +98,9 @@ internal sealed partial class ReportTextItem : ReportItem {
         cancellationToken.ThrowIfCancellationRequested();
         scope.SpendWork(InteractionWork);
         if (_conditions is { SuppressionUsesCurrentField: false } && IsSuppressed(scope, cancellationToken)) yield break;
-        int runCount = _dependsOnPage && scope.OmitPageFields ? _flowRunCount : _runs.Count;
+        // Fixed detail counters occupy their authored rectangle before the page is known.
+        bool deferred = DeferToDetailPage && !scope.OmitPageFields && scope.PageCount is null;
+        int runCount = deferred || (_dependsOnPage && scope.OmitPageFields) ? _flowRunCount : _runs.Count;
         bool readsCurrentField = runCount > 0 && _conditions?.SuppressionUsesCurrentField == true;
         object? firstValue = null;
         if (readsCurrentField) {
@@ -175,6 +178,7 @@ internal sealed partial class ReportTextItem : ReportItem {
                 ClipOverflow = _clipOverflow,
                 IsFixedRightAlignedTitle = IsFixedRightAlignedTitle,
                 TruncateWrappedLines = TruncateWrappedLines,
+                DeferredDetailText = deferred ? this : null,
                 DependsOnPage = _dependsOnPage,
                 FlowValue = scope.CaptureFlow && _dependsOnPage && _flowRunCount > 0
                     ? string.Concat(pieces.Take(_flowRunCount)) : null,
