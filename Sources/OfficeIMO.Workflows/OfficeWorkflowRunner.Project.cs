@@ -21,7 +21,7 @@ public sealed partial class OfficeWorkflowRunner {
         limits.MaxInputBytes = Math.Min(limits.MaxInputBytes, request.Limits.MaximumInputBytes);
         limits.MaxCharacters = Math.Min(limits.MaxCharacters, request.Limits.MaximumXmlCharactersInPart);
         // Save is permitted on this detached model only. The input buffer cannot be written.
-        limits.SourceName = request.InputPath;
+        limits.SourceName = request.InputStream?.Name ?? request.InputPath;
         limits.AccessMode = DocumentAccessMode.ReadWrite;
         using var source = new MemoryStream(input, writable: false);
         using var project = ProjectDocument.Load(source, limits, token);
@@ -30,12 +30,14 @@ public sealed partial class OfficeWorkflowRunner {
         if (nativeTarget != (format == ProjectFileFormat.Xml))
             throw new InvalidDataException("The schedule does not match the requested Project conversion.");
         long maximum = request.Limits.MaximumOutputBytes;
+        bool strict = nativeTarget || request.UnifiedConversionOptions?.FailOnLoss == true;
         if (request.Route.Id == "project-xlsx") {
             var tables = project.ExportTables(allowLossyProjection: true, cancellationToken: token);
             var report = new OfficeConversionReport("Project", "Excel", diagnostics: project.ReadDiagnostics.Concat(
                 tables.Notices.Select(message => new OfficeDiagnostic("PROJECT_TABLE_PROJECTION", OfficeDiagnosticSeverity.Warning,
                     message, "/Project", "OfficeIMO.Project", OfficeConversionLossKind.Omission))));
             return SerializeEditableConversion(report, output => {
+                if (strict) report.ThrowIfLoss();
                 using var workbook = ProjectDataWorkflow.CreateExcel(tables, token);
                 workbook.Save(output);
             }, maximum, token);
@@ -50,7 +52,7 @@ public sealed partial class OfficeWorkflowRunner {
             diagnostics: project.ReadDiagnostics.Concat(assessment.Diagnostics).Distinct());
         return SerializeEditableConversion(evidence, output => {
             assessment.ThrowIfErrors();
-            if (nativeTarget) evidence.ThrowIfLoss();
+            if (strict) evidence.ThrowIfLoss();
             project.Save(output, options, token);
         }, maximum, token);
     }

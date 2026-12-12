@@ -58,7 +58,47 @@ public sealed class ProjectConversionTests {
             Assert.Equal(new[] { "Tasks", "Resources", "Assignments", "Calendars", "Transfer notes" },
                 workbook.Sheets.Select(sheet => sheet.Name));
             Assert.Empty(workbook.ValidateDocument());
+            foreach (var (route, extension, code) in new[] {
+                ("project-xml", ".xml", "PROJECT_NATIVE_PRESENTATION_LOSS"),
+                ("project-xlsx", ".xlsx", "PROJECT_TABLE_PROJECTION")
+            }) {
+                string target = Path.Combine(root.FullName, "strict" + extension);
+                File.WriteAllText(target, "original");
+                var strict = await OfficeWorkflow.RunAsync(new OfficeWorkflowRequest {
+                    Operation = OfficeWorkflowOperation.Convert, InputPath = native, OutputPath = target,
+                    ConversionRouteId = route, FileConflict = OfficeFileConflictPolicy.Replace,
+                    ConversionOptions = new OfficeConversionOptions { FailOnLoss = true }
+                });
+                Assert.False(strict.Succeeded);
+                Assert.Equal("original", File.ReadAllText(target));
+                Assert.Contains(strict.Diagnostics, d => d.Code == code);
+            }
             Assert.Equal(before, File.ReadAllBytes(native));
+        } finally { root.Delete(true); }
+    }
+
+    [Fact]
+    public async Task RejectsApplicationTemplateEvenWhenTheProviderUsesAnOpaqueUri() {
+        var root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
+        try {
+            string template = Path.Combine(root.FullName, "local.mpt");
+            using var project = ProjectDocument.Create();
+            project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+            project.Calendar = project.Calendars.AddStandardWorkingWeek();
+            project.Tasks.Add("Template");
+            project.Save(template, new ProjectSaveOptions { Format = ProjectFileFormat.Mpt14, AllowLoss = true });
+            var bytes = File.ReadAllBytes(template);
+            async Task<OfficeWorkflowResult> ConvertTemplate(string name) =>
+                await OfficeWorkflow.RunAsync(new OfficeWorkflowRequest {
+                    Operation = OfficeWorkflowOperation.Convert, InputPath = "content://provider/document",
+                    InputStream = new(name, _ => Task.FromResult<Stream>(new MemoryStream(bytes, false))),
+                    OutputPath = Path.Combine(root.FullName, name + ".xlsx"), ConversionRouteId = "project-xlsx"
+                });
+            var local = await ConvertTemplate("local.mpt");
+            Assert.True(local.Succeeded, local.Summary);
+            var global = await ConvertTemplate("Global.mpt");
+            Assert.False(global.Succeeded);
+            Assert.False(File.Exists(Path.Combine(root.FullName, "Global.mpt.xlsx")));
         } finally { root.Delete(true); }
     }
 
