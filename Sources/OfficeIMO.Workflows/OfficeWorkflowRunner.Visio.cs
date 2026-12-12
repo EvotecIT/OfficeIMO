@@ -23,12 +23,12 @@ public sealed partial class OfficeWorkflowRunner {
             ? VisioDocument.LoadLegacyXml(stream, extension == ".vtx" ? VisioPackageType.Template : VisioPackageType.Drawing, loadOptions, token)
             : null;
         VisioDocument source = imported?.Value ?? VisioDocument.Load(stream, loadOptions, token);
-        var options = settings.Visio ?? new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages };
+        var options = settings.Visio ?? new VisioPdfExportOptions();
         options.SourceName ??= request.InputPath;
         var facts = new Dictionary<string, string> {
             ["sourceFormat"] = extension.TrimStart('.').ToUpperInvariant(),
             ["sourcePages"] = source.Pages.Count.ToString(CultureInfo.InvariantCulture),
-            ["layerVisibility"] = (options.DrawingOptions?.LayerMode ?? VisioLayerRenderMode.Printable).ToString(),
+            ["layerVisibility"] = options.DrawingOptions.LayerMode.ToString(),
             ["pagePolicy"] = "source-dimensions"
         };
         PdfDocumentConversionResult? conversion = null;

@@ -20,9 +20,9 @@ public sealed class PdfNativeSaveEncryptionTests {
         Directory.CreateDirectory(directory);
         try {
             using PdfDocument generated = PdfDocument.Create(builder => builder.Content(content => content.Paragraph(paragraph => paragraph.AddText("Native encrypted output"))));
-            using PdfDocument? loadedDocument = loaded ? PdfDocument.Load(generated.ToBytes(new PdfSaveOptions { AllowLoss = true })) : null;
+            using PdfDocument? loadedDocument = loaded ? PdfDocument.Load(generated.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })) : null;
             PdfDocument document = loadedDocument ?? generated;
-            var options = new PdfSaveOptions { AllowLoss = true,
+            var options = new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report,
                 Encryption = PdfStandardEncryptionOptions.ForPermissions("fixture-owner", PdfStandardPermissions.Print | PdfStandardPermissions.Accessibility) };
             string path = Path.Combine(directory, "Saved.pdf");
             using var output = new MemoryStream();
@@ -38,7 +38,7 @@ public sealed class PdfNativeSaveEncryptionTests {
             using (PdfDocument owner = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "fixture-owner" }))
                 Assert.Contains("Native encrypted output", owner.Read().Text);
             Assert.Equal(sink.StartsWith("file", StringComparison.Ordinal) ? path : null, document.FilePath);
-            using PdfDocument unencrypted = PdfDocument.Load(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+            using PdfDocument unencrypted = PdfDocument.Load(document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
             Assert.Contains("Native encrypted output", unencrypted.Read().Text);
         } finally { Directory.Delete(directory, recursive: true); }
     }
@@ -53,9 +53,9 @@ public sealed class PdfNativeSaveEncryptionTests {
         else createOptions.ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX());
         using PdfDocument document = PdfDocument.Create(builder => builder.Content(content =>
             content.Paragraph(paragraph => paragraph.AddText("Conformance identification"))), createOptions);
-        var save = new PdfSaveOptions { AllowLoss = true,
+        var save = new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report,
             Encryption = PdfStandardEncryptionOptions.ForPermissions("fixture-owner", PdfStandardPermissions.All) };
-        byte[] source = document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] source = document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using PdfDocument loaded = PdfDocument.Load(source);
         Assert.Throws<ArgumentException>(() => document.ToBytes(save));
         Assert.Throws<ArgumentException>(() => loaded.ToBytes(save));

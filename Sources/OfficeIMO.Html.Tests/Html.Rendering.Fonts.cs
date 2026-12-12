@@ -14,7 +14,7 @@ public sealed partial class HtmlRenderingTests {
             + "<p class='icon'>Voyager Overview</p>";
 
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(options);
         string extracted = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).ExtractText();
@@ -30,7 +30,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionException strictFailure = Assert.Throws<HtmlConversionException>(() =>
             (HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail,
-                ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+                PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
             })).ToBytes());
         Assert.Contains(strictFailure.Diagnostics,
             diagnostic => diagnostic.Code == HtmlPdfDiagnosticCodes.UnavailablePrivateUseGlyphOmitted);
@@ -44,7 +44,7 @@ public sealed partial class HtmlRenderingTests {
             + "')}.icon::before{font-family:Icon;content:'\\F42B'}</style><p class='icon'>Voyager Overview</p>";
 
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.ResourcePolicy.AllowDocumentFontEmbedding = true;
         PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(options);
@@ -67,7 +67,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions();
         var font = new PdfCore.PdfEmbeddedFontFamily("CallerIcon", File.ReadAllBytes(fontPath));
         if (namedFamily) options.PdfOptions.RegisterNamedFontFamily(font);
-        else options.FontFamily = font;
+        else options.WithEmbeddedFontFamily(font);
 
         PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument
             .Parse("<p style='font-family:CallerIcon'>" + glyph + " Voyager</p>")
@@ -85,7 +85,7 @@ public sealed partial class HtmlRenderingTests {
         const string glyph = "\uF50E";
         string fontPath = Path.Combine(AppContext.BaseDirectory, "Fonts", "RobotoFlex.ttf");
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.PdfOptions.RegisterNamedFontFamily(
             new PdfCore.PdfEmbeddedFontFamily("CallerIcon", File.ReadAllBytes(fontPath)));
@@ -115,7 +115,7 @@ public sealed partial class HtmlRenderingTests {
             + sourceText + "</p>";
 
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(options);
         string extracted = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).ExtractText();
@@ -177,8 +177,8 @@ public sealed partial class HtmlRenderingTests {
             + "</style><p>" + emoji + "\u05D0" + emoji + "</p>";
 
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            AllowSystemFontFallback = false
+            AllowSystemFontFallback = false,
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(document, HtmlPdfRenderedConverter.ResolveRenderOptions(options));
@@ -634,7 +634,7 @@ public sealed partial class HtmlRenderingTests {
             + Convert.ToBase64String(fontData)
             + "');unicode-range:U+0020,U+0041}p{font-family:Scoped,serif}</style><p>A</p><p>B</p>";
         var options = new HtmlPdfExportOptions {
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+            PdfOptions = { TextFallbacks = PdfCore.PdfTextFallbackFeatures.None }
         };
         options.ResourcePolicy.AllowSystemFontEmbedding = false;
         options.PdfOptions.CompressContentStreams = false;
@@ -843,7 +843,7 @@ public sealed partial class HtmlRenderingTests {
             + "</style><p style='font-family:WithinBudget'>Embedded text</p>"
             + "<p style='font-family:BeyondBudget'>Fallback text</p>";
         var options = new HtmlPdfExportOptions {
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+            PdfOptions = { TextFallbacks = PdfCore.PdfTextFallbackFeatures.None }
         };
         options.ResourcePolicy.AllowSystemFontEmbedding = false;
         for (int index = 0; index < PdfCore.PdfCreateOptions.MaximumNamedFontFamilies - 1; index++) {

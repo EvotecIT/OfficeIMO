@@ -212,7 +212,7 @@ public sealed class PdfAssemblyOptions {
                 AutoOrientPage = ImageOptions.AutoOrientPage,
                 Margin = ImageOptions.Margin,
                 Fit = ImageOptions.Fit,
-                MaximumPageDimension = ImageOptions.MaximumPageDimension
+                MaxPageDimension = ImageOptions.MaxPageDimension
             }
         };
     }

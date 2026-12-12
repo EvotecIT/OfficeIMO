@@ -881,7 +881,7 @@ namespace OfficeIMO.Tests
                 ExcelFeatureReport report = document.InspectFeatures();
 
                 Assert.True(report.Can(ExcelPreflightCapability.ExportPdfReport));
-                using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+                using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
                 Assert.Contains("Visible", string.Concat(pdf.GetPages().Select(page => page.Text)));
                 Assert.Contains("Visible", System.Text.Encoding.UTF8.GetString(document["Shapes"].Range("A1:D5").ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg }).Bytes));
             }

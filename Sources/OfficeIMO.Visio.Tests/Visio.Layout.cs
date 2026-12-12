@@ -892,6 +892,8 @@ namespace OfficeIMO.Tests {
                 pinX = placement.PinX.Value;
                 pinY = placement.PinY.Value;
             } else {
+                Assert.NotNull(connector.From);
+                Assert.NotNull(connector.To);
                 (double startX, double startY) = ResolveEndpoint(connector.From, connector.To, connector.FromConnectionPoint);
                 (double endX, double endY) = ResolveEndpoint(connector.To, connector.From, connector.ToConnectionPoint);
                 double position = Math.Max(0D, Math.Min(1D, placement.Position));
@@ -923,6 +925,8 @@ namespace OfficeIMO.Tests {
         }
 
         private static bool ConnectorPathIntersectsBounds(VisioConnector connector, OfficeIMO.Visio.VisioShapeBounds bounds) {
+            Assert.NotNull(connector.From);
+            Assert.NotNull(connector.To);
             (double startX, double startY) = ResolveEndpoint(connector.From, connector.To, connector.FromConnectionPoint);
             (double endX, double endY) = ResolveEndpoint(connector.To, connector.From, connector.ToConnectionPoint);
             if (connector.Waypoints.Count == 0) {

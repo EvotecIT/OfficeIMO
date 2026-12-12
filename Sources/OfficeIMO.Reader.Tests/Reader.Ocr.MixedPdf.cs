@@ -90,7 +90,7 @@ public sealed class ReaderMixedPdfOcrTests {
 
     [Fact]
     public void MixedPagePolicyIsFrozenWhenThePdfHandlerIsRegistered() {
-        var options = new ReaderPdfOptions { IncludeMixedPageOcrCandidates = true, MinimumMixedPageImageAreaRatio = 0 };
+        var options = new ReaderPdfOptions { IncludeMixedPageOcrCandidates = true, MinMixedPageImageAreaRatio = 0 };
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(options).Build();
         options.IncludeMixedPageOcrCandidates = false;
         var pdf = PdfDocument.Create();

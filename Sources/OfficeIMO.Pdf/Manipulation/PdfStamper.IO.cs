@@ -22,7 +22,7 @@ internal static partial class PdfStamper {
 
         return PdfImageInput.ReadRemainingStream(
             stream,
-            (options ?? new PdfImageStampOptions()).MaximumEncodedImageBytes, options?.CancellationToken ?? default);
+            (options ?? new PdfImageStampOptions()).MaxEncodedImageBytes, options?.CancellationToken ?? default);
     }
 
     private static void WriteOutput(Stream outputStream, byte[] bytes, CancellationToken cancellationToken = default) {

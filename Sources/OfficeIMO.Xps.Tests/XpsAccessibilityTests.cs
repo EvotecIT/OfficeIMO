@@ -47,7 +47,7 @@ public sealed class XpsAccessibilityTests {
         var svg = XElement.Parse(page.ToSvg().Svg); XNamespace ns = svg.Name.Namespace;
         Assert.Equal(Short, Assert.Single(svg.Descendants(ns + "title")).Value);
         Assert.Equal(Long, Assert.Single(svg.Descendants(ns + "desc")).Value);
-        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })));
+        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Equal(Alternative, Assert.Single(read.TaggedContent!.StructureElements, e => e.StructureType == "Figure").AlternateText);
         var model = doc.ToOfficeDocumentModel();
         var asset = Assert.Single(model.Assets);
@@ -68,7 +68,7 @@ public sealed class XpsAccessibilityTests {
         var doc = Described(format, false);
         Assert.False(doc.ReadLogicalStructure().HasNativeStructure);
         Assert.Single(doc.ToOfficeDocumentReadResult().Assets);
-        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })));
+        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Null(read.TaggedContent); Assert.Empty(read.Pages[0].GetTextSpans());
     }
 
@@ -81,7 +81,7 @@ public sealed class XpsAccessibilityTests {
         page.ReplaceStoryFragmentsMarkup(Fragments(doc, null, null, new XElement(doc.StructureNamespace + "FigureStructure",
             new XElement(doc.StructureNamespace + "NamedElement", new XAttribute("NameReference", "Second")),
             new XElement(doc.StructureNamespace + "NamedElement", new XAttribute("NameReference", "Graphic")))));
-        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })));
+        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Equal("Second graphic\n" + Alternative, Assert.Single(read.TaggedContent!.StructureElements, e => e.StructureType == "Figure").AlternateText);
     }
 

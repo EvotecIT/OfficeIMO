@@ -42,10 +42,10 @@ internal static partial class OfficeBatchExecutor {
         if (options.Html?.ResourceResolver != null || options.Html?.TextShapingProvider != null || options.Markdown?.RemoteImageResolver != null ||
             options.MarkdownWord?.RemoteImageResolver != null || options.MarkdownWord?.OnWarning != null ||
             options.MarkdownWord?.Template != null || options.HtmlWord?.StyleMissingHandler != null ||
-            options.Markdown?.ResourcePolicy.AllowRemoteResourceResolution == true ||
+            options.Markdown?.PdfOptions.ResourcePolicy.AllowRemoteResourceResolution == true ||
             options.Html?.ResourcePolicy.AllowRemoteResourceResolution == true)
             throw new NotSupportedException("Runtime resource callbacks and remote resources require an ordinary batch without checkpoints.");
-        if (options.Markdown?.ResourcePolicy.AllowLocalFileAccess == true && !options.Markdown.RestrictLocalImagesToBaseDirectory)
+        if (options.Markdown?.PdfOptions.ResourcePolicy.AllowLocalFileAccess == true && !options.Markdown.RestrictLocalImagesToBaseDirectory)
             throw new NotSupportedException("Checkpointed Markdown resources must remain inside BaseDirectory. Unrestricted local resources require an ordinary batch without checkpoints.");
         if (options.HtmlLoad != null || options.ExcelLoad?.Progress != null || options.PdfLoad?.Pipeline != null || options.PdfLoad?.AesCryptographyProvider != null)
             throw new NotSupportedException("Custom source parsers, semantic stages and runtime providers require an ordinary batch without checkpoints.");

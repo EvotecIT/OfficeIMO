@@ -70,7 +70,10 @@ internal sealed partial class SevenZipArchive {
                 long secondSize = input.Size();
                 aesLength = aesOutput == 0 ? size : secondSize;
                 if (aesOutput == 0) size = secondSize;
-            } else if ((coder.DeltaDistance.HasValue || coder.BranchFilter.HasValue) && input.Size() != size) {
+            }
+            // A direct branch is decoded as Copy plus a transform, but has only one size on the wire.
+            bool separateFilter = coder.DeltaDistance.HasValue || (coder.BranchFilter.HasValue && !coder.DirectBranch);
+            if (separateFilter && input.Size() != size) {
                 throw input.Corrupt("A 7z filter cannot change the size of its input.");
             }
             folders[i] = new SevenZipFolder(coder.Method, coder.Properties, coder.DeltaDistance, coder.BranchFilter,

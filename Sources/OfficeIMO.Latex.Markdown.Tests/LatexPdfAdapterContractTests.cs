@@ -10,7 +10,7 @@ public sealed class LatexPdfAdapterContractTests {
     public void TableCaptionsRemainVisibleInRenderedPdf(string caption, string rows, string expected) {
         LatexDocument document = LatexDocument.Parse("\\documentclass{article}\\begin{document}\\begin{table}\\caption{" + caption +
             "}\\begin{tabular}{l}" + rows + "\\end{tabular}\\end{table}\\end{document}").Document;
-        string text = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
+        string text = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
         Assert.Contains(expected, text, StringComparison.Ordinal);
         Assert.DoesNotContain("\\%", text, StringComparison.Ordinal);
         Assert.DoesNotContain("\\textbf", text, StringComparison.Ordinal);

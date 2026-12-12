@@ -41,7 +41,7 @@ public sealed class ConversionOptionsTests {
         var route = OfficeWorkflowCatalog.ExecutableRoutes.Single(item => item.Id == id);
         Assert.Equal(pages, route.SupportsPageSelection);
         Assert.Throws<ArgumentException>(() => OfficeIMO.Workflows.OfficeWorkflowRenderingOptions.Capture(new OfficeConversionOptions {
-            PdfWord = new PdfWordExportOptions { Dpi = 144 }
+            PdfWord = new PdfWordExportOptions { PageImages = { Scale = 1.5 } }
         }).Snapshot(route));
         Assert.Throws<ArgumentException>(() => OfficeIMO.Workflows.OfficeWorkflowRenderingOptions.Capture(new OfficeConversionOptions {
             PdfWord = new PdfWordExportOptions { Mode = (WordPdfImportMode)999 }
@@ -69,7 +69,7 @@ public sealed class ConversionOptionsTests {
                 OutputPath = output,
                 ConversionOptions = (new OfficeConversionOptions() {
                     PdfLoad = new PdfLoadOptions { PageSelection = PdfPageSelection.Parse("2") },
-                    PdfWord = new PdfWordExportOptions { Mode = mode, Dpi = mode == WordPdfImportMode.VisualPages ? 72 : 144 }
+                    PdfWord = new PdfWordExportOptions { Mode = mode, PageImages = { Scale = mode == WordPdfImportMode.VisualPages ? 0.75 : 1.5 } }
                 }
 
     ).Clone()

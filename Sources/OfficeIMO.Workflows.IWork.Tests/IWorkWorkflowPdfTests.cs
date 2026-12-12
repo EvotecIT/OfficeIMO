@@ -70,7 +70,9 @@ public sealed partial class IWorkWorkflowTests {
         var settings = new IWorkWorkflowOptions();
         settings.KeynotePdfOptions.PageLayout = includeSpeakerNotes
             ? PowerPointPdfPageLayout.NotesPages : PowerPointPdfPageLayout.Slides;
-        settings.KeynotePdfOptions.IncludeSpeakerNotes = includeSpeakerNotes;
+        settings.KeynotePdfOptions.Content = includeSpeakerNotes
+            ? settings.KeynotePdfOptions.Content | PowerPointPdfContent.SpeakerNotes
+            : settings.KeynotePdfOptions.Content & ~PowerPointPdfContent.SpeakerNotes;
         OfficeWorkflowRequest request = files.Request("keynote-pdf");
         request.RouteOptions = settings;
 
@@ -310,7 +312,7 @@ public sealed partial class IWorkWorkflowTests {
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Corpus", "simple.key"), files.Input, true);
         File.WriteAllText(files.Output, "keep existing");
         var settings = new IWorkWorkflowOptions();
-        settings.KeynotePdfOptions.IncludeTextBoxes = false;
+        settings.KeynotePdfOptions.Content &= ~PowerPointPdfContent.TextBoxes;
         OfficeWorkflowRequest request = files.Request("keynote-pdf");
         request.RouteOptions = settings;
         request.FileConflict = OfficeFileConflictPolicy.Replace;
@@ -327,8 +329,8 @@ public sealed partial class IWorkWorkflowTests {
         File.WriteAllText(files.Output, "keep existing");
         OfficeWorkflowRequest request = files.Request("keynote-pdf");
         var settings = new IWorkWorkflowOptions();
-        settings.KeynotePdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
-        settings.KeynotePdfOptions.TextFallbacks = PdfTextFallbackFeatures.None;
+        settings.KeynotePdfOptions.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
+        settings.KeynotePdfOptions.PdfOptions.TextFallbacks = PdfTextFallbackFeatures.None;
         request.RouteOptions = settings;
         request.FileConflict = OfficeFileConflictPolicy.Replace;
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);

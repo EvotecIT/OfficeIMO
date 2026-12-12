@@ -41,7 +41,7 @@ public partial class Word {
         document.AddParagraph("TARGET").AddBookmark("equation_target");
         string original = paragraph.Xml().OuterXml;
         Assert.Empty(document.ValidateDocument());
-        using var pdf = PdfDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPages().SelectMany(page => page.Letters).ToArray();
         string visible = string.Concat(letters.Select(letter => letter.Value));
         int previous = -1;
@@ -108,7 +108,7 @@ public partial class Word {
             paragraph.AddTextBox("BOX", WordImageTextWrapping.Square);
             paragraph.AddText("SUFFIX");
             document.AddParagraph("AFTER").LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
-            var pdf = OfficeIMO.Pdf.PdfReadDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            var pdf = OfficeIMO.Pdf.PdfReadDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             return Assert.Single(pdf.Pages.SelectMany(page => page.GetTextSpans()),
                 span => span.Text.Contains(before ? "PREFIX" : "AFTER")).Y;
         }
@@ -134,7 +134,7 @@ public partial class Word {
             document.AddParagraph("BODY");
         }
         Assert.Empty(document.ValidateDocument());
-        using var pdf = PdfDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         string visible = string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value));
         foreach (string token in equationOnlyPrefix ? new[] { "MATH", "BOX", "SUFFIX" } : new[] { "PREFIX", "MATH", "BOX", "SUFFIX" })
             Assert.Equal(1, visible.Split(new[] { token }, StringSplitOptions.None).Length - 1);
@@ -175,7 +175,7 @@ public partial class Word {
         });
         string before = paragraph.Xml().OuterXml;
         Assert.Empty(document.ValidateDocument());
-        using var pdf = PdfDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         string visible = string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value));
         Assert.Equal(2, visible.Count(character => character == '1')); // Anchor and note-body label.
         Assert.Contains("NOTEBODY", visible);
@@ -194,7 +194,7 @@ public partial class Word {
         shape.FillColor = OfficeColor.Parse("#CCB399");
         paragraph.AddText("SUFFIX");
         Assert.Empty(document.ValidateDocument());
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         Assert.Contains("0.8 0.702 0.6 rg", PdfOperatorSearchText.From(bytes));
     }
 
@@ -218,7 +218,7 @@ public partial class Word {
             picture.VerticalPositionOffset = OfficeIMO.OfficeLength.Points(500D);
         }
         var options = new WordPdfExportOptions { IncludePageNumbers = false, MaxImagesPerParagraph = limit };
-        if (limit <= 0) Assert.Throws<ArgumentOutOfRangeException>(() => document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        else Assert.Throws<InvalidDataException>(() => document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        if (limit <= 0) Assert.Throws<ArgumentOutOfRangeException>(() => document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        else Assert.Throws<InvalidDataException>(() => document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
     }
 }

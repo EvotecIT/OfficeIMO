@@ -76,21 +76,21 @@ public static partial class OfficeWorkflow {
                     using OdtDocument document = sourceExtension == ".fodt"
                         ? OdtDocument.LoadFlatXml(input, load)
                         : await OdtDocument.LoadAsync(input, load, token).ConfigureAwait(false);
-                    OdtPdfExportOptions pdf = settings.OdtPdf ?? new(); pdf.FailOnLoss |= options.FailOnLoss;
+                    OdtPdfExportOptions pdf = settings.OdtPdf ?? new(); if (options.FailOnLoss) pdf.LossPolicy = OfficeLossPolicy.Fail;
                     return await document.SaveAsPdfAsync(output, pdf, token).ConfigureAwait(false);
                 }
                 case "ods-pdf": {
                     using OdsDocument document = sourceExtension == ".fods"
                         ? OdsDocument.LoadFlatXml(input, load)
                         : await OdsDocument.LoadAsync(input, load, token).ConfigureAwait(false);
-                    OdsPdfExportOptions pdf = settings.OdsPdf ?? new(); pdf.FailOnLoss |= options.FailOnLoss;
+                    OdsPdfExportOptions pdf = settings.OdsPdf ?? new(); if (options.FailOnLoss) pdf.LossPolicy = OfficeLossPolicy.Fail;
                     return await document.SaveAsPdfAsync(output, pdf, token).ConfigureAwait(false);
                 }
                 default: {
                     using OdpPresentation document = sourceExtension == ".fodp"
                         ? OdpPresentation.LoadFlatXml(input, load)
                         : await OdpPresentation.LoadAsync(input, load, token).ConfigureAwait(false);
-                    OdpPdfExportOptions pdf = settings.OdpPdf ?? new(); pdf.FailOnLoss |= options.FailOnLoss;
+                    OdpPdfExportOptions pdf = settings.OdpPdf ?? new(); if (options.FailOnLoss) pdf.LossPolicy = OfficeLossPolicy.Fail;
                     return await document.SaveAsPdfAsync(output, pdf, token).ConfigureAwait(false);
                 }
             }

@@ -52,7 +52,7 @@ public sealed partial class MainWindowViewModel {
             using var execution = await _services.Jobs.EnterAsync(cancellation.Token);
             var engine = await createEngine(cancellation.Token);
             var preparation = await workspace.PrepareFormOcrAsync(engine, new PdfOcrMergeOptions {
-                SourceName = workspace.FileName, MinimumConfidence = 0.5, MaxPages = 100
+                SourceName = workspace.FileName, MinConfidence = 0.5, MaxPages = 100
             }, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             if (_disposed || !ReferenceEquals(_workspace, workspace) || workspace.Revision != preparation.Revision) return;

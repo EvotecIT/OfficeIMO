@@ -148,8 +148,9 @@ public partial class Word {
         var options = new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Body Face", font));
         return document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = options
-        }).ToBytes(new PdfSaveOptions { AllowLoss = true });
+            IncludePageNumbers = false,
+            PdfOptions = (options).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
+        }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
     }
 
     private static DocumentFormat.OpenXml.Wordprocessing.RunFonts InlineLineBoxFont() =>

@@ -8,6 +8,9 @@ namespace OfficeIMO.Reader.All;
 /// does not change a built reader.
 /// </remarks>
 public sealed class ReaderAllOptions {
+    /// <summary>Native Access inventory and selected table extraction options.</summary>
+    public Access.ReaderAccessOptions? Access { get; set; }
+
     /// <summary>Compiled help archive reading and HTML topic projection options.</summary>
     public Chm.ReaderChmOptions? Chm { get; set; }
     /// <summary>Gets or sets managed DjVu text and page-image options.</summary>

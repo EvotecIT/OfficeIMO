@@ -45,13 +45,42 @@ dotnet OfficeIMO.ReleaseComparison.Benchmarks.dll --filter '*.WordBenchmarks.*'
 |---|---|
 | `WordBenchmarks` | Create a 200-paragraph report with tables and images, 100 tables, 50 images; open and read all; open, edit and save; find and replace; template fill; mail merge |
 | `WordLargeBenchmarks` | Create and read about 1,000 pages (25,000 paragraphs, 100 tables) |
-| `ConversionBenchmarks` | Word to PDF, Word to and from Markdown and HTML, Markdown to HTML |
+| `ConversionBenchmarks` | Word to PDF, Word to and from Markdown and HTML, HTML to Markdown, Markdown to HTML |
+| `ConversionLargeBenchmarks` | Excel to PDF (10,000 rows, about 220 pages), Word to PDF at about 1,500 pages |
 | `ExcelBenchmarks` | Write, read, and open-edit-save at 100,000 rows of eight typed columns |
 | `PowerPointBenchmarks` | Create a 50-slide deck with text, tables and pictures; read all; open, edit and save; replace text |
 | `PowerPointLargeBenchmarks` | Create and read 500 slides |
-| `PdfBenchmarks` | Generate 50 sections of headings, paragraphs and tables; extract text |
+| `PdfBenchmarks` | Generate 50 sections of headings, paragraphs and tables; extract text, Markdown and tables; merge two and five copies |
+| `PdfLargeBenchmarks` | Generate and extract text from about 430 pages |
 | `ReaderBenchmarks` | OfficeIMO.Reader text from Word, Excel (10,000 rows), PowerPoint and PDF |
 | `CsvBenchmarks` | Parse and write 100,000 rows |
+
+The regular classes use BenchmarkDotNet's default job; the large classes run one
+invocation per iteration and stop at 30 measured iterations. For peak memory, run
+one lane in a fresh process, for example under `/usr/bin/time -l` on macOS:
+`dotnet OfficeIMO.ReleaseComparison.Benchmarks.dll loop ExcelBenchmarks.Write100k 3`.
+
+Merging is one call on both sides: `PdfDocument.Merge` in 3.6.2 and
+`Append(IEnumerable<PdfDocument>)` in 4.0.
+
+## PSWriteOffice workflows
+
+`PSWriteOffice.Workflows.ps1` times cmdlet workflows that exist in both versions:
+Excel export and import, CSV export and import, a Word report and paragraph read,
+a PowerPoint deck and a Markdown report. Run each lane in its own `pwsh` process
+(`-Lane`) for each module, against the same fixtures: a lane's cost depends on
+what earlier lanes in the same process left on the heap and in caches. The checkout's module loads its build
+output from `PowerShell/PSWriteOffice/Sources/PSWriteOffice/bin`, so build that
+project first. It targets .NET 10, so it needs PowerShell 7.6 or later. Set
+`PSWRITEOFFICE_DEVELOPMENT_CONFIGURATION` to `Release` so the module loads the
+Release build even when a Debug build exists.
+
+```powershell
+dotnet build PowerShell/PSWriteOffice/Sources/PSWriteOffice -c Release -f net10.0
+$env:PSWRITEOFFICE_DEVELOPMENT_CONFIGURATION = 'Release'
+pwsh -NoProfile -File Sources/Benchmarks/ReleaseComparison/PSWriteOffice.Workflows.ps1 -Module <PSWriteOffice.psd1> -Fixtures <out>/fixtures -Validate
+pwsh -NoProfile -File Sources/Benchmarks/ReleaseComparison/PSWriteOffice.Workflows.ps1 -Module <PSWriteOffice.psd1> -Fixtures <out>/fixtures -Lane WordReport -OutputJson <file>
+```
 
 Against 3.6.2, Word Compare is not like-for-like: the 3.6.2 comparer marks
 none of the 20 changed paragraphs in the revised fixture, so `validate` shows

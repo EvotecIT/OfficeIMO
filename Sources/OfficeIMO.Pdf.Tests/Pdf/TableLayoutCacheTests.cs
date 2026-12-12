@@ -194,8 +194,7 @@ namespace OfficeIMO.Tests.Pdf {
 
                 using var pdf = PdfPigDocument.Open((document.ToPdf(new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    FontFamily = "Helvetica",
-                    ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+                    PdfOptions = new PdfCreateOptions { FontFamily = "Helvetica", ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
                 })).ToBytes());
                 var page = Assert.Single(pdf.GetPages());
                 Assert.Equal("AB", string.Concat(page.Letters.Select(letter => letter.Value)));

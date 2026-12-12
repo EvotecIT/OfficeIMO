@@ -60,7 +60,7 @@ public sealed class PdfImageImportOptions {
     /// <summary>Rejects fidelity loss before returning PDF or writing its destination.</summary>
     public bool FailOnLoss { get; set; }
     /// <summary>Maximum encoded bytes accepted from each image source. Defaults to 128 MiB.</summary>
-    public long MaximumEncodedImageBytes { get; set; } = PdfImageInput.DefaultMaximumEncodedBytes;
+    public long MaxEncodedImageBytes { get; set; } = PdfImageInput.DefaultMaximumEncodedBytes;
 
     /// <summary>
     /// Optional fixed paper size. When omitted, each page uses the image physical dimensions derived from its DPI.
@@ -81,36 +81,36 @@ public sealed class PdfImageImportOptions {
     public OfficeImageFit Fit { get; set; } = OfficeImageFit.Contain;
 
     /// <summary>Maximum physical page width or height.</summary>
-    public OfficeLength MaximumPageDimension { get; set; } = OfficeLength.Points(14_400D);
+    public OfficeLength MaxPageDimension { get; set; } = OfficeLength.Points(14_400D);
 
     internal PdfImageImportOptions CloneAndValidate() {
-        PdfImageInput.ValidateMaximum(MaximumEncodedImageBytes);
+        PdfImageInput.ValidateMaximum(MaxEncodedImageBytes);
         if (Margin.ToEmus() < 0) {
             throw new ArgumentOutOfRangeException(nameof(Margin));
         }
 #pragma warning disable CA2263 // Generic Enum.IsDefined is unavailable on net472.
         if (!Enum.IsDefined(typeof(OfficeImageFit), Fit)) throw new ArgumentOutOfRangeException(nameof(Fit));
 #pragma warning restore CA2263
-        if (MaximumPageDimension.ToEmus() <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumPageDimension));
+        if (MaxPageDimension.ToEmus() <= 0) {
+            throw new ArgumentOutOfRangeException(nameof(MaxPageDimension));
         }
         ValidatePageSize(FallbackPageSize, nameof(FallbackPageSize), validatePrintableArea: false);
         if (FixedPageSize.HasValue) ValidatePageSize(FixedPageSize.Value, nameof(FixedPageSize), validatePrintableArea: true);
         return new PdfImageImportOptions {
             FailOnLoss = FailOnLoss,
-            MaximumEncodedImageBytes = MaximumEncodedImageBytes,
+            MaxEncodedImageBytes = MaxEncodedImageBytes,
             FixedPageSize = FixedPageSize,
             FallbackPageSize = FallbackPageSize,
             AutoOrientPage = AutoOrientPage,
             Margin = Margin,
             Fit = Fit,
-            MaximumPageDimension = MaximumPageDimension
+            MaxPageDimension = MaxPageDimension
         };
     }
 
     private void ValidatePageSize(PdfPageSize size, string name, bool validatePrintableArea) {
-        if (size.Width > MaximumPageDimension || size.Height > MaximumPageDimension) {
-            throw new ArgumentOutOfRangeException(name, $"Page dimensions cannot exceed {MaximumPageDimension.ToPoints():N0} points.");
+        if (size.Width > MaxPageDimension || size.Height > MaxPageDimension) {
+            throw new ArgumentOutOfRangeException(name, $"Page dimensions cannot exceed {MaxPageDimension.ToPoints():N0} points.");
         }
         if (validatePrintableArea && (size.Width.ToPoints() <= Margin.ToPoints() * 2D || size.Height.ToPoints() <= Margin.ToPoints() * 2D)) {
             throw new ArgumentException("Page margins leave no printable image area.", name);
@@ -125,7 +125,7 @@ public sealed partial class PdfDocument {
         PdfImageImportOptions? options = null) {
         Guard.NotNull(imagePaths, nameof(imagePaths));
         PdfImageImportOptions effective = (options ?? new PdfImageImportOptions()).CloneAndValidate();
-        return CreateFromImagesCore(imagePaths.Select(path => PdfImageDocumentSource.FromFile(path, effective.MaximumEncodedImageBytes)), effective, CancellationToken.None);
+        return CreateFromImagesCore(imagePaths.Select(path => PdfImageDocumentSource.FromFile(path, effective.MaxEncodedImageBytes)), effective, CancellationToken.None);
     }
 
     /// <summary>Creates one PDF page per image file in caller order with cooperative cancellation.</summary>
@@ -137,7 +137,7 @@ public sealed partial class PdfDocument {
         cancellationToken.ThrowIfCancellationRequested();
         PdfImageImportOptions effective = (options ?? new PdfImageImportOptions()).CloneAndValidate();
         return CreateFromImagesCore(
-            imagePaths.Select(path => PdfImageDocumentSource.FromFile(path, effective.MaximumEncodedImageBytes, cancellationToken)),
+            imagePaths.Select(path => PdfImageDocumentSource.FromFile(path, effective.MaxEncodedImageBytes, cancellationToken)),
             effective,
             cancellationToken);
     }
@@ -169,7 +169,7 @@ public sealed partial class PdfDocument {
         foreach (PdfImageDocumentSource source in images) {
             cancellationToken.ThrowIfCancellationRequested();
             if (source is null) throw new ArgumentException("Image sources cannot contain null entries.", nameof(images));
-            PdfImageInput.EnsureWithinLimit(source.EncodedByteLength, effective.MaximumEncodedImageBytes);
+            PdfImageInput.EnsureWithinLimit(source.EncodedByteLength, effective.MaxEncodedImageBytes);
             byte[] sourceBytes = source.GetBytes(cancellationToken);
             PreparedImage prepared = PrepareImageDocumentSource(sourceBytes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
@@ -215,7 +215,7 @@ public sealed partial class PdfDocument {
         } else if (info.Width > 0 && info.Height > 0) {
             double width = info.Width * 72D / dpiX;
             double height = info.Height * 72D / dpiY;
-            double maximumContentDimension = options.MaximumPageDimension.ToPoints() - options.Margin.ToPoints() * 2D;
+            double maximumContentDimension = options.MaxPageDimension.ToPoints() - options.Margin.ToPoints() * 2D;
             if (maximumContentDimension <= 0D) {
                 throw new ArgumentException("Page margins leave no printable image area.", nameof(options));
             }
@@ -227,7 +227,7 @@ public sealed partial class PdfDocument {
         }
 
         if (options.AutoOrientPage) pageSize = isLandscape ? pageSize.Landscape() : pageSize.Portrait();
-        if (pageSize.Width.ToPoints() > options.MaximumPageDimension.ToPoints() || pageSize.Height.ToPoints() > options.MaximumPageDimension.ToPoints()) {
+        if (pageSize.Width.ToPoints() > options.MaxPageDimension.ToPoints() || pageSize.Height.ToPoints() > options.MaxPageDimension.ToPoints()) {
             throw new ArgumentOutOfRangeException(nameof(options), "Resolved page dimensions exceed the configured maximum.");
         }
         if (pageSize.Width.ToPoints() <= options.Margin.ToPoints() * 2D || pageSize.Height.ToPoints() <= options.Margin.ToPoints() * 2D) {

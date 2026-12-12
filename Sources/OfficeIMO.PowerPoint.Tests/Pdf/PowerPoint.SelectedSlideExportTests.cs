@@ -38,7 +38,7 @@ public sealed class PowerPointSelectedSlideExportTests {
         source.AddSlide(PowerPointSlideLayoutType.Blank).BackgroundImage(new MemoryStream(picture), OfficeImageFormat.Png);
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(source.ToBytes()));
-        var result = reopened.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions { MaximumEmbeddedImageBytes = picture.Length - 1 });
+        var result = reopened.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions { MaxEmbeddedImageBytes = picture.Length - 1 });
 
         Assert.Single(result.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.EmbeddedImageLimit);
         Assert.NotEmpty(result.ToBytes());

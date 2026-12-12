@@ -32,7 +32,7 @@ public class PdfPageWorkflowCancellationTests {
             () => document.Pages.SplitByBookmarks(Array.Empty<string>(), token),
             () => document.Bookmarks.Validate(token),
             () => document.Bookmarks.Edit(_ => throw new InvalidOperationException("Canceled edit must not run."), token),
-            () => document.Pages.SplitForProductionResult(new PdfProductionSplitOptions { MaximumPagesPerPart = 1, CancellationToken = token })
+            () => document.Pages.SplitForProductionResult(new PdfProductionSplitOptions { MaxPagesPerPart = 1, CancellationToken = token })
         };
 
         foreach (Action edit in edits) {

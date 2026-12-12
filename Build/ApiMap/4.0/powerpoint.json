@@ -186,6 +186,26 @@
         "PowerPointSlideImageContent"
       ],
       "replacement": "- `SlideNumbers` → `PageSelector`; a hidden slide named by the selector renders.\n- `IncludeSlideBackground = false` → `Content = PowerPointSlideImageContent.Shapes`; `IncludeSlideContent = false` → `Content = Background`; `Include{Pictures,AutoShapes,SmartArt,TextBoxes,Tables,Charts} = false` → `Content = Visible & ~flag`; `IncludeHiddenShapes` and `IncludeHiddenSlides` → the `HiddenShapes` and `HiddenSlides` flags.\n- `MaxGroupShapeDepth = -1` → `null` (the default is 32)."
+    },
+    {
+      "id": "powerpoint-pdf-options",
+      "title": "PowerPoint to PDF options",
+      "action": "change",
+      "old": [
+        "PowerPointPdfExportOptions.IncludeHiddenSlides",
+        "PowerPointPdfExportOptions.IncludeSpeakerNotes",
+        "PowerPointPdfExportOptions.IncludePictures"
+      ],
+      "new": [
+        "PowerPointPdfExportOptions.Content",
+        "PowerPointPdfContent"
+      ],
+      "replacement": "- `IncludePictures`, `IncludeAutoShapes`, `IncludeTextBoxes`, `IncludeSlideBackgrounds`, `IncludeTables`, `IncludeCharts`, `IncludeSmartArt`, `IncludeSpeakerNotes`, `IncludeHiddenSlides` and `IncludeHiddenShapes` → `Content`, a `PowerPointPdfContent` flags value (`Default` leaves out hidden slides and shapes; `All` includes them).\n- `MaxGroupShapeDepth` is `int?`; the embedded image limits are `MaxEmbeddedImageBytes` and `MaxTotalEmbeddedImageBytes`.\n- `HandoutSlidesPerPage` is checked by `Validate()` and at export, not by the setter.\n- Font, resource, fallback and metadata settings → `PdfOptions`, as for Word.",
+      "example": {
+        "language": "csharp",
+        "before": "new PowerPointPdfExportOptions { IncludeHiddenSlides = true, IncludeSpeakerNotes = false }",
+        "after": "new PowerPointPdfExportOptions { Content = (PowerPointPdfContent.Default | PowerPointPdfContent.HiddenSlides) & ~PowerPointPdfContent.SpeakerNotes }"
+      }
     }
   ]
 }

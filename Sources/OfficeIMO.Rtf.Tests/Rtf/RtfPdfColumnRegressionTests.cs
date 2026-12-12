@@ -65,8 +65,7 @@ public class RtfPdfColumnRegressionTests {
             Assert.Contains(right, page.Text, StringComparison.Ordinal);
         }
         var limitFailure = Assert.Throws<OfficeConversionException>(() => document.ToPdf(new RtfPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            PdfOptions = new PdfCore.PdfCreateOptions { MaxGeneratedPages = 1 }
+            PdfOptions = new PdfCore.PdfCreateOptions { MaxGeneratedPages = 1, ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         }));
         Assert.IsType<InvalidDataException>(limitFailure.InnerException);
         Assert.Contains(Assert.IsType<OfficeConversionReport>(limitFailure.Report).Diagnostics,
@@ -142,6 +141,6 @@ public class RtfPdfColumnRegressionTests {
     }
 
     private static RtfPdfExportOptions PortableOptions() => new RtfPdfExportOptions {
-        ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+        PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
     };
 }

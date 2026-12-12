@@ -386,7 +386,7 @@ public sealed class PdfInlineScriptExtractionTests {
             PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(600D), global::OfficeIMO.OfficeLength.Points(800D)) }, DefaultFont = PdfStandardFont.Courier,
             CompressContentStreams = false
         }).Compose(document => document.Content(content => content.Canvas(canvas =>
-            canvas.Effect(transform, 1D, build)))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            canvas.Effect(transform, 1D, build)))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         return PdfReadDocument.Open(bytes).Pages[0];
     }
 

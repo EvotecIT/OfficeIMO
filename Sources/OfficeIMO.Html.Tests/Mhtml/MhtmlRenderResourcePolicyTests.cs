@@ -141,7 +141,7 @@ public sealed class MhtmlRenderResourcePolicyTests {
         Margins = HtmlRenderMargins.All(8D),
         ViewportWidth = 160D,
         ViewportHeight = 120D,
-        ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+        PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
     };
 
     private static IEnumerable<HtmlRenderVisual> Walk(IEnumerable<HtmlRenderVisual> visuals) {

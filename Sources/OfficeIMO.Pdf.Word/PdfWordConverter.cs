@@ -30,7 +30,6 @@ namespace OfficeIMO.Pdf.Word {
             ArgumentNullException.ThrowIfNull(target);
 
             ArgumentNullException.ThrowIfNull(options);
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxImageTextOverlapComparisons, nameof(options.MaxImageTextOverlapComparisons));
 
             if (options.IncludeMetadata) {
                 CopyMetadata(source.Metadata, target);
@@ -177,10 +176,10 @@ namespace OfficeIMO.Pdf.Word {
             var projectedParagraphs = new HashSet<int>(projection.Where(static item => item.Kind == PdfCore.PdfLogicalReadingOrderKind.Paragraph)
                 .Select(static item => item.SourceIndex));
             IReadOnlyDictionary<(PdfCore.PdfLogicalReadingOrderKind Kind, int SourceIndex, int PlacementIndex), int> readingOrder =
-                BuildReadingOrder(projection, options.UseSharedPageReadingOrder);
+                BuildReadingOrder(projection, options.ReadingOrder == PdfWordReadingOrder.Logical);
             int sequence = 0;
             // Labels drawn as part of a chart travel with the picture of the chart.
-            var figureLabels = new HashSet<PdfCore.PdfLogicalTextBlock>(options.ImportImages
+            var figureLabels = new HashSet<PdfCore.PdfLogicalTextBlock>(options.EmbedsImages
                 ? page.VectorFigures.SelectMany(static figure => figure.Labels)
                 : Enumerable.Empty<PdfCore.PdfLogicalTextBlock>());
             var figureOrder = new Dictionary<PdfCore.PdfLogicalVectorFigure, int>();
@@ -249,7 +248,7 @@ namespace OfficeIMO.Pdf.Word {
             }
 
             if (options.ImportTables) {
-                IReadOnlyList<PdfCore.PdfLogicalTableExtraction> tables = PdfCore.PdfLogicalTableAnalysis.ExtractTables(page, options.MaxTableRows);
+                IReadOnlyList<PdfCore.PdfLogicalTableExtraction> tables = PdfCore.PdfLogicalTableAnalysis.ExtractTables(page, options.MaxTableRows ?? 0);
                 for (int i = 0; i < tables.Count; i++) {
                     PdfCore.PdfLogicalTableExtraction table = tables[i];
                     // Dot-leader rows (tables of contents, price lists) are also projected as paragraphs, which
@@ -259,7 +258,7 @@ namespace OfficeIMO.Pdf.Word {
                 }
             }
 
-            if (options.ImportImages) {
+            if (options.EmbedsImages) {
                 (double _, double pageHeight) = page.GetVisualPageSize();
                 foreach (PdfCore.PdfLogicalVectorFigure figure in page.VectorFigures) {
                     int? order = figureOrder.TryGetValue(figure, out int labelOrder) ? labelOrder : null;
@@ -269,7 +268,7 @@ namespace OfficeIMO.Pdf.Word {
 
             AddLinkItems(page, options, navigation, consumedLinks, items, readingOrder, ref sequence);
 
-            if (options.ImportImages || options.IncludeImagePlaceholders) {
+            if (options.ImportsImages) {
                 for (int i = 0; i < page.Images.Count; i++) {
                     PdfCore.PdfLogicalImage image = page.Images[i];
                     if (image.Placements.Count == 0) {
@@ -294,7 +293,7 @@ namespace OfficeIMO.Pdf.Word {
                         options,
                         "pdf-image-skipped",
                         "Page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Image",
-                        "PDF image content was not imported because IncludeImagePlaceholders is false.",
+                        "PDF image content was not imported because ImageImport is None.",
                         PdfCore.PdfConversionWarningSeverity.Warning,
                         OfficeConversionLossKind.Omission,
                         new Dictionary<string, string> {

@@ -34,13 +34,22 @@
       "replacement": "`OfficeIMO.Reader.Csv.CsvReadOptions` is `ReaderCsvOptions` and `OfficeIMO.Reader.Json.JsonReadOptions` is `ReaderJsonOptions`, so the adapters no longer share a name with the format libraries. Members are unchanged."
     },
     {
+      "id": "reader-transport-for-access",
+      "title": "Reader transport for Access",
+      "action": "behavior",
+      "new": [
+        "ReaderInputKind.Access"
+      ],
+      "replacement": "Reader now writes JSON schema version 19. Update validators with `OfficeDocumentReadResultSchema.GetJsonSchema()` and handle `ReaderInputKind.Access` (`35`) for MDB and ACCDB. The transport reader accepts versions 5 through 19. Register `AddAccessHandler()` for an inventory and pass `ReaderAccessOptions.TableNames` to include selected local table data."
+    },
+    {
       "id": "reader-transport-for-mobipocket-and-kindle",
       "title": "Reader transport for Mobipocket and Kindle",
       "action": "behavior",
       "new": [
         "ReaderInputKind.Mobi"
       ],
-      "replacement": "Reader uses `ReaderInputKind.Mobi` (`33`) for MOBI, PalmDOC and KF8 imports,\nwhich require Reader JSON schema version 18. Use\n`OfficeDocumentReadResultSchema.GetJsonSchema()` to validate current output.\nOfficeIMO reads versions 5 through 18."
+      "replacement": "Reader uses `ReaderInputKind.Mobi` (`33`) for MOBI, PalmDOC and KF8 imports,\nwhich require Reader JSON schema version 18."
     },
     {
       "id": "reader-transport-for-fictionbook",
@@ -66,6 +75,21 @@
       "title": "Mailbox citation paths",
       "action": "behavior",
       "replacement": "Mailbox citation paths use the escaped native item ID in place of a selection ordinal such as `item-000000`.\nReplace previously indexed mailbox entries by re-indexing the source store so citations resolve to the new paths.\nUse `ReaderEmailStoreItemResult.Reference.Id` to identify a message within its source store."
+    },
+    {
+      "id": "reader-pdf-options",
+      "title": "Reader PDF options",
+      "action": "merge",
+      "old": [
+        "ReaderPdfOptions.Password",
+        "ReaderPdfOptions.ReadOptions",
+        "ReaderPdfOptions.MinimumMixedPageImageAreaRatio"
+      ],
+      "new": [
+        "ReaderPdfOptions.LoadOptions",
+        "ReaderPdfOptions.MinMixedPageImageAreaRatio"
+      ],
+      "replacement": "`ReaderPdfOptions.Password` and `ReadOptions` → one `LoadOptions` (`PdfLoadOptions`, which carries `Password`); `MinimumMixedPageImageAreaRatio` → `MinMixedPageImageAreaRatio`."
     }
   ]
 }

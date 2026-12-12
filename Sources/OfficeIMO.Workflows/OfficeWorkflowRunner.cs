@@ -55,8 +55,16 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             Report(progress, validated.Id, "validate", "Validating input and workflow limits", 0.05D);
             cancellationToken.ThrowIfCancellationRequested();
             IOfficeStagingGuard? stagingGuard = validated.PublicationGuard as IOfficeStagingGuard;
+            bool accessConversion = IsAccessConversion(validated);
+            if (accessConversion) validated = PrepareAccessInput(validated);
+            using var offlineDatabase = accessConversion
+                ? await OfflineAccessGuard.OpenAsync(validated, cancellationToken).ConfigureAwait(false) : null;
             validated = await inputs.CaptureAsync(validated, cancellationToken).ConfigureAwait(false);
-            if (validated.Registration is not null) inputs.ReportSourceCapture(diagnostics);
+            offlineDatabase?.CheckSource();
+            if (accessConversion) validated = validated with {
+                PublicationGuard = new AccessPublicationGuard(validated.PublicationGuard, offlineDatabase)
+            };
+            if (validated.Registration is not null || accessConversion) inputs.ReportSourceCapture(diagnostics);
             inputBytes = new FileInfo(validated.InputPath).Length;
             EnforceInputLimit(validated.InputPath, inputBytes, validated.Limits);
             if (validated.ComparisonPath is not null) {
@@ -337,7 +345,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfHealthSnapshot before = CreateHealthSnapshot(input, request.PdfLoadOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         PdfOptimizationOptions options = PdfOptimizationOptions.Create(ToOptimizationProfile(request.OutputProfile));
-        options.MaximumOutputBytes = request.Limits.MaximumOutputBytes;
+        options.MaxOutputBytes = request.Limits.MaximumOutputBytes;
         PdfOptimizationActionResult optimization = PdfDocument.Load(input, request.PdfLoadOptions)
             .Optimization.Apply(options, cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -381,7 +389,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfRepairArtifactResult repair = PdfRepairArtifact.Create(
             input,
             new PdfRepairArtifactOptions {
-                MaximumOutputBytes = request.Limits.MaximumOutputBytes
+                MaxOutputBytes = request.Limits.MaximumOutputBytes
             },
             request.PdfLoadOptions, cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -437,7 +445,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 PdfRepairArtifactResult feasibility = PdfRepairArtifact.Create(
                     input,
                     new PdfRepairArtifactOptions {
-                        MaximumOutputBytes = request.Limits.MaximumOutputBytes
+                        MaxOutputBytes = request.Limits.MaximumOutputBytes
                     },
                     request.PdfLoadOptions, cancellationToken: cancellationToken);
                 plannedOutputBytes = feasibility.OutputSizeBytes;
@@ -567,6 +575,11 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfLoadOptions loadOptions = request.OutputPdfLoadOptions;
         string extension = Path.GetExtension(outputPath).ToLowerInvariant();
         switch (extension) {
+            case ".mdb":
+            case ".accdb":
+                using (FileStream stream = OpenStagedArtifact(stagingPath))
+                    ValidateAccessOutput(stream, extension, request.Limits.MaximumOutputBytes, cancellationToken);
+                break;
             case ".eml":
             case ".msg": {
                 using FileStream stream = OpenStagedArtifact(stagingPath);

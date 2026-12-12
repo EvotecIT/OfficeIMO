@@ -44,9 +44,9 @@ public sealed class PdfOcrMergeOptions {
     /// <summary>Requests provider orientation evidence before cleanup. Unsupported or inconclusive detection retains the source orientation.</summary>
     public bool DetectOrientation { get; set; }
     /// <summary>Minimum normalized provider orientation confidence required to rotate the OCR image.</summary>
-    public double MinimumOrientationConfidence { get; set; } = 0.75D;
+    public double MinOrientationConfidence { get; set; } = 0.75D;
     /// <summary>Minimum accepted provider confidence from 0 through 1.</summary>
-    public double MinimumConfidence { get; set; } = 0.5D;
+    public double MinConfidence { get; set; } = 0.5D;
     /// <summary>Overlap ratio at which OCR words duplicating native text are removed.</summary>
     public double NativeTextOverlapThreshold { get; set; } = 0.5D;
     /// <summary>Maximum pages sent to the provider.</summary>
@@ -104,8 +104,8 @@ public sealed class PdfOcrMergeOptions {
             Perspective = Perspective?.Clone(),
             Regions = (Regions ?? throw new ArgumentNullException(nameof(Regions))).ToArray(),
             DetectOrientation = DetectOrientation,
-            MinimumOrientationConfidence = MinimumOrientationConfidence,
-            MinimumConfidence = MinimumConfidence,
+            MinOrientationConfidence = MinOrientationConfidence,
+            MinConfidence = MinConfidence,
             NativeTextOverlapThreshold = NativeTextOverlapThreshold,
             MaxPages = MaxPages,
             ProviderTimeout = ProviderTimeout,
@@ -153,8 +153,8 @@ public sealed class PdfOcrMergeOptions {
         Guard.NotNull(ReadOptions, nameof(ReadOptions));
         PdfLoadOptions.Resolve(ReadOptions);
         Guard.Positive(Dpi, nameof(Dpi));
-        ValidateRatio(MinimumConfidence, nameof(MinimumConfidence));
-        ValidateRatio(MinimumOrientationConfidence, nameof(MinimumOrientationConfidence));
+        ValidateRatio(MinConfidence, nameof(MinConfidence));
+        ValidateRatio(MinOrientationConfidence, nameof(MinOrientationConfidence));
         ValidateRatio(ConfidenceWhenUnavailable, nameof(ConfidenceWhenUnavailable));
         ValidateRatio(NativeTextOverlapThreshold, nameof(NativeTextOverlapThreshold));
         Guard.PositiveInteger(MaxPages, nameof(MaxPages));

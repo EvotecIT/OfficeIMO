@@ -4158,14 +4158,8 @@
               "pipeline": "none"
             },
             {
-              "name": "IncludeHiddenText",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoImages",
-              "type": "switch",
+              "name": "Content",
+              "type": "OfficeIMO.Rtf.Pdf.RtfPdfContent",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -4178,30 +4172,6 @@
             {
               "name": "DefaultImageHeight",
               "type": "OfficeLength",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoMetadata",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoTables",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoHeaderFooters",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoNotes",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -4231,7 +4201,7 @@
         {
           "title": "Convert RTF to PDF without notes",
           "description": "Leaves footnotes and endnotes out of the PDF.",
-          "code": "Convert-OfficeDocument -Path .\\Letter.rtf -To Pdf -OutputPath .\\Letter.pdf -Options (New-OfficeRtfPdfOptions -NoNotes)"
+          "code": "Convert-OfficeDocument -Path .\\Letter.rtf -To Pdf -OutputPath .\\Letter.pdf -Options (New-OfficeRtfPdfOptions -Content Images, Tables, HeaderFooters, Metadata)"
         },
         {
           "title": "Archive RTF correspondence as PDF",
@@ -12790,12 +12760,13 @@
       "action": "keep",
       "new": "New-OfficeRtfPdfOptions",
       "parameters": {
-        "IncludeImages": "NoImages",
-        "IncludeMetadata": "NoMetadata",
-        "IncludeTables": "NoTables",
-        "IncludeHeaderFooters": "NoHeaderFooters",
-        "IncludeNotes": "NoNotes"
-      }
+        "IncludeImages": "Content",
+        "IncludeMetadata": "Content",
+        "IncludeTables": "Content",
+        "IncludeHeaderFooters": "Content",
+        "IncludeNotes": "Content"
+      },
+      "reason": "Document content is chosen with one -Content flags parameter (Default leaves out hidden text); used with Convert-OfficeDocument -To Pdf -Options."
     },
     {
       "old": "ConvertFrom-OfficeRtf",
@@ -12815,16 +12786,16 @@
         "IncludeRunClasses": "New-OfficeRtfHtmlOptions -IncludeRunClasses",
         "IncludeDefaultCss": "New-OfficeRtfHtmlOptions -IncludeDefaultCss",
         "UseImagePaths": "New-OfficeRtfHtmlOptions -UseImagePaths",
-        "IncludeHiddenText": "New-OfficeRtfPdfOptions -IncludeHiddenText | New-OfficeRtfMarkdownOptions -IncludeHiddenText",
-        "ExcludeImages": "New-OfficeRtfPdfOptions -NoImages",
-        "ExcludeTables": "New-OfficeRtfPdfOptions -NoTables",
-        "ExcludeHeaderFooters": "New-OfficeRtfPdfOptions -NoHeaderFooters",
-        "ExcludeNotes": "New-OfficeRtfPdfOptions -NoNotes",
+        "IncludeHiddenText": "New-OfficeRtfPdfOptions -Content All | New-OfficeRtfMarkdownOptions -IncludeHiddenText",
+        "ExcludeImages": "New-OfficeRtfPdfOptions -Content",
+        "ExcludeTables": "New-OfficeRtfPdfOptions -Content",
+        "ExcludeHeaderFooters": "New-OfficeRtfPdfOptions -Content",
+        "ExcludeNotes": "New-OfficeRtfPdfOptions -Content",
         "NoUnsupportedHtmlComments": "New-OfficeRtfMarkdownOptions -NoUnsupportedHtmlComments",
         "PassThru": null
       },
       "hint": "Convert-OfficeDocument -Path .\\Note.rtf -To Word -OutputPath .\\Note.docx",
-      "reason": "File conversion: -As Word|Html|Pdf|Markdown becomes -To. RTF text goes through -Text -From Rtf. HTML and Markdown output that came back without -OutputPath now uses -AsString; Word and PDF output is written to -OutputPath and opened with Open-OfficeWord/Open-OfficePdf. Settings move to New-OfficeRtfHtmlOptions, New-OfficeRtfPdfOptions (-NoImages etc.) and New-OfficeRtfMarkdownOptions."
+      "reason": "File conversion: -As Word|Html|Pdf|Markdown becomes -To. RTF text goes through -Text -From Rtf. HTML and Markdown output that came back without -OutputPath now uses -AsString; Word and PDF output is written to -OutputPath and opened with Open-OfficeWord/Open-OfficePdf. Settings move to New-OfficeRtfHtmlOptions, New-OfficeRtfPdfOptions (-Content) and New-OfficeRtfMarkdownOptions."
     },
     {
       "old": "ConvertFrom-Rtf",

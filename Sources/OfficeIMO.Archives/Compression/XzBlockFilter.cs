@@ -2,7 +2,7 @@ namespace OfficeIMO.Archives.Compression;
 
 /// <summary>One size-preserving filter named by an XZ Block Header.</summary>
 internal readonly struct XzBlockFilter {
-    private readonly BranchFilterKind? _branch;
+    private readonly ArchiveBranchFilter? _branch;
     private readonly uint _property;
 
     internal XzBlockFilter(int deltaDistance) {
@@ -10,7 +10,7 @@ internal readonly struct XzBlockFilter {
         _property = (uint)deltaDistance;
     }
 
-    internal XzBlockFilter(BranchFilterKind branch, uint start) {
+    internal XzBlockFilter(ArchiveBranchFilter branch, uint start) {
         _branch = branch;
         _property = start;
     }
@@ -18,7 +18,7 @@ internal readonly struct XzBlockFilter {
     /// <summary>Creates block-local state and connects the filter to its downstream decoder or output sink.</summary>
     internal Action<byte[], int, int> Connect(Action<byte[], int, int> emit, out Action? finish) {
         if (_branch is { } kind) {
-            var branch = new BranchFilterDecoder(kind, _property, emit);
+            var branch = new BranchFilter(kind, _property, emit);
             finish = branch.Finish;
             return branch.Write;
         }

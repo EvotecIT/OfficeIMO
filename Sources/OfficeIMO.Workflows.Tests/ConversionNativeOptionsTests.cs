@@ -18,7 +18,7 @@ public sealed class ConversionNativeOptionsTests {
             new OfficeConversionOptions {
                 Theme = theme,
                 RouteOptions = new OfficeWorkflowRouteOptions {
-                    Rtf = new RtfPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfTextFallbackFeatures.None }
+                    Rtf = new RtfPdfExportOptions { PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfTextFallbackFeatures.None } }
                 }
             });
         using var pdf = PdfDocument.Load(new MemoryStream(output.ToArray()));

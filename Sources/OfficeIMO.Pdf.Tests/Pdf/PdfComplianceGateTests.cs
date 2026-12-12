@@ -646,9 +646,10 @@ public class PdfComplianceGateTests {
             """;
         var options = new HtmlPdfExportOptions {
             DefaultFontFamily = "OfficeIMO Source Serif",
-            FontFamily = new PdfEmbeddedFontFamily("OfficeIMO Source Serif", fontData),
             PdfOptions = CreatePdfUa1Options()
+                .RegisterNamedFontFamily(new PdfEmbeddedFontFamily("OfficeIMO Source Serif", fontData))
         };
+        options.PdfOptions.FontFamily = "OfficeIMO Source Serif";
         return (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
     }
 

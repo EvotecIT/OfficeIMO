@@ -7,6 +7,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Ocr;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.Excel;
 using OfficeIMO.Pdf.Ocr;
 using PSWriteOffice.Cmdlets.Conversion;
 using PSWriteOffice.Models.Reader;
@@ -35,7 +36,7 @@ public sealed class ConvertDocumentOcrWorkflowTests : IDisposable {
         var engine = new DelegateOcrEngine("canonical-table", (_, _) => { calls++; return Task.FromResult(Table()); });
         var review = await PdfImageDocumentSource.FromFile(source).PrepareSearchableOcrAsync(engine, new PdfOcrMergeOptions { ReconstructLayout = true });
         File.Delete(source);
-        var settings = new OfficeConversionOptions { PdfExcel = new() { UseFirstRowAsHeader = true } };
+        var settings = new OfficeConversionOptions { PdfExcel = new() { HeaderRow = PdfExcelHeaderRow.FirstRow } };
         using var runspace = Open();
         using var shell = Shell(runspace);
         shell.AddCommand("Convert-OfficeDocument").AddParameter("OutputPath", output).AddParameter("Options", settings).AddParameter("WhatIf");
@@ -50,7 +51,7 @@ public sealed class ConvertDocumentOcrWorkflowTests : IDisposable {
         Assert.Equal(output, result.OutputPath);
         Assert.True(result.File.Exists);
         Assert.Equal(1, calls);
-        Assert.True(settings.PdfExcel.UseFirstRowAsHeader);
+        Assert.Equal(PdfExcelHeaderRow.FirstRow, settings.PdfExcel.HeaderRow);
         Assert.Contains(result.Review.Ocr.Pages.SelectMany(page => page.ProviderDiagnostics), diagnostic => diagnostic.Code == "provider-evidence");
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "provider-evidence" && diagnostic.Severity == OfficeDiagnosticSeverity.Information);
         switch (extension) {

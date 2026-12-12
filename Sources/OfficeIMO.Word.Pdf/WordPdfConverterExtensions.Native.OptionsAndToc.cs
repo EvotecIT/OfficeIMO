@@ -12,13 +12,13 @@ namespace OfficeIMO.Word.Pdf {
             NativeFontMap nativeFontMap,
             IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers) {
             WordSection? firstSection = document.Sections.FirstOrDefault();
-            PdfCore.PdfCreateOptions pdfOptions = options?.PdfOptions?.Clone() ?? PdfCore.PdfCreateOptions.CreateNeutralOptions();
+            PdfCore.PdfCreateOptions pdfOptions = options?.PdfOptions.Clone() ?? PdfCore.PdfCreateOptions.CreateConversionSnapshot(null);
             pdfOptions.UseFontUnitTextLayout = true;
             pdfOptions.KeepLastUnstableAnchoredPictureLayout = true;
             if (UsesNativeWordPerfectJustification(document))
                 pdfOptions.WordJustificationOverflowEms = NativeWordPerfectJustificationOverflowEms;
             // With font fallbacks turned off the caller asked for strict output, so uncovered text still fails.
-            pdfOptions.SubstituteUncoveredText = options?.TextFallbacks != PdfCore.PdfTextFallbackFeatures.None;
+            pdfOptions.SubstituteUncoveredText = pdfOptions.TextFallbacks != PdfCore.PdfTextFallbackFeatures.None;
             ConfigureNativeReviewMarkupOverlay(pdfOptions);
             if (options?.IncludeLayoutPageLabels == true) {
                 pdfOptions.IncludePageLabels = true;
@@ -54,14 +54,14 @@ namespace OfficeIMO.Word.Pdf {
                 ? PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72))
                 : GetNativeMargins(firstSection, options, GetNativeHeaderFooterMarginExpansion(firstSection, options, listMarkers)));
             pdfOptions.PageSetup.MirrorMargins = firstSection != null && ShouldMirrorNativeMargins(firstSection, options);
-            bool allowSystemFontEmbedding = options?.ResourcePolicy.AllowSystemFontEmbedding == true;
+            bool allowSystemFontEmbedding = pdfOptions.ResourcePolicy.AllowSystemFontEmbedding;
             bool allowDocumentFontEmbedding = allowSystemFontEmbedding &&
-                                              options?.ResourcePolicy.AllowDocumentFontEmbedding == true;
+                                              pdfOptions.ResourcePolicy.AllowDocumentFontEmbedding;
             // Embedded families are registered before the default font is chosen, so an embedded default family wins over
             // a substitute while caller-registered and installed families keep precedence.
             if (allowDocumentFontEmbedding) RegisterNativeDocumentEmbeddedFonts(document, pdfOptions);
             bool appliedNativeDefaultFont = false;
-            if (!hasConfiguredPdfOptions || !string.IsNullOrWhiteSpace(options?.FontFamily)) {
+            if (!hasConfiguredPdfOptions || !string.IsNullOrWhiteSpace(pdfOptions.FontFamily)) {
                 appliedNativeDefaultFont = ApplyNativeDefaultFont(
                     document,
                     defaults,
@@ -72,14 +72,14 @@ namespace OfficeIMO.Word.Pdf {
                     nativeFontMap);
             }
             bool hasResolvedDocumentDefaultSubstitution =
-                string.IsNullOrWhiteSpace(options?.FontFamily) &&
+                string.IsNullOrWhiteSpace(pdfOptions.FontFamily) &&
                 EnumerateNativeFontFamilies(defaults.FontFamily, defaults.FontFamilies).Any(family =>
                     pdfOptions.TryResolveFontFamilySubstitution(OfficeFontFamilyParser.Quote(family), out PdfCore.PdfFontFamilySubstitution? substitution) &&
                     substitution != null);
             // Fallback candidates select no body font, so with no caller body font a registered
             // document default family stays on the run-resolution path, as it does without them.
             bool hasRegisteredDocumentDefaultFamily =
-                string.IsNullOrWhiteSpace(options?.FontFamily) &&
+                string.IsNullOrWhiteSpace(pdfOptions.FontFamily) &&
                 !pdfOptions.HasExplicitDefaultFont &&
                 !pdfOptions.HasEmbeddedStandardFontFamily(pdfOptions.DefaultFont) &&
                 EnumerateNativeFontFamilies(defaults.FontFamily, defaults.FontFamilies).Any(family =>
@@ -166,14 +166,14 @@ namespace OfficeIMO.Word.Pdf {
             bool allowSystemFontEmbedding,
             bool allowDocumentFontEmbedding,
             NativeFontMap nativeFontMap) {
-            string? optionFontFamily = options?.FontFamily;
+            string? optionFontFamily = pdfOptions.FontFamily;
             if (!string.IsNullOrWhiteSpace(optionFontFamily) &&
                 TryApplyNativeDefaultFontCandidate(optionFontFamily, pdfOptions, embedSystemFont: allowSystemFontEmbedding,
                     replaceBodyResources: true)) {
                 RegisterAppliedNativeDefaultFont(optionFontFamily!, pdfOptions, nativeFontMap, allowSystemFontEmbedding);
                 return true;
             }
-            if (!string.IsNullOrWhiteSpace(optionFontFamily) && options?.PdfOptions != null) {
+            if (!string.IsNullOrWhiteSpace(optionFontFamily) && options?.HasExplicitPdfFontConfiguration == true) {
                 return false;
             }
 
@@ -231,11 +231,11 @@ namespace OfficeIMO.Word.Pdf {
             IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers) {
             if (options == null ||
                 !allowSystemFontEmbedding ||
-                options.TextFallbacks == PdfCore.PdfTextFallbackFeatures.None) {
+                pdfOptions.TextFallbacks == PdfCore.PdfTextFallbackFeatures.None) {
                 return;
             }
 
-            PdfCore.PdfTextFallbackFeatures fallbackFeatures = options.TextFallbacks;
+            PdfCore.PdfTextFallbackFeatures fallbackFeatures = pdfOptions.TextFallbacks;
             if (document.Charts.Count == 0 && document.SmartArts.Count == 0) {
                 fallbackFeatures = PdfCore.PdfTextDiagnostics.ResolveRequiredFallbackFeatures(
                     fallbackFeatures,
@@ -247,7 +247,7 @@ namespace OfficeIMO.Word.Pdf {
 
             bool preserveCallerFontSlots =
                 options.HasExplicitPdfFontConfiguration ||
-                !string.IsNullOrWhiteSpace(options.FontFamily);
+                !string.IsNullOrWhiteSpace(pdfOptions.FontFamily);
             if (preserveCallerFontSlots) {
                 fallbackFeatures &= ~PdfCore.PdfTextFallbackFeatures.DocumentFont;
             }

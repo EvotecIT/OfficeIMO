@@ -57,8 +57,8 @@ public sealed class PowerPointParagraphFlowContractTests {
         box.Paragraphs[0].LineSpacingMultiplier = 0.75D;
         box.Paragraphs[0].Runs[0].Bold = rich;
         byte[] bytes = presentation.ToPdf(new PowerPointPdfExportOptions {
-            ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         var page = PdfCore.PdfReadDocument.Open(bytes).Pages[0];
         Assert.All(new[] { "gypsy", "playing", "quickly" }, text => Assert.True(Span(page, text).IsVisible));
         Assert.InRange(Span(page, "gypsy").Y - Span(page, "playing").Y, 17.9D, 18.1D);
@@ -124,7 +124,7 @@ public sealed class PowerPointParagraphFlowContractTests {
             var second = box.AddParagraph("SECOND");
             if (differentAlignment) second.Alignment = PowerPointTextAlignment.Right;
         }
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.InRange(BaselineFromTop(pdf, 2, "SECOND") - BaselineFromTop(pdf, 1, "SECOND"), 35D, 37D);
     }
 
@@ -182,7 +182,7 @@ public sealed class PowerPointParagraphFlowContractTests {
         box.FontFamily = "Helvetica"; box.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         if (flow) box.AddParagraph("SECOND").Alignment = PowerPointTextAlignment.Right;
         SetDefaults(box, box.Paragraphs[0], source, new A.DefaultRunProperties { Capital = A.TextCapsValues.All });
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Contains("MIXED CASE", pdf.GetPage(1).Text, StringComparison.Ordinal);
         Assert.Contains("MIXED CASE", string.Concat(Read(presentation).Pages[0].GetTextSpans().Select(span => span.Text)), StringComparison.Ordinal);
     }
@@ -257,7 +257,7 @@ public sealed class PowerPointParagraphFlowContractTests {
     }
 
     private static PdfCore.PdfReadDocument Read(PowerPointDocument presentation) =>
-        PdfCore.PdfReadDocument.Open(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        PdfCore.PdfReadDocument.Open(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
 
     private static PdfCore.PdfTextSpan Span(PdfCore.PdfReadPage page, string text) =>
         Assert.Single(page.GetTextSpans(), span => span.Text.Contains(text, StringComparison.Ordinal));

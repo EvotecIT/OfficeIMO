@@ -10,15 +10,22 @@ public class VisioLegacyProducerTests {
     private const string Namespace2003 = "http://schemas.microsoft.com/visio/2003/core";
 
     [Theory]
-    [InlineData("nxbre-ie3.vsx", VisioPackageType.Stencil, 12)]
-    [InlineData("pronom-visio2002.vsx", VisioPackageType.Stencil, 1)]
-    [InlineData("pronom-visio2002.vtx", VisioPackageType.Template, 1)]
-    public void IndependentStencilsAndTemplatesKeepMastersAndNamedRowsAfterEdit(string file, VisioPackageType family, int masterCount) {
+    [InlineData("nxbre-ie3.vsx", VisioPackageType.Stencil)]
+    [InlineData("pronom-visio2002.vsx", VisioPackageType.Stencil)]
+    [InlineData("pronom-visio2002.vtx", VisioPackageType.Template)]
+    [InlineData("nxbre-ie2.vsx", VisioPackageType.Stencil)]
+    [InlineData("pronom-visio2003.vsx", VisioPackageType.Stencil)]
+    [InlineData("pronom-visio2003.vtx", VisioPackageType.Template)]
+    public void IndependentStencilsAndTemplatesKeepMastersAndNamedRowsAfterEdit(string file, VisioPackageType family) {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", file);
         XDocument original = XDocument.Load(path, LoadOptions.PreserveWhitespace);
         var result = VisioDocument.LoadLegacyXml(path);
         var document = result.Value;
-        Assert.Equal(family, document.PackageType); Assert.Equal(masterCount, document.Masters.Count);
+        Assert.Equal(family, document.PackageType);
+        XNamespace sourceNs = original.Root!.Name.Namespace;
+        var names = original.Descendants(sourceNs + "Masters").Elements(sourceNs + "Master")
+            .Select(master => (string)master.Attribute("NameU")!).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+        Assert.Equal(names, document.Masters.Select(master => master.NameU).OrderBy(name => name, StringComparer.Ordinal));
         if (original.Root!.Name.NamespaceName == Namespace2002)
             Assert.Contains(result.Report.Diagnostics, d => d.Code == "VDX_2002_INPUT");
         var unedited = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
@@ -26,7 +33,7 @@ public class VisioLegacyProducerTests {
         Assert.Equal(original.Descendants(original.Root.Name.Namespace + "Masters").Descendants(original.Root.Name.Namespace + "Text").Select(e => e.Value),
             unedited.Descendants(XName.Get("Masters", Namespace2003)).Descendants(XName.Get("Text", Namespace2003)).Select(e => e.Value));
         var master = document.Masters.First();
-        int nested = master.Shape.Children.Count;
+        var childIds = master.Shape.Children.Select(child => child.Id).ToArray();
         master.Shape.Text = "Edited master label";
         master.Shape.SetUserCell("OfficeIMOReview", "accepted", "STR");
         foreach (var candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
@@ -34,18 +41,23 @@ public class VisioLegacyProducerTests {
             var xml = XDocument.Load(new MemoryStream(saved.Value), LoadOptions.PreserveWhitespace);
             Assert.Equal(Namespace2003, xml.Root!.Name.NamespaceName);
             Assert.Equal(MasterPageSheets(original), MasterPageSheets(xml));
-            XNamespace sourceNs = original.Root.Name.Namespace;
+            var reopened = VisioDocument.LoadLegacyXml(new MemoryStream(saved.Value), family).Value;
+            var reexport = XDocument.Load(new MemoryStream(reopened.ToLegacyXmlResult().Value));
             foreach (XElement sourceMaster in original.Descendants(sourceNs + "Masters").Elements(sourceNs + "Master")) {
                 XElement savedMaster = xml.Descendants(XName.Get("Master", Namespace2003)).Single(m => (string?)m.Attribute("NameU") == (string?)sourceMaster.Attribute("NameU"));
+                var reloadedMaster = reexport.Descendants(XName.Get("Master", Namespace2003))
+                    .Single(m => (string?)m.Attribute("NameU") == (string?)sourceMaster.Attribute("NameU"));
+                var pins = NestedPins(sourceMaster);
+                Assert.Equal(pins, NestedPins(savedMaster));
+                Assert.Equal(pins, NestedPins(reloadedMaster));
                 foreach (XAttribute attribute in sourceMaster.Attributes().Where(a => !a.IsNamespaceDeclaration && a.Name != "ID"))
                     Assert.Equal(attribute.Value, (string?)savedMaster.Attribute(attribute.Name));
             }
             Assert.Equal(NamedRows(original), NamedRows(xml).Where(row => !row.Contains("OfficeIMOReview")).ToArray());
-            var reopened = VisioDocument.LoadLegacyXml(new MemoryStream(saved.Value), family).Value;
-            Assert.Equal(masterCount, reopened.Masters.Count);
+            Assert.Equal(names, reopened.Masters.Select(m => m.NameU).OrderBy(name => name, StringComparer.Ordinal));
             Assert.Equal("Edited master label", reopened.Masters.First().Shape.Text);
             Assert.Equal("accepted", reopened.Masters.First().Shape.GetUserCellValue("OfficeIMOReview"));
-            Assert.Equal(nested, reopened.Masters.First().Shape.Children.Count);
+            Assert.Equal(childIds, reopened.Masters.First().Shape.Children.Select(child => child.Id));
             Assert.Equal(document.Pages.Count, reopened.Pages.Count);
         }
     }
@@ -117,6 +129,17 @@ public class VisioLegacyProducerTests {
     }
 
     private static VisioDocument Load(string source, VisioPackageType family = VisioPackageType.Drawing) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source)), family).Value;
+    private static (string Path, string? PinX, string? PinY)[] NestedPins(XElement master) {
+        XNamespace ns = master.Name.Namespace;
+        return master.Descendants(ns + "Shape").Where(shape => shape.Ancestors(ns + "Shape").Any())
+            .Select(shape => {
+                string path = string.Join("/", shape.AncestorsAndSelf(ns + "Shape").Reverse().Select(s => (string?)s.Attribute("ID")));
+                XElement? transform = shape.Element(ns + "XForm");
+                return (path, (string?)transform?.Element(ns + "PinX")?.Attribute("F"),
+                    (string?)transform?.Element(ns + "PinY")?.Attribute("F"));
+            }).ToArray();
+    }
+
     private static string[] MasterPageSheets(XDocument document) {
         XNamespace ns = document.Root!.Name.Namespace;
         return document.Descendants(ns + "Masters").Elements(ns + "Master")

@@ -35,6 +35,8 @@ public static class HtmlRenderCapabilityGalleryExtensions {
 
         HtmlPdfExportOptions pdfOptions = options.RenderOptions.Clone();
         HtmlRenderOptions renderOptions = HtmlPdfRenderedConverter.ResolveRenderOptions(pdfOptions);
+        // MaxOutputBytes of the render options budgets the preview images; the proof PDF they are drawn from is not limited by it.
+        pdfOptions.MaxOutputBytes = OfficeOutputOptions.DefaultMaxOutputBytes;
         return HtmlRenderEngine.ExecuteWithDeadline(renderOptions, cancellationToken, token =>
             SaveGalleryCore(document, directoryPath, options, pdfOptions, renderOptions, formats, token));
     }

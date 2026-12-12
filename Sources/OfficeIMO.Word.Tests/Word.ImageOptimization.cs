@@ -405,7 +405,7 @@ public class WordImageOptimizationTests {
                     Enabled = true, Mode = OfficeImageOptimizationMode.Recompress, JpegQuality = 35
                 }
             }
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         var exported = Assert.Single(OfficeIMO.Pdf.PdfImageExtractor.ExtractImages(pdf));
         Assert.Equal(800, exported.Width);
         Assert.True(exported.Bytes.Length < source.Length);

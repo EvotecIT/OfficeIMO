@@ -100,7 +100,7 @@ public partial class Word {
             document.AddParagraph("Hello World");
             document.Save();
 
-            byte[] bytes = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            byte[] bytes = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
             Assert.NotNull(bytes);
             Assert.True(bytes.Length > 100);
             string header = Encoding.ASCII.GetString(bytes, 0, 4);
@@ -215,7 +215,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.AddParagraph("Hello World");
             document.Save();
-            document.SaveAsPdf(pdfPath, new WordPdfExportOptions { FontFamily = font });
+            document.SaveAsPdf(pdfPath, new WordPdfExportOptions { PdfOptions = { FontFamily = font } });
         }
 
         Assert.True(File.Exists(pdfPath));
@@ -230,7 +230,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.AddParagraph("Hello explicit serif default font");
             document.Save();
-            document.SaveAsPdf(pdfPath, new WordPdfExportOptions { FontFamily = "serif" });
+            document.SaveAsPdf(pdfPath, new WordPdfExportOptions { PdfOptions = { FontFamily = "serif" } });
         }
 
         Assert.True(File.Exists(pdfPath));
@@ -296,7 +296,7 @@ public partial class Word {
             document.Settings.FontFamilyHighAnsi = "Times New Roman";
             document.AddParagraph("Hello unavailable requested font fallback");
             document.Save();
-            document.SaveAsPdf(pdfPath, new WordPdfExportOptions { FontFamily = "OfficeIMO Missing Requested Font" });
+            document.SaveAsPdf(pdfPath, new WordPdfExportOptions { PdfOptions = { FontFamily = "OfficeIMO Missing Requested Font" } });
         }
 
         Assert.True(File.Exists(pdfPath));
@@ -313,8 +313,7 @@ public partial class Word {
             document.AddParagraph("Default serif");
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                FontFamily = "Times New Roman",
-                ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost()
+                PdfOptions = { FontFamily = "Times New Roman", ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
             });
         }
 

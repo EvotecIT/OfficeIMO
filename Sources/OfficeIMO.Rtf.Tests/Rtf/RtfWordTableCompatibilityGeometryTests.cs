@@ -101,8 +101,6 @@ public sealed class RtfWordTableCompatibilityGeometryTests {
             .Letters[0].StartBaseLine.X;
 
     private static WordPdfExportOptions Options() => new() {
-        IncludePageNumbers = false,
-        ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-        TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
-    };
+            IncludePageNumbers = false, PdfOptions = new PdfCore.PdfCreateOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfCore.PdfTextFallbackFeatures.None }
+        };
 }

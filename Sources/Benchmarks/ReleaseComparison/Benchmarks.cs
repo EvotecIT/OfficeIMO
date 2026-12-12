@@ -8,21 +8,24 @@ using BenchmarkDotNet.Toolchains.InProcess.Emit;
 namespace OfficeIMO.ReleaseComparison;
 
 /// <summary>
-/// Short runs: one launch, a few warm-ups, ten measured iterations, with allocations. Both builds run in process, so
-/// a copied build output is enough to run them on another machine.
+/// BenchmarkDotNet's default job (pilot, warm-up and as many measured iterations as the error bound needs) with
+/// allocations, run in process so a copied build output is enough on the measuring machine.
 /// </summary>
 public sealed class ComparisonConfig : ManualConfig {
     public ComparisonConfig() {
-        AddJob(Job.Default.WithLaunchCount(1).WithWarmupCount(3).WithIterationCount(10).WithToolchain(InProcessEmitToolchain.Instance));
+        AddJob(Job.Default.WithToolchain(InProcessEmitToolchain.Instance));
         AddDiagnoser(MemoryDiagnoser.Default);
         AddExporter(JsonExporter.Full);
     }
 }
 
-/// <summary>For lanes that take seconds per operation.</summary>
+/// <summary>
+/// For lanes that take seconds per operation: the default job with one invocation per iteration and at most 30
+/// measured iterations, so a lane finishes in minutes rather than hours.
+/// </summary>
 public sealed class LargeComparisonConfig : ManualConfig {
     public LargeComparisonConfig() {
-        AddJob(Job.Default.WithLaunchCount(1).WithWarmupCount(1).WithIterationCount(5).WithInvocationCount(1).WithUnrollFactor(1).WithToolchain(InProcessEmitToolchain.Instance));
+        AddJob(Job.Default.WithInvocationCount(1).WithUnrollFactor(1).WithMaxIterationCount(30).WithToolchain(InProcessEmitToolchain.Instance));
         AddDiagnoser(MemoryDiagnoser.Default);
         AddExporter(JsonExporter.Full);
     }
@@ -41,6 +44,7 @@ public class WordBenchmarks {
     [Benchmark] public byte[] CreateReport() => WordWorkloads.CreateReport();
     [Benchmark] public byte[] CreateTables() => WordWorkloads.CreateTables();
     [Benchmark] public byte[] CreateImages() => WordWorkloads.CreateImages();
+    [Benchmark] public byte[] CreateObjectTables() => WordWorkloads.CreateObjectTables();
     [Benchmark] public long OpenAndReadAll() => WordWorkloads.ReadAll(Fixtures.WordReport);
     [Benchmark] public byte[] OpenEditSave() => WordWorkloads.OpenEditSave();
     [Benchmark] public byte[] FindAndReplace() => WordWorkloads.FindAndReplace();
@@ -60,11 +64,18 @@ public class WordLargeBenchmarks {
 [Config(typeof(ComparisonConfig))]
 public class ConversionBenchmarks {
     [Benchmark] public byte[] WordToPdf() => ConversionWorkloads.WordToPdf();
+    [Benchmark] public string HtmlToMarkdown() => ConversionWorkloads.HtmlToMarkdown();
     [Benchmark] public string WordToMarkdown() => ConversionWorkloads.WordToMarkdown();
     [Benchmark] public byte[] MarkdownToWord() => ConversionWorkloads.MarkdownToWord();
     [Benchmark] public string WordToHtml() => ConversionWorkloads.WordToHtml();
     [Benchmark] public byte[] HtmlToWord() => ConversionWorkloads.HtmlToWord();
     [Benchmark] public string MarkdownToHtml() => ConversionWorkloads.MarkdownToHtml();
+}
+
+[Config(typeof(LargeComparisonConfig))]
+public class ConversionLargeBenchmarks {
+    [Benchmark] public byte[] ExcelToPdf() => ConversionWorkloads.ExcelToPdf();
+    [Benchmark] public byte[] WordLargeToPdf() => ConversionWorkloads.WordToPdf(Fixtures.WordLarge);
 }
 
 [Config(typeof(LargeComparisonConfig))]
@@ -92,6 +103,16 @@ public class PowerPointLargeBenchmarks {
 public class PdfBenchmarks {
     [Benchmark] public byte[] Generate() => PdfWorkloads.Generate();
     [Benchmark] public string ExtractText() => PdfWorkloads.ExtractText();
+    [Benchmark] public string ExtractMarkdown() => PdfWorkloads.ExtractMarkdown();
+    [Benchmark] public long ExtractTables() => PdfWorkloads.ExtractTables();
+    [Benchmark] public byte[] MergeTwo() => PdfWorkloads.Merge(2);
+    [Benchmark] public byte[] MergeFive() => PdfWorkloads.Merge(Content.MergeCopies);
+}
+
+[Config(typeof(LargeComparisonConfig))]
+public class PdfLargeBenchmarks {
+    [Benchmark] public byte[] GenerateLarge() => PdfWorkloads.Generate(Content.LargePdfSections);
+    [Benchmark] public string ExtractTextLarge() => PdfWorkloads.ExtractText(Fixtures.PdfLarge);
 }
 
 [Config(typeof(ComparisonConfig))]

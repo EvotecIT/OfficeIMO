@@ -35,7 +35,7 @@ public sealed class PowerPointMasterPlaceholderBoundsTests {
         deck.Save(saved);
         saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(reopened.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(reopened.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         string text = pdf.GetPage(1).Text;
         Assert.DoesNotContain("TEMPLATE PROMPT", text, StringComparison.Ordinal);
         Assert.Contains("LAYOUT ARTWORK", text, StringComparison.Ordinal);

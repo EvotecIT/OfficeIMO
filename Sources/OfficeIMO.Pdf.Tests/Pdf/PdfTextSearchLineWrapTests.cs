@@ -419,7 +419,7 @@ public sealed class PdfTextSearchLineWrapTests {
         Assert.Throws<NotSupportedException>(() => document.Text.Replace(match, "long replacement",
             new PdfTextEditOptions { RegionWidthPolicy = PdfTextRegionWidthPolicy.RejectOverflow }));
         PdfTextEditResult result = document.Text.Replace(match, "long replacement", new PdfTextEditOptions {
-            RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit, MinimumFontSize = 1D
+            RegionWidthPolicy = PdfTextRegionWidthPolicy.ShrinkToFit, MinFontSize = 1D
         });
         Assert.True(Assert.Single(result.Document.Text.Find("long replacement")).FontSize < match.FontSize);
     }

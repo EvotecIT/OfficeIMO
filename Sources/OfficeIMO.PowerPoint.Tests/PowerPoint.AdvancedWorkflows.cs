@@ -675,14 +675,12 @@ namespace OfficeIMO.Tests {
             Assert.True(presentation.Slides[2].PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType).IsNone);
 
             byte[] notesPdf = presentation.ToPdf(new PowerPointPdfExportOptions {
-                PageLayout = PowerPointPdfPageLayout.NotesPages,
-                IncludeSpeakerNotes = true
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                PageLayout = PowerPointPdfPageLayout.NotesPages
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
             byte[] handoutPdf = presentation.ToPdf(new PowerPointPdfExportOptions {
                 PageLayout = PowerPointPdfPageLayout.Handouts,
-                HandoutSlidesPerPage = 3,
-                IncludeSpeakerNotes = true
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                HandoutSlidesPerPage = 3
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 
             using var notes = PdfPigDocument.Open(new MemoryStream(notesPdf));
             using var handout = PdfPigDocument.Open(new MemoryStream(handoutPdf));
@@ -693,7 +691,7 @@ namespace OfficeIMO.Tests {
             Assert.True(presentation.Slides[2].PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType).IsNone);
             Assert.Throws<ArgumentOutOfRangeException>(() => new PowerPointPdfExportOptions {
                 HandoutSlidesPerPage = 5
-            });
+            }.Validate());
         }
 
         [Theory]
@@ -716,9 +714,9 @@ namespace OfficeIMO.Tests {
             pictureOptions.Profile(PdfCore.PdfExportProfile.TextOnly);
 
             byte[] controlThumbnail = PdfCore.PdfPageImageRenderer.RenderPageAsPng(
-                control.ToPdf(controlOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+                control.ToPdf(controlOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             byte[] pictureThumbnail = PdfCore.PdfPageImageRenderer.RenderPageAsPng(
-                withPicture.ToPdf(pictureOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+                withPicture.ToPdf(pictureOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             VisualRasterComparison comparison = VisualBaselineTestSupport.CompareRasterImages(
                 controlThumbnail, pictureThumbnail, channelTolerance: 0, allowedDifferentPixels: 0);
 

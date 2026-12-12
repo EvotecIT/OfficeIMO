@@ -29,7 +29,7 @@ public sealed class PdfPageOrientationReviewTests {
         byte[] original = document.ToBytes();
         var options = new PdfOcrMergeOptions { Dpi = 72 };
         var review = await document.PrepareOrientationReviewAsync(Engine(90, .9), options);
-        options.MinimumOrientationConfidence = 1;
+        options.MinOrientationConfidence = 1;
         Assert.Equal(original, document.ToBytes());
         Assert.All(review.Pages, proposal => Assert.True(proposal.IsRecommended));
         Assert.Equal(90, review.Pages[0].OriginalRotationDegrees);

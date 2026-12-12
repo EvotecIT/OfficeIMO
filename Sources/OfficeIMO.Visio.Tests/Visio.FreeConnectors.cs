@@ -11,6 +11,48 @@ public class VisioFreeConnectorTests {
     private static readonly XNamespace Legacy = "http://schemas.microsoft.com/visio/2003/core";
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void PartOnlyGlueFollowsSparseConnectionRowsAcrossRouteEdits(bool package, bool start) {
+        string coordinates = start
+            ? "<BeginX>5</BeginX><BeginY>2.5</BeginY><EndX>1</EndX><EndY>1</EndY>"
+            : "<BeginX>1</BeginX><BeginY>1</BeginY><EndX>5</EndX><EndY>2.5</EndY>";
+        string xml = $"<VisioDocument xmlns='{Legacy}'><Pages><Page ID='0'><Shapes>"
+            + "<Shape ID='1'><XForm><PinX>4</PinX><PinY>3</PinY><Width>2</Width><Height>2</Height><LocPinX>1</LocPinX><LocPinY>1</LocPinY></XForm>"
+            + "<Connection IX='0'><X>0</X><Y>1</Y></Connection><Connection IX='6'><X>2</X><Y>0.5</Y></Connection></Shape>"
+            + $"<Shape ID='2'><XForm1D>{coordinates}</XForm1D></Shape>"
+            + $"</Shapes><Connects><Connect FromSheet='2' FromPart='{(start ? 9 : 12)}' ToSheet='1' ToPart='106'/></Connects></Page></Pages></VisioDocument>";
+        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        var shape = Assert.Single(document.Pages[0].Shapes);
+        var edge = Assert.Single(document.Pages[0].Connectors);
+        Assert.Same(shape.ConnectionPoints[1], start ? edge.FromConnectionPoint : edge.ToConnectionPoint);
+        edge.RouteThrough(new VisioConnectorWaypoint(2, 1), new VisioConnectorWaypoint(2, 2));
+        shape.PinX += OfficeLength.Inches(1);
+        shape.ConnectionPoints[1].Y = 1.5;
+        AssertPoint(6, 3.5, start ? edge.StartPoint : edge.EndPoint);
+
+        var saved = RoundTrip(document, package);
+        var page = saved.Pages[0];
+        var target = Assert.Single(page.Shapes);
+        var route = Assert.Single(page.Connectors);
+        Assert.Null(start ? route.To : route.From);
+        Assert.Same(target, start ? route.From : route.To);
+        Assert.Same(target.ConnectionPoints[1], start ? route.FromConnectionPoint : route.ToConnectionPoint);
+        Assert.Same(route, Assert.Single(start ? page.OutgoingConnectors(target) : page.IncomingConnectors(target)));
+        var connect = Assert.Single(LegacyConnects(saved));
+        Assert.Equal("Connections.X7", (string?)connect.Attribute("ToCell"));
+        Assert.Equal("106", (string?)connect.Attribute("ToPart"));
+        target.PinY += OfficeLength.Inches(2);
+        AssertPoint(1, 1, start ? route.EndPoint : route.StartPoint);
+        AssertPoint(6, 5.5, start ? route.StartPoint : route.EndPoint);
+        Assert.Collection(route.Waypoints,
+            p => AssertPoint(2, 1, new OfficePoint(p.X, p.Y)),
+            p => AssertPoint(2, 2, new OfficePoint(p.X, p.Y)));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void FreeAndPartialEndpointsEditAndRoundTripWithoutInventedShapes(bool package) {
@@ -89,7 +131,7 @@ public class VisioFreeConnectorTests {
             var xml = XDocument.Load(new MemoryStream(saved.ToLegacyXmlResult().Value));
             var native = xml.Descendants(Legacy + "Page").Elements(Legacy + "Shapes").Elements(Legacy + "Shape").Single(s => (string?)s.Attribute("ID") == "34");
             Assert.Equal(3, native.Descendants(Legacy + "NURBSTo").Count());
-            Assert.Single(LegacyConnects(saved).Where(c => (string?)c.Attribute("FromSheet") == "34"));
+            Assert.Single(LegacyConnects(saved), c => (string?)c.Attribute("FromSheet") == "34");
             var reloaded = saved.Pages[0].Connectors.Single(c => c.Id == "34");
             AssertPoint(1, 8, reloaded.StartPoint); AssertPoint(6.06660611202271, 6.96715886639225, reloaded.EndPoint);
         }

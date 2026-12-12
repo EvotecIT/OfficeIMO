@@ -28,8 +28,8 @@ public sealed class PowerPointGroupedTextLayoutTests {
         }
         group.Rotation = 90;
         byte[] bytes = presentation.ToPdf(new PowerPointPdfExportOptions {
-            ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         Assert.Equal("EDGE", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)));
         string operators = PdfOperatorSearchText.From(bytes);
@@ -51,7 +51,7 @@ public sealed class PowerPointGroupedTextLayoutTests {
         group.Left= OfficeIMO.OfficeLength.Points(40);
         group.Top= OfficeIMO.OfficeLength.Points(40);
         var result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions {
-            ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
         });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
         Assert.Equal("MAPPED", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)));
@@ -121,14 +121,14 @@ public sealed class PowerPointGroupedTextLayoutTests {
         box.Paragraphs[0].Runs[0].Hyperlink("https://officeimo.net/group");
         var group = slide.GroupShapes(new PowerPointShape[] { box, slide.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(110), OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(10)) });
         var options = new PowerPointPdfExportOptions().RenderingProfile(profile);
-        using var before = UglyToad.PdfPig.PdfDocument.Open(presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var before = UglyToad.PdfPig.PdfDocument.Open(presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var original = before.GetPage(1).Letters[0];
         var transform = group.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "grpSpPr").Child(OfficeXmlNamespaces.DrawingML, "xfrm");
         transform.SetInt32Attribute("rot", (int)(rotation * 60000D));
         transform.SetBooleanAttribute("flipH", horizontalFlip);
         transform.SetBooleanAttribute("flipV", verticalFlip);
         slide.PartRef.MarkEdited();
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var after = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var letters = after.GetPage(1).Letters;
         Assert.Equal("TRANSFORM", string.Concat(letters.Select(letter => letter.Value)));

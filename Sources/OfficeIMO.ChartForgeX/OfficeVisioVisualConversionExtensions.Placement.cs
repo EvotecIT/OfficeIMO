@@ -8,12 +8,16 @@ namespace OfficeIMO.ChartForgeX;
 public static partial class OfficeVisioVisualConversionExtensions {
     private static bool ShouldPreserveLayout(VisualArtifactInterchangeEnvelope envelope, OfficeVisioVisualOptions options) {
         if (options.LayoutMode == OfficeVisioVisualLayoutMode.Reflow) return false;
-        var projectedGroupIds = new HashSet<string>(envelope.Nodes
+        var projectedGroupIds = new HashSet<string>(!options.IncludeGroups || options.UseNativeShapeGroups ? Enumerable.Empty<string>() : envelope.Nodes
             .Where(node => !string.IsNullOrEmpty(node.GroupId)).Select(node => node.GroupId!), StringComparer.Ordinal);
+        foreach (var edge in envelope.Edges) {
+            projectedGroupIds.Add(edge.SourceId);
+            projectedGroupIds.Add(edge.TargetId);
+        }
         bool complete = envelope.Family == VisualArtifactInterchangeFamily.Topology &&
             envelope.Width > 0 && envelope.Height > 0 &&
             envelope.Nodes.All(node => HasBounds(node.X, node.Y, node.Width, node.Height)) &&
-            (!options.IncludeGroups || options.UseNativeShapeGroups || envelope.Groups.Where(group => projectedGroupIds.Contains(group.Id)).All(group => HasBounds(group.X, group.Y, group.Width, group.Height)));
+            envelope.Groups.Where(group => projectedGroupIds.Contains(group.Id)).All(group => HasBounds(group.X, group.Y, group.Width, group.Height));
         if (!complete && options.LayoutMode == OfficeVisioVisualLayoutMode.Preserve) {
             throw new NotSupportedException("Preserving geometry requires a topology envelope with complete node, group, and viewport bounds. Use Reflow explicitly for other inputs.");
         }
@@ -26,10 +30,16 @@ public static partial class OfficeVisioVisualConversionExtensions {
     private static void ApplyPreparedGeometry(
         VisualArtifactInterchangeEnvelope envelope, OfficeVisioVisualOptions options,
         List<VisioGraphNodeRecord> nodes, List<VisioGraphEdgeRecord> edges,
-        List<VisioGraphClusterRecord> groups, OfficeVisioVisualConversionReport report) {
+        List<VisioGraphClusterRecord> groups, OfficeVisioVisualConversionReport report, Dictionary<string, string> endpoints) {
         double ppi = options.PixelsPerInch, pageHeight = envelope.Height!.Value;
         var sourceNodes = envelope.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var sourceGroups = envelope.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal);
+        foreach (var pair in endpoints) {
+            var group = sourceGroups[pair.Key];
+            var bounds = new VisualArtifactInterchangeNode { Id = group.Id, X = group.X, Y = group.Y, Width = group.Width, Height = group.Height };
+            sourceNodes[group.Id] = bounds;
+            sourceNodes[pair.Value] = bounds;
+        }
         var sourceEdges = envelope.Edges.ToDictionary(edge => edge.Id, StringComparer.Ordinal);
         foreach (var node in nodes) {
             var source = sourceNodes[node.Id];
@@ -54,10 +64,10 @@ public static partial class OfficeVisioVisualConversionExtensions {
             var waypoints = source.Topology!.Waypoints;
             var start = Endpoint(from, source.SourcePortId, source.Topology.SourcePort,
                 waypoints.Count > 0 ? waypoints[0].X : to.X!.Value + to.Width!.Value / 2,
-                waypoints.Count > 0 ? waypoints[0].Y : to.Y!.Value + to.Height!.Value / 2);
+                waypoints.Count > 0 ? waypoints[0].Y : to.Y!.Value + to.Height!.Value / 2, out var startSide);
             var end = Endpoint(to, source.TargetPortId, source.Topology.TargetPort,
                 waypoints.Count > 0 ? waypoints[waypoints.Count - 1].X : from.X!.Value + from.Width!.Value / 2,
-                waypoints.Count > 0 ? waypoints[waypoints.Count - 1].Y : from.Y!.Value + from.Height!.Value / 2);
+                waypoints.Count > 0 ? waypoints[waypoints.Count - 1].Y : from.Y!.Value + from.Height!.Value / 2, out var endSide);
             var points = new List<VisioConnectorWaypoint> { Point(start.X, start.Y, ppi, pageHeight) };
             foreach (var point in waypoints) points.Add(Point(point.X, point.Y, ppi, pageHeight));
             if (waypoints.Count == 0 && source.SourceId == source.TargetId) {
@@ -68,11 +78,8 @@ public static partial class OfficeVisioVisualConversionExtensions {
                     end = (right, top + from.Height!.Value * 0.75);
                 points.Clear();
                 points.Add(Point(start.X, start.Y, ppi, pageHeight));
-                points.Add(Point(right + 32, start.Y, ppi, pageHeight));
-                if (Math.Abs(start.Y - end.Y) < 1e-9) {
-                    points.Add(Point(right + 32, top - 32, ppi, pageHeight));
-                    points.Add(Point(end.X, top - 32, ppi, pageHeight));
-                } else points.Add(Point(right + 32, end.Y, ppi, pageHeight));
+                foreach (var bend in SelfLoopBends(from, start, end, startSide, endSide))
+                    points.Add(Point(bend.X, bend.Y, ppi, pageHeight));
                 report.Warn(OfficeVisioVisualDiagnosticCode.EdgePresentationNormalized, OfficeVisioVisualEntityKind.Edge, source.Id, "selfRoute",
                     "The self relationship was projected as a native loop; its computed CFX route was not present in the envelope.");
             } else if (waypoints.Count == 0 && source.Topology.Routing != TopologyEdgeRouting.Straight) {
@@ -161,12 +168,53 @@ public static partial class OfficeVisioVisualConversionExtensions {
 
     private static VisioConnectorWaypoint Point(double x, double y, double ppi, double pageHeight) => new(x / ppi, (pageHeight - y) / ppi);
 
-    private static (double X, double Y) Endpoint(VisualArtifactInterchangeNode node, string? portId, TopologyEdgePort side, double towardX, double towardY) {
+    // Project each terminal outwards, then walk the expanded rectangle between those sides.
+    // Called only for an unprepared loop without authored waypoints.
+    private static IEnumerable<(double X, double Y)> SelfLoopBends(VisualArtifactInterchangeNode node,
+        (double X, double Y) start, (double X, double Y) end, TopologyEdgePort from, TopologyEdgePort to) {
+        const double gap = 32;
+        double left = node.X!.Value - gap, right = node.X.Value + node.Width!.Value + gap;
+        double top = node.Y!.Value - gap, bottom = node.Y.Value + node.Height!.Value + gap;
+        bool Horizontal(TopologyEdgePort side) => side != TopologyEdgePort.Top && side != TopologyEdgePort.Bottom;
+        (double X, double Y) Outside((double X, double Y) point, TopologyEdgePort side) => side switch {
+            TopologyEdgePort.Top => (point.X, top),
+            TopologyEdgePort.Bottom => (point.X, bottom),
+            TopologyEdgePort.Left => (left, point.Y),
+            _ => (right, point.Y)
+        };
+        var a = Outside(start, from);
+        var b = Outside(end, to);
+        yield return a;
+        if (Horizontal(from) != Horizontal(to)) {
+            yield return Horizontal(from) ? (a.X, b.Y) : (b.X, a.Y);
+        } else if (Horizontal(from) && a.X != b.X) {
+            yield return (a.X, top);
+            yield return (b.X, top);
+        } else if (!Horizontal(from) && a.Y != b.Y) {
+            yield return (right, a.Y);
+            yield return (right, b.Y);
+        } else if (a == b) {
+            // A single named port can serve both ends. Leave a visible loop at the port.
+            if (Horizontal(from)) {
+                yield return (a.X, top);
+                yield return (end.X, top);
+            } else {
+                yield return (right, a.Y);
+                yield return (right, end.Y);
+            }
+            yield break;
+        }
+        yield return b;
+    }
+
+    private static (double X, double Y) Endpoint(VisualArtifactInterchangeNode node, string? portId, TopologyEdgePort side,
+        double towardX, double towardY, out TopologyEdgePort resolvedSide) {
         double x = node.X!.Value, y = node.Y!.Value, width = node.Width!.Value, height = node.Height!.Value, offset = 0.5;
         if (!string.IsNullOrWhiteSpace(portId)) {
             var port = node.Ports.Single(item => item.Id == portId);
             side = port.Side; offset = port.Offset;
         }
+        resolvedSide = side;
         return side switch {
             TopologyEdgePort.Top => (x + width * offset, y),
             TopologyEdgePort.Bottom => (x + width * offset, y + height),

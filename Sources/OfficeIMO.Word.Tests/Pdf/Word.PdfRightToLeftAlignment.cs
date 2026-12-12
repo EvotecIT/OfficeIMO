@@ -143,8 +143,8 @@ public sealed class WordPdfRightToLeftAlignmentTests {
             IncludePageNumbers = false,
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
             Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
-            FontFamily = "Helvetica"
-        }).ToBytes(new PdfSaveOptions { AllowLoss = true }));
+            PdfOptions = { FontFamily = "Helvetica" }
+        }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         double right = Word(page.Letters.ToList(), "RIGHTREF").Last().EndBaseLine.X;
         double groupRight = page.Paths.Where(path => path.IsFilled).Max(path => path.GetBoundingRectangle()!.Value.Right);
@@ -187,8 +187,8 @@ public sealed class WordPdfRightToLeftAlignmentTests {
             IncludePageNumbers = false,
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
             Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
-            FontFamily = "Helvetica"
-        }).ToBytes(new PdfSaveOptions { AllowLoss = true }));
+            PdfOptions = { FontFamily = "Helvetica" }
+        }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return Assert.Single(pdf.GetPages()).Letters.ToList();
     }
 
@@ -257,7 +257,7 @@ public sealed class WordPdfRightToLeftAlignmentTests {
             IncludePageNumbers = false,
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
             Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
-            FontFamily = "Helvetica"
+            PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes();
     }
 

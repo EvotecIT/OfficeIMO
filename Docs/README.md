@@ -21,7 +21,7 @@ Use this index to find package guides, cross-package contracts, generated eviden
 - [Apple iWork delivery plan](ROADMAP.md#apple-iwork) — package consumers, document fidelity, shared workflows, runtime acceptance and native creation/lifecycle milestones.
 - [Microsoft Project milestones](ROADMAP.md#microsoft-project-document-library) — planned XML/MPP/MPX lifecycle, scheduling, conversions, and acceptance evidence.
 - [Microsoft Access milestones](ROADMAP.md#microsoft-access-document-library) — native MDB/ACCDB lifecycle, application objects, VBA, integrations, and independent acceptance evidence.
-- [Access native API](../Sources/OfficeIMO.Access/README.md) and [support contract](../Sources/OfficeIMO.Access/SUPPORT.md) — MDB/ACCDB catalogs and typed rows, application/VBA inspection, unchanged preservation and seed-free creation.
+- [Access native API](../Sources/OfficeIMO.Access/README.md) and [support contract](../Sources/OfficeIMO.Access/SUPPORT.md) — MDB/ACCDB catalogs and typed rows, application/VBA inspection, preservation, creation, native edits, conversion and [Reader extraction](../Sources/OfficeIMO.Reader.Access/README.md).
 - [Publisher API](../Sources/OfficeIMO.Publisher/README.md), [support contract](../Sources/OfficeIMO.Publisher/SUPPORT.md), [PDF conversion](../Sources/OfficeIMO.Publisher.Pdf/README.md), and [Reader adapter](../Sources/OfficeIMO.Reader.Publisher/README.md) — positioned pages, complete stories, in-memory authoring, bounded native source saving and explicit fidelity reports.
 - [Project document API](../Sources/OfficeIMO.Project/README.md) and [operation matrix](../Sources/OfficeIMO.Project/SUPPORT.md) — typed/fluent XML, native MPP/MPT, MPX, advanced calculation, portable reports, mapped data exchange, and producer-specific limits.
 - [GitHub Releases](https://github.com/EvotecIT/OfficeIMO/releases) — release notes, version history, and downloadable artifacts.
@@ -34,6 +34,7 @@ Use this index to find package guides, cross-package contracts, generated eviden
 - [Excel benchmark notes](officeimo.excel.benchmark-notes.md) — reproducible comparison-suite execution and provenance.
 - [Excel and CSV tabular performance](performance/excel-tabular-data.md) — matched materialized reads, object parsing, native writes, and allocation profiles.
 - [Excel formula calculation performance](performance/excel-formula-calculation.md) — validated lookup reports, calculation-pass shared-string reuse, and before/after measurements.
+- [OfficeIMO 4.0 against 3.6.2](performance/release-comparison-3.6.2.md) — the read and write paths of every engine, the conversions, the Reader and PSWriteOffice workflows against the 3.6.2 packages.
 - [PDF browser-print reading performance](performance/pdf-reading.md) — complete-output checks, column preservation and before/after read measurements.
 - [Image engine benchmarks](../Sources/OfficeIMO.Drawing.Benchmarks/README.md) — validated identification, decode, encode, resize, and placement-optimization workloads, with isolated opt-in library comparisons.
 

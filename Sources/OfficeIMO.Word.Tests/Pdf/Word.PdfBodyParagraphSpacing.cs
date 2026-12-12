@@ -78,10 +78,10 @@ public partial class Word {
             }
             var result = source.ConvertToPdfWithEvidence(new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+                PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
             });
             Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-header-footer-shape-group-unsupported");
-            using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+            using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             return Assert.Single(Assert.Single(pdf.GetPages()).GetWords(), word => word.Text == "Alpha").Letters[0].StartBaseLine.Y;
         }
     }
@@ -109,8 +109,7 @@ public partial class Word {
     private static double ReadBodySpacingBaselineGap(WordDocument source) {
         byte[] bytes = source.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
-            FontFamily = "Arial"
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), FontFamily = "Arial" }
         }).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         var words = Assert.Single(pdf.GetPages()).GetWords().ToDictionary(word => word.Text);

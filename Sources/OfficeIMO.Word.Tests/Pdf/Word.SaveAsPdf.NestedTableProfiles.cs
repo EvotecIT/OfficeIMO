@@ -36,8 +36,7 @@ public partial class Word {
         var configuredStyle = new PdfTableStyle { HeaderRowCount = 0, ShrinkTextToFit = true };
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
-            PdfOptions = new PdfCreateOptions { DefaultTableStyle = configuredStyle }
+            PdfOptions = new PdfCreateOptions { DefaultTableStyle = configuredStyle, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         });
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         var words = pdf.GetPages().SelectMany(page => page.GetWords()).ToArray();

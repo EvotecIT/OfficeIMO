@@ -435,7 +435,7 @@ public class PdfOcrTests {
         byte[] source = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
             .Canvas(canvas => canvas.Clip(global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), clipped =>
                 clipped.Text("Clipped", global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(80D), global::OfficeIMO.OfficeLength.Points(20D), fontSize: global::OfficeIMO.OfficeLength.Points(12D))))
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PdfSelectionQuad[] glyphs = PdfPageInteractionMap.Create(source, 1).TextRegions
             .Select(static region => region.Quad)
             .ToArray();

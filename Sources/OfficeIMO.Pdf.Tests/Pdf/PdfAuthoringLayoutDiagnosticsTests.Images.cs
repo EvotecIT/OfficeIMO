@@ -27,7 +27,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
             bytes = PdfDocument.Create(options).Canvas(canvas => {
                 if (frame == "text") canvas.Text(runs, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(18));
                 else canvas.TextBox(runs, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(18), new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(9), PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0) });
-            }).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         } else {
             // Exact leading makes image overhang reachable without admitting an oversized line.
             var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs,
@@ -52,7 +52,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         var image = new PdfInlineImage(svg, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(40));
         byte[] bytes = PdfDocument.Create(CreateOptions(report)).Canvas(canvas => canvas.Text(new[] { PdfTextRun.Inline(image) },
             global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120),
-            global::OfficeIMO.OfficeLength.Points(18))).ToBytes(options: new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            global::OfficeIMO.OfficeLength.Points(18))).ToBytes(options: new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Empty(PdfImageExtractor.ExtractImagePlacements(bytes));
         Assert.Equal(visible, report.Warnings.Any(warning => warning.Code == "canvas-text-paint-clipped"));
     }
@@ -79,7 +79,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(80, 8, OfficeColor.Red));
         byte[] bytes = PdfDocument.Create(CreateOptions(report)).Canvas(canvas => canvas.Text(new[] {
             PdfTextRun.Inline(new PdfInlineImage(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(40), fit: fit))
-        }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(height))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(height))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Single(PdfImageExtractor.ExtractImagePlacements(bytes));
         Assert.Equal(clipped, report.Warnings.Any(warning => warning.Code == "canvas-text-paint-clipped"));
         Assert.DoesNotContain(report.Warnings, warning => warning.Code == "canvas-text-canvas-clip-paint-clipped");
@@ -98,7 +98,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         var report = new PdfConversionReport();
         byte[] bytes = PdfDocument.Create(CreateOptions(report)).Canvas(canvas => canvas.Text(new[] {
             PdfTextRun.Inline(new PdfInlineImage(png, global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(40), fit: OfficeImageFit.Stretch))
-        }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(24))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(24))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Single(PdfImageExtractor.ExtractImagePlacements(bytes));
         Assert.Equal(clipped, report.Warnings.Any(warning => warning.Code == "canvas-text-paint-clipped"));
         Assert.DoesNotContain(report.Warnings, warning => warning.Code == "canvas-text-paint-bounds-unmeasured");
@@ -113,7 +113,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         var report = new PdfConversionReport();
         byte[] bytes = PdfDocument.Create(CreateOptions(report)).Canvas(canvas => canvas.Clip(global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(48),
             child => child.Text(new[] { PdfTextRun.Inline(new PdfInlineImage(OfficePngWriter.Encode(raster), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(40), fit: OfficeImageFit.Stretch)) },
-                global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(48)))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(48)))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.NotEmpty(bytes);
         Assert.Equal(paintOutsideAncestor, report.Warnings.Any(warning => warning.Code == "canvas-text-canvas-clip-paint-clipped"));
         Assert.DoesNotContain(report.Warnings, warning => warning.Code == "canvas-text-paint-clipped");
@@ -125,7 +125,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1025, 1024, OfficeColor.FromRgba(255, 0, 0, 128)));
         byte[] bytes = PdfDocument.Create(CreateOptions(report)).Canvas(canvas => canvas.Text(new[] {
             PdfTextRun.Inline(new PdfInlineImage(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(40)))
-        }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(18))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(18))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.NotEmpty(bytes);
         var warning = Assert.Single(report.Warnings, warning => warning.Code == "canvas-text-paint-bounds-unmeasured");
         Assert.Equal(OfficeConversionLossKind.Unassessed, warning.LossKind);
@@ -138,7 +138,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         OfficeClipPath triangle = OfficeClipPath.Path(OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(8, 0),
             OfficePathCommand.LineTo(0, 12), OfficePathCommand.Close());
         byte[] bytes = PdfDocument.Create(CreateOptions(report)).Canvas(canvas => canvas.Clip(global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), triangle,
-            child => child.Text(new[] { PdfTextRun.Create("O", standardFont: PdfStandardFont.TimesRoman) }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(18)))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            child => child.Text(new[] { PdfTextRun.Create("O", standardFont: PdfStandardFont.TimesRoman) }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(18)))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.NotEmpty(bytes);
         Assert.DoesNotContain(report.Warnings, warning => warning.Code == "canvas-text-canvas-clip-paint-clipped");
         var warning = Assert.Single(report.Warnings, warning => warning.Code == "canvas-text-paint-bounds-unmeasured");
@@ -172,7 +172,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
             options.AddEmbeddedFile("attachment.bin", new byte[65536]);
             return PdfDocument.Create(options).Canvas(canvas => canvas.Text(new[] {
                 PdfTextRun.Inline(new PdfInlineImage(png, global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(40)))
-            }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(18))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(18))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
         Assert.Equal(Render(false), Render(true));
     }

@@ -234,11 +234,11 @@ public partial class Word {
             new W.SpacingBetweenLines { Before = "0", After = spacingAfter, Line = "240", LineRule = W.LineSpacingRuleValues.Exact }),
         new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "20" }), new W.Text(text)));
 
-    private static WordPdfExportOptions EndnoteContinuationOptions() => new() {
+    private static WordPdfExportOptions EndnoteContinuationOptions() => new WordPdfExportOptions {
         IncludePageNumbers = false,
         PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(500)),
         Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
-        ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+        PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
     };
 
     private static string[] CaptureEndnoteContinuationXml(WordDocument document) {

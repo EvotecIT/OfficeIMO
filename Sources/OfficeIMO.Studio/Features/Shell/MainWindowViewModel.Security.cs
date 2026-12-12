@@ -211,7 +211,7 @@ public sealed partial class MainWindowViewModel {
         if (_workspace is null) return;
         var options = new PdfBatesNumberingOptions {
             StartNumber = BatesStartNumber,
-            MinimumDigits = BatesMinimumDigits,
+            MinDigits = BatesMinimumDigits,
             Prefix = BatesPrefix ?? string.Empty,
             Suffix = BatesSuffix ?? string.Empty,
             Position = SelectedBatesPosition.Position

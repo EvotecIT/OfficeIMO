@@ -11,16 +11,16 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Creates discoverable Excel-to-PDF conversion options for Convert-OfficeDocument -To Pdf.</summary>
 /// <example>
 /// <summary>Convert chosen sheets to PDF</summary>
-/// <code>$pdf = New-OfficeExcelPdfOptions -Sheet Summary, Orders -UseWorksheetPrintAreas
+/// <code>$pdf = New-OfficeExcelPdfOptions -Sheet Summary, Orders -WorksheetFeatures PrintAreas, PageSetup, CellStyles, ColumnWidths, RowHeights
 /// Convert-OfficeDocument -Path .\Reports\Q3-Sales.xlsx -OutputPath .\Reports\Q3-Sales.pdf -Options $pdf</code>
-/// <para>Converts only the Summary and Orders sheets, honouring the print areas set in the workbook.</para>
+/// <para>Converts only the Summary and Orders sheets, honouring the print areas, page setup, cell styles and sizes set in the workbook and ignoring the rest.</para>
 /// </example>
 /// <example>
 /// <summary>Convert a folder of reports with page setup</summary>
-/// <code>$pdf = New-OfficeExcelPdfOptions -PageSize A4 -MarginLeft 1.5cm -MarginRight 1.5cm -UseWorksheetPageSetup -UseWorksheetHeadersAndFooters -UseWorksheetPrintTitleRows -RespectWorkbookSheetVisibility
+/// <code>$pdf = New-OfficeExcelPdfOptions -PageSize A4 -MarginLeft 1.5cm -MarginRight 1.5cm
 /// Get-ChildItem -Path .\Reports -Filter *.xlsx |
 ///     Convert-OfficeDocument -To Pdf -OutputDirectory .\Pdf -Options $pdf</code>
-/// <para>Converts every workbook in the folder to A4 PDFs that use each sheet's page setup, headers and repeated titles.</para>
+/// <para>Converts every workbook in the folder to A4 PDFs; every worksheet feature, such as page setup, headers and repeated titles, is honoured by default.</para>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeExcelPdfOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(ExcelPdfExportOptions))]
@@ -68,49 +68,13 @@ public sealed class NewOfficeExcelPdfOptionsCommand : PSCmdlet {
     [OfficeSheetTransformation]
     public OfficeSheetSelector[]? Sheet { get; set; }
 
-    /// <summary>Exclude workbook sheets marked hidden.</summary>
+    /// <summary>
+    /// Worksheet features honoured in the PDF: sheet visibility, print areas, page setup, print titles, page breaks,
+    /// headers and footers, cell styles, hyperlinks, images, charts, merged cells, column widths, row heights and hidden
+    /// rows and columns. Defaults to All; pass a comma-separated list such as CellStyles, Images to honour only those.
+    /// </summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter RespectWorkbookSheetVisibility { get; set; }
-
-    /// <summary>Honor worksheet print areas.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter UseWorksheetPrintAreas { get; set; }
-
-    /// <summary>Honor worksheet page setup.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter UseWorksheetPageSetup { get; set; }
-
-    /// <summary>Honor worksheet rows configured to repeat on printed pages.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter UseWorksheetPrintTitleRows { get; set; }
-
-    /// <summary>Honor worksheet page breaks.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter UseWorksheetPageBreaks { get; set; }
-
-    /// <summary>Render worksheet headers and footers.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter UseWorksheetHeadersAndFooters { get; set; }
-
-    /// <summary>Render images referenced by worksheet headers and footers.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter UseWorksheetHeaderFooterImages { get; set; }
-
-    /// <summary>Render worksheet cell styles.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter UseWorksheetCellStyles { get; set; }
-
-    /// <summary>Render worksheet hyperlinks.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter UseWorksheetHyperlinks { get; set; }
-
-    /// <summary>Render worksheet images.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter UseWorksheetImages { get; set; }
-
-    /// <summary>Render worksheet charts.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter UseWorksheetCharts { get; set; }
+    public ExcelPdfWorksheetFeatures WorksheetFeatures { get; set; }
 
     /// <summary>Chart visual style override.</summary>
     [Parameter(ParameterSetName = "Default")]
@@ -119,22 +83,6 @@ public sealed class NewOfficeExcelPdfOptionsCommand : PSCmdlet {
     /// <summary>Chart layout override.</summary>
     [Parameter(ParameterSetName = "Default")]
     public OfficeChartLayout? ChartLayout { get; set; }
-
-    /// <summary>Render merged worksheet cells.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter UseWorksheetMergedCells { get; set; }
-
-    /// <summary>Honor worksheet column widths.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter UseWorksheetColumnWidths { get; set; }
-
-    /// <summary>Honor worksheet row heights.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter UseWorksheetRowHeights { get; set; }
-
-    /// <summary>Exclude hidden worksheet rows and columns.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter RespectWorksheetHiddenRowsAndColumns { get; set; }
 
     /// <summary>Include worksheet row and column headings.</summary>
     [Parameter(ParameterSetName = "Default")]
@@ -150,9 +98,9 @@ public sealed class NewOfficeExcelPdfOptionsCommand : PSCmdlet {
     [ValidateRange(1, int.MaxValue)]
     public int? MaxRowsPerSheet { get; set; }
 
-    /// <summary>Use bounded worksheet reads for large workbooks.</summary>
+    /// <summary>How much of each worksheet is read. Bounded reads values and direct cell styles only through MaxRowsPerSheet, for large workbooks.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter UseBoundedWorksheetRead { get; set; }
+    public ExcelPdfWorksheetRead? WorksheetRead { get; set; }
 
     /// <summary>Text used when a worksheet cell is empty.</summary>
     [Parameter(ParameterSetName = "Default")]
@@ -173,8 +121,8 @@ public sealed class NewOfficeExcelPdfOptionsCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var options = new ExcelPdfExportOptions();
-        if (PdfOptions != null) options.PdfOptions = PdfOptions;
-        if (!string.IsNullOrWhiteSpace(Font)) options.FontFamily = Font;
+        if (PdfOptions != null) options.PdfOptions = PdfOptions.Clone();
+        if (!string.IsNullOrWhiteSpace(Font)) options.PdfOptions.FontFamily = Font;
         if (PageSize.HasValue) options.PageSize = PageSize.Value;
         if (HasMargins()) {
             PdfPageMargins defaults = PdfPageMargins.Normal;
@@ -185,32 +133,18 @@ public sealed class NewOfficeExcelPdfOptionsCommand : PSCmdlet {
                 MarginBottom.HasValue ? MarginBottom.Value : defaults.Bottom);
         }
         if (WorksheetLayout.HasValue) options.WorksheetLayout = WorksheetLayout.Value;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(WorksheetFeatures))) options.WorksheetFeatures = WorksheetFeatures;
 
-        SetBoundSwitch(nameof(RespectWorkbookSheetVisibility), RespectWorkbookSheetVisibility, value => options.RespectWorkbookSheetVisibility = value);
-        SetBoundSwitch(nameof(UseWorksheetPrintAreas), UseWorksheetPrintAreas, value => options.UseWorksheetPrintAreas = value);
-        SetBoundSwitch(nameof(UseWorksheetPageSetup), UseWorksheetPageSetup, value => options.UseWorksheetPageSetup = value);
-        SetBoundSwitch(nameof(UseWorksheetPrintTitleRows), UseWorksheetPrintTitleRows, value => options.UseWorksheetPrintTitleRows = value);
-        SetBoundSwitch(nameof(UseWorksheetPageBreaks), UseWorksheetPageBreaks, value => options.UseWorksheetPageBreaks = value);
-        SetBoundSwitch(nameof(UseWorksheetHeadersAndFooters), UseWorksheetHeadersAndFooters, value => options.UseWorksheetHeadersAndFooters = value);
-        SetBoundSwitch(nameof(UseWorksheetHeaderFooterImages), UseWorksheetHeaderFooterImages, value => options.UseWorksheetHeaderFooterImages = value);
-        SetBoundSwitch(nameof(UseWorksheetCellStyles), UseWorksheetCellStyles, value => options.UseWorksheetCellStyles = value);
-        SetBoundSwitch(nameof(UseWorksheetHyperlinks), UseWorksheetHyperlinks, value => options.UseWorksheetHyperlinks = value);
-        SetBoundSwitch(nameof(UseWorksheetImages), UseWorksheetImages, value => options.UseWorksheetImages = value);
-        SetBoundSwitch(nameof(UseWorksheetCharts), UseWorksheetCharts, value => options.UseWorksheetCharts = value);
         if (ChartStyle != null) options.ChartStyle = ChartStyle;
         if (ChartLayout != null) options.ChartLayout = ChartLayout;
         if (ChartFidelity.HasValue) options.ChartRendering.Fidelity = ChartFidelity.Value;
-        SetBoundSwitch(nameof(UseWorksheetMergedCells), UseWorksheetMergedCells, value => options.UseWorksheetMergedCells = value);
-        SetBoundSwitch(nameof(UseWorksheetColumnWidths), UseWorksheetColumnWidths, value => options.UseWorksheetColumnWidths = value);
-        SetBoundSwitch(nameof(UseWorksheetRowHeights), UseWorksheetRowHeights, value => options.UseWorksheetRowHeights = value);
-        SetBoundSwitch(nameof(RespectWorksheetHiddenRowsAndColumns), RespectWorksheetHiddenRowsAndColumns, value => options.RespectWorksheetHiddenRowsAndColumns = value);
         SetBoundSwitch(nameof(IncludeSheetHeadings), IncludeSheetHeadings, value => options.IncludeSheetHeadings = value);
         if (HeaderRowCount.HasValue) options.HeaderRowCount = HeaderRowCount.Value;
         if (MaxRowsPerSheet.HasValue) options.MaxRowsPerSheet = MaxRowsPerSheet.Value;
-        SetBoundSwitch(nameof(UseBoundedWorksheetRead), UseBoundedWorksheetRead, value => options.UseBoundedWorksheetRead = value);
+        if (WorksheetRead.HasValue) options.WorksheetRead = WorksheetRead.Value;
         if (EmptyCellText != null) options.EmptyCellText = EmptyCellText;
-        SetBoundSwitch(nameof(AllowSystemFontEmbedding), AllowSystemFontEmbedding, value => options.ResourcePolicy.AllowSystemFontEmbedding = value);
-        SetBoundSwitch(nameof(AllowDocumentFontEmbedding), AllowDocumentFontEmbedding, value => options.ResourcePolicy.AllowDocumentFontEmbedding = value);
+        SetBoundSwitch(nameof(AllowSystemFontEmbedding), AllowSystemFontEmbedding, value => options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding = value);
+        SetBoundSwitch(nameof(AllowDocumentFontEmbedding), AllowDocumentFontEmbedding, value => options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding = value);
         options.Sheets = Sheet?.Select(selector => new OfficeSheetSelector(selector.Name, selector.Position)).ToArray();
         WriteObject(options);
     }

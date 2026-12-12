@@ -28,9 +28,13 @@ Drop the `Set` prefix on tasks and resources; the methods write the same values:
 
 `form.CodeBehind(source, options, token)` replaces `form.SetCodeBehind(...)` and returns the form. The source is staged and written by `Save`; it is never compiled or executed. `SetEventBinding(...)` and `SetVbaProject(...)` keep their names.
 
+## Access table edits
+
+Use `document.Tables[tableName].EditRows(edits)` followed by `document.Save(destinationPath)`. Changes remain in the loaded document. Load a separate instance if you need to keep an unchanged view. Group related tables with `BeginUpdate()` and `Commit()`. Use `Save()` to write the associated file. Recompile callers of `Save`, `SaveAsync` and `AccessUpdateScope.Commit`. Recompile calls to `AccessRowEdit.Delete` and `Relationships.Add` for their new optional cascade parameters. Existing deletes still require explicit handling of dependent rows. Saves return an `OfficeConversionReport` (a task of that report for `SaveAsync`) and `Commit` accepts a cancellation token. For a void delegate use a lambda such as `() => document.Save()`.
+
 ## Access associated saves
 
-`AccessDocument.Save()` no longer throws because its own file exists. For a created document, the first `Save()` follows `FileConflictPolicy` (`FailIfExists` by default, so an existing file at that path still stops it); later saves replace the file it wrote. If another writer replaced it in between, the save throws `IOException` and puts that writer's file back; a reader can briefly see the new file before the rollback. A loaded document saves back to its file, and with no changes it leaves the file as it is.
+Use `AccessSaveOptions.FileConflict` with `OfficeFileConflictPolicy`. A created document uses `Fail` by default on its first save, then replaces its own file on `Save()`. A loaded document writes changes back on `Save()` and leaves an unchanged file alone. Use `Save(path)` for a copy. Handle `IOException` if another writer changed the file. If the destination changes during publication, the writer attempts to restore the displaced file. If restoration fails, the IOException identifies the backup path. Close active writers, inspect both files and recover the intended copy before retrying.
 
 ## OpenDocument `Set...` methods
 
@@ -108,7 +112,7 @@ Pass the clock as a delegate: `new KsefClient(utcNow: () => testNow)` instead of
 
 ## Invoice PDFs
 
-`PdfInvoiceDocument.ToPdfBytes(...)` and `ToPresentationPdfBytes(...)` are replaced by `ToPdf(options, embedInvoiceXml, cancellationToken)`, which returns a `PdfDocument`, and `SaveAsPdf(path or stream, options, embedInvoiceXml, cancellationToken)`, which writes the file and returns an `OfficeConversionReport`. `ToPdfBytes(options)` → `ToPdf(options).ToBytes()` or `SaveAsPdf(stream, options)`. `ToPresentationPdfBytes(options)` → `ToPdf(options, embedInvoiceXml: false).ToBytes()`. `SaveAsPdf` enforces the layout's `MaxOutputBytes` limit.
+`PdfInvoiceDocument.ToPdfBytes(...)` and `ToPresentationPdfBytes(...)` are replaced by `ToPdf(options, embedInvoiceXml, cancellationToken)`, which returns a `PdfDocument`, and `SaveAsPdf(path or stream, options, embedInvoiceXml, cancellationToken)`, which writes the file and returns an `OfficeConversionReport`. `ToPdfBytes(options)` → `ToPdf(options).ToBytes()` or `SaveAsPdf(stream, options)`. `ToPresentationPdfBytes(options)` → `ToPdf(options, embedInvoiceXml: false).ToBytes()`. Composition stops at 100 pages and 32 MiB unless `PdfCreateOptions.MaxGeneratedPages` or `MaxGeneratedOutputBytes` is set.
 
 ## Google Drive models are read-only
 
@@ -138,3 +142,16 @@ Reader projection, or pass `--assets` to extract assets separately.
 - DjVu: `ToImage(imageOptions, renderOptions)` → `ToImage(DjVuImageExportOptions)`; `Background` → `BackgroundColor`; `MaxPixels` → `MaxRasterPixels`; `MaxBytes` → `MaxWorkingBytes`; `ApplyRotation = false` → `Rotation = None`.
 - Bibliography: `CslRenderOptions.RequireNoDataLoss` → `LossPolicy`.
 - The OfficeIMO.Tool `--dpi` and MCP `dpi` inputs keep their names and convert to `Scale = dpi / 96`.
+
+## OpenDocument PDF options
+
+- `OdtPdfExportOptions.PdfOptions` → `WordPdfOptions`, `OdsPdfExportOptions.PdfOptions` → `ExcelPdfOptions`, `OdpPdfExportOptions.PdfOptions` → `PowerPointPdfOptions`; in reverse, `PdfOdtExportOptions.PdfOptions` → `PdfWordOptions`, `PdfOdsExportOptions.PdfOptions` → `PdfExcelOptions`, `PdfOdpExportOptions.PdfOptions` → `PdfPowerPointOptions`.
+- `LossPolicy = Fail` also makes the OpenDocument stage strict, so source loss throws `OdfConversionLossException`.
+- ODG: the ODF `LossPolicy` property is removed, and `MaximumPages` → `PdfOptions.MaxGeneratedPages` (1,000 pages when not set); `DateTimeFields` is never null.
+
+## DjVu, Publisher, XPS and invoice PDF options
+
+- DjVu: `MaxPages` and `MaxPdfBytes` are removed; the 512-page limit is gone and the output limit is the shared 1 GiB `MaxOutputBytes`.
+- XPS: `PreserveLogicalStructure` → `PdfOptions.TaggedStructureMode`. The default `PdfOptions` maps the structure (`CatalogMarkers`); a `PdfCreateOptions` you assign starts at `None`, so set the mode on it to keep the structure; `MaximumSvgCharacters` and `MaximumPathCommands` → `MaxSvgCharacters` and `MaxPathCommands`.
+- Invoices: `InvoicePdfLayoutOptions.MaxGeneratedPages` and `MaxOutputBytes` are removed; set `PdfCreateOptions.MaxGeneratedPages` and `MaxGeneratedOutputBytes`, which default to 100 pages and 32 MiB for invoices. Rendering no longer forces multilingual font fallbacks.
+- `PdfEpubOptions`: `OcrLanguage` and `OcrDpi` → `OcrOptions` (`PdfOcrMergeOptions`); `MaximumPages` → `MaxPages`.

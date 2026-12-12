@@ -150,6 +150,9 @@ public sealed class ArchiveLifecycleTests {
         using var fixture = new ArchiveFixtures();
         byte[] original = ZipArchiveWriterTests.Write(new[] { ArchiveWriteEntry.File("original.txt", new byte[] { 1 }) });
         string path = fixture.Package(original);
+        Assert.Throws<ArgumentException>(() => ArchiveEditor.Update(path, edits => edits.Rename(0, "renamed.txt"),
+            new ArchiveWriterOptions { CabCompression = ArchiveCompression.Lzx }));
+        Assert.Equal(original, File.ReadAllBytes(path));
         Assert.Throws<IOException>(() => ArchiveEditor.Update(path,
             edits => edits.Add(ArchiveWriteEntry.File("added.txt", () => throw new IOException("Source read failed.")))));
         Assert.Equal(original, File.ReadAllBytes(path));

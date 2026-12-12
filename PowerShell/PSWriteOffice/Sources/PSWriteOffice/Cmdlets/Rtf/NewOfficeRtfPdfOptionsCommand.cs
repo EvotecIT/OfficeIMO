@@ -8,9 +8,9 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 /// <summary>Creates discoverable RTF-to-PDF conversion options for Convert-OfficeDocument -To Pdf.</summary>
 /// <para>Pass the result to Convert-OfficeDocument -Options when converting RTF files to PDF.</para>
 /// <example>
-///   <summary>Include document structure and bound system-font discovery.</summary>
+///   <summary>Render text only, keeping notes and metadata, with bounded system-font discovery.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$options = New-OfficeRtfPdfOptions -NoImages -NoTables -NoHeaderFooters -MaximumSystemFontFamilies 32
+///   <code>$options = New-OfficeRtfPdfOptions -Content Notes, Metadata -MaximumSystemFontFamilies 32
 /// Convert-OfficeDocument -To Pdf -Path .\Report.rtf -OutputPath .\Report.pdf -Options $options</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeRtfPdfOptions", DefaultParameterSetName = "Default")]
@@ -20,13 +20,12 @@ public sealed class NewOfficeRtfPdfOptionsCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Default")]
     public OfficeIMO.Pdf.PdfCreateOptions? PdfOptions { get; set; }
 
-    /// <summary>Include text marked hidden.</summary>
+    /// <summary>
+    /// Document content drawn in the PDF: Images, Tables, HeaderFooters, Notes, Metadata and HiddenText. Defaults to
+    /// Default (everything except hidden text); All adds hidden text.
+    /// </summary>
     [Parameter]
-    public SwitchParameter IncludeHiddenText { get; set; }
-
-    /// <summary>Render images.</summary>
-    [Parameter]
-    public SwitchParameter NoImages { get; set; }
+    public RtfPdfContent Content { get; set; }
 
     /// <summary>Fallback image width in PDF points.</summary>
     [Parameter]
@@ -37,22 +36,6 @@ public sealed class NewOfficeRtfPdfOptionsCommand : PSCmdlet {
     [Parameter]
     [OfficeLengthTransformation]
     public OfficeLength? DefaultImageHeight { get; set; }
-
-    /// <summary>Copy document metadata into the PDF.</summary>
-    [Parameter]
-    public SwitchParameter NoMetadata { get; set; }
-
-    /// <summary>Render tables.</summary>
-    [Parameter]
-    public SwitchParameter NoTables { get; set; }
-
-    /// <summary>Render headers and footers.</summary>
-    [Parameter]
-    public SwitchParameter NoHeaderFooters { get; set; }
-
-    /// <summary>Render document notes.</summary>
-    [Parameter]
-    public SwitchParameter NoNotes { get; set; }
 
     /// <summary>Maximum number of system font families to discover.</summary>
     [Parameter]
@@ -72,18 +55,13 @@ public sealed class NewOfficeRtfPdfOptionsCommand : PSCmdlet {
         if (DefaultImageWidth?.ToPoints() <= 0 || DefaultImageHeight?.ToPoints() <= 0)
             throw new PSArgumentOutOfRangeException(nameof(DefaultImageWidth), DefaultImageWidth, "Fallback image dimensions must be positive.");
         var options = new RtfPdfExportOptions();
-        if (PdfOptions != null) options.PdfOptions = PdfOptions;
-        SetBoundSwitch(nameof(IncludeHiddenText), IncludeHiddenText, value => options.IncludeHiddenText = value);
-        SetBoundSwitch(nameof(NoImages), NoImages, value => options.IncludeImages = !value);
+        if (PdfOptions != null) options.PdfOptions = PdfOptions.Clone();
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Content))) options.Content = Content;
         if (DefaultImageWidth.HasValue) options.DefaultImageWidth = DefaultImageWidth.Value.ToPoints();
         if (DefaultImageHeight.HasValue) options.DefaultImageHeight = DefaultImageHeight.Value.ToPoints();
-        SetBoundSwitch(nameof(NoMetadata), NoMetadata, value => options.IncludeMetadata = !value);
-        SetBoundSwitch(nameof(NoTables), NoTables, value => options.IncludeTables = !value);
-        SetBoundSwitch(nameof(NoHeaderFooters), NoHeaderFooters, value => options.IncludeHeaderFooters = !value);
-        SetBoundSwitch(nameof(NoNotes), NoNotes, value => options.IncludeNotes = !value);
-        if (MaximumSystemFontFamilies.HasValue) options.MaximumSystemFontFamilies = MaximumSystemFontFamilies.Value;
-        SetBoundSwitch(nameof(AllowSystemFontEmbedding), AllowSystemFontEmbedding, value => options.ResourcePolicy.AllowSystemFontEmbedding = value);
-        SetBoundSwitch(nameof(AllowDocumentFontEmbedding), AllowDocumentFontEmbedding, value => options.ResourcePolicy.AllowDocumentFontEmbedding = value);
+        if (MaximumSystemFontFamilies.HasValue) options.MaxSystemFontFamilies = MaximumSystemFontFamilies.Value;
+        SetBoundSwitch(nameof(AllowSystemFontEmbedding), AllowSystemFontEmbedding, value => options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding = value);
+        SetBoundSwitch(nameof(AllowDocumentFontEmbedding), AllowDocumentFontEmbedding, value => options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding = value);
         WriteObject(options);
     }
 
