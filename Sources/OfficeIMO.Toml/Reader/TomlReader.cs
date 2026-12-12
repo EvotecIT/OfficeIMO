@@ -25,14 +25,9 @@ public sealed partial class TomlReader : IDisposable {
         LineStart,
         HeaderKey,
         HeaderAfterKey,
-        Key,
         AfterKey,
-        Value,
         AfterValue,
-        ArrayFirst,
-        ArrayItem,
-        InlineFirst,
-        InlineKey,
+        ContainerItem,
         End
     }
 
@@ -265,28 +260,21 @@ public sealed partial class TomlReader : IDisposable {
                         return true;
                     }
                     throw Error(TomlErrorCodes.UnexpectedToken, "Expected '.' or ']' in the table header.", _pos);
-                case State.Key:
-                    SkipSpaces(s);
-                    ScanKey(s);
-                    _state = State.AfterKey;
-                    return true;
                 case State.AfterKey:
                     SkipSpaces(s);
-                    if (_pos < s.Length && s[_pos] == '.') {
-                        _pos++;
-                        _state = State.Key;
-                        continue;
-                    }
                     if (_pos < s.Length && s[_pos] == '=') {
                         _pos++;
-                        _state = State.Value;
-                        continue;
+                        SkipSpaces(s);
+                        ScanValue(s);
+                        return true;
+                    }
+                    if (_pos < s.Length && s[_pos] == '.') {
+                        _pos++;
+                        SkipSpaces(s);
+                        ScanKey(s);
+                        return true;
                     }
                     throw Error(TomlErrorCodes.UnexpectedToken, "Expected '=' or '.' after the key.", _pos);
-                case State.Value:
-                    SkipSpaces(s);
-                    ScanValue(s);
-                    return true;
                 case State.AfterValue:
                     if (_depth == 0) {
                         if (SkipTrivia(ref s, newlines: false)) return true;
@@ -300,25 +288,21 @@ public sealed partial class TomlReader : IDisposable {
                     if (_pos >= s.Length) throw Error(TomlErrorCodes.UnexpectedToken, Context == ArrayContext ? "The array is not closed." : "The inline table is not closed.", _pos);
                     if (s[_pos] == ',') {
                         _pos++;
-                        _state = Context == ArrayContext ? State.ArrayItem : State.InlineKey;
-                        continue;
+                        _state = State.ContainerItem;
+                        goto case State.ContainerItem;
                     }
                     if (Close(s)) return true;
                     throw Error(TomlErrorCodes.UnexpectedToken, Context == ArrayContext ? "Expected ',' or ']' in the array." : "Expected ',' or '}' in the inline table.", _pos);
-                case State.ArrayFirst:
-                case State.ArrayItem:
+                case State.ContainerItem:
                     if (SkipTrivia(ref s, newlines: true)) return true;
-                    if (_pos >= s.Length) throw Error(TomlErrorCodes.UnexpectedToken, "The array is not closed.", _pos);
+                    if (_pos >= s.Length) throw Error(TomlErrorCodes.UnexpectedToken, Context == ArrayContext ? "The array is not closed." : "The inline table is not closed.", _pos);
                     if (Close(s)) return true;
-                    ScanValue(s);
-                    return true;
-                case State.InlineFirst:
-                case State.InlineKey:
-                    if (SkipTrivia(ref s, newlines: true)) return true;
-                    if (_pos >= s.Length) throw Error(TomlErrorCodes.UnexpectedToken, "The inline table is not closed.", _pos);
-                    if (Close(s)) return true;
-                    ScanKey(s);
-                    _state = State.AfterKey;
+                    if (Context == ArrayContext) {
+                        ScanValue(s);
+                    } else {
+                        ScanKey(s);
+                        _state = State.AfterKey;
+                    }
                     return true;
                 default:
                     _tokenType = TomlTokenType.None;
@@ -464,12 +448,12 @@ public sealed partial class TomlReader : IDisposable {
             case '[':
                 Push(ArrayContext);
                 Token(TomlTokenType.StartArray, start, 1);
-                _state = State.ArrayFirst;
+                _state = State.ContainerItem;
                 return;
             case '{':
                 Push(InlineContext);
                 Token(TomlTokenType.StartInlineTable, start, 1);
-                _state = State.InlineFirst;
+                _state = State.ContainerItem;
                 return;
         }
         int end = start;
