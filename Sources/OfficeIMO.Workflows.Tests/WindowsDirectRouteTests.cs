@@ -109,6 +109,9 @@ public sealed class WindowsDirectRouteTests {
         refuse = true;
         var queueError = await Assert.ThrowsAsync<ArgumentException>(() => service.SubmitAsync(job, new PrintDeliveryOptions { PrinterName = queue, Route = PrintRoute.Automatic }));
         Assert.Contains("not installed", queueError.Message);
+        var preflightError = await Assert.ThrowsAsync<ArgumentException>(() => service.PreflightAsync(job,
+            new PrintDeliveryOptions { PrinterName = queue, Route = PrintRoute.Automatic }));
+        Assert.Contains("not installed", preflightError.Message);
     }
 
     private static HttpMessageHandler Printer(Func<HttpRequestMessage, string> formats, Func<IppMessage, byte[], IppMessage>? print = null) =>

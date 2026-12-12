@@ -7,7 +7,15 @@ public sealed partial class PrintService {
         if (OfficeRuntimeCompatibility.IsWindows) {
             if (WindowsDirectRoute.Applies(options) &&
                 await _direct.FindAsync(options.PrinterName, _security, _capabilities, token).ConfigureAwait(false) is { } device) {
-                return await CheckEndpointAsync(device, job, options, token).ConfigureAwait(false);
+                try {
+                    var direct = await CheckEndpointAsync(device, job, options, token).ConfigureAwait(false);
+                    if (direct.CanSubmit) return direct;
+                } catch (Exception error) when (error is IppException or NotSupportedException) {
+                    // The discovered endpoint declined the request. The installed driver may support it.
+                }
+                token.ThrowIfCancellationRequested();
+                _direct.Forget(options.PrinterName);
+                _capabilities.Remove(device.PrinterName);
             }
             return await WindowsPdfPrinter.ValidateAsync(job, options, _capabilities, token).ConfigureAwait(false);
         }
