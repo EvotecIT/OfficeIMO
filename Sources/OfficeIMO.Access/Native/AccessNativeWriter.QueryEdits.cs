@@ -15,7 +15,7 @@ namespace OfficeIMO.Access {
                     char.IsLetter(output[0]) => RequireParameterProjection(document, query),
                 _ => RequireCanonicalSelect(document, query)
             };
-            return new AccessRecordProjection(projection.Columns, projection.Alias);
+            return new AccessRecordProjection(projection.Columns, projection.Alias, projection.OutputType);
         }
 
         // Validate every native row of a simple DAO or desktop parameter query

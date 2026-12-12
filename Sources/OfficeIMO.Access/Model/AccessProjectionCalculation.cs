@@ -7,7 +7,12 @@ namespace OfficeIMO.Access {
     internal sealed class AccessProjectionCalculation {
         private readonly (string Operator, AccessColumn? Field, string? Literal)[] _terms;
 
-        private AccessProjectionCalculation((string, AccessColumn?, string?)[] terms) => _terms = terms;
+        internal AccessDataType ResultType { get; }
+
+        private AccessProjectionCalculation((string, AccessColumn?, string?)[] terms, AccessDataType resultType) {
+            _terms = terms;
+            ResultType = resultType;
+        }
 
         internal IEnumerable<AccessColumn> Fields => _terms.Select(t => t.Field).OfType<AccessColumn>();
 
@@ -20,9 +25,16 @@ namespace OfficeIMO.Access {
 
         internal static AccessProjectionCalculation Parse(AccessColumn first, string suffix, bool qualified) {
             NotSupportedException Invalid() => new NotSupportedException(
-                "Use type-preserving arithmetic on an Int32, Currency or Double field with local numeric operands and positive literal divisors.");
-            var type = first.DataType;
-            if (type is not (AccessDataType.Int32 or AccessDataType.Currency or AccessDataType.Double)) throw Invalid();
+                "Use arithmetic on an Int32, Currency, Single or Double field with local numeric operands and positive literal divisors.");
+            // A leading true division promotes the first operand before subsequent
+            // operations. Later divisions of an integer or Currency expression
+            // would require inference across operator precedence and are excluded.
+            var type = first.DataType switch {
+                AccessDataType.Single or AccessDataType.Double => AccessDataType.Double,
+                AccessDataType.Int32 or AccessDataType.Currency => suffix.StartsWith("/", StringComparison.Ordinal)
+                    ? AccessDataType.Double : first.DataType,
+                _ => throw Invalid()
+            };
             var terms = new List<(string, AccessColumn?, string?)>();
             string prefix = qualified ? $"[{first.Table.Name}].[" : "[";
             int position = 0;
@@ -66,7 +78,7 @@ namespace OfficeIMO.Access {
                     throw Invalid();
                 terms.Add((op, null, literal));
             }
-            return new AccessProjectionCalculation(terms.ToArray());
+            return new AccessProjectionCalculation(terms.ToArray(), type);
         }
     }
 }

@@ -78,7 +78,7 @@ namespace OfficeIMO.Access {
                 var to = pair.Value;
                 if (from == null || to == null || !ProjectedFields.Contains(from) || !required.ContainsKey(OutputName(from)) ||
                     (projection == null ? to.Table != table : !projection.Contains(to)) ||
-                    from.DataType != to.DataType || !targets.Add(to))
+                    OutputType(from) != (projection?.OutputType(to) ?? to.DataType) || !targets.Add(to))
                     throw new ArgumentException("Use required source columns and distinct projected targets of matching types.", nameof(fieldMap));
                 from.EnsureAttached();
                 to.EnsureAttached();

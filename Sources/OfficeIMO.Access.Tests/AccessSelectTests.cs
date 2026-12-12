@@ -280,7 +280,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => plain.As(label, "Number", AccessExpression.Parse("=[Label]+1")));
             Assert.Throws<NotSupportedException>(() => plain.As(code, "Number", AccessExpression.Parse("=[Code]+[Label]")));
             foreach (string invalid in new[] { @"=[Code]\0", "=[Code] Mod 0", @"=[Code]\2*0",
-                "=[Code] Mod 2*0", "=[Code]/2", "=[Code]*2+01", "=[Code]*2+[Missing]", @"=[Code]\[Other]", "=[Code] Mod [Other]" })
+                "=[Code] Mod 2*0", "=[Code]/0", "=[Code]*2+01", "=[Code]*2+[Missing]", @"=[Code]\[Other]", "=[Code] Mod [Other]" })
                 Assert.Throws<NotSupportedException>(() => plain.As(code, "Number", AccessExpression.Parse(invalid)));
             Assert.Throws<ArgumentException>(() => named.As(other, "Hidden"));
             Assert.Throws<ArgumentException>(() => named.As(label, "ITEM NUMBER"));

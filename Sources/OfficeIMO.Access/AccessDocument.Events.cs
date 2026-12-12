@@ -158,8 +158,8 @@ namespace OfficeIMO.Access {
                 if (field.Document != this || !Tables.Contains(field.Table) || field.Table.IsLinked ||
                     !fields.Contains(field) ||
                     field.Name.StartsWith("=", StringComparison.Ordinal) ||
-                    !AccessDesign.SupportsTextBox(field.DataType) ||
-                    (Profile == AccessFormatProfile.Ace14 && field.DataType is not
+                    !AccessDesign.SupportsTextBox(fields.OutputType(field)) ||
+                    (Profile == AccessFormatProfile.Ace14 && fields.OutputType(field) is not
                         (AccessDataType.ShortText or AccessDataType.Int32 or AccessDataType.AutoNumber)))
                     throw new ArgumentException("Choose a supported local text box field in the record source.", nameof(field));
                 text = fields.OutputName(field);

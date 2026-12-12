@@ -7,6 +7,10 @@ namespace OfficeIMO.Access {
         internal string? Alias(AccessColumn field) =>
             _aliases != null && _aliases.TryGetValue(field, out var output) ? output.Name : null;
 
+        internal AccessDataType OutputType(AccessColumn field) =>
+            _aliases != null && _aliases.TryGetValue(field, out var output) && output.Calculation != null
+                ? output.Calculation.ResultType : field.DataType;
+
         internal string Output(AccessColumn field) => Field(field) +
             (_aliases != null && _aliases.TryGetValue(field, out var output) ? output.Calculation?.Sql(this) : null);
 
@@ -15,7 +19,7 @@ namespace OfficeIMO.Access {
         /// <summary>Names an explicit output field. UNION ordering uses the first projection's output names.</summary>
         public AccessSelect As(AccessColumn field, string alias) => Project(field, alias, "");
 
-        /// <summary>Replace an explicit Int32, Currency or Double output with a named calculation of the same type.</summary>
+        /// <summary>Replace an explicit numeric output with a named calculation. Single arithmetic and leading true division produce Double.</summary>
         /// <remarks>Use local fields and integer constants, for example =[Price]*[Units], =[Distance]/1000 or =[Code] Mod 10.</remarks>
         public AccessSelect As(AccessColumn field, string alias, AccessExpression expression) {
             CheckField(field);

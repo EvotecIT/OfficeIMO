@@ -54,6 +54,7 @@ namespace OfficeIMO.Access {
         internal IReadOnlyList<AccessColumn> ProjectedFields => _projection != null ? _projection.Columns
             : Source != null ? Source.Columns : Array.Empty<AccessColumn>();
         internal string OutputName(AccessColumn field) => _projection?.OutputName(field) ?? field.Name;
+        private AccessDataType OutputType(AccessColumn field) => _projection?.OutputType(field) ?? field.DataType;
         internal AccessColumn? FindField(string name) => _projection != null ? _projection.Find(name) :
             Source?.Columns.SingleOrDefault(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
@@ -164,8 +165,9 @@ namespace OfficeIMO.Access {
                 var column = fields.Find(reference);
                 if (column == null) throw new ArgumentException($"Unknown field '{reference}' in {name}.");
                 ValidateBindingName(reference);
-                if (!expression.AcceptsField(reference, column.DataType))
-                    throw new NotSupportedException($"Unsupported use of {column.DataType} field '{reference}'. Check the field type required by the function or operator.");
+                var type = fields.OutputType(column);
+                if (!expression.AcceptsField(reference, type))
+                    throw new NotSupportedException($"Unsupported use of {type} field '{reference}'. Check the field type required by the function or operator.");
             }
         }
 
@@ -375,13 +377,13 @@ namespace OfficeIMO.Access {
 
         internal Dictionary<string, AccessDataType> RequiredFields() {
             var fields = new Dictionary<string, AccessDataType>(StringComparer.OrdinalIgnoreCase);
-            if (GroupField != null) fields[OutputName(GroupField)] = GroupField.DataType;
-            if (OrderField != null) fields[OutputName(OrderField)] = OrderField.DataType;
+            if (GroupField != null) fields[OutputName(GroupField)] = OutputType(GroupField);
+            if (OrderField != null) fields[OutputName(OrderField)] = OutputType(OrderField);
             foreach (var control in Controls) {
-                if (control.Field != null) fields[OutputName(control.Field)] = control.Field.DataType;
+                if (control.Field != null) fields[OutputName(control.Field)] = OutputType(control.Field);
                 if (control.Expression is not AccessExpression expression) continue;
                 foreach (string reference in expression.Fields.Concat(expression.AggregateFields))
-                    fields[reference] = FindField(reference)?.DataType ??
+                    fields[reference] = FindField(reference) is AccessColumn column ? OutputType(column) :
                         throw new ArgumentException($"Unknown field [{reference}] in {control.Name}.");
             }
             return fields;
@@ -436,7 +438,7 @@ namespace OfficeIMO.Access {
                         throw new NotSupportedException("Bind a Yes/No field from the record source.");
                     continue;
                 }
-                if (!SupportsTextBox(field.DataType))
+                if (!SupportsTextBox(fields.OutputType(field)))
                     throw new NotSupportedException("Bind an integer, Single, Double, Short Text, Date/Time or Currency field from the record source.");
             }
             if (GroupField != null) fields.OutputName(GroupField);

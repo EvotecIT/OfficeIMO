@@ -55,12 +55,12 @@ namespace OfficeIMO.Access {
             new AccessUnion(_branches, Order.AddOrdinal(First, ordinal, descending, append: true));
 
         private void CheckColumns() {
-            var types = First.Columns.Select(c => c.DataType).ToArray();
+            var types = First.Columns.Select(First.OutputType).ToArray();
             foreach (var branch in _branches) {
                 var projection = branch.Projection;
                 if (projection.Order.Keys.Count != 0 || projection.Filters.Length != 0)
                     throw new ArgumentException("Union branches require unordered projections without parameters.");
-                if (!types.SequenceEqual(projection.Columns.Select(c => c.DataType)) ||
+                if (!types.SequenceEqual(projection.Columns.Select(projection.OutputType)) ||
                     types.Any(t => t is AccessDataType.Binary or AccessDataType.LongText))
                     throw new ArgumentException("Union branches require matching scalar fields in the same order.");
             }

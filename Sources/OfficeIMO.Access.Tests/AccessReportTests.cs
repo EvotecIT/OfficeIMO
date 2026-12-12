@@ -450,6 +450,59 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void PromotedQueryResultsBindByOutputTypeAndKeepSourceIdentity(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var fields = model.Tables.Add("Samples").Columns;
+            var price = fields.Add("Price", AccessDataType.Currency);
+            var rate = fields.Add("Rate", AccessDataType.Single);
+            var units = fields.Add("Units", AccessDataType.Int32);
+            var distance = fields.Add("Distance", AccessDataType.Double);
+            var half = new AccessSelect(price).As(price, "Ratio", AccessExpression.Parse("=[Price]/2"));
+            var scaled = new AccessSelect(rate).As(rate, "Scaled", AccessExpression.Parse("=[Rate]*2"));
+            var divided = new AccessSelect(units).As(units, "Fraction", AccessExpression.Parse("=[Units]/10"));
+            Assert.Throws<ArgumentException>(() => new AccessUnion(half, new AccessSelect(price)));
+            var combined = new AccessUnion(half, scaled, all: true).Union(divided).OrderBy(price);
+            model.Queries.Add("Listing", combined);
+            model.Queries.Add("Original", new AccessSelect(price).As(price, "Ratio"));
+            model.Queries.Add("Measured", new AccessSelect(distance));
+            using var app = model.BuildApplication();
+            var columns = app.Tables["Samples"].Columns;
+            var source = columns["Price"];
+            var listing = app.Queries["Listing"];
+            AccessDesign Layout() => new AccessDesign("Readings", 4800, 420).Bind(listing)
+                .TextBox("Reading", source, 0, 0, 1800, 360)
+                .CalculatedTextBox("Twice", AccessExpression.Parse("=[Ratio]*2"), 2000, 0, 1800, 360);
+            app.Forms.Add("Entry", Layout());
+            app.Reports.Add("Summary", Layout().OrderBy(source));
+            var mapped = app.Reports.Add("Mapped", Layout());
+            Assert.Throws<ArgumentException>(() => mapped.EditLayout(d => d.Bind(app.Queries["Original"],
+                new Dictionary<AccessColumn, AccessColumn> { [source] = source })));
+            mapped.EditLayout(d => d.Bind(app.Queries["Measured"],
+                new Dictionary<AccessColumn, AccessColumn> { [source] = columns["Distance"] }));
+            using var output = new MemoryStream();
+            app.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var plan = copy.Reports["Summary"].PrepareReport();
+            Assert.Equal(AccessDataType.Double, plan.RequiredFields["Ratio"]);
+            Assert.Equal(AccessDataType.Currency, copy.Tables["Samples"].Columns["Price"].DataType);
+            var row = new AccessRowValues { ["Ratio"] = 1.125d };
+            var detail = Assert.Single(plan.Evaluate("Listing", new[] { row }, Culture, Clock));
+            Assert.Equal(1.125d, detail.Values["Reading"]);
+            Assert.Equal(2.25d, detail.Values["Twice"]);
+            Assert.NotEmpty(copy.Forms["Entry"].CreateFormPreview("Listing", row, Culture, Clock).Elements);
+            row["Ratio"] = 1.125m;
+            Assert.Throws<ArgumentException>(() => plan.Evaluate("Listing", new[] { row }, Culture, Clock).ToArray());
+            Assert.Throws<ArgumentException>(() => copy.Forms["Entry"].CreateFormPreview("Listing", row, Culture, Clock));
+            var rebound = copy.Reports["Mapped"].PrepareReport();
+            Assert.Equal(AccessDataType.Double, rebound.RequiredFields["Distance"]);
+            Assert.Equal(6d, Assert.Single(rebound.Evaluate("Measured",
+                new[] { new AccessRowValues { ["Distance"] = 3d } }, Culture, Clock)).Values["Twice"]);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void ComputedUnionPreservesCurrencyAndDoubleTypesThroughReportBinding(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var fields = model.Tables.Add("Lines").Columns;
@@ -458,11 +511,11 @@ namespace OfficeIMO.Access.Tests {
             var factor = fields.Add("Factor", AccessDataType.Single);
             fields.Add("Units", AccessDataType.Int32);
             var projection = new AccessSelect(price, distance);
-            foreach (var invalid in new[] { "=[Price]/2", "=[Price]*[Distance]", "=[Price] Mod 2" })
+            foreach (var invalid in new[] { "=[Price]/0", "=[Price]+2/3", "=[Price]*[Distance]", "=[Price] Mod 2" })
                 Assert.Throws<NotSupportedException>(() => projection.As(price, "Amount", AccessExpression.Parse(invalid)));
             foreach (var invalid in new[] { "=[Distance]+[Price]", "=[Distance]/0", "=[Distance]/[Units]", @"=[Distance]\2" })
                 Assert.Throws<NotSupportedException>(() => projection.As(distance, "Length", AccessExpression.Parse(invalid)));
-            Assert.Throws<NotSupportedException>(() => new AccessSelect(factor).As(factor, "Scaled", AccessExpression.Parse("=[Factor]*2")));
+            Assert.Throws<NotSupportedException>(() => new AccessSelect(factor).As(factor, "Scaled", AccessExpression.Parse("=[Factor]*[Price]")));
             var computed = projection.As(price, "Amount", AccessExpression.Parse("=[Price]*[Units]+[Price]"))
                 .As(distance, "Length", AccessExpression.Parse("=[Distance]*[Factor]/1000"));
             model.Queries.Add("Listing", new AccessUnion(computed, projection, all: true).OrderBy(price).ThenBy(distance));
