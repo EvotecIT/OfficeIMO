@@ -479,7 +479,7 @@ public sealed partial class EmailStorePstMutationTransaction {
                         mapping.Item.IsAssociated, isOrphaned: false);
                     EmailStoreItem actual = destination.ReadItem(
                         destinationReference, readOptions, cancellationToken);
-                    EmailSemanticComparisonReport comparison = EmailSemanticComparer.Compare(
+                    EmailSemanticComparisonReport comparison = PstWriterProjection.Compare(
                         expected, actual.Document, comparisonOptions, cancellationToken);
                     if (comparison.IsMatch) matchedItems++;
                     else {

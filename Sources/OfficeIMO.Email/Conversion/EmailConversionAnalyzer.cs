@@ -355,7 +355,7 @@ internal static class EmailConversionAnalyzer {
                 : EmailDiagnosticDisposition.Observed,
             EmailDataLossRisk.Confirmed,
             policy == OfficeLossPolicy.Fail
-                ? "Choose a target that preserves the source semantics or explicitly select Warn/Allow after reviewing the loss."
+                ? "Choose a target that preserves the source semantics or explicitly select Report after reviewing the loss."
                 : "Review the regenerated artifact and its diagnostics before transport or archival use.",
             isRetryable: false,
             lossKind: OfficeConversionLossKind.Omission);

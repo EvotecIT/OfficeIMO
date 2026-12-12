@@ -19,6 +19,8 @@ public sealed class StoreMigrationResumeMatrixTests {
         string source = CreateSource(directory, format);
         string destination = Path.Combine(directory, "destination.pst");
         string checkpoint = Path.Combine(directory, "migration.checkpoint");
+        // The OLM fixture carries Outlook for Mac values a PST cannot hold. Every other source converts by default.
+        OfficeLossPolicy lossPolicy = format == EmailStoreFormat.Olm ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         try {
             using (var cancellation = new CancellationTokenSource()) {
                 var progress = new InlineProgress<OfficeProgress>(value => {
@@ -27,7 +29,7 @@ public sealed class StoreMigrationResumeMatrixTests {
                 Assert.ThrowsAny<OperationCanceledException>(() =>
                     EmailStoreConverter.ConvertToPst(source, destination,
                         conversionOptions: new EmailStorePstConversionOptions {
-                            LossPolicy = OfficeLossPolicy.Report,
+                            LossPolicy = lossPolicy,
                             CheckpointPath = checkpoint,
                             CheckpointIntervalItems = 1,
                             Progress = progress
@@ -40,7 +42,7 @@ public sealed class StoreMigrationResumeMatrixTests {
             EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
                 source, destination,
                 conversionOptions: new EmailStorePstConversionOptions {
-                    LossPolicy = OfficeLossPolicy.Report,
+                    LossPolicy = lossPolicy,
                     CheckpointPath = checkpoint,
                     CheckpointIntervalItems = 1
                 });

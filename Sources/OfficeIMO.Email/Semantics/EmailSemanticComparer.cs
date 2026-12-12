@@ -27,13 +27,19 @@ public static class EmailSemanticComparer {
     /// <summary>Compares two documents without returning their values or component digests.</summary>
     public static EmailSemanticComparisonReport Compare(EmailDocument source,
         EmailDocument destination, EmailSemanticComparisonOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) =>
+        Compare(source, destination, options, findAcceptedPaths: null, cancellationToken);
+
+    /// <summary>Compares two documents, leaving out differences at the paths the caller found to be equivalent.</summary>
+    internal static EmailSemanticComparisonReport Compare(EmailDocument source, EmailDocument destination,
+        EmailSemanticComparisonOptions? options, Func<ISet<string>>? findAcceptedPaths,
+        CancellationToken cancellationToken) {
         var effective = options ?? EmailSemanticComparisonOptions.Default;
         EmailSemanticSnapshot sourceSnapshot = new EmailSemanticSnapshotBuilder(effective)
             .Build(source, cancellationToken);
         EmailSemanticSnapshot destinationSnapshot = new EmailSemanticSnapshotBuilder(effective)
             .Build(destination, cancellationToken);
-        return CompareSnapshots(sourceSnapshot, destinationSnapshot, effective.MaxDifferences);
+        return CompareSnapshots(sourceSnapshot, destinationSnapshot, effective.MaxDifferences, findAcceptedPaths);
     }
 
     /// <summary>Asynchronously compares two documents, including deferred attachment streams.</summary>
@@ -49,9 +55,10 @@ public static class EmailSemanticComparer {
     }
 
     private static EmailSemanticComparisonReport CompareSnapshots(EmailSemanticSnapshot source,
-        EmailSemanticSnapshot destination, int maximumDifferences) {
+        EmailSemanticSnapshot destination, int maximumDifferences, Func<ISet<string>>? findAcceptedPaths = null) {
         var differences = new List<EmailSemanticDifference>();
         bool truncated = false;
+        ISet<string>? accepted = null;
         string[] paths = source.Entries.Keys.Concat(destination.Entries.Keys)
             .Distinct(StringComparer.Ordinal).OrderBy(item => item, StringComparer.Ordinal).ToArray();
         foreach (string path in paths) {
@@ -66,6 +73,8 @@ public static class EmailSemanticComparer {
                         ? (EmailSemanticDifferenceKind?)null
                         : EmailSemanticDifferenceKind.Changed;
             if (!kind.HasValue) continue;
+            accepted ??= findAcceptedPaths?.Invoke();
+            if (accepted?.Contains(path) == true) continue;
             if (differences.Count >= maximumDifferences) {
                 truncated = true;
                 continue;
@@ -74,7 +83,7 @@ public static class EmailSemanticComparer {
                 sourceEntry?.Length, destinationEntry?.Length));
         }
         return new EmailSemanticComparisonReport(source.Fingerprint, destination.Fingerprint,
-            differences.AsReadOnly(), truncated);
+            differences.AsReadOnly(), truncated, accepted != null);
     }
 
     private static bool FixedTimeEquals(byte[] left, byte[] right) {
