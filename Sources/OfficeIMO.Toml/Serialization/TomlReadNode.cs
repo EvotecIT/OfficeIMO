@@ -72,8 +72,8 @@ internal readonly struct TomlReadNode {
             return true;
         }
         var value = (TomlValue)_node;
-        if (value._value is null && value._start >= 0) {
-            raw = value._document._source.AsSpan(value._start, value._end - value._start);
+        if (value._value is TomlDocument source) {
+            raw = source._source.AsSpan(value._start, value._end - value._start);
             return true;
         }
         raw = default;

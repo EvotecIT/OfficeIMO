@@ -8,11 +8,13 @@ public sealed class TomlValue : TomlNode {
     internal TomlNodeKind _kind;
     internal TomlStringStyle _style;
     internal TomlIntegerBase _base;
-    /// <summary>The decoded value: string, long, double, bool or <see cref="TomlDateTime"/>. Loaded values fill it on first read.</summary>
-    internal object? _value;
+    // TOML scalars can never be documents. Keep the source owner here until the first
+    // read so decoding a leaf is independent of its depth and needs no extra field.
+    internal object _value;
 
     internal TomlValue(TomlDocument document, TomlNodeKind kind) : base(document) {
         _kind = kind;
+        _value = document;
     }
 
     /// <inheritdoc />
@@ -25,10 +27,15 @@ public sealed class TomlValue : TomlNode {
     /// Gets the decoded value: a <see cref="string"/>, a <see cref="long"/> for integers, a <see cref="double"/> for
     /// floats, a <see cref="bool"/>, or a <see cref="TomlDateTime"/>.
     /// </summary>
-    public object Value => _value ??= Decode();
+    public object Value {
+        get {
+            object current = _value;
+            if (current is not TomlDocument source) return current;
+            return _value = Decode(source._source.AsSpan(_start, _end - _start));
+        }
+    }
 
-    private object Decode() {
-        ReadOnlySpan<char> raw = _document._source.AsSpan(_start, _end - _start);
+    private object Decode(ReadOnlySpan<char> raw) {
         switch (_kind) {
             case TomlNodeKind.String:
                 return TomlScalars.Decode(raw, _style);

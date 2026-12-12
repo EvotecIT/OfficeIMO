@@ -11,6 +11,8 @@ dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Toml.Benchmarks -
 
 `--validate-workloads` checks, for every workload, that all libraries see the same number of values when parsing and loading, that OfficeIMO and Tomlyn's syntax tree reproduce each input exactly when saved, and that the serializer lanes read and write the same models. Every benchmark class runs the same check in its setup, so no lane can win by reading less.
 
+Use `--filter "*TomlDepthBenchmarks*"` to measure OfficeIMO's load and first read of 8,192 integers at array depths 1 and 56. Setup checks the sum at each depth. Compare these results between revisions of OfficeIMO on the same host.
+
 ## TOML 1.1 acceptance and UTF-8 loading
 
 Run these commands from the repository root on Windows, Linux or macOS with .NET 10.
