@@ -2,6 +2,32 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeFieldMetadataTests {
     [Fact]
+    public void RenamingSelectedAndUnselectedLabelsPreservesNativeLookupIdentity() {
+        using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas"));
+        var task = native.Tasks.GetByUid(1);
+        var field = native.CustomFields.Single(f => f.FieldName == "Text2");
+        var table = native.GetCustomFieldLookupTable(field)!;
+        table.Values[0].Description = "Gotowe – Łódź";
+        table.Values[1].Value = "Waiting for approval";
+        table.Values[0].Value = "Approved";
+        Assert.Contains(native.AssessSave().Diagnostics, d => d.Code == "PROJECT_LOOKUP_VALUE_REFERENCE");
+        native.SetCustomFieldLookupValue(task, field, table.Values[0]);
+        native.ApplyCustomFields(native.CalculateCustomFields());
+        using var copy = native.Clone();
+        var saved = Assert.Single(copy.OutlineCodes);
+        Assert.Equal(table.Guid, saved.Guid);
+        Assert.Equal(table.Values.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)),
+            saved.Values.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)));
+        Assert.Equal(task.CustomFields.Select(v => (v.FieldId, v.ValueGuid, v.Value)),
+            copy.Tasks.GetByUid(1).CustomFields.Select(v => (v.FieldId, v.ValueGuid, v.Value)));
+        saved.Values[1].Value = "approved";
+        Assert.Contains(copy.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_EDIT_UNSUPPORTED");
+        saved.Values[1].Value = "Pending";
+        saved.Values[1].ValueId = 3;
+        Assert.Contains(copy.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_EDIT_UNSUPPORTED");
+    }
+
+    [Fact]
     public void ClearingAndRestoringATaskSelectionRetainsSiblingFormulaValues() {
         using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas"));
         var task = native.Tasks.GetByUid(1);

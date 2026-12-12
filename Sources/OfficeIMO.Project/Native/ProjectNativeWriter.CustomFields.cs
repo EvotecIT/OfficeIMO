@@ -4,6 +4,39 @@ using System.Xml;
 namespace OfficeIMO.Project;
 
 internal sealed partial class ProjectNativeWriter {
+    private bool _wroteLookupTable;
+    private bool LookupIdentityChanged => ChangedTree("/Definition") || (ChangedTree("/OutlineCode") && !_wroteLookupTable);
+
+    private void WriteLookupTable() {
+        if (_new || _profile != ProjectNativeProfile.Mpp14 || !ChangedTree("/OutlineCode") ||
+            ChangedTree("/Definition") || _document.NativeSource!.LookupFields.Count != 1 ||
+            _document.OutlineCodes.Count != 1) return;
+        var table = _document.OutlineCodes[0];
+        var edits = new Dictionary<string, (int Id, uint Field, string Text)>(StringComparer.Ordinal);
+        var labels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < table.Values.Count; i++) {
+            _token.ThrowIfCancellationRequested();
+            var row = table.Values[i];
+            if (row.ValueId is not int id || string.IsNullOrWhiteSpace(row.Value) || !labels.Add(row.Value!.Trim())) return;
+            string path = "/OutlineCode[0]/Value[" + i.ToString(CultureInfo.InvariantCulture) + "]";
+            if (Changed(path + "/Value") && row.Value is { Length: > 0 and <= 255 } label)
+                edits.Add(path + "/Value", (id, 0x16400016, label));
+            if (Changed(path + "/Description") && row.Description is { Length: > 0 and <= 255 } description)
+                edits.Add(path + "/Description", (id, 0x16400008, description));
+        }
+        // Keep the entire imported directory, identity and mask intact.
+        if (edits.Count == 0 || edits.Values.Any(e => e.Text.Any(char.IsControl)) ||
+            _changes.Any(k => k.StartsWith("/OutlineCode", StringComparison.Ordinal) && !edits.ContainsKey(k))) return;
+        using var editor = Editor("OutlCode", 0x19, 0x16400000);
+        foreach (var edit in edits) {
+            editor.Set(edit.Value.Id, edit.Value.Field, Text(edit.Value.Text));
+            Handle(edit.Key);
+            _qualifiedFieldChanges.Add(edit.Key);
+        }
+        editor.Export(_replacements);
+        _wroteLookupTable = true;
+    }
+
     private bool IsPlainTaskTextEdit(string key) {
         if (_new || _profile != ProjectNativeProfile.Mpp14 ||
             !key.StartsWith("/Task[", StringComparison.Ordinal) || !key.EndsWith("/Value", StringComparison.Ordinal) ||
@@ -45,7 +78,7 @@ internal sealed partial class ProjectNativeWriter {
             }
             if (task && current && uid > 0 && !_new && _profile == ProjectNativeProfile.Mpp14 &&
                 _document.NativeSource!.LookupFields.Contains(id) && ProjectCustomFieldIdentity.IsTaskText(oldId) &&
-                !ChangedTree("/OutlineCode") && !ChangedTree("/Definition")) {
+                !LookupIdentityChanged) {
                 string removed = old.Key.Substring(0, old.Key.Length - "/FieldId".Length);
                 if (_original.TryGetValue(removed + "/ValueGuid", out var previous) && previous is string)
                     QualifyLookupChange(prefix, removed);
@@ -127,7 +160,7 @@ internal sealed partial class ProjectNativeWriter {
     }
 
     private void WriteLookupSelection(ProjectNativeTableEditor editor, int uid, uint id, string prefix, string path, ProjectCustomFieldValue value, bool qualified) {
-        if (ChangedTree("/OutlineCode") || ChangedTree("/Definition") ||
+        if (LookupIdentityChanged ||
             !Guid.TryParse(value.ValueGuid, out var guid) ||
             !int.TryParse(value.ValueId, NumberStyles.None, CultureInfo.InvariantCulture, out int index)) return;
         var definition = _document.CustomFields.SingleOrDefault(f => f.FieldId == value.FieldId);

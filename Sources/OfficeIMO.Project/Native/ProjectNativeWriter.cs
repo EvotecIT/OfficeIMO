@@ -131,7 +131,7 @@ internal sealed partial class ProjectNativeWriter {
         }
         bool wroteQualifiedLagUpdate = TryWriteQualifiedLagUpdate();
         if (!wroteQualifiedLagUpdate) {
-            WriteTasks(); WriteResources(); WriteAssignments(); WriteCalendars(); WriteDependencies(); WriteDefinitions(); WriteProperties();
+            WriteLookupTable(); WriteTasks(); WriteResources(); WriteAssignments(); WriteCalendars(); WriteDependencies(); WriteDefinitions(); WriteProperties();
         }
         foreach (var prior in _document.NativeSource?.UnrepresentedValues ?? Array.Empty<OfficeDiagnostic>()) {
             string location = prior.Location ?? "/";
