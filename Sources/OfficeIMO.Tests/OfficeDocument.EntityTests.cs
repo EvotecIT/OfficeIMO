@@ -6,6 +6,34 @@ using OfficeIMO.Word;
 namespace OfficeIMO.Tests;
 
 public sealed class OfficeDocumentEntityTests {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EmailScanReportsWhetherTheWordAttachmentWasReadable(bool corrupt) {
+        string root = Directory.CreateTempSubdirectory().FullName;
+        try {
+            string attachment = Path.Combine(root, "notes.docx");
+            using (var document = WordDocument.Create(attachment)) {
+                document.AddParagraph("Meeting notes");
+                document.Save();
+            }
+            string payload = corrupt ? "YnJva2Vu" : Convert.ToBase64String(File.ReadAllBytes(attachment), Base64FormattingOptions.InsertLineBreaks);
+            string path = Path.Combine(root, "message.eml");
+            File.WriteAllText(path, string.Join("\r\n", new[] {
+                "Subject: Meeting", "MIME-Version: 1.0", "Content-Type: multipart/mixed; boundary=part", "",
+                "--part", "Content-Type: text/plain", "", "PESEL: 44051401359", "--part",
+                "Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "Content-Disposition: attachment; filename=notes.docx", "Content-Transfer-Encoding: base64",
+                "", payload, "--part--", ""
+            }));
+            var report = OfficeDocument.InspectEntities(path);
+            Assert.Contains(report.Findings, finding => finding.Scheme == "PL.PESEL");
+            Assert.Equal(corrupt, report.Truncated);
+        } finally {
+            Directory.Delete(root, true);
+        }
+    }
+
     [Fact]
     public void CorruptDjVuTextOnOnePageMakesTheBookScanIncomplete() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "DjVu", "reader-book.djvu");
