@@ -34,6 +34,7 @@ public sealed partial class PdfRenderStageWorkload {
             Background = OfficeColor.White,
             ThrowOnImageDecodeFailure = true,
             MaximumRasterPixels = (long)PixelWidth * PixelHeight,
+            PdfRasterConventions = true,
             DiagnosticSink = _rasterDiagnostics
         };
         _controlOptions = new PdfImageExportOptions {
@@ -43,6 +44,7 @@ public sealed partial class PdfRenderStageWorkload {
             BackgroundColor = OfficeColor.White,
             MaxOutputs = PreviewPages,
             MaxRasterPixels = (long)PixelWidth * PixelHeight,
+            RasterEncoding = _encodingOptions.Clone(),
             ContinueOnError = false
         };
     }
