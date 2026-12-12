@@ -7,20 +7,17 @@ public sealed partial class ProjectDocument {
 
     /// <summary>Loads a document template into an unassociated editable project; saving cannot overwrite the template implicitly.</summary>
     /// <remarks>Template objects, identities, stored dates, and inert content are retained. This does not instantiate Global.mpt or execute macros.</remarks>
-    public static ProjectDocument CreateFromTemplate(string path, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        if (options?.PersistenceMode == DocumentPersistenceMode.SaveOnDispose || options?.AccessMode == DocumentAccessMode.ReadOnly)
-            throw new ArgumentException("Template authoring requires explicit persistence and read/write access.", nameof(options));
-        var document = Load(path, options, cancellationToken);
-        document._path = null; document._associatedStream = null; document._associatedFormat = document.NativeInfo?.Profile.Format(false) ?? ProjectFileFormat.Mpp14;
-        document._savedRevision = -1;
-        return document;
-    }
+    public static ProjectDocument CreateFromTemplate(string path, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        LoadTemplate(options, () => Load(path, options, cancellationToken));
 
     /// <summary>Loads caller-owned template bytes into an unassociated editable project. The input is never rebound as the save destination.</summary>
-    public static ProjectDocument CreateFromTemplate(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static ProjectDocument CreateFromTemplate(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        LoadTemplate(options, () => Load(stream, options, cancellationToken));
+
+    private static ProjectDocument LoadTemplate(ProjectLoadOptions? options, Func<ProjectDocument> load) {
         if (options?.PersistenceMode == DocumentPersistenceMode.SaveOnDispose || options?.AccessMode == DocumentAccessMode.ReadOnly)
             throw new ArgumentException("Template authoring requires explicit persistence and read/write access.", nameof(options));
-        var document = Load(stream, options, cancellationToken);
+        var document = load();
         document._path = null; document._associatedStream = null; document._associatedFormat = document.NativeInfo?.Profile.Format(false) ?? ProjectFileFormat.Mpp14;
         document._savedRevision = -1;
         return document;

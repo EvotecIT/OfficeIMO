@@ -200,7 +200,7 @@ public sealed partial class ProjectDocument {
                     Snapshot = snapshot, ModelRevision = revision,
                     CanRebuildFromModel = preparedProfile == ProjectNativeProfile.Mpp14 && HasAuthoredModel &&
                         !assessment.HasLoss && !plan.Report.HasLoss,
-                    ReproducedFromDisk = format == ProjectFileFormat.Mpp14 && NativeSource?.ReproducedFromDisk == true &&
+                    ReproducedFromDisk = preparedProfile == ProjectNativeProfile.Mpp14 && NativeSource?.ReproducedFromDisk == true &&
                         !assessment.HasLoss && !plan.Report.HasLoss,
                     UnrepresentedValues = RetainedLosses(assessment, plan.Report)
                 };

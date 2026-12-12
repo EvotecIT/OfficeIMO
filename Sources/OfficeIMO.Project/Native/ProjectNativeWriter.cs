@@ -69,12 +69,12 @@ internal sealed partial class ProjectNativeWriter {
     // including unused space, before permitting structural edits on reopened plans.
     internal static bool ReproducesFlatPlan(ProjectDocument document, CancellationToken token) {
         var source = document.NativeSource!;
-        if (!source.CreatedByOfficeIMO || source.Info.IsTemplate || source.Bytes.Length > 4 * 1024 * 1024 ||
-            !source.HasSyntheticSummary || document.Assignments.Count == 0 ||
+        if (!source.CreatedByOfficeIMO || source.Bytes.Length > 4 * 1024 * 1024 ||
+            !source.HasSyntheticSummary ||
             document.Assignments.Any(a => a.TimephasedData.Count is < 1 or > 23 || a.TimephasedData.Count(t => t.Type == 1) != 1 ||
                 a.ActualWork?.Minutes > 0) || document.ReadDiagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None)) return false;
         try {
-            var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, MaxOutputBytes = source.Bytes.Length };
+            var options = new ProjectSaveOptions { Format = source.Info.Profile.Format(source.Info.IsTemplate), MaxOutputBytes = source.Bytes.Length };
             var writer = new ProjectNativeWriter(document, options, token, checkingReproduction: true);
             writer.Build();
             var report = new ProjectReport(document.Revision, writer._diagnostics);
@@ -151,7 +151,7 @@ internal sealed partial class ProjectNativeWriter {
         if (!_new && !wroteQualifiedLagUpdate && ScheduleChanged) Loss("PROJECT_NATIVE_STORED_TOTALS", "Mapped schedule edits retain producer work/cost curves and calculated totals. Recalculate and verify them in Project.", "/");
         if (!_new && _document.NativeInfo!.HasSignatureStorage) Loss("PROJECT_NATIVE_SIGNATURE_INVALIDATED", "Changing signed native content invalidates its existing signature; the signature is not renewed.", "/");
         if (_new && !_checkingReproduction && _document.NativeSource is { CanRebuildFromModel: false } source &&
-            (!source.ReproducedFromDisk || _options.Format != ProjectFileFormat.Mpp14))
+            (!source.ReproducedFromDisk || _profile != ProjectNativeProfile.Mpp14))
             Omission("PROJECT_NATIVE_GENERATION_LOSS", "Conversion creates the selected native generation from modeled values. Unmodeled source records, presentation, macros, signatures, and embedded content are omitted.", "/");
         if (_new && _document.Source != null && _document.ReadDiagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None || d.Code.Contains("PRESERVED")))
             Omission("PROJECT_XML_EXTENSION_LOSS", "XML extension content has no native representation and is omitted.", "/");

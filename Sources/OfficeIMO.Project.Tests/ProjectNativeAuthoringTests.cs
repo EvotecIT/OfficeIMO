@@ -4,8 +4,10 @@ public sealed class ProjectNativeAuthoringTests {
     private static ProjectSaveOptions Native(ProjectFileFormat format = ProjectFileFormat.Mpp14, bool allowLoss = false) =>
         new ProjectSaveOptions { Format = format, AllowLoss = allowLoss };
 
-    [Fact]
-    public void CalculatedDelayKeepsEligibleStartAndZeroSlackOnStrictSave() {
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp14)]
+    [InlineData(ProjectFileFormat.Mpt14)]
+    public void CalculatedDelayKeepsEligibleStartAndZeroSlackOnStrictSave(ProjectFileFormat format) {
         var monday = new DateTime(2026, 10, 5, 8, 0, 0);
         using var document = ProjectDocument.Create().StartsOn(monday).StandardWorkingWeek();
         var task = document.Tasks.Add("Delayed");
@@ -13,13 +15,37 @@ public sealed class ProjectNativeAuthoringTests {
         task.LevelingDelay = ProjectDuration.ElapsedHours(1.5m);
         document.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
         using var output = new MemoryStream();
-        document.Save(output, Native());
-        using var reload = ProjectDocument.Load(new MemoryStream(output.ToArray()));
+        document.Save(output, Native(format));
+        var original = output.ToArray();
+        using var reload = format == ProjectFileFormat.Mpt14
+            ? ProjectDocument.CreateFromTemplate(output)
+            : ProjectDocument.Load(new MemoryStream(original));
         var copy = reload.Tasks.GetByUid(task.Uid);
         Assert.Equal(monday, copy.EarlyStart);
         Assert.Equal(monday.AddMinutes(90), copy.Start);
         Assert.Equal(monday.AddDays(1).AddMinutes(90), copy.Finish);
         Assert.Equal(0m, copy.TotalSlackMinutes);
+        Assert.Equal(ProjectNativeEditProfile.Rebuild, reload.Inspect().NativeEditProfile);
+
+        var review = reload.Tasks.Add("Review");
+        review.Duration = ProjectDuration.WorkingDays(1);
+        reload.Dependencies.Add(copy, review);
+        reload.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+        using var edited = new MemoryStream();
+        reload.Save(edited);
+        using var next = ProjectDocument.Load(new MemoryStream(edited.ToArray()));
+        Assert.Equal(monday.AddDays(1).AddMinutes(90), next.Tasks.GetByUid(review.Uid).Start);
+        Assert.Equal(task.LevelingDelay, next.Tasks.GetByUid(task.Uid).LevelingDelay);
+        Assert.Empty(next.Assignments);
+        Assert.False(next.NativeInfo!.IsTemplate);
+        Assert.Equal(original, output.ToArray());
+
+        // A nonzero compound header CLSID is outside the writer profile even with an unchanged producer label.
+        original[8] = 1;
+        using var foreign = ProjectDocument.CreateFromTemplate(new MemoryStream(original));
+        Assert.NotEqual(ProjectNativeEditProfile.Rebuild, foreign.Inspect().NativeEditProfile);
+        foreign.Tasks.Add("Extra");
+        Assert.Contains(foreign.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_STRUCTURAL_OPAQUE");
     }
 
     [Fact]
