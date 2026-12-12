@@ -30,6 +30,8 @@ internal static partial class ProjectNativeCodec {
                 definitions.Add(id, definition);
             }
             if (row.UInt32() == 0x1002d) {
+                definition.FieldName = ProjectCustomFieldIdentity.TaskFields.Concat(ProjectCustomFieldIdentity.ResourceFields)
+                    .Single(field => field.Id == id).Name;
                 document.NativeSource!.LookupFields.Add(id);
                 continue;
             }

@@ -18,7 +18,7 @@ public sealed class ProjectOutlineCodeTests {
     public void ProducerSharedScalarLookupFeedsFormulasAndExplicitSelection() {
         using var project = ProjectDocument.Load(ProjectResourceCapacityTests.Fixture("fields"));
         var definition = project.CustomFields.Single(f => f.FieldId == "188743734");
-        var table = project.GetCustomFieldLookupTable(definition)!;
+        var table = definition.GetLookupTable()!;
         Assert.NotNull(table); Assert.Empty(definition.LookupValues);
         var task = project.Tasks.GetByUid(1);
         project.SetCustomFieldLookupValue(task, definition, table.Values.Single(v => v.Value == "Waiting"));

@@ -3,8 +3,38 @@ using System.Globalization;
 namespace OfficeIMO.Project;
 
 public sealed partial class ProjectDocument {
+    /// <summary>Adds a task Text field with a restricted flat lookup table. Use GetLookupTable to add choices.</summary>
+    public ProjectCustomFieldDefinition AddTaskTextLookup(int number, string? alias = null) {
+        EnsureMutable();
+        var identity = ProjectCustomFieldIdentity.TaskFields.SingleOrDefault(f => f.Kind == "Text" && f.Number == number)
+            ?? throw new ArgumentOutOfRangeException(nameof(number));
+        if (alias != null && string.IsNullOrWhiteSpace(alias)) throw new ArgumentException("Supply a label or omit the alias.", nameof(alias));
+        string id = identity.Id.ToString(CultureInfo.InvariantCulture);
+        if (CustomFields.Any(f => ProjectCustomFieldIdentity.SameId(f.FieldId, id)) ||
+            AllTasks.Any(t => t.CustomFields.Any(v => ProjectCustomFieldIdentity.SameId(v.FieldId, id))))
+            throw new InvalidOperationException(identity.Name + " is already in use.");
+        using (BeginUpdate()) {
+            var table = OutlineCodes.Add();
+            table.Guid = System.Guid.NewGuid().ToString("D").ToUpperInvariant();
+            table.LeafOnly = false;
+            table.AllLevelsRequired = false;
+            table.OnlyTableValuesAllowed = true;
+            var mask = table.Masks.Add();
+            mask.Type = 3;
+            mask.Level = 1;
+            mask.Length = 0;
+            mask.Separator = ".";
+            var field = CustomFields.Add();
+            field.FieldId = id;
+            field.FieldName = identity.Name;
+            field.Alias = alias;
+            field.LookupTableGuid = table.Guid;
+            return field;
+        }
+    }
+
     /// <summary>Returns a field's shared lookup table selected by Ltuid; null means the field uses no shared table.</summary>
-    public ProjectOutlineCodeDefinition? GetCustomFieldLookupTable(ProjectCustomFieldDefinition definition) {
+    internal ProjectOutlineCodeDefinition? GetCustomFieldLookupTable(ProjectCustomFieldDefinition definition) {
         EnsureNotDisposed();
         ArgumentNullException.ThrowIfNull(definition);
         CheckMember(definition);
@@ -20,7 +50,7 @@ public sealed partial class ProjectDocument {
     public void SetCustomFieldValue(ProjectEntity entity, ProjectCustomFieldDefinition definition, string value) {
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(definition);
-        if (definition.RestrictValues == true)
+        if (definition.RestrictValues == true || GetCustomFieldLookupTable(definition)?.OnlyTableValuesAllowed == true)
             throw new InvalidOperationException("Select an entry with SetCustomFieldLookupValue for a restricted field.");
         AssignCustomField(entity, definition, value, null, null);
     }
@@ -45,7 +75,7 @@ public sealed partial class ProjectDocument {
         if (!definition.LookupValues.Contains(lookup))
             throw new ArgumentException("The entry must belong to the field's inline lookup list.", nameof(lookup));
         if (definition.LookupTableGuid != null)
-            throw new InvalidOperationException("This field uses a shared lookup table. Select an entry from GetCustomFieldLookupTable instead of its legacy inline list.");
+            throw new InvalidOperationException("This field uses a shared lookup table. Select an entry from GetLookupTable instead of its legacy inline list.");
         if (lookup.Value == null || !lookup.Id.HasValue || definition.LookupValues.Count(v => v.Id == lookup.Id) != 1 ||
             lookup.Guid != null && definition.LookupValues.Count(v => string.Equals(v.Guid, lookup.Guid, StringComparison.OrdinalIgnoreCase)) != 1)
             throw new InvalidOperationException("A lookup assignment requires a value and a unique entry identity.");

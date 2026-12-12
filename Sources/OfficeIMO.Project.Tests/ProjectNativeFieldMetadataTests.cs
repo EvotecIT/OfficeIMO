@@ -4,6 +4,53 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeFieldMetadataTests {
     [Fact]
+    public void EmptyPlanKeepsTheLookupFieldNameWithoutAnyTaskRecords() {
+        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        var field = project.AddTaskTextLookup(1, "Status");
+        field.GetLookupTable()!.AddTextValue("Open");
+        using var copy = project.Clone(new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
+        var restored = Assert.Single(copy.CustomFields);
+        Assert.Equal("Text1", restored.FieldName);
+        Assert.Equal("Status", restored.Alias);
+        Assert.Equal("Open", Assert.Single(restored.GetLookupTable()!.Values).Value);
+    }
+
+    [Theory]
+    [InlineData(1, null)]
+    [InlineData(2, "State")]
+    public void CreatingARestrictedTaskLookupPersistsChoicesAndSelection(int number, string? alias) {
+        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        var task = project.Tasks.Add("Prepare");
+        task.Duration = ProjectDuration.WorkingDays(1);
+        var field = project.AddTaskTextLookup(number, alias);
+        var table = field.GetLookupTable()!;
+        table.AddTextValue("Accepted", "Work can begin");
+        var waiting = table.AddTextValue("Waiting", "Needs review");
+        project.SetCustomFieldLookupValue(task, field, waiting);
+        Assert.Throws<InvalidOperationException>(() => project.SetCustomFieldValue(task, field, "Accepted"));
+        Assert.Throws<InvalidOperationException>(() => project.AddTaskTextLookup(number));
+        Assert.Single(project.OutlineCodes);
+        project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+        var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 };
+        using var copy = project.Clone(options);
+        var restored = Assert.Single(copy.CustomFields);
+        Assert.Equal("Text" + number, restored.FieldName);
+        Assert.Equal(alias, restored.Alias);
+        var choices = restored.GetLookupTable()!;
+        Assert.Equal(table.Guid, choices.Guid);
+        Assert.Equal(table.Values.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)),
+            choices.Values.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)));
+        var selection = Assert.Single(copy.Tasks.GetByUid(task.Uid).CustomFields);
+        Assert.Equal(waiting.Value, selection.Value);
+        Assert.Equal(waiting.Guid, selection.ValueGuid);
+        table.Values[1].ParentValueId = 1;
+        using var stream = new MemoryStream();
+        var error = Assert.Throws<InvalidDataException>(() => project.Save(stream, options));
+        Assert.Contains("PROJECT_LOOKUP_VALUE_REFERENCE", error.Message);
+        Assert.Equal(0, stream.Length);
+    }
+
+    [Fact]
     public void SelectingANewChoiceDoesNotRenumberImportedTaskRows() {
         var bytes = File.ReadAllBytes(ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas"));
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? file, out var error), error);
@@ -21,7 +68,7 @@ public sealed class ProjectNativeFieldMetadataTests {
         var task = native.Tasks.GetByUid(1);
         Assert.Equal(7, task.DisplayId);
         var field = native.CustomFields.Single(f => f.FieldName == "Text2");
-        var choice = native.GetCustomFieldLookupTable(field)!.AddTextValue("Review");
+        var choice = field.GetLookupTable()!.AddTextValue("Review");
         native.SetCustomFieldLookupValue(task, field, choice);
         native.ApplyCustomFields(native.CalculateCustomFields());
         using var copy = native.Clone();
@@ -32,7 +79,7 @@ public sealed class ProjectNativeFieldMetadataTests {
     public void AppendingTextChoicesKeepsOriginalRowsAndQualifiesOnlyTheLookupEdit() {
         using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas"));
         var field = native.CustomFields.Single(f => f.FieldName == "Text2");
-        var table = native.GetCustomFieldLookupTable(field)!;
+        var table = field.GetLookupTable()!;
         Assert.Throws<ArgumentException>(() => table.AddTextValue(" ready "));
         var review = table.AddTextValue("Review");
         var sent = table.AddTextValue("Sent", "Dostarczono – Łódź");
@@ -58,7 +105,7 @@ public sealed class ProjectNativeFieldMetadataTests {
         using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas"));
         var task = native.Tasks.GetByUid(1);
         var field = native.CustomFields.Single(f => f.FieldName == "Text2");
-        var table = native.GetCustomFieldLookupTable(field)!;
+        var table = field.GetLookupTable()!;
         table.Values[0].Description = "Gotowe – Łódź";
         table.Values[1].Value = "Waiting for approval";
         table.Values[0].Value = "Approved";
@@ -93,7 +140,7 @@ public sealed class ProjectNativeFieldMetadataTests {
         var target = cleared.Tasks.GetByUid(1);
         Assert.Equal(original, target.CustomFields.Select(v => (v.FieldId, v.Value)));
         var definition = cleared.CustomFields.Single(f => f.FieldId == field.FieldId);
-        var entry = cleared.GetCustomFieldLookupTable(definition)!.Values.Single(v => v.Value == "Waiting");
+        var entry = definition.GetLookupTable()!.Values.Single(v => v.Value == "Waiting");
         cleared.SetCustomFieldLookupValue(target, definition, entry);
         cleared.ApplyCustomFields(cleared.CalculateCustomFields());
         using var restored = cleared.Clone();
@@ -205,7 +252,7 @@ public sealed class ProjectNativeFieldMetadataTests {
         var task = native.Tasks.GetByUid(1);
         Assert.Throws<InvalidOperationException>(() => native.SetCustomFieldValue(task, native.CustomFields.Single(f => f.FieldName == "Text1"), "Override"));
         var definition = native.CustomFields.Single(f => f.FieldName == "Text2");
-        var table = native.GetCustomFieldLookupTable(definition)!;
+        var table = definition.GetLookupTable()!;
         Assert.Equal(xml.OutlineCodes.Single().Guid, table.Guid);
         Assert.Equal(xml.OutlineCodes.Single().Values.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)),
             table.Values.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)));
@@ -225,7 +272,7 @@ public sealed class ProjectNativeFieldMetadataTests {
         using var native = ProjectDocument.Load(copy);
         var task = native.Tasks.GetByUid(1);
         var definition = native.CustomFields.Single(f => f.FieldName == "Text2");
-        var table = native.GetCustomFieldLookupTable(definition)!;
+        var table = definition.GetLookupTable()!;
         foreach (var name in new[] { "Waiting", "Ready" }) {
             var target = table.Values.Single(v => v.Value == name);
             native.SetCustomFieldLookupValue(task, definition, target);

@@ -46,7 +46,7 @@ Use `view.Render(cancellationToken: token)` when passing only a cancellation tok
 
 ## Task and resource custom fields
 
-Use `project.SetCustomFieldValue(entity, definition, value)` with a task or resource and its field definition. The value uses the field’s stored text representation. This clears a previous lookup selection. Use `SetCustomFieldLookupValue` for restricted fields. Formula fields are calculated.
+Use `project.SetCustomFieldValue(entity, definition, value)` with a task or resource and its field definition. The value uses the field’s stored text representation. This clears a previous lookup selection. Use `SetCustomFieldLookupValue` for restricted fields. Formula fields are calculated. Replace `project.GetCustomFieldLookupTable(definition)` with `definition.GetLookupTable()`. Assigning raw text to a restricted shared lookup now fails before it can clear the selection.
 
 ```csharp
 // Before

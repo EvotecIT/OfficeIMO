@@ -9,6 +9,10 @@ internal sealed partial class ProjectNativeWriter {
     private void CreateFormulas(ProjectNativePropertySet properties) {
         var rows = new SortedDictionary<uint, byte[]>();
         int length = 8;
+        if (_lookupFieldId != 0) {
+            rows.Add(_lookupFieldId, CreateLookupProperties(properties));
+            length += 44;
+        }
         for (int i = 0; i < _document.CustomFields.Count; i++) {
             _token.ThrowIfCancellationRequested();
             var field = _document.CustomFields[i];

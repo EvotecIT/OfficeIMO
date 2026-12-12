@@ -59,7 +59,7 @@ internal sealed partial class ProjectNativeWriter {
             if (!uint.TryParse(value.FieldId, NumberStyles.None, CultureInfo.InvariantCulture, out uint id)) continue;
             var field = catalog.FirstOrDefault(f => f.Id == id); if (field == null) continue;
             if (!written.Add(id)) { AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CUSTOM_DUPLICATE", OfficeDiagnosticSeverity.Error, "A native scalar custom field can have only one value per entity.", path)); continue; }
-            if (!_new && _document.NativeSource!.LookupFields.Contains(id)) {
+            if (_new ? id == _lookupFieldId : _document.NativeSource!.LookupFields.Contains(id)) {
                 if (ChangedTree(path) && editor is ProjectNativeTableEditor modern)
                     WriteLookupSelection(modern, uid, id, prefix, path, value, task && current && field.Kind == "Text");
                 continue;
@@ -127,7 +127,7 @@ internal sealed partial class ProjectNativeWriter {
     }
 
     private void WriteLookupSelection(ProjectNativeTableEditor editor, int uid, uint id, string prefix, string path, ProjectCustomFieldValue value, bool qualified) {
-        if (LookupIdentityChanged ||
+        if (!_new && LookupIdentityChanged ||
             !Guid.TryParse(value.ValueGuid, out var guid) ||
             !int.TryParse(value.ValueId, NumberStyles.None, CultureInfo.InvariantCulture, out int index)) return;
         var definition = _document.CustomFields.SingleOrDefault(f => f.FieldId == value.FieldId);

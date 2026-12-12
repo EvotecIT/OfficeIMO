@@ -13,7 +13,6 @@ internal static partial class ProjectNativeCodec {
             string? text = null; int? durationFormat = null;
             if (kind == "Text" && document.NativeSource!.LookupFields.Contains(id)) {
                 var lookup = definitions[id];
-                lookup.FieldName = name;
                 if (record.Value(id) is ProjectNativeValue reference)
                     ReadLookupSelection(document, lookup, reference, values);
                 return;

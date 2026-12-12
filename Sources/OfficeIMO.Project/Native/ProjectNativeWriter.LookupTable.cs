@@ -7,7 +7,11 @@ internal sealed partial class ProjectNativeWriter {
     private bool LookupIdentityChanged => ChangedTree("/Definition") || (ChangedTree("/OutlineCode") && !_wroteLookupTable);
 
     private void WriteLookupTable() {
-        if (_new || _profile != ProjectNativeProfile.Mpp14 || !ChangedTree("/OutlineCode") ||
+        if (_new) {
+            if (_profile == ProjectNativeProfile.Mpp14) CreateLookupTable();
+            return;
+        }
+        if (_profile != ProjectNativeProfile.Mpp14 || !ChangedTree("/OutlineCode") ||
             ChangedTree("/Definition") || _document.NativeSource!.LookupFields.Count != 1 ||
             _document.OutlineCodes.Count != 1) return;
         var table = _document.OutlineCodes[0];
@@ -42,8 +46,12 @@ internal sealed partial class ProjectNativeWriter {
 
     private void AppendLookupValues(ProjectOutlineCodeDefinition table) {
         const string prefix = "/OutlineCode[0]/Value";
-        if (!_original.TryGetValue(prefix + "/Count", out var count) || count is not int first ||
-            first < 1 || table.Values.Count <= first || !Guid.TryParse(table.Guid, out var owner)) return;
+        int first = 0;
+        if (!_new) {
+            if (!_original.TryGetValue(prefix + "/Count", out var count) || count is not int originalCount || originalCount < 1) return;
+            first = originalCount;
+        }
+        if (table.Values.Count <= first || !Guid.TryParse(table.Guid, out var owner)) return;
         var labels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var identities = new HashSet<Guid> { Guid.Empty, owner };
         var allowed = new HashSet<string>(StringComparer.Ordinal) { prefix + "/Count" };
@@ -59,8 +67,26 @@ internal sealed partial class ProjectNativeWriter {
             foreach (string field in new[] { "ValueId", "Guid", "ParentValueId", "Type", "Value", "Description" })
                 allowed.Add(path + field);
         }
+        if (_new) {
+            foreach (string field in new[] { "Guid", "LeafOnly", "AllLevelsRequired", "OnlyTableValuesAllowed",
+                "Mask/Count", "Mask[0]/Level", "Mask[0]/Length", "Mask[0]/Type", "Mask[0]/Separator" })
+                allowed.Add("/OutlineCode[0]/" + field);
+            allowed.Add("/OutlineCode/Count");
+        }
         if (_changes.Any(k => k.StartsWith("/OutlineCode", StringComparison.Ordinal) && !allowed.Contains(k))) return;
         using var editor = Editor("OutlCode", 0x19, 0x16400000);
+        if (_new) {
+            for (int i = 0; i < 3; i++) editor.AddReserved(i);
+            editor.Add(0);
+            editor.Integer(0, 0x16400000, 0);
+            editor.Integer(0, 0x16400001, 0);
+            editor.Integer(0, 0x1640000b, 0);
+            editor.Integer(0, 0x1640000d, -1);
+            editor.Set(0, 0x16400013, NativeGuid(0, 8).ToByteArray());
+            editor.Integer(0, 0x16400015, 0);
+            editor.Set(0, 0x16400017, new byte[8]);
+            editor.Set(0, 0x16400019, DefaultLookupOwner.ToByteArray());
+        }
         if (!editor.Contains(0) || editor.Uids.Count() != first + 1 || editor.Uids.Any(id => id < 0 || id > first)) return;
         for (int i = first; i < table.Values.Count; i++) {
             _token.ThrowIfCancellationRequested();

@@ -110,7 +110,7 @@ and assign it to task UID 1. The table assigns the new ID and GUID.
 ```csharp
 using var project = ProjectDocument.Load("Plan.mpp");
 var field = project.CustomFields.Single(f => f.FieldName == "Text2");
-var table = project.GetCustomFieldLookupTable(field)
+var table = field.GetLookupTable()
     ?? throw new InvalidOperationException("Text2 needs a lookup table.");
 var choice = table.AddTextValue("Review", "Pending approval");
 project.SetCustomFieldLookupValue(project.Tasks.GetByUid(1), field, choice);
@@ -118,6 +118,9 @@ project.ApplyCustomFields(project.CalculateCustomFields());
 project.Save("Review.mpp");
 ```
 
+When defining a new field, use `var field = project.AddTaskTextLookup(2, "State");`
+and add choices with `field.GetLookupTable()!.AddTextValue("Review")`.
+New MPP14 files support one restricted list on Text1 or Text2.
 See the [native support matrix](SUPPORT.md) for the MPP14 append limits.
 
 ## What it does

@@ -95,8 +95,8 @@
       "id": "project-custom-field-values",
       "title": "Task and resource custom fields",
       "action": "change",
-      "old": ["ProjectTask.SetText"],
-      "replacement": "Use `project.SetCustomFieldValue(entity, definition, value)` with a task or resource and its field definition. The value uses the field’s stored text representation. This clears a previous lookup selection. Use `SetCustomFieldLookupValue` for restricted fields. Formula fields are calculated.",
+      "old": ["ProjectTask.SetText", "ProjectDocument.GetCustomFieldLookupTable"],
+      "replacement": "Use `project.SetCustomFieldValue(entity, definition, value)` with a task or resource and its field definition. The value uses the field’s stored text representation. This clears a previous lookup selection. Use `SetCustomFieldLookupValue` for restricted fields. Formula fields are calculated. Replace `project.GetCustomFieldLookupTable(definition)` with `definition.GetLookupTable()`. Assigning raw text to a restricted shared lookup now fails before it can clear the selection.",
       "example": {
         "language": "csharp",
         "before": "task.SetText(\"188743731\", \"Engineering\");",
