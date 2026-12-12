@@ -6,6 +6,25 @@ namespace OfficeIMO.Tests.Pdf;
 
 public partial class PdfRedactionApplierTests {
     [Fact]
+    public void AnnotationEvidenceIncludesRichTextAndAlternateAppearances() {
+        var bytes = BuildPdf(new[] {
+            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj",
+            "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] /MediaBox [0 0 612 792] >>\nendobj",
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /Annots [5 0 R] /Resources << /Font << /F1 4 0 R >> >> >>\nendobj",
+            "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj",
+            "5 0 obj\n<< /Type /Annot /Subtype /Text /Rect [20 20 60 60] /Contents (person@example.org) " +
+                "/RC (PESEL: 44051401359) /AP << /N 6 0 R /R 7 0 R >> >>\nendobj",
+            Appearance(6, "BT /F1 12 Tf (person@example.org) Tj ET"),
+            Appearance(7, "BT /F1 12 Tf (NIP: 5260001246) Tj ET")
+        }, 1);
+        var plan = PdfDocument.Load(bytes).Redactions.Search(new PdfRedactionSearchOptions().AddEntity("Email", "PL.PESEL", "PL.NIP"));
+        var area = Assert.Single(plan.Areas);
+        Assert.Contains(area.Entities, item => item.Scheme == "EMAIL");
+        Assert.Contains(area.Entities, item => item.Scheme == "PL.PESEL");
+        Assert.Contains(area.Entities, item => item.Scheme == "PL.NIP");
+    }
+
+    [Fact]
     public void RichFieldStreamClearsEncodedEntityDuringApplication() {
         var bytes = BuildForm("10 0 R 11 0 R", extra: new[] {
             TextWidget(10, "/FT /Tx /T (Account) /RV 12 0 R"),
