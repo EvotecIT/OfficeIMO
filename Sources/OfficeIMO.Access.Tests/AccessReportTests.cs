@@ -511,13 +511,13 @@ namespace OfficeIMO.Access.Tests {
             var factor = fields.Add("Factor", AccessDataType.Single);
             fields.Add("Units", AccessDataType.Int32);
             var projection = new AccessSelect(price, distance);
-            foreach (var invalid in new[] { "=[Price]/0", "=[Price]+2/3", "=[Price]*[Distance]", "=[Price] Mod 2" })
+            foreach (var invalid in new[] { "=[Price]/0", "=[Price]/[Units]", "=[Price] Mod 2" })
                 Assert.Throws<NotSupportedException>(() => projection.As(price, "Amount", AccessExpression.Parse(invalid)));
-            foreach (var invalid in new[] { "=[Distance]+[Price]", "=[Distance]/0", "=[Distance]/[Units]", @"=[Distance]\2" })
+            foreach (var invalid in new[] { "=[Distance]+[Price] Mod 2", "=[Distance]/0", "=[Distance]/[Units]", @"=[Distance]\2" })
                 Assert.Throws<NotSupportedException>(() => projection.As(distance, "Length", AccessExpression.Parse(invalid)));
-            Assert.Throws<NotSupportedException>(() => new AccessSelect(factor).As(factor, "Scaled", AccessExpression.Parse("=[Factor]*[Price]")));
-            var computed = projection.As(price, "Amount", AccessExpression.Parse("=[Price]*[Units]+[Price]"))
-                .As(distance, "Length", AccessExpression.Parse("=[Distance]*[Factor]/1000"));
+            Assert.Throws<NotSupportedException>(() => new AccessSelect(factor).As(factor, "Scaled", AccessExpression.Parse("=[Factor]*[Price] Mod 3")));
+            var computed = projection.As(price, "Amount", AccessExpression.Parse("=[Price]+[Units]/2"))
+                .As(distance, "Length", AccessExpression.Parse("=[Distance]+[Price]*[Factor]"));
             model.Queries.Add("Listing", new AccessUnion(computed, projection, all: true).OrderBy(price).ThenBy(distance));
             using var app = model.BuildApplication();
             var columns = app.Tables["Lines"].Columns;

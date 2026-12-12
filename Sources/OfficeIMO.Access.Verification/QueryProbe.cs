@@ -148,8 +148,8 @@ namespace OfficeIMO.Access.Verification {
             var price = fields["Price"];
             var distance = fields["Distance"];
             var measures = new AccessSelect(price, distance)
-                .As(price, "Amount", AccessExpression.Parse(replace ? "=[Price]+[Price]-[Weight]" : "=[Price]*[Code]+1"))
-                .As(distance, "Length", AccessExpression.Parse(replace ? "=[Distance]*[Rate]-[LevelId]" : "=[Distance]/1000+[Distance]"));
+                .As(price, "Amount", AccessExpression.Parse(replace ? "=[Price]*[Rate]-[Price]" : "=[Price]+[Code]/2"))
+                .As(distance, "Length", AccessExpression.Parse(replace ? "=[Distance]*[Price]-[LevelId]" : "=[Distance]+[Price]*[Rate]"));
             var combined = new AccessUnion(measures, new AccessSelect(price, distance), all: true)
                 .OrderBy(price, replace).ThenBy(distance);
             var rate = fields["Rate"];

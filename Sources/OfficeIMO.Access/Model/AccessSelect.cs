@@ -19,7 +19,7 @@ namespace OfficeIMO.Access {
         /// <summary>Names an explicit output field. UNION ordering uses the first projection's output names.</summary>
         public AccessSelect As(AccessColumn field, string alias) => Project(field, alias, "");
 
-        /// <summary>Replace an explicit numeric output with a named calculation. Single arithmetic and leading true division produce Double.</summary>
+        /// <summary>Replace an explicit numeric output with a named calculation. The output type follows the operators and numeric operands.</summary>
         /// <remarks>Use local fields and integer constants, for example =[Price]*[Units], =[Distance]/1000 or =[Code] Mod 10.</remarks>
         public AccessSelect As(AccessColumn field, string alias, AccessExpression expression) {
             CheckField(field);

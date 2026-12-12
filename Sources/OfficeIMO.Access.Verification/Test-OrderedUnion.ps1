@@ -56,8 +56,8 @@ function Get-ScalarOrdering($Direction) {
     $arithmetic = if ($Direction) { '\3-[Items].[OffsetValue]+[Items].[Weight]-[Items].[LevelId]' } else { '*[Items].[OffsetValue] Mod 10+1+[Items].[LevelId]-[Items].[Weight]' }
     $scale = if ($Direction) { '+[Items].[Distance]' } else { '*2' }
     $ratio = if ($Direction) { '[Items].[Code]/2' } else { '[Items].[Price]/1000' }
-    $amount = if ($Direction) { '+[Items].[Price]-[Items].[Weight]' } else { '*[Items].[Code]+1' }
-    $length = if ($Direction) { '*[Items].[Rate]-[Items].[LevelId]' } else { '/1000+[Items].[Distance]' }
+    $amount = if ($Direction) { '*[Items].[Rate]-[Items].[Price]' } else { '+[Items].[Code]/2' }
+    $length = if ($Direction) { '*[Items].[Price]-[Items].[LevelId]' } else { '+[Items].[Price]*[Items].[Rate]' }
     $measures = "SELECT [Items].[Price]$amount AS [Amount], [Items].[Distance]$length AS [Length]"
     $keys = 'Recorded','Price','Sold','Token','LevelId','Weight','Rate','Distance','Quantity'
     $columns = ($keys | ForEach-Object { "[Items].[$_]" }) -join ', '

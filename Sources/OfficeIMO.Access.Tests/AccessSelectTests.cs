@@ -219,6 +219,31 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Theory]
+        [InlineData("=[Price]+[Distance]*[Rate]", "Price")]
+        [InlineData("=[Price]*[Distance]+[Rate]", "Distance")]
+        [InlineData("=[Units]+[Price]*[Distance]", "Distance")]
+        [InlineData("=[Units]*[Price]+[Distance]", "Price")]
+        [InlineData("=[Units]/2-[Price]+[Distance]/2", "Price")]
+        [InlineData("=[Units]*[Units]+[Units]", "Units")]
+        [InlineData("=[Rate]*[Price]-[Price]", "Price")]
+        public void UnionRequiresTheCalculatedTypeAfterOperatorPrecedence(string expression, string expected) {
+            using var model = AccessDocument.Create();
+            var fields = model.Tables.Add("Samples").Columns;
+            fields.Add("Price", AccessDataType.Currency);
+            fields.Add("Distance", AccessDataType.Double);
+            fields.Add("Rate", AccessDataType.Single);
+            fields.Add("Units", AccessDataType.Int32);
+            var first = fields[expression.Substring(2, expression.IndexOf(']') - 2)];
+            var calculated = new AccessSelect(first).As(first, "Output", AccessExpression.Parse(expression));
+            foreach (var column in fields) {
+                var branch = new AccessSelect(column);
+                if (column.Name == expected) model.Queries.Add("Listing", new AccessUnion(calculated, branch));
+                else Assert.Throws<ArgumentException>(() => new AccessUnion(calculated, branch));
+            }
+            Assert.Contains("AS [Output]", model.Queries["Listing"].Sql);
+        }
+
+        [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
         public void ComputedUnionRetainsUnprojectedInputsAcrossSchemaEditsAndNativeReplacement(AccessFileFormat format) {
