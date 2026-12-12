@@ -115,7 +115,7 @@ foreach ($extension in 'mdb','accdb') {
                     $name = if ($kind -eq 2) { 'DirectoryForm' } else { 'DirectoryReport' }
                     $export = Join-Path $root "$extension-$phase-$name.txt"
                     $app.SaveAsText($kind, $name, $export)
-                    if ($NewApplication -and (Get-Content -LiteralPath $export -Raw) -match 'TemporaryLabel|TemporaryButton') {
+                    if ($NewApplication -and (Get-Content -LiteralPath $export -Raw) -match 'TemporaryLabel|TemporaryButton|DropHeader') {
                         throw "Removed controls survived on $name in $phase."
                     }
                     if ($kind -eq 2) {
@@ -132,6 +132,8 @@ foreach ($extension in 'mdb','accdb') {
                     try {
                         if ($NewApplication) {
                             if ($kind -eq 3 -and ($obj.Controls.Item('ReportNote').Caption -cne 'Inventory detail' -or
+                                $obj.Section(1).Controls.Item('ReportTitle').Caption -cne 'Listing' -or
+                                $obj.Section(2).Controls.Item('ReportEnd').Caption -cne 'End' -or
                                 $obj.Controls.Item('Heading').OnClick -cne '[Event Procedure]' -or
                                 (Get-Content -LiteralPath $export -Raw) -notmatch 'Private Sub Heading_Click\(\)')) {
                                 throw "Report class or added control was lost in $phase."

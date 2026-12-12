@@ -24,7 +24,7 @@ namespace OfficeIMO.Access {
         public AccessDesignerNode? Definition { get; internal set; }
 
         /// <summary>Edits controls and adds sections on a simple inert layout. The callback receives a detached layout snapshot.</summary>
-        /// <remarks>With bound designer classes containing only empty or comment-only Click procedures, the callback may only add controls to existing sections.</remarks>
+        /// <remarks>With bound designer classes containing only empty or comment-only Click procedures, keep the source, view, ordering, grouping and event targets intact.</remarks>
         public void EditLayout(Action<AccessDesign> edit, CancellationToken cancellationToken = default) =>
             Document.EditLayout(this, edit, cancellationToken);
 

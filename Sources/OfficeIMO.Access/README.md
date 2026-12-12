@@ -189,7 +189,7 @@ var preview = form.CreateFormPreview("Items", row,
 
 ## Change controls in an existing layout
 
-For a simple Jet 4 or ACE 12 application, make structural changes before adding VBA. You can still add controls to existing sections when every module is a bound designer class containing only empty or comment-only Click procedures. Each procedure must match a control bound to `[Event Procedure]`. [Supported event bindings](SUPPORT.md#native-vba-persistence) to named macros stay attached to their controls or designer. Before removing a control with a binding, explicitly clear its event with `SetEventBinding`. This includes controls inside a section you remove. The callback receives a snapshot. All changes to the layout apply together once the callback returns successfully.
+In a simple Jet 4 or ACE 12 application with code-behind, `EditLayout` can add or remove controls and paired form, report and page sections when every module is a bound designer class containing only empty or comment-only Click procedures. Keep the record source, grouping, ordering and view unchanged. Each procedure must match a control bound to `[Event Procedure]`. [Supported event bindings](SUPPORT.md#native-vba-persistence) to named macros stay attached to their controls or designer. Keep controls bound to Click procedures. For a control bound to a named macro, clear its event with `SetEventBinding` before removing the control or its section. The callback receives a snapshot. All changes to the layout apply together once the callback returns successfully.
 
 ```csharp
 database.Reports["GroupedItems"].EditLayout(layout => layout

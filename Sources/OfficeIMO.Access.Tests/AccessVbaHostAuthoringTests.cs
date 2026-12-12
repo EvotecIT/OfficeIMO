@@ -8,7 +8,7 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
-        public void AddControlsWithBoundClickStubsPreservesClassesAndRejectsUnresolvedCode(AccessFileFormat format) {
+        public void EditLayoutWithBoundClickStubsPreservesClassesAndRejectsUnresolvedCode(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             schema.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText);
             using var app = schema.BuildApplication();
@@ -29,20 +29,45 @@ namespace OfficeIMO.Access.Tests {
                 Assert.Contains(Nodes(form.Definition!), n => n.Name == "Note");
             }
             Assert.Equal(before, Save(app));
-            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.RemoveControl("Title")));
-            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.FormSections(360, 360)));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.RemoveControl("Done")));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.RemoveControl("Done")
+                .Button("Done", "Replacement", 100, 100, 1200, 360)));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.FormView(AccessFormView.Single)));
+            Assert.Throws<NotSupportedException>(() => report.EditLayout(d => d.Bind(app.Tables["Items"])));
             Assert.Equal(before, Save(app));
+            var streams = app.ApplicationStreams.Where(s => s.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase))
+                .ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            Assert.NotEmpty(streams);
+            form.EditLayout(d => d.RemoveControl("Title").FormSections(420, 420)
+                .Label("Note", "Status", 100, 20, 1400, 320, AccessSection.FormHeader)
+                .Button("Confirm", "Confirm", 100, 20, 1400, 320, AccessSection.FormFooter));
+            report.EditLayout(d => d.PageSections(420, 420).ReportSections(420, 420)
+                .Label("Note", "Status", 100, 20, 1400, 320, AccessSection.ReportHeader)
+                .Label("Discard", "Temporary", 100, 20, 1400, 320, AccessSection.PageFooter));
+            report.EditLayout(d => d.RemovePageSections());
+            using (var edited = AccessDocument.Load(new MemoryStream(Save(app)))) {
+                foreach (var stream in streams)
+                    Assert.Equal(stream.Value, edited.ApplicationStreams.Single(s => s.Path == stream.Key).Payload.GetBytes());
+            }
+            form.CodeBehind("Private Sub Done_Click()\r\n    ' Retain me\r\nEnd Sub\r\nPrivate Sub Confirm_Click()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Confirm");
+            var withFooter = Save(app);
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.RemoveFormSections()));
+            Assert.Equal(withFooter, Save(app));
             var original = app.GetVbaProject();
-            form.EditLayout(AddNote);
-            report.EditLayout(AddNote);
+            form.EditLayout(d => d.Label("EndNote", "End", 1800, 20, 1200, 320, AccessSection.FormFooter));
             using var reopened = AccessDocument.Load(new MemoryStream(Save(app)));
             foreach (var module in original.Modules)
                 Assert.Equal(module.Source, reopened.GetVbaProject().GetModule(module.Name).Source);
             foreach (var host in new[] { reopened.Forms["Inventory"], reopened.Reports["Summary"] }) {
                 Assert.Equal("Status", Nodes(host.Definition!).Single(n => n.Name == "Note").Caption);
-                var binding = Assert.Single(Nodes(host.Definition!).SelectMany(n => n.EventBindings));
-                Assert.Equal(AccessEventKind.Click, binding.Kind);
-                Assert.Equal("[Event Procedure]", binding.Expression);
+                Assert.DoesNotContain(Nodes(host.Definition!), n => n.Name is "Discard" or "Title" or "PageFooterSection");
+                var bindings = Nodes(host.Definition!).SelectMany(n => n.EventBindings).ToArray();
+                Assert.Equal(host.Name == "Inventory" ? 2 : 1, bindings.Length);
+                Assert.All(bindings, binding => {
+                    Assert.Equal(AccessEventKind.Click, binding.Kind);
+                    Assert.Equal("[Event Procedure]", binding.Expression);
+                });
             }
             report.CodeBehind("Private Sub Header_Click()\r\n    Dim localValue As Long\r\nEnd Sub\r\n");
             var unchanged = Save(app);

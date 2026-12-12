@@ -351,19 +351,11 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
     summary.SetEventBinding(AccessEventKind.Open, "StopReview");
     form.SetEventBinding(AccessEventKind.Click, "StopReview", "Done");
     if (args[0] == "--new-application") {
-        form.EditLayout(formDesign => formDesign.FormView(AccessFormView.Single).RemoveControl("TemporaryLabel")
-            .FormSections(480, 540)
-            .Label("FormTitle", "Inventory", 120, 60, 3000, 360, AccessSection.FormHeader)
-            .TextBox("CurrentItem", field, 3300, 60, 2800, 360, AccessSection.FormHeader)
-            .TextBox("FormTotal", document.Tables["Batches"].Columns["Units"], 120, 60, 1800, 360, AccessSection.FormFooter)
-            .Button("FormDone", "Close", 4500, 60, 1800, 360, AccessSection.FormFooter)
-            .TextBox("UnitPair", document.Tables["Batches"].Columns["Units"], 1500, 650, 2600, 360)
+        form.EditLayout(d => d.FormView(AccessFormView.Single)
+            .FormSections(420, 420)
+            .Label("DropHeader", "Remove", 120, 20, 1200, 340, AccessSection.FormHeader)
             .CheckBox("Available", document.Tables["Batches"].Columns["InStock"], 4600, 650, 300, 300));
-        form.SetSectionHeight(AccessSection.FormHeader, 600);
-        form.SetSectionHeight(AccessSection.FormFooter, 630);
-        form.SetControlBounds("FormTitle", 180, 90, 3000, 390);
         OfficeIMO.Access.Verification.ApplicationProbe.AddEvents(form, summary, args[1] == "accdb");
-        form.SetEventBinding(AccessEventKind.Click, "StopReview", "FormDone");
         form.SetControlBounds("Available", 4800, 660, 315, 315);
         form.SetEventBinding(AccessEventKind.AfterUpdate, "StopReview", "Available");
         form.SetEventBinding(AccessEventKind.Click, "StopReview", "Available");
@@ -378,13 +370,10 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
             .CalculatedTextBox("DueDate", AccessExpression.Parse(@"=Format(DateAdd(""m"",1,[ReceivedOn]),""yyyy-mm-dd"")"),
                 2700, 100, 2400, 360));
         plain.EditLayout(d => d.RemoveGrouping().RemovePageSections().Bind(document.Queries["ItemList"]));
-        summary.EditLayout(reportDesign => reportDesign.RemoveControl("TemporaryButton").GroupBy(document.Tables["Batches"].Columns["GroupId"], 480, 390)
+        summary.EditLayout(reportDesign => reportDesign.GroupBy(document.Tables["Batches"].Columns["GroupId"], 480, 390)
             .CalculatedTextBox("GroupTotal", AccessExpression.Parse("=Count(*)"), 2800, 20, 2400, 360, AccessSection.GroupFooter)
             .CalculatedTextBox("Weighted", AccessExpression.Parse("=Sum([Units]*[GroupId])"), 5300, 20, 2200, 360, AccessSection.GroupFooter)
             .Label("GroupEnd", "End of batch", 120, 10, 2200, 340, AccessSection.GroupFooter)
-            .PageSections(480, 420)
-            .Label("PageTitle", "Batch summary", 120, 20, 2200, 360, AccessSection.PageHeader)
-            .Label("PageNote", "Internal", 140, 30, 1800, 270, AccessSection.PageFooter)
             .TextBox("GroupNumber", document.Tables["Batches"].Columns["GroupId"], 200, 20, 2000, 400, AccessSection.GroupHeader));
     }
     form.CodeBehind("Private Sub Title_Click()\r\n    ' Inert fixture\r\nEnd Sub\r\n");
@@ -392,8 +381,26 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
     if (args[0] == "--new-application") {
         summary.CodeBehind("Private Sub Heading_Click()\r\n    ' Inert report fixture\r\nEnd Sub\r\n");
         summary.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Heading");
-        form.EditLayout(d => d.Label("ClassNote", "Inventory record", 120, 690, 1300, 360));
-        summary.EditLayout(d => d.Label("ReportNote", "Inventory detail", 200, 820, 1800, 360));
+        form.EditLayout(formDesign => formDesign.RemoveFormSections().RemoveControl("TemporaryLabel")
+            .FormSections(480, 540)
+            .Label("FormTitle", "Inventory", 120, 60, 3000, 360, AccessSection.FormHeader)
+            .TextBox("CurrentItem", field, 3300, 60, 2800, 360, AccessSection.FormHeader)
+            .TextBox("FormTotal", document.Tables["Batches"].Columns["Units"], 120, 60, 1800, 360, AccessSection.FormFooter)
+            .Button("FormDone", "Close", 4500, 60, 1800, 360, AccessSection.FormFooter)
+            .TextBox("UnitPair", document.Tables["Batches"].Columns["Units"], 1500, 650, 2600, 360)
+            .Label("ClassNote", "Inventory record", 120, 690, 1300, 360));
+        form.SetSectionHeight(AccessSection.FormHeader, 600);
+        form.SetSectionHeight(AccessSection.FormFooter, 630);
+        form.SetControlBounds("FormTitle", 180, 90, 3000, 390);
+        form.SetEventBinding(AccessEventKind.Click, "StopReview", "FormDone");
+        summary.EditLayout(d => d.RemoveControl("TemporaryButton")
+            .ReportSections(480, 420)
+            .Label("ReportTitle", "Listing", 120, 20, 1800, 360, AccessSection.ReportHeader)
+            .Label("ReportEnd", "End", 120, 20, 1800, 360, AccessSection.ReportFooter)
+            .PageSections(480, 420)
+            .Label("PageTitle", "Batch summary", 120, 20, 2200, 360, AccessSection.PageHeader)
+            .Label("PageNote", "Internal", 140, 30, 1800, 270, AccessSection.PageFooter)
+            .Label("ReportNote", "Inventory detail", 200, 820, 1800, 360));
     }
     form.SetCaption("Complete", "Done");
     form.SetControlBounds("ItemText", 1500, 170, 2600, 380);
