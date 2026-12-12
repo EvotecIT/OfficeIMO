@@ -656,10 +656,10 @@ internal static class YamlEdit {
         for (YamlNode? current = node; current is not null; current = current._parent) {
             if ((current._state & YamlNodeState.Aliased) == 0) continue;
             YamlDocument? document = current.Document;
-            if (document is null || !document.NoteSharedEdit(current)) return;
-            string message = "The edit changes the node anchored as &" + current.Anchor + current.Where()
+            if (document is null || !document.NoteSharedEdit(current, out string? location)) return;
+            string message = "The edit changes the node anchored as &" + current.Anchor
+                + (location is null ? string.Empty : " at " + location)
                 + ", which aliases share; every alias sees the change.";
-            string? location = current.HasSourceSpan ? current.Start.ToString() : null;
             document.AddDiagnostic(new OfficeDiagnostic(OfficeDiagnosticCodes.YamlAliasedNodeEdited, OfficeDiagnosticSeverity.Information, message, location, "YAML"));
             return;
         }

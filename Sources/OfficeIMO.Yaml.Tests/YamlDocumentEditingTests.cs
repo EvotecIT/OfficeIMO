@@ -168,6 +168,14 @@ public class YamlDocumentEditingTests {
     }
 
     [Fact]
+    public void SharedEditLocationsFollowSourceAnchorsAcrossLineEndings() {
+        using var document = YamlDocument.Parse("# header\r\nfirst: &a {key: 1}\nsecond: &b {key: 2}\rrefs: [*b, *a]\n");
+        document.Select("first")!.AsMapping()["key"] = 3;
+        document.Select("second")!.AsMapping()["key"] = 4;
+        Assert.Equal(new[] { "2:8", "3:9" }, document.Diagnostics.Select(d => d.Location));
+    }
+
+    [Fact]
     public void LineEndingsFollowTheSource() {
         YamlDocument document = YamlDocument.Parse("a: 1\r\nb:\r\n  c: 2\r\n");
         document.Select("b")!.AsMapping().Add("d", new YamlSequence { "x" });

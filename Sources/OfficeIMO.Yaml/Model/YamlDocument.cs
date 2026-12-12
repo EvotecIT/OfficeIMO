@@ -338,7 +338,17 @@ public sealed partial class YamlDocument : IDisposable {
     internal YamlWriterOptions WriterOptions => _writerOptions ??= Layout.ToWriterOptions();
 
     /// <summary>Returns true the first time an edit of a shared anchored node is noted.</summary>
-    internal bool NoteSharedEdit(YamlNode anchored) => (_sharedEdits ??= new HashSet<YamlNode>()).Add(anchored);
+    internal bool NoteSharedEdit(YamlNode anchored, out string? location) {
+        location = null;
+        var edits = _sharedEdits ??= new HashSet<YamlNode>();
+        if (!edits.Add(anchored)) return false;
+        // A single shared edit needs only the prefix up to the anchor. Build the
+        // reusable line index on subsequent edits to avoid repeated prefix scans.
+        if (anchored.HasSourceSpan) {
+            location = (edits.Count == 1 ? FindPosition(anchored._start) : anchored.Start).ToString();
+        }
+        return true;
+    }
 
     internal void AddPart(YamlDocumentPart part) => _parts.Add(part);
 
