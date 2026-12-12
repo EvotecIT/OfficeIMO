@@ -58,6 +58,35 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void ShortTextCalculationsSurviveNativeFormAndReportStorage(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            model.Tables.Add("Samples").Columns.Add("Title", AccessDataType.ShortText, 80);
+            using var app = model.BuildApplication();
+            var layout = new AccessDesign("Readings", 7200, 420).Bind(app.Tables["Samples"])
+                .CalculatedTextBox("Prefix", AccessExpression.Parse("=UCase(Left(Trim([Title]),3))"), 0, 0, 2400, 360)
+                .CalculatedTextBox("Suffix", AccessExpression.Parse("=IIf(IsNull([Title]),\"missing\",Mid([Title],2))"), 2600, 0, 3600, 360);
+            app.Forms.Add("Entry", layout);
+            app.Reports.Add("Listing", layout);
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            var row = new AccessRowValues { ["Title"] = " paper" };
+            var culture = CultureInfo.InvariantCulture;
+            var details = copy.Reports["Listing"].PrepareReport()
+                .Evaluate("Samples", new[] { row, new AccessRowValues { ["Title"] = null } }, culture, Clock)
+                .Where(section => section.Section == AccessSection.Detail).ToArray();
+            Assert.Equal("PAP", details[0].Values["Prefix"]);
+            Assert.Equal("paper", details[0].Values["Suffix"]);
+            Assert.Null(details[1].Values["Prefix"]);
+            Assert.Equal("missing", details[1].Values["Suffix"]);
+            var preview = copy.Forms["Entry"].CreateFormPreview("Samples", row, culture, Clock);
+            Assert.Contains(">PAP</text>", OfficeDrawingSvgExporter.ToSvg(preview));
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void SingleBindingsKeepTheirTypeThroughNativeReportsAndFormPreviews(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             model.Tables.Add("Samples").Columns.Add("Reading", AccessDataType.Single);

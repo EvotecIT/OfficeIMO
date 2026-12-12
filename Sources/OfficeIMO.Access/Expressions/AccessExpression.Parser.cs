@@ -25,6 +25,8 @@ namespace OfficeIMO.Access {
             internal readonly HashSet<string> Fields = new(StringComparer.OrdinalIgnoreCase);
             internal readonly HashSet<string> AggregateFields = new(StringComparer.OrdinalIgnoreCase);
             internal bool HasAggregate;
+            internal readonly HashSet<string> TextFields = new(StringComparer.OrdinalIgnoreCase);
+            internal readonly HashSet<string> NonTextFields = new(StringComparer.OrdinalIgnoreCase);
             internal readonly Dictionary<string, EvaluateNode> Calculations = new(StringComparer.OrdinalIgnoreCase);
             private HashSet<string>? _argumentFields;
             internal readonly HashSet<string> NumericFields = new(StringComparer.OrdinalIgnoreCase);
@@ -43,10 +45,14 @@ namespace OfficeIMO.Access {
                 return result;
             }
 
-            private EvaluateNode Expression(int minimum, int depth) {
+            private EvaluateNode Expression(int minimum, int depth) => Expression(minimum, depth, out _);
+
+            // Track direct field operands through parentheses. A function result
+            // such as Len([Title]) has its own type, independent of the field.
+            private EvaluateNode Expression(int minimum, int depth, out string? direct) {
                 if (depth > 32 || ++_operands > 128)
                     throw new NotSupportedException("The expression exceeds the nesting or operand limit.");
-                var result = Primary(depth);
+                var result = Primary(depth, out direct);
                 while (true) {
                     char op = Peek();
                     bool modulo = op is 'M' or 'm' && IsModOperator();
@@ -56,28 +62,34 @@ namespace OfficeIMO.Access {
                     if (precedence < minimum) return result;
                     if (_argumentFields != null && precedence < 3) throw Invalid();
                     var left = result;
+                    if (direct != null && op != '&') NonTextFields.Add(direct);
+                    direct = null;
                     if (precedence == 1) {
                         if (!AccessComparisonSyntax.TryRead(_source, ref _position, out var comparison)) throw Invalid();
-                        var right = Expression(precedence + 1, depth + 1);
+                        var right = Expression(precedence + 1, depth + 1, out var field);
+                        if (field != null) NonTextFields.Add(field);
                         result = context => Compare(comparison, left(context), right(context));
                     } else {
                         _position += modulo ? 3 : 1;
-                        var right = Expression(precedence + 1, depth + 1);
+                        var right = Expression(precedence + 1, depth + 1, out var field);
+                        if (field != null && op != '&') NonTextFields.Add(field);
                         result = context => Binary(modulo ? '%' : op, left(context), right(context), context.Culture);
                     }
                 }
             }
 
-            private EvaluateNode Primary(int depth) {
+            private EvaluateNode Primary(int depth, out string? direct) {
+                direct = null;
                 char first = Peek();
                 int start = _position;
                 if (Take('(')) {
-                    var value = Expression(1, depth + 1);
+                    var value = Expression(1, depth + 1, out direct);
                     Require(')');
                     return value;
                 }
                 if (Take('[')) {
                     string field = FieldName();
+                    direct = field;
                     _reference?.Invoke(start + 1, field);
                     (_argumentFields ?? Fields).Add(field);
                     return context => context.Resolve(field);
@@ -104,7 +116,8 @@ namespace OfficeIMO.Access {
                         _position++;
                         // Keep signed literals intact so Int32.MinValue is representable.
                         if (_position == _source.Length || _source[_position] is not (>= '0' and <= '9')) {
-                            var operand = Expression(7, depth + 1);
+                            var operand = Expression(7, depth + 1, out var field);
+                            if (field != null) NonTextFields.Add(field);
                             return context => Binary('-', 0, operand(context), context.Culture);
                         }
                     }
@@ -154,7 +167,11 @@ namespace OfficeIMO.Access {
                 if (!Take(')')) {
                     do {
                         if (args.Count == 5) throw Invalid();
-                        args.Add(Expression(1, depth + 1));
+                        args.Add(Expression(1, depth + 1, out var field));
+                        if (field == null || function == "ISNULL" || (function == "IIF" && args.Count > 1)) continue;
+                        if (args.Count == 1 && function is "LEN" or "TRIM" or "LTRIM" or "RTRIM" or "UCASE" or "LCASE" or "LEFT" or "RIGHT" or "MID")
+                            TextFields.Add(field);
+                        else NonTextFields.Add(field);
                     } while (Take(','));
                     Require(')');
                 }

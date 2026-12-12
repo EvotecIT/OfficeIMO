@@ -763,7 +763,9 @@ namespace OfficeIMO.Access.Tests {
             var doubled = AccessExpression.Parse("=[Batch]*2");
             var total = AccessExpression.Parse("=Max([Units])");
             Assert.Throws<ArgumentException>(() => report.SetTextBoxExpression("Product", AccessExpression.Parse("=[Missing]")));
-            Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Product", AccessExpression.Parse("=[Item]")));
+            Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Product", AccessExpression.Parse("=[Item]+1")));
+            Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Product", AccessExpression.Parse("=Len(([Batch]))")));
+            Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Total", AccessExpression.Parse("=Min([Item])")));
             Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Total", doubled));
             Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Doubled", total));
             Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Number", doubled));

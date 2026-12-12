@@ -184,6 +184,42 @@ try {
     }
     $formatChecks | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'formats-dao.json') -Encoding utf8
 
+    # Keep SQL independent of document and managed expression text.
+    $textColumns = @(
+        'Len([Title])', 'Trim([Title])', 'LTrim([Title])', 'RTrim([Title])',
+        'UCase([Title])', 'LCase([Title])', 'Left([Title],1)', 'Right([Title],1)',
+        'Mid([Title],2,2)', 'Mid([Title],2)', 'Left([Title],0)', 'Right([Title],99999)',
+        'Mid([Title],256,1)', 'IIf(IsNull([Title]),"missing",UCase(Trim([Title])))',
+        'Left(Trim([Title]),1) & "-" & [RowId]'
+    )
+    $textValues = Get-Content -LiteralPath (Join-Path $root 'text.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $textChecks = foreach ($name in 'text.mdb','text.accdb') {
+        $database = Open-AccessFixture $dao (Join-Path $root $name)
+        try {
+            $cursor = $database.OpenRecordset("SELECT $($textColumns -join ',') FROM TextSamples ORDER BY RowId", 4)
+            try {
+                $index = 0
+                while (!$cursor.EOF) {
+                    if ($index -ge $textValues.Count -or $textValues[$index].Count -ne $textColumns.Count -or
+                        $cursor.Fields.Count -ne $textColumns.Count) { throw 'Missing text projections.' }
+                    for ($i = 0; $i -lt $textColumns.Count; $i++) {
+                        $observed = $cursor.Fields.Item($i).Value
+                        $wanted = $textValues[$index][$i]
+                        $matchesValue = if ($null -eq $wanted) { $observed -is [DBNull] }
+                            elseif ($wanted -is [string]) { $observed -is [string] -and [string]::Equals($observed,$wanted,[StringComparison]::Ordinal) }
+                            else { $observed -is [int] -and $observed -eq $wanted }
+                        if (!$matchesValue) { throw "$name row $index $($textColumns[$i]) differs from its expected value." }
+                    }
+                    $index++
+                    $cursor.MoveNext()
+                }
+                if (!$index -or $index -ne $textValues.Count) { throw 'Incomplete text comparison.' }
+                [ordered]@{ file = $name; rows = $index; expressions = $textColumns; values = $index * $textColumns.Count }
+            } finally { $cursor.Close() }
+        } finally { $database.Close() }
+    }
+    $textChecks | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'text-dao.json') -Encoding utf8
+
     # Build every SQL expression locally. The managed probe supplies only expected integers.
     $columns = @(
         'Weekday([RecordedAt])', 'DatePart("ww",[RecordedAt])',

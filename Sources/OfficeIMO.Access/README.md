@@ -439,6 +439,8 @@ var label = expression.Evaluate(context); // Paper (15)
 
 The [expression profile](SUPPORT.md#scalar-control-expressions) lists supported functions, value types and limits. Loading and saving never evaluate expressions. Evaluation has no connection to Access, a query provider, VBA or the current system clock.
 
+Use `=UCase(Left(Trim([Title]),3))` to show the first three characters of a Short Text field in uppercase. `Mid([Title],2)` returns everything after the first UTF-16 code unit. Text functions preserve Null. A slice that splits a surrogate pair raises `NotSupportedException`.
+
 Use `=Format(Sum([Amount]),"Currency")` for a report total or `=Format([ReceivedOn],"General Date")` for a timestamp. Use `=Format([InStock],"Yes/No")` for English or Polish availability labels. Named formats use the culture supplied to the evaluation context. The [expression support matrix](SUPPORT.md#scalar-control-expressions) lists the available masks.
 
 Use `=DateValue([ReceivedOn])=Date()` to compare calendar days or `=TimeValue([ReceivedOn])<TimeSerial(9,0,0)` to identify arrivals before 9 AM. Supply typed `DateTime` values. When ordering historical report rows, use Access serial order. For example, on 29 December 1899, 08:00 sorts before 06:00. Extracting the time with `TimeValue` gives ordinary clock order.

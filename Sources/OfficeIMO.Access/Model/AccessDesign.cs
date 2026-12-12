@@ -143,7 +143,7 @@ namespace OfficeIMO.Access {
                 if (column == null) throw new ArgumentException($"Unknown field '{reference}' in {name}.");
                 ValidateOutputName(reference, column);
                 if (!expression.AcceptsField(reference, column.DataType))
-                    throw new NotSupportedException($"Unsupported use of {column.DataType} field '{reference}'. Use Count, First or Last for text fields. Date/Time also supports Min and Max.");
+                    throw new NotSupportedException($"Unsupported use of {column.DataType} field '{reference}'. Check the field type required by the function or operator.");
             }
         }
 

@@ -10,13 +10,16 @@ namespace OfficeIMO.Access {
         internal IReadOnlyCollection<string> AggregateFields { get; }
         private readonly HashSet<string> _numericFields;
         private readonly HashSet<string> _orderedFields;
+        private readonly HashSet<string> _textFields;
+        private readonly HashSet<string> _nonTextFields;
         internal bool HasAggregate { get; }
 
-        internal bool AcceptsField(string name, AccessDataType type) => type switch {
+        internal bool AcceptsField(string name, AccessDataType type) =>
+            (type == AccessDataType.ShortText || !_textFields.Contains(name)) && type switch {
             AccessDataType.Byte or AccessDataType.Int16 or AccessDataType.Int32 or AccessDataType.AutoNumber
                 or AccessDataType.Currency or AccessDataType.Single or AccessDataType.Double or AccessDataType.Boolean => true,
             AccessDataType.DateTime => !_numericFields.Contains(name),
-            AccessDataType.ShortText => !Fields.Contains(name, StringComparer.OrdinalIgnoreCase)
+            AccessDataType.ShortText => !_nonTextFields.Contains(name)
                 && !_numericFields.Contains(name) && !_orderedFields.Contains(name),
             _ => false
         };
@@ -25,6 +28,8 @@ namespace OfficeIMO.Access {
         private AccessExpression(string source, Parser parser) {
             Source = source;
             _root = parser.Parse();
+            _textFields = parser.TextFields;
+            _nonTextFields = parser.NonTextFields;
             Fields = parser.Fields;
             _numericFields = parser.NumericFields;
             _orderedFields = parser.OrderedFields;
@@ -202,6 +207,12 @@ namespace OfficeIMO.Access {
                 case ("HOUR", 1): return c => Unary(args[0](c), (DateTime date) => date.Hour);
                 case ("MINUTE", 1): return c => Unary(args[0](c), (DateTime date) => date.Minute);
                 case ("SECOND", 1): return c => Unary(args[0](c), (DateTime date) => date.Second);
+                case ("LEFT" or "RIGHT", 2): return c => Slice(args[0](c), 1, args[1](c), name.Equals("Right", StringComparison.OrdinalIgnoreCase));
+                case ("MID", 2 or 3): return c => Slice(args[0](c), args[1](c), args.Count == 3 ? args[2](c) : int.MaxValue, false);
+                case ("LTRIM", 1): return c => Unary(args[0](c), (string text) => text.TrimStart(' '));
+                case ("RTRIM", 1): return c => Unary(args[0](c), (string text) => text.TrimEnd(' '));
+                case ("UCASE", 1): return c => Unary(args[0](c), (string text) => ChangeCase(text, c.Culture, true));
+                case ("LCASE", 1): return c => Unary(args[0](c), (string text) => ChangeCase(text, c.Culture, false));
                 case ("LEN", 1): return c => Unary(args[0](c), (string text) => text.Length);
                 case ("TRIM", 1): return c => Unary(args[0](c), (string text) => text.Trim(' '));
                 case ("YEAR", 1): return c => Unary(args[0](c), (DateTime date) => date.Year);
@@ -209,6 +220,25 @@ namespace OfficeIMO.Access {
                 case ("DAY", 1): return c => Unary(args[0](c), (DateTime date) => date.Day);
                 default: throw new NotSupportedException("Unsupported Access function or argument count.");
             }
+        }
+
+        private static string ChangeCase(string text, CultureInfo culture, bool upper) {
+            var result = upper ? text.ToUpper(culture) : text.ToLower(culture);
+            if (result.Length > AccessExpressionContext.MaximumText)
+                throw new InvalidOperationException("The converted text exceeds the expression limit.");
+            return result;
+        }
+
+        private static string? Slice(object? value, object? start, object? length, bool right) {
+            if (value == null) return null;
+            if (value is not string text || start is not int first || first < 1 || length is not int count || count < 0)
+                throw new NotSupportedException("Supply text, a positive one-based start and a nonnegative integer length.");
+            if (first > text.Length || count == 0) return string.Empty;
+            int offset = right ? Math.Max(0, text.Length - count) : first - 1;
+            count = Math.Min(count, text.Length - offset);
+            if (char.IsLowSurrogate(text[offset]) || char.IsHighSurrogate(text[offset + count - 1]))
+                throw new NotSupportedException("A text slice cannot split a surrogate pair.");
+            return text.Substring(offset, count);
         }
 
         private static object? Unary<T>(object? value, Func<T, object> operation) =>

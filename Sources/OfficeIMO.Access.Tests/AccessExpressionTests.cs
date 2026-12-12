@@ -5,6 +5,25 @@ namespace OfficeIMO.Access.Tests {
         private static readonly DateTime Clock = new DateTime(2024, 2, 29, 15, 30, 45);
         private static readonly AccessExpressionContext Context = new(CultureInfo.InvariantCulture, Clock);
 
+        [Fact]
+        public void TextFunctionsRespectCultureSpacesAndUtf16Boundaries() {
+            var context = new AccessExpressionContext(CultureInfo.GetCultureInfo("tr-TR"), Clock,
+                new AccessRowValues { ["Title"] = "A\U0001F6B2B" });
+            object? Evaluate(string source) => AccessExpression.Parse(source).Evaluate(context);
+            Assert.Equal("\u0130", Evaluate("=UCase(\"i\")"));
+            Assert.Equal("\ttext\t", Evaluate("=Trim(\" \ttext\t \")"));
+            Assert.Equal(4, Evaluate("=Len([Title])"));
+            Assert.Equal("\U0001F6B2", Evaluate("=Mid([Title],2,2)"));
+            Assert.Equal("B", Evaluate("=Mid([Title],4,100)"));
+            Assert.Equal("", Evaluate("=Mid([Title],5)"));
+            Assert.Equal("", Evaluate("=Right([Title],0)"));
+            Assert.Null(Evaluate("=Left(Null,1)"));
+            Assert.Throws<NotSupportedException>(() => Evaluate("=Left([Title],2)"));
+            Assert.Throws<NotSupportedException>(() => Evaluate("=Right([Title],2)"));
+            Assert.Throws<NotSupportedException>(() => Evaluate("=Mid([Title],0)"));
+            Assert.Throws<NotSupportedException>(() => Evaluate("=Left([Title],-1)"));
+        }
+
         [Theory]
         [InlineData("=3/2*5", 7.5d)]
         [InlineData("=True/2", -0.5d)]
