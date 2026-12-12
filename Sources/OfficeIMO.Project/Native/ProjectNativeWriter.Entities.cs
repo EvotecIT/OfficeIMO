@@ -22,7 +22,10 @@ internal sealed partial class ProjectNativeWriter {
                 "An explicit native project-summary task cannot be deleted. Keep task UID 0 or convert to XML.", "/Task[UID=0]"));
             HandleTree("/Task[UID=0]");
         }
-        Removed(editor, "Task", _document.TaskIndex.Keys, preserveZero: true);
+        IEnumerable<int> retained = _document.TaskIndex.Keys;
+        if (!_new && _document.NativeSource?.ExternalPredecessorUid is int external)
+            retained = retained.Concat(new[] { external });
+        Removed(editor, "Task", retained, preserveZero: true);
         int row = 0; var levels = new Dictionary<ProjectTask, int>();
         foreach (var task in _document.AllTasks) {
             _token.ThrowIfCancellationRequested(); string path = Path(task, "Task"); bool added = !editor.Contains(task.Uid);

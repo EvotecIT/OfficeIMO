@@ -202,6 +202,7 @@ public sealed partial class ProjectDocument {
                         !assessment.HasLoss && !plan.Report.HasLoss,
                     ReproducedFromDisk = NativeSource?.ReproducedFromDisk == true && preparedProfile == NativeSource.Info.Profile &&
                         !assessment.HasLoss && !plan.Report.HasLoss,
+                    ExternalPredecessorUid = preparedProfile == NativeSource?.Info.Profile ? NativeSource.ExternalPredecessorUid : null,
                     HasOpaqueSubprojects = NativeSource?.HasOpaqueSubprojects == true && preparedProfile == NativeSource.Info.Profile,
                     UnrepresentedValues = RetainedLosses(assessment, plan.Report)
                 };

@@ -5,6 +5,48 @@ namespace OfficeIMO.Project.Tests;
 public sealed class ProjectSubprojectTests {
     private static string Fixture(string extension) => ProjectNativeTests.Fixture("Master." + extension, "Project2024Insertions");
 
+    [Fact]
+    public void ExternalPredecessorKeepsTheRemoteDisplayIdAndReservedNativeRow() {
+        var path = ProjectNativeTests.Fixture("Predecessor.mpp", "Project2024Insertions");
+        using var master = ProjectDocument.Load(path);
+        using var reference = ProjectDocument.Load(ProjectNativeTests.Fixture("Predecessor.xml", "Project2024Insertions"));
+        var link = Assert.Single(master.Dependencies);
+        Assert.True(link.CrossProject);
+        Assert.Null(link.Predecessor);
+        Assert.Equal(Assert.Single(reference.Dependencies).CrossProjectName, link.CrossProjectName);
+        Assert.EndsWith(@"\Child.mpp\2", link.CrossProjectName);
+        var local = Assert.Single(master.AllTasks, t => t.Uid != 0);
+        Assert.Equal(1, local.DisplayId);
+        Assert.True(master.CalculateSchedule().Report.HasErrors);
+
+        using var owner = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        owner.Tasks.Add("Other").Duration = ProjectDuration.WorkingDays(1);
+        owner.Tasks.Add("Prepare").Duration = ProjectDuration.WorkingDays(1);
+        var predecessor = owner.Tasks.Add("External check");
+        predecessor.Duration = ProjectDuration.WorkingDays(3);
+        owner.Tasks.Remove(owner.Tasks.GetByUid(1), ProjectRemovalMode.RejectIfReferenced);
+        owner.NormalizeDisplayIds();
+        Assert.Equal(3, predecessor.Uid);
+        Assert.Equal(2, predecessor.DisplayId);
+        int calls = 0;
+        var result = master.CalculateSchedule(new ProjectScheduleOptions {
+            ExternalProjectResolver = (_, name, _) => {
+                calls++;
+                Assert.EndsWith(@"\Child.mpp", name);
+                return owner;
+            }
+        });
+        result.Report.ThrowIfErrors();
+        Assert.Equal(1, calls);
+        Assert.Equal(new DateTime(2026, 10, 8, 8, 0, 0), result.Tasks.Single(t => t.TaskUid == 1).Start);
+        local.Name = "Local changed";
+        using var updated = master.Clone();
+        Assert.Equal("Local changed", updated.Tasks.GetByUid(1).Name);
+        Assert.Equal(link.CrossProjectName, Assert.Single(updated.Dependencies).CrossProjectName);
+        Assert.NotEqual(2, updated.Tasks.Add("Next").Uid);
+        Assert.Contains(updated.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_EXTERNAL_STRUCTURE");
+    }
+
     [Theory]
     [InlineData("mpp")]
     [InlineData("xml")]

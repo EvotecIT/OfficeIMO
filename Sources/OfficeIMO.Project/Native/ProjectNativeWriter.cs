@@ -123,6 +123,12 @@ internal sealed partial class ProjectNativeWriter {
 
     private void Build() {
         ValidateIdentities();
+        if (!_new && _document.NativeSource?.ExternalPredecessorUid != null &&
+            (StructureChanged || _changes.Any(k => k.EndsWith("/DisplayId", StringComparison.Ordinal)))) {
+            AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_EXTERNAL_STRUCTURE", OfficeDiagnosticSeverity.Error,
+                "The external predecessor has a reserved native task row. Keep the structure unchanged or export Project XML.", "/Dependency"));
+            return;
+        }
         bool wroteQualifiedLagUpdate = TryWriteQualifiedLagUpdate();
         if (!wroteQualifiedLagUpdate) {
             WriteTasks(); WriteResources(); WriteAssignments(); WriteCalendars(); WriteDependencies(); WriteDefinitions(); WriteProperties();

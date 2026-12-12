@@ -11,3 +11,14 @@ use the managed reader and need neither linked schedule. For desktop
 readback, recreate all three schedules in a private directory. Project
 retained both names and read-only flags after renaming UID 1 to “Local changed”
 in the MPP14 parent and saving again.
+
+## External predecessor
+
+Predecessor.mpp and Predecessor.xml use a local one-day task linked to the
+second displayed task in Child.mpp. The child originally had three tasks.
+Deleting the first left UIDs 2 and 3 at display IDs 1 and 2. The second
+displayed task takes three days, starting 5 October 2026. Project exports
+the predecessor as a reference ending in Child.mpp\2 and starts the local
+successor on 8 October. Both survived a strict local task rename and a save
+and reopen in Project. The MPP14 placeholder at local UID 2 is absent from
+the XML task list. The managed test supplies the child in memory.

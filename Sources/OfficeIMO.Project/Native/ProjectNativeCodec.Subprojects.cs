@@ -7,14 +7,57 @@ internal static partial class ProjectNativeCodec {
         try {
             if (properties.TryGetValue(ProjectNativeSchedulingProfile.SubprojectCount, out var count) && count.Length == 4 &&
                 properties.TryGetValue(ProjectNativeSchedulingProfile.SubprojectTaskCount, out var external) &&
-                external.Length == 4 && external.Int32() == 0 &&
+                external.Length == 4 &&
                 properties.TryGetValue(ProjectNativeSchedulingProfile.SubprojectData, out var catalog) &&
-                TryReadInsertions(document, tasks, count.Int32(), catalog, token)) return;
+                (external.Int32() == 0 && TryReadInsertions(document, tasks, count.Int32(), catalog, token) ||
+                 external.Int32() == 1 && count.Int32() == 0 && TryReadExternalPredecessor(document, tasks, catalog, token))) return;
         } catch (Exception ex) when (ex is InvalidDataException or System.Text.DecoderFallbackException) {
             // The optional catalog can be preserved without trusting its offsets.
         }
         document.NativeSource!.HasOpaqueSubprojects = true;
         Warn(document, "PROJECT_NATIVE_SUBPROJECT_CATALOG", "The inserted schedule references could not be decoded. Keep the native source.", "/Project/Subprojects");
+    }
+
+    // Project XML omits the native placeholder row. The dependency carries the
+    // placeholder UID and a path ending in the remote display ID, not its UID.
+    private static bool TryReadExternalPredecessor(ProjectDocument document, ProjectNativeTable tasks,
+        ProjectNativeValue catalog, CancellationToken token) {
+        if (catalog.Length > ushort.MaxValue || catalog.Int32() != catalog.Length || catalog.Int32(4) != 5 ||
+            catalog.Int32(8) != 28 || catalog.Int32(12) != 0x00080020 || catalog.Int32(16) != 0x00180034 ||
+            catalog.Int32(20) != 0x00200038 || catalog.UInt16(26) != 56 || catalog.Int32(28) != 1 ||
+            catalog.Int32(48) != 0x00080008) return false;
+        int uid = catalog.Int32(52), end = catalog.UInt16(24);
+        if (uid <= 0 || end <= 56 || end >= catalog.Length ||
+            !document.TaskIndex.TryGetValue(uid, out var placeholder) || placeholder.IsSummary || placeholder.Parent != null ||
+            placeholder.DisplayId is not int position || position <= 0 ||
+            document.Assignments.Any(a => a.Task == placeholder)) return false;
+        string? path = InsertionName(catalog.Slice(56, end - 56));
+        if (string.IsNullOrEmpty(path)) return false;
+        int display = 0;
+        foreach (var record in tasks.Records) {
+            token.ThrowIfCancellationRequested();
+            if (record.Boolean(0x0b4000e8) != true) continue;
+            if (record.Uid != uid || record.Integer(0x0b4000ff) is not int id || id <= 0) return false;
+            display = id;
+        }
+        if (display == 0 || document.Dependencies.Any(d => d.Successor == placeholder) ||
+            !document.Dependencies.Any(d => d.Predecessor == placeholder)) return false;
+
+        string reference = path + "\\" + display.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        foreach (var link in document.Dependencies) {
+            token.ThrowIfCancellationRequested();
+            if (link.Predecessor != placeholder) continue;
+            document.DependencyPairs.Remove(ProjectDocument.PairKey(uid, link.Successor.Uid));
+            link.Predecessor = null;
+            link.CrossProject = true;
+            link.CrossProjectName = reference;
+        }
+        document.NativeSource!.ExternalPredecessorUid = uid;
+        document.Tasks.Items.Remove(placeholder);
+        document.Retire(document.TaskIndex, uid);
+        foreach (var task in document.AllTasks)
+            if (task.DisplayId > position) task.DisplayId--;
+        return true;
     }
 
     private static bool TryReadInsertions(ProjectDocument document, ProjectNativeTable tasks, int count,
