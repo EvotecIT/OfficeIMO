@@ -10,6 +10,7 @@ namespace OfficeIMO.Access.Verification {
         protected readonly string Reference;
         protected readonly Dictionary<string, JsonElement> Reports;
         protected readonly List<object> Pages = new();
+        protected int DifferenceCount { get; set; }
 
         protected ReportOutputProbe(string reference, JsonElement manifest) {
             Reference = reference;
@@ -36,13 +37,17 @@ namespace OfficeIMO.Access.Verification {
             ReportReferenceProbe.Create(output, probe);
             if (probe.Reports.Count != 0) throw new InvalidDataException("Unmatched native reports.");
             string layoutWriter = Hash(File.ReadAllBytes(typeof(AccessDocument).Assembly.Location));
-            File.WriteAllText(Path.Combine(output, format + ".json"), JsonSerializer.Serialize(new {
+            string manifestName = format + (probe.DifferenceCount == 0 ? ".json" : ".differences.json");
+            File.WriteAllText(Path.Combine(output, manifestName), JsonSerializer.Serialize(new {
+                differences = probe.DifferenceCount,
                 referenceWriter = root.GetProperty("writerSha256"),
                 layoutWriter,
                 writer = font == null ? null : layoutWriter,
                 font = font == null ? null : Hash(font),
                 dpi = root.TryGetProperty("dpi", out var dpi) ? dpi.GetInt32() : 96, pages = probe.Pages
             }, new JsonSerializerOptions { WriteIndented = true }));
+            if (probe.DifferenceCount != 0)
+                throw new InvalidDataException($"{probe.DifferenceCount} visual differences across {probe.Pages.Count} pages. See {manifestName}.");
         }
 
         protected static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));

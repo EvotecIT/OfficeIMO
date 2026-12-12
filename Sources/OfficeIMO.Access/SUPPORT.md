@@ -160,9 +160,9 @@ dotnet run --project Sources/OfficeIMO.Access.Verification -c Release -- --compa
 dotnet run --project Sources/OfficeIMO.Access.Verification -c Release -- --compare-report-html <reference-directory> <output-directory> <candidate-directory>
 ```
 
-Name each PNG after the database and one-based page number, for example `inventory-6.mdb-page-1.png`. Use the same resolution as the reference. The PNG comparison applies the image checks above to every candidate page.
+Name each PNG after the database and one-based page number, for example `inventory-6.mdb-page-1.png`. Use the same resolution as the reference. The PNG comparison applies the image checks above to every candidate page. If a visual tolerance fails, the command exits with an error and writes `pngs.differences.json` instead of `pngs.json`. The report lists missing text, signed ink changes, edge offsets, frame differences and counts of colored, transparent or out-of-bounds pixels per page. A negative ink change means lighter text. The direct drawing comparison uses `images.differences.json` for the same diagnostics. Invalid reference data, unreadable files and layout mismatches stop the comparison immediately.
 
-Supply one fixed HTML export per database, for example `inventory-6.mdb.html`. The check reads the XML-compatible markup emitted by Reporting for this layout. It compares page size, item order, text, alignment, Arial size and line height, clipping classes, text rectangles and frame geometry. It does not open a browser, measure the installed font or check the painted pixels.
+Supply one fixed HTML export per database, for example `inventory-6.mdb.html`. The check reads the XML-compatible markup emitted by Reporting for this layout. It compares page size, item order, text, black text color, alignment, Arial size and line height, clipping classes, text rectangles and frame geometry. It does not open a browser, measure the installed font or check the painted pixels.
 
 The `pngs.json` and `html.json` results identify the Access layout assembly and record candidate file hashes. Record the external renderer version and font inputs separately. These checks do not establish which renderer produced a file.
 

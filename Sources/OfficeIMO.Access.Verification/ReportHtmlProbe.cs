@@ -10,6 +10,7 @@ namespace OfficeIMO.Access.Verification {
         : ReportOutputProbe(reference, manifest) {
         private XElement[] _sections = [];
         private string _hash = "";
+        private bool _blackTextDefault;
 
         internal override void CheckPage(string path, AccessReportPage page, OfficeDrawing drawing) {
             var name = Path.GetFileName(path);
@@ -20,6 +21,8 @@ namespace OfficeIMO.Access.Verification {
                 var document = XDocument.Load(stream);
                 _sections = document.Descendants("section").ToArray();
                 var css = document.Descendants("style").Single().Value;
+                // Reporting emits either the shared text rule or an inline RGB override.
+                _blackTextDefault = css.Contains(".report-text{white-space:pre-wrap;color:#000;", StringComparison.Ordinal);
                 string sheet = FormattableString.Invariant($"width:{drawing.Width:R}pt;height:{drawing.Height:R}pt");
                 if (_sections.Length != Reports[name].GetProperty("pages").GetArrayLength() ||
                     !css.Contains(".report-size-1{page:report-1;" + sheet + "}", StringComparison.Ordinal) ||
@@ -57,6 +60,8 @@ namespace OfficeIMO.Access.Verification {
                         double.TryParse(raw[..^2], NumberStyles.Float, CultureInfo.InvariantCulture, out var points) &&
                         Math.Abs(points - value) < .001;
                     var pad = text.Padding;
+                    if (style.TryGetValue("color", out var color) ? color is not ("#000" or "#000000") : !_blackTextDefault)
+                        throw new InvalidDataException($"Expected black text at HTML item {index} in {name} page {page.Number}.");
                     if (!style.TryGetValue("font-family", out var family) || !family.StartsWith("\"Arial\",", StringComparison.Ordinal) ||
                         !Matches("line-height", text.Font.Size * 1.2) || !Matches("left", group.X + pad.Left) || !Matches("top", group.Y + pad.Top) ||
                         !Matches("width", group.ClipPath.Width - pad.Horizontal) ||

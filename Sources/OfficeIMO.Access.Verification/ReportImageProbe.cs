@@ -51,6 +51,7 @@ namespace OfficeIMO.Access.Verification {
             var occupied = new bool[checked(after.Width * after.Height)];
             int controls = 0, frames = 0, maxOffset = 0;
             double maxInkChange = 0;
+            var differences = new List<object>();
             foreach (var placement in page.Sections) {
                 foreach (var control in placement.Content.Layout.Children) {
                     int x = Pixel(placement.Left + control.Left!.Value);
@@ -59,16 +60,22 @@ namespace OfficeIMO.Access.Verification {
                     int bottom = Pixel(placement.Top + control.Top.Value + control.Height!.Value);
                     for (int line = y - 1; line <= bottom + 1; line++)
                         Array.Fill(occupied, true, line * after.Width + x - 1, right - x + 3);
-                    var a = TextBounds(before, x, y, right, bottom);
-                    var b = TextBounds(after, x, y, right, bottom);
-                    int delta = Math.Max(Math.Max(Math.Abs(a.Left - b.Left), Math.Abs(a.Right - b.Right)),
-                        Math.Max(Math.Abs(a.Top - b.Top), Math.Abs(a.Bottom - b.Bottom)));
-                    double change = Math.Abs(1 - (double)b.Ink / a.Ink);
-                    if (delta / _options.Scale > 1.5 || change > 0.10)
-                        throw new InvalidDataException($"Text differs at {file} {control.Name} ({x},{y}), {delta}px and {change:P2} ink.");
+                    var a = TextBounds(before, x, y, right, bottom)
+                        ?? throw new InvalidDataException($"Missing reference text at {file} ({x},{y}).");
+                    var measured = TextBounds(after, x, y, right, bottom);
                     controls++;
-                    maxOffset = Math.Max(maxOffset, delta);
-                    maxInkChange = Math.Max(maxInkChange, change);
+                    if (measured is { } b) {
+                        int delta = Math.Max(Math.Max(Math.Abs(a.Left - b.Left), Math.Abs(a.Right - b.Right)),
+                            Math.Max(Math.Abs(a.Top - b.Top), Math.Abs(a.Bottom - b.Bottom)));
+                        double change = (double)b.Ink / a.Ink - 1;
+                        if (delta / _options.Scale > 1.5 || Math.Abs(change) > 0.10)
+                            differences.Add(new { kind = "text", control.Name, x, y, offsetPixels = delta,
+                                inkChange = change, referenceInk = a.Ink, candidateInk = b.Ink });
+                        maxOffset = Math.Max(maxOffset, delta);
+                        maxInkChange = Math.Max(maxInkChange, Math.Abs(change));
+                    } else {
+                        differences.Add(new { kind = "missingText", control.Name, x, y });
+                    }
                     if (control.NativeKind != 109) continue;
                     frames++;
                     CheckEdge(x, y, right, true);
@@ -78,13 +85,17 @@ namespace OfficeIMO.Access.Verification {
                 }
             }
             var pixels = after.GetPixels();
+            int transparent = 0, colored = 0, outside = 0;
             for (int i = 0; i < occupied.Length; i++) {
                 int offset = i * 4;
-                if (pixels[offset + 3] != 255 || pixels[offset] != pixels[offset + 1] || pixels[offset] != pixels[offset + 2] ||
-                    (!occupied[i] && pixels[offset] != 255))
-                    throw new InvalidDataException($"Unexpected color, transparency or marks outside the controls in {file}.");
+                if (pixels[offset + 3] != 255) transparent++;
+                if (pixels[offset] != pixels[offset + 1] || pixels[offset] != pixels[offset + 2]) colored++;
+                if (!occupied[i] && pixels[offset] != 255) outside++;
             }
-            Pages.Add(new { file, reference = Hash(original), candidate = Hash(candidate), controls, frames, maxOffset, maxInkChange });
+            if (transparent + colored + outside != 0)
+                differences.Add(new { kind = "unexpectedPixels", transparent, colored, outside });
+            DifferenceCount += differences.Count;
+            Pages.Add(new { file, reference = Hash(original), candidate = Hash(candidate), controls, frames, maxOffset, maxInkChange, differences });
 
             void CheckEdge(int start, int axis, int end, bool horizontal) {
                 // A black hairline can straddle two pixels. Inspect the median
@@ -100,14 +111,16 @@ namespace OfficeIMO.Access.Verification {
                     return weights[weights.Length / 2] / 255d;
                 }
                 double native = Coverage(before), actual = Coverage(after);
-                if (native < 0.9 || native > 1.1 || actual < 0.9 || actual > 1.6)
-                    throw new InvalidDataException($"Frame differs at {file} ({start},{axis}), coverage {native} vs {actual}.");
+                if (native < 0.9 || native > 1.1)
+                    throw new InvalidDataException($"Invalid reference frame at {file} ({start},{axis}), coverage {native}.");
+                if (actual < 0.9 || actual > 1.6)
+                    differences.Add(new { kind = "frame", horizontal, start, axis, end, referenceCoverage = native, candidateCoverage = actual });
             }
         }
 
         private int Pixel(int twips) => (int)Math.Round(twips * (double)_dpi / 1440);
 
-        private static (int Left, int Top, int Right, int Bottom, long Ink) TextBounds(
+        private static (int Left, int Top, int Right, int Bottom, long Ink)? TextBounds(
             OfficeRasterImage raster, int x, int y, int right, int bottom) {
             int l = right, r = x, t = bottom, b = y;
             long ink = 0;
@@ -123,7 +136,7 @@ namespace OfficeIMO.Access.Verification {
                     b = Math.Max(b, row);
                 }
             }
-            if (l > r) throw new InvalidDataException($"Missing text at ({x},{y}).");
+            if (l > r) return null;
             return (l, t, r, b, ink);
         }
     }
