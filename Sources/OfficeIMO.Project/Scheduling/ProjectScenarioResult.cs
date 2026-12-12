@@ -16,8 +16,15 @@ public sealed class ProjectScenarioResult {
             }
             remaining.Remove(task.TaskUid);
             if (task.Start != next.Start || task.Finish != next.Finish || task.IsCritical != next.IsCritical ||
+                task.EarlyStart != next.EarlyStart || task.EarlyFinish != next.EarlyFinish ||
+                task.LateStart != next.LateStart || task.LateFinish != next.LateFinish ||
                 task.TotalSlackMinutes != next.TotalSlackMinutes || task.FreeSlackMinutes != next.FreeSlackMinutes ||
                 task.IsSummary != next.IsSummary || !task.Duration.Equals(next.Duration) ||
+                task.Calculation?.ActualCost != next.Calculation?.ActualCost ||
+                task.Calculation?.ActualWork.Minutes != next.Calculation?.ActualWork.Minutes ||
+                !Equals(task.Calculation?.ActualDuration, next.Calculation?.ActualDuration) ||
+                task.Calculation?.PercentComplete != next.Calculation?.PercentComplete ||
+                task.Calculation?.PhysicalPercentComplete != next.Calculation?.PhysicalPercentComplete ||
                 task.Calculation?.Cost != next.Calculation?.Cost || task.Calculation?.Work.Minutes != next.Calculation?.Work.Minutes)
                 changes.Add(new ProjectTaskImpact(task, next));
         }
@@ -34,7 +41,7 @@ public sealed class ProjectScenarioResult {
     public ProjectScheduleSnapshot Before { get; }
     /// <summary>Schedule calculated after the edit.</summary>
     public ProjectScheduleSnapshot After { get; }
-    /// <summary>Changed dates, duration, summary status, slack, criticality, work or cost in original outline order, followed by additions.</summary>
+    /// <summary>Changed dates, duration, summary status, slack, criticality, progress, work or cost in original outline order, followed by additions.</summary>
     public IReadOnlyList<ProjectTaskImpact> Changes { get; }
 }
 

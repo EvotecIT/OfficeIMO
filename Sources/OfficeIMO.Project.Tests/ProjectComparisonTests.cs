@@ -1,6 +1,37 @@
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectComparisonTests {
+    [Fact]
+    public void ReplacementsNeverInheritRemovedIdentitiesOrReceiveTheirEdits() {
+        using var ancestor = ProjectDocument.Create();
+        var original = ancestor.Tasks.Add("Original");
+        var resource = ancestor.Resources.AddWork("Original");
+        var calendar = ancestor.Calendars.AddStandardWorkingWeek();
+        var assignment = ancestor.Assignments.Add(original, resource, ProjectUnits.Percent(100));
+        using var local = ancestor.Clone();
+        using var incoming = ancestor.Clone();
+        local.Assignments.Remove(local.Assignments[0]);
+        local.Tasks.Remove(local.Tasks[0]);
+        local.Resources.Remove(local.Resources[0]);
+        local.Calendars.Remove(local.Calendars[0]);
+        using var replacement = local.Clone();
+        foreach (var copy in new[] { local, replacement }) {
+            var newer = copy.Tasks.Add("Replacement");
+            var worker = copy.Resources.AddWork("Replacement");
+            var week = copy.Calendars.AddStandardWorkingWeek();
+            var allocation = copy.Assignments.Add(newer, worker, ProjectUnits.Percent(100));
+            Assert.NotEqual(original.Uid, newer.Uid);
+            Assert.NotEqual(resource.Uid, worker.Uid);
+            Assert.NotEqual(calendar.Uid, week.Uid);
+            Assert.NotEqual(assignment.Uid, allocation.Uid);
+            incoming.Tasks[0].Priority = 300;
+            foreach (var pair in new[] { (copy, incoming), (incoming, copy) }) {
+                var error = Assert.Throws<ProjectMergeConflictException>(() => pair.Item1.Merge(ancestor, pair.Item2));
+                Assert.Contains(error.Conflicts, c => c.Kind == ProjectMergeConflictKind.DeleteModify && c.Path.EndsWith("/Priority", StringComparison.Ordinal));
+            }
+        }
+    }
+
     private static ProjectDocument Create(bool reverse = false) {
         var document = ProjectDocument.Create();
         document.Calendar = document.Calendars.AddStandardWorkingWeek();

@@ -3,6 +3,22 @@ namespace OfficeIMO.Project.Tests;
 public sealed class ProjectScenarioTests {
     private static readonly DateTime Monday = new DateTime(2026, 10, 5, 8, 0, 0);
 
+    [Fact]
+    public void BackwardScheduleIncludesEarlyDateChangesEvenWhenSelectedDatesStayFixed() {
+        using var project = ProjectDocument.Create();
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
+        project.Settings.ScheduleFromStart = false;
+        project.Settings.FinishDate = Monday.AddDays(4).AddHours(9);
+        project.Tasks.Add("Long").Duration = ProjectDuration.WorkingDays(3);
+        var shortTask = project.Tasks.Add("Short");
+        shortTask.Duration = ProjectDuration.WorkingDays(1);
+        shortTask.ConstraintType = ProjectConstraintType.AsLateAsPossible;
+        var preview = project.PreviewScenario(copy => copy.Tasks[0].Duration = ProjectDuration.WorkingDays(4));
+        var change = preview.Changes.Single(c => c.TaskUid == shortTask.Uid);
+        Assert.Equal(change.Before!.Finish, change.After!.Finish);
+        Assert.Equal(change.Before.EarlyStart.AddDays(-1), change.After.EarlyStart);
+    }
+
     private static ProjectDocument Create() {
         var document = ProjectDocument.Create();
         document.Settings.StartDate = Monday;
