@@ -70,7 +70,7 @@ public sealed class IWorkPagesNineLevelWritingTests {
             int index = before.Paragraphs.ToList().FindIndex(p => p.Text == text);
             edit.SetPagesBodyParagraphText(before.SourceIdentity!, index + 1, text.ToUpperInvariant());
         }
-        byte[] pending = edit.ToBytes(new() { AllowUnassessedVisualCaches = true });
+        byte[] pending = edit.ToBytes(new() { LossPolicy = OfficeLossPolicy.Report });
         var saved = IWorkSourceDocument.Load(pending); var after = saved.ReadPages().Body;
         Assert.True(after.IsFormattingComplete);
         Assert.Equal(before.Paragraphs.Select(p => p.ListNumber), after.Paragraphs.Select(p => p.ListNumber));
@@ -92,7 +92,7 @@ public sealed class IWorkPagesNineLevelWritingTests {
         Assert.Throws<NotSupportedException>(() => edit.SetPagesBodyParagraphText(before.SourceIdentity!, deepest, "short"));
         using var cancel = new CancellationTokenSource(); cancel.Cancel();
         Assert.Throws<OperationCanceledException>(() => edit.SetPagesBodyParagraphText(before.SourceIdentity!, deepest, "Level eight", cancel.Token));
-        Assert.Equal(pending, edit.ToBytes(new() { AllowUnassessedVisualCaches = true }));
+        Assert.Equal(pending, edit.ToBytes(new() { LossPolicy = OfficeLossPolicy.Report }));
         foreach (string text in LevelNames) {
             int index = before.Paragraphs.ToList().FindIndex(p => p.Text == text);
             edit.SetPagesBodyParagraphText(before.SourceIdentity!, index + 1, text);

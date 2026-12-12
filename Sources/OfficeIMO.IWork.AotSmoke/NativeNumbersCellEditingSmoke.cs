@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.IWork;
+using OfficeIMO;
 using OfficeIMO.IWork;
 
 internal static class NativeNumbersCellEditingSmoke {
@@ -11,7 +12,7 @@ internal static class NativeNumbersCellEditingSmoke {
         edit.SetNumbersCellNumber(data, 2, 2, 42.125); edit.SetNumbersCellBoolean(data, 2, 3, false);
         edit.SetNumbersCellNumber(data, 3, 2, -7.5); edit.SetNumbersCellBoolean(data, 3, 3, true);
         edit.SetNumbersCellNumber(totals, 1, 2, 123.75); edit.SetNumbersCellBoolean(totals, 2, 1, true);
-        var options = new IWorkNativeSaveOptions { AllowUnassessedVisualCaches = true };
+        var options = new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         byte[] output = edit.ToBytes(out var report, options);
         Require(Convert.ToHexString(SHA256.HashData(output)) == "588A8C65A12F75D5969F73EFF4BF8BFE8FEF5134F9D3700CE1F8B3DCC77AFB98"
             && report.UpdatedRecords.Count == 2 && (double)tables[0].GetCell(2, 2)!.Value! == 20.75,

@@ -53,7 +53,7 @@ internal static class SourceNewsletterLifecycle {
             bool strictRefused = false;
             try { doc.Save(path); } catch (OfficeConversionException) { strictRefused = true; }
             Require(strictRefused && !File.Exists(path), "Default strict save did not preserve the destination boundary.");
-            PublisherSaveReport report = doc.Save(path, new PublisherSaveOptions { AllowLoss = true });
+            PublisherSaveReport report = doc.Save(path, new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             Require(!report.HasErrors && report.HasLoss && !report.IsExactSourceCopy, "Public save report lost the current unassessed-edit contract.");
             byte[] saved = File.ReadAllBytes(path);
             PublisherDocument actual = PublisherDocument.Load(saved);

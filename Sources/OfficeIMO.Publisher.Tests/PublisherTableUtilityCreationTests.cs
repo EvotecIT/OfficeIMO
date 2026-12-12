@@ -21,7 +21,7 @@ public sealed class PublisherTableUtilityCreationTests {
         Assert.All(original.Cells, cell => Assert.Null(cell.FillColor));
         Assert.Empty(original.BorderSegments);
         Apply(document, variant);
-        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true }, out PublisherSaveReport saveReport);
+        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
         PublisherNativeWritingTests.AssertPreservedStorage(source, savedBytes, "Escher/EscherStm",
             variant.EndsWith("Text", StringComparison.Ordinal) ? new[] { "Quill/QuillSub/CONTENTS" } : Array.Empty<string>());
         Assert.Equal(OrdinaryDrawing(source), OrdinaryDrawing(savedBytes));
@@ -42,13 +42,13 @@ public sealed class PublisherTableUtilityCreationTests {
         byte[] original = File.ReadAllBytes(PublisherNativeTests.Fixture("NativeComparison/GeneratedTable/generated-table.pub"));
         PublisherDocument document = PublisherDocument.Load(original);
         Apply(document, "TableBordersOnly");
-        byte[] first = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] first = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         document = PublisherDocument.Load(first);
         PublisherTable before = document.Pages[0].Tables[0];
         if (clearBorders) {
             foreach (var edge in before.BorderSegments) document.SetTableBorderStyle(before.Id, edge.FirstRow, edge.FirstColumn, edge.LastRow, edge.LastColumn, null);
         } else Apply(document, "TableDecoration");
-        byte[] saved = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] saved = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherTable actual = PublisherDocument.Load(saved).Pages[0].Tables[0];
         PublisherTable expected = PublisherDocument.Load(Control(clearBorders ? "TableBordersOnlyCleared" : "TableDecoration")).Pages[0].Tables[0];
         Compare(expected, actual);
@@ -58,7 +58,7 @@ public sealed class PublisherTableUtilityCreationTests {
         if (clearBorders) {
             document = PublisherDocument.Load(saved);
             Apply(document, "TableBordersOnly");
-            byte[] restored = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+            byte[] restored = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             Compare(PublisherDocument.Load(Control("TableBordersOnly")).Pages[0].Tables[0], PublisherDocument.Load(restored).Pages[0].Tables[0]);
             AssertAllocation(restored, 17);
             Assert.True(UtilityCursor(restored) > UtilityCursor(first), "Re-added edges must consume fresh identifiers after deletion/reload.");
@@ -82,7 +82,7 @@ public sealed class PublisherTableUtilityCreationTests {
         PublisherDocument document = PublisherDocument.Load(input);
         Assert.Equal(input, document.ToBytes());
         Apply(document, "TableFillsOnly");
-        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(error.Report.Diagnostics, item => item.Code == "PUB_NATIVE_EDIT_UNSUPPORTED" && item.LossKind == OfficeConversionLossKind.Failure);
     }
 
@@ -100,7 +100,7 @@ public sealed class PublisherTableUtilityCreationTests {
         PublisherDocument document = PublisherDocument.Load(input);
         Assert.Equal(input, document.ToBytes());
         Apply(document, "TableBordersOnly");
-        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(error.Report.Diagnostics, item => item.Code == "PUB_NATIVE_EDIT_UNSUPPORTED" && item.LossKind == OfficeConversionLossKind.Failure);
     }
 

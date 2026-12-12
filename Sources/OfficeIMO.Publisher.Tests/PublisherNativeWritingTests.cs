@@ -157,10 +157,10 @@ public sealed class PublisherNativeWritingTests {
         OfficeShape prior = shape.CreateShape();
         document.SetShapePaint(shape.Id, prior.FillColor, prior.StrokeColor, OfficeLength.Points(width), prior.FillOpacity ?? 1, prior.StrokeOpacity ?? 1);
         if (!representable) {
-            Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+            Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
             return;
         }
-        byte[] output = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] output = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         AssertPreservedStorage(source, output);
         PublisherShape saved = Assert.Single(PublisherDocument.Load(output).Pages[0].Shapes);
         Assert.Equal(expectedWidth, saved.CreateShape().StrokeWidth);

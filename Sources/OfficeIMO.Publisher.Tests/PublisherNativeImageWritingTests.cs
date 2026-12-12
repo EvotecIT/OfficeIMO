@@ -15,7 +15,7 @@ public sealed class PublisherNativeImageWritingTests {
         byte[] original = document.Images.Single(image => image.Id == first.ImageId).GetBytes();
         byte[] jpeg = File.ReadAllBytes(PublisherNativeTests.Fixture("NativeComparison/ImagePagesJpegReplacement/native-imagepagesjpegreplacement-replacement.jpg"));
         document.ReplacePictureImage(last.Id, jpeg);
-        byte[] output = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] output = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument reopened = PublisherDocument.Load(output);
         PublisherPicture unchanged = reopened.Pages[0].Pictures.Single(), replaced = reopened.Pages[2].Pictures.Single();
         Assert.Equal((first.Id, first.ImageId, first.X, first.Y, first.Width, first.Height),
@@ -33,7 +33,7 @@ public sealed class PublisherNativeImageWritingTests {
             Assert.Equal(before.Streams[name], after.Streams[name]);
         // The newly owned filename resource must also support the next save.
         reopened.ReplacePictureImage(replaced.Id, original);
-        PublisherDocument repeated = PublisherDocument.Load(reopened.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        PublisherDocument repeated = PublisherDocument.Load(reopened.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(original, repeated.Images.Single(image => image.Id == repeated.Pages[2].Pictures.Single().ImageId).GetBytes());
         Assert.Equal(jpeg, repeated.Images.Single(image => image.Id == 4).GetBytes());
         Assert.Equal(first.ImageId, repeated.Pages[0].Pictures.Single().ImageId);
@@ -72,7 +72,7 @@ public sealed class PublisherNativeImageWritingTests {
         if (repeat) document.ReplacePictureImage(target.Id, PublisherPictureEditingFixture.Image(OfficeColor.Red, 12, 16));
         document.ReplacePictureImage(target.Id, replacement);
         Assert.Throws<OfficeConversionException>(() => document.ToBytes());
-        byte[] candidate = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] candidate = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument reopened = PublisherDocument.Load(candidate);
         Assert.Equal(original.Select(picture => picture.Id), Pictures(reopened).Select(picture => picture.Id));
         foreach (PublisherPicture before in original) {
@@ -101,7 +101,7 @@ public sealed class PublisherNativeImageWritingTests {
         document.ReplacePictureImage(picture.Id, replacement);
         document.SetPictureBounds(picture.Id, OfficeLength.Points(picture.X + 3), OfficeLength.Points(picture.Y + 6), OfficeLength.Points(picture.Width - 6), OfficeLength.Points(picture.Height - 12));
         document.SetTextFrameLayout(frame.Id, 2, OfficeLength.Points(12.1), new OfficeTextPadding(1.21, 2.42, 3.63, 4.84), OfficeTextVerticalAlignment.Center);
-        byte[] candidate = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] candidate = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument reopened = PublisherDocument.Load(candidate);
         PublisherPicture edited = Pictures(reopened).Single(item => item.Id == picture.Id);
         Assert.Equal((picture.X + 3, picture.Y + 6, picture.Width - 6, picture.Height - 12), (edited.X, edited.Y, edited.Width, edited.Height));
