@@ -67,6 +67,10 @@ public static partial class Fa3InvoiceReader {
             ReadLine(c, line, invoice, lines, projection, kind == Fa3InvoiceKind.TaxInvoice || kind == Fa3InvoiceKind.Simplified);
         }
         ReadPayment(c, fa, invoice, projection);
+        InvoiceModelValidator.CheckRegistrations(invoice.Seller, "Seller", projection);
+        InvoiceModelValidator.CheckRegistrations(invoice.Buyer, "Buyer", projection);
+        for (int i = 0; i < invoice.Payments.Count; i++)
+            InvoiceModelValidator.CheckProvider(invoice.Payments[i], "Payments[" + i + "]", projection);
         new InvoiceModelLimits().Check(invoice);
         return new Fa3InvoiceReadResult(snapshot, invoice, kind, created, system, place, total,
             taxes.AsReadOnly(), lines.AsReadOnly(), c.Finish(root), projection.ToList().AsReadOnly());
