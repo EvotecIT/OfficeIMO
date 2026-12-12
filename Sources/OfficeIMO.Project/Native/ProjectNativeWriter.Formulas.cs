@@ -4,6 +4,66 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Project;
 
 internal sealed partial class ProjectNativeWriter {
+    // New local formula rows have no indicator or lookup sections. All seven
+    // offsets therefore point just beyond the terminated UTF-16 expression.
+    private void CreateFormulas(ProjectNativePropertySet properties) {
+        var rows = new SortedDictionary<uint, byte[]>();
+        int length = 8;
+        for (int i = 0; i < _document.CustomFields.Count; i++) {
+            _token.ThrowIfCancellationRequested();
+            var field = _document.CustomFields[i];
+            if (field.SummaryCalculation != 2 || field.Formula is not string formula ||
+                string.IsNullOrWhiteSpace(formula) || formula.Length > 65536 || formula.Any(char.IsControl) ||
+                !uint.TryParse(field.FieldId, NumberStyles.None, CultureInfo.InvariantCulture, out uint id)) continue;
+            var identity = ProjectCustomFieldIdentity.TaskFields.Concat(ProjectCustomFieldIdentity.ResourceFields)
+                .FirstOrDefault(f => f.Id == id);
+            if (identity == null || identity.Kind is not ("Text" or "Number" or "Flag")) continue;
+            string path = "/Definition[" + i + "]";
+            if (!HasAppliedResults(identity.IsTask, field.FieldId!)) {
+                Loss("PROJECT_NATIVE_FORMULA_CACHE", "Calculate and apply custom fields after the final edit before creating a native formula.", path);
+                continue;
+            }
+            length = checked(length + 8 + 36 + (formula.Length + 1) * 2);
+            if (length > _options.MaxOutputBytes)
+                throw OfficeOutputLimit.Create("Native formulas exceed the output byte budget.");
+            var text = Text(formula);
+            var row = new byte[36 + text.Length];
+            Put(row, 0, 0x9d);
+            Put(row, 4, -1);
+            for (int offset = 8; offset < 36; offset += 4) Put(row, offset, row.Length);
+            text.CopyTo(row, 36);
+            rows.Add(id, row);
+            Handle(path + "/Formula");
+            Handle(path + "/SummaryCalculation");
+        }
+        if (rows.Count == 0) return;
+        int position = 8 + 8 * rows.Count;
+        var directory = new byte[length];
+        Put(directory, 0, directory.Length);
+        Put(directory, 4, rows.Count);
+        int entry = 8;
+        foreach (var row in rows) {
+            Put(directory, entry, checked((int)row.Key));
+            Put(directory, entry + 4, position);
+            row.Value.CopyTo(directory, position);
+            position += row.Value.Length;
+            entry += 8;
+        }
+        properties.Set(0x02401390, 0, directory);
+    }
+
+    private bool HasAppliedResults(bool task, string fieldId) {
+        var owners = task ? _document.AllTasks.Where(t => t.Uid != 0).Select(t => t.CustomFields)
+                          : _document.Resources.Where(r => r.Uid != 0).Select(r => r.CustomFields);
+        bool hasOwner = false;
+        foreach (var values in owners) {
+            _token.ThrowIfCancellationRequested();
+            if (!values.Any(v => v.FieldId == fieldId && _document.IsAppliedFormulaValue(v))) return false;
+            hasOwner = true;
+        }
+        return hasOwner;
+    }
+
     // MPP14 local formulas live before seven relative section boundaries. Retain
     // all subsequent sections verbatim, including graphical indicator rules.
     private void WriteFormulas(ProjectNativePropertySet properties) {

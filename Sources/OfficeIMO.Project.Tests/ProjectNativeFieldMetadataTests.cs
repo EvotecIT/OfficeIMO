@@ -2,6 +2,67 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeFieldMetadataTests {
     [Fact]
+    public void NewNativeFormulasRetainAliasesAndAppliedResultsAcrossOwners() {
+        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        var task = project.Tasks.Add("Design");
+        task.Duration = ProjectDuration.WorkingDays(1);
+        project.Resources.AddWork("Engineer");
+        var fields = new[] {
+            ("188743731", "Text1", "Label", "UCase([Name])", "DESIGN"),
+            ("188743767", "Number1", "Points", "3*4+1", "13"),
+            ("188743734", "Text2", "Display", "LCase([Name]) & \":\" & CStr([Number1])", "design:13"),
+            ("188743752", "Flag1", "Approved", "[Number1]>2", "1"),
+            ("205520904", "Text1", "Worker", "UCase([Name])", "ENGINEER"),
+            ("205521008", "Number1", "Weight", "17+2", "19"),
+            ("205521023", "Flag1", "Billable", "[Number1]>10", "1")
+        };
+        foreach (var (id, name, alias, formula, _) in fields) {
+            var definition = project.CustomFields.Add();
+            definition.FieldId = id;
+            definition.FieldName = name;
+            definition.Alias = alias;
+            definition.Formula = formula;
+            definition.SummaryCalculation = 2;
+        }
+        project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true }).Report.ThrowIfErrors();
+        var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 };
+        Assert.Contains(project.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_FORMULA_CACHE");
+        project.ApplyCustomFields(project.CalculateCustomFields());
+        Assert.False(project.IsScheduleStale);
+        Assert.False(project.AreWorkCostTotalsStale);
+        using var output = new MemoryStream();
+        project.Save(output, options);
+        // Project discards all task aliases if this directory follows insertion order.
+        Assert.True(OfficeIMO.Core.Internal.OfficeCompoundFileReader.TryRead(output.ToArray(), out OfficeIMO.Core.Internal.OfficeCompoundFile? file, out var error), error);
+        var aliases = ProjectNativeProperties.Read(file!.Streams["   114/TBkndTask/Props"], default)[0x04400001];
+        Assert.Equal(new uint[] { 188743731, 188743734, 188743752, 188743767 },
+            Enumerable.Range(0, aliases.Int32(8)).Select(i => aliases.UInt32(12 + 8 * i)));
+        output.Position = 0;
+        using var reopened = ProjectDocument.Load(output);
+        var stored = reopened.Tasks.GetByUid(1).CustomFields.Concat(reopened.Resources.GetByUid(1).CustomFields);
+        foreach (var (id, name, alias, formula, result) in fields) {
+            var field = reopened.CustomFields.Single(d => d.FieldId == id);
+            Assert.Equal((name, alias, formula, (int?)2), (field.FieldName, field.Alias, field.Formula, field.SummaryCalculation));
+            Assert.Equal(result, stored.Single(v => v.FieldId == id).Value);
+        }
+        reopened.Tasks.GetByUid(1).Name = "Install";
+        reopened.Resources.GetByUid(1).Name = "Operator";
+        reopened.ApplyCustomFields(reopened.CalculateCustomFields());
+        Assert.Equal("install:13", stored.Single(v => v.FieldId == "188743734").Value);
+        Assert.Equal("OPERATOR", stored.Single(v => v.FieldId == "205520904").Value);
+        using var renamed = new MemoryStream();
+        reopened.Save(renamed);
+        renamed.Position = 0;
+        using var copy = ProjectDocument.Load(renamed);
+        Assert.Equal("install:13", copy.Tasks.GetByUid(1).CustomFields.Single(v => v.FieldId == "188743734").Value);
+        Assert.Equal("OPERATOR", copy.Resources.GetByUid(1).CustomFields.Single(v => v.FieldId == "205520904").Value);
+        copy.Tasks.GetByUid(1).Duration = ProjectDuration.WorkingDays(2);
+        copy.ApplyCustomFields(copy.CalculateCustomFields());
+        Assert.True(copy.IsScheduleStale);
+        Assert.True(copy.AreWorkCostTotalsStale);
+    }
+
+    [Fact]
     public void LocalFormulasAndLookupSelectionsMatchDesktopExport() {
         string path = ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas");
         using var native = ProjectDocument.Load(path);

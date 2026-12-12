@@ -53,11 +53,19 @@ internal sealed partial class ProjectNativeWriter {
                     WriteLookupSelection(modern, uid, id, path, value, task && current && field.Kind == "Text");
                 continue;
             }
-            if (!_new && ChangedTree(path) && _document.CustomFields.Any(d => d.FieldId == value.FieldId && d.Formula != null) &&
-                !(_profile == ProjectNativeProfile.Mpp14 && task && field.Kind == "Text" &&
-                  _document.IsAppliedFormulaValue(value) && IsPlainTaskTextEdit(path + "/Value")))
-                continue;
             if (value.ValueId != null || value.ValueGuid != null) continue;
+            if (!_new && ChangedTree(path) && _document.CustomFields.Any(d => d.FieldId == value.FieldId && d.Formula != null)) {
+                if (_profile != ProjectNativeProfile.Mpp14 || !_document.IsAppliedFormulaValue(value)) continue;
+                // The reserved unassigned resource has default flag bits but no other
+                // values on that row until the first recalculation after reopening.
+                bool reserved = !task && uid == 0 && (!Changed(path + "/FieldId") || !_original.ContainsKey(path + "/FieldId")) &&
+                    field.Kind is "Text" or "Number" or "Flag";
+                bool resourceText = !task && field.Kind == "Text" && !Changed(path + "/FieldId") &&
+                    _original.TryGetValue(path + "/Value", out var previous) && previous is string;
+                if (!reserved && !resourceText && !(task && field.Kind == "Text" && IsPlainTaskTextEdit(path + "/Value"))) continue;
+                _qualifiedFieldChanges.Add(path + "/Value");
+                if (reserved) _qualifiedFieldChanges.Add(path + "/FieldId");
+            }
             Handle(path + "/FieldId"); Handle(path + "/Value");
             if (!ChangedTree(path)) continue;
             try {
@@ -85,6 +93,10 @@ internal sealed partial class ProjectNativeWriter {
                 AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CUSTOM_VALUE", OfficeDiagnosticSeverity.Error, ex.Message, path));
             }
         }
+        if (!task && uid == 0 && (!_original.TryGetValue(prefix + "/Count", out var previousCount) ||
+            previousCount is int oldCount && oldCount < values.Count) &&
+            values.Count > 0 && values.All(v => _document.IsAppliedFormulaValue(v)))
+            _qualifiedFieldChanges.Add(prefix + "/Count");
         foreach (var old in Original(prefix).Where(p => !_current.ContainsKey(p.Key))) Handle(old.Key);
     }
 
@@ -109,9 +121,9 @@ internal sealed partial class ProjectNativeWriter {
         Handle(path + "/ValueId");
         Handle(path + "/ValueGuid");
         if (qualified && _profile == ProjectNativeProfile.Mpp14) {
-            _qualifiedLookupChanges.Add(path + "/Value");
-            _qualifiedLookupChanges.Add(path + "/ValueId");
-            _qualifiedLookupChanges.Add(path + "/ValueGuid");
+            _qualifiedFieldChanges.Add(path + "/Value");
+            _qualifiedFieldChanges.Add(path + "/ValueId");
+            _qualifiedFieldChanges.Add(path + "/ValueGuid");
         }
     }
 }

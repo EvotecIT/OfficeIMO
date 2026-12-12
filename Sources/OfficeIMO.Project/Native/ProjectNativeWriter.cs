@@ -14,7 +14,7 @@ internal sealed partial class ProjectNativeWriter {
     private readonly Dictionary<uint, ProjectNativeValue> _properties;
     private readonly Dictionary<string, byte[]> _replacements = new Dictionary<string, byte[]>();
     private readonly Dictionary<string, object?> _current, _original;
-    private readonly HashSet<string> _qualifiedLookupChanges = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _qualifiedFieldChanges = new(StringComparer.Ordinal);
     private readonly HashSet<string> _handled = new HashSet<string>(StringComparer.Ordinal);
     private readonly HashSet<string> _changes = new HashSet<string>(StringComparer.Ordinal), _changedTrees = new HashSet<string>(StringComparer.Ordinal);
     private readonly Dictionary<string, List<string>> _keys = new Dictionary<string, List<string>>(StringComparer.Ordinal);
@@ -185,7 +185,7 @@ internal sealed partial class ProjectNativeWriter {
     }
     private bool Changed(string key) => _changes.Contains(key);
     private bool StructureChanged => _structureChanged;
-    private bool ScheduleChanged => _changes.Any(k => !_qualifiedLookupChanges.Contains(k) && !k.StartsWith("/Project/", StringComparison.Ordinal) && !IsPlainTaskTextEdit(k)
+    private bool ScheduleChanged => _changes.Any(k => !_qualifiedFieldChanges.Contains(k) && !k.StartsWith("/Project/", StringComparison.Ordinal) && !IsPlainTaskTextEdit(k)
             && !k.EndsWith("/Name", StringComparison.Ordinal) && !k.EndsWith("/DisplayId", StringComparison.Ordinal) && !k.EndsWith("/Guid", StringComparison.Ordinal)
             && !k.EndsWith("/Initials", StringComparison.Ordinal) && !k.EndsWith("/Group", StringComparison.Ordinal) && !k.EndsWith("/EmailAddress", StringComparison.Ordinal)
             && !k.EndsWith("/Notes", StringComparison.Ordinal) && !k.EndsWith("/Wbs", StringComparison.Ordinal) && !k.EndsWith("/Contact", StringComparison.Ordinal));

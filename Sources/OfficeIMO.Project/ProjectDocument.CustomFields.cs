@@ -28,11 +28,15 @@ public sealed partial class ProjectDocument {
         }
         cancellationToken.ThrowIfCancellationRequested();
         var applied = new HashSet<ProjectCustomFieldValue>();
+        var stale = (IsScheduleStale, AreWorkCostTotalsStale);
         using (BeginUpdate()) foreach (var update in updates) {
             var field = update.Existing ?? update.Fields.Add();
             field.FieldId = update.Value.FieldId; field.Value = update.Value.Value; field.ValueId = null; field.ValueGuid = null;
             applied.Add(field);
         }
+        // Formula results are outputs. Applying them changes the model revision
+        // without changing the schedule inputs or refreshing already stale dates.
+        (IsScheduleStale, AreWorkCostTotalsStale) = stale;
         _appliedFormulaValues = applied;
     }
 }

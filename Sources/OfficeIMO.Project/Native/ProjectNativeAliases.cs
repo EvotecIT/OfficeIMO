@@ -40,13 +40,16 @@ internal static class ProjectNativeAliases {
         writer.Write(length);
         writer.Write(length);
         writer.Write(entries.Count);
-        foreach (var entry in entries) {
+        // Project discards the entire alias set if its ID directory is unsorted.
+        var ordered = entries.OrderBy(entry => entry.Key).ToArray();
+        foreach (var entry in ordered) {
             token.ThrowIfCancellationRequested();
             writer.Write(entry.Key);
             writer.Write(offset);
             offset += entry.Value.Length;
         }
-        foreach (var bytes in entries.Values) {
+        foreach (var entry in ordered) {
+            var bytes = entry.Value;
             token.ThrowIfCancellationRequested();
             writer.Write(bytes);
         }

@@ -66,7 +66,10 @@ internal sealed partial class ProjectNativeWriter {
             props.Set(0x00800000 | table.Item2, 4, BitConverter.GetBytes(deleted));
             props.Set(0x00010000 | table.Item2, 4, BitConverter.GetBytes(_replacements[prefix + "Var2Data"].Length));
         }
-        if (!_new && _profile == ProjectNativeProfile.Mpp14 && ChangedTree("/Definition")) WriteFormulas(props);
+        if (_profile == ProjectNativeProfile.Mpp14 && ChangedTree("/Definition")) {
+            if (_new) CreateFormulas(props);
+            else WriteFormulas(props);
+        }
         _replacements[_profile.Properties] = props.Serialize(_options.MaxOutputBytes, _token);
         bool template = ProjectNativeProfile.IsTemplate(_options.Format);
         if (_new || template != _document.NativeInfo!.IsTemplate)
