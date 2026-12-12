@@ -636,7 +636,34 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void LayoutEditsRetainLiteralEventArgumentsWithoutEvaluatingThem(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            schema.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText);
+            using var app = schema.BuildApplication();
+            var form = app.Forms.Add("Inventory", new AccessDesign("Items").Label("Title", "Products", 100, 100, 1200, 360));
+            form.CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\n    cancel = TRUE\r\nEnd Sub\r\n" +
+                "Private Sub Form_KeyDown(KeyCode As Integer, Shift As Integer)\r\nKeyCode=0\r\nEnd Sub\r\n" +
+                "Private Sub Form_KeyPress(KeyAscii As Integer)\r\nKeyAscii = 0\r\nEnd Sub\r\n");
+            foreach (var kind in new[] { AccessEventKind.Open, AccessEventKind.KeyDown, AccessEventKind.KeyPress })
+                form.SetEventBinding(kind, "[Event Procedure]");
+            var streams = app.ApplicationStreams.Where(s => s.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase))
+                .ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            Assert.NotEmpty(streams);
+            form.EditLayout(d => d.Label("Note", "Status", 100, 650, 1400, 320));
+            using var edited = AccessDocument.Load(new MemoryStream(Save(app)));
+            Assert.Contains(Nodes(edited.Forms["Inventory"].Definition!), n => n.Name == "Note");
+            foreach (var stream in streams)
+                Assert.Equal(stream.Value, edited.ApplicationStreams.Single(s => s.Path == stream.Key).Payload.GetBytes());
+        }
+
+        [Theory]
         [InlineData("Private Sub Form_Open()\r\nEnd Sub\r\n")]
+        [InlineData("Private Sub Form_Open(Cancel As Integer)\r\nKeyCode = 0\r\nEnd Sub\r\n")]
+        [InlineData("Private Sub Form_Open(Cancel As Integer)\r\nCancel = Me.Visible\r\nEnd Sub\r\n")]
+        [InlineData("Private Sub Form_Open(Cancel As Integer)\r\nCancel = True: Call Other\r\nEnd Sub\r\n")]
+        [InlineData("Private Sub Form_Open(Cancel As Integer)\r\nCancel = True\r\nCancel = False\r\nEnd Sub\r\n")]
         [InlineData("Private Sub Form_Open(Cancel As Integer)\r\nCancel = 1\r\nEnd Sub\r\n")]
         [InlineData("Private Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\nPrivate Sub Form_Close()\r\nEnd Sub\r\n")]
         public void CompactPropertyEditsRejectUnqualifiedHandlersWithoutChangingTheDatabase(string source) {

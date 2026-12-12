@@ -98,7 +98,7 @@ namespace OfficeIMO.Access {
             return layout ?? throw new InvalidOperationException("The designer is detached.");
         }
 
-        // Only accept the shared writer's exact class prologue and empty event stubs.
+        // Only accept the shared writer's exact class prologue and reference-free handlers.
         // Never infer that arbitrary VBA is free of dynamic control references.
         private static HashSet<string> ReadLayoutHandlers(OfficeVbaProject project, string name, CancellationToken cancellation) {
             var module = project.GetModule(name);
@@ -106,7 +106,8 @@ namespace OfficeIMO.Access {
                 .AddDocumentModuleWithIdentity(name, "", OfficeVbaText.GetBaseIdentity(module.Source)!, documentClass: true);
             var handlers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             const string prefix = "Private Sub ";
-            bool inside = false;
+            string? declaration = null;
+            bool assigned = false;
             if (!module.Source.StartsWith(expected.Source, StringComparison.Ordinal))
                 throw new NotSupportedException("Unqualified designer class attributes.");
             using var reader = new StringReader(module.Source.Substring(expected.Source.Length));
@@ -114,22 +115,48 @@ namespace OfficeIMO.Access {
                 cancellation.ThrowIfCancellationRequested();
                 line = line.Trim();
                 if (line.Length == 0 || line[0] == '\'') continue;
-                if (inside && line == "End Sub") {
-                    inside = false;
+                if (declaration != null) {
+                    if (line == "End Sub") {
+                        declaration = null;
+                    } else if (!assigned && IsLiteralEventAssignment(declaration, line)) {
+                        assigned = true;
+                    } else {
+                        throw new NotSupportedException("Unsupported event procedure body for layout editing.");
+                    }
                     continue;
                 }
-                if (inside || !line.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+                if (!line.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
                     !line.EndsWith(")", StringComparison.Ordinal))
-                    throw new NotSupportedException("Only empty or comment-only event procedures support layout editing.");
+                    throw new NotSupportedException("Expected a private event procedure for layout editing.");
                 // Match the entire declaration, including argument names and types, to
                 // one supported binding. Unmatched declarations block the edit.
-                if (!handlers.Add(line.Substring(prefix.Length)))
+                declaration = line.Substring(prefix.Length);
+                assigned = false;
+                if (!handlers.Add(declaration))
                     throw new NotSupportedException("Duplicate event procedure.");
-                inside = true;
             }
-            if (inside || handlers.Count == 0)
+            if (declaration != null || handlers.Count == 0)
                 throw new NotSupportedException("A complete bound event procedure is required.");
             return handlers;
+        }
+
+        // Only a literal write to the handler's own first argument can qualify.
+        // The binding check separately verifies the full declaration and receiver.
+        private static bool IsLiteralEventAssignment(string declaration, string line) {
+            int open = declaration.IndexOf('(');
+            int equals = line.IndexOf('=');
+            if (open < 1 || equals < 1) return false;
+            int end = declaration.IndexOf(',', open);
+            if (end < 0) end = declaration.Length - 1;
+            string parameter = declaration.Substring(open + 1, end - open - 1);
+            string target = line.Substring(0, equals).TrimEnd();
+            if (!parameter.Equals(target + " As Integer", StringComparison.OrdinalIgnoreCase)) return false;
+            string value = line.Substring(equals + 1).TrimStart();
+            if (target.Equals("Cancel", StringComparison.OrdinalIgnoreCase))
+                return value is "0" or "-1" || value.Equals("True", StringComparison.OrdinalIgnoreCase) ||
+                    value.Equals("False", StringComparison.OrdinalIgnoreCase);
+            return value == "0" && (target.Equals("KeyCode", StringComparison.OrdinalIgnoreCase) ||
+                target.Equals("KeyAscii", StringComparison.OrdinalIgnoreCase));
         }
     }
 }

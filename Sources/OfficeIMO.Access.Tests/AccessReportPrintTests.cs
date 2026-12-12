@@ -206,7 +206,9 @@ namespace OfficeIMO.Access.Tests {
             using var document = Load("Designer/designer-jet4.mdb");
             var report = document.Reports["BoundReport"];
             if (withClass) {
-                report.CodeBehind("Private Sub Label0_Click()\r\n' Keep this event\r\nEnd Sub\r\n");
+                report.CodeBehind("Private Sub Label0_Click()\r\n' Keep this event\r\nEnd Sub\r\n" +
+                    "Private Sub Report_Open(Cancel As Integer)\r\nCancel = -1\r\nEnd Sub\r\n");
+                report.SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
                 report.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Label0");
             }
             var before = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
