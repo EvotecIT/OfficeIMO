@@ -25,26 +25,28 @@ internal sealed partial class MsiPackageReader : IDisposable {
         } catch (OfficeCompoundStreamLimitExceededException error) { throw ArchiveLimits.Translate(error); }
         _streams = new Dictionary<string, string>(StringComparer.Ordinal);
         try {
-            if (!_compound.HasCanonicalRootDirectory || _compound.HasInvalidDirectoryTree)
-                throw new ArchiveCorruptionException("MSI compound directory has an invalid root, tree links or unreachable active entries.");
+            const string InvalidTree = "MSI compound directory has an invalid root, tree links or unreachable active entries.";
+            if (!_compound.HasCanonicalRootDirectory) throw ArchiveCorruptionException.At("MSI", _compound.NonCanonicalRootOffset, InvalidTree);
+            if (_compound.HasInvalidDirectoryTree)
+                throw ArchiveCorruptionException.At("MSI", _compound.InvalidDirectoryTreeOffset, InvalidTree);
             if (_compound.RootEntry.ClassId != InstallerClass) throw new NotSupportedException("The compound container is not an ordinary Windows Installer database. Patches and transforms are unsupported.");
             foreach (OfficeCompoundFileEntry entry in _compound.Entries) {
                 token.ThrowIfCancellationRequested();
                 if (entry.Name.IndexOfAny(InvalidCompoundNameCharacters) >= 0)
-                    throw new ArchiveCorruptionException("MSI compound entry has an invalid raw directory name.");
+                    throw Corrupt(entry, "MSI compound entry has an invalid raw directory name.");
             }
             // Inspect storages before stream aliases: the compound reader may also
             // expose unqualified fallback aliases for streams inside a valid storage.
             foreach (OfficeCompoundFileEntry entry in _compound.Entries.Where(entry => entry.ObjectType == 1)) {
                 token.ThrowIfCancellationRequested();
                 if (entry.IsFallback)
-                    throw new ArchiveCorruptionException("MSI contains unreachable compound entries.");
+                    throw Corrupt(entry, "MSI contains unreachable compound entries.");
                 throw new NotSupportedException("MSI embedded substorage, including customization transforms, is unsupported.");
             }
             foreach (OfficeCompoundFileEntry entry in _compound.Entries.Where(entry => entry.IsStream)) {
                 token.ThrowIfCancellationRequested();
                 if (entry.IsFallback || _streams.ContainsKey(entry.Path))
-                    throw new ArchiveCorruptionException("MSI contains unreachable or ambiguous stream names.");
+                    throw Corrupt(entry, "MSI contains unreachable or ambiguous stream names.");
                 _streams.Add(entry.Path, entry.Path);
             }
             _compound.ValidateAllocation();
@@ -52,6 +54,10 @@ internal sealed partial class MsiPackageReader : IDisposable {
             LoadSchemas();
         } catch { _compound.Dispose(); throw; }
     }
+    /// <summary>A structural error located at <paramref name="entry"/>'s directory entry.</summary>
+    private ArchiveCorruptionException Corrupt(OfficeCompoundFileEntry entry, string message) =>
+        ArchiveCorruptionException.At("MSI", _compound.DirectoryEntryOffset(entry), message);
+
     internal IReadOnlyList<OfficeCompoundFileEntry> StorageStreams => _compound.Entries.Where(entry => entry.IsStream).OrderBy(entry => entry.DirectoryOrder).ToArray();
     internal Stream OpenRawStream(string rawName, CancellationToken token) => _compound.OpenStream(rawName, token);
     internal Stream OpenCabinet(string name) => Open(name, table: false);
