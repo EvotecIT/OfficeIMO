@@ -436,6 +436,106 @@
         "PdfEpubOptions.OcrOptions"
       ],
       "replacement": "- DjVu: `MaxPages` and `MaxPdfBytes` are removed; the 512-page limit is gone and the output limit is the shared 1 GiB `MaxOutputBytes`.\n- XPS: `PreserveLogicalStructure` → `PdfOptions.TaggedStructureMode`. The default `PdfOptions` maps the structure (`CatalogMarkers`); a `PdfCreateOptions` you assign starts at `None`, so set the mode on it to keep the structure; `MaximumSvgCharacters` and `MaximumPathCommands` → `MaxSvgCharacters` and `MaxPathCommands`.\n- Invoices: `InvoicePdfLayoutOptions.MaxGeneratedPages` and `MaxOutputBytes` are removed; set `PdfCreateOptions.MaxGeneratedPages` and `MaxGeneratedOutputBytes`, which default to 100 pages and 32 MiB for invoices. Rendering no longer forces multilingual font fallbacks.\n- `PdfEpubOptions`: `OcrLanguage` and `OcrDpi` → `OcrOptions` (`PdfOcrMergeOptions`); `MaximumPages` → `MaxPages`."
+    },
+    {
+      "id": "opendocument-save-options-base",
+      "title": "`OdfSaveOptions`",
+      "action": "change",
+      "old": [
+        "OdfSaveOptions"
+      ],
+      "new": [
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes",
+        "OdfSaveOptions.Clone"
+      ],
+      "replacement": "`OdfSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()` that also copies `Encryption`. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. `Encryption` stays null unless the output should be encrypted.",
+      "example": {
+        "language": "csharp",
+        "before": "document.Save(path, new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 });",
+        "after": "document.Save(path, new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13, FileConflict = OfficeFileConflictPolicy.Fail });"
+      }
+    },
+    {
+      "id": "iwork-save-options-base",
+      "title": "iWork save options",
+      "action": "change",
+      "old": [
+        "IWorkNativeSaveOptions.AllowUnassessedVisualCaches",
+        "IWorkNativeSaveOptions.MaxPackageBytes",
+        "IWorkPagesSaveOptions.MaxPackageBytes",
+        "IWorkNumbersSaveOptions.MaxPackageBytes",
+        "IWorkKeynoteSaveOptions.MaxPackageBytes",
+        "IWorkPagesDocument.Save",
+        "IWorkNumbersDocument.Save",
+        "IWorkKeynoteDocument.Save",
+        "IWorkNativeEditSession.Save"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes"
+      ],
+      "replacement": "`IWorkNativeSaveOptions`, `IWorkPagesSaveOptions`, `IWorkNumbersSaveOptions` and `IWorkKeynoteSaveOptions` derive from `OfficeOutputOptions` and have a public `Clone()`. The `overwrite` parameter of the path saves is gone: path saves honour `FileConflict`, which replaces an existing file by default, so `overwrite: false` becomes `FileConflict = OfficeFileConflictPolicy.Fail`. Stream saves replace a seekable stream's previous contents instead of writing at its current position. `Culture` and `Progress` are rejected.",
+      "renames": [
+        {
+          "old": "IWorkNativeSaveOptions.AllowUnassessedVisualCaches = true",
+          "new": "LossPolicy = OfficeLossPolicy.Report",
+          "note": "Edited saves still keep native previews unrefreshed; the default `Fail` refuses them as before."
+        },
+        {
+          "old": "MaxPackageBytes",
+          "new": "MaxOutputBytes",
+          "note": "Same 64 MiB default; values above `int.MaxValue` are rejected."
+        },
+        {
+          "old": "Save(path, overwrite: true, options)",
+          "new": "Save(path, options)"
+        },
+        {
+          "old": "Save(path, overwrite: false, options)",
+          "new": "options.FileConflict = OfficeFileConflictPolicy.Fail; Save(path, options)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "edit.Save(path, overwrite: true, new IWorkNativeSaveOptions { AllowUnassessedVisualCaches = true });",
+        "after": "edit.Save(path, new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report });"
+      }
+    },
+    {
+      "id": "publisher-save-options-base",
+      "title": "`PublisherSaveOptions`",
+      "action": "change",
+      "old": [
+        "PublisherSaveOptions.AllowLoss"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes",
+        "PublisherSaveOptions.Clone"
+      ],
+      "replacement": "`PublisherSaveOptions` derives from `OfficeOutputOptions`, defaults to `LossPolicy = Fail` and has a public `Clone()`: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`. Path saves now replace an existing file by default, like every other save; set `FileConflict = OfficeFileConflictPolicy.Fail` to keep it. `MaxOutputBytes` still defaults to 64 MiB, and `Culture` and `Progress` are rejected.",
+      "example": {
+        "language": "csharp",
+        "before": "document.Save(path, new PublisherSaveOptions { AllowLoss = true });",
+        "after": "document.Save(path, new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });"
+      }
+    },
+    {
+      "id": "onenote-save-options-base",
+      "title": "`OneNoteSaveOptions`",
+      "action": "change",
+      "old": [
+        "OneNoteSaveOptions.MaxOutputBytes"
+      ],
+      "new": [
+        "OfficeOutputOptions.MaxOutputBytes",
+        "OfficeOutputOptions.FileConflict",
+        "OneNoteSaveOptions.Clone"
+      ],
+      "replacement": "`OneNoteSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()`. `MaxOutputBytes` comes from the base class with the same 512 MiB default. Section, table-of-contents and package path saves honour `FileConflict`; a notebook directory save still never overwrites files. Section stream saves replace a seekable stream's previous contents. `Culture` and `Progress` are rejected."
     }
   ]
 }

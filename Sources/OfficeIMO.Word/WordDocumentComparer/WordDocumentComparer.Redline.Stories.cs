@@ -866,13 +866,14 @@ namespace OfficeIMO.Word {
             }
 
             /// <summary>Points the relationship ids in copied content at relationships of the part that now holds it.</summary>
-            private static void CopyStoryRelationships(OfficeXmlNode content, WordPartView from, WordPartView to) {
+            internal static void CopyStoryRelationships(OfficeXmlNode content, WordPartView from, WordPartView to) {
                 var elements = new List<OfficeXmlNode> { content };
                 elements.AddRange(content.DescendantElements(excludeUnknownContent: false));
                 foreach (OfficeXmlNode element in elements) {
                     foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                         if (!string.Equals(attribute.NamespaceUri, OfficeRelationshipNamespace, StringComparison.Ordinal) || string.IsNullOrWhiteSpace(attribute.Value)) continue;
-                        if (string.Equals(from.RawTarget(attribute.Value), to.RawTarget(attribute.Value), StringComparison.Ordinal) &&
+                        if (ReferenceEquals(from.Package.OwnedPackage, to.Package.OwnedPackage) &&
+                            string.Equals(from.RawTarget(attribute.Value), to.RawTarget(attribute.Value), StringComparison.Ordinal) &&
                             to.RawTarget(attribute.Value) != null) {
                             continue;
                         }

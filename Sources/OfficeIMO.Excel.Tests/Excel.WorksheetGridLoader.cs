@@ -239,6 +239,28 @@ public sealed class ExcelWorksheetGridLoaderTests {
         Assert.Equal("42", worksheet.Descendants<Cell>().First().CellValue!.Text);
     }
 
+    [Theory]
+    [InlineData("", "xmlns=\"" + MainNamespace + "\"")]
+    [InlineData("x:", "xmlns:x=\"" + MainNamespace + "\"")]
+    public void Page_and_header_settings_of_a_stored_worksheet_read_as_written(string prefix, string declaration) {
+        // A cell holds text that looks like a header element, so settings taken from the rows would show it.
+        string worksheet = $"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<{prefix}worksheet {declaration}>"
+            + $"<{prefix}sheetData><{prefix}row r=\"1\"><{prefix}c r=\"A1\" t=\"inlineStr\"><{prefix}is><{prefix}t>&lt;headerFooter&gt;</{prefix}t></{prefix}is></{prefix}c></{prefix}row></{prefix}sheetData>"
+            + $"<{prefix}pageMargins left=\"0.5\" right=\"0.6\" top=\"0.7\" bottom=\"0.8\" header=\"0.2\" footer=\"0.3\"/>"
+            + $"<{prefix}pageSetup orientation=\"landscape\"/>"
+            + $"<{prefix}headerFooter differentFirst=\"1\"><{prefix}oddHeader>&amp;CQuarterly</{prefix}oddHeader></{prefix}headerFooter></{prefix}worksheet>";
+
+        using var document = ExcelDocument.Load(new MemoryStream(CreatePackage(worksheet)));
+        ExcelSheet sheet = document.Sheets.Single();
+
+        Assert.Equal(OfficeIMO.OfficePageOrientation.Landscape, sheet.PageSetup.Orientation);
+        Assert.Equal(0.6, sheet.PageSetup.Margins!.Right.ToInches(), 6);
+        Assert.Equal("Quarterly", sheet.PageSetup.Header.Center.Text);
+        Assert.True(sheet.PageSetup.DifferentFirstPage);
+        Assert.True(sheet.TryGetCellText(1, 1, out string? cell));
+        Assert.Equal("<headerFooter>", cell);
+    }
+
     private static string Worksheet(string prefix, string declaration, string grid) =>
         $"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<{prefix}worksheet {declaration} "
         + "xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\">"

@@ -188,7 +188,7 @@ public sealed class PublisherPageSizeCreationTests {
         }
 
         cleared.SetPageMaster(clearedPageId, master.Id);
-        PublisherDocument restored = PublisherDocument.Load(cleared.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        PublisherDocument restored = PublisherDocument.Load(cleared.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.All(restored.Pages, page => Assert.Equal(master.Id, page.MasterPageId));
         Assert.Contains("Sized publication", PublisherAuthoringTests.PaintedText(restored.Pages[1]));
         Assert.Equal(applied.TextStories.Select(story => (story.Id, story.Text)), restored.TextStories.Select(story => (story.Id, story.Text)));

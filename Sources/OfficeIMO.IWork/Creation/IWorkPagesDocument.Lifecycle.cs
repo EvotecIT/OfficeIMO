@@ -10,9 +10,9 @@ public sealed partial class IWorkPagesDocument : IDisposable {
         var document = Create(); document.FilePath = Path.GetFullPath(path); return document;
     }
 
-    /// <summary>Saves to the associated path; replacing an existing file still requires explicit overwrite.</summary>
-    public void Save(bool overwrite = false, IWorkPagesSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        Save(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), overwrite, options, cancellationToken);
+    /// <summary>Saves to the associated path; an existing file is handled by <see cref="OfficeOutputOptions.FileConflict"/>.</summary>
+    public void Save(IWorkPagesSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        Save(FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first."), options, cancellationToken);
 
     /// <summary>Completes this managed authoring model's lifetime. No native application, file or caller stream is retained.</summary>
     public void Dispose() { }
