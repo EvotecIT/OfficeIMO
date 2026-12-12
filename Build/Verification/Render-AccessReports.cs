@@ -47,11 +47,15 @@ foreach (var entry in manifest.RootElement.GetProperty("reports").EnumerateArray
     var paper = desktop.Reports.Single().ReadPageSettings();
     var format = name.StartsWith("inventory-7.", StringComparison.Ordinal) || name.StartsWith("inventory-13.", StringComparison.Ordinal)
         ? culture : CultureInfo.InvariantCulture;
-    var pages = plan.Paginate(plan.RecordSource, sorted, format, new DateTime(2025, 1, 23), paper);
-    using var pdf = AccessReportWorkflow.CreatePdf(pages, font, maxPages: entry.GetProperty("pages").GetArrayLength());
+    int limit = entry.GetProperty("pages").GetArrayLength();
+    var pages = plan.Paginate(plan.RecordSource, sorted, format, new DateTime(2025, 1, 23), paper)
+        .Take(limit + 1).ToArray();
+    string html = Path.Combine(output, name + ".html");
+    File.WriteAllText(html, AccessReportWorkflow.ToFixedHtml(pages, maxPages: limit));
+    using var pdf = AccessReportWorkflow.CreatePdf(pages, font, maxPages: limit);
     string target = Path.Combine(output, name + ".pdf");
     pdf.Save(target);
-    results.Add(new { database = name, settingsSha256 = Hash(resaved), pdfSha256 = Hash(target) });
+    results.Add(new { database = name, settingsSha256 = Hash(resaved), pdfSha256 = Hash(target), htmlSha256 = Hash(html) });
 }
 if (results.Count == 0) throw new InvalidDataException("Missing Inventory references.");
 File.WriteAllText(Path.Combine(output, "render.json"), JsonSerializer.Serialize(new {

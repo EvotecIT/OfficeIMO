@@ -64,9 +64,9 @@ Choose a CSV or XLSX destination for a scalar table. CSV escapes formula-like te
 For a table with attachments, call `AccessDataWorkflow.ExportAttachments(source, "Customers", "Files", "customer-files")`.
 The directory must be new. The result maps generated names to the stored file metadata.
 
-### Save an Access report as PDF
+### Save an Access report as PDF or fixed HTML
 
-`AccessReportWorkflow.CreatePdf` takes [paginated Access report pages](../OfficeIMO.Access/README.md) in the order you supply them. Each page keeps its paper dimensions and margins. Supply the regular TrueType font that you have permission to embed. The fixed layout uses 8-point text.
+`AccessReportWorkflow.CreatePdf` and `ToFixedHtml` take [paginated Access report pages](../OfficeIMO.Access/README.md) in the order you supply them. Each page keeps its paper dimensions and margins. For PDF, supply a regular TrueType font that you have permission to embed. HTML uses inline SVG and the viewer’s local Arial font. Printing at the intended size requires a browser that supports named CSS pages. The fixed layout uses 8-point text.
 
 ```csharp
 using OfficeIMO.Access;
@@ -86,9 +86,14 @@ var pages = plan.Paginate("Stock", rows, CultureInfo.InvariantCulture,
 var font = PdfEmbeddedFontFamily.FromFiles("Arial", "arial.ttf");
 using var pdf = AccessReportWorkflow.CreatePdf(pages, font, maxPages: 100);
 pdf.Save("StockSummary.pdf");
+
+// For HTML, paginate the same rows again if the source is single-use.
+var htmlPages = plan.Paginate("Stock", rows, CultureInfo.InvariantCulture,
+    new DateTime(2025, 1, 23), paper);
+File.WriteAllText("StockSummary.html", AccessReportWorkflow.ToFixedHtml(htmlPages, maxPages: 100));
 ```
 
-The example expects a report bound to `Stock` with `Item` and `Units` fields. Supply filtered and ordered rows for the report. Access events, macros and saved queries stay inert. Composition consumes the page sequence once and rejects empty input or a page count above `maxPages` before returning a document. Pass a cancellation token to both `Paginate` and `CreatePdf` to cancel either step.
+The example expects a report bound to `Stock` with `Item` and `Units` fields. Supply filtered and ordered rows for the report. Access events, macros and saved queries stay inert. Composition consumes the page sequence once and rejects empty input or a page count above `maxPages` before returning a document. Pass a cancellation token to `Paginate` and your chosen export method to cancel either step.
 
 ## Print a document
 

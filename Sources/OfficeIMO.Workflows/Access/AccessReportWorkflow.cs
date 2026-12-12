@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using OfficeIMO.Access;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
@@ -25,25 +27,62 @@ public static class AccessReportWorkflow {
         var document = PdfDocument.Create(options);
         try {
             document.Compose(pdf => {
-                int count = 0;
-                foreach (var page in pages) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (page == null) throw new ArgumentException("Supply non-null report pages.", nameof(pages));
-                    if (count == maxPages) throw new InvalidOperationException("The Access report exceeds the PDF page limit.");
+                foreach (var page in CheckedPages(pages, maxPages, cancellationToken)) {
                     var drawing = page.CreateDrawing(face, cancellationToken);
                     var width = OfficeLength.Points(drawing.Width);
                     var height = OfficeLength.Points(drawing.Height);
                     pdf.Page(sheet => sheet.Size(width, height).Margin(zero)
                         .Canvas(canvas => canvas.Drawing(drawing, zero, zero, width, height)));
-                    count++;
                 }
-                cancellationToken.ThrowIfCancellationRequested();
-                if (count == 0) throw new ArgumentException("Supply at least one report page.", nameof(pages));
             });
             return document;
         } catch {
             document.Dispose();
             throw;
         }
+    }
+
+    /// <summary>Returns a self-contained HTML document with one fixed-size inline SVG per report page.</summary>
+    /// <remarks>Text uses the viewer's installed Arial face. Printing requires support for named CSS pages.</remarks>
+    public static string ToFixedHtml(IEnumerable<AccessReportPage> pages, int? maxPages = null,
+        CancellationToken cancellationToken = default) {
+        if (pages == null) throw new ArgumentNullException(nameof(pages));
+        if (maxPages <= 0) throw new ArgumentOutOfRangeException(nameof(maxPages));
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var html = new StringBuilder("<!doctype html><html><head><meta charset=\"utf-8\">" +
+            "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">" +
+            "<title>Access report</title><style>body{margin:0}svg{display:block}section{overflow:hidden}" +
+            "section+section{break-before:page}");
+        var body = new StringBuilder();
+        int index = 0;
+        foreach (var page in CheckedPages(pages, maxPages, cancellationToken)) {
+            var drawing = page.CreateDrawing(cancellationToken: cancellationToken);
+            string name = "access-" + (++index).ToString(CultureInfo.InvariantCulture);
+            string width = drawing.Width.ToString(CultureInfo.InvariantCulture) + "pt";
+            string height = drawing.Height.ToString(CultureInfo.InvariantCulture) + "pt";
+            html.Append("@page ").Append(name).Append("{margin:0;size:").Append(width).Append(' ').Append(height)
+                .Append("}#").Append(name).Append("{page:").Append(name).Append(";width:").Append(width)
+                .Append(";height:").Append(height).Append('}');
+            body.Append("<section id=\"").Append(name).Append("\">")
+                .Append(OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point, null, name + "-", cancellationToken))
+                .Append("</section>");
+        }
+        return html.Append("</style></head><body>").Append(body.ToString()).Append("</body></html>").ToString();
+    }
+
+    private static IEnumerable<AccessReportPage> CheckedPages(IEnumerable<AccessReportPage> pages, int? maxPages,
+        CancellationToken cancellationToken) {
+        int count = 0;
+        foreach (var page in pages) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (page == null) throw new ArgumentException("Supply non-null report pages.", nameof(pages));
+            if (count == maxPages) throw new InvalidOperationException("The Access report exceeds the page limit.");
+            count++;
+            yield return page;
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        if (count == 0) throw new ArgumentException("Supply at least one report page.", nameof(pages));
     }
 }
