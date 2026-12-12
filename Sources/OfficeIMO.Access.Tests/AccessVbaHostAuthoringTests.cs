@@ -247,6 +247,62 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void DesktopLabelsPreserveControlTemplatesClassTargetsAndQueryParameters() {
+            using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var form = document.Forms["BoundForm1"];
+            var report = document.Reports["BoundReport"];
+            form.CodeBehind("Private Sub GroupChoice1_AfterUpdate()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.AfterUpdate, "[Event Procedure]", "GroupChoice1");
+            report.CodeBehind("Private Sub Label0_Click()\r\nEnd Sub\r\n");
+            report.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Label0");
+            // An unrelated standard module prevents a complete reference inventory.
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.RemoveControl("Title1")));
+            var project = document.GetVbaProject();
+            project.DeleteModule("DesignerModule");
+            document.SetVbaProject(project);
+            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var original = Save(document);
+            Assert.Throws<NotSupportedException>(() => report.EditLayout(l => l.RemoveControl("Label0")
+                .Label("Label0", "Replacement", 120, 100, 3000, 350)));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.RemoveControl("GroupChoice1")));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.Label("Overlap", "Oops", 120, 1300, 500, 300)));
+            Assert.Throws<NotSupportedException>(() => report.EditLayout(l => l.RemovePageSections()));
+            Assert.Equal(original, Save(document));
+
+            form.EditLayout(l => l.Label("Notes", "Enter notes", 120, 1900, 3000, 350));
+            report.EditLayout(l => l.Label("TopTitle", "Contacts", 120, 100, 3000, 350, AccessSection.PageHeader)
+                .Label("EndNote", "End", 120, 100, 3000, 350, AccessSection.PageFooter)
+                .Label("Middle", new string('Ł', 128), 120, 800, 3000, 350));
+            using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
+            var query = copy.Queries["ContactQuery"];
+            Assert.Equal("[pId]", Assert.Single(query.Parameters).Name);
+            Assert.StartsWith("PARAMETERS [pId] Long;", query.Sql);
+            Assert.Contains("WHERE Id=[pId]", query.Sql);
+            var contacts = copy.Forms["BoundForm1"];
+            var summary = copy.Reports["BoundReport"];
+            var combo = Nodes(contacts.Definition!).Single(n => n.Name == "GroupChoice1");
+            Assert.Equal("SELECT Id, Label FROM Groups; ", combo.RowSource);
+            Assert.Equal("[Event Procedure]", Assert.Single(combo.EventBindings).Expression);
+            Assert.Equal("Enter notes", Nodes(contacts.Definition!).Single(n => n.Name == "Notes").Caption);
+            var sections = summary.Definition!.Children.Where(n => n.Name != null).ToDictionary(n => n.Name!);
+            Assert.Equal("Contacts", Assert.Single(sections["PageHeaderSection"].Children).Caption);
+            Assert.Equal("End", Assert.Single(sections["PageFooterSection"].Children).Caption);
+            Assert.Equal(new string('Ł', 128), sections["Detail"].Children.Single(n => n.Name == "Middle").Caption);
+            Assert.Equal("[Event Procedure]", Assert.Single(sections["Detail"].Children.Single(n => n.Name == "Label0").EventBindings).Expression);
+            Assert.Equal(baseline.Count, copy.ApplicationStreams.Count);
+            foreach (var stream in copy.ApplicationStreams)
+                if (stream.Path != contacts.StoragePath + "Blob" && stream.Path != summary.StoragePath + "Blob")
+                    Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+
+            contacts.EditLayout(l => l.RemoveControl("Notes"));
+            summary.EditLayout(l => l.RemoveControl("TopTitle").RemoveControl("EndNote").RemoveControl("Middle"));
+            using var restored = AccessDocument.Load(new MemoryStream(Save(copy)));
+            Assert.Equal(baseline.Count, restored.ApplicationStreams.Count);
+            foreach (var stream in restored.ApplicationStreams)
+                Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+        }
+
+        [Fact]
         public void CompactClassBindingsKeepDocumentIdentitiesAndVbaStreamsIntact() {
             using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
             var form = document.Forms["BoundForm1"];

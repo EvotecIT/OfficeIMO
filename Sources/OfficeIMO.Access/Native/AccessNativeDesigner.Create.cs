@@ -11,6 +11,24 @@ namespace OfficeIMO.Access {
             return properties;
         }
 
+        private static void WriteControl(BinaryWriter writer, Encoding unicode,
+            Action<int, short, int, int, byte[]> property, short kind, string name, string text,
+            int left, int top, int width, int height, byte[] identity, bool compact, Action<string>? events) {
+            writer.Write(kind);
+            property(96, 54, 3, 4, BitConverter.GetBytes((short)left));
+            property(97, 141, 3, 4, BitConverter.GetBytes((short)top));
+            property(98, 150, 3, 4, BitConverter.GetBytes((short)width));
+            property(99, 44, 3, 4, BitConverter.GetBytes((short)height));
+            property(220, 20, 10, 4, unicode.GetBytes(name));
+            if (kind is 106 or 109) property(221, 27, 12, 4, unicode.GetBytes(text));
+            else property(221, 17, 12, 4, unicode.GetBytes(text));
+            // Compact records are sorted by ID. Expanded designers append event records after the GUID.
+            if (compact) events?.Invoke("control:" + name);
+            property(kind switch { 100 => 234, 104 => 245, 106 => 244, 109 => 250, _ => throw new InvalidDataException() },
+                376, 9, 0, identity);
+            if (!compact) events?.Invoke("control:" + name);
+        }
+
         internal static (byte[] Blob, byte[] TypeInfo) Create(bool report, AccessDesign layout, bool compact,
             LayoutState? state = null) {
             byte[] Identity(string key) => state != null && state.Identities.TryGetValue(key, out var value)
@@ -100,19 +118,10 @@ namespace OfficeIMO.Access {
                 Marker(255);
                 writer.Write((ushort)controls.Length);
                 foreach (var control in controls) {
-                    writer.Write(control.Kind);
-                    Property(96, 54, 3, 4, BitConverter.GetBytes((short)control.Left));
-                    Property(97, 141, 3, 4, BitConverter.GetBytes((short)control.Top));
-                    Property(98, 150, 3, 4, BitConverter.GetBytes((short)control.Width));
-                    Property(99, 44, 3, 4, BitConverter.GetBytes((short)control.Height));
-                    Property(220, 20, 10, 4, unicode.GetBytes(control.Name));
-                    if (control.Kind is 106 or 109) Property(221, 27, 12, 4, unicode.GetBytes(control.Field?.Name ?? control.Expression!.Source));
-                    else Property(221, 17, 12, 4, unicode.GetBytes(control.Caption!));
-                    // Compact records are sorted by ID. Expanded designers append event records after the GUID.
-                    if (compact) Events("control:" + control.Name);
-                    Property(control.Kind switch { 100 => 234, 104 => 245, 106 => 244, 109 => 250, _ => throw new InvalidDataException() },
-                        376, 9, 0, Identity("control:" + control.Name));
-                    if (!compact) Events("control:" + control.Name);
+                    WriteControl(writer, unicode, Property, control.Kind, control.Name,
+                        control.Field?.Name ?? control.Expression?.Source ?? control.Caption!,
+                        control.Left, control.Top, control.Width, control.Height, Identity("control:" + control.Name),
+                        compact, Events);
                     Marker(253);
                 }
             }

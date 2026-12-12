@@ -6,6 +6,35 @@ namespace OfficeIMO.Access {
             query.NativeFlags == 0x80 ? RequireCanonicalUnion(document, query).First.Columns
                 : RequireCanonicalSelect(document, query).Columns;
 
+        // Layout edits never regenerate queries. Accept the desktop spelling of a
+        // single-table parameter SELECT only after comparing every native row.
+        internal static void ValidateLayoutQuery(AccessDocument document, AccessQueryDefinition query) {
+            var records = query.NativeRecords;
+            if (query.NativeFlags != 0 || query.Parameters.Count != 1 ||
+                !query.Parameters[0].Name.StartsWith("[", StringComparison.Ordinal)) {
+                RequireRecordProjection(document, query);
+                return;
+            }
+            NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' has unresolved references.");
+            var name = query.Parameters[0].Name;
+            if (!query.HasSql || records.Count > 260 || name.Length < 3 || name[name.Length - 1] != ']') throw Unsupported();
+            var source = records.FirstOrDefault(r => r.Attribute == 5)?.Name1;
+            var table = document.Tables.SingleOrDefault(t => t.Name == source);
+            if (table == null || table.IsLinked || table.IsSystem) throw Unsupported();
+            AccessColumn Field(string? text) {
+                if (string.IsNullOrEmpty(text) || !char.IsLetter(text![0]) ||
+                    !text.All(c => char.IsLetterOrDigit(c) || c == '_')) throw Unsupported();
+                return table.Columns.SingleOrDefault(c => c.Name == text) ?? throw Unsupported();
+            }
+            var fields = records.Where(r => r.Attribute == 6).Select(r => Field(r.Expression)).ToArray();
+            var predicate = records.FirstOrDefault(r => r.Attribute == 8)?.Expression;
+            if (fields.Length == 0 || predicate == null || !predicate.EndsWith("=" + name, StringComparison.Ordinal))
+                throw Unsupported();
+            var match = Field(predicate.Substring(0, predicate.Length - name.Length - 1));
+            var model = new AccessSelect(fields).WhereEqual(match, name.Substring(1, name.Length - 2));
+            VerifyRecords(query, model, desktopMatch: match);
+        }
+
         private static AccessSelect? QualifiedWildcard(AccessTable table, string? expression) {
             if (expression == $"[{table.Name}].*") return new AccessSelect(table, AccessSelect.WildcardStyle.BracketedTable);
             if (expression == table.Name + ".*" && table.Name.All(c => char.IsLetterOrDigit(c) || c == '_'))
@@ -95,12 +124,23 @@ namespace OfficeIMO.Access {
             VerifyRecords(query, model);
         }
 
-        internal static void VerifyRecords(AccessQueryDefinition query, AccessQuery model) {
+        internal static void VerifyRecords(AccessQueryDefinition query, AccessQuery model, AccessColumn? desktopMatch = null) {
             NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' has unqualified native attributes.");
             var records = query.NativeRecords;
             bool desktopDelete = model is AccessAction { Target: null } && records.Any(r => r.Attribute == 3);
             bool desktopUpdate = model is AccessAction { Target: not null } && records.Any(r => r.Attribute == 8 && r.Extra != null);
             var expected = QueryRows(0, model, desktopDelete).OrderBy(r => (byte)r[1]!).ToArray();
+            if (desktopMatch != null) {
+                var select = (AccessSelect)model;
+                int output = 0;
+                foreach (var row in expected) {
+                    switch ((byte)row[1]!) {
+                        case 2: row[3] = "[" + row[3] + "]"; break;
+                        case 6: row[5] = select.Columns[output++].Name; break;
+                        case 8: row[5] = desktopMatch.Name + "=[" + select.Parameters.Single().Name + "]"; break;
+                    }
+                }
+            }
             // Access 16 adds Text(255) and explicit zero extras on design save.
             // Compare each native argument below, including the complete predicate.
             if (expected.Length != records.Count) throw Unsupported();

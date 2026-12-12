@@ -81,7 +81,12 @@ namespace OfficeIMO.Access {
                         if (parameter.Flag != 10 || parameter.Extra is not (>= 1 and <= 255)) return null;
                         type += "(" + parameter.Extra.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
                     }
-                    declarations.Add(Identifier(parameter.Name1) + " " + type);
+                    // DAO can persist a parameter name with its delimiters already present.
+                    // Keep the stored name intact in Parameters and NativeRecords.
+                    var name = parameter.Name1;
+                    bool delimited = name.Length > 2 && name[0] == '[' && name[name.Length - 1] == ']' &&
+                        name.IndexOf('[', 1) < 0 && name.IndexOf(']') == name.Length - 1;
+                    declarations.Add((delimited ? name : Identifier(name)) + " " + type);
                 }
                 sql.Append("PARAMETERS ").Append(string.Join(", ", declarations)).Append(";\n");
             }

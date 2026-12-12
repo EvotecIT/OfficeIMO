@@ -505,6 +505,15 @@ form.SetCaption("Contacts");
 database.Save("contacts-with-class.mdb");
 ```
 
+On compact Jet 4 desktop layouts with control defaults, use `EditLayout` to add or remove static labels in Detail or the existing report page sections. The application must have a complete reference inventory. A standard module such as the one in the designer sample blocks structural changes. Every attached class must contain only matched, empty or comment-only event procedures. Labels must fit without overlapping other controls. Removing a label with an event binding is rejected.
+
+```csharp
+using var database = AccessDocument.Load("contacts-with-bound-classes.mdb");
+database.Forms["BoundForm1"].EditLayout(layout =>
+    layout.Label("Notes", "Enter notes", 120, 1900, 3000, 350));
+database.Save("contacts-with-notes.mdb");
+```
+
 ## Edit an existing form or report
 
 With the designer sample (ACE 14 after Access saved the embedded macro), change the heading and bind the existing text box to another local field. Saving leaves the embedded Click macro inert.

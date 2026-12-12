@@ -14,6 +14,26 @@ namespace OfficeIMO.Access {
             var layout = ReadEditableLayout(host, native, cancellation);
             bool report = Reports.Contains(host);
             bool compact = Profile == AccessFormatProfile.Jet4;
+            void ApplyEdit() {
+                _readingEdits = true;
+                try { edit(layout); }
+                finally { _readingEdits = false; }
+                EnsureMutationAllowed();
+                cancellation.ThrowIfCancellationRequested();
+                ValidateSourceIdentity(cancellation);
+                if (!report && (layout.ReportHeaderHeight > 0 || layout.OrderField != null || layout.GroupField != null || layout.PageHeaderHeight != 0))
+                    throw new ArgumentException("Ordering, grouping, page sections and report sections require a report.", nameof(edit));
+                layout.Validate(this);
+            }
+            if (host.Definition is { ExtendedCompact: true } root) {
+                var originalBlob = native.GetApplicationBlob(host, AccessNativeDatabase.CompactEdit.Property);
+                var before = AccessNativeDesigner.ReadDesktopLayout(host);
+                ApplyEdit();
+                var updated = AccessNativeDesigner.EditDesktopLabels(originalBlob, root, before, layout,
+                    native.MaxMetadataBytes, native.MaxCatalogObjects, cancellation);
+                ReplaceApplicationBlob(host, native, originalBlob, updated, "designer.layout", options, cancellation);
+                return;
+            }
             var blob = native.GetApplicationBlob(host);
             var types = host.Streams.Single(s => s.Path == host.StoragePath + "TypeInfo").Payload.GetBytes();
             var state = AccessNativeDesigner.RestoreIdentities(host.Definition!, layout, types);
@@ -21,15 +41,7 @@ namespace OfficeIMO.Access {
             if (!original.Blob.SequenceEqual(blob) || !original.TypeInfo.SequenceEqual(types))
                 throw new NotSupportedException("The existing layout or control index contains unqualified records.");
 
-            _readingEdits = true;
-            try { edit(layout); }
-            finally { _readingEdits = false; }
-            EnsureMutationAllowed();
-            cancellation.ThrowIfCancellationRequested();
-            ValidateSourceIdentity(cancellation);
-            if (!report && (layout.ReportHeaderHeight > 0 || layout.OrderField != null || layout.GroupField != null || layout.PageHeaderHeight != 0))
-                throw new ArgumentException("Ordering, grouping, page sections and report sections require a report.", nameof(edit));
-            layout.Validate(this);
+            ApplyEdit();
             // LayoutState rejects every removed event target, including controls in
             // removed sections and controls replaced under their original names.
             foreach (var name in layout.Removed) state.Remove(name);
@@ -65,14 +77,23 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Layout editing requires all modules to be bound designer classes.");
             foreach (var query in Queries) {
                 cancellation.ThrowIfCancellationRequested();
-                AccessNativeWriter.RequireRecordProjection(this, query);
+                if (host.Definition is { ExtendedCompact: true }) AccessNativeWriter.ValidateLayoutQuery(this, query);
+                else AccessNativeWriter.RequireRecordProjection(this, query);
             }
             AccessDesign? layout = null;
             foreach (var designer in Forms.Concat(Reports)) {
                 cancellation.ThrowIfCancellationRequested();
                 string name = designer.VbaClassName;
                 var handlers = classes?.Contains(name) == true ? ReadLayoutHandlers(project!, name, cancellation) : null;
-                var current = AccessDesignReader.ReadForEditing(designer, handlers);
+                AccessDesign current;
+                if (host.Definition is { ExtendedCompact: true } && designer.Definition is { ExtendedCompact: true }) {
+                    if (!designer.CanEditCompactProperties || designer.CompactHasModule != (handlers != null))
+                        throw new NotSupportedException("The compact designer requires a complete class and binding inventory.");
+                    if (handlers != null) AccessDesignReader.ValidateCompactHandlers(designer, handlers);
+                    current = AccessNativeDesigner.ReadDesktopLayout(designer);
+                } else {
+                    current = AccessDesignReader.ReadForEditing(designer, handlers);
+                }
                 if (handlers != null && handlers.Count != 0)
                     throw new NotSupportedException("Each event procedure must match a designer or control binding.");
                 if (designer == host) layout = current;
