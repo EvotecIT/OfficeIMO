@@ -1,5 +1,47 @@
 namespace OfficeIMO.Access.Verification {
     internal static class ApplicationProbe {
+        internal static void AddEvents(AccessDesigner form, AccessDesigner summary) {
+            foreach (var host in new[] { form, summary }) {
+                foreach (var kind in new[] { AccessEventKind.Load, AccessEventKind.Close, AccessEventKind.Current,
+                    AccessEventKind.Activate, AccessEventKind.Deactivate })
+                    host.SetEventBinding(kind, "StopReview");
+            }
+            form.SetEventBinding(AccessEventKind.BeforeUpdate, "StopReview");
+            form.SetEventBinding(AccessEventKind.AfterUpdate, "StopReview");
+            form.SetEventBinding(AccessEventKind.DoubleClick, "StopReview", "Title");
+            foreach (var control in new[] { "Done", "ItemText", "Available" }) {
+                foreach (var kind in new[] { AccessEventKind.Enter, AccessEventKind.Exit, AccessEventKind.GotFocus,
+                    AccessEventKind.LostFocus, AccessEventKind.DoubleClick })
+                    form.SetEventBinding(kind, "StopReview", control);
+            }
+            form.SetEventBinding(AccessEventKind.BeforeUpdate, "StopReview", "ItemText");
+            form.SetEventBinding(AccessEventKind.BeforeUpdate, "StopReview", "Available");
+            form.SetEventBinding(AccessEventKind.Change, "StopReview", "ItemText");
+        }
+
+        internal static void VerifyEvents(AccessDesignerNode form, AccessDesignerNode report) {
+            static void Check(AccessDesignerNode node, params AccessEventKind[] expected) {
+                foreach (var kind in expected) {
+                    if (node.EventBindings.SingleOrDefault(e => e.Kind == kind)?.Expression != "StopReview")
+                        throw new InvalidDataException($"Missing or changed {kind} on {node.Name ?? node.Caption}.");
+                }
+            }
+
+            foreach (var host in new[] { form, report })
+                Check(host, AccessEventKind.Load, AccessEventKind.Close, AccessEventKind.Current,
+                    AccessEventKind.Activate, AccessEventKind.Deactivate);
+            Check(form, AccessEventKind.BeforeUpdate, AccessEventKind.AfterUpdate);
+            var detail = form.Children.Single(c => c.Name == "Detail").Children;
+            Check(detail.Single(c => c.Name == "Title"), AccessEventKind.DoubleClick);
+            foreach (var name in new[] { "Done", "ItemText", "Available" }) {
+                var control = detail.Single(c => c.Name == name);
+                Check(control, AccessEventKind.Enter, AccessEventKind.Exit, AccessEventKind.GotFocus,
+                    AccessEventKind.LostFocus, AccessEventKind.DoubleClick);
+                if (name != "Done") Check(control, AccessEventKind.BeforeUpdate, AccessEventKind.AfterUpdate);
+                if (name == "ItemText") Check(control, AccessEventKind.Change);
+            }
+        }
+
         internal static AccessDocument Create(string extension) {
             using var model = AccessDocument.Create(new AccessCreateOptions {
                 Format = extension == "mdb" ? AccessFileFormat.Mdb : AccessFileFormat.Accdb

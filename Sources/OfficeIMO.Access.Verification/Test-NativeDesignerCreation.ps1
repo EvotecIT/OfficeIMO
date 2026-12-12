@@ -101,6 +101,27 @@ foreach ($extension in 'mdb','accdb') {
                         $obj = $app.Reports.Item($name)
                     }
                     try {
+                        if ($NewApplication) {
+                            foreach ($eventName in 'OnLoad','OnClose','OnCurrent','OnActivate','OnDeactivate') {
+                                if ($obj.Properties.Item($eventName).Value -cne 'StopReview') { throw "Unexpected $eventName on $name in $phase." }
+                            }
+                            if ($kind -eq 2) {
+                                if ($obj.BeforeUpdate -cne 'StopReview' -or $obj.AfterUpdate -cne 'StopReview' -or
+                                    $obj.Controls.Item('Title').OnDblClick -cne 'StopReview' -or
+                                    $obj.Controls.Item('Available').BeforeUpdate -cne 'StopReview' -or
+                                    $obj.Controls.Item('ItemText').BeforeUpdate -cne 'StopReview' -or
+                                    $obj.Controls.Item('ItemText').OnChange -cne 'StopReview') {
+                                    throw "Unexpected update, change or double-click binding in $phase."
+                                }
+                                foreach ($control in 'Done','Available','ItemText') {
+                                    foreach ($eventName in 'OnEnter','OnExit','OnGotFocus','OnLostFocus','OnDblClick') {
+                                        if ($obj.Controls.Item($control).Properties.Item($eventName).Value -cne 'StopReview') {
+                                            throw "Unexpected $eventName on $control in $phase."
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         if ($obj.Name -cne $name -or $obj.RecordSource -cne 'Batches') { throw "Unexpected source on $name." }
                         if ($kind -eq 2) {
                             if ($NewApplication) {

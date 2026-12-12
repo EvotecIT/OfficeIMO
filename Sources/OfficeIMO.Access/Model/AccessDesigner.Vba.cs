@@ -28,7 +28,31 @@ namespace OfficeIMO.Access {
         Open,
         /// <summary>Named control Click.</summary>
         Click,
-        /// <summary>Named control AfterUpdate.</summary>
-        AfterUpdate
+        /// <summary>Form or named control AfterUpdate.</summary>
+        AfterUpdate,
+        /// <summary>Form or report Load.</summary>
+        Load,
+        /// <summary>Form or report Close.</summary>
+        Close,
+        /// <summary>Form or report Current.</summary>
+        Current,
+        /// <summary>Form or report Activate.</summary>
+        Activate,
+        /// <summary>Form or report Deactivate.</summary>
+        Deactivate,
+        /// <summary>Form or named control BeforeUpdate.</summary>
+        BeforeUpdate,
+        /// <summary>Named control double click.</summary>
+        DoubleClick,
+        /// <summary>Named control Enter.</summary>
+        Enter,
+        /// <summary>Named control Exit.</summary>
+        Exit,
+        /// <summary>Named control GotFocus.</summary>
+        GotFocus,
+        /// <summary>Named control LostFocus.</summary>
+        LostFocus,
+        /// <summary>Text box Change.</summary>
+        Change
     }
 }

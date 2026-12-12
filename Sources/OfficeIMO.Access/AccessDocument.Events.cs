@@ -20,12 +20,7 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("An event binding must be a bounded non-null expression.", nameof(expression));
             if (string.Equals(expression, "[Embedded Macro]", StringComparison.OrdinalIgnoreCase))
                 throw new NotSupportedException("Use SetClickMacro for embedded label actions.");
-            if ((eventKind == AccessEventKind.Open) != (controlName == null))
-                throw new ArgumentException("Open binds the form/report; Click and AfterUpdate require a named control.", nameof(controlName));
-            ushort code = eventKind switch {
-                AccessEventKind.Open => (ushort)77, AccessEventKind.Click => (ushort)126,
-                AccessEventKind.AfterUpdate => (ushort)86, _ => throw new ArgumentOutOfRangeException(nameof(eventKind))
-            };
+            ushort code = AccessNativeDesigner.EventCode(eventKind, controlName);
             AccessNativeDatabase native = _mutation?.ReadProjection ?? NativeDatabase
                 ?? throw new NotSupportedException("Event authoring requires an existing native application.");
             if (string.Equals(expression, "[Event Procedure]", StringComparison.OrdinalIgnoreCase)) {

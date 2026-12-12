@@ -40,7 +40,7 @@ namespace OfficeIMO.Access {
             };
             var root = Read(bytes, maximumNodes, cancellation);
             if (root?.NativeKind is not (150 or 151) || (root.NativeKind == 150 && root.FormView == null) ||
-                root.Properties.Any(p => p.NativeCode is not (150 or 376 or 156 or 17 or 77) &&
+                root.Properties.Any(p => p.NativeCode is not (150 or 376 or 156 or 17) && !IsEventCode(p.NativeCode) &&
                     !(root.NativeKind == 150 && p.NativeCode == 147)))
                 throw new NotSupportedException("Resizing requires a simple form or report.");
             var kinds = root.Children.Select(n => n.NativeKind).ToArray();
@@ -89,7 +89,7 @@ namespace OfficeIMO.Access {
 
         private static void RequireSimpleControl(AccessDesignerNode control) {
             if (control.NativeKind is not (100 or 104 or 106 or 109) || control.Children.Count != 0 ||
-                control.Properties.Any(p => p.NativeCode is not (54 or 141 or 150 or 44 or 20 or 17 or 27 or 376 or 126 or 86)))
+                control.Properties.Any(p => p.NativeCode is not (54 or 141 or 150 or 44 or 20 or 17 or 27 or 376) && !IsEventCode(p.NativeCode)))
                 throw new NotSupportedException("Only simple controls with explicit geometry can be resized.");
         }
 

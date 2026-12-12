@@ -386,6 +386,55 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void EventBindingsStayWithTheirOwnersDuringLayoutEdits(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            schema.Tables.Add("Batches").Columns.Add("Item", AccessDataType.ShortText);
+            using var document = schema.BuildApplication();
+            var field = document.Tables["Batches"].Columns["Item"];
+            var form = document.Forms.Add("Inventory", new AccessDesign("Items")
+                .TextBox("Product", field, 100, 100, 2400, 360)
+                .Button("Done", "Close", 2800, 100, 1200, 360));
+            document.Macros.Add("Halt", AccessMacroAction.StopMacro);
+            document.Macros.Add("Quiet", AccessMacroAction.StopAllMacros);
+            form.SetEventBinding(AccessEventKind.Load, "Halt");
+            form.SetEventBinding(AccessEventKind.BeforeUpdate, "Quiet");
+            form.SetEventBinding(AccessEventKind.BeforeUpdate, "Halt", "Product");
+            form.SetEventBinding(AccessEventKind.Change, "Quiet", "Product");
+            form.SetEventBinding(AccessEventKind.Enter, "Halt", "Product");
+            form.SetEventBinding(AccessEventKind.DoubleClick, "Quiet", "Done");
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.RemoveControl("Done")));
+            Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Change, "Quiet", "Done"));
+            Assert.Throws<ArgumentException>(() => form.SetEventBinding(AccessEventKind.Current, "Halt", "Product"));
+            Assert.Throws<ArgumentException>(() => form.SetEventBinding(AccessEventKind.Exit, "Halt"));
+            Assert.Throws<NotSupportedException>(() => form.CreateFormPreview("Batches", new AccessRowValues { ["Item"] = "Example" },
+                System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23)));
+            using (document.BeginUpdate()) {
+                form.SetEventBinding(AccessEventKind.Change, null, "Product");
+                form.SetEventBinding(AccessEventKind.Load, "Quiet");
+            }
+            form.SetEventBinding(AccessEventKind.Enter, null, "Product");
+            form.EditLayout(d => d.Label("Title", "Products", 100, 600, 2400, 360));
+            using var buffer = new MemoryStream();
+            document.Save(buffer);
+            buffer.Position = 0;
+            using var reopened = AccessDocument.Load(buffer);
+            var root = reopened.Forms["Inventory"].Definition!;
+            var events = root.EventBindings.ToDictionary(e => e.Kind, e => e.Expression);
+            Assert.Equal("Quiet", events[AccessEventKind.BeforeUpdate]);
+            Assert.Equal("Halt", events[AccessEventKind.Load]);
+            var controls = Assert.Single(root.Children).Children;
+            var product = controls.Single(c => c.Name == "Product").EventBindings.ToDictionary(e => e.Kind, e => e.Expression);
+            Assert.Equal("Quiet", product[AccessEventKind.Change]);
+            Assert.Equal("Halt", product[AccessEventKind.BeforeUpdate]);
+            Assert.False(product.ContainsKey(AccessEventKind.Enter));
+            var button = Assert.Single(controls.Single(c => c.Name == "Done").EventBindings);
+            Assert.Equal(AccessEventKind.DoubleClick, button.Kind);
+            Assert.Equal("Quiet", button.Expression);
+        }
+
+        [Theory]
         [InlineData("DesktopOracle/Batches.mdb")]
         [InlineData("DesktopOracle/Batches.accdb")]
         public void DesignerEventEditsPreserveLongCaptionsVbaAndSiblingMacros(string file) {

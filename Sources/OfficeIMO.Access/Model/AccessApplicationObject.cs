@@ -30,15 +30,7 @@ namespace OfficeIMO.Access {
     public sealed class AccessDesignerNode {
         internal AccessDesignerNode(ushort kind, AccessDesignerProperty[] properties, AccessDesignerNode[] children) {
             NativeKind = kind; Properties = Array.AsReadOnly(properties); Children = Array.AsReadOnly(children);
-            string? click = properties.FirstOrDefault(x => x.NativeCode == 126)?.Value as string;
-            AccessDesignerProperty? embedded = properties.FirstOrDefault(x => x.NativeCode == 491 && x.NativeType == 17);
-            var events = new List<AccessDesignerEvent>();
-            if (click != null) events.Add(new AccessDesignerEvent("Click", click, embedded?.Payload,
-                embedded == null ? null : AccessNativeActionMacro.Read(embedded.Payload.GetBytes())));
-            foreach (var known in new[] { new { Code = (ushort)77, Name = "Open" }, new { Code = (ushort)86, Name = "AfterUpdate" } })
-                if (properties.FirstOrDefault(x => x.NativeCode == known.Code)?.Value is string expression)
-                    events.Add(new AccessDesignerEvent(known.Name, expression, null, null));
-            EventBindings = Array.AsReadOnly(events.ToArray());
+            EventBindings = AccessNativeDesigner.ReadBindings(properties);
         }
         internal AccessFormView? FormView {
             get {
@@ -99,11 +91,13 @@ namespace OfficeIMO.Access {
 
     /// <summary>An inert designer event binding. Procedures, expressions and action macros are never called.</summary>
     public sealed class AccessDesignerEvent {
-        internal AccessDesignerEvent(string name, string expression, AccessOpaqueValue? payload, AccessActionMacroInfo? macro) {
-            Name = name; Expression = expression; NativeEmbeddedMacro = payload; EmbeddedMacro = macro;
+        internal AccessDesignerEvent(AccessEventKind kind, string expression, AccessOpaqueValue? payload, AccessActionMacroInfo? macro) {
+            Kind = kind; Expression = expression; NativeEmbeddedMacro = payload; EmbeddedMacro = macro;
         }
+        /// <summary>Event used by SetEventBinding.</summary>
+        public AccessEventKind Kind { get; }
         /// <summary>Qualified event name.</summary>
-        public string Name { get; }
+        public string Name => Kind.ToString();
         /// <summary>Stored expression, procedure or action-macro binding.</summary>
         public string Expression { get; }
         /// <summary>Exact embedded action definition, including unqualified representations.</summary>

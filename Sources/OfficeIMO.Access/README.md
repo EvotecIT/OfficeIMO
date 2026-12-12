@@ -126,6 +126,8 @@ layout.Button("Done", "Finish", 4800, 120, 1400, 360);
 var itemsForm = database.Forms.Add("ItemsForm", layout);
 database.Macros.Add("StopReview", AccessMacroAction.StopMacro);
 itemsForm.SetEventBinding(AccessEventKind.Click, "StopReview", "Done");
+itemsForm.SetEventBinding(AccessEventKind.Load, "StopReview");
+itemsForm.SetEventBinding(AccessEventKind.BeforeUpdate, "StopReview", "ItemText");
 database.Save("Directory.accdb");
 ```
 
@@ -157,6 +159,8 @@ To change an existing total in a Jet 4 or ACE 12 database, call `database.Report
 
 To move and resize an existing control on a simple Jet 4 or ACE 12 designer, call `database.Forms["ItemsForm"].SetControlBounds("ItemText", left: 1500, top: 170, width: 2600, height: 380)` before saving. Bounds must fit within the owning section. To resize the form itself, use `form.SetWidth(7200)` and `form.SetSectionHeight(AccessSection.Detail, 1440)`. Enlarge a section before moving controls into the new space. Move controls inside the new bounds before shrinking it.
 
+Omit the control name to bind the form or report itself. Pass `null` as the expression to clear a binding. Read `EventBindings` on a designer node and use `Kind` to identify the event without parsing its name.
+
 Each addition takes a snapshot of the layout. Later changes to the layout leave the saved report definition unchanged.
 
 ## Show a Yes/No field
@@ -179,7 +183,7 @@ var preview = form.CreateFormPreview("Items", row,
 
 ## Change controls in an existing layout
 
-For a simple Jet 4 or ACE 12 application, edit the layout before adding VBA. Open, Click and AfterUpdate bindings to supported named macros stay attached to their controls or designer. Before removing a control with a binding, explicitly clear its event with `SetEventBinding`. This includes controls inside a section you remove. The callback receives a snapshot. All changes to the layout apply together once the callback returns successfully.
+For a simple Jet 4 or ACE 12 application, edit the layout before adding VBA. [Supported event bindings](SUPPORT.md#native-vba-persistence) to named macros stay attached to their controls or designer. Before removing a control with a binding, explicitly clear its event with `SetEventBinding`. This includes controls inside a section you remove. The callback receives a snapshot. All changes to the layout apply together once the callback returns successfully.
 
 ```csharp
 database.Reports["GroupedItems"].EditLayout(layout => layout

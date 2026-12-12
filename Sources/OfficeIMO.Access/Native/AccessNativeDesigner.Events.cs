@@ -4,17 +4,99 @@ using static OfficeIMO.Access.AccessNativeBinary;
 
 namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
-        internal static bool IsEventCode(ushort code) => code is 77 or 86 or 126;
+        // A property identity is local to the designer kind. The same number can
+        // designate Click on a label and RowSource on a combo box.
+        private readonly struct EventProperty {
+            internal EventProperty(AccessEventKind kind, ushort code, uint form = 0, uint report = 0,
+                uint label = 0, uint button = 0, uint checkBox = 0, uint textBox = 0, uint comboBox = 0) {
+                Event = kind;
+                Code = code;
+                _form = form;
+                _report = report;
+                _label = label;
+                _button = button;
+                _checkBox = checkBox;
+                _textBox = textBox;
+                _comboBox = comboBox;
+            }
 
-        // Access binds by the per-control property identity, not just the shared
-        // event code. A label's Click identity means RowSource on a combo box.
-        internal static uint PropertyId(ushort kind, ushort code) => (kind, code) switch {
-            (150, 17) or (151, 17) or (100, 17) or (104, 17) or (109, 27) => 221U,
-            (150, 77) or (151, 77) => 227U,
-            (100 or 104, 126) => 223U, (106, 126) => 239U, (109, 126) => 242U, (111, 126) => 243U,
-            (106, 86) => 226U, (109, 86) => 227U, (111, 86) => 229U,
-            _ => throw new NotSupportedException("This control/event combination is outside the qualified form/report, label, command-button, check-box, text-box and combo-box layouts.")
+            private readonly uint _form, _report, _label, _button, _checkBox, _textBox, _comboBox;
+            internal AccessEventKind Event { get; }
+            internal ushort Code { get; }
+            internal bool HasHost => _form != 0 || _report != 0;
+            internal bool HasControl => _label != 0 || _button != 0 || _checkBox != 0 || _textBox != 0 || _comboBox != 0;
+            internal uint Id(ushort kind) => kind switch {
+                150 => _form, 151 => _report, 100 => _label, 104 => _button,
+                106 => _checkBox, 109 => _textBox, 111 => _comboBox, _ => 0
+            };
+        }
+
+        private static readonly EventProperty[] Bindings = {
+            new(AccessEventKind.Click, 126, label: 223, button: 223, checkBox: 239, textBox: 242, comboBox: 243),
+            new(AccessEventKind.Open, 77, form: 227, report: 227),
+            new(AccessEventKind.AfterUpdate, 86, form: 226, checkBox: 226, textBox: 227, comboBox: 229),
+            new(AccessEventKind.Load, 127, form: 251, report: 251),
+            new(AccessEventKind.Close, 78, form: 228, report: 228),
+            new(AccessEventKind.Current, 87, form: 222, report: 222),
+            new(AccessEventKind.Activate, 112, form: 244, report: 244),
+            new(AccessEventKind.Deactivate, 113, form: 245, report: 245),
+            new(AccessEventKind.BeforeUpdate, 85, form: 225, checkBox: 225, textBox: 226),
+            new(AccessEventKind.DoubleClick, 224, label: 224, button: 226, checkBox: 229, textBox: 230),
+            new(AccessEventKind.Enter, 222, button: 224, checkBox: 227, textBox: 228),
+            new(AccessEventKind.Exit, 223, button: 225, checkBox: 228, textBox: 229),
+            new(AccessEventKind.GotFocus, 115, button: 235, checkBox: 237, textBox: 240),
+            new(AccessEventKind.LostFocus, 116, button: 236, checkBox: 238, textBox: 241),
+            new(AccessEventKind.Change, 114, textBox: 243)
         };
+
+        internal static bool IsEventCode(ushort code) {
+            foreach (var binding in Bindings)
+                if (binding.Code == code) return true;
+            return false;
+        }
+
+        internal static ushort EventCode(AccessEventKind eventKind, string? controlName) {
+            foreach (var binding in Bindings) {
+                if (binding.Event != eventKind) continue;
+                if (controlName == null ? !binding.HasHost : !binding.HasControl)
+                    throw new ArgumentException("Choose a form, report or control appropriate for this event.", nameof(controlName));
+                return binding.Code;
+            }
+            throw new ArgumentOutOfRangeException(nameof(eventKind));
+        }
+
+        private static int CompactEventCode(ushort kind, byte id) {
+            if (id > 0 && kind is 150 or 151 or 100 or 104 or 106 or 109) {
+                foreach (var binding in Bindings)
+                    if (binding.Id(kind) == id) return binding.Code;
+            }
+            throw new InvalidDataException("Unqualified compact designer property.");
+        }
+
+        internal static IReadOnlyList<AccessDesignerEvent> ReadBindings(AccessDesignerProperty[] properties) {
+            List<AccessDesignerEvent>? events = null;
+            foreach (var binding in Bindings) {
+                foreach (var property in properties) {
+                    if (property.NativeCode != binding.Code || property.Value is not string value) continue;
+                    var embedded = binding.Event == AccessEventKind.Click
+                        ? properties.FirstOrDefault(x => x.NativeCode == 491 && x.NativeType == 17) : null;
+                    (events ??= new List<AccessDesignerEvent>()).Add(new AccessDesignerEvent(binding.Event, value, embedded?.Payload,
+                        embedded == null ? null : AccessNativeActionMacro.Read(embedded.Payload.GetBytes())));
+                    break;
+                }
+            }
+            return events == null ? Array.Empty<AccessDesignerEvent>() : events.AsReadOnly();
+        }
+
+        internal static uint PropertyId(ushort kind, ushort code) {
+            if ((kind, code) is (150 or 151 or 100 or 104, 17) or (109, 27)) return 221;
+            foreach (var binding in Bindings) {
+                if (binding.Code != code) continue;
+                uint id = binding.Id(kind);
+                if (id != 0) return id;
+            }
+            throw new NotSupportedException("This property is unsupported on the selected form, report or control.");
+        }
 
         /// <summary>Changes one qualified expanded-designer text record, copying all other records and terminators exactly.</summary>
         internal static byte[] ReplaceString(byte[] bytes, string? controlName, ushort code, string? expression,
@@ -29,6 +111,8 @@ namespace OfficeIMO.Access {
             AccessDesignerProperty[] existing = target.Properties.Where(x => x.NativeCode == code).ToArray();
             if (code is 17 or 27 && (existing.Length != 1 || existing[0].Value is not string))
                 throw new NotSupportedException("This operation requires an existing explicit text property.");
+            if (target.Properties.Any(x => x.NativeId == id && x.NativeCode != code))
+                throw new NotSupportedException("A different native property occupies the requested identity.");
             if (existing.Length > 1 || existing.Any(x => x.NativeId != id || x.NativeType != 12 || x.NativeDefaultWidth != 4))
                 throw new NotSupportedException("The text property is outside its qualified native record layout.");
             if (code == 27 && target.ControlSource is string source && source.TrimStart().StartsWith("=", StringComparison.Ordinal)) {
@@ -48,7 +132,7 @@ namespace OfficeIMO.Access {
             if (clickMacro != null && (IsCompact(bytes) || target.NativeKind != 100 || code != 126 ||
                 target.Properties.Any(x => x.NativeId == 275 && x.NativeCode != 491)))
                 throw new NotSupportedException("Choose an expanded label without unrecognized embedded actions.");
-            if (code is 77 or 86 && embedded)
+            if (code != 126 && IsEventCode(code) && embedded)
                 throw new NotSupportedException("The associated embedded event macro has no qualified replacement carrier.");
             byte[]? payload = string.IsNullOrEmpty(expression) ? null : new UnicodeEncoding(false, false, true).GetBytes(expression);
             if (IsCompact(bytes)) return ReplaceCompactProperty(bytes, target, id, payload, maximumBytes);

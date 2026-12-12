@@ -65,9 +65,6 @@ namespace OfficeIMO.Access {
                         (159, 2) => (176, 1),
                         (159, 220) => (27, 12),
                         (157 or 158, 0) => (75, 1),
-                        (150 or 151, 227) => (77, 12),
-                        (100 or 104, 223) or (106, 239) or (109, 242) => (126, 12),
-                        (106, 226) or (109, 227) => (86, 12),
                         (150, 48) => (147, 2),
                         (150 or 151, 99) => (150, 3),
                         (150 or 151, 208) or (152 or 153 or 154 or 155 or 156 or 157 or 158, 231) or (100, 234) or (104, 245) or (106, 244) or (109, 250) => (376, 9),
@@ -80,7 +77,7 @@ namespace OfficeIMO.Access {
                         (100 or 104 or 106 or 109, 98) => (150, 3),
                         (100 or 104 or 106 or 109, 99) => (44, 3),
                         (106 or 109, 221) => (27, 12),
-                        _ => throw new InvalidDataException("Unqualified compact designer property.")
+                        _ => (CompactEventCode(kind, id), 12)
                     };
                     int length = type == 1 ? 0 : type == 2 ? 1 : id < 206 ? 2 : bytes[Take(1)];
                     if (length == 255) length = U16(bytes, Take(2));

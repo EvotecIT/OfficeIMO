@@ -274,6 +274,7 @@ if (args.Length == 2 && args[0] is "--verify-created-designers" or "--verify-new
     var form = document.Forms["DirectoryForm"].Definition!;
     var report = document.Reports["DirectoryReport"].Definition!;
     var controls = form.Children.Single(x => x.Name == "Detail").Children;
+    if (args[0] == "--verify-new-application") OfficeIMO.Access.Verification.ApplicationProbe.VerifyEvents(form, report);
     if (document.Macros["StopReview"].Definition?.Actions.Single() != AccessMacroAction.StopMacro ||
         !document.GetVbaProject().GetModule("Form_DirectoryForm").Source.Contains("Private Sub Title_Click()") ||
         !controls.Single(x => x.Name == "Title").EventBindings.Any(x => x.Name == "Click" && x.Expression == "[Event Procedure]") ||
@@ -328,6 +329,7 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
         form.SetSectionHeight(AccessSection.FormHeader, 600);
         form.SetSectionHeight(AccessSection.FormFooter, 630);
         form.SetControlBounds("FormTitle", 180, 90, 3000, 390);
+        OfficeIMO.Access.Verification.ApplicationProbe.AddEvents(form, summary);
         form.SetEventBinding(AccessEventKind.Click, "StopReview", "FormDone");
         form.SetControlBounds("Available", 4800, 660, 315, 315);
         form.SetEventBinding(AccessEventKind.AfterUpdate, "StopReview", "Available");
