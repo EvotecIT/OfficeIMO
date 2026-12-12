@@ -22,8 +22,9 @@ namespace OfficeIMO.Word {
             string target = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)
                 ?? throw new InvalidOperationException("This document is not associated with a file path. Provide a file path or save to a writable stream.");
             WordSaveOptions effective = WordSaveOptions.CreateEffective(options);
+            var conflict = ResolvePathConflict(target, effective);
             byte[] bytes = CreatePathBytes(target, effective, "Save", out string? password);
-            OfficeFileCommit.WriteAllBytes(target, bytes, ConflictPolicy(effective));
+            OfficeFileCommit.WriteAllBytes(target, bytes, conflict);
             FilePath = target;
             _loadedPassword = password;
         }
@@ -115,7 +116,8 @@ namespace OfficeIMO.Word {
             }
             ArgumentException.ThrowIfNullOrEmpty(filePath);
             WordSaveOptions effective = WordSaveOptions.CreateEffective(options);
-            OfficeFileCommit.WriteAllBytes(filePath, CreatePathBytes(filePath, effective, "SaveCopy", out _), ConflictPolicy(effective));
+            var conflict = ResolvePathConflict(filePath, effective);
+            OfficeFileCommit.WriteAllBytes(filePath, CreatePathBytes(filePath, effective, "SaveCopy", out _), conflict);
         }
 
         /// <summary>Saves an independent copy without changing this document's associated destination.</summary>
@@ -138,8 +140,9 @@ namespace OfficeIMO.Word {
 
             cancellationToken.ThrowIfCancellationRequested();
             WordSaveOptions effective = WordSaveOptions.CreateEffective(options);
+            var conflict = ResolvePathConflict(filePath, effective);
             byte[] bytes = CreatePathBytes(filePath, effective, "SaveCopyAsync", out _, alignEncryptedType: true);
-            await OfficeFileCommit.WriteAllBytesAsync(filePath, bytes, ConflictPolicy(effective), cancellationToken).ConfigureAwait(false);
+            await OfficeFileCommit.WriteAllBytesAsync(filePath, bytes, conflict, cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Encodes the document in the selected physical format.</summary>
@@ -182,8 +185,9 @@ namespace OfficeIMO.Word {
                 ?? throw new InvalidOperationException("This document is not associated with a file path. Provide a file path or save to a writable stream.");
             cancellationToken.ThrowIfCancellationRequested();
             WordSaveOptions effective = WordSaveOptions.CreateEffective(options);
+            var conflict = ResolvePathConflict(target, effective);
             byte[] bytes = CreatePathBytes(target, effective, "SaveAsync", out string? password, alignEncryptedType: true);
-            await OfficeFileCommit.WriteAllBytesAsync(target, bytes, ConflictPolicy(effective), cancellationToken).ConfigureAwait(false);
+            await OfficeFileCommit.WriteAllBytesAsync(target, bytes, conflict, cancellationToken).ConfigureAwait(false);
             FilePath = target;
             _loadedPassword = password;
         }
@@ -359,6 +363,15 @@ namespace OfficeIMO.Word {
 
         private static OfficeFileCommit.ConflictPolicy ConflictPolicy(WordSaveOptions options) =>
             OfficeFileCommit.ForSave(options.FileConflict, nameof(WordSaveOptions.FileConflict));
+
+        // Serializing can remove invalidated signatures from this document, so a known conflict is rejected first.
+        // The commit still fails safely if another writer creates the file in between.
+        private static OfficeFileCommit.ConflictPolicy ResolvePathConflict(string path, WordSaveOptions options) {
+            OfficeFileCommit.ConflictPolicy conflict = ConflictPolicy(options);
+            if (conflict == OfficeFileCommit.ConflictPolicy.FailIfExists && File.Exists(path))
+                throw new IOException($"Destination file '{Path.GetFullPath(path)}' already exists.");
+            return conflict;
+        }
 
         /// <summary>Writes the document as binary DOC, after applying the signature policy to a signed package.</summary>
         private byte[] CreateLegacyDocBytes(WordSaveOptions? options, bool isTemplate, string operation) {

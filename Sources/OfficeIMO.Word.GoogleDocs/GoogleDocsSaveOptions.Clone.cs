@@ -47,6 +47,12 @@ namespace OfficeIMO.Word.GoogleDocs {
         /// Rejects the local output settings: <see cref="Location"/> and the replace options pick the target, and
         /// <see cref="FidelityPolicy"/> decides what happens to unsupported content.
         /// </summary>
-        protected override void ValidateCore() => RejectLocalOutputSettings("Google Docs export");
+        protected override void ValidateCore() {
+            RejectLocalOutputSettings("Google Docs export");
+            if (Location == null || FidelityPolicy == null || UnsupportedFeatures == null || Tabs == null ||
+                Replace == null || RasterFallbackImageOptions == null)
+                throw new ArgumentException("Google Docs export option groups cannot be null.");
+            RasterFallbackImageOptions.Validate();
+        }
     }
 }

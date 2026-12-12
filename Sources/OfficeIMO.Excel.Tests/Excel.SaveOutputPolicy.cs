@@ -25,13 +25,43 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void RowWriter_StopsAtMaxOutputBytes() {
+        public void EncryptedStreamSave_ChecksTheEncryptedSize() {
+            using var document = ExcelDocument.Create();
+            document.AddSheet("Data").Cell(1, 1).Value("Encrypted");
+            long plainLength = document.ToBytes().LongLength;
+
+            using var output = new MemoryStream();
+            Assert.Throws<IOException>(() => document.Save(output, new ExcelSaveOptions { Password = "secret", MaxOutputBytes = plainLength + 1 }));
+            Assert.Equal(0, output.Length);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void RowWriter_StopsAtMaxOutputBytes(bool nestedSaveLimit) {
+            var options = nestedSaveLimit
+                ? new ExcelWriterOptions { SaveOptions = new ExcelSaveOptions { MaxOutputBytes = 4096 } }
+                : new ExcelWriterOptions { MaxOutputBytes = 4096 };
             using var output = new MemoryStream();
             Assert.ThrowsAny<IOException>(() => {
-                using var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { MaxOutputBytes = 4096 }, leaveOpen: true);
+                using var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true);
                 writer.WriteTable("Data", Enumerable.Range(0, 5000), new[] { "Name", "Id" },
                     (row, index) => row.Write("Row " + index).Write(index));
             });
+        }
+
+        [Fact]
+        public void WriterOptionsClone_KeepsItsOwnStylesAndColumnFormats() {
+            var options = new ExcelWriterOptions {
+                Styles = new Dictionary<string, ExcelStyleDefinition> { ["body"] = new ExcelStyleDefinition() },
+                ColumnFormat = new ExcelColumnFormatPlan().AddFormat("Amount", "0.00")
+            };
+            ExcelWriterOptions copy = options.Clone();
+            options.Styles["body"].Bold = true;
+            options.ColumnFormat.AddFormat("Missing", "0");
+
+            Assert.False(copy.Styles!["body"].Bold);
+            Assert.Single(copy.ColumnFormat!.Rules);
         }
     }
 }

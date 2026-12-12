@@ -40,6 +40,8 @@ public partial class ExcelDocument {
         if (format is not ExcelFileFormat.Xlsx and not ExcelFileFormat.Xlsb and not ExcelFileFormat.Xls)
             throw new ArgumentOutOfRangeException(nameof(format));
         var snapshot = CreateRowWriteOptions(options ?? new ExcelWriterOptions { CreateTable = format == ExcelFileFormat.Xlsx });
+        // The writer and its nested save settings each set an output limit; the smaller one bounds the output.
+        snapshot.MaxOutputBytes = Math.Min(snapshot.MaxOutputBytes, snapshot.SaveOptions.MaxOutputBytes);
         if (snapshot.SharedStrings && format != ExcelFileFormat.Xls)
             throw new ArgumentException("The streaming writer requires SharedStrings=false.", nameof(options));
         snapshot.Title = string.IsNullOrWhiteSpace(snapshot.Title) ? null : snapshot.Title;
@@ -222,8 +224,10 @@ public partial class ExcelDocument {
                     if (_path != null) _encryptedDestination!.Dispose();
                 }
                 if (!_failed && (!_leaveOpen || _stagedPath != null)) _output.Dispose();
-                if (!_failed && _plainPackage == null && _format == ExcelFileFormat.Xlsx && (_temporaryPath ?? _stagedPath) is string packagePath)
-                    FinalizeStreamingFile(packagePath, _options);
+                if (!_failed && _plainPackage == null && (_temporaryPath ?? _stagedPath) is string packagePath) {
+                    if (_format == ExcelFileFormat.Xlsx) FinalizeStreamingFile(packagePath, _options);
+                    else if (ChecksStreamingTemporaryBudget(_options.SaveOptions)) CheckStreamingTemporaryBudget(packagePath, _options.SaveOptions);
+                }
                 if (!_failed && _stagedDestination != null) {
                     if (_stagedDestination.CanSeek) PrepareDestinationStreamForWrite(_stagedDestination);
                     using var completed = File.OpenRead(_stagedPath!);

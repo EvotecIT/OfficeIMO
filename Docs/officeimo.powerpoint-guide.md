@@ -1108,7 +1108,7 @@ using OfficeIMO.PowerPoint.Pdf;
 using var presentation = PowerPointDocument.Load("deck.pptx");
 presentation.SaveAsPdf("deck.pdf");
 using var pdf = presentation.ToPdf(null, out OfficeIMO.OfficeConversionReport report);
-byte[] pdfBytes = pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+byte[] pdfBytes = pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 ```
 
 Installed document fonts are embedded by default. Inspect `report.Diagnostics`

@@ -127,7 +127,7 @@ namespace OfficeIMO.Excel {
 
         internal ExcelTabularStylePlan? StylePlan { get; set; }
 
-        /// <summary>Creates an independent copy, including the nested save options and the supplied dictionaries.</summary>
+        /// <summary>Creates an independent copy, including the nested save options, column formats, styles and the supplied dictionaries.</summary>
         public ExcelWriterOptions Clone() => (ExcelWriterOptions)CloneCore();
 
         /// <inheritdoc />
@@ -136,7 +136,8 @@ namespace OfficeIMO.Excel {
             CopyOutputOptionsTo(copy);
             copy._saveOptions = _saveOptions.Clone();
             copy.DocumentProperties = DocumentProperties?.ToDictionary(item => item.Key, item => item.Value, StringComparer.OrdinalIgnoreCase);
-            copy.Styles = Styles?.ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
+            copy.Styles = Styles?.ToDictionary(item => item.Key, item => item.Value?.Copy()!, StringComparer.Ordinal);
+            copy.ColumnFormat = ColumnFormat?.Copy();
             copy.ColumnStyles = ColumnStyles?.ToDictionary(item => item.Key, item => item.Value);
             return copy;
         }

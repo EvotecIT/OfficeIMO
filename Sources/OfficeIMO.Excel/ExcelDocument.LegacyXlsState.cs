@@ -304,6 +304,12 @@ namespace OfficeIMO.Excel {
             throw new NotSupportedException($"Saving is blocked because this workbook was loaded from {source} with unsupported, preserve-only, or non-projected legacy content.{details} Review LegacyXlsUnsupportedFeatures, LegacyXlsPreservedFeatures, LegacyXlsUnsupportedSheets, and LegacyXlsCompoundFeatures, or set ExcelSaveOptions.LossPolicy to Report when that loss is intentional.");
         }
 
+        private static void EnsureNativeLegacyXlsCommitAllowed(string path, byte[] xlsBytes, ExcelSaveOptions? options) {
+            EnsureWithinOutputLimit(xlsBytes.LongLength, options);
+            if (SaveConflictPolicy(options) == OfficeFileCommit.ConflictPolicy.FailIfExists && File.Exists(path))
+                throw new IOException($"Destination file '{Path.GetFullPath(path)}' already exists.");
+        }
+
         private bool TrySaveNativeLegacyXlsToFile(string path, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
             if (!ExcelDocumentLoadRouting.HasLegacyXlsExtension(path)) {
                 return false;
@@ -317,6 +323,8 @@ namespace OfficeIMO.Excel {
             byte[]? workingPackageBytes = reopenWorkingPackage
                 ? CaptureOpenXmlPackageBytesForNativeLegacyXlsReopen()
                 : null;
+            // Rejections known before the commit leave the open package, its edits and its persistence untouched.
+            EnsureNativeLegacyXlsCommitAllowed(path, xlsBytes, options);
             if (reopenWorkingPackage) {
                 CloseOpenPackageForNativeLegacyXlsSave();
             }
@@ -357,6 +365,8 @@ namespace OfficeIMO.Excel {
             byte[]? workingPackageBytes = reopenWorkingPackage
                 ? CaptureOpenXmlPackageBytesForNativeLegacyXlsReopen()
                 : null;
+            // Rejections known before the commit leave the open package, its edits and its persistence untouched.
+            EnsureNativeLegacyXlsCommitAllowed(path, xlsBytes, options);
             if (reopenWorkingPackage) {
                 CloseOpenPackageForNativeLegacyXlsSave();
             }

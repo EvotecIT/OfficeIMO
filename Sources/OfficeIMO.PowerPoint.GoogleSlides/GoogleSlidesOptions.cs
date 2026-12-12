@@ -72,7 +72,11 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         /// Rejects the local output settings: <see cref="Location"/>, <see cref="TemplatePresentationId"/> and <see cref="Replace"/>
         /// pick the target, and <see cref="FidelityPolicy"/> decides what happens to unsupported content.
         /// </summary>
-        protected override void ValidateCore() => RejectLocalOutputSettings("Google Slides export");
+        protected override void ValidateCore() {
+            RejectLocalOutputSettings("Google Slides export");
+            if (Location == null || Replace == null || FidelityPolicy == null)
+                throw new ArgumentException("Google Slides export option groups cannot be null.");
+        }
     }
 
     /// <summary>Controls how a Google presentation is loaded into OfficeIMO.</summary>

@@ -18,6 +18,12 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public int Count => _rules.Count;
 
+        internal ExcelColumnFormatPlan Copy() {
+            var copy = new ExcelColumnFormatPlan();
+            copy._rules.AddRange(_rules);
+            return copy;
+        }
+
         /// <summary>
         /// Adds a preset number format for a column resolved by header text.
         /// </summary>

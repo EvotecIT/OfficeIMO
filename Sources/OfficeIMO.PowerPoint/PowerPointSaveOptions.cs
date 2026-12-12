@@ -30,6 +30,8 @@ namespace OfficeIMO.PowerPoint {
             if (Progress != null) throw new ArgumentException("PowerPoint saves report no progress, so Progress must stay null.", nameof(Progress));
             if (!Enum.IsDefined(typeof(PowerPointFileFormat), Format)) throw new ArgumentOutOfRangeException(nameof(Format));
             if (!Enum.IsDefined(typeof(OfficeSignatureMutationPolicy), SignatureMutationPolicy)) throw new ArgumentOutOfRangeException(nameof(SignatureMutationPolicy));
+            if (_legacyKeySize < 40 || _legacyKeySize > 128 || _legacyKeySize % 8 != 0)
+                throw new ArgumentOutOfRangeException(nameof(LegacyPptEncryptionKeySizeBits), "RC4 CryptoAPI keys must contain 40 through 128 bits in 8-bit increments.");
         }
 
         internal OfficeConversionLossPolicy ConversionLossPolicy {

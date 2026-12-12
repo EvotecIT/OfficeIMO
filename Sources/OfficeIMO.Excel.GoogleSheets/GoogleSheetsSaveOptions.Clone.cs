@@ -65,6 +65,15 @@ namespace OfficeIMO.Excel.GoogleSheets {
         /// Rejects the local output settings: <see cref="Location"/> and the replace options pick the target, and
         /// <see cref="FidelityPolicy"/> decides what happens to unsupported content.
         /// </summary>
-        protected override void ValidateCore() => RejectLocalOutputSettings("Google Sheets export");
+        protected override void ValidateCore() {
+            RejectLocalOutputSettings("Google Sheets export");
+            if (Location == null || FidelityPolicy == null || UnsupportedFeatures == null || Replace == null ||
+                Formulas == null || Execution == null || Spreadsheet == null || Protection == null || Identity == null)
+                throw new ArgumentException("Google Sheets export option groups cannot be null.");
+            if (Execution.MaxValueRangesPerRequest < 1)
+                throw new ArgumentOutOfRangeException(nameof(Execution), "MaxValueRangesPerRequest must be positive.");
+            if (Execution.MaxStructuralRequestsPerBatch < 1)
+                throw new ArgumentOutOfRangeException(nameof(Execution), "MaxStructuralRequestsPerBatch must be positive.");
+        }
     }
 }

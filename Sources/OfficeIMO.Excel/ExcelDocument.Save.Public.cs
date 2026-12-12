@@ -537,7 +537,7 @@ namespace OfficeIMO.Excel {
 
             if (CanUseUnchangedPackageFastPath(saveOptions) && _unchangedPackageBytes != null) {
                 ThrowIfPackageMaterializationExceedsLimit(_unchangedPackageBytes.LongLength, saveOptions);
-                WriteEncryptedWorkbookToStream(destination, OfficeEncryption.EncryptPackage(_unchangedPackageBytes, password));
+                WriteEncryptedWorkbookToStream(destination, OfficeEncryption.EncryptPackage(_unchangedPackageBytes, password), saveOptions);
                 LastSaveDiagnostics = ExcelSaveDiagnostics.UnchangedPackage();
                 return;
             }
@@ -546,7 +546,7 @@ namespace OfficeIMO.Excel {
             try {
                 var finalizedBytes = FinalizePackageBytes(payload, saveOptions);
                 ThrowIfOpenXmlValidationFails(finalizedBytes, saveOptions);
-                WriteEncryptedWorkbookToStream(destination, OfficeEncryption.EncryptPackage(finalizedBytes, password));
+                WriteEncryptedWorkbookToStream(destination, OfficeEncryption.EncryptPackage(finalizedBytes, password), saveOptions);
                 LastSaveDiagnostics = ExcelSaveDiagnostics.Standard("Encrypted saves use the standard package finalization path.");
             } catch {
                 TryRestoreDocumentState(payload);
@@ -719,6 +719,8 @@ namespace OfficeIMO.Excel {
                 ResolveTemporaryPackageLimit(options),
                 leaveOpen: true);
             SaveToStreamCore(staging, format, options);
+            // The staged package is complete, so its length is the output size.
+            EnsureWithinOutputLimit(staging.Length, options);
             staging.Position = 0L;
             staging.CopyTo(destination, 81920);
             destination.Flush();
@@ -739,6 +741,8 @@ namespace OfficeIMO.Excel {
                 ResolveTemporaryPackageLimit(options),
                 leaveOpen: true);
             await SaveToStreamAsyncCore(staging, format, options, cancellationToken).ConfigureAwait(false);
+            // The staged package is complete, so its length is the output size.
+            EnsureWithinOutputLimit(staging.Length, options);
             staging.Position = 0L;
             await staging.CopyToAsync(destination, 81920, cancellationToken).ConfigureAwait(false);
             await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
