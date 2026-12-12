@@ -129,6 +129,24 @@ public partial class DrawingTests {
         Assert.Equal(1024L, exception.Maximum);
     }
 
+    [Fact]
+    public void OfficeDrawingSvgExporter_BoundedBytesMatchTheMarkupForLongNonAsciiText() {
+        var drawing = new OfficeDrawing(400D, 400D);
+        // Runs of different lengths put characters of two, three and four bytes next to every internal buffer boundary.
+        for (int index = 0; index < 400; index++) {
+            drawing.AddText(new string('x', index % 7) + "Zażółć 漢字 \U0001F600\U0001F680", 0D, index % 300, 300D, 20D);
+        }
+        byte[] expected = System.Text.Encoding.UTF8.GetBytes(OfficeDrawingSvgExporter.ToSvg(drawing, 1D, OfficeSvgSizeUnit.Pixel));
+
+        Assert.Equal(expected, Encode(expected.Length));
+        OfficeImageExportBatchLimitException exception =
+            Assert.Throws<OfficeImageExportBatchLimitException>(() => Encode(expected.Length - 1));
+        Assert.Equal(expected.Length - 1, exception.Maximum);
+
+        byte[] Encode(long maximumUtf8Bytes) => OfficeDrawingSvgExporter.ToSvgBytes(drawing, 1D, OfficeSvgSizeUnit.Pixel,
+            imageCodec: null, resourceIdPrefix: null, maximumUtf8Bytes, CancellationToken.None);
+    }
+
     private sealed class CancelingImageCodec : IOfficeRasterImageCodec {
         private readonly CancellationTokenSource _cancellation;
 

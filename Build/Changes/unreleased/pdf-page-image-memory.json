@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4483,
+  "packages": ["OfficeIMO.Pdf"],
+  "description": "Rendering PDF pages to SVG and PNG uses much less memory, especially for pages with kerned text."
+}

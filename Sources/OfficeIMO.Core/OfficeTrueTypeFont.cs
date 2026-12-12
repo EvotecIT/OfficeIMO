@@ -481,9 +481,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         int maximumPointCount,
         CancellationToken cancellationToken) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumPointCount);
-        var contours = new List<List<OfficePoint>>();
         if (string.IsNullOrEmpty(text)) {
-            return contours;
+            return new List<List<OfficePoint>>();
         }
 
         var scale = ScaleFor(fontSize);
@@ -492,32 +491,30 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         var baseline = y + _ascender * scale;
         int pointCount = 0;
         OfficeTrueTypeVariations.WorkBudget? variationWorkBudget = _variations?.CreateWorkBudget();
-        var glyphs = new List<(ushort Glyph, int Scalar)>();
-        var textIndexes = new List<int>();
+        // Sized for an ordinary run; long text can consist of characters that map to no glyph or paint nothing.
+        int capacity = Math.Min(text.Length, 256);
+        var glyphIds = new List<int>(capacity);
+        var scalars = new List<int>(capacity);
+        List<int>? textIndexes = tracking == 0D ? null : new List<int>(capacity);
         for (int index = 0; index < text.Length;) {
             cancellationToken.ThrowIfCancellationRequested();
             int textIndex = index;
             int glyph = ReadMappedGlyph(text, ref index, out int scalar);
             if (glyph < 0) continue;
-            textIndexes.Add(textIndex);
-            glyphs.Add((checked((ushort)glyph), scalar));
-        }
-
-        var glyphIds = new List<int>(glyphs.Count);
-        var scalars = new List<int>(glyphs.Count);
-        foreach ((ushort glyph, int scalar) in glyphs) {
-            glyphIds.Add(glyph);
+            textIndexes?.Add(textIndex);
+            glyphIds.Add(checked((ushort)glyph));
             scalars.Add(scalar);
         }
-        bool[]? boundaries = TrackingBoundaries(text, textIndexes);
+        bool[]? boundaries = textIndexes == null ? null : TrackingBoundaries(text, textIndexes);
         bool[]? missingSpaces = FindMissingEmSpaces(glyphIds, scalars);
         OfficeOpenTypeGlyphPositioning[] positioning = _kerning.PositionRun(glyphIds, scalars, synthesizedSpaces: missingSpaces);
 
-        for (int index = 0; index < glyphs.Count; index++) {
+        var contours = new List<List<OfficePoint>>(Math.Min(glyphIds.Count, capacity) * 2);
+        for (int index = 0; index < glyphIds.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
-            ushort glyph = glyphs[index].Glyph;
+            ushort glyph = (ushort)glyphIds[index];
             double glyphX = cursor + positioning[index].XPlacement * scale;
-            List<List<OfficePoint>> glyphContours = glyph == 0 && !HasPaintedNotdefMapping(glyphs[index].Scalar)
+            List<List<OfficePoint>> glyphContours = glyph == 0 && !HasPaintedNotdefMapping(scalars[index])
                 ? new List<List<OfficePoint>>() : ReadGlyphContours(
                 glyph,
                 new FontTransform(scale, 0, 0, -scale, glyphX, baseline),
@@ -990,7 +987,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         }
 
         // One scratch list per thread holds the placed points of the contour being flattened.
-        List<GlyphPoint> points = t_contourPoints ??= new List<GlyphPoint>();
+        List<GlyphPoint> points = t_contourPoints ?? new List<GlyphPoint>();
+        t_contourPoints = null;
         var start = 0;
         for (var c = 0; c < endPts.Length; c++) {
             var end = endPts[c];
@@ -1003,7 +1001,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             AddFlattenedContour(points, contours, ref expandedPointCount, maximumPointCount);
             start = end + 1;
         }
-        if (points.Capacity > MaximumRetainedContourPoints) t_contourPoints = null;
+        if (points.Capacity <= MaximumRetainedContourPoints) t_contourPoints = points;
     }
 
     private const int MaximumRetainedContourPoints = 4096;
@@ -1260,7 +1258,11 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         ref int expandedPointCount,
         int maximumPointCount) {
         if (source.Count == 0) return;
-        var result = new List<OfficePoint>(source.Count + 1);
+        // Flattened curves have an unknown point count, so they grow in a reused buffer and are kept at their exact size.
+        // The buffer goes back only after a completed contour of ordinary size, so a rejected outline leaves nothing behind.
+        List<OfficePoint> result = t_flattenedContour ?? new List<OfficePoint>(256);
+        t_flattenedContour = null;
+        result.Clear();
         var last = source[source.Count - 1];
         var first = source[0];
         var current = first.OnCurve ? first : last.OnCurve ? last : Mid(last, first);
@@ -1283,8 +1285,12 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             index += next.OnCurve ? 2 : 1;
         }
 
-        if (result.Count >= 3) contours.Add(result);
+        if (result.Count >= 3) contours.Add(new List<OfficePoint>(result));
+        if (result.Capacity <= MaximumRetainedContourPoints) t_flattenedContour = result;
     }
+
+    [ThreadStatic]
+    private static List<OfficePoint>? t_flattenedContour;
 
     private static void FlattenQuadratic(
         GlyphPoint start,

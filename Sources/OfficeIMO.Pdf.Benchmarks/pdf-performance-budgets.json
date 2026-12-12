@@ -22,12 +22,12 @@
     },
     "render-svg-12": {
       "maxElapsedMilliseconds": 5000,
-      "maxAllocatedBytes": 134217728,
+      "maxAllocatedBytes": 62914560,
       "maxPeakManagedHeapBytes": 100663296
     },
     "render-png-4": {
       "maxElapsedMilliseconds": 10000,
-      "maxAllocatedBytes": 100663296,
+      "maxAllocatedBytes": 14680064,
       "maxPeakManagedHeapBytes": 100663296
     },
     "compose-serialize-buffered-60": {

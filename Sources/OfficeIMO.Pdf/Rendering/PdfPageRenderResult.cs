@@ -4,6 +4,7 @@ namespace OfficeIMO.Pdf;
 public sealed class PdfPageRenderResult {
     private readonly byte[]? _bytes;
 
+    // The bytes come from the page encoder and are kept without a copy. Bytes returns a copy to callers.
     internal PdfPageRenderResult(
         int pageNumber,
         global::OfficeIMO.Drawing.OfficeImageExportFormat format,
@@ -16,7 +17,7 @@ public sealed class PdfPageRenderResult {
         IReadOnlyList<string>? messages = null) {
         PageNumber = pageNumber;
         Format = format;
-        _bytes = bytes == null ? null : (byte[])bytes.Clone();
+        _bytes = bytes;
         Width = width;
         Height = height;
         Elapsed = elapsed;

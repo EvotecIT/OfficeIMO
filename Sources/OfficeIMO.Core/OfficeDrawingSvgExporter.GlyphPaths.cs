@@ -25,7 +25,7 @@ public static partial class OfficeDrawingSvgExporter {
             text.VerticalAlignment != OfficeTextVerticalAlignment.Top || text.TextDirection == OfficeTextDirection.TopToBottom ||
             text.Font.IsUnderline || text.Font.IsStrikethrough || text.UnderlineStyle != OfficeTextDecorationStyle.None ||
             text.StrikethroughStyle != OfficeTextDecorationStyle.None || text.FontMetricScale != 1D ||
-            text.RasterText.IndexOfAny(new[] { '\r', '\n' }) >= 0 ||
+            text.RasterText.IndexOf('\r') >= 0 || text.RasterText.IndexOf('\n') >= 0 ||
             prepared == null && text.FeatureSettings is { IsDefault: false } ||
             !string.IsNullOrEmpty(text.FontPalette) && text.FontPalette != "normal") {
             if (prepared != null) throw new NotSupportedException(
