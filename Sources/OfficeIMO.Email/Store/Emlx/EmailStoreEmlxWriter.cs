@@ -342,13 +342,13 @@ public sealed class EmailStoreEmlxWriter {
         long flags = original & ~((1L << 26) - 1);
         if (document.MessageMetadata.IsRead == true) flags |= 1L << 0;
         if (PropertyFlag(document, "Emlx:Flag:Deleted")) flags |= 1L << 1;
-        if (PropertyFlag(document, "Emlx:Flag:Answered")) flags |= 1L << 2;
+        if (MboxStatusFlags.IsAnswered(document)) flags |= 1L << 2;
         if (PropertyFlag(document, "Emlx:Flag:Encrypted")) flags |= 1L << 3;
-        if (PropertyFlag(document, "Emlx:Flag:Flagged")) flags |= 1L << 4;
+        if (MboxStatusFlags.IsFlagged(document)) flags |= 1L << 4;
         if (PropertyFlag(document, "Emlx:Flag:Recent")) flags |= 1L << 5;
         if (document.MessageMetadata.IsDraft) flags |= 1L << 6;
         if (PropertyFlag(document, "Emlx:Flag:Initial")) flags |= 1L << 7;
-        if (PropertyFlag(document, "Emlx:Flag:Forwarded")) flags |= 1L << 8;
+        if (MboxStatusFlags.IsForwarded(document)) flags |= 1L << 8;
         if (PropertyFlag(document, "Emlx:Flag:Redirected")) flags |= 1L << 9;
         int attachmentCount = PropertyFlag(document, "Emlx:IsPartial") &&
             TryGetIntegerProperty(document, "Emlx:Flag:AttachmentCount", out int storedAttachmentCount)

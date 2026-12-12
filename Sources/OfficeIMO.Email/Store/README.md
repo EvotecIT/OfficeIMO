@@ -405,11 +405,12 @@ with reader, conversion, and writer diagnostics. `WasTruncated` means the item l
 unprocessed. A run that exhausts the selection exactly at the limit is complete. The default `LossPolicy` blocks
 publication when the limit truncates a conversion or source diagnostics identify unreadable content. Verification
 accepts values the PST writer has to create, such as a message class and recipient-table defaults, only where
-the source has none, so plain mbox, EMLX and Maildir messages convert with the default settings. Source state a PST
-item cannot hold still stops the conversion: Maildir flags such as flagged or answered, Apple Mail metadata beyond the
-read and draft state, attachment count, dates, subject and message ID, the exact bytes of an attached message, and the
-MIME link between an HTML body and its inline images. Set `LossPolicy` to `Report` to convert those messages and get
-each loss in the report.
+the source has none, so plain mbox, EMLX and Maildir messages convert with the default settings. Flagged,
+answered and forwarded messages keep that state as Outlook properties; a message both answered and forwarded keeps only
+the answer. Inline images stay linked to the HTML body, and an attached message is stored as an item. Source state a
+PST item cannot hold still stops the conversion: the deleted flag, Apple Mail metadata such as conversation and remote
+IDs or junk state, and an attached message that is signed, encrypted or does not match its source. Set `LossPolicy` to
+`Report` to convert those messages and get each loss in the report.
 
 A migration checkpoint atomically carries the PST writer state, privacy-safe exact source identity, source catalog,
 options fingerprint, folder mapping, item counts, provenance journal, and verification progress. Resume rechecks the

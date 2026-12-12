@@ -8,6 +8,20 @@ public sealed class PstMimeSourceFidelityTests {
         "Subject: Plain\r\nDate: Sat, 01 Jan 2022 00:00:01 +0100\r\nMessage-ID: <plain@example.test>\r\n" +
         "X-Custom: kept\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nBody\r\n";
 
+    private static readonly byte[] Png = System.Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+    private static readonly string InlineImageMessage =
+        "From: Sender <sender@example.test>\r\nTo: Anna <anna@example.test>\r\nSubject: Picture\r\n" +
+        "Date: Sat, 01 Jan 2022 00:00:01 +0100\r\nMIME-Version: 1.0\r\n" +
+        "Content-Type: multipart/related; boundary=\"rel\"; type=\"multipart/alternative\"\r\n\r\n" +
+        "--rel\r\nContent-Type: multipart/alternative; boundary=\"alt\"\r\n\r\n" +
+        "--alt\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nLogo\r\n" +
+        "--alt\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>Logo <img src=\"cid:logo@example.test\"></p>\r\n" +
+        "--alt--\r\n--rel\r\nContent-Type: image/png; name=\"logo.png\"\r\nContent-ID: <logo@example.test>\r\n" +
+        "Content-Disposition: inline; filename=\"logo.png\"\r\nContent-Transfer-Encoding: base64\r\n\r\n" +
+        System.Convert.ToBase64String(Png) + "\r\n--rel--\r\n";
+
     private static readonly string AppleMetadata = PropertyList("<key>flags</key><integer>1</integer>" +
         "<key>date-sent</key><integer>1640991601</integer><key>subject</key><string>Plain</string>");
 
@@ -29,8 +43,9 @@ public sealed class PstMimeSourceFidelityTests {
     });
 
     [Theory]
-    [InlineData(EmailStoreFormat.MailboxDirectory, "FS", "")]
-    [InlineData(EmailStoreFormat.Emlx, "", "<key>flags</key><integer>17</integer>")]
+    [InlineData(EmailStoreFormat.MailboxDirectory, "ST", "")]
+    [InlineData(EmailStoreFormat.MailboxDirectory, "PRS", "")]
+    [InlineData(EmailStoreFormat.Emlx, "", "<key>flags</key><integer>16777217</integer>")]
     [InlineData(EmailStoreFormat.Emlx, "", "<key>vendor-value</key><string>only here</string>")]
     public void Mailbox_state_a_pst_drops_blocks_the_default_conversion(EmailStoreFormat format, string flags,
         string metadata) => WithRoot(root => {
@@ -40,6 +55,70 @@ public sealed class PstMimeSourceFidelityTests {
             Assert.Throws<InvalidOperationException>(() => EmailStoreConverter.ConvertToPst(source, destination));
             Assert.False(File.Exists(destination));
         });
+
+    [Fact]
+    public void Html_mail_with_an_inline_image_keeps_the_link_between_body_and_image() => WithRoot(root => {
+        EmailDocument document = Convert(root, CreateStore(root, EmailStoreFormat.Mbox, "", "", InlineImageMessage));
+
+        EmailAttachment image = Assert.Single(document.Attachments);
+        Assert.Contains("cid:" + image.ContentId, document.Body.Html);
+        Assert.Equal("image/png", image.ContentType);
+        Assert.True(image.IsInline);
+        Assert.True(image.IsHidden);
+        Assert.Equal(Png, ReadContent(image));
+        // Written back as MIME, the image belongs to the HTML body again instead of being a separate attachment.
+        using var reopened = new EmailDocumentReader().ReadDocument(document.ToBytes(EmailFileFormat.Eml,
+            new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.True(Assert.Single(reopened.Document.Attachments).IsMimeRelated);
+    });
+
+    [Theory]
+    [InlineData("FRS", true, 102)]
+    [InlineData("PS", false, 104)]
+    public void Maildir_state_becomes_outlook_state_and_returns(string flags, bool flagged, int verb) => WithRoot(root => {
+        EmailDocument document = Convert(root, CreateStore(root, EmailStoreFormat.MailboxDirectory, flags, ""));
+
+        AssertState(document, flagged, verb);
+        string maildir = Path.Combine(root, "returned");
+        EmailStoreConverter.ConvertMailbox(Path.Combine(root, "converted.pst"), maildir, EmailStoreMailboxFormat.Maildir,
+            options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
+        Assert.EndsWith("2," + flags, Path.GetFileName(Assert.Single(
+            Directory.EnumerateFiles(maildir, "*.officeimo*", SearchOption.AllDirectories))));
+    });
+
+    [Fact]
+    public void Apple_mail_flags_become_outlook_state() => WithRoot(root => {
+        // Read, answered, flagged, normal priority, uncounted attachments and the high bit Apple Mail sets on every message.
+        const long flags = 0x200000000L | 0x3FC00L | 0x15;
+        EmailDocument document = Convert(root, CreateStore(root, EmailStoreFormat.Emlx, "", PropertyList(
+            "<key>date-received</key><integer>1640991700</integer><key>date-sent</key><integer>1640991601</integer>" +
+            "<key>flags</key><integer>" + flags.ToString(CultureInfo.InvariantCulture) + "</integer>" +
+            "<key>subject</key><string>Plain</string>")));
+
+        AssertState(document, flagged: true, verb: 102);
+        Assert.Equal(1640991700, document.ReceivedDate!.Value.ToUnixTimeSeconds());
+    });
+
+    [Fact]
+    public void An_attached_message_converts_when_all_its_parts_match() => WithRoot(root => {
+        string attached = "From: a@example.test\r\nTo: b@example.test\r\nSubject: Forwarded\r\n" +
+            "MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=outer\r\n\r\n--outer\r\n" +
+            "Content-Type: text/plain\r\n\r\nSee attached\r\n--outer\r\nContent-Type: message/rfc822\r\n\r\n" +
+            InlineImageMessage + "\r\n--outer--\r\n";
+        EmailDocument document = Convert(root, CreateStore(root, EmailStoreFormat.Mbox, "", "", attached));
+
+        EmailDocument inner = Assert.Single(document.Attachments).EmbeddedDocument!;
+        Assert.Equal("Picture", inner.Subject);
+        Assert.Equal("Anna", Assert.Single(inner.Recipients).Address.DisplayName);
+        Assert.Equal(Png, ReadContent(Assert.Single(inner.Attachments)));
+
+        string source = Path.Combine(root, "source.mbox");
+        using EmailStoreSession session = EmailStoreSession.Open(source);
+        EmailDocument altered = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
+        altered.Attachments[0].EmbeddedDocument!.Attachments[0].Content![0] ^= 1;
+        Assert.False(PstWriterProjection.Compare(altered, document,
+            EmailSemanticComparisonOptions.Default, CancellationToken.None).IsMatch);
+    });
 
     [Fact]
     public void Verification_rejects_every_altered_source_value() => WithRoot(root => {
@@ -71,16 +150,40 @@ public sealed class PstMimeSourceFidelityTests {
         }
     });
 
-    private static string CreateStore(string root, EmailStoreFormat format, string maildirFlags, string appleMetadata) {
+    private static EmailDocument Convert(string root, string source) {
+        string destination = Path.Combine(root, "converted.pst");
+        EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(source, destination);
+        Assert.True(report.Verification!.IsSuccessful);
+        Assert.False(report.HasLoss);
+        // Attachment bytes are copied on read, so the document outlives the session.
+        using EmailStoreSession session = EmailStoreSession.Open(destination);
+        return session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
+    }
+
+    private static void AssertState(EmailDocument document, bool flagged, int verb) {
+        Assert.True(document.MessageMetadata.IsRead);
+        Assert.Equal(flagged, document.MessageMetadata.FollowUp.Status == OutlookFollowUpStatus.Flagged);
+        Assert.Equal(verb, document.MapiProperties.Single(property => property.PropertyId == 0x1081).Value);
+    }
+
+    private static byte[] ReadContent(EmailAttachment attachment) {
+        using Stream stream = attachment.OpenContentStream();
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
+    }
+
+    private static string CreateStore(string root, EmailStoreFormat format, string maildirFlags, string appleMetadata,
+        string message = Message) {
         string path = Path.Combine(root, "source" + (format == EmailStoreFormat.Emlx ? ".emlx" :
             format == EmailStoreFormat.Mbox ? ".mbox" : string.Empty));
         if (format == EmailStoreFormat.MailboxDirectory) {
             foreach (string name in new[] { "cur", "new", "tmp" }) Directory.CreateDirectory(Path.Combine(path, name));
-            File.WriteAllText(Path.Combine(path, "cur", "1.host:2," + maildirFlags), Message);
+            File.WriteAllText(Path.Combine(path, "cur", "1.host:2," + maildirFlags), message);
         } else {
             File.WriteAllText(path, format == EmailStoreFormat.Emlx
-                ? Message.Length.ToString(CultureInfo.InvariantCulture) + "\n" + Message + appleMetadata
-                : "From sender@example.test Sat Jan 01 00:00:01 2022\r\n" + Message + "\r\n");
+                ? message.Length.ToString(CultureInfo.InvariantCulture) + "\n" + message + appleMetadata
+                : "From sender@example.test Sat Jan 01 00:00:01 2022\r\n" + message + "\r\n");
         }
         return path;
     }

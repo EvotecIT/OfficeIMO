@@ -11,20 +11,14 @@ internal static class ThunderbirdMboxStatus {
     private const int Marked = 0x0004;
     private const int Forwarded = 0x1000;
 
-    // MS-OXOMSG 2.2.1.14 defines Outlook's reply and forward history values.
-    private static readonly MapiPropertyKey<int> LastVerbExecuted =
-        new MapiPropertyKey<int>("PidTagLastVerbExecuted", 0x1081, MapiPropertyType.Integer32);
-
     /// <summary>Derives native flags and separately reports deletion intent for the migration report.</summary>
     internal static int GetFlags(EmailDocument document, out bool deleted) {
         int flags = document.MessageMetadata.IsRead == true ? Read : 0;
-        int? lastVerb = document.Mapi.GetNullableValue(LastVerbExecuted);
-        if (lastVerb is 102 or 103 || IsSet(document, MboxStatusFlags.AnsweredProperty)) flags |= Replied;
-        if (document.MessageMetadata.FollowUp.Status == OutlookFollowUpStatus.Flagged ||
-            IsSet(document, MboxStatusFlags.FlaggedProperty)) flags |= Marked;
-        if (lastVerb == 104 || IsSet(document, "Emlx:Flag:Forwarded")) flags |= Forwarded;
+        if (MboxStatusFlags.IsAnswered(document)) flags |= Replied;
+        if (MboxStatusFlags.IsFlagged(document)) flags |= Marked;
+        if (MboxStatusFlags.IsForwarded(document)) flags |= Forwarded;
         // Thunderbird's Expunged flag hides a message and makes its content eligible for compaction.
-        deleted = IsSet(document, MboxStatusFlags.DeletedProperty);
+        deleted = MboxStatusFlags.IsSet(document, MboxStatusFlags.DeletedProperty);
         return flags;
     }
 

@@ -237,10 +237,9 @@ public sealed partial class EmailStoreSession {
     private static string GetMaildirFlags(EmailDocument document) {
         var flags = new StringBuilder();
         if (document.MessageMetadata.IsDraft) flags.Append('D');
-        if (PropertyFlag(document, "Emlx:Flag:Flagged") ||
-            document.MessageMetadata.FollowUp.Status == OutlookFollowUpStatus.Flagged) flags.Append('F');
-        if (PropertyFlag(document, "Emlx:Flag:Forwarded")) flags.Append('P');
-        if (PropertyFlag(document, "Emlx:Flag:Answered")) flags.Append('R');
+        if (MboxStatusFlags.IsFlagged(document)) flags.Append('F');
+        if (MboxStatusFlags.IsForwarded(document)) flags.Append('P');
+        if (MboxStatusFlags.IsAnswered(document)) flags.Append('R');
         if (document.MessageMetadata.IsRead == true) flags.Append('S');
         if (PropertyFlag(document, "Emlx:Flag:Deleted")) flags.Append('T');
         return flags.ToString();

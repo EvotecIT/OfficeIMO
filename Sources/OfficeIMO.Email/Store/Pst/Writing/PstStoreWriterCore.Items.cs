@@ -22,6 +22,7 @@ internal sealed partial class PstStoreWriterCore {
                 MaxNestedMessageDepth = _options.MaxNestedMessageDepth,
                 MaxOutputBytes = uint.MaxValue
             });
+        PstMailboxMetadata.AddMessageState(messageBuilder, document);
         // PidTagMessageSize is calculated from the serialized PC and all of its
         // recursively referenced subnode data after those objects are written.
         messageBuilder.Set(MapiKnownProperties.PidTag.MessageSize, 0);

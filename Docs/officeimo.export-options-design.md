@@ -596,9 +596,10 @@ Each item below comes with the exact code location in the review notes.
     items today. Search-folder copies are skipped too, because they repeat items
     of other folders and always count as a loss. Strict and minimal is the safer
     default for data that leaves the store. PST verification doesn't count a
-    value the writer has to create when the source has none, so plain mbox, EMLX
-    and Maildir messages convert by default. A source value that is changed or
-    dropped always counts.
+    value the writer has to create when the source has none, or the MIME
+    containers around a body and its images when the parts match, so ordinary
+    mbox, EMLX and Maildir messages convert by default. A source value that is
+    changed or dropped always counts.
 15. **HTML to PDF has two entry shapes, options and `HtmlRenderRequest`.** The
     request carries the versioned render profile, media, surface, pagination and
     page set, and wraps `HtmlRenderOptions`. The options overloads stay as the

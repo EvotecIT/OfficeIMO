@@ -8,7 +8,7 @@
     "OfficeIMO.Tool",
     "PSWriteOffice"
   ],
-  "description": "Archive writers, email messages, mailboxes, store exports and PST creation now share `OfficeOutputOptions`, so `LossPolicy`, `FileConflict`, `MaxOutputBytes` and `Progress` work the same way everywhere and the options have a public `Clone()`. Email store exports and PST conversion stop on a loss by default and name it; set `LossPolicy` to `Report` to write the result with a loss report. Plain mbox, EMLX and Maildir messages convert to PST with the default settings, and Maildir flags that a PST cannot hold are now reported. `OfficeProgress` also reports completed bytes.",
+  "description": "Archive writers, email messages, mailboxes, store exports and PST creation now share `OfficeOutputOptions`, so `LossPolicy`, `FileConflict`, `MaxOutputBytes` and `Progress` work the same way everywhere and the options have a public `Clone()`. Email store exports and PST conversion stop on a loss by default and name it; set `LossPolicy` to `Report` to write the result with a loss report. mbox, EMLX and Maildir messages convert to PST with the default settings and keep their flagged, answered and forwarded state, which also returns when a PST is exported to mbox, EMLX or Maildir. State a PST cannot hold, such as the deleted flag, is reported. `OfficeProgress` also reports completed bytes.",
   "pr": 4441,
   "breaking": [
     "archives/archive-writer-options-base",

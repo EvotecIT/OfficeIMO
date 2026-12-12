@@ -41,12 +41,12 @@ internal static class PstWriterProjection {
         EmailSemanticComparisonOptions options, CancellationToken cancellationToken) =>
         EmailSemanticComparer.Compare(source, destination, options, () => {
             var accepted = new HashSet<string>(StringComparer.Ordinal);
-            AcceptDocument(accepted, source, destination, "document");
+            AcceptDocument(accepted, source, destination, "document", options, cancellationToken);
             return accepted;
         }, cancellationToken);
 
     private static void AcceptDocument(HashSet<string> accepted, EmailDocument source, EmailDocument destination,
-        string prefix) {
+        string prefix, EmailSemanticComparisonOptions options, CancellationToken cancellationToken) {
         if (source.MessageClass == null && destination.MessageClass == MsgWriter.ResolveMessageClass(source)) {
             accepted.Add(prefix + "/message-class");
         }
@@ -55,11 +55,15 @@ internal static class PstWriterProjection {
             source.Body.Text == destination.Body.Text) accepted.Add(prefix + "/body/text-charset");
         if (destination.Body.HtmlCharset == null && source.Body.Html != null &&
             source.Body.Html == destination.Body.Html) accepted.Add(prefix + "/body/html-charset");
+        // A PST has no multipart containers. The body, content IDs, locations and image bytes are compared themselves.
+        if (source.Body.IsHtmlRelatedRoot && source.Body.Html != null &&
+            source.Body.Html == destination.Body.Html) accepted.Add(prefix + "/body/html-related-root");
 
         string properties = prefix + "/mapi";
-        AcceptStored(accepted, properties, MsgWriter.CreateMessageProperties(source, new List<EmailDiagnostic>(),
-            prefix, new EmailWriterOptions(), source.Format == EmailFileFormat.OutlookTemplate).Properties,
-            destination.MapiProperties);
+        MsgPropertyBuilder expected = MsgWriter.CreateMessageProperties(source, new List<EmailDiagnostic>(),
+            prefix, new EmailWriterOptions(), source.Format == EmailFileFormat.OutlookTemplate);
+        PstMailboxMetadata.AddMessageState(expected, source);
+        AcceptStored(accepted, properties, expected.Properties, destination.MapiProperties);
         AcceptDisplayList(MapiKnownProperties.PidTag.DisplayTo, EmailRecipientKind.To);
         AcceptDisplayList(MapiKnownProperties.PidTag.DisplayCc, EmailRecipientKind.Cc);
         AcceptDisplayList(MapiKnownProperties.PidTag.DisplayBcc, EmailRecipientKind.Bcc);
@@ -85,7 +89,22 @@ internal static class PstWriterProjection {
                 written[index].MapiProperties);
             if (attachments[index].EmbeddedDocument is EmailDocument embedded &&
                 written[index].EmbeddedDocument is EmailDocument writtenEmbedded) {
-                AcceptDocument(accepted, embedded, writtenEmbedded, path + "/embedded");
+                AcceptDocument(accepted, embedded, writtenEmbedded, path + "/embedded", options, cancellationToken);
+                AcceptParsedMessage(attachments[index], embedded, writtenEmbedded, path);
+            }
+            if (attachments[index].IsMimeRelated && IsReferencedByBody(written[index])) accepted.Add(path + "/mime-related");
+        }
+
+        // A PST stores an attached message as an item, not as its original bytes. A signature covers those bytes, so a
+        // protected message is never accepted without them.
+        void AcceptParsedMessage(EmailAttachment attachment, EmailDocument embedded, EmailDocument writtenEmbedded,
+            string path) {
+            if (attachment.MimeDecodingWasAmbiguous || embedded.Protection.IsProtected ||
+                !Compare(embedded, writtenEmbedded, options, cancellationToken).IsMatch) return;
+            accepted.Add(path + "/content");
+            accepted.Add(path + "/content-unavailable");
+            if (!Has(attachment.MapiProperties, MapiKnownProperties.PidTag.AttachSize)) {
+                accepted.Add(path + "/mapi/p-0E20-0003/0000/value");
             }
         }
 
@@ -97,15 +116,18 @@ internal static class PstWriterProjection {
         }
     }
 
+    // PidTagAttachFlags bit 0x4 marks an attachment the HTML body refers to.
+    private static bool IsReferencedByBody(EmailAttachment attachment) =>
+        (attachment.Mapi.GetNullableValue(MapiKnownProperties.PidTag.AttachFlags) & 0x4) == 0x4;
+
     private static void AcceptStored(HashSet<string> accepted, string prefix, IEnumerable<MapiProperty> expected,
         IEnumerable<MapiProperty> stored) {
-        ILookup<uint, MapiProperty> storedByTag = stored.Where(property => property.Name == null)
-            .ToLookup(property => property.PropertyTag);
-        foreach (IGrouping<uint, MapiProperty> group in expected.Where(property => property.Name == null)
-                     .GroupBy(property => property.PropertyTag)) {
-            MapiProperty[] matches = storedByTag[group.Key].ToArray();
+        ILookup<string?, MapiProperty> storedByIdentity = stored.ToLookup(EmailSemanticSnapshotBuilder.DescribeNumeric);
+        foreach (IGrouping<string?, MapiProperty> group in expected.GroupBy(EmailSemanticSnapshotBuilder.DescribeNumeric)) {
+            if (group.Key == null) continue;
+            MapiProperty[] matches = storedByIdentity[group.Key].ToArray();
             if (matches.Length != 1 || group.Count() != 1 || !IsSameValue(group.First().Value, matches[0].Value)) continue;
-            accepted.Add(string.Concat(prefix, "/", EmailSemanticSnapshotBuilder.DescribeStandard(matches[0]), "/0000/value"));
+            accepted.Add(string.Concat(prefix, "/", group.Key, "/0000/value"));
         }
     }
 
