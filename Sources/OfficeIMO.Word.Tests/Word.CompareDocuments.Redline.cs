@@ -1282,6 +1282,70 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRestoresCellControlOnlyInItsDeletedRow() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_deleted_row_control");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                using WordDocument document = WordDocument.Create(path);
+                WordTable table = document.AddTable(path == source ? 2 : 1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Owner";
+                if (path == source) {
+                    table.Rows[1].Cells[0].Paragraphs[0].Text = "Finance";
+                    WrapCellInCellContentControl(table.Rows[1].Cells[0], "Department");
+                }
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (WordDocument rejected = WordDocument.Load(output)) {
+                rejected.RejectRevisions();
+                Body body = WordPartXml.Body(rejected);
+                Assert.Equal("OwnerFinance", body.InnerText);
+                Table table = Assert.Single(body.Elements<Table>());
+                Assert.Equal("Finance", Assert.Single(table.Elements<TableRow>().Last().Descendants<SdtCell>()).InnerText);
+            }
+            using (WordDocument accepted = WordDocument.Load(output)) {
+                accepted.AcceptRevisions();
+                Assert.Equal("Owner", WordPartXml.Body(accepted).InnerText);
+            }
+        }
+
+        [Fact]
+        public void CompareRestoresCellControlOnlyInItsDeletedTable() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_deleted_table_control");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument document = WordDocument.Create(source)) {
+                document.AddParagraph("Status");
+                WordTable table = document.AddTable(1, 2);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Owner";
+                table.Rows[0].Cells[1].Paragraphs[0].Text = "Finance";
+                WrapCellInCellContentControl(table.Rows[0].Cells[1], "Department");
+                document.Save();
+            }
+            using (WordDocument document = WordDocument.Create(target)) {
+                document.AddParagraph("Status");
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (WordDocument rejected = WordDocument.Load(output)) {
+                rejected.RejectRevisions();
+                Body body = WordPartXml.Body(rejected);
+                Assert.Equal("StatusOwnerFinance", body.InnerText);
+                Table table = Assert.Single(body.Elements<Table>());
+                Assert.Equal("Finance", Assert.Single(table.Descendants<SdtCell>()).InnerText);
+            }
+            using (WordDocument accepted = WordDocument.Load(output)) {
+                accepted.AcceptRevisions();
+                Body body = WordPartXml.Body(accepted);
+                Assert.Equal("Status", body.InnerText);
+                Assert.Empty(body.Elements<Table>());
+            }
+        }
+
+        [Fact]
         public void CompareStructureCreatesInPlaceTargetRedlineForTableCellContentControlTextChanges() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_table_cell_sdt_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
