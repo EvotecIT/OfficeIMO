@@ -1,69 +1,42 @@
-using System.Globalization;
-using System.Security.Cryptography;
 using System.Text.Json;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Access.Verification {
-    // Compares the fixed Inventory corpus with the Access PDF rasters. Reference
-    // file names come from the probe, never from paths supplied by the manifest.
-    internal sealed class ReportImageProbe {
-        private readonly string _reference;
-        private readonly Dictionary<string, JsonElement> _reports;
+    internal sealed class ReportImageProbe : ReportOutputProbe {
         private readonly int _dpi;
+        private readonly string? _candidate;
         private readonly OfficeImageExportOptions _options = new() { LossPolicy = OfficeLossPolicy.Fail };
-        private readonly List<object> _pages = new();
 
-        private ReportImageProbe(string reference, JsonElement manifest, byte[] font) {
-            _reference = reference;
+        internal ReportImageProbe(string reference, JsonElement manifest, byte[]? font, string? candidate)
+            : base(reference, manifest) {
+            _candidate = candidate;
             _dpi = manifest.TryGetProperty("dpi", out var dpi) ? dpi.GetInt32() : 96;
             if (_dpi is not (96 or 144 or 192)) throw new InvalidDataException("Unsupported report resolution.");
             _options.Scale = _dpi / 72d;
-            _reports = manifest.GetProperty("reports").EnumerateArray().ToDictionary(r => r.GetProperty("database").GetString()!);
-            _options.Fonts.Add("Arial", font);
+            if (font != null) _options.Fonts.Add("Arial", font);
         }
 
-        internal static void Compare(string reference, string output, string fontPath) {
-            if (Directory.Exists(output)) throw new IOException("Use a fresh image comparison directory.");
-            using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(reference, "reports.json")));
-            var root = manifest.RootElement;
-            if (root.GetProperty("culture").GetString() != CultureInfo.CurrentCulture.Name)
-                throw new InvalidDataException("Run the image comparison with the native reference culture.");
-            byte[] font = File.ReadAllBytes(fontPath);
-            var probe = new ReportImageProbe(reference, root, font);
-            Directory.CreateDirectory(output);
-            ReportReferenceProbe.Create(output, probe);
-            if (probe._reports.Count != 0) throw new InvalidDataException("Unmatched native reports.");
-            File.WriteAllText(Path.Combine(output, "images.json"), JsonSerializer.Serialize(new {
-                referenceWriter = root.GetProperty("writerSha256"),
-                writer = Hash(File.ReadAllBytes(typeof(AccessDocument).Assembly.Location)),
-                font = Hash(font), dpi = probe._dpi, pages = probe._pages
-            }, new JsonSerializerOptions { WriteIndented = true }));
-        }
-
-        private static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
-
-        internal void VerifyLayout(string path) {
-            var name = Path.GetFileName(path);
-            using var original = JsonDocument.Parse(File.ReadAllText(Path.Combine(_reference, name + ".json")));
-            using var current = JsonDocument.Parse(File.ReadAllText(path + ".json"));
-            var pages = current.RootElement.GetProperty("pages");
-            if (!JsonElement.DeepEquals(original.RootElement.GetProperty("pages"), pages) ||
-                pages.GetArrayLength() != _reports[name].GetProperty("pages").GetArrayLength())
-                throw new InvalidDataException($"Page content or control geometry changed in {name}.");
-            _reports.Remove(name);
-        }
-
-        internal void Render(string path, AccessReportPage page, OfficeDrawing drawing) {
+        internal override void CheckPage(string path, AccessReportPage page, OfficeDrawing drawing) {
             var name = Path.GetFileName(path);
             string file = $"{name}-page-{page.Number}.png";
-            var record = _reports[name].GetProperty("pages")[page.Number - 1];
-            byte[] original = File.ReadAllBytes(Path.Combine(_reference, file));
+            var record = Reports[name].GetProperty("pages")[page.Number - 1];
+            byte[] original = File.ReadAllBytes(Path.Combine(Reference, file));
             if (record.GetProperty("page").GetInt32() != page.Number || record.GetProperty("rasterSha256").GetString() != Hash(original))
                 throw new InvalidDataException($"Native raster mismatch for {file}.");
-            var image = drawing.ToImage(_options);
-            if (image.Diagnostics.Count != 0) throw new InvalidDataException($"Image export diagnostics for {file}.");
-            byte[] candidate = image.Bytes;
-            File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(path)!, file), candidate);
+            byte[] candidate;
+            if (_candidate == null) {
+                var image = drawing.ToImage(_options);
+                if (image.Diagnostics.Count != 0) throw new InvalidDataException($"Image export diagnostics for {file}.");
+                candidate = image.Bytes;
+                File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(path)!, file), candidate);
+            } else {
+                if (page.Number == 1 && Directory.EnumerateFiles(_candidate, name + "-page-*.png").Count() !=
+                    Reports[name].GetProperty("pages").GetArrayLength())
+                    throw new InvalidDataException($"Unexpected candidate page count for {name}.");
+                candidate = File.ReadAllBytes(Path.Combine(_candidate, file));
+                if (!candidate.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }))
+                    throw new InvalidDataException($"Expected PNG data for {file}.");
+            }
             var before = OfficeRasterImageDecoder.Decode(original);
             var after = OfficeRasterImageDecoder.Decode(candidate);
             // Access exports a height of 842.01 points for the 842-point A4 sheet.
@@ -111,7 +84,7 @@ namespace OfficeIMO.Access.Verification {
                     (!occupied[i] && pixels[offset] != 255))
                     throw new InvalidDataException($"Unexpected color, transparency or marks outside the controls in {file}.");
             }
-            _pages.Add(new { file, reference = Hash(original), candidate = Hash(candidate), controls, frames, maxOffset, maxInkChange });
+            Pages.Add(new { file, reference = Hash(original), candidate = Hash(candidate), controls, frames, maxOffset, maxInkChange });
 
             void CheckEdge(int start, int axis, int end, bool horizontal) {
                 // A black hairline can straddle two pixels. Inspect the median

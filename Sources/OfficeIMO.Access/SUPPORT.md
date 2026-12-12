@@ -147,6 +147,21 @@ The check requires matching reference image hashes, page counts, section placeme
 
 The output includes each PNG and an `images.json` manifest with assembly, font and image hashes and per-page measurements. This comparison covers the fixed Inventory designs, Arial 8 and the reference host culture. Alternate fonts, other resolutions, check box appearance and shared Reporting output need separate qualification.
 
+### Comparing external PNG and fixed HTML output
+
+Use a separate candidate directory and a fresh output directory for each comparison. Both commands regenerate the Inventory layouts and check the page contents and positions against the saved reference. They run without desktop Access.
+
+```sh
+dotnet run --project Sources/OfficeIMO.Access.Verification -c Release -- --compare-report-pngs <reference-directory> <output-directory> <candidate-directory>
+dotnet run --project Sources/OfficeIMO.Access.Verification -c Release -- --compare-report-html <reference-directory> <output-directory> <candidate-directory>
+```
+
+Name each PNG after the database and one-based page number, for example `inventory-6.mdb-page-1.png`. Use the same resolution as the reference. The PNG comparison applies the image checks above to every candidate page.
+
+Supply one fixed HTML export per database, for example `inventory-6.mdb.html`. The check reads the XML-compatible markup emitted by Reporting for this layout. It compares page size, item order, text, alignment, Arial size and line height, clipping classes, text rectangles and frame geometry. It does not open a browser, measure the installed font or check the painted pixels.
+
+The `pngs.json` and `html.json` results identify the Access layout assembly and record candidate file hashes. Record the external renderer version and font inputs separately. These checks do not establish which renderer produced a file.
+
 ### Native report PDF references
 
 Run `Test-NativeReportReference.ps1` from the Access verification project with fresh output and build directories on Windows with Access and Poppler tools on PATH. The probe creates twenty-four synthetic databases with reverse insertion order, Unicode item names, explicit detail ordering and calculated amounts. The 6- and 72-record reports include groups and totals. The 7-record case checks Currency products and totals with four fractional digits in the host culture. The 8-record case has only detail ordering. The 9- and 10-record cases exchange Date/Time and Currency as group and detail keys. They distinguish timestamps one second apart and prices differing by 0.0001. The 11-record case sorts by AutoNumber within each group. The 12-record case groups by AutoNumber, with one detail per group across two pages. The 13-record case displays bound dates, times, timestamps and positive, zero and negative Currency amounts using the host culture. With Arial 8 and Polish regional settings, Access reserves an additional 105 twips at the right edge of a bound Currency control. The report drawing uses that spacing. Other fonts and locales have no placement guarantee. The 73-record case adds a report heading before the first page heading and a grand total of 10,293 across seven groups. The 74-record case moves complete groups to a fresh page. The 75-record case keeps a heading with its first detail. Access exports each named, event-free report to PDF with active content disabled. The verification retains all page images, font inventories, word bounds and per-page observations. It checks matching 96 dpi page hashes between Jet 4 and ACE 12 and reopens separate design-saved copies in Access and OfficeIMO to check the stored ordering.

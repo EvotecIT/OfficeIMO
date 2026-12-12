@@ -38,7 +38,7 @@ namespace OfficeIMO.Access.Verification {
             }
         }
 
-        internal static void Create(string directory, ReportImageProbe? images = null) {
+        internal static void Create(string directory, ReportOutputProbe? probe = null) {
             foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
                 foreach (int count in Counts) {
                     string extension = format == AccessFileFormat.Mdb ? "mdb" : "accdb";
@@ -93,7 +93,7 @@ namespace OfficeIMO.Access.Verification {
                         var actual = XDocument.Parse(svg).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value);
                         if (!actual.SequenceEqual(expected)) throw new InvalidDataException($"Unexpected SVG text on page {page.Number}.");
                         File.WriteAllText($"{path}-page-{page.Number}.svg", svg);
-                        images?.Render(path, page, drawing);
+                        probe?.CheckPage(path, page, drawing);
                     }
                     var placements = pages.Select(page => new {
                         page.Number,
@@ -117,7 +117,7 @@ namespace OfficeIMO.Access.Verification {
                         headerHeight = plan.PageHeader!.Height,
                         footerHeight = plan.PageFooter!.Height
                     }));
-                    images?.VerifyLayout(path);
+                    probe?.VerifyLayout(path);
                 }
             }
         }
