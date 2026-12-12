@@ -8,6 +8,22 @@ namespace OfficeIMO.Tool.Tests;
 
 public sealed class PdfPrintCommandTests {
     [Fact]
+    public async Task DirectQueueProbingRequiresAnExplicitChoice() {
+        string path = Path.Combine(Path.GetTempPath(), "print-route-" + Guid.NewGuid().ToString("N") + ".pdf");
+        PdfPlainTextConverter.ToPdfDocumentResult("Direct route").TrySaveWithEvidence(path).RequireSuccess();
+        try {
+            var service = new PrinterBoundary();
+            using var output = new StringWriter();
+            using var error = new StringWriter();
+            int code = await WorkflowPrintCommand.RunAsync(["print", path, "--printer", "Test queue", "--prefer-direct"], output, error, default, service);
+            Assert.Equal(0, code);
+            Assert.Equal(PrintRoute.Automatic, service.Options!.Route);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task PrintSendsTheComposedJobAndExplicitDeliverySettings() {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-print-cli-" + Guid.NewGuid().ToString("N") + ".pdf");
         PdfPlainTextConverter.ToPdfDocumentResult("Print command content").TrySaveWithEvidence(path).RequireSuccess();
@@ -15,19 +31,30 @@ public sealed class PdfPrintCommandTests {
             var service = new PrinterBoundary();
             using var output = new StringWriter();
             using var error = new StringWriter();
+            int checkedCode = await WorkflowPrintCommand.RunAsync(["print", path, "--printer", "Test queue", "--preflight"], output, error, default, service);
+            Assert.Equal(0, checkedCode);
+            Assert.Null(service.Document);
+            using (var preflight = JsonDocument.Parse(output.ToString())) {
+                Assert.Equal(1, preflight.RootElement.GetProperty("printedSides").GetInt32());
+                Assert.Equal("Capabilities", preflight.RootElement.GetProperty("validation").GetString());
+                Assert.Equal(JsonValueKind.Null, preflight.RootElement.GetProperty("physicalSheets").ValueKind);
+                Assert.Equal(JsonValueKind.Null, preflight.RootElement.GetProperty("printableAreaPoints").ValueKind);
+            }
+            output.GetStringBuilder().Clear();
             int code = await WorkflowPrintCommand.RunAsync(["print", path, "--printer", "Test queue", "--copies", "2", "--duplex", "long", "--dpi", "72",
                 "--pages-per-sheet", "9", "--scale", "custom", "--custom-scale", "25", "--alignment", "bottom-right",
                 "--margin-left", "24", "--color", "grayscale", "--raster-grayscale"],
                 output, error, CancellationToken.None, service);
             Assert.Equal((int)OfficeImoToolExitCode.Success, code);
             Assert.Single(service.Document!.Plan.Sheets);
-            Assert.Equal(PdfPrintColorMode.Grayscale, service.Document.Plan.ColorMode);
-            PdfPrintPlacement placement = Assert.Single(service.Document.Plan.Sheets[0].Placements);
+            Assert.Equal(PrintColorMode.Grayscale, service.Document.Plan.ColorMode);
+            PrintPlacement placement = Assert.Single(service.Document.Plan.Sheets[0].Placements);
             Assert.Equal(0.25, placement.Scale);
             Assert.Equal(24, placement.SlotX);
             Assert.Equal(placement.SlotX + placement.SlotWidth - placement.Width, placement.X, 6);
             Assert.Equal(2, service.Options!.Copies);
-            Assert.Equal(PdfPrintDuplex.LongEdge, service.Options.Duplex);
+            Assert.Equal(PrintRoute.Queue, service.Options.Route);
+            Assert.Equal(PrintDuplex.LongEdge, service.Options.Duplex);
             Assert.Equal(72, service.Options.MaximumRasterDpi);
             Assert.True(service.Options.RasterizeGrayscale);
             using (JsonDocument receipt = JsonDocument.Parse(output.ToString())) {
@@ -67,8 +94,8 @@ public sealed class PdfPrintCommandTests {
             Assert.Equal((int)OfficeImoToolExitCode.Success, await WorkflowPrintCommand.RunAsync(["print", path, "--printer", "Test queue", "--paper", "A4",
                 "--finishing", "staple-top-left,FoldHalf", "--quality", "high", "--media-type", "photographic-glossy", "--borderless", "--use-queue"],
                 TextWriter.Null, TextWriter.Null, CancellationToken.None, service));
-            Assert.Equal([PdfPrintFinishing.StapleTopLeft, PdfPrintFinishing.FoldHalf], service.Options!.Finishings);
-            Assert.Equal((PdfPrintQuality.High, "photographic-glossy", true, PdfPrintRoute.Queue),
+            Assert.Equal([PrintFinishing.StapleTopLeft, PrintFinishing.FoldHalf], service.Options!.Finishings);
+            Assert.Equal((PrintQuality.High, "photographic-glossy", true, PrintRoute.Queue),
                 (service.Options.Quality, service.Options.MediaTypeId, service.Options.Borderless, service.Options.Route));
             await Assert.ThrowsAsync<WorkflowUsageException>(() => WorkflowPrintCommand.RunAsync(["print", path, "--printer", "Test queue", "--finishing", "4"],
                 TextWriter.Null, TextWriter.Null, CancellationToken.None, service));
@@ -96,7 +123,7 @@ public sealed class PdfPrintCommandTests {
         Environment.SetEnvironmentVariable(variable, "secret");
         try {
             string[] rest = WorkflowPrintCommand.TakeConnectionOptions(["printers", "--printer-user", "alice", "--printer-password-env", variable,
-                "--trust-certificate", "AA:BB", "--status", "ipps://printer/ipp/print", "--trust-certificate", "CC:DD"], out PdfPrinterServiceOptions options);
+                "--trust-certificate", "AA:BB", "--status", "ipps://printer/ipp/print", "--trust-certificate", "CC:DD"], out PrintServiceOptions options);
             Assert.Equal(["printers", "--status", "ipps://printer/ipp/print"], rest);
             System.Net.NetworkCredential credential = Assert.IsType<System.Net.NetworkCredential>(options.Credentials);
             Assert.Equal(("alice", "secret"), (credential.UserName, credential.Password));
@@ -189,25 +216,25 @@ public sealed class PdfPrintCommandTests {
         } finally { File.Delete(path); }
     }
 
-    private sealed class PrinterBoundary : IPdfPrinterService {
-        public Task<PdfPrintJobStatus> GetJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new PdfPrintJobStatus(printerName, jobId, PdfPrintJobState.Completed));
-        public Task<PdfPrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new PdfPrinterStatus(printerName, PdfPrinterState.Stopped) { StateReasons = ["media-empty-error"], IsAcceptingJobs = true });
-        public Task<PdfPrintJobStatus> CancelJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new PdfPrintJobStatus(printerName, jobId, PdfPrintJobState.Canceled));
-        public PdfPrinterMedia? DefaultMedia { get; init; }
-        public PdfPrintJob? Document { get; private set; }
-        public PdfPrintDeliveryOptions? Options { get; private set; }
-        public Task<IReadOnlyList<PdfPrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<PdfPrinterInfo>>([new("Test queue", false, false)]);
-        public Task<PdfPrinterCapabilities> GetCapabilitiesAsync(string printerName, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new PdfPrinterCapabilities {
-                PrinterName = printerName, DefaultMedia = DefaultMedia, Finishings = [PdfPrintFinishing.StapleTopLeft], Qualities = [PdfPrintQuality.Draft, PdfPrintQuality.High]
+    private sealed class PrinterBoundary : IPrintService {
+        public Task<PrintJobSnapshot> GetJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PrintJobSnapshot(printerName, jobId, PrintJobState.Completed));
+        public Task<PrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PrinterStatus(printerName, PrinterState.Stopped) { StateReasons = ["media-empty-error"], IsAcceptingJobs = true });
+        public Task<PrintJobSnapshot> CancelJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PrintJobSnapshot(printerName, jobId, PrintJobState.Canceled));
+        public PrinterMedia? DefaultMedia { get; init; }
+        public PrintJob? Document { get; private set; }
+        public PrintDeliveryOptions? Options { get; private set; }
+        public Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<PrinterInfo>>([new("Test queue", false, false)]);
+        public Task<PrinterCapabilities> GetCapabilitiesAsync(string printerName, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PrinterCapabilities {
+                PrinterName = printerName, DefaultMedia = DefaultMedia, Finishings = [PrintFinishing.StapleTopLeft], Qualities = [PrintQuality.Draft, PrintQuality.High]
             });
-        public Task<PdfPrintSubmission> SubmitAsync(PdfPrintJob job, PdfPrintDeliveryOptions options, CancellationToken cancellationToken = default) {
+        public Task<PrintSubmission> SubmitAsync(PrintJob job, PrintDeliveryOptions options, CancellationToken cancellationToken = default) {
             Document = job; Options = options;
-            return Task.FromResult(new PdfPrintSubmission(options.PrinterName, "test-42", job.Plan.Sheets.Count, options.Copies, null));
+            return Task.FromResult(new PrintSubmission(options.PrinterName, "test-42", job.Plan.Sheets.Count, options.Copies, null));
         }
     }
 }

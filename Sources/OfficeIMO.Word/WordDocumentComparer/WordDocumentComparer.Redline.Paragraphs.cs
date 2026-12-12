@@ -202,7 +202,20 @@ namespace OfficeIMO.Word {
             bool tracksDeletedParagraphs = options.TrackTextFindings && RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph);
             foreach (RedlineParagraphEntry sourceEntry in sourceParagraphs) {
                 if (!tracksDeletedParagraphs || deletedParagraphPlaces == null || !IsEmptyBodyParagraph(sourceEntry) ||
-                    deletedCopies.ContainsKey(sourceEntry.Paragraph) || deletedParagraphPlaces.Matched(sourceEntry) >= 0) {
+                    deletedCopies.ContainsKey(sourceEntry.Paragraph)) continue;
+
+                int match = deletedParagraphPlaces.Matched(sourceEntry);
+                if (match >= 0) {
+                    // Display equations look like empty paragraphs to the text matcher. Keep
+                    // the matched mark and track the equation even when it replaces a blank.
+                    // Body entries precede the other stories, so their local index is absolute.
+                    var paired = targetEntries[match].Paragraph;
+                    if (IsSingleDisplay(paired, out var editedDisplay) &&
+                        (IsSingleDisplay(sourceEntry.Paragraph, out var originalDisplay)
+                            ? !AreComparisonTextEqual(originalDisplay.InnerText, editedDisplay.InnerText, options)
+                            : sourceEntry.Paragraph.Children().ToList().All(child => child.Is(W, "pPr")))) {
+                        RewriteParagraphWithTrackedContent(sourceEntry.Paragraph, paired, options);
+                    }
                     continue;
                 }
                 OfficeXmlNode copy = InsertDeletedParagraph(targetDocument, targetParagraphs, sourceEntry, deletedParagraphPlaces.Find(sourceEntry), string.Empty, options,
@@ -218,8 +231,11 @@ namespace OfficeIMO.Word {
                     (!insertedSections && targetEntry.Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists)) {
                     continue;
                 }
+                // An inserted final equation already borrowed the preceding paragraph mark.
+                if (targetEntry.Paragraph.Child(W, "ins").Child(OfficeXmlNamespaces.Math, "oMathPara").Exists) continue;
                 OfficeXmlNode markParagraph = TrackedMarkParagraph(targetEntry.Paragraph);
                 if (!insertedSections && markParagraph.Child(W, "pPr").Child(W, "sectPr").Exists) continue;
+                if (IsSingleDisplay(targetEntry.Paragraph, out _)) TrackInsertedParagraphContent(targetEntry.Paragraph, options);
                 TrackParagraphMark(markParagraph, "ins", options);
             }
 
@@ -454,6 +470,15 @@ namespace OfficeIMO.Word {
                 if (block.Child(W, "pPr").Child(W, "sectPr").Exists) sections = true;
             }
             return sections;
+        }
+
+        private static bool IsSingleDisplay(OfficeXmlNode paragraph, out OfficeXmlNode display) {
+            display = paragraph.Child(OfficeXmlNamespaces.Math, "oMathPara");
+            if (display.IsNone || !paragraph.Parent.Is(W, "body")) return false;
+            foreach (var child in paragraph.Children()) {
+                if (child != display && !child.Is(W, "pPr")) return false;
+            }
+            return true;
         }
 
         private static bool IsEmptyBodyParagraph(RedlineParagraphEntry entry) =>
@@ -1586,6 +1611,10 @@ namespace OfficeIMO.Word {
         private sealed class DeletedParagraphPlaces {
             private readonly Dictionary<string, PartPlaces> _parts = new(StringComparer.Ordinal);
 
+            private static bool IsBlankMark(OfficeXmlNode paragraph) =>
+                paragraph.Parent.Is(W, "body") && !paragraph.Child(W, "pPr").Child(W, "sectPr").Exists &&
+                paragraph.Children().ToList().All(child => child.Is(W, "pPr"));
+
             internal DeletedParagraphPlaces(IReadOnlyList<RedlineParagraphEntry> sourceParagraphs, IReadOnlyList<RedlineParagraphEntry> targetParagraphs, WordComparisonResult result,
                 ISet<WordComparisonFinding> unrelatedPairs, IReadOnlyList<(OfficeXmlNode Source, OfficeXmlNode Target)>? pairedBodyTables = null) {
                 ILookup<string, RedlineParagraphEntry> targetParts = targetParagraphs.ToLookup(entry => entry.PartKey, StringComparer.Ordinal);
@@ -1598,10 +1627,20 @@ namespace OfficeIMO.Word {
                             tables.Add(new TableAnchor(ParagraphsBefore(sourceTable, sourcePartList), ParagraphsBefore(targetTable, targetPart), targetTable));
                         }
                     }
+                    // A separator between removed tables or the final blank after a table
+                    // doesn't share the start of the story with an opening blank line.
+                    OfficeXmlNode first = sourcePart.First().Paragraph;
+                    bool startsAfterRemovedTables = first.Parent.Is(W, "body") && targetPart.Count > 0 &&
+                        targetPart[0].Paragraph.Parent.Is(W, "body") &&
+                        !targetPart[0].Paragraph.Parent.Child(W, "tbl").Exists &&
+                        !targetPart[0].Paragraph.Parent.Child(W, "sdt").Exists &&
+                        (first.Parent.Children(W, "tbl").ToList().Count > 1 ||
+                         (sourcePart.Count() == 1 && IsBlankMark(first) && IsBlankMark(targetPart[targetPart.Count - 1].Paragraph))) &&
+                        first.Parent.Children().ToList().FirstOrDefault(node => node.Is(W, "tbl") || node.Is(W, "p")).Is(W, "tbl");
                     _parts.Add(sourcePart.Key, new PartPlaces(
                         sourcePart.Select(entry => GetParagraphText(entry.Paragraph)).ToArray(),
                         targetPart.Select(entry => GetParagraphText(entry.Paragraph)).ToArray(),
-                        tables,
+                        tables, startsAfterRemovedTables,
                         // A section break on the source's last paragraph goes in with its deleted copy, so that paragraph
                         // isn't paired with the target's last one.
                         pairsStoryEnds: !sourcePart.Last().Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists));
@@ -1691,9 +1730,11 @@ namespace OfficeIMO.Word {
                 private readonly string[] _sourceTexts;
                 private readonly string[] _targetTexts;
                 private readonly List<TableAnchor> _tables;
+                private readonly bool _startsAfterRemovedTables;
                 private readonly bool _pairsStoryEnds;
 
-                internal PartPlaces(string[] sourceTexts, string[] targetTexts, List<TableAnchor> tables, bool pairsStoryEnds) {
+                internal PartPlaces(string[] sourceTexts, string[] targetTexts, List<TableAnchor> tables, bool startsAfterRemovedTables, bool pairsStoryEnds) {
+                    _startsAfterRemovedTables = startsAfterRemovedTables;
                     _tables = tables;
                     _pairsStoryEnds = pairsStoryEnds;
                     _sourceTexts = sourceTexts;
@@ -1790,7 +1831,8 @@ namespace OfficeIMO.Word {
                     int sourceTable = NeighbourTable(sourceIndex, sourceText, step, anchor => anchor.Source);
                     int targetTable = NeighbourTable(targetIndex, targetText, step, anchor => anchor.Target);
                     if (sourceTable >= 0 || targetTable >= 0) return sourceTable == targetTable;
-                    return sourceText < 0 ? targetText < 0 : targetText >= 0 && _matchedTarget[sourceText] == targetText;
+                    if (sourceText < 0) return targetText < 0 && (step > 0 || !_startsAfterRemovedTables);
+                    return targetText >= 0 && _matchedTarget[sourceText] == targetText;
                 }
 
                 /// <summary>The paired table between the paragraph and its neighbour with text on one side (nearest one), or -1.</summary>

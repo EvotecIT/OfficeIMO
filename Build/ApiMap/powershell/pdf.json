@@ -14174,6 +14174,334 @@
               "pipeline": "none"
             }
           ]
+        },
+        {
+          "name": "Entity",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none",
+              "wildcards": true
+            },
+            {
+              "name": "OutputPath",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Entity",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "none",
+              "notes": "Entity kinds or registered scheme identifiers."
+            },
+            {
+              "name": "CaseSensitive",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FillColor",
+              "type": "OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "OnlyPaintMatches",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "Argument transformation also accepts a plain string (with a warning) or a PSCredential (its password)."
+            },
+            {
+              "name": "IgnorePermissionRestrictions",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "After successful authentication only; never bypasses a missing password."
+            },
+            {
+              "name": "LoadOptions",
+              "type": "PdfLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MinimumConfidence",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "EntityDirectory",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none",
+              "wildcards": true
+            },
+            {
+              "name": "OutputDirectory",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Entity",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "none",
+              "notes": "Entity kinds or registered scheme identifiers."
+            },
+            {
+              "name": "CaseSensitive",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FillColor",
+              "type": "OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "OnlyPaintMatches",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "Argument transformation also accepts a plain string (with a warning) or a PSCredential (its password)."
+            },
+            {
+              "name": "IgnorePermissionRestrictions",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "After successful authentication only; never bypasses a missing password."
+            },
+            {
+              "name": "LoadOptions",
+              "type": "PdfLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MinimumConfidence",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "EntityLiteralPath",
+          "default": false,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "propertyName"
+            },
+            {
+              "name": "OutputPath",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Entity",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "none",
+              "notes": "Entity kinds or registered scheme identifiers."
+            },
+            {
+              "name": "CaseSensitive",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FillColor",
+              "type": "OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "OnlyPaintMatches",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "Argument transformation also accepts a plain string (with a warning) or a PSCredential (its password)."
+            },
+            {
+              "name": "IgnorePermissionRestrictions",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "After successful authentication only; never bypasses a missing password."
+            },
+            {
+              "name": "LoadOptions",
+              "type": "PdfLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MinimumConfidence",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "EntityLiteralPathDirectory",
+          "default": false,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "propertyName"
+            },
+            {
+              "name": "OutputDirectory",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "Entity",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "none",
+              "notes": "Entity kinds or registered scheme identifiers."
+            },
+            {
+              "name": "CaseSensitive",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "FillColor",
+              "type": "OfficeColor",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "OnlyPaintMatches",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "Argument transformation also accepts a plain string (with a warning) or a PSCredential (its password)."
+            },
+            {
+              "name": "IgnorePermissionRestrictions",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "After successful authentication only; never bypasses a missing password."
+            },
+            {
+              "name": "LoadOptions",
+              "type": "PdfLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MinimumConfidence",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
         }
       ],
       "shouldProcess": true,
@@ -14605,6 +14933,110 @@
             {
               "name": "LoadOptions",
               "type": "PdfLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "Entity",
+          "default": false,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none",
+              "wildcards": true
+            },
+            {
+              "name": "Entity",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "none",
+              "notes": "Entity kinds or registered scheme identifiers."
+            },
+            {
+              "name": "CaseSensitive",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "Argument transformation also accepts a plain string (with a warning) or a PSCredential (its password)."
+            },
+            {
+              "name": "IgnorePermissionRestrictions",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "After successful authentication only; never bypasses a missing password."
+            },
+            {
+              "name": "LoadOptions",
+              "type": "PdfLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MinimumConfidence",
+              "type": "double",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "EntityLiteralPath",
+          "default": false,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "propertyName"
+            },
+            {
+              "name": "Entity",
+              "type": "string[]",
+              "mandatory": true,
+              "pipeline": "none",
+              "notes": "Entity kinds or registered scheme identifiers."
+            },
+            {
+              "name": "CaseSensitive",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Password",
+              "type": "SecureString",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "Argument transformation also accepts a plain string (with a warning) or a PSCredential (its password)."
+            },
+            {
+              "name": "IgnorePermissionRestrictions",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "After successful authentication only; never bypasses a missing password."
+            },
+            {
+              "name": "LoadOptions",
+              "type": "PdfLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MinimumConfidence",
+              "type": "double",
               "mandatory": false,
               "pipeline": "none"
             }

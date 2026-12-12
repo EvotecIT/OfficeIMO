@@ -288,6 +288,65 @@ namespace OfficeIMO.Tests {
             Assert.Contains(paragraph.Descendants<InsertedRun>(), run => run.InnerText == "June");
         }
 
+        [Theory]
+        [InlineData(true, "X + y")]
+        [InlineData(false, "x  + y")]
+        public void CompareRedlineHonorsIgnoredDisplayEquationText(bool ignoreCase, string replacement) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_ignored_display_{ignoreCase}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string input in new[] { source, target }) {
+                using var document = WordDocument.Create(input);
+                document.AddParagraph().Edit(p => p.Append(new DocumentFormat.OpenXml.Math.Paragraph(
+                    new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(
+                        new DocumentFormat.OpenXml.Math.Text(input == source ? "x + y" : replacement))))));
+                document.Save();
+            }
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                IgnoreCase = ignoreCase,
+                IgnoreWhitespace = !ignoreCase
+            });
+
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var equation = Assert.Single(rejected.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Math.OfficeMath>());
+            Assert.Equal(replacement, equation.InnerText);
+        }
+
+        [Theory]
+        [InlineData("x+y", false)]
+        [InlineData("x+y", true)]
+        [InlineData("", false)]
+        public void CompareRedlineRestoresReplacedFinalDisplayEquation(string original, bool insert) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_final_display_{original.Length}_{insert}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            string[] equations = insert ? new[] { "x×y", "x−y" } : new[] { "x−y" };
+            Write(source, original);
+            Write(target, equations);
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            Assert.Equal(new[] { "Result" }.Concat(equations), Read(ResolveRedline(output, prefix, true)));
+            Assert.Equal(new[] { "Result", original }, Read(ResolveRedline(output, prefix, false)));
+
+            static void Write(string path, params string[] equations) {
+                using var document = WordDocument.Create(path);
+                document.AddParagraph("Result");
+                foreach (string value in equations) {
+                    var paragraph = document.AddParagraph();
+                    if (value.Length == 0) continue;
+                    paragraph.Edit(p => p.Append(new DocumentFormat.OpenXml.Math.Paragraph(
+                        new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(
+                            new DocumentFormat.OpenXml.Math.Text(value))))));
+                }
+                document.Save();
+            }
+
+            static string[] Read(string path) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Elements<Paragraph>()
+                    .Select(p => p.InnerText).ToArray();
+            }
+        }
+
         [Fact]
         public void CompareRedlineRestoresEquationSectionsWithoutAnExtraFinalParagraph() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_equation_sections");
@@ -779,7 +838,61 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void CompareRedlineKeepsTheFinalBlankAfterADeletedTable() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_table_ending");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Old schedule";
+                original.AddParagraph();
+                edited.AddParagraph();
+                edited.AddParagraph("New schedule");
+                edited.AddParagraph();
+                original.Save();
+                edited.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (var result = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(output, false)) {
+                var blocks = result.MainDocumentPart!.Document.Body!.ChildElements
+                    .Where(block => block is Paragraph or Table && block.InnerText.Length > 0);
+                Assert.Equal(new[] { "New schedule", "Old schedule" }, blocks.Select(block => block.InnerText));
+            }
+            Assert.Equal(BodyBlocks(target), BodyBlocks(ResolveRedline(output, prefix, true)));
+            Assert.Equal(BodyBlocks(source), BodyBlocks(ResolveRedline(output, prefix, false)));
+        }
+
         // Each body paragraph as its text and picture count, and each table as "table".
+        [Fact]
+        public void CompareRedlineKeepsDeletedTablesTogetherAcrossBlankSeparators() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_replaced_table_group");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Morning";
+                original.AddParagraph();
+                original.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Evening";
+                original.AddParagraph();
+                edited.AddParagraph();
+                edited.AddHyperLink("Revised schedule", new System.Uri("https://example.org/schedule"));
+                edited.AddParagraph();
+                original.Save();
+                edited.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (var result = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(output, false)) {
+                var blocks = result.MainDocumentPart!.Document.Body!.ChildElements
+                    .Where(block => block is Paragraph or Table && block.InnerText.Length > 0);
+                Assert.Equal(new[] { "Revised schedule", "Morning", "Evening" }, blocks.Select(block => block.InnerText));
+            }
+            Assert.Equal(BodyBlocks(target), BodyBlocks(ResolveRedline(output, prefix, true)));
+            Assert.Equal(BodyBlocks(source), BodyBlocks(ResolveRedline(output, prefix, false)));
+        }
+
         private static string[] BodyBlocks(string path) {
             using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
             return package.MainDocumentPart!.Document.Body!.ChildElements

@@ -43,6 +43,10 @@ namespace OfficeIMO.Tests.Pdf {
             PdfRedactionPlan plan = withRecoveryOption.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("秘密"));
             Assert.False(plan.IsReviewable);
             Assert.Contains(plan.Findings, static finding => finding.Code == "redaction-search-text-mapping-unsupported");
+            var entityPlan = withRecoveryOption.Redactions.Search(new PdfRedactionSearchOptions().AddEntity("Email"));
+            Assert.False(entityPlan.IsReviewable);
+            Assert.Null(entityPlan.Preflight.DocumentInfo);
+            Assert.DoesNotContain(entityPlan.Findings, finding => finding.Message.Contains("/F2", StringComparison.Ordinal));
         }
 
         [Theory]

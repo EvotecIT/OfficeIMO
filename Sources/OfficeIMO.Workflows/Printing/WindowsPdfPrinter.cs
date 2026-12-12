@@ -11,13 +11,13 @@ namespace OfficeIMO.Workflows;
 [SupportedOSPlatform("windows")]
 #endif
 internal static partial class WindowsPdfPrinter {
-    internal static Task<IReadOnlyList<PdfPrinterInfo>> GetPrintersAsync(CancellationToken token) => Task.Run(() => GetPrinters(token), token);
-    internal static Task<PdfPrintSubmission> SubmitAsync(PdfPrintJob job, PdfPrintDeliveryOptions options, PrinterCapabilityCache cache, CancellationToken token) =>
-        Task.Run(() => Submit(job, options, cache, token), CancellationToken.None);
+    internal static Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken token) => Task.Run(() => GetPrinters(token), token);
+    internal static Task<PrintSubmission> SubmitAsync(PrintJob job, PrintDeliveryOptions options, PrinterCapabilityCache cache, CancellationToken token) =>
+        Task.Run(() => Run(job, options, cache, token, null)!, CancellationToken.None);
 
-    internal static IReadOnlyList<PdfPrinterInfo> GetPrinters(CancellationToken token) => GetPrinterDetails(token).Select(printer => printer.Info).ToArray();
+    internal static IReadOnlyList<PrinterInfo> GetPrinters(CancellationToken token) => GetPrinterDetails(token).Select(printer => printer.Info).ToArray();
 
-    private sealed record PrinterDetails(PdfPrinterInfo Info, string PortName, string? Location);
+    private sealed record PrinterDetails(PrinterInfo Info, string PortName, string? Location);
 
     private static IReadOnlyList<PrinterDetails> GetPrinterDetails(CancellationToken token) {
         token.ThrowIfCancellationRequested();
@@ -55,17 +55,28 @@ internal static partial class WindowsPdfPrinter {
         } finally { Marshal.FreeHGlobal(buffer); }
     }
 
-    internal static PdfPrintSubmission Submit(PdfPrintJob job, PdfPrintDeliveryOptions options, PrinterCapabilityCache cache, CancellationToken token) {
+    internal static Task<PrintPreflight> ValidateAsync(PrintJob job, PrintDeliveryOptions options, PrinterCapabilityCache cache, CancellationToken token) =>
+        Task.Run(() => Validate(job, options, cache, token), token);
+
+    private static PrintPreflight Validate(PrintJob job, PrintDeliveryOptions options, PrinterCapabilityCache cache, CancellationToken token) {
+        PrintPreflight? result = null;
+        Run(job, options, cache, token, (duplex, area) =>
+            result = PrintPreflight.Create(job, options, options.PrinterName, PrintValidation.WindowsDriver, duplex, [], area));
+        return result!;
+    }
+
+    private static PrintSubmission? Run(PrintJob job, PrintDeliveryOptions options, PrinterCapabilityCache cache, CancellationToken token,
+        Action<PrintDuplex, PrintArea>? inspect) {
         PrinterDetails details = FindPrinter(options.PrinterName, token);
-        PdfPrinterInfo printer = details.Info;
+        PrinterInfo printer = details.Info;
         string? output = ValidateOutput(job.SourcePath, printer, options.OutputFilePath);
-        if (!cache.TryGet(options.PrinterName, out PdfPrinterCapabilities capabilities)) {
+        if (!cache.TryGet(options.PrinterName, out PrinterCapabilities capabilities)) {
             capabilities = WindowsPrinterSettings.BuildCapabilities(printer.Name, ReadDriverCapabilities(details, token));
             cache.Set(options.PrinterName, capabilities);
         }
         if (options.PaperSourceId is not null && !capabilities.PaperSources.Any(source => source.Id == options.PaperSourceId))
             throw new ArgumentException("The selected paper source is no longer available on this printer.", nameof(options));
-        IReadOnlyList<PdfPrintSheet> sheets = job.Plan.Sheets;
+        IReadOnlyList<PrintSheet> sheets = job.Plan.Sheets;
         WindowsPrinterSettings.Validate(options, capabilities, sheets);
         // Printers feed every sheet the same way and many drivers, such as the IPP class driver, keep the first page's orientation for the
         // whole job. Sheets that only turn the paper are therefore rotated here instead; file printers still get each page's own orientation.
@@ -90,7 +101,7 @@ internal static partial class WindowsPdfPrinter {
             // merges these into its defaults from a print ticket, and every paper change below starts from those defaults, so they hold for the
             // whole job. A quality the ticket does not describe stays with dmPrintQuality.
             IReadOnlyList<WindowsPrintTicket.Selection> selections = [];
-            if (options.Finishings.Count > 0 || options.Borderless || options.Quality != PdfPrintQuality.PrinterDefault) {
+            if (options.Finishings.Count > 0 || options.Borderless || options.Quality != PrintQuality.PrinterDefault) {
                 tickets = PrintTicketProvider.TryOpen(printer.Name);
                 if (tickets is null && (options.Finishings.Count > 0 || options.Borderless))
                     throw new NotSupportedException("The printer driver has no print ticket support for finishings or borderless printing.");
@@ -104,7 +115,7 @@ internal static partial class WindowsPdfPrinter {
                     }
                 }
             }
-            PdfPrintQuality devModeQuality = WindowsPrintTicket.CarriesQuality(selections) ? PdfPrintQuality.PrinterDefault : options.Quality;
+            PrintQuality devModeQuality = WindowsPrintTicket.CarriesQuality(selections) ? PrintQuality.PrinterDefault : options.Quality;
             WindowsPrinterSettings.DevModeRequest Request(PdfPageSize paper, short copies) =>
                 new(paper, WindowsPrinterSettings.ResolvePaperCode(paper, capabilities.Media), options.Duplex, options.PaperSourceId, copies,
                     devModeQuality, options.MediaTypeId);
@@ -113,10 +124,57 @@ internal static partial class WindowsPdfPrinter {
             ConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(sheets[0].PaperSize, driverCopies));
             if (selections.Count > 0) VerifyTicket(tickets!, mode, modeBytes, selections);
             PdfPageSize currentPaper = sheets[0].PaperSize;
-            bool duplex = Marshal.ReadInt16(mode, WindowsPrinterSettings.DevModeDuplex) is 2 or 3;
+            bool hasDuplex = (Marshal.ReadInt32(mode, WindowsPrinterSettings.DevModeFields) & WindowsPrinterSettings.FieldDuplex) != 0;
+            PrintDuplex effectiveDuplex = capabilities.SupportsDuplex == false ? PrintDuplex.SingleSided
+                : !hasDuplex ? PrintDuplex.PrinterDefault : Marshal.ReadInt16(mode, WindowsPrinterSettings.DevModeDuplex) switch {
+                    1 => PrintDuplex.SingleSided, 2 => PrintDuplex.LongEdge, 3 => PrintDuplex.ShortEdge, _ => PrintDuplex.PrinterDefault
+                };
+            bool duplex = effectiveDuplex is PrintDuplex.LongEdge or PrintDuplex.ShortEdge;
             dc = Native.CreateDC("WINSPOOL", printer.Name, null, mode);
             if (dc == IntPtr.Zero) throw GdiFailure("CreateDC");
+            void ResetPaper(PdfPageSize paper) {
+                ConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(paper, driverCopies));
+                if (selections.Count > 0) VerifyTicket(tickets!, mode, modeBytes, selections);
+                IntPtr reset = Native.ResetDC(dc, mode);
+                if (reset == IntPtr.Zero) throw GdiFailure("ResetDC");
+                dc = reset;
+                if (inspect == null && Native.SetAbortProc(dc, abort) <= 0) throw GdiFailure("SetAbortProc");
+                ValidatePaper(dc, paper);
+            }
             ValidatePaper(dc, currentPaper);
+            if (inspect != null) {
+                int Cap(int key) => Native.GetDeviceCaps(dc, key);
+                double x = 72d / Cap(LogPixelsX), y = 72d / Cap(LogPixelsY);
+                var area = new PrintArea(Cap(PhysicalOffsetX) * x, Cap(PhysicalOffsetY) * y, Cap(8) * x, Cap(10) * y);
+                var devices = WindowsPrinterSettings.DeviceLayout(sheets, turnSheets, landscapeTurn);
+                foreach (var paper in devices.Select(page => page.Device).Distinct().Skip(1)) {
+                    token.ThrowIfCancellationRequested();
+                    ResetPaper(paper);
+                }
+                inspect(effectiveDuplex, area);
+                return null;
+            }
+            // The one validated job ticket applies to every page. Mixed media and software copies
+            // keep their per-page GDI settings and duplex separators.
+            if (driverCopies == options.Copies && sheets.All(sheet => SamePaper(sheet.PaperSize, currentPaper))) {
+                tickets ??= PrintTicketProvider.TryOpen(printer.Name);
+                if (tickets != null) {
+                    var current = new byte[modeBytes];
+                    Marshal.Copy(mode, current, 0, modeBytes);
+                    byte[]? package = null, ticket = null;
+                    try {
+                        ticket = tickets.DevModeToTicket(current);
+                        package = job.ComposeXps(options.MaximumRasterDpi, token);
+                    } catch (Exception error) when (error is COMException or System.Xml.XmlException or InvalidDataException or NotSupportedException or InvalidOperationException or ArgumentException) {
+                        // Only preparation failed. No native job exists yet.
+                        package = null;
+                    }
+                    if (package != null && ticket != null) {
+                        using var target = new XpsTarget();
+                        if (target.Send(job, options, package, ticket, output, token) is { } submission) return submission;
+                    }
+                }
+            }
             if (Native.SetAbortProc(dc, abort) <= 0) throw GdiFailure("SetAbortProc");
             token.ThrowIfCancellationRequested();
             var info = new Native.DocInfo { Size = Marshal.SizeOf<Native.DocInfo>(), DocumentName = options.DocumentName, Output = output };
@@ -126,27 +184,27 @@ internal static partial class WindowsPdfPrinter {
             int softwareCopies = options.Copies / driverCopies;
             var kept = new PrintSheetCache<PackedSheetPixels>(softwareCopies > 1 ? job.MaximumContentBytes : 0);
             // A null sheet is the blank back side that starts each collated copy on a fresh physical sheet under duplex.
-            var steps = new List<(PdfPrintSheet? Sheet, bool First)>();
+            var steps = new List<(PrintSheet? Sheet, bool First)>();
             for (int copy = 0; copy < softwareCopies; copy++) {
-                foreach (PdfPrintSheet sheet in sheets) steps.Add((sheet, copy == 0));
+                foreach (PrintSheet sheet in sheets) steps.Add((sheet, copy == 0));
                 if (duplex && sheets.Count % 2 != 0 && copy + 1 < softwareCopies) steps.Add((null, false));
             }
             (PdfPageSize Device, int QuarterTurns)[] layout = WindowsPrinterSettings.DeviceLayout(steps.Select(step => step.Sheet).ToArray(), turnSheets, landscapeTurn);
             bool keep = softwareCopies > 1;
-            bool gray = job.Plan.ColorMode == PdfPrintColorMode.Grayscale;
+            bool gray = job.Plan.ColorMode == PrintColorMode.Grayscale;
             // Sheets render a few ahead on other cores at the device resolution read now; a paper change that alters it renders again below.
             int deviceDpi = DeviceDpi(dc);
             double firstDpi = SheetDpi(deviceDpi, job, sheets[0], options.MaximumRasterDpi);
             long sheetBytes = (long)PdfPrintRaster.GdiStride((int)Math.Ceiling(sheets[0].PaperSize.Width.ToPoints() / 72 * firstDpi), gray) *
                 (long)Math.Ceiling(sheets[0].PaperSize.Height.ToPoints() / 72 * firstDpi);
             using var ahead = new PrintSheetPrefetcher<SheetPixels>(steps.Count, PrintSheetPrefetcher<SheetPixels>.DepthFor(sheetBytes, job.MaximumContentBytes),
-                (index, stop) => steps[index] is { Sheet: PdfPrintSheet sheet, First: true }
+                (index, stop) => steps[index] is { Sheet: PrintSheet sheet, First: true }
                     ? PrepareSheet(job, sheet, SheetDpi(deviceDpi, job, sheet, options.MaximumRasterDpi), gray, layout[index].QuarterTurns, kept, keep, stop)
                     : null, token);
             for (int index = 0; index < steps.Count; index++) {
                 token.ThrowIfCancellationRequested();
                 SheetPixels? prepared = ahead.Take(index);
-                PdfPrintSheet? sheet = steps[index].Sheet;
+                PrintSheet? sheet = steps[index].Sheet;
                 if (sheet is null) {
                     if (Native.StartPage(dc) <= 0) throw GdiFailure("StartPage");
                     if (Native.EndPage(dc) <= 0) throw GdiFailure("EndPage");
@@ -154,12 +212,7 @@ internal static partial class WindowsPdfPrinter {
                 }
                 (PdfPageSize device, int quarterTurns) = layout[index];
                 if (!SamePaper(device, currentPaper)) {
-                    ConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(device, driverCopies));
-                    IntPtr reset = Native.ResetDC(dc, mode);
-                    if (reset == IntPtr.Zero) throw GdiFailure("ResetDC");
-                    dc = reset;
-                    if (Native.SetAbortProc(dc, abort) <= 0) throw GdiFailure("SetAbortProc");
-                    ValidatePaper(dc, device);
+                    ResetPaper(device);
                     currentPaper = device;
                 }
                 double dpi = SheetDpi(DeviceDpi(dc), job, sheet, options.MaximumRasterDpi);
@@ -174,7 +227,7 @@ internal static partial class WindowsPdfPrinter {
             completed = true;
             return new(printer.Name, jobId.ToString(CultureInfo.InvariantCulture), sheets.Count, options.Copies, output);
         } catch (Exception error) when (jobId > 0) {
-            throw new PdfPrintDeliveryException(jobId.ToString(CultureInfo.InvariantCulture), error);
+            throw new PrintDeliveryException(jobId.ToString(CultureInfo.InvariantCulture), error);
         } finally {
             if (dc != IntPtr.Zero) {
                 if (jobId > 0 && !completed) _ = Native.AbortDoc(dc);
@@ -194,14 +247,14 @@ internal static partial class WindowsPdfPrinter {
     private static int DeviceDpi(IntPtr dc) => Math.Min(Native.GetDeviceCaps(dc, LogPixelsX), Native.GetDeviceCaps(dc, LogPixelsY));
 
     /// <summary>The sheet's raster resolution: the device resolution within the caller and pixel limits.</summary>
-    private static double SheetDpi(int deviceDpi, PdfPrintJob job, PdfPrintSheet sheet, double maximumDpi) =>
+    private static double SheetDpi(int deviceDpi, PrintJob job, PrintSheet sheet, double maximumDpi) =>
         PdfPrintRaster.ResolveDpi(deviceDpi, maximumDpi, sheet.PaperSize.Width.ToPoints(), sheet.PaperSize.Height.ToPoints(), job.MaximumPixelsPerImage);
 
     /// <summary>
     /// Rasterizes one sheet to GDI bitmap rows without touching the device context, so it can run on another core while GDI spools
     /// earlier sheets. A sheet that a later software copy prints again is kept packed in <paramref name="kept"/>, so it renders once per job.
     /// </summary>
-    private static SheetPixels PrepareSheet(PdfPrintJob job, PdfPrintSheet sheet, double dpi, bool gray, int quarterTurns,
+    private static SheetPixels PrepareSheet(PrintJob job, PrintSheet sheet, double dpi, bool gray, int quarterTurns,
         PrintSheetCache<PackedSheetPixels> kept, bool keep, CancellationToken token) {
         int key = sheet.SheetNumber * 4 + quarterTurns;
         if (kept.TryGet(key, out PackedSheetPixels packed) && packed.Dpi == dpi) return new(packed.Unpack(), packed.Width, packed.Height, dpi);
@@ -242,7 +295,7 @@ internal static partial class WindowsPdfPrinter {
 
     private static bool SamePaper(PdfPageSize first, PdfPageSize second) => WindowsPrinterSettings.SamePaper(first, second);
 
-    private static string? ValidateOutput(string sourcePath, PdfPrinterInfo printer, string? outputPath) {
+    private static string? ValidateOutput(string sourcePath, PrinterInfo printer, string? outputPath) {
         if (!printer.RequiresOutputFile) {
             if (!(outputPath == null || string.IsNullOrWhiteSpace(outputPath))) throw new ArgumentException("This printer does not accept an output-file path.");
             return null;

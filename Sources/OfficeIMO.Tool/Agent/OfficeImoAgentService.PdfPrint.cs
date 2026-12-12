@@ -21,22 +21,22 @@ internal sealed partial class OfficeImoAgentService {
         var selector = settings.Selector();
         if (selector is not null) _ = selector.Resolve(pageCount, 10_000);
         else if (pageCount > 10_000) throw new AgentUsageException("Print-plan selection is limited to 10000 pages.");
-        PdfPrintPlan plan = PdfPrintPlanner.Create(document, new PdfPrintPlanRequest {
+        PrintPlan plan = PrintPlanner.Create(document, new PrintPlanRequest {
             InputPath = input, Pages = pages, PagesPerSheet = pagesPerSheet, Margin = margin,
             MarginLeft = marginLeft, MarginTop = marginTop, MarginRight = marginRight, MarginBottom = marginBottom,
             CustomScalePercent = customScalePercent,
             Alignment = alignment.ToLowerInvariant() switch {
-                "top-left" => PdfPrintAlignment.TopLeft, "top" => PdfPrintAlignment.Top, "top-right" => PdfPrintAlignment.TopRight,
-                "left" => PdfPrintAlignment.Left, "center" => PdfPrintAlignment.Center, "right" => PdfPrintAlignment.Right,
-                "bottom-left" => PdfPrintAlignment.BottomLeft, "bottom" => PdfPrintAlignment.Bottom, "bottom-right" => PdfPrintAlignment.BottomRight,
+                "top-left" => PrintAlignment.TopLeft, "top" => PrintAlignment.Top, "top-right" => PrintAlignment.TopRight,
+                "left" => PrintAlignment.Left, "center" => PrintAlignment.Center, "right" => PrintAlignment.Right,
+                "bottom-left" => PrintAlignment.BottomLeft, "bottom" => PrintAlignment.Bottom, "bottom-right" => PrintAlignment.BottomRight,
                 _ => throw new AgentUsageException("alignment must be top-left, top, top-right, left, center, right, bottom-left, bottom, or bottom-right.")
             },
             PageSubset = pageSubset.ToLowerInvariant() switch {
-                "all" => PdfPrintPageSubset.All, "odd" => PdfPrintPageSubset.Odd, "even" => PdfPrintPageSubset.Even,
+                "all" => PrintPageSubset.All, "odd" => PrintPageSubset.Odd, "even" => PrintPageSubset.Even,
                 _ => throw new AgentUsageException("pageSubset must be all, odd, or even.")
             },
             ColorMode = colorMode.ToLowerInvariant() switch {
-                "color" => PdfPrintColorMode.Color, "grayscale" => PdfPrintColorMode.Grayscale,
+                "color" => PrintColorMode.Color, "grayscale" => PrintColorMode.Grayscale,
                 _ => throw new AgentUsageException("colorMode must be color or grayscale.")
             },
             PaperSize = paper.ToLowerInvariant() switch {
@@ -44,11 +44,11 @@ internal sealed partial class OfficeImoAgentService {
                 _ => throw new AgentUsageException("paper must be A4, Letter, Legal, or A3.")
             },
             Orientation = orientation.ToLowerInvariant() switch {
-                "auto" => PdfPrintOrientation.Automatic, "portrait" => PdfPrintOrientation.Portrait, "landscape" => PdfPrintOrientation.Landscape,
+                "auto" => PrintOrientation.Automatic, "portrait" => PrintOrientation.Portrait, "landscape" => PrintOrientation.Landscape,
                 _ => throw new AgentUsageException("orientation must be auto, portrait, or landscape.")
             },
             ScaleMode = scale.ToLowerInvariant() switch {
-                "fit" => PdfPrintScaleMode.Fit, "actual" => PdfPrintScaleMode.ActualSize, "fill" => PdfPrintScaleMode.Fill, "custom" => PdfPrintScaleMode.Custom,
+                "fit" => PrintScaleMode.Fit, "actual" => PrintScaleMode.ActualSize, "fill" => PrintScaleMode.Fill, "custom" => PrintScaleMode.Custom,
                 _ => throw new AgentUsageException("scale must be fit, actual, fill, or custom.")
             }
         }, cancellationToken);

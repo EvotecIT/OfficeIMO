@@ -43,4 +43,4 @@ Each task page puts the PSWriteOffice cmdlets and the .NET entry points for one 
 | --- | --- | --- |
 | [Protect a PDF](/docs/tasks/protect-pdf/) | [`Protect-OfficeDocument`](/api/powershell/protect-officedocument/) | [`PdfDocument.Security`](/api/pdf/officeimo-pdf-pdfdocument/#property-security) |
 | [Remove hidden data before sharing](/docs/tasks/remove-hidden-data/) | [`Get-OfficeDocumentInfo`](/api/powershell/get-officedocumentinfo/) | [`OfficeDocument.InspectHiddenData`](/api/officeimo/officeimo-officedocument/#method-inspecthiddendata-byte-string) |
-| [Print documents](/docs/tasks/print-documents/) | [`Get-OfficePrinter`](/api/powershell/get-officeprinter/) | [`PdfPrinterService.GetPrintersAsync`](/api/workflows/officeimo-workflows-pdfprinterservice/#method-getprintersasync-threading-cancellationtoken) |
+| [Print documents](/docs/tasks/print-documents/) | [`Get-OfficePrinter`](/api/powershell/get-officeprinter/) | [`PrintService.GetPrintersAsync`](/api/workflows/officeimo-workflows-printservice/#method-getprintersasync-threading-cancellationtoken) |
