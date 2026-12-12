@@ -92,8 +92,11 @@ namespace OfficeIMO.Excel {
             return available;
         }
 
-        /// <summary>Projects one owned worksheet while its part is protected by the package gate.</summary>
-        internal bool TryReadOwnedWorksheet<T>(ExcelDeferredSheet? entry, Func<OfficeXmlNode, T> read, out T value) {
+        /// <summary>
+        /// Projects one owned worksheet while its part is protected by the package gate. A read that never looks at cells
+        /// passes <paramref name="readsCells"/> false and gets the worksheet without its <c>sheetData</c> rows.
+        /// </summary>
+        internal bool TryReadOwnedWorksheet<T>(ExcelDeferredSheet? entry, Func<OfficeXmlNode, T> read, out T value, bool readsCells = true) {
             if (entry == null) {
                 value = default!;
                 return false;
@@ -101,8 +104,79 @@ namespace OfficeIMO.Excel {
             return TryReadOwnedPackage((package, workbook) => {
                 if (!workbook.Sheets.Contains(entry))
                     throw new InvalidOperationException("The worksheet is no longer part of the workbook.");
-                return read(ReadPartRoot(package, entry.PartName));
+                return read(readsCells ? ReadPartRoot(package, entry.PartName) : ReadWorksheetRootWithoutCells(package, entry.PartName));
             }, out value);
+        }
+
+        private WorksheetWithoutCells? _worksheetWithoutCells;
+
+        /// <summary>
+        /// The worksheet's elements other than its rows. While the package has not parsed or replaced the part, the rows
+        /// are cut out of the stored bytes before a tree is built, so reading page, print or header settings of a large
+        /// sheet does not build a tree for every cell. The result is kept until the part's content changes.
+        /// </summary>
+        private OfficeXmlNode ReadWorksheetRootWithoutCells(OfficeOpcEditablePackage package, string partName) {
+            object? state = package.GetPartContentState(partName, out int version);
+            if (state is OfficeXmlTree parsed) return new OfficeXmlNode(parsed, parsed.Root);
+            WorksheetWithoutCells? cached = _worksheetWithoutCells;
+            if (cached != null && ReferenceEquals(cached.Package, package) && ReferenceEquals(cached.State, state) &&
+                cached.Version == version && string.Equals(cached.PartName, partName, StringComparison.Ordinal)) return cached.Root;
+
+            if (!package.TryReadUnparsed(partName, out OfficeXmlPullReader reader, out OfficePooledBytes content, processMarkupCompatibility: false))
+                return ReadPartRoot(package, partName);
+            byte[] withoutRows;
+            using (content) {
+                if (reader.Transcoded || !TryFindRowsMarkup(reader, out int start, out int end)) {
+                    withoutRows = new byte[content.Length];
+                    Buffer.BlockCopy(content.Array, 0, withoutRows, 0, content.Length);
+                } else {
+                    withoutRows = new byte[content.Length - (end - start)];
+                    Buffer.BlockCopy(content.Array, 0, withoutRows, 0, start);
+                    Buffer.BlockCopy(content.Array, end, withoutRows, start, content.Length - end);
+                }
+            }
+            OfficeXmlTree tree = OfficeXmlTree.Parse(withoutRows, withoutRows.Length, package.Namespaces);
+            var root = new OfficeXmlNode(tree, tree.Root);
+            _worksheetWithoutCells = new WorksheetWithoutCells(package, partName, state, version, root);
+            return root;
+        }
+
+        /// <summary>Finds the bytes between the <c>sheetData</c> start and end tags of a worksheet, when it has any.</summary>
+        private static bool TryFindRowsMarkup(OfficeXmlPullReader reader, out int start, out int end) {
+            start = end = 0;
+            while (reader.Read() && reader.NodeKind != OfficeXmlNodeKind.StartElement) { }
+            if (!reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "worksheet") || reader.IsEmptyElement) return false;
+            int worksheetDepth = reader.Depth;
+            while (reader.Read()) {
+                if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == worksheetDepth) return false;
+                if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != worksheetDepth + 1) continue;
+                if (!reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "sheetData")) {
+                    if (!reader.IsEmptyElement) reader.SkipElement();
+                    continue;
+                }
+                if (reader.IsEmptyElement) return false;
+                start = reader.MarkupEnd;
+                int rowsDepth = reader.Depth;
+                while (reader.Read()) {
+                    if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == rowsDepth) {
+                        end = reader.MarkupStart;
+                        return true;
+                    }
+                }
+                return false;
+            }
+            return false;
+        }
+
+        private sealed class WorksheetWithoutCells {
+            internal WorksheetWithoutCells(OfficeOpcEditablePackage package, string partName, object? state, int version, OfficeXmlNode root) {
+                Package = package; PartName = partName; State = state; Version = version; Root = root;
+            }
+            internal OfficeOpcEditablePackage Package { get; }
+            internal string PartName { get; }
+            internal object? State { get; }
+            internal int Version { get; }
+            internal OfficeXmlNode Root { get; }
         }
 
         internal T ReadWorkbookMarkup<T>(Func<OfficeXmlNode, T> read) {
