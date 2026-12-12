@@ -289,6 +289,29 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
+        [InlineData(true, "X + y")]
+        [InlineData(false, "x  + y")]
+        public void CompareRedlineHonorsIgnoredDisplayEquationText(bool ignoreCase, string replacement) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_ignored_display_{ignoreCase}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string input in new[] { source, target }) {
+                using var document = WordDocument.Create(input);
+                document.AddParagraph().Edit(p => p.Append(new DocumentFormat.OpenXml.Math.Paragraph(
+                    new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(
+                        new DocumentFormat.OpenXml.Math.Text(input == source ? "x + y" : replacement))))));
+                document.Save();
+            }
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                IgnoreCase = ignoreCase,
+                IgnoreWhitespace = !ignoreCase
+            });
+
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var equation = Assert.Single(rejected.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Math.OfficeMath>());
+            Assert.Equal(replacement, equation.InnerText);
+        }
+
+        [Theory]
         [InlineData("x+y", false)]
         [InlineData("x+y", true)]
         [InlineData("", false)]

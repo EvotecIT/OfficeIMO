@@ -212,7 +212,7 @@ namespace OfficeIMO.Word {
                     var paired = targetEntries[match].Paragraph;
                     if (IsSingleDisplay(paired, out var editedDisplay) &&
                         (IsSingleDisplay(sourceEntry.Paragraph, out var originalDisplay)
-                            ? originalDisplay.InnerText != editedDisplay.InnerText
+                            ? !AreComparisonTextEqual(originalDisplay.InnerText, editedDisplay.InnerText, options)
                             : sourceEntry.Paragraph.Children().ToList().All(child => child.Is(W, "pPr")))) {
                         RewriteParagraphWithTrackedContent(sourceEntry.Paragraph, paired, options);
                     }
