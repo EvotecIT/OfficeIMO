@@ -81,3 +81,21 @@ Assign the property or call the generated method without the `With` prefix, for 
 ## CSV separators the output encoding cannot write
 
 CSV writers now throw `ArgumentException` before writing when the delimiter, quote or escape character cannot be written in the output encoding, such as an unpaired surrogate in UTF-8 or `§` in ASCII. Earlier versions wrote the encoding's replacement character, which readers cannot tell apart from replaced field text. Replace an unpaired surrogate with a real character; no encoding can write it. For a valid character that the chosen encoding cannot represent, such as `§` in ASCII, write UTF-8 or choose a separator the encoding supports. A supplied `TextWriter` is checked against its own encoding, and with `QuoteMode.Never` only the delimiter is checked.
+
+## `CsvSaveOptions`
+
+`CsvSaveOptions` derives from `OfficeOutputOptions`. `Delimiter` is a `char?` and `Culture` (now the shared `CultureInfo?`) and `Encoding` are nullable: when a `CsvDocument` is saved, an unset value keeps the dialect it was loaded with instead of falling back to a comma, the invariant culture and UTF-8. Writes without a document still use a comma, the invariant culture and UTF-8; a `.tsv` or `.tab` path written without options uses a tab, while options you pass keep the comma unless `Delimiter` is set. `NoClobber = true` becomes `FileConflict = OfficeFileConflictPolicy.Fail`; `Append` stays and, like `FileConflict`, applies only to path writes. `MaxOutputBytes` (1 GiB by default) limits the bytes written, and `Progress` is rejected. A character `Encoding` cannot represent throws; set `LossPolicy` to `Report` to write the replacement character as before, unless `Encoding` itself has an exception fallback. `QuoteFields` is an `IList<string>` that is never null.
+
+| Before | After |
+| --- | --- |
+| `UseUtc` | `ConvertToUtc` |
+| `NoClobber = true` | `FileConflict = OfficeFileConflictPolicy.Fail` |
+| `QuoteFields = new[] { "Name" }` | `QuoteFields = { "Name" }` |
+
+```csharp
+// Before
+CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { NoClobber = true, UseUtc = true });
+
+// After
+CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, ConvertToUtc = true });
+```

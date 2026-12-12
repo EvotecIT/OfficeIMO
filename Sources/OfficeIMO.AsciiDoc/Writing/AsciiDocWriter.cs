@@ -5,9 +5,9 @@ internal static class AsciiDocWriter {
     /// <summary>Writes a document using preserve or canonical mode.</summary>
     internal static string Write(AsciiDocDocument document, AsciiDocWriterOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
-        options ??= new AsciiDocWriterOptions();
+        options = AsciiDocWriterOptions.Snapshot(options);
 
-        string lineEnding = options.LineEnding ?? document.Source.PreferredLineEnding;
+        string lineEnding = options.NewLine ?? document.Source.PreferredLineEnding;
         ValidateLineEnding(lineEnding);
 
         if (options.Mode == AsciiDocWriterMode.Preserve && !document.IsModified && document.SyntaxTree.IsLossless) {
@@ -34,7 +34,7 @@ internal static class AsciiDocWriter {
 
     private static void ValidateLineEnding(string lineEnding) {
         if (lineEnding != "\n" && lineEnding != "\r" && lineEnding != "\r\n") {
-            throw new ArgumentException("LineEnding must be LF, CR, or CRLF.", nameof(lineEnding));
+            throw new ArgumentException("NewLine must be LF, CR, or CRLF.", nameof(lineEnding));
         }
     }
 }

@@ -13,24 +13,24 @@ internal static class TaggedCodec {
         for (int itemIndex = 0; itemIndex < document.Items.Count; itemIndex++) {
             BibliographyItem item = document.Items[itemIndex];
             cancellationToken.ThrowIfCancellationRequested();
-            WriteTag(builder, "TY", CanPreserveNativeType(document.SourceFormat, item) ? item.NativeType : CodecMappings.ToRisType(item.Type), options.LineEnding, cancellationToken);
-            WriteTag(builder, "ID", outputKeys[itemIndex], options.LineEnding, cancellationToken);
-            WriteTag(builder, TaggedOutputTag(item, BibliographyFormat.Ris, "title", "TI"), item.Title, options.LineEnding, cancellationToken);
-            WriteTag(builder, TaggedOutputTag(item, BibliographyFormat.Ris, "container-title", "T2"), item.ContainerTitle, options.LineEnding, cancellationToken);
+            WriteTag(builder, "TY", CanPreserveNativeType(document.SourceFormat, item) ? item.NativeType : CodecMappings.ToRisType(item.Type), options.NewLine, cancellationToken);
+            WriteTag(builder, "ID", outputKeys[itemIndex], options.NewLine, cancellationToken);
+            WriteTag(builder, TaggedOutputTag(item, BibliographyFormat.Ris, "title", "TI"), item.Title, options.NewLine, cancellationToken);
+            WriteTag(builder, TaggedOutputTag(item, BibliographyFormat.Ris, "container-title", "T2"), item.ContainerTitle, options.NewLine, cancellationToken);
             foreach (BibliographyContributor contributor in Cancellable(item.Contributors, cancellationToken)) {
-                if (contributor.Role == BibliographyContributorRole.Author) WriteTag(builder, ContributorTag(item, contributor, "AU", "A1"), CodecMappings.FormatName(contributor.Name), options.LineEnding, cancellationToken);
-                else if (contributor.Role == BibliographyContributorRole.Editor) WriteTag(builder, ContributorTag(item, contributor, "ED", "A2"), CodecMappings.FormatName(contributor.Name), options.LineEnding, cancellationToken);
+                if (contributor.Role == BibliographyContributorRole.Author) WriteTag(builder, ContributorTag(item, contributor, "AU", "A1"), CodecMappings.FormatName(contributor.Name), options.NewLine, cancellationToken);
+                else if (contributor.Role == BibliographyContributorRole.Editor) WriteTag(builder, ContributorTag(item, contributor, "ED", "A2"), CodecMappings.FormatName(contributor.Name), options.NewLine, cancellationToken);
             }
-            WriteDateTags(builder, item, options.LineEnding, "PY", "Y2", cancellationToken);
-            WriteTag(builder, "PB", item.Publisher, options.LineEnding, cancellationToken); WriteTag(builder, "CY", item.PublisherPlace, options.LineEnding, cancellationToken); WriteTag(builder, "ET", item.Edition, options.LineEnding, cancellationToken);
-            WriteTag(builder, "VL", item.Volume, options.LineEnding, cancellationToken); WriteTag(builder, "IS", item.Issue, options.LineEnding, cancellationToken); WriteRisPages(builder, item, options.LineEnding, cancellationToken);
-            WriteTag(builder, TaggedOutputTag(item, BibliographyFormat.Ris, "abstract", "AB"), item.Abstract, options.LineEnding, cancellationToken); WriteTag(builder, "LA", item.Language, options.LineEnding, cancellationToken); WriteTag(builder, TaggedOutputTag(item, BibliographyFormat.Ris, "url", "UR"), item.Url, options.LineEnding, cancellationToken);
-            foreach (BibliographyIdentifier identifier in Cancellable(item.Identifiers, cancellationToken)) WriteRisIdentifier(builder, identifier, options.LineEnding, cancellationToken);
-            foreach (string keyword in Cancellable(item.Keywords, cancellationToken)) WriteTag(builder, "KW", keyword, options.LineEnding, cancellationToken);
-            foreach (string note in Cancellable(item.Notes, cancellationToken)) WriteTag(builder, "N1", note, options.LineEnding, cancellationToken);
-            WriteNativeFields(builder, item, BibliographyFormat.Ris, options.LineEnding, report, cancellationToken);
-            WriteTag(builder, "ER", string.Empty, options.LineEnding, cancellationToken);
-            if (itemIndex + 1 < document.Items.Count) builder.Append(options.LineEnding);
+            WriteDateTags(builder, item, options.NewLine, "PY", "Y2", cancellationToken);
+            WriteTag(builder, "PB", item.Publisher, options.NewLine, cancellationToken); WriteTag(builder, "CY", item.PublisherPlace, options.NewLine, cancellationToken); WriteTag(builder, "ET", item.Edition, options.NewLine, cancellationToken);
+            WriteTag(builder, "VL", item.Volume, options.NewLine, cancellationToken); WriteTag(builder, "IS", item.Issue, options.NewLine, cancellationToken); WriteRisPages(builder, item, options.NewLine, cancellationToken);
+            WriteTag(builder, TaggedOutputTag(item, BibliographyFormat.Ris, "abstract", "AB"), item.Abstract, options.NewLine, cancellationToken); WriteTag(builder, "LA", item.Language, options.NewLine, cancellationToken); WriteTag(builder, TaggedOutputTag(item, BibliographyFormat.Ris, "url", "UR"), item.Url, options.NewLine, cancellationToken);
+            foreach (BibliographyIdentifier identifier in Cancellable(item.Identifiers, cancellationToken)) WriteRisIdentifier(builder, identifier, options.NewLine, cancellationToken);
+            foreach (string keyword in Cancellable(item.Keywords, cancellationToken)) WriteTag(builder, "KW", keyword, options.NewLine, cancellationToken);
+            foreach (string note in Cancellable(item.Notes, cancellationToken)) WriteTag(builder, "N1", note, options.NewLine, cancellationToken);
+            WriteNativeFields(builder, item, BibliographyFormat.Ris, options.NewLine, report, cancellationToken);
+            WriteTag(builder, "ER", string.Empty, options.NewLine, cancellationToken);
+            if (itemIndex + 1 < document.Items.Count) builder.Append(options.NewLine);
         }
         AddDocumentNativeLoss(document, BibliographyFormat.Ris, report, cancellationToken);
         return builder.ToString();
@@ -43,20 +43,20 @@ internal static class TaggedCodec {
             BibliographyItem item = document.Items[itemIndex];
             cancellationToken.ThrowIfCancellationRequested();
             bool hasNativePublicationTypes = HasNativeNbibPublicationTypes(item, cancellationToken);
-            if (!hasNativePublicationTypes) WriteNbibPublicationTypes(builder, document.SourceFormat, item, options.LineEnding, report, cancellationToken);
-            WriteTag(builder, "TI", item.Title, options.LineEnding, cancellationToken); WriteTag(builder, TaggedOutputTag(item, BibliographyFormat.Nbib, "container-title", "JT"), item.ContainerTitle, options.LineEnding, cancellationToken);
-            foreach (BibliographyContributor author in Cancellable(item.Contributors, cancellationToken).Where(static contributor => contributor.Role == BibliographyContributorRole.Author && string.IsNullOrWhiteSpace(contributor.Name.Literal))) WriteTag(builder, "FAU", CodecMappings.FormatName(author.Name), options.LineEnding, cancellationToken);
-            foreach (BibliographyContributor author in Cancellable(item.Contributors, cancellationToken).Where(static contributor => contributor.Role == BibliographyContributorRole.Author && string.IsNullOrWhiteSpace(contributor.Name.Literal))) WriteTag(builder, "AU", CompactName(author.Name, cancellationToken), options.LineEnding, cancellationToken);
-            foreach (BibliographyContributor author in Cancellable(item.Contributors, cancellationToken).Where(static contributor => contributor.Role == BibliographyContributorRole.Author && !string.IsNullOrWhiteSpace(contributor.Name.Literal))) WriteTag(builder, "CN", author.Name.Literal, options.LineEnding, cancellationToken);
-            BibliographyDate? issued = Cancellable(item.Dates, cancellationToken).FirstOrDefault(static date => date.Role == BibliographyDateRole.Issued); if (issued != null) WriteTag(builder, "DP", CodecMappings.FormatDate(issued), options.LineEnding, cancellationToken);
-            WriteTag(builder, "VI", item.Volume, options.LineEnding, cancellationToken); WriteTag(builder, "IP", item.Issue, options.LineEnding, cancellationToken); WriteTag(builder, "PG", item.Pages, options.LineEnding, cancellationToken);
-            WriteTag(builder, "AB", item.Abstract, options.LineEnding, cancellationToken); WriteTag(builder, "LA", item.Language, options.LineEnding, cancellationToken);
-            WriteNbibIdentifiers(builder, item, outputKeys[itemIndex], options.LineEnding, cancellationToken);
-            foreach (string keyword in Cancellable(item.Keywords, cancellationToken)) WriteTag(builder, "OT", keyword, options.LineEnding, cancellationToken);
-            foreach (string note in Cancellable(item.Notes, cancellationToken)) WriteTag(builder, "GN", note, options.LineEnding, cancellationToken);
-            if (hasNativePublicationTypes) WriteNbibNativeFieldsAndPublicationTypes(builder, document.SourceFormat, item, options.LineEnding, report, cancellationToken);
-            else WriteNativeFields(builder, item, BibliographyFormat.Nbib, options.LineEnding, report, cancellationToken);
-            if (itemIndex + 1 < document.Items.Count) builder.Append(options.LineEnding);
+            if (!hasNativePublicationTypes) WriteNbibPublicationTypes(builder, document.SourceFormat, item, options.NewLine, report, cancellationToken);
+            WriteTag(builder, "TI", item.Title, options.NewLine, cancellationToken); WriteTag(builder, TaggedOutputTag(item, BibliographyFormat.Nbib, "container-title", "JT"), item.ContainerTitle, options.NewLine, cancellationToken);
+            foreach (BibliographyContributor author in Cancellable(item.Contributors, cancellationToken).Where(static contributor => contributor.Role == BibliographyContributorRole.Author && string.IsNullOrWhiteSpace(contributor.Name.Literal))) WriteTag(builder, "FAU", CodecMappings.FormatName(author.Name), options.NewLine, cancellationToken);
+            foreach (BibliographyContributor author in Cancellable(item.Contributors, cancellationToken).Where(static contributor => contributor.Role == BibliographyContributorRole.Author && string.IsNullOrWhiteSpace(contributor.Name.Literal))) WriteTag(builder, "AU", CompactName(author.Name, cancellationToken), options.NewLine, cancellationToken);
+            foreach (BibliographyContributor author in Cancellable(item.Contributors, cancellationToken).Where(static contributor => contributor.Role == BibliographyContributorRole.Author && !string.IsNullOrWhiteSpace(contributor.Name.Literal))) WriteTag(builder, "CN", author.Name.Literal, options.NewLine, cancellationToken);
+            BibliographyDate? issued = Cancellable(item.Dates, cancellationToken).FirstOrDefault(static date => date.Role == BibliographyDateRole.Issued); if (issued != null) WriteTag(builder, "DP", CodecMappings.FormatDate(issued), options.NewLine, cancellationToken);
+            WriteTag(builder, "VI", item.Volume, options.NewLine, cancellationToken); WriteTag(builder, "IP", item.Issue, options.NewLine, cancellationToken); WriteTag(builder, "PG", item.Pages, options.NewLine, cancellationToken);
+            WriteTag(builder, "AB", item.Abstract, options.NewLine, cancellationToken); WriteTag(builder, "LA", item.Language, options.NewLine, cancellationToken);
+            WriteNbibIdentifiers(builder, item, outputKeys[itemIndex], options.NewLine, cancellationToken);
+            foreach (string keyword in Cancellable(item.Keywords, cancellationToken)) WriteTag(builder, "OT", keyword, options.NewLine, cancellationToken);
+            foreach (string note in Cancellable(item.Notes, cancellationToken)) WriteTag(builder, "GN", note, options.NewLine, cancellationToken);
+            if (hasNativePublicationTypes) WriteNbibNativeFieldsAndPublicationTypes(builder, document.SourceFormat, item, options.NewLine, report, cancellationToken);
+            else WriteNativeFields(builder, item, BibliographyFormat.Nbib, options.NewLine, report, cancellationToken);
+            if (itemIndex + 1 < document.Items.Count) builder.Append(options.NewLine);
         }
         AddDocumentNativeLoss(document, BibliographyFormat.Nbib, report, cancellationToken);
         return builder.ToString();

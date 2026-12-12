@@ -55,9 +55,9 @@ public sealed class SaveOfficeEpubCommand : PSCmdlet {
             RemoveInvalidatedSignatures = RemoveInvalidatedSignatures.IsPresent,
             MaxOutputBytes = MaxOutputBytes,
             ReaderProfile = ReaderProfile,
-            GrayscaleImages = GrayscaleImages.IsPresent
+            GrayscaleImages = GrayscaleImages.IsPresent,
+            LossPolicy = AllowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail
         });
-        if (!AllowLoss) result.Report.ThrowIfLoss();
         OfficeFileOutput.Write(path, result.Bytes, true);
         Document.FilePath = path;
         if (PassThru) WriteObject(result.Report);

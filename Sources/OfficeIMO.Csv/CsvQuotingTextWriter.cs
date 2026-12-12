@@ -212,6 +212,11 @@ internal sealed class CsvQuotingTextWriter : TextWriter
                     _inner.Flush();
                 }
             }
+            catch
+            {
+                CsvFile.Abandon(_inner);
+                throw;
+            }
             finally
             {
                 if (!_leaveOpen)

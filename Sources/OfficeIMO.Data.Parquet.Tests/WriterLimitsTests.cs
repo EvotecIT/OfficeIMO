@@ -22,7 +22,7 @@ public sealed class WriterLimitsTests {
         var schema = new[] { ParquetField.Primitive("id", ParquetType.Int64, false) };
         using var file = new MemoryStream();
         using (var writer = ParquetDocument.CreateColumns(file, schema,
-                   new ParquetWriteOptions { UseDictionary = false, MaxPageBytes = maxPageBytes, Compression = ParquetCompression.Uncompressed }))
+                   new ParquetWriteOptions { DictionaryEncoding = false, MaxPageBytes = maxPageBytes, Compression = ParquetCompression.Uncompressed }))
             writer.WriteColumn(values);
 
         file.Position = 0;

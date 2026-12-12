@@ -20,7 +20,7 @@ internal static class BibCodec {
         string[] outputKeys = CodecMappings.OutputKeys(document.Items, format, cancellationToken);
         foreach (BibliographyNativeEntry entry in document.NativeEntries.Where(entry => IsBibFamily(entry.Format) && IsBibFamily(format))) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (TryWriteNativeEntry(builder, entry, options.LineEnding, cancellationToken)) report.Add("BIBCONV010", BibliographyDiagnosticSeverity.Information, $"Preserved native BibTeX @{entry.Kind} entry.", BibliographyConversionAction.PreservedExtension, field: entry.Name ?? entry.Kind);
+            if (TryWriteNativeEntry(builder, entry, options.NewLine, cancellationToken)) report.Add("BIBCONV010", BibliographyDiagnosticSeverity.Information, $"Preserved native BibTeX @{entry.Kind} entry.", BibliographyConversionAction.PreservedExtension, field: entry.Name ?? entry.Kind);
             else report.Add("BIBCONV118", BibliographyDiagnosticSeverity.Warning, $"Native BibTeX document entry '{entry.Kind}' is not safe to write.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
         }
         foreach (BibliographyNativeEntry entry in document.NativeEntries.Where(entry => !IsBibFamily(entry.Format))) {
@@ -32,7 +32,7 @@ internal static class BibCodec {
             BibliographyItem item = document.Items[itemIndex];
             cancellationToken.ThrowIfCancellationRequested();
             string type = CanPreserveNativeType(document.SourceFormat, format, item) ? item.NativeType! : OutputType(item.Type, format);
-            builder.Append('@').Append(type).Append('{').Append(outputKeys[itemIndex]).Append(',').Append(options.LineEnding);
+            builder.Append('@').Append(type).Append('{').Append(outputKeys[itemIndex]).Append(',').Append(options.NewLine);
             var fields = new List<KeyValuePair<string, string>>();
             Add(fields, "title", item.Title);
             AddNames(fields, "author", item, BibliographyContributorRole.Author, cancellationToken);
@@ -109,10 +109,10 @@ internal static class BibCodec {
                 KeyValuePair<string, string> field = writableFields[index];
                 builder.Append("  ").Append(field.Key).Append(" = {").Append(field.Value).Append('}');
                 if (index + 1 < writableFields.Count) builder.Append(',');
-                builder.Append(options.LineEnding);
+                builder.Append(options.NewLine);
             }
-            builder.Append('}').Append(options.LineEnding);
-            if (itemIndex + 1 < document.Items.Count) builder.Append(options.LineEnding);
+            builder.Append('}').Append(options.NewLine);
+            if (itemIndex + 1 < document.Items.Count) builder.Append(options.NewLine);
         }
         return builder.ToString();
     }

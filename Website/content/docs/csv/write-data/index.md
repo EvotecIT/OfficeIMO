@@ -57,7 +57,7 @@ static void ExportOrders(IDataReader orders) {
     CsvDocument.WriteDataReader("orders.csv", orders, new CsvSaveOptions {
         NullValue = "",
         DateTimeFormat = "yyyy-MM-ddTHH:mm:ssZ",
-        UseUtc = true
+        ConvertToUtc = true
     });
 }
 ```

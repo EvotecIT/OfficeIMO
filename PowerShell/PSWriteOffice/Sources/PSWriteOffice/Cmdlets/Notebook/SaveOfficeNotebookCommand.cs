@@ -48,12 +48,11 @@ public sealed class SaveOfficeNotebookCommand : AsyncPSCmdlet {
         try {
             OfficePath.ValidateDestination(destination, NoClobber.IsPresent);
             var options = new JupyterSaveOptions {
-                AllowLoss = AllowLoss.IsPresent,
+                LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
+                FileConflict = NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace,
                 PreserveMalformedSource = PreserveMalformedSource.IsPresent
             };
-            await OfficeFileCommit.WriteAtomicallyAsync(destination,
-                (stream, token) => Document.SaveAsync(stream, options, token),
-                CancelToken, NotebookCmdletPaths.ConflictPolicy(NoClobber.IsPresent)).ConfigureAwait(false);
+            await Document.SaveAsync(destination, options, CancelToken).ConfigureAwait(false);
             if (PassThru) WriteObject(new FileInfo(destination));
         } catch (Exception error) when (error is not (OperationCanceledException or PipelineStoppedException or ActionPreferenceStopException)) {
             WriteError(OfficeError.Create(error, "notebook-save-failed", destination));

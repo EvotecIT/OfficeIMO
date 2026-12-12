@@ -30,7 +30,7 @@ public sealed class JupyterVendorImportTests {
         OfficeConversionResult<JupyterDocument> imported = JupyterImporter.Load(Vendor("deepnote-rich.snapshot.deepnote"), JupyterImportFormat.Deepnote);
         using JupyterDocument snapshot = imported.Value;
         Assert.Throws<OfficeConversionException>(() => snapshot.ToBytes());
-        using JupyterDocument saved = JupyterDocument.Load(snapshot.ToBytes(new JupyterSaveOptions { AllowLoss = true }));
+        using JupyterDocument saved = JupyterDocument.Load(snapshot.ToBytes(new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal("# Sales performance", saved.Cells[0].Source);
         JupyterCell table = Assert.Single(saved.Cells, cell => cell.ExecutionCount == 11);
         JupyterOutput result = Assert.Single(table.Outputs);

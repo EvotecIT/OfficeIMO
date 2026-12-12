@@ -1,0 +1,37 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Markdown",
+    "OfficeIMO.AsciiDoc",
+    "OfficeIMO.Latex",
+    "OfficeIMO.Jupyter",
+    "OfficeIMO.Epub",
+    "OfficeIMO.DocBook",
+    "OfficeIMO.Opml",
+    "OfficeIMO.Toml",
+    "OfficeIMO.Yaml",
+    "OfficeIMO.Csv",
+    "OfficeIMO.Data.Parquet",
+    "OfficeIMO.Bibliography",
+    "OfficeIMO.Invoicing",
+    "OfficeIMO.Workflows",
+    "PSWriteOffice"
+  ],
+  "description": "Markdown, AsciiDoc, LaTeX, Jupyter, EPUB, DocBook, OPML, TOML, YAML, CSV, Parquet, bibliography and FA(3) writer options now share `OfficeOutputOptions`, so every save checks `FileConflict` and `MaxOutputBytes` and the options have a public `Clone()`. Parquet and FA(3) gain path writes, `AccessDataWorkflow.ExportTable` takes a CSV size limit, and Markdown, AsciiDoc, LaTeX and CSV output refuses text its encoding cannot represent unless `LossPolicy` (`-LossPolicy` on `Export-OfficeCsv`) is `Report`.",
+  "pr": 4441,
+  "breaking": [
+    "markdown/markdown-save-options-base",
+    "csv/csv-save-options-base",
+    "conversion/access-table-export-csv-limit",
+    "yaml-toml/yaml-save-options-base",
+    "yaml-toml/toml-writer-options-base",
+    "rtf-asciidoc-latex/asciidoc-latex-writer-options-base",
+    "other-formats/jupyter-save-options-base",
+    "other-formats/epub-save-options-base",
+    "other-formats/docbook-opml-save-options-base",
+    "other-formats/parquet-write-options-base",
+    "other-formats/bibliography-write-options-base",
+    "other-formats/fa3-invoice-write-options-base"
+  ]
+}

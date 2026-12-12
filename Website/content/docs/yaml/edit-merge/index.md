@@ -130,7 +130,9 @@ using OfficeIMO.Yaml;
 using YamlDocument document = YamlDocument.Load("values.yaml");
 document.Save("values.formatted.yaml", new YamlSaveOptions {
     Reformat = true,
-    WriterOptions = new YamlWriterOptions { MappingIndent = 2, SequenceIndent = 4, SequenceDashOffset = 2 }
+    MappingIndent = 2,
+    SequenceIndent = 4,
+    SequenceDashOffset = 2
 });
 ```
 

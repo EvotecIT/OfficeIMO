@@ -15,7 +15,7 @@ public sealed class BibliographyReviewWave37RegressionTests {
         BibliographyDocument document = BibliographyDocument.Parse("% retained\n@book{x,title={Before}}", BibliographyFormat.BibLatex).Document;
         document.Items[0].Title = "After";
 
-        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LineEnding = "\r" });
+        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, NewLine = "\r" });
         BibliographyReadResult reopened = BibliographyDocument.Parse(written.Content);
 
         Assert.Equal(BibliographyFormat.BibLatex, reopened.Document.SourceFormat);
@@ -70,7 +70,7 @@ public sealed class BibliographyReviewWave37RegressionTests {
         BibliographyDate date = Assert.Single(read.Document.Items[0].Dates);
         read.Document.Items[0].Title = "Edited";
 
-        BibliographyWriteResult written = read.Document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, FailOnLoss = true });
+        BibliographyWriteResult written = read.Document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyReadResult reread = BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson);
         BibliographyDate reopened = Assert.Single(reread.Document.Items[0].Dates);
 

@@ -406,7 +406,7 @@ Set `YamlReaderOptions.IncludeComments` to receive `YamlTokenType.Comment` event
 | --- | --- | --- |
 | `YamlLoadOptions` | `YamlDocument.Load`, `LoadAsync`, `Parse` | `Schema`, `Strict`, `DuplicateKeys` and the limits below; `UntrustedDefaults` |
 | `YamlReaderOptions` | `YamlReader`, `YamlSerializerOptions.ReaderOptions` | `Schema`, `Strict`, `IncludeComments` and the limits below; `UntrustedDefaults` |
-| `YamlSaveOptions` | `Save`, `SaveAsync` | `Reformat`, `WriterOptions` |
+| `YamlSaveOptions` | `Save`, `SaveAsync` | `Reformat`, `MappingIndent`, `SequenceIndent`, `SequenceDashOffset`, `NewLine` |
 | `YamlWriterOptions` | `YamlWriter`, `YamlSerializerOptions.WriterOptions` | `MappingIndent`, `SequenceIndent`, `SequenceDashOffset`, `NewLine` |
 | `YamlMergeOptions` | `YamlDocument.Merge`, `YamlMapping.Merge` | `Lists`, `NullRemovesKey` |
 | `YamlSerializerOptions` | `YamlSerializer`, `YamlSerializerContext` | `PropertyNamingPolicy`, `DefaultIgnoreCondition`, `ReferenceHandling`, `ReaderOptions`, `WriterOptions`, `TypeInfoResolver` |

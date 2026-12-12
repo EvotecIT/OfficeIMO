@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Globalization;
 using System.Text;
 using System.Xml;
@@ -12,10 +13,30 @@ public static partial class Fa3InvoiceWriter {
     private static readonly string[] TaxSuffixes = { "1", "2", "3", "4", "5", "6_1", "6_2", "6_3", "7", "8", "9", "10", "11" };
 
     /// <summary>Inspects the bounded supported mapping and arithmetic without writing or discarding populated fields.</summary>
-    public static IReadOnlyList<InvoiceDiagnostic> Inspect(Invoice invoice, Fa3InvoiceWriteOptions options) => Prepare(invoice, options).Diagnostics;
+    public static IReadOnlyList<InvoiceDiagnostic> Inspect(Invoice invoice, Fa3InvoiceWriteOptions options) =>
+        Prepare(invoice, Fa3InvoiceWriteOptions.Snapshot(options)).Diagnostics;
+
+    /// <summary>Writes FA(3) to a file, publishing it only after the XML is complete.</summary>
+    public static void Write(Invoice invoice, string path, Fa3InvoiceWriteOptions options) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        Fa3InvoiceWriteOptions settings = Fa3InvoiceWriteOptions.Snapshot(options);
+        OfficeOutputBytes.ToPath(Path.GetFullPath(path), WriteCore(invoice, settings), settings);
+    }
+
+    /// <summary>Writes FA(3) to a caller-owned stream. A seekable stream is replaced and rewound; the stream stays open.</summary>
+    public static void Write(Invoice invoice, Stream destination, Fa3InvoiceWriteOptions options) {
+        ArgumentNullException.ThrowIfNull(destination);
+        Fa3InvoiceWriteOptions settings = Fa3InvoiceWriteOptions.Snapshot(options);
+        OfficeOutputBytes.ToStream(destination, WriteCore(invoice, settings), settings);
+    }
 
     /// <summary>Writes UTF-8 FA(3), schema 1-0E, variant 3. Creation time and national declarations are supplied explicitly.</summary>
     public static byte[] Write(Invoice invoice, Fa3InvoiceWriteOptions options) {
+        Fa3InvoiceWriteOptions settings = Fa3InvoiceWriteOptions.Snapshot(options);
+        return OfficeOutputBytes.Check(WriteCore(invoice, settings), settings);
+    }
+
+    private static byte[] WriteCore(Invoice invoice, Fa3InvoiceWriteOptions options) {
         Prepared prepared = Prepare(invoice, options);
         if (prepared.Diagnostics.Any(item => item.Severity == InvoiceDiagnosticSeverity.Error))
             throw new InvalidDataException(string.Join(Environment.NewLine, prepared.Diagnostics.Select(item => item.Location + ": " + item.Message)));

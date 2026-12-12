@@ -21,10 +21,10 @@ public sealed partial class CsvDocument
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(reader);
-        options ??= new CsvSaveOptions();
-        if (options.Append || options.NoClobber)
+        options = CsvSaveOptions.Snapshot(options);
+        if (options.Append || options.RefusesExistingFile)
         {
-            throw new ArgumentException("Append and NoClobber apply only to path writes.", nameof(options));
+            throw new ArgumentException("Append and FileConflict apply only to path writes.", nameof(options));
         }
 
         WriteDataReaderParallelCore(writer, reader, options, parallelOptions, cancellationToken);
@@ -47,7 +47,7 @@ public sealed partial class CsvDocument
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(reader);
-        options ??= CsvProfiles.CreateDefaultSaveOptions(path);
+        options = CsvSaveOptions.Snapshot(options ?? CsvProfiles.CreateDefaultSaveOptions(path));
         cancellationToken.ThrowIfCancellationRequested();
         WritePath(
             path,
@@ -75,10 +75,10 @@ public sealed partial class CsvDocument
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
         ArgumentNullException.ThrowIfNull(reader);
-        options ??= new CsvSaveOptions();
-        if (options.Append || options.NoClobber)
+        options = CsvSaveOptions.Snapshot(options);
+        if (options.Append || options.RefusesExistingFile)
         {
-            throw new ArgumentException("Append and NoClobber apply only to path writes.", nameof(options));
+            throw new ArgumentException("Append and FileConflict apply only to path writes.", nameof(options));
         }
 
         using var writer = CsvFile.CreateTextWriter(destination, options, leaveOpen, FileBufferSize);

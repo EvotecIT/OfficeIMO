@@ -7,7 +7,7 @@ namespace OfficeIMO.Csv.Tests;
 public class CsvRowWriterPropertyStagingTests
 {
     [Fact]
-    public void WriteObject_UsesTheCurrentNewLineForEveryStreamRow()
+    public void WriteObject_KeepsTheOptionsCapturedWhenTheWriterWasCreated()
     {
         using var output = new MemoryStream();
         var options = new CsvSaveOptions { NewLine = "\n" };
@@ -18,7 +18,7 @@ public class CsvRowWriterPropertyStagingTests
             writer.WriteObject(new PlainRow { Id = 2, Name = "b" });
         }
 
-        Assert.Equal("Id,Name\n1,a\n2,b\r\n", Encoding.UTF8.GetString(output.ToArray()));
+        Assert.Equal("Id,Name\n1,a\n2,b\n", Encoding.UTF8.GetString(output.ToArray()));
     }
 
     private sealed class PlainRow
@@ -53,7 +53,7 @@ public class CsvRowWriterPropertyStagingTests
         }
         text.Flush();
         string actual = Encoding.UTF8.GetString(output.ToArray());
-        const string expected = "Amount,Label\n1234.5,first\n1234.5,formatted-b\n1234.5,third\n\"1234,5\",fourth\n";
+        const string expected = "Amount,Label\n1234.5,first\n1234.5,formatted-b\n1234.5,third\n1234.5,fourth\n";
         Assert.Equal(expected, actual);
         string[] expectedEvents = ["amount-a", "label-a", "amount-b", "format-b", "label-b",
             "amount-a", "label-a", "amount-a", "label-a"];

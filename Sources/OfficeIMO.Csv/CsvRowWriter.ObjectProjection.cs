@@ -56,7 +56,7 @@ public sealed partial class CsvRowWriter
         if (_propertyUtf8Writer != null) StartProjectedUtf8Row();
         _propertyTextValues.AsSpan().Clear();
         _propertyFallbackColumn = -1;
-        if (!_bufferedPropertyProjector(item, this, _options.Culture)) return false;
+        if (!_bufferedPropertyProjector(item, this, _options.ValueCulture)) return false;
         if (_propertyFallbackColumn >= 0)
         {
             WriteProjectedFallback();

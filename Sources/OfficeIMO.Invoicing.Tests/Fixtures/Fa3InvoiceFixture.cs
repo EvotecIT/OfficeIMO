@@ -13,5 +13,5 @@ internal static class Fa3InvoiceFixture {
         return invoice;
     }
     internal static Fa3InvoiceWriteOptions Options(Fa3InvoiceKind kind = Fa3InvoiceKind.TaxInvoice) =>
-        new(kind, new DateTimeOffset(2026, 9, 30, 12, 0, 0, TimeSpan.Zero), new Fa3InvoiceAnnotations());
+        new() { Kind = kind, CreatedAt = new DateTimeOffset(2026, 9, 30, 12, 0, 0, TimeSpan.Zero) };
 }

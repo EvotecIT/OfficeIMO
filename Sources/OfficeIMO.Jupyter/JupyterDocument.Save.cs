@@ -13,7 +13,8 @@ public sealed partial class JupyterDocument {
     public void Save(string path, JupyterSaveOptions? options = null, CancellationToken cancellationToken = default) {
         string destination = GetPath(path);
         JupyterSaveOptions effective = PrepareSave(options, cancellationToken);
-        OfficeFileCommit.WriteAtomically(destination, output => Write(output, effective, cancellationToken), cancellationToken);
+        OfficeFileCommit.WriteAtomically(destination, output => Write(output, effective, cancellationToken), cancellationToken,
+            OfficeFileCommit.ForSave(effective.FileConflict, nameof(OfficeOutputOptions.FileConflict)));
     }
 
     /// <summary>Writes an nbformat 4 notebook at the stream's current position, leaving the stream open.</summary>
@@ -30,7 +31,7 @@ public sealed partial class JupyterDocument {
         string destination = GetPath(path);
         JupyterSaveOptions effective = PrepareSave(options, cancellationToken);
         await OfficeFileCommit.WriteAtomicallyAsync(destination, (output, token) => WriteAsync(output, effective, token),
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken, OfficeFileCommit.ForSave(effective.FileConflict, nameof(OfficeOutputOptions.FileConflict))).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes a notebook at the stream's current position, leaving it open.</summary>
@@ -47,11 +48,7 @@ public sealed partial class JupyterDocument {
     private JupyterSaveOptions PrepareSave(JupyterSaveOptions? options, CancellationToken cancellationToken) {
         CheckDisposed();
         cancellationToken.ThrowIfCancellationRequested();
-        var effective = new JupyterSaveOptions {
-            Indented = options?.Indented ?? true,
-            AllowLoss = options?.AllowLoss ?? false,
-            PreserveMalformedSource = options?.PreserveMalformedSource ?? false
-        };
+        JupyterSaveOptions effective = JupyterSaveOptions.Snapshot(options);
         var diagnostics = new List<OfficeDiagnostic>();
         var validation = new JupyterStructureValidation(diagnostics);
         validation.CheckSaveRoot(Root, Metadata, _editedMetadataKeys, effective.PreserveMalformedSource);
@@ -61,7 +58,7 @@ public sealed partial class JupyterDocument {
             cancellationToken.ThrowIfCancellationRequested();
             validation.CheckSaveCell(_cells[i], i, legacy, effective.PreserveMalformedSource, allowOpaqueMime, cancellationToken);
         }
-        if (!effective.AllowLoss) {
+        if (effective.LossPolicy == OfficeLossPolicy.Fail) {
             diagnostics.AddRange(Diagnostics.Where(static diagnostic => !JupyterStructureValidation.IsStructureFinding(diagnostic)));
         }
         if (diagnostics.Count != 0) {
@@ -71,7 +68,8 @@ public sealed partial class JupyterDocument {
     }
 
     private void Write(Stream stream, JupyterSaveOptions options, CancellationToken cancellationToken) {
-        using Utf8JsonWriter writer = OpenWriter(stream, options);
+        using var limited = LimitOutput(stream, options);
+        using Utf8JsonWriter writer = OpenWriter(limited, options);
         try {
             WriteHeader(writer);
             foreach (JupyterCell cell in _cells) {
@@ -89,7 +87,8 @@ public sealed partial class JupyterDocument {
     }
 
     private async Task WriteAsync(Stream stream, JupyterSaveOptions options, CancellationToken cancellationToken) {
-        using Utf8JsonWriter writer = OpenWriter(stream, options);
+        using var limited = LimitOutput(stream, options);
+        using Utf8JsonWriter writer = OpenWriter(limited, options);
         try {
             WriteHeader(writer);
             foreach (JupyterCell cell in _cells) {
@@ -105,9 +104,13 @@ public sealed partial class JupyterDocument {
         }
     }
 
-    private static Utf8JsonWriter OpenWriter(Stream stream, JupyterSaveOptions options) {
+    private static OfficeLimitedWriteStream LimitOutput(Stream stream, JupyterSaveOptions options) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The notebook destination must be writable.", nameof(stream));
+        return new OfficeLimitedWriteStream(stream, options.MaxOutputBytes, leaveOpen: true);
+    }
+
+    private static Utf8JsonWriter OpenWriter(Stream stream, JupyterSaveOptions options) {
         return new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = options.Indented });
     }
 

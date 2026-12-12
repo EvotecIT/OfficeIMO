@@ -828,7 +828,7 @@ CsvDocument.Load("input.csv")
     .Save("output.csv.gz", new CsvSaveOptions {
         NullValue = "<null>",
         DateTimeFormat = "yyyy-MM-ddTHH:mm:ssZ",
-        UseUtc = true,
+        ConvertToUtc = true,
         CompressionType = CsvCompressionType.Auto,
         FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape,
         NewLine = "\n"
@@ -872,7 +872,7 @@ Use direct object writing for larger exports when the caller does not need to ma
 CsvDocument.SaveObjects("summary.csv.gz", rows, new CsvSaveOptions {
     NullValue = "<null>",
     DateTimeFormat = "yyyy-MM-ddTHH:mm:ssZ",
-    UseUtc = true,
+    ConvertToUtc = true,
     CompressionType = CsvCompressionType.Auto
 });
 ```

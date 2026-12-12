@@ -16,7 +16,7 @@ public sealed class BibliographyReviewWave56RegressionTests {
 
         BibliographyWriteResult permissive = document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
-            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, FailOnLoss = true }));
+            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
         BibliographyDocument reopened = BibliographyDocument.Parse(permissive.Content, BibliographyFormat.EndNoteXml).Document;
         string reopenedCarrier = owner == "record"
             ? Assert.Single(reopened.Items[0].NativeFields, candidate => candidate.Name == field).Value
@@ -33,7 +33,7 @@ public sealed class BibliographyReviewWave56RegressionTests {
         document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "attributes", "<xml custom=\"A&#x9;B&#xA;C&#xD;D\" />", "xml"));
         document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
 
-        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, FailOnLoss = true });
+        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyNativeEntry reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.NativeEntries,
             candidate => candidate.Kind == "attributes" && candidate.Name == "xml");
 

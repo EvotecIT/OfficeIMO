@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Text;
 
 namespace OfficeIMO.Csv;
@@ -28,6 +29,51 @@ internal static partial class CsvFile
         return !EndsWith(tail, carriageReturn) && !EndsWith(tail, lineFeed);
     }
 
+    // The output limit wraps the destination without forwarding its position, so the preamble rule StreamWriter applies to a
+    // seekable stream (write it only at offset zero) is decided here, against the destination itself.
+    internal static Encoding EncodingAt(Stream destination, Encoding encoding)
+    {
+        if (!destination.CanSeek || destination.Position == 0 || encoding.GetPreamble().Length == 0) return encoding;
+        Encoding withoutPreamble = encoding switch
+        {
+            _ when IsExactly<UTF8Encoding>(encoding, Encoding.UTF8) => new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
+            UnicodeEncoding when encoding.GetType() == typeof(UnicodeEncoding) => new UnicodeEncoding(bigEndian: encoding.CodePage == 1201, byteOrderMark: false),
+            UTF32Encoding when encoding.GetType() == typeof(UTF32Encoding) => new UTF32Encoding(bigEndian: encoding.CodePage == 12001, byteOrderMark: false),
+            _ => null!
+        };
+        if (withoutPreamble is null) return new NoPreambleEncoding(encoding);
+        withoutPreamble = (Encoding)withoutPreamble.Clone();
+        withoutPreamble.EncoderFallback = encoding.EncoderFallback;
+        withoutPreamble.DecoderFallback = encoding.DecoderFallback;
+        return withoutPreamble;
+    }
+
+    // Encoding.UTF8 is an internal subclass of UTF8Encoding on current .NET; a caller's own subclass may convert differently.
+    private static bool IsExactly<T>(Encoding encoding, Encoding shared) where T : Encoding =>
+        encoding.GetType() == typeof(T) || encoding.GetType() == shared.GetType();
+
+    // Any other encoding keeps its conversions and only drops the preamble.
+    private sealed class NoPreambleEncoding : Encoding
+    {
+        private readonly Encoding _inner;
+        internal NoPreambleEncoding(Encoding inner) : base(inner.CodePage, inner.EncoderFallback, inner.DecoderFallback) => _inner = inner;
+        public override byte[] GetPreamble() => Array.Empty<byte>();
+#if NET8_0_OR_GREATER
+        public override ReadOnlySpan<byte> Preamble => default;
+#endif
+        public override string WebName => _inner.WebName;
+        public override int GetByteCount(char[] chars, int index, int count) => _inner.GetByteCount(chars, index, count);
+        public override int GetBytes(char[] chars, int charIndex, int charCount, byte[] bytes, int byteIndex) =>
+            _inner.GetBytes(chars, charIndex, charCount, bytes, byteIndex);
+        public override int GetCharCount(byte[] bytes, int index, int count) => _inner.GetCharCount(bytes, index, count);
+        public override int GetChars(byte[] bytes, int byteIndex, int byteCount, char[] chars, int charIndex) =>
+            _inner.GetChars(bytes, byteIndex, byteCount, chars, charIndex);
+        public override int GetMaxByteCount(int charCount) => _inner.GetMaxByteCount(charCount);
+        public override int GetMaxCharCount(int byteCount) => _inner.GetMaxCharCount(byteCount);
+        public override Encoder GetEncoder() => _inner.GetEncoder();
+        public override Decoder GetDecoder() => _inner.GetDecoder();
+    }
+
     private static bool EndsWith(byte[] bytes, byte[] suffix)
     {
         if (suffix.Length == 0 || bytes.Length < suffix.Length) return false;
@@ -43,13 +89,14 @@ internal static partial class CsvFile
     {
         if (ResolveCompression(options.CompressionType, path) != CsvCompressionType.None)
             throw new NotSupportedException("Appending to compressed CSV files is not supported.");
-        Encoding encoding = options.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-        var stream = new FileStream(path, options.NoClobber ? FileMode.CreateNew : FileMode.OpenOrCreate,
+        Encoding encoding = OutputEncoding(options);
+        var stream = new FileStream(path, options.RefusesExistingFile ? FileMode.CreateNew : FileMode.OpenOrCreate,
             FileAccess.ReadWrite, FileShare.Read, bufferSize, FileOptions.SequentialScan);
         try
         {
             bool needsSeparator = NeedsAppendRecordSeparator(stream, encoding);
-            var writer = new StreamWriter(stream, encoding, bufferSize);
+            var writer = new StreamWriter(new OfficeLimitedWriteStream(stream, options.MaxOutputBytes, leaveOpen: false),
+                EncodingAt(stream, encoding), bufferSize);
             return needsSeparator ? new AppendBoundaryWriter(writer, options.NewLine) : writer;
         }
         catch

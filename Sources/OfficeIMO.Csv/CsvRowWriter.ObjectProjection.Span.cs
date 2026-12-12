@@ -61,13 +61,13 @@ public sealed partial class CsvRowWriter
     private static void StageProjectedFormattedDate(CsvRowWriter writer, int ordinal, DateTime value)
     {
         CsvSaveOptions options = writer._options;
-        if (options.UseUtc) value = value.ToUniversalTime();
+        if (options.ConvertToUtc) value = value.ToUniversalTime();
         string? format = string.IsNullOrEmpty(options.DateTimeFormat) ? null : options.DateTimeFormat;
         if (writer._propertyFallbackColumn < 0)
         {
             int start = writer._propertyCharacterCount + (ordinal > 0 ? 1 : 0);
             if (start <= writer._propertyCharacters!.Length &&
-                CsvWriter.TryFormatDate(value, writer._propertyCharacters.AsSpan(start), out int written, format, options.Culture) &&
+                CsvWriter.TryFormatDate(value, writer._propertyCharacters.AsSpan(start), out int written, format, options.ValueCulture) &&
                 !CsvWriter.NeedsQuotes(writer._propertyCharacters.AsSpan(start, written), writer._delimiter))
             {
                 if (ordinal > 0) writer._propertyCharacters[writer._propertyCharacterCount] = writer._delimiter;
@@ -75,12 +75,12 @@ public sealed partial class CsvRowWriter
                 return;
             }
         }
-        writer.StageProjectedSpanText(ordinal, CsvWriter.FormatDateText(value, format, options.Culture));
+        writer.StageProjectedSpanText(ordinal, CsvWriter.FormatDateText(value, format, options.ValueCulture));
     }
 
     /// <summary>Stages any value with the configured date, UTC and null rules of row writing.</summary>
     private void StageProjectedFormattedValue(int ordinal, object? value) =>
-        StageProjectedSpanText(ordinal, CsvWriter.FormatValue(value, _options.Culture, _options.DateTimeFormat, _options.UseUtc, _options.NullValue));
+        StageProjectedSpanText(ordinal, CsvWriter.FormatValue(value, _options.ValueCulture, _options.DateTimeFormat, _options.ConvertToUtc, _options.NullValue));
 
     /// <summary>Stages text, writing the configured null marker for a null value.</summary>
     private void StageProjectedFormattedText(int ordinal, string? value) =>

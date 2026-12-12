@@ -101,37 +101,37 @@ public sealed partial class LatexDocument {
     }
 
     /// <summary>Encodes the current document text.</summary>
-    public byte[] ToBytes(LatexWriterOptions? options = null, Encoding? encoding = null) =>
-        (encoding ?? Utf8WithoutBom).GetBytes(ToLatex(options));
+    public byte[] ToBytes(LatexWriterOptions? options = null) {
+        options = LatexWriterOptions.Snapshot(options);
+        return OfficeOutputBytes.Check(Encode(options), options);
+    }
 
     /// <summary>Saves the current document text to a file.</summary>
-    public void Save(string path, LatexWriterOptions? options = null, Encoding? encoding = null) {
+    public void Save(string path, LatexWriterOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        OfficeFileCommit.WriteAllBytes(path, ToBytes(options, encoding));
+        options = LatexWriterOptions.Snapshot(options);
+        OfficeOutputBytes.ToPath(path, Encode(options), options);
     }
 
     /// <summary>Writes the current document text to a caller-owned stream.</summary>
-    public void Save(Stream stream, LatexWriterOptions? options = null, Encoding? encoding = null) =>
-        OfficeStreamWriter.WriteAllBytes(stream, ToBytes(options, encoding));
+    public void Save(Stream stream, LatexWriterOptions? options = null) {
+        options = LatexWriterOptions.Snapshot(options);
+        OfficeOutputBytes.ToStream(stream, Encode(options), options);
+    }
 
     /// <summary>Asynchronously saves the current document text to a file.</summary>
-    public async Task SaveAsync(
-        string path,
-        LatexWriterOptions? options = null,
-        Encoding? encoding = null,
-        CancellationToken cancellationToken = default) {
+    public async Task SaveAsync(string path, LatexWriterOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        await OfficeFileCommit.WriteAllBytesAsync(
-            path,
-            ToBytes(options, encoding),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        options = LatexWriterOptions.Snapshot(options);
+        await OfficeOutputBytes.ToPathAsync(path, Encode(options), options, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes the current document text to a caller-owned stream.</summary>
-    public Task SaveAsync(
-        Stream stream,
-        LatexWriterOptions? options = null,
-        Encoding? encoding = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeStreamWriter.WriteAllBytesAsync(stream, ToBytes(options, encoding), cancellationToken);
+    public Task SaveAsync(Stream stream, LatexWriterOptions? options = null, CancellationToken cancellationToken = default) {
+        options = LatexWriterOptions.Snapshot(options);
+        return OfficeOutputBytes.ToStreamAsync(stream, Encode(options), options, cancellationToken);
+    }
+
+    private byte[] Encode(LatexWriterOptions options) => OfficeOutputBytes.Encode(ToLatex(options), options.EffectiveEncoding, options, "LaTeX");
 }

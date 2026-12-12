@@ -8421,6 +8421,12 @@
               "pipeline": "none"
             },
             {
+              "name": "LossPolicy",
+              "type": "OfficeLossPolicy",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "CompressionType",
               "type": "CsvCompressionType",
               "mandatory": false,
@@ -8564,6 +8570,12 @@
             {
               "name": "Encoding",
               "type": "Encoding",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LossPolicy",
+              "type": "OfficeLossPolicy",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -8718,6 +8730,12 @@
               "pipeline": "none"
             },
             {
+              "name": "LossPolicy",
+              "type": "OfficeLossPolicy",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "CompressionType",
               "type": "CsvCompressionType",
               "mandatory": false,
@@ -8863,6 +8881,12 @@
             {
               "name": "Encoding",
               "type": "Encoding",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LossPolicy",
+              "type": "OfficeLossPolicy",
               "mandatory": false,
               "pipeline": "none"
             },

@@ -46,7 +46,7 @@ internal sealed partial class OfficeImoAgentService {
                         maxRows, maxAttachmentBytes: 64L * 1024 * 1024, cancellationToken: token);
                     result.AttachmentsWritten = report.Files.Count;
                 } else {
-                    var report = AccessDataWorkflow.ExportTable(document, table, stage, maxRows, token);
+                    var report = AccessDataWorkflow.ExportTable(document, table, stage, maxRows, cancellationToken: token);
                     notes.AddRange(report.Notes);
                 }
             });

@@ -21,16 +21,14 @@ public sealed partial class EpubPublication {
 
     private (byte[]? Bytes, EpubWriteReport Report) WriteCore(Stream? destination, EpubSaveOptions? options,
         CancellationToken cancellationToken) {
-        options ??= new EpubSaveOptions();
+        options = EpubSaveOptions.Snapshot(options);
         EpubReaderProfile profile = options.ReaderProfile;
         bool grayscale = options.GrayscaleImages;
-        EpubSaveOptions.ValidateReaderSettings(profile, grayscale);
         long maxOutput = options.MaxOutputBytes, maxExpanded = options.MaxExpandedBytes;
         int maxEntries = options.MaxEntries;
         bool removeSignatures = options.RemoveInvalidatedSignatures;
         bool compress = options.CompressEntries;
         DateTimeOffset? modifiedAt = options.ModifiedAt;
-        if (maxOutput < 1 || maxExpanded < 1 || maxEntries < 1) throw new ArgumentOutOfRangeException(nameof(options), "Output bounds must be positive.");
         cancellationToken.ThrowIfCancellationRequested();
         var entries = new Dictionary<string, byte[]>(_entries, StringComparer.Ordinal);
         string[] newObfuscatedFonts = options.ObfuscateFonts ? FindClearFonts() : Array.Empty<string>();
@@ -135,20 +133,19 @@ public sealed partial class EpubPublication {
             "OfficeIMO.Epub",
             OfficeConversionLossKind.Omission));
         EpubPreflightReport? finalPreflight = RunReaderPreflight(output?.LongLength ?? destination!.Length);
-        return (output, new EpubWriteReport(false, preserved, regenerated, removed, diagnostics, renamed, merged, profile, finalPreflight));
+        var report = new EpubWriteReport(false, preserved, regenerated, removed, diagnostics, renamed, merged, profile, finalPreflight);
+        if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
+        return (output, report);
     }
 
     /// <summary>Atomically saves a completed artifact to a file, preserving an existing destination on validation/cancellation failure.</summary>
     public EpubWriteReport Save(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        EpubSaveOptions.ValidateReaderOutputPath(path, options?.ReaderProfile ?? EpubReaderProfile.Standard, options?.GrayscaleImages == true);
+        options = EpubSaveOptions.Snapshot(options);
+        EpubSaveOptions.ValidateReaderOutputPath(path, options.ReaderProfile, options.GrayscaleImages);
         string fullPath = Path.GetFullPath(path);
         EpubWriteResult result = Write(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        string temporary = OfficeFileCommit.StageAllBytes(fullPath, result.Bytes);
-        try {
-            cancellationToken.ThrowIfCancellationRequested();
-            OfficeFileCommit.CommitTemporaryFileAtomically(temporary, fullPath);
-        } finally { OfficeFileCommit.DeleteIfExists(temporary); }
+        OfficeOutputBytes.ToPath(fullPath, result.Bytes, options, cancellationToken, requireAtomicReplacement: true);
         FilePath = fullPath;
         return result.Report;
     }
@@ -162,14 +159,11 @@ public sealed partial class EpubPublication {
     }
     /// <summary>Asynchronously atomically saves a completed artifact to a file.</summary>
     public async Task<EpubWriteReport> SaveAsync(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        EpubSaveOptions.ValidateReaderOutputPath(path, options?.ReaderProfile ?? EpubReaderProfile.Standard, options?.GrayscaleImages == true);
+        options = EpubSaveOptions.Snapshot(options);
+        EpubSaveOptions.ValidateReaderOutputPath(path, options.ReaderProfile, options.GrayscaleImages);
         string fullPath = Path.GetFullPath(path);
         EpubWriteResult result = Write(options, cancellationToken);
-        string temporary = await OfficeFileCommit.StageAllBytesAsync(fullPath, result.Bytes, cancellationToken).ConfigureAwait(false);
-        try {
-            cancellationToken.ThrowIfCancellationRequested();
-            OfficeFileCommit.CommitTemporaryFileAtomically(temporary, fullPath);
-        } finally { OfficeFileCommit.DeleteIfExists(temporary); }
+        await OfficeOutputBytes.ToPathAsync(fullPath, result.Bytes, options, cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
         FilePath = fullPath;
         return result.Report;
     }

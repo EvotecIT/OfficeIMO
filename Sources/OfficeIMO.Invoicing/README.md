@@ -148,10 +148,10 @@ polish.Lines.Add(new InvoiceLine {
     Id = "1", Name = "Consulting", Quantity = 1, UnitPrice = 100, UnitCode = "HUR",
     Tax = new InvoiceTaxCategory { Code = "S", Rate = 23 }
 });
-var national = new Fa3InvoiceWriteOptions(
-    Fa3InvoiceKind.TaxInvoice,
-    new DateTimeOffset(2026, 9, 30, 12, 0, 0, TimeSpan.Zero),
-    new Fa3InvoiceAnnotations());
+var national = new Fa3InvoiceWriteOptions {
+    Kind = Fa3InvoiceKind.TaxInvoice,
+    CreatedAt = new DateTimeOffset(2026, 9, 30, 12, 0, 0, TimeSpan.Zero)
+};
 var findings = Fa3InvoiceWriter.Inspect(polish, national);
 byte[] fa3Xml = Fa3InvoiceWriter.Write(polish, national);
 ```

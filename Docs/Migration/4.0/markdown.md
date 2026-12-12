@@ -74,3 +74,20 @@ The `InjectToc...` options on `MarkdownHtmlExportOptions` are removed; no render
 - `UseFrontMatterTheme` → `ThemeFromFrontMatter`, `UseFrontMatterMetadata` → `MetadataFromFrontMatter`, and the first-heading title switch → `TitleFromFirstHeading`.
 - Font, resource, fallback and metadata settings → `PdfOptions`.
 - AsciiDoc, LaTeX, Jupyter and OneNote PDF options use these through `MarkdownOptions`. A notebook still shows `MarkdownOptions.PdfOptions.Metadata.Title` and `Author` above the first cell; `JupyterPdfExportOptions.Title` and `Author` are removed.
+
+## `MarkdownSaveOptions`
+
+`MarkdownSaveOptions` derives from `OfficeOutputOptions`. `LossPolicy` defaults to `Fail`, so a save that would drop content still throws; `LossPolicy = OfficeLossPolicy.Report` replaces `AllowLoss = true`. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. `UnorderedListMarker` is checked when the save starts instead of in its setter.
+
+| Before | After |
+| --- | --- |
+| `AllowLoss = true` | `LossPolicy = OfficeLossPolicy.Report` |
+| `OutputLineEnding` | `NewLine` |
+
+```csharp
+// Before
+document.Save(path, new MarkdownSaveOptions { AllowLoss = true, OutputLineEnding = "\r\n" });
+
+// After
+document.Save(path, new MarkdownSaveOptions { LossPolicy = OfficeLossPolicy.Report, NewLine = "\r\n" });
+```

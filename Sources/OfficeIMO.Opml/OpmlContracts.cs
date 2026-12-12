@@ -38,12 +38,49 @@ public sealed class OpmlLoadOptions {
 }
 
 /// <summary>Controls OPML serialization.</summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>, as on every save.
+/// <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves and <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the encoded output.
+/// OPML saves format no culture-dependent values and report no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class OpmlSaveOptions {
-    /// <summary>When true, pretty-prints XML after a document has changed.</summary>
+public sealed class OpmlSaveOptions : OfficeOutputOptions {
+    /// <summary>Creates save options with the defaults.</summary>
+    public OpmlSaveOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
+    }
+
+    /// <summary>Pretty-prints changed XML. Defaults to true.</summary>
     public bool Indent { get; set; } = true;
-    /// <summary>When true, an unchanged parsed document is emitted byte-for-byte.</summary>
+
+    /// <summary>Emits an unchanged parsed document byte-for-byte. Defaults to true.</summary>
     public bool PreserveUnchangedSource { get; set; } = true;
+
+    /// <summary>Creates an independent copy.</summary>
+    public OpmlSaveOptions Clone() => (OpmlSaveOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new OpmlSaveOptions {
+            Indent = Indent,
+            PreserveUnchangedSource = PreserveUnchangedSource
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("OPML");
+        if (Progress != null) throw new ArgumentException("OPML saves report no progress, so Progress must stay null.", nameof(Progress));
+    }
+
+    /// <summary>The validated copy one save works on.</summary>
+    internal static OpmlSaveOptions Snapshot(OpmlSaveOptions? options) {
+        OpmlSaveOptions copy = options?.Clone() ?? new OpmlSaveOptions();
+        copy.Validate();
+        return copy;
+    }
 }
 
 /// <summary>Controls bounded OPML validation diagnostics.</summary>

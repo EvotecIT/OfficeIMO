@@ -4,6 +4,7 @@ Import notebook source and saved results into the editable Jupyter model.
 Select the input profile explicitly when opening a path, stream, or bytes.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Jupyter;
 using OfficeIMO.Jupyter.Import;
 
@@ -12,7 +13,7 @@ using var notebook = imported.Value;
 foreach (var finding in imported.Report.Diagnostics) {
     Console.WriteLine(finding.Message);
 }
-notebook.Save("report.ipynb", new JupyterSaveOptions { AllowLoss = true });
+notebook.Save("report.ipynb", new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 ```
 
 The returned document can also be used with the focused notebook PDF, HTML,

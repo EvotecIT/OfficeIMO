@@ -373,7 +373,7 @@ public class CsvDocumentFromObjectsTests
             Assert.Throws<IOException>(() => CsvDocument.WriteDataReader(
                 path,
                 rejected,
-                new CsvSaveOptions { NoClobber = true }));
+                new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
         }
         finally
         {

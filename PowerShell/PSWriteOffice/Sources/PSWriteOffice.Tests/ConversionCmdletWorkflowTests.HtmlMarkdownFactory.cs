@@ -17,7 +17,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 "<h1>Report</h1><ul><li>One</li><li>Two</li></ul><video src='movie.mp4'><p>Video transcript</p></video><p>Final.</p></body></html>");
             var original = new HtmlMarkdownExportOptions {
                 UseBodyContentsOnly = false, PreserveUnsupportedInlineHtml = false,
-                MarkdownWriteOptions = new MarkdownSaveOptions { UnorderedListMarker = '*', OutputLineEnding = "\r\n",
+                MarkdownWriteOptions = new MarkdownSaveOptions { UnorderedListMarker = '*', NewLine = "\r\n",
                     ImageRenderingMode = MarkdownImageRenderingMode.Html }
             };
             string destination = Path.Combine(root, "report.md"), rejected = Path.Combine(root, "rejected.md");
@@ -48,7 +48,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             Assert.Equal(!dropUnsupported, options.PreserveUnsupportedBlocks);
             Assert.True(original.PreserveUnsupportedBlocks); Assert.False(original.PreserveUnsupportedInlineHtml);
             Assert.False(original.UseBodyContentsOnly); Assert.Null(original.MaxInputCharacters);
-            Assert.Equal("\r\n", original.MarkdownWriteOptions!.OutputLineEnding);
+            Assert.Equal("\r\n", original.MarkdownWriteOptions!.NewLine);
             Assert.Equal(MarkdownImageRenderingMode.Html, options.MarkdownWriteOptions!.ImageRenderingMode);
             string saved = File.ReadAllText(destination);
             Assert.Contains("# Report", saved, StringComparison.Ordinal);

@@ -1,14 +1,41 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Toml;
 
 /// <summary>Settings for <see cref="TomlWriter"/>.</summary>
-public sealed class TomlWriterOptions {
-    private string _newLine = "\n";
-
+/// <remarks>
+/// The writer drops nothing, so <see cref="OfficeOutputOptions.LossPolicy"/> has nothing to block.
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits what a writer over a stream encodes. The writer has no path, formats
+/// no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.FileConflict"/> stays
+/// <see cref="OfficeFileConflictPolicy.Replace"/> and <see cref="OfficeOutputOptions.Culture"/> and
+/// <see cref="OfficeOutputOptions.Progress"/> stay null.
+/// </remarks>
+public sealed class TomlWriterOptions : OfficeOutputOptions {
     /// <summary>Gets or sets the line break: <c>"\n"</c> (the default) or <c>"\r\n"</c>.</summary>
-    /// <exception cref="ArgumentException">The value is not <c>"\n"</c> or <c>"\r\n"</c>.</exception>
-    public string NewLine {
-        get => _newLine;
-        set => _newLine = value is "\n" or "\r\n" ? value : throw new ArgumentException("TOML line breaks are \"\\n\" or \"\\r\\n\".", nameof(value));
+    public string NewLine { get; set; } = "\n";
+
+    /// <summary>Creates an independent copy.</summary>
+    public TomlWriterOptions Clone() => (TomlWriterOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new TomlWriterOptions { NewLine = NewLine };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        if (NewLine is not ("\n" or "\r\n")) throw new ArgumentException("TOML line breaks are \"\\n\" or \"\\r\\n\".", nameof(NewLine));
+        if (FileConflict != OfficeFileConflictPolicy.Replace) throw new ArgumentException("The TOML writer has no path, so FileConflict must stay Replace.", nameof(FileConflict));
+        if (Progress != null) throw new ArgumentException("The TOML writer reports no progress, so Progress must stay null.", nameof(Progress));
+        RejectCulture("TOML");
+    }
+
+    /// <summary>The validated copy one writer works on.</summary>
+    internal static TomlWriterOptions Snapshot(TomlWriterOptions? options) {
+        TomlWriterOptions copy = options?.Clone() ?? new TomlWriterOptions();
+        copy.Validate();
+        return copy;
     }
 }
 
@@ -51,7 +78,7 @@ public sealed class TomlWriter : IDisposable {
     public TomlWriter(TextWriter writer, TomlWriterOptions? options = null, bool leaveOpen = false) {
         _writer = writer ?? throw new ArgumentNullException(nameof(writer));
         _leaveOpen = leaveOpen;
-        _newLine = (options ?? new TomlWriterOptions()).NewLine;
+        _newLine = TomlWriterOptions.Snapshot(options).NewLine;
     }
 
     /// <summary>Creates a writer that writes UTF-8 without a byte-order mark to a stream.</summary>
@@ -59,7 +86,13 @@ public sealed class TomlWriter : IDisposable {
     /// <param name="options">Writer settings, or <see langword="null"/> for the defaults.</param>
     /// <param name="leaveOpen">Whether disposing the writer leaves <paramref name="stream"/> open.</param>
     public TomlWriter(Stream stream, TomlWriterOptions? options = null, bool leaveOpen = false)
-        : this(new StreamWriter(stream ?? throw new ArgumentNullException(nameof(stream)), new UTF8Encoding(false), 4096, leaveOpen), options, leaveOpen: false) {
+        : this(OpenStream(stream, TomlWriterOptions.Snapshot(options), leaveOpen), options, leaveOpen: false) {
+    }
+
+    private static StreamWriter OpenStream(Stream stream, TomlWriterOptions options, bool leaveOpen) {
+        if (stream is null) throw new ArgumentNullException(nameof(stream));
+        var limited = new OfficeLimitedWriteStream(stream, options.MaxOutputBytes, leaveOpen);
+        return new StreamWriter(limited, new UTF8Encoding(false), 4096, leaveOpen: false);
     }
 
     private Context Current => _contexts.Count == 0 ? Context.Document : _contexts[_contexts.Count - 1];

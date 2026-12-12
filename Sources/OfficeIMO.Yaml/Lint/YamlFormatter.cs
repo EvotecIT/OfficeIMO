@@ -44,7 +44,7 @@ public static class YamlFormatter {
         options ??= new YamlFormatOptions();
         var save = new YamlSaveOptions {
             Reformat = true,
-            WriterOptions = options.ToWriterOptions(document.WriterOptions),
+            Layout = options.ToWriterOptions(document.WriterOptions),
             QuoteStyle = options.QuoteStyle
         };
         string text = document.ToString(save);

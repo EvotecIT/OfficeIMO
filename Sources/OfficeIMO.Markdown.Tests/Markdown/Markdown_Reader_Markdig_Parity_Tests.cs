@@ -593,7 +593,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
 
         var written = MarkdownReader
             .Parse(markdown, officeOptions)
-            .ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" });
+            .ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" });
         var officeReparsed = MarkdownReader
             .Parse(written, officeOptions)
             .ToHtml(htmlOptions);
@@ -1178,7 +1178,7 @@ public class Markdown_Reader_Markdig_Parity_Tests {
         officeOptions.CustomContainers = true;
 
         var parsed = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, officeOptions);
-        var written = parsed.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" }).TrimEnd();
+        var written = parsed.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" }).TrimEnd();
         var reparsed = OfficeIMO.Markdown.MarkdownDocument.Parse(written, officeOptions).ToHtml(htmlOptions);
 
         var builder = new Markdig.MarkdownPipelineBuilder();

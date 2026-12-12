@@ -1,1 +1,13 @@
 #nullable enable
+*REMOVED*OfficeIMO.Yaml.YamlSaveOptions.WriterOptions.get -> OfficeIMO.Yaml.YamlWriterOptions?
+*REMOVED*OfficeIMO.Yaml.YamlSaveOptions.WriterOptions.set -> void
+OfficeIMO.Yaml.YamlSaveOptions.Clone() -> OfficeIMO.Yaml.YamlSaveOptions!
+OfficeIMO.Yaml.YamlSaveOptions.MappingIndent.get -> int?
+OfficeIMO.Yaml.YamlSaveOptions.MappingIndent.set -> void
+OfficeIMO.Yaml.YamlSaveOptions.NewLine.get -> string?
+OfficeIMO.Yaml.YamlSaveOptions.NewLine.set -> void
+OfficeIMO.Yaml.YamlSaveOptions.SequenceDashOffset.get -> int?
+OfficeIMO.Yaml.YamlSaveOptions.SequenceDashOffset.set -> void
+OfficeIMO.Yaml.YamlSaveOptions.SequenceIndent.get -> int?
+OfficeIMO.Yaml.YamlSaveOptions.SequenceIndent.set -> void
+OfficeIMO.Yaml.YamlWriterOptions.Clone() -> OfficeIMO.Yaml.YamlWriterOptions!

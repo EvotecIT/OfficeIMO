@@ -73,3 +73,19 @@ The `Microsoft.Extensions.Configuration` sources and providers in `OfficeIMO.Yam
 ## YAML and TOML scalar values
 
 `YamlScalar.SetValue(...)` and `TomlValue.SetValue(value)` are `scalar.Value(...)` and `value.Value(value)`, with the same overloads and the same spelling-preserving write. `YamlMapping.Set`, `YamlDocument.Set`, `TomlTable.Set`, `TomlArray.Set` and `TomlDocument.Set` keep their names. In PowerShell, call `[OfficeIMO.Yaml.YamlScalarFluent]::Value($scalar, 'text')`.
+
+## `YamlSaveOptions` and `YamlWriterOptions`
+
+`YamlSaveOptions` derives from `OfficeOutputOptions`; its nested `WriterOptions` is replaced by nullable `MappingIndent`, `SequenceIndent`, `SequenceDashOffset` and `NewLine`, where null keeps the layout inferred from the loaded document. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. `YamlWriterOptions` also derives from `OfficeOutputOptions`; its values are checked when a write starts instead of in their setters, `MaxOutputBytes` limits stream writers, and `FileConflict`, `Culture` and `Progress` are rejected.
+
+```csharp
+// Before
+document.Save(path, new YamlSaveOptions { Reformat = true, WriterOptions = new YamlWriterOptions { MappingIndent = 4 } });
+
+// After
+document.Save(path, new YamlSaveOptions { Reformat = true, MappingIndent = 4 });
+```
+
+## `TomlWriterOptions`
+
+`TomlWriterOptions` derives from `OfficeOutputOptions`. `NewLine` is checked when the writer is created instead of in its setter, `MaxOutputBytes` limits stream writers, and `FileConflict`, `Culture` and `Progress` are rejected.

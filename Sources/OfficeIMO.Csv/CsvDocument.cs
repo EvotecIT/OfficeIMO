@@ -136,7 +136,7 @@ public sealed partial class CsvDocument : IDisposable
 
         ArgumentNullException.ThrowIfNull(items);
 
-        options ??= new CsvSaveOptions();
+        options = CsvSaveOptions.Snapshot(options);
 
         using var objectWriter = new CsvRowWriter(writer, options, leaveOpen: true);
         var wroteAny = false;
@@ -180,10 +180,10 @@ public sealed partial class CsvDocument : IDisposable
 
         ArgumentNullException.ThrowIfNull(reader);
 
-        options ??= new CsvSaveOptions();
-        if (options.Append || options.NoClobber)
+        options = CsvSaveOptions.Snapshot(options);
+        if (options.Append || options.RefusesExistingFile)
         {
-            throw new ArgumentException("Append and NoClobber apply only to path writes.", nameof(options));
+            throw new ArgumentException("Append and FileConflict apply only to path writes.", nameof(options));
         }
 
         WriteDataReaderCore(writer, reader, options, cancellationToken);
@@ -226,7 +226,7 @@ public sealed partial class CsvDocument : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(reader);
 
-        options ??= CsvProfiles.CreateDefaultSaveOptions(path);
+        options = CsvSaveOptions.Snapshot(options ?? CsvProfiles.CreateDefaultSaveOptions(path));
         cancellationToken.ThrowIfCancellationRequested();
         WritePath(path, options, writer => WriteDataReaderCore(writer, reader, options, cancellationToken));
     }
@@ -270,10 +270,10 @@ public sealed partial class CsvDocument : IDisposable
         }
         ArgumentNullException.ThrowIfNull(reader);
 
-        options ??= new CsvSaveOptions();
-        if (options.Append || options.NoClobber)
+        options = CsvSaveOptions.Snapshot(options);
+        if (options.Append || options.RefusesExistingFile)
         {
-            throw new ArgumentException("Append and NoClobber apply only to path writes.", nameof(options));
+            throw new ArgumentException("Append and FileConflict apply only to path writes.", nameof(options));
         }
         using var writer = CsvFile.CreateTextWriter(destination, options, leaveOpen, FileBufferSize);
         WriteDataReaderCore(writer, reader, options, cancellationToken);
@@ -292,7 +292,7 @@ public sealed partial class CsvDocument : IDisposable
 
         ArgumentNullException.ThrowIfNull(items);
 
-        options ??= CsvProfiles.CreateDefaultSaveOptions(path);
+        options = CsvSaveOptions.Snapshot(options ?? CsvProfiles.CreateDefaultSaveOptions(path));
         WritePath(path, options, writer => WriteObjects(writer, items, options));
     }
 
@@ -367,12 +367,12 @@ public sealed partial class CsvDocument : IDisposable
     {
         options = ResolveSaveOptions(options);
 #if NET8_0_OR_GREATER
-        if (CsvWriter.TryWriteInMemoryToString(this, options) is { } text) return text;
+        if (CsvWriter.TryWriteInMemoryToString(this, options) is { } text) return OfficeOutputBytes.Check(text, options.Encoding, options);
 #endif
 
         using var writer = new StringWriter();
         CsvWriter.Write(writer, this, options);
-        return writer.ToString();
+        return OfficeOutputBytes.Check(writer.ToString(), options.Encoding, options);
     }
 
     /// <inheritdoc />

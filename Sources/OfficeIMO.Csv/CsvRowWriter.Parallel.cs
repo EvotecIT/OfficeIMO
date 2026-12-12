@@ -71,7 +71,7 @@ public sealed partial class CsvRowWriter
         {
             var buffer = new StringBuilder(4096);
             workerBuffers[workerIndex] = buffer;
-            workerWriters[workerIndex] = new StringWriter(buffer, _options.Culture);
+            workerWriters[workerIndex] = new StringWriter(buffer, _options.ValueCulture);
         }
 
         try
@@ -279,7 +279,7 @@ public sealed partial class CsvRowWriter
     {
         if (_useDefaultWritePath)
         {
-            CsvWriter.AppendRecordDefault(buffer, values, _delimiter, _options.NewLine, _options.Culture);
+            CsvWriter.AppendRecordDefault(buffer, values, _delimiter, _options.NewLine, _options.ValueCulture);
             return;
         }
 
@@ -290,13 +290,13 @@ public sealed partial class CsvRowWriter
                 values,
                 _delimiterText,
                 _options.NewLine,
-                _options.Culture,
+                _options.ValueCulture,
                 _options.FormulaInjectionPolicy,
                 _options.ResolvedQuoteMode,
                 _quoteFields,
                 _columns,
                 _options.DateTimeFormat,
-                _options.UseUtc,
+                _options.ConvertToUtc,
                 _options.NullValue);
             return;
         }
@@ -306,13 +306,13 @@ public sealed partial class CsvRowWriter
             values,
             _delimiter,
             _options.NewLine,
-            _options.Culture,
+            _options.ValueCulture,
             _options.FormulaInjectionPolicy,
             _options.ResolvedQuoteMode,
             _quoteFields,
             _columns,
             _options.DateTimeFormat,
-            _options.UseUtc,
+            _options.ConvertToUtc,
             _options.NullValue);
     }
 
