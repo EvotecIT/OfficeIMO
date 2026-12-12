@@ -312,10 +312,11 @@ namespace OfficeIMO.Word {
             var holder = body.Child(W, "p");
             if (holder.IsNone || body.Children(W, "p").ToList().Count != 1 || !HasDescendant(holder, W, "txbxContent") ||
                 GetParagraphText(holder).Length != 0 || !HasImageContent(holder) || HasDescendant(body, W, "tbl") ||
-                HasDescendant(body, W, "sdt")) return false;
+                HasDescendant(body, W, "sdt") || HasWrappedParagraphs(body)) return false;
             var edited = BodyOf(target.Main);
             var paragraphs = edited.Children(W, "p").ToList();
-            if (paragraphs.Count == 0 || HasDescendant(edited, W, "txbxContent") || HasDescendant(edited, W, "sdt") ||
+            if (paragraphs.Count == 0 || HasWrappedParagraphs(edited) ||
+                HasDescendant(edited, W, "txbxContent") || HasDescendant(edited, W, "sdt") ||
                 !result.Findings.Any(f => f.Scope == WordComparisonScope.Paragraph && IsBodyEntry(targets, f.TargetIndex) &&
                     IsParagraphTextRedlineFinding(f) && HasTrackedText(f))) return false;
 
@@ -340,6 +341,10 @@ namespace OfficeIMO.Word {
             }
             deletedCopies.Add(holder, last);
             return true;
+
+            // This pass replaces only direct body paragraphs. The table pass handles cells.
+            static bool HasWrappedParagraphs(OfficeXmlNode container) =>
+                container.Children().ToList().Any(child => !child.Is(W, "p") && !child.Is(W, "tbl") && HasDescendant(child, W, "p"));
         }
 
         // A one-paragraph text box compared with body text belongs to its drawing run.
