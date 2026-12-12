@@ -86,7 +86,7 @@ Use `loaded.Queries.Add("AllCustomers", new AccessSelect(fields["CustomerId"], f
 
 All saved queries must match the [supported query record layouts](SUPPORT.md). An Access 16 design save can leave an empty VBA project and navigation tables. The writer accepts the qualified empty project, checks its streams and retained permission rows byte for byte, and rejects modules, forms, reports, macros and unrecognized records. No query runs during editing or saving.
 
-Use `new AccessUnion(first, second, all: true)` to combine two unordered projections and retain duplicate rows. Both projections must have matching scalar types and no parameters. Omit `all` for distinct rows. To sort the combined output, call `new AccessUnion(first, second).OrderBy(item, descending: true)` with a projected column from `first`. The two branches stay unordered. Both `AccessSelect` and `AccessUnion` support `.OrderBy(item).ThenBy(id, descending: true)` to break ties. Each key must be distinct. Calling `OrderBy` again replaces the previous ordering. On a loaded database, `Replace` can swap the two branches or change duplicate handling. `Dependencies` lists each distinct source table once.
+Use `new AccessUnion(first, second, all: true)` to combine two unordered projections and retain duplicate rows. Append another projection with `.Union(third, all: true)`. Each step has its own duplicate policy. All projections must have matching scalar types and no parameters. Omit `all` for distinct rows. To sort the combined output, call `new AccessUnion(first, second).OrderBy(item, descending: true)` with a projected column from `first`. The branches stay unordered. Both `AccessSelect` and `AccessUnion` support `.OrderBy(item).ThenBy(id, descending: true)` to break ties. Each key must be distinct. Calling `OrderBy` again replaces the previous ordering. On a loaded database, `Replace` can swap the two branches or change duplicate handling. `Dependencies` lists each distinct source table once.
 
 Use these definitions with the same table to save actions and a count crosstab. Saving an action leaves the records untouched.
 
@@ -271,13 +271,16 @@ foreach (var section in listing.Evaluate("RegionalItems", results,
 
 When `listing.IsQuery` is true, supply the results for `listing.RecordSource`. The caller handles parameters and filtering. The same binding works for a form with one supplied result row. See [saved query bindings](SUPPORT.md#saved-query-bindings).
 
-For a two-branch UNION, use the first projection’s column names for controls and supplied rows. The following report displays both current and archived items as `Item`. Each branch must project matching field types in the same order.
+For a UNION, use the first projection’s column names for controls and supplied rows. The following report displays both current and archived items as `Item`. Each branch must project matching field types in the same order.
 
 ```csharp
 using var model = AccessDocument.Create();
 var current = model.Tables.Add("Stock").Columns.Add("Item", AccessDataType.ShortText, 80);
 var archived = model.Tables.Add("Archive").Columns.Add("Description", AccessDataType.ShortText, 80);
-model.Queries.Add("Inventory", new AccessUnion(new AccessSelect(current), new AccessSelect(archived), all: true));
+var legacy = model.Tables.Add("Legacy").Columns.Add("OldName", AccessDataType.ShortText, 80);
+var sources = new AccessUnion(new AccessSelect(current), new AccessSelect(archived), all: true)
+    .Union(new AccessSelect(legacy), all: true);
+model.Queries.Add("Inventory", sources);
 using var database = model.BuildApplication();
 var layout = new AccessDesign("Items").Bind(database.Queries["Inventory"])
     .TextBox("Product", database.Tables["Stock"].Columns["Item"], 0, 0, 2400, 360);

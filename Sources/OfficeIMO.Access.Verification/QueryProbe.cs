@@ -141,10 +141,10 @@ namespace OfficeIMO.Access.Verification {
                 var union = new AccessUnion(new AccessSelect(item, code),
                     new AccessSelect(title, document.Tables["Archive"].Columns["RefId"]), all: !replace);
                 if (replace) {
-                    document.Queries["NativeOrder"].Replace(union.OrderBy(code).ThenBy(item, descending: true));
+                    document.Queries["NativeOrder"].Replace(union.Union(new AccessSelect(item, code), all: true).OrderBy(code).ThenBy(item, descending: true));
                     document.Queries["ByTitle"].Replace(union.OrderBy(item));
                 } else {
-                    document.Queries.Add("ByTitle", union.OrderBy(item, descending: true).ThenBy(code));
+                    document.Queries.Add("ByTitle", union.Union(new AccessSelect(item, code)).OrderBy(item, descending: true).ThenBy(code));
                     using var application = document.BuildApplication();
                     application.Save(Path.Combine(directory, "application." + extension));
                 }

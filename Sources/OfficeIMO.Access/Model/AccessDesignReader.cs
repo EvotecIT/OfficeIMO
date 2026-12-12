@@ -41,7 +41,7 @@ namespace OfficeIMO.Access {
             var query = host.Document.Queries.SingleOrDefault(q => q.Name.Equals(root.RecordSource, StringComparison.OrdinalIgnoreCase));
             if (table?.IsLinked == true || (table != null && query != null) ||
                 (table == null && query == null && (purpose == Purpose.Report || root.RecordSource != null)))
-                throw new NotSupportedException("The layout requires a local table, single-table SELECT or two-branch UNION.");
+                throw new NotSupportedException("The layout requires a local table, single-table SELECT or multi-branch UNION.");
             var rootCodes = new List<ushort> { 150, 376, 17 };
             if (root.RecordSource != null) rootCodes.Add(156);
             if (root.NativeKind == 150) {

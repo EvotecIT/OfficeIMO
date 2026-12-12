@@ -1,32 +1,49 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
-        // A UNION stores SQL fragments in MSysQueries instead of table and column records.
-        // Resolve only the exact two plain projections emitted by the typed writer.
+        // Only normalize separators at identifier boundaries. Brackets and control
+        // characters are forbidden inside the validated table and field names.
+        private static string UnionFragment(string text) {
+            if (text.Length > AccessUnion.MaximumFragmentLength) throw new NotSupportedException("Unsupported UNION fragment size.");
+            var normalized = text.Replace("] FROM [", "]\nFROM [")
+                .Replace("]\nUNION\nSELECT [", "] UNION SELECT [")
+                .Replace("]\nUNION ALL\nSELECT [", "] UNION ALL SELECT [");
+            return normalized.EndsWith("]\n", StringComparison.Ordinal)
+                ? normalized.Substring(0, normalized.Length - 1) + " " : normalized;
+        }
+
         internal static AccessUnion RequireCanonicalUnion(AccessDocument document, AccessQueryDefinition query) {
-            NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' is not a canonical two-branch UNION.");
+            NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' is not a canonical UNION.");
             if (!query.HasSql || query.NativeFlags != 0x80 || query.NativeRecords.Count is < 6 or > 261) throw Unsupported();
             var parts = query.NativeRecords.Where(r => r.Attribute == 5).ToArray();
             if (parts.Length != 2) throw Unsupported();
-            var left = Projection(parts[0].Expression, "] ");
-            var right = Projection(parts[1].Expression, "]");
-            var union = new AccessUnion(left, right, query.NativeRecords.Any(r => r.Attribute == 3 && r.Flag == 1));
+            var prefix = UnionFragment(parts[0].Expression ?? throw Unsupported());
+            if (!prefix.EndsWith("] ", StringComparison.Ordinal)) throw Unsupported();
+            var fragments = prefix.Substring(0, prefix.Length - 2).Split(new[] { "] UNION " }, StringSplitOptions.None);
+            if (fragments.Length >= AccessUnion.MaximumBranches) throw Unsupported();
+            var branches = new (AccessSelect Projection, bool All)[fragments.Length + 1];
+            for (int i = 0; i < fragments.Length; i++) {
+                bool all = i > 0 && fragments[i].StartsWith("ALL ", StringComparison.Ordinal);
+                branches[i] = (Projection(fragments[i].Substring(all ? 4 : 0) + "]"), all);
+            }
+            branches[fragments.Length] = (Projection(UnionFragment(parts[1].Expression ?? throw Unsupported())),
+                query.NativeRecords.Any(r => r.Attribute == 3 && r.Flag == 1));
+            var union = new AccessUnion(branches, AccessQueryOrder.Empty);
             foreach (var sort in query.NativeRecords.Where(r => r.Attribute == 11)) {
-                var field = left.Columns.FirstOrDefault(c => $"[{c.Name}]" == sort.Expression);
+                var field = union.First.Columns.FirstOrDefault(c => $"[{c.Name}]" == sort.Expression);
                 if (field == null || union.Order.Keys.Any(k => k.Field == field)) throw Unsupported();
                 union = union.Order.Keys.Count == 0 ? union.OrderBy(field, sort.Name1 == "d") : union.ThenBy(field, sort.Name1 == "d");
             }
             VerifyRecords(query, union);
             return union;
 
-            AccessSelect Projection(string? sql, string end) {
+            AccessSelect Projection(string sql) {
                 const string start = "SELECT [";
                 const string from = "]\nFROM [";
-                if (sql == null || sql.Length > 36000 || !sql.StartsWith(start, StringComparison.Ordinal) ||
-                    !sql.EndsWith(end, StringComparison.Ordinal)) throw Unsupported();
+                if (!sql.StartsWith(start, StringComparison.Ordinal) ||
+                    !sql.EndsWith("]", StringComparison.Ordinal)) throw Unsupported();
                 int split = sql.IndexOf(from, start.Length, StringComparison.Ordinal);
-                if (split < 0) split = sql.IndexOf("] FROM [", start.Length, StringComparison.Ordinal);
                 int offset = split + from.Length;
-                int length = sql.Length - end.Length - offset;
+                int length = sql.Length - 1 - offset;
                 if (split < start.Length || length is < 1 or > 64) throw Unsupported();
                 string name = sql.Substring(offset, length);
                 ValidateName(name);

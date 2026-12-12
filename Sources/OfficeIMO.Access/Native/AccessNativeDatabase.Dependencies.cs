@@ -13,8 +13,7 @@ namespace OfficeIMO.Access {
                 if (query.NativeFlags != 0x80) continue;
                 try {
                     var union = AccessNativeWriter.RequireCanonicalUnion(_document, query);
-                    Add(query.Id, "query-table", union.Left.Source.Name);
-                    if (union.Left.Source != union.Right.Source) Add(query.Id, "query-table", union.Right.Source.Name);
+                    foreach (var source in union.Sources) Add(query.Id, "query-table", source.Name);
                 } catch (Exception ex) when (ex is NotSupportedException or ArgumentException or InvalidOperationException) {
                     // SQL outside the typed grammar cannot establish table dependencies.
                 }

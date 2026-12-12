@@ -3,7 +3,7 @@ namespace OfficeIMO.Access {
         // UNION output names come from the first projection. RequireCanonicalUnion
         // validates both sources and their positional types before exposing any fields.
         internal static AccessColumn[] RequireRecordProjection(AccessDocument document, AccessQueryDefinition query) =>
-            query.NativeFlags == 0x80 ? RequireCanonicalUnion(document, query).Left.Columns
+            query.NativeFlags == 0x80 ? RequireCanonicalUnion(document, query).First.Columns
                 : RequireCanonicalSelect(document, query).Columns;
 
         // Decode only the grammar we can reproduce record for record. Normalized SQL alone
@@ -92,13 +92,11 @@ namespace OfficeIMO.Access {
             int index = 0;
             foreach (var record in records.OrderBy(r => r.Attribute)) {
                 var row = expected[index++];
-                // DAO retains the author's single space or line break before FROM.
-                // Match only the exact generated alternative, never arbitrary SQL whitespace.
-                if (model is AccessUnion && record.Attribute == 5 && row[5] is string projection &&
-                    record.Expression == projection.Replace("]\nFROM [", "] FROM [")) row[5] = record.Expression;
+                var expression = model is AccessUnion && record.Attribute == 5 && record.Expression != null
+                    ? UnionFragment(record.Expression) : record.Expression;
                 if (record.Attribute != (byte)row[1]! || record.GetOrderBytes() is not byte[] order ||
                     !order.SequenceEqual((byte[])row[2]!) || record.Name1 != (string?)row[3] ||
-                    record.Name2 != (string?)row[4] || record.Expression != (string?)row[5] ||
+                    record.Name2 != (string?)row[4] || expression != (string?)row[5] ||
                     record.Flag != (short?)row[6]) throw Unsupported();
                 if (desktopUpdate) {
                     // Access 16 stores a producer-specific value on the predicate. It is never synthesized.

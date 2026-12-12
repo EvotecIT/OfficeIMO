@@ -30,9 +30,9 @@ namespace OfficeIMO.Access {
             }
             if (model is AccessUnion union) {
                 yield return Row(1, flag: 9);
-                yield return Row(3, flag: (short)(union.All ? 1 : 3));
-                yield return Row(5, 1, alias: "X7YZ_____1", expression: union.Left.Sql.TrimEnd(';') + " ");
-                yield return Row(5, 2, alias: "X7YZ_____2", expression: union.Right.Sql.TrimEnd(';'));
+                yield return Row(3, flag: (short)(union.LastAll ? 1 : 3));
+                yield return Row(5, 1, alias: "X7YZ_____1", expression: union.Prefix + " ");
+                yield return Row(5, 2, alias: "X7YZ_____2", expression: union.Last.Sql.TrimEnd(';'));
                 foreach (var row in Ordering(union.Order)) yield return row;
                 yield return Row(255);
                 yield break;

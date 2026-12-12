@@ -27,7 +27,7 @@ namespace OfficeIMO.Access {
             AccessSelect select => new[] { select.Source },
             AccessAction action => new[] { action.Match.Table },
             AccessCrosstab crosstab => new[] { crosstab.Row.Table },
-            AccessUnion union => new[] { union.Left.Source, union.Right.Source }.Distinct().ToArray(),
+            AccessUnion union => union.Sources.ToArray(),
             AccessPassThrough => Array.Empty<AccessTable>(),
             _ => throw new NotSupportedException("Choose a supported saved query definition.")
         };

@@ -118,7 +118,7 @@ namespace OfficeIMO.Access {
             return UseTable(table);
         }
 
-        /// <summary>Binds to a saved SELECT or two-branch UNION. Use the first projection’s columns for controls and supply results explicitly.</summary>
+        /// <summary>Binds to a saved SELECT or multi-branch UNION. Use the first projection’s columns for controls and supply results explicitly.</summary>
         public AccessDesign Bind(AccessQueryDefinition query) {
             if (query == null) throw new ArgumentNullException(nameof(query));
             query.EnsureAttached();
@@ -162,7 +162,7 @@ namespace OfficeIMO.Access {
             var query = document.Queries.SingleOrDefault(q => q.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (table != null && !table.IsLinked && query == null) return table.Columns;
             if (table == null && query != null) return AccessNativeWriter.RequireRecordProjection(document, query);
-            throw new NotSupportedException("Use a local table, single-table SELECT or two-branch UNION as the record source.");
+            throw new NotSupportedException("Use a local table, single-table SELECT or multi-branch UNION as the record source.");
         }
 
         internal static void ValidateCalculationFields(AccessExpression expression, IReadOnlyList<AccessColumn> fields, string name) {

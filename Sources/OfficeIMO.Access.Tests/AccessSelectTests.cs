@@ -136,6 +136,44 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void MixedUnionPreservesEachOperatorAndTracksTheMiddleProjection(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var first = model.Tables.Add("East").Columns.Add("Key", AccessDataType.Int32);
+            var second = model.Tables.Add("West").Columns.Add("Id", AccessDataType.Int32);
+            var third = model.Tables.Add("North UNION South").Columns.Add("Key UNION ALL Code", AccessDataType.Int32);
+            var last = new AccessSelect(first);
+            var pair = new AccessUnion(last, new AccessSelect(second), all: true);
+            Assert.Throws<ArgumentException>(() => pair.Union(last.OrderBy(first)));
+            Assert.Throws<ArgumentException>(() => pair.Union(last.WhereEqual(first, "MatchId")));
+            var query = model.Queries.Add("Regions", pair.Union(new AccessSelect(third)).Union(last, all: true).OrderBy(first));
+            Assert.Throws<NotSupportedException>(() => model.Tables.Remove(third.Table.Name));
+            third.Rename("Third key");
+            Assert.Contains("UNION ALL SELECT [West].[Id]", query.Sql);
+            Assert.Contains("UNION SELECT [North UNION South].[Third key]", query.Sql);
+            using var stream = new MemoryStream();
+            model.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            var saved = copy.Queries["Regions"];
+            Assert.Equal(query.Sql, saved.Sql);
+            Guid?[] Sources() => copy.Dependencies.Where(d => d.SourceObjectId == saved.Id && d.Kind == "query-table")
+                .Select(d => d.TargetObjectId).ToArray();
+            var expected = new Guid?[] { copy.Tables["East"].Id, copy.Tables["West"].Id, copy.Tables["North UNION South"].Id };
+            Assert.Equal(expected, Sources());
+            var single = new AccessSelect(copy.Tables["East"].Columns["Key"]);
+            using (copy.BeginUpdate()) {
+                saved.Replace(new AccessUnion(single, single));
+                Assert.Equal(expected[0], Assert.Single(Sources()));
+            }
+            Assert.Equal(expected, Sources());
+            Assert.Equal(query.Sql, saved.Sql);
+            copy.Queries.Remove("Regions");
+            Assert.Empty(Sources());
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void LoadedUnionTracksDistinctSourcesAndRestoresBranchOrderOnRollback(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             foreach (var name in new[] { "East West", "North", "South" }) {

@@ -35,7 +35,7 @@ try {
     $observations = foreach ($extension in 'mdb','accdb') {
         $db = Open-AccessFixture $dao (Join-Path $root "native.$extension")
         try {
-            Test-UnionDefinition $db 'ByTitle' "$first UNION ALL $second ORDER BY [Item label] DESC, [Code];"
+            Test-UnionDefinition $db 'ByTitle' "$first UNION ALL $second UNION $first ORDER BY [Item label] DESC, [Code];"
         } finally { $db.Close() }
 
         # DAO must also be able to extend a new catalog before any desktop initialization.
@@ -43,14 +43,14 @@ try {
             $path = Join-Path $root "$kind.$extension"
             $db = Open-AccessFixture $dao $path -Writable -Exclusive
             try {
-                $query = $db.CreateQueryDef('AddedByDao', "$first UNION ALL $second ORDER BY [Item label], [Code] DESC;")
+                $query = $db.CreateQueryDef('AddedByDao', "$first UNION ALL $second UNION ALL $second ORDER BY [Item label], [Code] DESC;")
                 $query.Close()
             } finally { $db.Close() }
             $db = Open-AccessFixture $dao $path
             try {
                 if ($db.QueryDefs.Count -ne 2) { throw 'DAO did not persist both definitions.' }
-                Test-UnionDefinition $db 'ByTitle' "$first UNION ALL $second ORDER BY [Item label] DESC, [Code];"
-                Test-UnionDefinition $db 'AddedByDao' "$first UNION ALL $second ORDER BY [Item label], [Code] DESC;"
+                Test-UnionDefinition $db 'ByTitle' "$first UNION ALL $second UNION $first ORDER BY [Item label] DESC, [Code];"
+                Test-UnionDefinition $db 'AddedByDao' "$first UNION ALL $second UNION ALL $second ORDER BY [Item label], [Code] DESC;"
             } finally { $db.Close() }
         }
 
@@ -61,7 +61,7 @@ try {
             $db.Execute('CREATE TABLE [Items] ([Item label] TEXT(40), [Code] LONG)', 128)
             $db.Execute('CREATE TABLE [Archive] ([Title] TEXT(40), [RefId] LONG)', 128)
             $sql = "$first UNION ALL $second ORDER BY [Item label]" -replace ' FROM ', "`nFROM "
-            $query = $db.CreateQueryDef('NativeOrder', "$sql, [Code] DESC;")
+            $query = $db.CreateQueryDef('NativeOrder', "$first`nUNION ALL`n$second`nUNION`n$first`nUNION ALL`n$second ORDER BY [Item label], [Code] DESC;")
             $query.Close()
             $query = $db.CreateQueryDef('ByTitle', "$sql DESC, [Code];")
             $query.Close()
@@ -76,7 +76,7 @@ try {
         $db = Open-AccessFixture $dao (Join-Path $root "edited.$extension")
         try {
             Test-UnionDefinition $db 'AddedByDao' "$first UNION $second ORDER BY [Code] DESC, [Item label];"
-            Test-UnionDefinition $db 'ByTitle' "$first UNION ALL $second ORDER BY [Item label] DESC, [Code];"
+            Test-UnionDefinition $db 'ByTitle' "$first UNION ALL $second UNION $first ORDER BY [Item label] DESC, [Code];"
             $listing = $db.QueryDefs.Item('Listing')
             try {
                 $sql = ($listing.SQL -replace '\s+', ' ').Trim()
@@ -89,7 +89,7 @@ try {
         try {
             if ($db.QueryDefs.Count -ne 2) { throw 'Unexpected query catalog size.' }
             Test-UnionDefinition $db 'ByTitle' "$first UNION $second ORDER BY [Item label];"
-            Test-UnionDefinition $db 'NativeOrder' "$first UNION $second ORDER BY [Code], [Item label] DESC;"
+            Test-UnionDefinition $db 'NativeOrder' "$first UNION $second UNION ALL $first ORDER BY [Code], [Item label] DESC;"
         } finally { $db.Close() }
     }
     [ordered]@{ dao = $dao.Version; definitions = $observations; replaced = $reopened } |
