@@ -6,7 +6,7 @@ internal sealed partial class ProjectNativeWriter {
         if (!_new && _profile == ProjectNativeProfile.Mpp14 && definitionsChanged &&
             _changes.Where(k => k.StartsWith("/Definition[", StringComparison.Ordinal))
                 .All(k => k.EndsWith("/Formula", StringComparison.Ordinal)) && !Changed("/Definition/Count"))
-            return; // Formula records live in the project properties, separate from aliases.
+            definitionsChanged = false; // Formula records live in the project properties, separate from aliases.
         bool customValuesChanged = _changes.Any(key =>
             (key.StartsWith("/Task[", StringComparison.Ordinal) || key.StartsWith("/Resource[", StringComparison.Ordinal))
             && key.IndexOf("/Custom[", StringComparison.Ordinal) >= 0);

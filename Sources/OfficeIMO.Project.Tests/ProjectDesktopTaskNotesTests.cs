@@ -1,6 +1,44 @@
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectDesktopTaskNotesTests {
+    private sealed class CommitStream : MemoryStream {
+        internal Action? OnFlush;
+        public override Task FlushAsync(CancellationToken cancellationToken) {
+            OnFlush?.Invoke();
+            return base.FlushAsync(cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task PendingSaveDoesNotReplaceNewFormattingOnTheSameText() {
+        using var output = new CommitStream();
+        using (var original = ProjectNativeAuthoringTests.Create())
+            original.Save(output, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
+        output.Position = 0;
+        using var project = ProjectDocument.Load(output);
+        var task = project.Tasks.GetByUid(2);
+        task.Notes = "Review";
+        using var rich = OfficeIMO.Rtf.RtfDocument.Create();
+        rich.AddParagraph().AddText("Review").Bold = true;
+        output.OnFlush = () => throw new IOException("Commit failed");
+        await Assert.ThrowsAsync<IOException>(() => project.SaveAsync(output));
+        Assert.True(project.IsModified);
+        Assert.Null(task.ReadRichNotes());
+        output.OnFlush = () => task.SetRichNotes(rich);
+        await project.SaveAsync(output);
+        Assert.True(project.IsModified);
+        using var after = task.ReadRichNotes();
+        Assert.True(Assert.IsType<OfficeIMO.Rtf.RtfRun>(Assert.Single(after!.Paragraphs[0].Inlines)).Bold);
+        output.OnFlush = null;
+        await project.SaveAsync(output);
+        using var saved = ProjectDocument.Load(new MemoryStream(output.ToArray()));
+        using var note = saved.Tasks.GetByUid(2).ReadRichNotes();
+        Assert.True(Assert.IsType<OfficeIMO.Rtf.RtfRun>(Assert.Single(note!.Paragraphs[0].Inlines)).Bold);
+        task.Notes = null;
+        task.Notes = "Review";
+        Assert.Null(task.ReadRichNotes());
+    }
+
     [Theory]
     [InlineData(ProjectFileFormat.Mpp12)]
     [InlineData(ProjectFileFormat.Mpp14)]
@@ -286,13 +324,19 @@ public sealed class ProjectDesktopTaskNotesTests {
     [Theory]
     [InlineData(ProjectFileFormat.Xml)]
     [InlineData(ProjectFileFormat.Mpx4)]
-    public void CharacterSpacingRequiresLossConsentOnTextExport(ProjectFileFormat format) {
+    [InlineData(ProjectFileFormat.Xml, true)]
+    public void CharacterFormattingRequiresLossConsentOnTextExport(ProjectFileFormat format, bool scale = false) {
         using var project = ProjectDocument.Create();
         using var note = OfficeIMO.Rtf.RtfDocument.Create();
-        note.AddParagraph().AddText("Maple").CharacterSpacingTwips = 20;
+        var run = note.AddParagraph().AddText("Maple");
+        if (scale) run.CharacterScalePercent = 150;
+        else run.CharacterSpacingTwips = 20;
         project.Tasks.Add("Review").SetRichNotes(note);
-        Assert.Contains(project.AssessSave(new ProjectSaveOptions { Format = format }).Diagnostics,
-            d => d.Code == "PROJECT_NATIVE_RTF_NOTES_FORMATTING");
+        var options = new ProjectSaveOptions { Format = format };
+        Assert.Contains(project.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_RTF_NOTES_FORMATTING");
+        using var output = new MemoryStream();
+        Assert.ThrowsAny<InvalidOperationException>(() => project.Save(output, options));
+        Assert.Empty(output.ToArray());
     }
 
     [Theory]

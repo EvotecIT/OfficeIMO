@@ -81,7 +81,7 @@ public sealed partial class ProjectAssignment : ProjectEntity, IProjectNoteOwner
     private ProjectNote _note;
     ref ProjectNote IProjectNoteOwner.Note => ref _note;
     /// <summary>Stored notes. Null represents an absent source value.</summary>
-    public string? Notes { get => _note.Text; set => Set(ref _note.Text, value); }
+    public string? Notes { get => _note.Text; set => _note.SetText(this, value); }
 
     /// <summary>Copies formatted text paragraphs into the note and updates Notes. Use Notes = null to clear.
     /// The caller retains ownership of the RTF document. Plain-text exports report formatting loss.</summary>

@@ -12,7 +12,14 @@
         <TextBlock Classes="pageTitle" Text="{loc:Loc Commands.Project.Title}" />
         <TextBlock Classes="muted wideOnly" Text="{loc:Loc Commands.Project.Description}" TextWrapping="Wrap" />
       </StackPanel>
-      <Button Grid.Column="1" Classes="tool" Content="{loc:Loc Project.Open}" Command="{Binding OpenCommand}" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Classes="tool" Content="{loc:Loc Project.Open}" Command="{Binding OpenCommand}" VerticalAlignment="Center" IsVisible="{Binding !ConfirmOpen}" />
+      <StackPanel Grid.Column="1" IsVisible="{Binding ConfirmOpen}" VerticalAlignment="Center" Spacing="4">
+        <TextBlock Text="{loc:Loc Dialog.UnsavedChanges}" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button Content="{loc:Loc Common.Cancel}" Command="{Binding KeepEditingCommand}" />
+          <Button Content="{loc:Loc Common.Discard}" Command="{Binding DiscardAndOpenCommand}" />
+        </StackPanel>
+      </StackPanel>
     </Grid>
     <Grid x:Name="Details" Grid.Row="1" RowDefinitions="Auto,Auto" ColumnDefinitions="*,240" ColumnSpacing="12" IsVisible="{Binding Loaded}">
       <StackPanel>

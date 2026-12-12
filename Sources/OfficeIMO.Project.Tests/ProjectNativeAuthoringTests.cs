@@ -217,13 +217,14 @@ public sealed class ProjectNativeAuthoringTests {
         foreach (int number in new[] { 0, 1, 10 }) {
             var baseline = task.Baselines.Add();
             baseline.Number = number;
-            baseline.FixedCost = number == 1 ? 0m : 25.75m;
+            baseline.FixedCost = number == 1 ? 0m : 25.75m + number;
         }
         using var output = new MemoryStream();
         document.Save(output, Native());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         var saved = reopened.Tasks.GetByUid(2).Baselines;
-        Assert.Equal(new decimal?[] { 25.75m, 0m, 25.75m }, saved.Select(b => b.FixedCost));
+        Assert.Equal(new[] { (0, 25.75m), (1, 0m), (10, 35.75m) },
+            saved.Select(b => (b.Number!.Value, b.FixedCost!.Value)));
 
         task.Baselines[0].FixedCost = 0m;
         Assert.Contains(document.AssessSave(Native()).Diagnostics, d => d.Code == "PROJECT_NATIVE_BASELINE_EMPTY");

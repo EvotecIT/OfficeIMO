@@ -235,7 +235,8 @@ public sealed partial class ProjectDocument {
         _savedRevision = prepared.Revision; _associatedFormat = prepared.Format;
         if (prepared.Native != null) NativeSource = prepared.Native;
         if (prepared.NativeState != null) {
-            foreach (var note in prepared.NativeState.Notes) note.Key.Note.Native = note.Value;
+            foreach (var note in prepared.NativeState.Notes)
+                if (note.Key.Note.Revision == note.Value.Revision) note.Key.Note.Native = note.Value.Note;
             foreach (var pair in prepared.NativeState.ExceptionIds) pair.Key.NativeExceptionId = pair.Value;
         }
         if (prepared.Mpx != null) MpxSource = prepared.Mpx;

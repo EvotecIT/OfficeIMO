@@ -209,13 +209,20 @@ internal sealed partial class ProjectNativeWriter {
                 editor.Integer(assignment.Uid, 0x0f400037, 7);
             }
             Handle(path + "/Uid"); WriteAssignmentFields(editor, assignment.Uid, path);
+            if (_new && assignment.ActualWork?.Minutes == 0 && !assignment.ActualStart.HasValue &&
+                assignment.Start.HasValue && assignment.Stop == assignment.Start && assignment.Resume == assignment.Start)
+                Loss("PROJECT_NATIVE_STOP_RESUME_DEFAULT", "Project treats stop and resume at the unstarted assignment start as absent.", path + "/Stop");
             bool invalidDelay = false;
             bool curvesReady = _new && (_profile.HasExtendedRecords
                 ? WriteBaselineCurves(editor, assignment, assignment.Baselines, assignment.TimephasedData)
                 : assignment.TimephasedData.All(t => t.Type is 1 or 2));
             if (curvesReady && _profile.HasExtendedRecords) {
                 for (int i = 0; i < assignment.TimephasedData.Count; i++)
-                    if (assignment.TimephasedData[i].Type is not (1 or 2)) HandleTree(path + "/Timephased[" + i + "]");
+                    if (assignment.TimephasedData[i].Type is not (1 or 2)) {
+                        string row = path + "/Timephased[" + i + "]/";
+                        Handle(row + "Type"); Handle(row + "Uid"); Handle(row + "Unit");
+                        Handle(row + "Start"); Handle(row + "Finish"); Handle(row + "Value");
+                    }
             }
             if (_new && (_profile.HasExtendedRecords || _profile == ProjectNativeProfile.Mpp9 &&
                 assignment.TimephasedData.Count == 0 && assignment.Units?.Value == 1m) &&

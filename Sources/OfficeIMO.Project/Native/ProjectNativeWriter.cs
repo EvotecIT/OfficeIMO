@@ -5,7 +5,7 @@ namespace OfficeIMO.Project;
 
 /// <summary>Model changes to apply only after the native output is committed.</summary>
 internal sealed class ProjectNativeSaveState {
-    internal readonly Dictionary<IProjectNoteOwner, ProjectNativeNotes?> Notes = new();
+    internal readonly Dictionary<IProjectNoteOwner, (long Revision, ProjectNativeNotes? Note)> Notes = new();
     internal readonly Dictionary<ProjectCalendarException, int> ExceptionIds = new();
     internal readonly HashSet<uint> LookupFields = new();
 }

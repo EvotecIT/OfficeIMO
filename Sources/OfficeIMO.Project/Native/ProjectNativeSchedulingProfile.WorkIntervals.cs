@@ -76,7 +76,7 @@ internal static partial class ProjectNativeSchedulingProfile {
                 continue;
             }
 
-            if (!IsUnstarted(assignment) || assignment.RemainingWork?.Minutes != work.Minutes ||
+            if (!IsUnstarted(assignment, allowMissingActual: document.NativeSource!.CreatedByOfficeIMO) || assignment.RemainingWork?.Minutes != work.Minutes ||
                 project2007 && units is not (1m or .5m)) continue;
             (ProjectWorkingRange Range, decimal Work)[]? intervals;
             ProjectWorkContour contour;

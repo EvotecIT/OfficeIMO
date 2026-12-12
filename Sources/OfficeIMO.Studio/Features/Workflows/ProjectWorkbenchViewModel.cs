@@ -53,7 +53,10 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
     public bool NoMatches => Loaded && Rows.Count == 0;
     private bool CanSave => CanEdit && Selected != null && StudioProjectSnapshot.ValidName(NewName) && NewName.Trim() != Selected.Name;
 
+    partial void OnNewNameChanged(string value) => ConfirmOpen = false;
+
     partial void OnSelectedChanged(ScheduleTaskRow? value) {
+        ConfirmOpen = false;
         NewName = value?.Name ?? "";
         SaveCopyCommand.NotifyCanExecuteChanged();
     }
@@ -74,7 +77,27 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
     }
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
-    private Task OpenAsync() => RunAsync(async token => {
+    private Task OpenAsync() {
+        if (Selected != null && NewName != Selected.Name) {
+            ConfirmOpen = true;
+            return Task.CompletedTask;
+        }
+        return PickScheduleAsync();
+    }
+
+    [ObservableProperty] private bool _confirmOpen;
+
+    [RelayCommand]
+    private void KeepEditing() => ConfirmOpen = false;
+
+    [RelayCommand]
+    private Task DiscardAndOpenAsync() {
+        if (!ConfirmOpen) return Task.CompletedTask;
+        ConfirmOpen = false;
+        return PickScheduleAsync();
+    }
+
+    private Task PickScheduleAsync() => RunAsync(async token => {
         var path = await _dialogs().PickOpenFileAsync(_text.Get("Project.Open"),
             new StudioFileType(_text.Get("Commands.Project.Title"), ["mpp", "mpt", "mpx", "xml"]), token);
         if (path == null) return;

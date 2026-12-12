@@ -65,7 +65,7 @@ internal static partial class ProjectNativeCodec {
             item.ToDate = new DateTime(1983, 12, 31).AddDays(pattern.UInt16(offset + 2) + 1).AddMinutes(-1);
             // MPP12 and MPP14 store occurrence count and entry mode before the 60-byte day.
             // Earlier OfficeIMO output put a nonempty day directly after the dates.
-            bool oldLayout = pattern.UInt16(offset + 6) != 0 && pattern.Int32(offset + 8) > 1;
+            bool oldLayout = pattern.UInt16(offset + 6) != 0 && pattern.Int32(offset + 8) >= 1;
             var times = ReadWorkingTimes(pattern.Slice(offset + (oldLayout ? 4 : 12), 60));
             item.IsWorking = times.Length != 0;
             foreach (var time in times) { var interval = item.WorkingTimes.Add(); interval.From = time.From; interval.To = time.To; }

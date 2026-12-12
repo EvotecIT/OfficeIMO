@@ -16,7 +16,7 @@
     "formatCount": 28,
     "capabilityCount": 144,
     "packageCount": 91,
-    "operationCount": 1660
+    "operationCount": 1667
   },
   "fidelityStates": [
     {
@@ -6358,7 +6358,7 @@
     {
       "id": "OfficeIMO.Workflows",
       "slug": "workflows",
-      "capabilityCount": 57,
+      "capabilityCount": 64,
       "formats": [
         "Access.Accdb",
         "Access.Mdb",
@@ -6381,12 +6381,15 @@
         "Plain text",
         "PNG",
         "PowerPoint",
+        "PPTX",
         "Project",
+        "Project XML",
         "RTF",
         "SVG",
         "TIFF",
         "Web article list",
-        "WebP"
+        "WebP",
+        "XLSX"
       ],
       "sourceCatalogs": [
         "OfficeConversionCapabilityCatalog",
@@ -6400,7 +6403,7 @@
               "id": "Partial",
               "label": "Partial",
               "description": "A bounded subset is implemented with explicit limits.",
-              "count": 44
+              "count": 51
             }
           ]
         },

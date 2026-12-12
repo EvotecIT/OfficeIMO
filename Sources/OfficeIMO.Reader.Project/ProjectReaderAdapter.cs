@@ -51,7 +51,8 @@ internal static class ProjectReaderAdapter {
                     Rows = rows.ToArray(), TotalRowCount = rows.Count, ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, rows)
                 };
                 var text = new StringBuilder().AppendLine(string.Join("\t", columns));
-                foreach (var row in rows) text.AppendLine(string.Join("\t", row));
+                foreach (var row in rows)
+                    text.AppendLine(string.Join("\t", row.Select(cell => cell.Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' '))));
                 return new ReaderChunk {
                     Id = "project-" + (index++).ToString("D4", CultureInfo.InvariantCulture), Kind = ReaderInputKind.Project,
                     Location = location, Text = text.ToString(), Tables = new[] { table },

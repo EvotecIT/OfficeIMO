@@ -1,6 +1,14 @@
 namespace OfficeIMO.Project;
 
 public sealed partial class ProjectDocument {
+    internal ProjectCalendar[] EarnedValueCalendars(ProjectTask task, IEnumerable<ProjectAssignment> assignments, ProjectCalendar calendar) {
+        if (task.IsSummary || task.IgnoreResourceCalendar == true) return new[] { calendar };
+        var workCalendars = assignments.Where(a => a.Resource?.Type == ProjectResourceType.Work)
+            .Select(a => a.Resource!.Calendar ?? Calendar ?? calendar).Distinct().Take(2).ToArray();
+        if (workCalendars.Length != 1) return new[] { calendar };
+        return task.Calendar == null ? workCalendars : new[] { workCalendars[0], task.Calendar };
+    }
+
     /// <summary>Evaluates stored baseline cost curves against independently recorded completion and actual costs. Does not schedule or mutate the project.</summary>
     public ProjectEarnedValueResult AnalyzeEarnedValue(int baselineNumber = 0, DateTime? statusDate = null, int maxCalendarDays = 36600, CancellationToken cancellationToken = default) {
         EnsureNotDisposed();
@@ -28,10 +36,7 @@ public sealed partial class ProjectDocument {
             }
             var calendar = task.Calendar ?? Calendar;
             if (calendar == null) { Warn("Cost-curve integration requires an explicit calendar."); results.Add(new ProjectTaskEarnedValue(task.Uid, baseline.Cost, null, null, null)); continue; }
-            var workCalendars = task.IsSummary ? Array.Empty<ProjectCalendar>() : assignments.Where(a => a.Resource?.Type == ProjectResourceType.Work)
-                .Select(a => a.Resource!.Calendar ?? Calendar ?? calendar).Distinct().ToArray();
-            var effectiveCalendars = task.IgnoreResourceCalendar != true && workCalendars.Length == 1 ?
-                (task.Calendar == null ? workCalendars : workCalendars.Concat(new[] { task.Calendar }).ToArray()) : new[] { calendar };
+            var effectiveCalendars = EarnedValueCalendars(task, assignments, calendar);
             var math = new ProjectCalendarMath(effectiveCalendars, maxCalendarDays, cancellationToken);
             var curves = task.TimephasedData.Concat(baseline.TimephasedData).Where(v => v.Type == costType).ToArray();
             bool baselineCostCurvesValid = false;

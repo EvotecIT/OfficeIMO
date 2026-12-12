@@ -97,6 +97,7 @@ internal sealed partial class ProjectTaskAllocation {
         var workIntervals = plans.Where(p => workUids.Contains(p.AssignmentUid)).SelectMany(p => p.Intervals).ToArray();
         decimal actualDuration, remainingDuration, duration;
         DateTime taskStart, taskFinish;
+        DateTime? lastLabor = null;
         if (workIntervals.Length == 0) {
             actualDuration = _task.ActualDuration is ProjectDuration actual ? actual.Minutes(ProjectXmlValue.MinutesPerUnit(actual.Unit, actual.IsElapsed, _document)) : 0;
             remainingDuration = RemainingTaskDuration(); duration = ProjectTimeUnits.AddMinutes(actualDuration, remainingDuration);
@@ -111,6 +112,7 @@ internal sealed partial class ProjectTaskAllocation {
                 .Where(p => workUids.Contains(p.Plan.AssignmentUid)).Min(p => p.Entry.Actual > 0 ? p.Plan.Start :
                     p.Entry.Calendar.Add(p.Plan.Start, -(p.Entry.Assignment.DelayMinutes ?? 0m)));
             taskFinish = workIntervals.Max(i => i.Finish);
+            lastLabor = taskFinish;
             if (_task.Type != ProjectTaskType.FixedDuration && _task.IsManual != true) {
                 for (int i = 0; i < _entries.Length; i++)
                     if (_entries[i].IndependentMaterialSpan) taskFinish = Max(taskFinish, plans[i].Finish);
@@ -150,8 +152,7 @@ internal sealed partial class ProjectTaskAllocation {
             if (_entries[index].Assignment.Resource!.Type != ProjectResourceType.Material) continue;
             var entry = _entries[index];
             if (entry.FollowLabor) {
-                var laborFinish = workIntervals.Length == 0 || _task.Type == ProjectTaskType.FixedDuration
-                    ? taskFinish : workIntervals.Max(i => i.Finish);
+                var laborFinish = _task.Type == ProjectTaskType.FixedDuration ? taskFinish : lastLabor ?? taskFinish;
                 if (entry.RemainingCalendar.Between(taskStart, laborFinish) != duration)
                     throw new NotSupportedException("The material calendar does not cover the calculated working duration.");
                 decimal quantity = entry.IsFixedMaterial ? entry.Units : VariableQuantity(entry.Assignment, entry.Units, duration);

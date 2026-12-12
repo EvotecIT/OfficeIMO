@@ -20,6 +20,23 @@ public sealed class ReaderProjectTests {
         Assert.Equal(20, tasks.Sum(c => c.Tables!.Single().Rows.Count));
     }
 
+    private sealed class ForwardOnly : MemoryStream {
+        internal ForwardOnly(byte[] input) : base(input, writable: false) { }
+        public override bool CanSeek => false;
+        internal long Consumed => base.Position;
+    }
+
+    [Fact]
+    public void IdentifiedNamelessProjectStopsBufferingAtTheRegisteredCeiling() {
+        var input = new byte[17 * 1024 * 1024];
+        File.ReadAllBytes(Fixture("delivery.mpp")).CopyTo(input, 0);
+        using var stream = new ForwardOnly(input);
+        Assert.ThrowsAny<IOException>(() => Reader().ReadDocument(stream, null, new ReaderOptions {
+            DetectionMode = ReaderDetectionMode.PreferContent, DetectionMaxProbeBytes = 256 * 1024
+        }));
+        Assert.InRange(stream.Consumed, 16L * 1024 * 1024, 16L * 1024 * 1024 + 1);
+    }
+
     private static string Fixture(string file) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Project", file);
     private static OfficeDocumentReader Reader() => new OfficeDocumentReaderBuilder().AddProjectHandler().Build();
 

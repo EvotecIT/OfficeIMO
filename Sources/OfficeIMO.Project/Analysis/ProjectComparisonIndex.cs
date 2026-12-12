@@ -37,7 +37,7 @@ internal sealed class ProjectComparisonIndex {
             ProjectCustomFieldDefinition field when field.FieldId != null => Field(field.FieldId),
             ProjectCustomFieldValue value when value.FieldId != null => Field(value.FieldId),
             ProjectDependency link => FormattableString.Invariant($"From={link.Predecessor?.Uid ?? link.SourcePredecessorUid},To={link.Successor.Uid}") +
-                (link.CrossProjectName == null ? "" : ",Source=" + Escape(link.CrossProjectName)),
+                (link.CrossProject == true ? ",External" : "") + (link.CrossProjectName == null ? "" : ",Source=" + Escape(link.CrossProjectName)),
             ProjectLookupValue lookup when lookup.Id.HasValue => "Id=" + lookup.Id.Value.ToString(CultureInfo.InvariantCulture),
             ProjectWeekDay day when day.Day.HasValue && !day.FromDate.HasValue => "Day=" + day.Day.Value,
             _ => position.ToString(CultureInfo.InvariantCulture)
@@ -55,7 +55,10 @@ internal sealed class ProjectComparisonIndex {
         values[path + "/Notes"] = task.Notes;
         if (task.Note.Native != null && task.Notes == task.Note.Native.Text) {
             using var hash = System.Security.Cryptography.SHA256.Create();
-            values[path + "/RichNotesHash"] = Convert.ToBase64String(hash.ComputeHash(task.Note.Native.CopySource()));
+            var source = task.Note.Native.CopySource();
+            int length = source.Length;
+            while (length > 0 && source[length - 1] == 0) length--;
+            values[path + "/RichNotesHash"] = Convert.ToBase64String(hash.ComputeHash(source, 0, length));
         }
     }
 

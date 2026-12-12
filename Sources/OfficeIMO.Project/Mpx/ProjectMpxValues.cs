@@ -57,9 +57,17 @@ internal sealed class ProjectMpxValues {
         for (int i = 1; i + 1 < records.Count; i++) {
             token.ThrowIfCancellationRequested();
             var fields = records[i];
-            var ids = records[i + 1];
-            if (Get(fields, 0) != "60" || Get(ids, 0) != "61" || fields.Length != ids.Length) continue;
-            int name = Array.IndexOf(ids, "1"), outline = Array.IndexOf(ids, "3");
+            if (Integer(Get(fields, 0)) != 60) continue;
+            int next = i + 1;
+            while (next < records.Count && Integer(Get(records[next], 0)) == 0) {
+                token.ThrowIfCancellationRequested();
+                next++;
+            }
+            if (next == records.Count) return;
+            var ids = records[next];
+            if (Integer(Get(ids, 0)) != 61 || fields.Length != ids.Length) continue;
+            int name = Array.FindIndex(ids, 1, id => Integer(id) == 1);
+            int outline = Array.FindIndex(ids, 1, id => Integer(id) == 3);
             if (name < 1 || outline < 1) return;
             _terms = (fields[name], fields[outline]) switch {
                 ("Name", "Gliederungsebene") => ("Ja", "Nein", "t", "h", "m", "w", "mon", "f",
@@ -147,12 +155,12 @@ internal sealed class ProjectMpxValues {
         if (minutes <= 0) throw new InvalidDataException("Invalid MPX rate unit.");
         return checked(Money(value.Substring(0, slash)) * 60 / minutes);
     }
-    private DateTimeFormatInfo DateFormat() {
+    private DateTimeFormatInfo DateFormat(bool localized = true) {
         var format = (DateTimeFormatInfo)Invariant.DateTimeFormat.Clone();
         format.Calendar = new GregorianCalendar { TwoDigitYearMax = 2029 };
         format.DateSeparator = DateSeparator; format.TimeSeparator = TimeSeparator;
         format.AMDesignator = Am; format.PMDesignator = Pm;
-        if (_terms?.Day == "t") format.AbbreviatedDayNames = new[] { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" };
+        if (localized && _terms?.Day == "t") format.AbbreviatedDayNames = new[] { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" };
         return format;
     }
     internal DateTime Date(string value) {
@@ -160,7 +168,8 @@ internal sealed class ProjectMpxValues {
         var numeric = DateOrder == 2 ? new[] { "yyyy/M/d", "yy/M/d" } : new[] { date + "yyyy", date + "yy" };
         var baseDates = numeric.Concat(new[] { "d MMMM yyyy", "d MMM yyyy", "d MMMM yy", "d MMM yy", "MMMM d yyyy", "MMM d yyyy", "d-MMM-yyyy", "d-MMM-yy" });
         var dates = baseDates.SelectMany(pattern => new[] { pattern, "ddd " + pattern, "dddd " + pattern, "ddd, " + pattern, "dddd, " + pattern });
-        var format = DateFormat();
+        var formats = _terms?.Day == "t" ? new[] { DateFormat(), DateFormat(false) } : new[] { DateFormat() };
+        foreach (var format in formats)
         foreach (string pattern in dates) {
             // A date-only record retains midnight. The declared default clock remains a
             // separate setting; loading does not apply application scheduling defaults.

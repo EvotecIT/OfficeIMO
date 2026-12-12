@@ -1,19 +1,26 @@
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectCalendarRotationTests {
-    [Fact]
-    public void WeeklyEditCannotEraseAnUndecodedMonthlySelector() {
+    [Theory]
+    [InlineData("MonthItem")]
+    [InlineData("DaysOfWeek")]
+    public void WeeklyEditCannotEraseAnUndecodedSelector(string selector) {
         var xml = System.Xml.Linq.XDocument.Load(ProjectNativeTests.Fixture("Rotation.xml", "Project2024Rotation"));
         var ns = xml.Root!.Name.Namespace;
         var calendar = xml.Descendants(ns + "Calendar").Single(c => (string?)c.Element(ns + "Name") == "Rotation 6");
-        calendar.Descendants(ns + "Exception").Single().SetElementValue(ns + "MonthItem", 3);
+        calendar.Descendants(ns + "Exception").Single().Add(new System.Xml.Linq.XElement(ns + selector, 3));
+        if (selector == "DaysOfWeek") {
+            Assert.Throws<InvalidDataException>(() => ProjectDocument.Parse(xml.ToString()));
+            return;
+        }
         using var document = ProjectDocument.Parse(xml.ToString());
         var exception = Assert.Single(document.Calendars.Single(c => c.Name == "Rotation 6").Exceptions);
         var replacement = exception.GetRecurrence()!;
         replacement.Count = 2;
         Assert.Throws<NotSupportedException>(() => exception.SetRecurrence(replacement));
-        Assert.Equal("3", System.Xml.Linq.XDocument.Parse(document.ToXml()).Descendants(ns + "MonthItem")
-            .Single(e => e.Parent!.Parent!.Parent!.Element(ns + "Name")?.Value == "Rotation 6").Value);
+        var restored = System.Xml.Linq.XDocument.Parse(document.ToXml()).Descendants(ns + "Calendar")
+            .Single(c => (string?)c.Element(ns + "Name") == "Rotation 6");
+        Assert.Equal(calendar.Descendants(ns + selector).Select(e => e.Value), restored.Descendants(ns + selector).Select(e => e.Value));
     }
 
     [Fact]

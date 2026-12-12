@@ -6,7 +6,7 @@ internal static partial class ProjectNativeSchedulingProfile {
     internal static bool TryEncodeRemainingWork(ProjectAssignment assignment, ProjectNativeProfile profile, CancellationToken token, out byte[] bytes, out bool invalidDelay) {
         invalidDelay = false;
         bytes = Array.Empty<byte>();
-        bool scalar = assignment.TimephasedData.Count == 0;
+        bool scalar = !assignment.TimephasedData.Any(t => t.Type is 1 or 2);
         if (scalar && assignment.WorkContour is not (null or ProjectWorkContour.Flat)) return false;
         if (scalar && !IsAlignedAssignment(assignment)) return false;
         if (profile == ProjectNativeProfile.Mpp12 && assignment.Units?.Value is not (.5m or 1m)) return false;

@@ -32,6 +32,8 @@ public sealed class ProjectWorkbenchTests {
             model.NewName = "Check – Łódź";
             file.BeforeRead = () => model.CancelCommand.Execute(null);
             await model.OpenCommand.ExecuteAsync(null);
+            Assert.True(model.ConfirmOpen);
+            await model.DiscardAndOpenCommand.ExecuteAsync(null);
             Assert.Equal(2, file.Reads);
             Assert.Equal(file.Reads, file.ClosedReads);
             Assert.False(model.IsBusy);
@@ -104,6 +106,13 @@ public sealed class ProjectWorkbenchTests {
                 Assert.Equal("Quality review – Łódź", model.NewName);
                 Assert.True(model.SaveCopyCommand.CanExecute(null));
                 Capture("selected");
+                await model.OpenCommand.ExecuteAsync(null);
+                Assert.True(model.ConfirmOpen);
+                Capture("confirm");
+                model.KeepEditingCommand.Execute(null);
+                Assert.False(model.ConfirmOpen);
+                Assert.Equal("Quality review – Łódź", model.NewName);
+                Assert.Equal(uid, model.Selected!.Uid);
                 if (width == 390) {
                     var item = panel.GetVisualDescendants().OfType<TextBlock>().Single(t => t.IsEffectivelyVisible && t.Text == "Quality review");
                     Assert.True(item.Bounds.Width > 80);
@@ -178,6 +187,12 @@ public sealed class ProjectWorkbenchTests {
             Assert.True(model.Loaded, model.Diagnostics);
             model.NewName = "Pending edit";
             await model.OpenCommand.ExecuteAsync(null);
+            Assert.True(model.ConfirmOpen);
+            model.KeepEditingCommand.Execute(null);
+            Assert.False(model.ConfirmOpen);
+            Assert.Equal("Pending edit", model.NewName);
+            await model.OpenCommand.ExecuteAsync(null);
+            await model.DiscardAndOpenCommand.ExecuteAsync(null);
             Assert.Equal("Install", model.NewName);
             Assert.False(model.SaveCopyCommand.CanExecute(null));
             model.NewName = "Commission";

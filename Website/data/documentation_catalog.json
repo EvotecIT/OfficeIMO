@@ -7,9 +7,9 @@
     "testProjectCount": 80,
     "benchmarkProjectCount": 52,
     "validationProjectCount": 105,
-    "apiReferenceCount": 171,
+    "apiReferenceCount": 172,
     "conceptualPageCount": 245,
-    "conceptualWordCount": 156415
+    "conceptualWordCount": 156419
   },
   "categories": [
     {
@@ -2826,7 +2826,7 @@
       "sourceFileCount": 2,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/reader/",
-      "apiUrl": null,
+      "apiUrl": "/api/reader-project/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Project",
       "targetFrameworks": [
         "netstandard2.0",

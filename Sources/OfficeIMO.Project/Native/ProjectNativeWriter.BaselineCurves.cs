@@ -1,6 +1,7 @@
 namespace OfficeIMO.Project;
 
 internal sealed partial class ProjectNativeWriter {
+    private ILookup<int, ProjectAssignment>? _baselineAssignments;
     private readonly SortedSet<int> _writtenBaselineSlots = new();
 
     // Patch only the two accumulators in a source pair already exposed by the reader.
@@ -57,6 +58,11 @@ internal sealed partial class ProjectNativeWriter {
             if (represented == values.Count) return true;
         }
         var byType = values.ToLookup(item => { _token.ThrowIfCancellationRequested(); return item.Type; });
+        ProjectCalendar[]? calendars = null;
+        if (owner is ProjectTask task && (task.Calendar ?? _document.Calendar) is ProjectCalendar calendar) {
+            _baselineAssignments ??= _document.Assignments.Where(a => a.Task != null).ToLookup(a => a.Task!.Uid);
+            calendars = _document.EarnedValueCalendars(task, _baselineAssignments[task.Uid], calendar);
+        }
         var records = new List<(int Number, uint Id, byte[] Work, byte[] Cost)>();
         foreach (var slot in slots) {
             _token.ThrowIfCancellationRequested();
@@ -66,7 +72,7 @@ internal sealed partial class ProjectNativeWriter {
             var costs = byType[ids.Cost].ToArray();
             if (hours.Length == 0 && costs.Length == 0) continue;
             if (_document.BaselineSavedAt[number] == null || hours.Length == 0 || hours.Length != costs.Length || !editor.HasField(ids.Field) || !editor.HasField(ids.Field + 1) ||
-                !ProjectNativeSchedulingProfile.TryEncodeBaseline(owner, slot, hours, costs, _token, out var work, out var cost))
+                !ProjectNativeSchedulingProfile.TryEncodeBaseline(owner, slot, hours, costs, calendars, _token, out var work, out var cost))
                 return false;
             records.Add((number, ids.Field, work, cost));
             represented += hours.Length + costs.Length;
@@ -83,7 +89,7 @@ internal sealed partial class ProjectNativeWriter {
 
 internal static partial class ProjectNativeSchedulingProfile {
     internal static bool TryEncodeBaseline(ProjectEntity owner, ProjectBaseline slot, ProjectTimephasedValue[] hours,
-        ProjectTimephasedValue[] costs, CancellationToken token, out byte[] work, out byte[] money) {
+        ProjectTimephasedValue[] costs, ProjectCalendar[]? calendars, CancellationToken token, out byte[] work, out byte[] money) {
         work = money = Array.Empty<byte>();
         if (slot.Work is not ProjectWork total || total.Minutes <= 0 || slot.Cost is not decimal amount || amount < 0 ||
             hours[0].Start is not DateTime start || hours[hours.Length - 1].Finish is not DateTime finish ||
@@ -95,7 +101,7 @@ internal static partial class ProjectNativeSchedulingProfile {
             owner is ProjectAssignment a && (a.Resource?.Type != ProjectResourceType.Work || a.Task?.Calendar != null && a.Task.Calendar != calendar))
             return false;
         try {
-            var math = new ProjectCalendarMath(new[] { calendar }, 367, token);
+            var math = new ProjectCalendarMath(calendars ?? new[] { calendar }, 367, token);
             decimal span = math.Between(start, finish);
             if (slot.Duration?.IsElapsed == true && span != (finish - start).Ticks / (decimal)TimeSpan.TicksPerMinute) return false;
             if (span <= 0 || !(total.Minutes == span || total.Minutes * 2 == span) ||

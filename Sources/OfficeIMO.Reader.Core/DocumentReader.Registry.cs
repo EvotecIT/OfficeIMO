@@ -103,6 +103,21 @@ internal static partial class DocumentReaderEngine {
     }
 
     internal static ReaderInputLimitProbe? ResolveStreamInputLimitProbe(string? sourceName, ReaderOptions options) {
+        if (options.DetectionInspectContainers && string.IsNullOrEmpty(TryGetExtension(sourceName)) &&
+            TryResolveCustomHandlerByKind(ReaderInputKind.Project, false, out var project) &&
+            project.MaxInputBytesCeiling is long ceiling) {
+            // A nameless stream has no extension policy. Apply the registered ceiling as soon as
+            // the bounded prefix contains enough of the compound directory to identify Project.
+            int length = Math.Max(1, Math.Min(options.DetectionMaxProbeBytes, ReaderOptions.MaximumDetectionProbeBytes));
+            return new ReaderInputLimitProbe(length, prefix => {
+                if (prefix.Length < 8 || prefix.Span[0] != 0xd0) return null;
+                var bytes = prefix.ToArray();
+                if (!IsOleCompound(bytes)) return null;
+                using var input = new MemoryStream(bytes, writable: false);
+                return InspectOfficeCompound(input, 0, options.DetectionMaxContainerEntries).Kind == ReaderInputKind.Project
+                    ? ceiling : null;
+            });
+        }
         if (options.DetectionMode == ReaderDetectionMode.PreferContent) return null;
         if (!TryResolveCustomHandlerBySourceName(sourceName, out ReaderHandlerDescriptor handler) ||
             !handler.SupportsStreamInput) return null;

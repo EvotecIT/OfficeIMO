@@ -4,6 +4,24 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeSchedulingProfileTests {
     [Fact]
+    public void CompactionCannotRedistributeTaskCostAcrossAResourceBreak() {
+        var start = new DateTime(2026, 10, 5, 11, 0, 0);
+        using var plan = ProjectDocument.Create().StandardWorkingWeek().StartsOn(start);
+        var task = plan.Tasks.Add("Install");
+        task.Duration = ProjectDuration.WorkingHours(2);
+        var owner = plan.Resources.AddWork("Owner");
+        owner.StandardRate = 60;
+        plan.Assignments.Add(task, owner, ProjectUnits.Percent(100));
+        plan.CaptureBaseline(plan.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true }));
+        var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 };
+        Assert.False(plan.AssessSave(options).HasLoss);
+        owner.Calendar = plan.Calendars.AddStandardWorkingWeek("Late lunch");
+        owner.Calendar.WeekDays.Single(d => d.Day == DayOfWeek.Monday).WorkingTimes[1].From = TimeSpan.FromMinutes(810);
+        Assert.Contains(plan.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_FIELD_LOSS" &&
+            d.Location!.StartsWith("/Task[UID=" + task.Uid + "]/Timephased", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void FractionalMinutesKeepAllBaselineIntervalsAfterReopeningAndAddingATask() {
         var duration = ProjectDuration.WorkingMinutes(16.1m);
         var calculate = new ProjectScheduleOptions { CalculateAssignments = true };
@@ -126,7 +144,9 @@ public sealed class ProjectNativeSchedulingProfileTests {
         output.Position = 0;
         using var saved = ProjectDocument.Load(output);
         Check(saved.Tasks.GetByUid(task.Uid).TimephasedData, 9, 18);
-        Check(saved.Resources.GetByUid(engineer.Uid).TimephasedData, 7, 20);
+        var resource = saved.Resources.GetByUid(engineer.Uid);
+        Assert.All(resource.Baselines, slot => { Assert.Null(slot.Start); Assert.Null(slot.Finish); });
+        Check(resource.TimephasedData, 7, 20);
         Check(saved.Assignments.GetByUid(assignment.Uid).TimephasedData, 4, 16);
 
         var review = saved.Tasks.Add("Review");

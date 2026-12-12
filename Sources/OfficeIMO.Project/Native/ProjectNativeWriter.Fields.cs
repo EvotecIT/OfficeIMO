@@ -16,7 +16,7 @@ internal sealed partial class ProjectNativeWriter {
         } else if (!ProjectNativeNotes.TryEncode(owner, _token, out bytes, out saved)) {
             return;
         }
-        if (_saveState != null && saved != owner.Note.Native) _saveState.Notes[owner] = saved;
+        if (_saveState != null && saved != owner.Note.Native) _saveState.Notes[owner] = (owner.Note.Revision, saved);
         // Project preserves orphan RTF bytes but omits them from the owner and XML export.
         editor.Set(owner.Uid, fields.Data, bytes);
         editor.Set(owner.Uid, fields.Presence, bytes == null ? null : new byte[] { 1 });

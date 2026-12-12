@@ -46,7 +46,9 @@ public sealed partial class ProjectTask : ProjectNamedEntity, IProjectNoteOwner 
     public int? DisplayId {
         get => _displayId;
         set {
+            bool explicitChange = _generatedDisplayId && _displayId == value;
             Set(ref _displayId, value);
+            if (explicitChange) Document.Touch(false);
             _generatedDisplayId = false;
         }
     }
@@ -178,7 +180,7 @@ public sealed partial class ProjectTask : ProjectNamedEntity, IProjectNoteOwner 
     private ProjectNote _note;
     ref ProjectNote IProjectNoteOwner.Note => ref _note;
     /// <summary>Stored notes. Null represents an absent source value.</summary>
-    public string? Notes { get => _note.Text; set => Set(ref _note.Text, value); }
+    public string? Notes { get => _note.Text; set => _note.SetText(this, value); }
 
     /// <summary>Copies formatted text paragraphs into the note and updates Notes. Use Notes = null to clear.
     /// The caller retains ownership of the RTF document. Plain-text exports report formatting loss.</summary>

@@ -30,6 +30,11 @@ and placeholder assignments are excluded.
 
 The adapter uses read-only untrusted input limits, including a 16 MiB ceiling.
 Use `ReaderOptions.MaxInputBytes` to lower it and `MaxTableRows` to reduce the
-default 200-row batches. No schedule calculation, external project loading or
+default 200-row batches. For a named Project file, the ceiling applies before
+content detection, even with `PreferContent`. Give a mislabeled file its correct
+extension. For unnamed streams, the registered limit applies during buffering
+when the detection prefix identifies a Project container. If the directory is
+outside the prefix, the general Reader budget governs buffering until detection.
+Set `MaxInputBytes` to cap buffering independently of detection. No schedule calculation, external project loading or
 macro execution takes place. For Project XML, typed editing and native
 preservation use `OfficeIMO.Project` directly.

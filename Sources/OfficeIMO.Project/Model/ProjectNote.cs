@@ -12,6 +12,16 @@ internal struct ProjectNote {
     internal bool Unreadable;
     internal long Revision;
 
+    internal void SetText(ProjectEntity owner, string? value) {
+        bool reusingClearedText = Text == null && value != null && Native?.Text == value;
+        owner.Set(ref Text, value);
+        // Keep the imported paragraph layout until a deletion commits, but never revive cleared formatting.
+        if (reusingClearedText || (value == null && Native != null && Revision > 0)) {
+            Native = null;
+            Revision++;
+        }
+    }
+
     internal void SetRich(ProjectEntity owner, OfficeIMO.Rtf.RtfDocument notes, CancellationToken token) {
         owner.EnsureAttached();
         ArgumentNullException.ThrowIfNull(notes);

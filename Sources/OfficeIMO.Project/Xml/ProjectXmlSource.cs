@@ -37,7 +37,7 @@ internal sealed class ProjectXmlSource {
                 "MonthDay" or "Month" or "MonthPosition" or "MonthItem");
         if (!Plain(source)) return false;
         // The XML writer removes the previous selectors. Never discard an unused selector.
-        int type = exception.Pattern.Type;
+        if (!int.TryParse(source.Element(source.Name.Namespace + "Type")?.Value, out int type)) return false;
         if (source.Elements().Any(e => e.Name.LocalName switch {
             "DaysOfWeek" => type != 6,
             "MonthDay" => type is not (2 or 4),

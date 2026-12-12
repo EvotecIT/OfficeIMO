@@ -439,6 +439,7 @@
         "../Sources/OfficeIMO.DjVu/OfficeIMO.DjVu.csproj",
         "../Sources/OfficeIMO.Publisher/OfficeIMO.Publisher.csproj",
         "../Sources/OfficeIMO.Publisher.Pdf/OfficeIMO.Publisher.Pdf.csproj",
+        "../Sources/OfficeIMO.Reader.Project/OfficeIMO.Reader.Project.csproj",
         "../Sources/OfficeIMO.Reader.Publisher/OfficeIMO.Reader.Publisher.csproj",
         "../Sources/OfficeIMO/OfficeIMO.csproj",
         "../Sources/OfficeIMO.ChartForgeX.Markdown/OfficeIMO.ChartForgeX.Markdown.csproj",
@@ -2796,6 +2797,17 @@
           "packageId": "OfficeIMO.Publisher.Pdf"
         },
         {
+          "id": "reader-project",
+          "xml": "../Sources/OfficeIMO.Reader.Project/bin/Release/net10.0/OfficeIMO.Reader.Project.xml",
+          "assembly": "../Sources/OfficeIMO.Reader.Project/bin/Release/net10.0/OfficeIMO.Reader.Project.dll",
+          "out": "./_site/api/reader-project",
+          "title": "OfficeIMO.Reader.Project API Reference",
+          "baseUrl": "/api/reader-project",
+          "docsHome": "/docs/reader/",
+          "includeNamespace": "OfficeIMO",
+          "packageId": "OfficeIMO.Reader.Project"
+        },
+        {
           "id": "reader-publisher",
           "xml": "../Sources/OfficeIMO.Reader.Publisher/bin/Release/net10.0/OfficeIMO.Reader.Publisher.xml",
           "assembly": "../Sources/OfficeIMO.Reader.Publisher/bin/Release/net10.0/OfficeIMO.Reader.Publisher.dll",
@@ -3457,6 +3469,7 @@
         "./_site/api/djvu/xrefmap.json",
         "./_site/api/publisher/xrefmap.json",
         "./_site/api/publisher-pdf/xrefmap.json",
+        "./_site/api/reader-project/xrefmap.json",
         "./_site/api/reader-publisher/xrefmap.json",
         "./_site/api/officeimo/xrefmap.json",
         "./_site/api/chart-forge-x-markdown/xrefmap.json",
