@@ -111,6 +111,13 @@
       "replacement": "Replace `project.End()` with `project.ResolveReferences()` after queuing dependencies or assignments by alias. Saving with unresolved references now fails. Use `project.DiscardPendingReferences()` to cancel pending links and assignments without undoing other changes."
     },
     {
+      "id": "project-clone",
+      "title": "Project clone options",
+      "action": "change",
+      "old": ["ProjectDocument.Clone"],
+      "replacement": "Pass save options, load options, then cancellation. Replace `project.Clone(save, token, load)` with `project.Clone(save, load, token)`. If you only supplied the token after save options, use `project.Clone(save, cancellationToken: token)`. Calls using only named arguments, no arguments or a single save options object stay the same."
+    },
+    {
       "id": "project-diagnostics",
       "title": "Project diagnostics",
       "action": "change",

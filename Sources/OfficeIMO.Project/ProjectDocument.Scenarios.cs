@@ -17,7 +17,7 @@ public sealed partial class ProjectDocument {
         if (report.Diagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None && d.Code != "PROJECT_XML_REMAINING_DURATION_DEFAULT"))
             report.ThrowIfLoss();
         options.AllowLoss = true;
-        var copy = Clone(options, token);
+        var copy = Clone(options, cancellationToken: token);
         try {
             foreach (int uid in defaults) {
                 token.ThrowIfCancellationRequested();

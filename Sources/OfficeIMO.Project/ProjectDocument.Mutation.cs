@@ -62,7 +62,7 @@ public sealed partial class ProjectDocument {
     }
 
     /// <summary>Clones the current model through the selected format's validation and preservation contract, without an associated destination.</summary>
-    public ProjectDocument Clone(ProjectSaveOptions? options = null, CancellationToken cancellationToken = default, ProjectLoadOptions? loadOptions = null) {
+    public ProjectDocument Clone(ProjectSaveOptions? options = null, ProjectLoadOptions? loadOptions = null, CancellationToken cancellationToken = default) {
         EnsureNotDisposed(); options ??= new ProjectSaveOptions(); options.Validate();
         loadOptions ??= new ProjectLoadOptions(); loadOptions.ValidateLimits();
         if (loadOptions.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) throw new ArgumentException("A clone has no associated destination.", nameof(loadOptions));

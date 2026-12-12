@@ -57,6 +57,10 @@ When applying an assignment calculation to a new plan, OfficeIMO fills missing d
 
 Replace `project.End()` with `project.ResolveReferences()` after queuing dependencies or assignments by alias. Saving with unresolved references now fails. Use `project.DiscardPendingReferences()` to cancel pending links and assignments without undoing other changes.
 
+## Project clone options
+
+Pass save options, load options, then cancellation. Replace `project.Clone(save, token, load)` with `project.Clone(save, load, token)`. If you only supplied the token after save options, use `project.Clone(save, cancellationToken: token)`. Calls using only named arguments, no arguments or a single save options object stay the same.
+
 ## Project diagnostics
 
 Use `ProjectReport.Diagnostics` for validation, scheduling and save findings. Read diagnostics also use `OfficeDiagnostic` and `OfficeDiagnosticSeverity` from the `OfficeIMO` namespace. Replace `finding.RepresentsLoss` with `finding.LossKind != OfficeConversionLossKind.None`. Use `report.HasLoss` to check the whole report.

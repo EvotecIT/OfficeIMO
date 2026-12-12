@@ -7,7 +7,9 @@ public class ModelContracts {
         var task = document.Tasks.Add("Root");
         for (int i = 1; i < 130; i++) task = task.Children.Add("Level " + i);
         Assert.Throws<InvalidDataException>(() => document.Clone());
-        using var clone = document.Clone(loadOptions: new ProjectLoadOptions { MaxOutlineDepth = 130 });
+        var limits = new ProjectLoadOptions { MaxOutlineDepth = 130 };
+        Assert.Throws<OperationCanceledException>(() => document.Clone(null, limits, new CancellationToken(true)));
+        using var clone = document.Clone(loadOptions: limits);
         Assert.Equal(130, clone.AllTasks.Count());
         Assert.Equal(task.Uid, clone.AllTasks.Last().Uid);
         Assert.Equal(129, clone.AllTasks.Last().Parent!.Uid);
