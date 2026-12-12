@@ -196,11 +196,12 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
     // follows the last live row. Repacking the old values can break opaque references.
     private bool CanAppendVariable() {
         if (_appendDirectory == null || _originalVariable == null || _deletedRows.Count != 0 ||
-            _rows.Count != _sourceRecords.Count + 1 || _sourceRecords.Count == 0 ||
+            _rows.Count <= _sourceRecords.Count || _sourceRecords.Count == 0 ||
             _appendDirectory.Length < 24 || BitConverter.ToInt32(_appendDirectory, 20) != _originalVariable.Length)
             return false;
         int last = _sourceRecords.Keys.Max();
-        if (_rows.Keys.Max() <= last || _variable.Keys.Any(id => id <= last && !_table.Variable.ContainsKey(id))) return false;
+        if (_rows.Keys.Any(id => id <= last && !_sourceRecords.ContainsKey(id)) ||
+            _variable.Keys.Any(id => id <= last && !_table.Variable.ContainsKey(id))) return false;
         int count = 0;
         foreach (var row in _table.Variable) {
             _token.ThrowIfCancellationRequested();

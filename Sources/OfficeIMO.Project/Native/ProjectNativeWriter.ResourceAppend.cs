@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 internal sealed partial class ProjectNativeWriter {
-    // Appending an unassigned resource and its derived calendar neither reindexes
+    // Appending unassigned resources with separate derived calendars neither reindexes
     // existing rows nor changes the inputs to any existing assignment. Qualify
     // the actual staged bytes as well as the model delta before reporting that.
     private bool IsPreservingResourceAppend() {
@@ -12,36 +12,63 @@ internal sealed partial class ProjectNativeWriter {
             ProjectNativeSchedulingProfile.HasSubprojects(_properties) || source.HasOpaqueSubprojects ||
             !_properties.TryGetValue(0x02401390, out var fields) || fields.Length != 8 || fields.Int32() != 8 ||
             fields.Int32(4) != 0 || _document.Resources.Count == 0) return false;
-        var resource = _document.Resources.Last();
-        var calendar = resource.Calendar;
-        if (resource.Uid <= 0 || resource.Type != ProjectResourceType.Work || resource.IsNull != false ||
-            string.IsNullOrWhiteSpace(resource.Name) || calendar == null || calendar.BaseCalendar != _document.Calendar ||
-            _document.Calendar == null || calendar.IsBaseCalendar != false || calendar.Uid <= 0 ||
-            _document.Assignments.Any(a => a.Resource == resource) ||
-            _document.Resources.Any(r => r != resource && r.Uid >= resource.Uid) ||
-            _document.Calendars.Any(c => c != calendar && c.Uid >= calendar.Uid)) return false;
-        string person = Path(resource, "Resource"), derived = Path(calendar, "Calendar");
-        if (_original.ContainsKey(person + "/Uid") || _original.ContainsKey(derived + "/Uid") ||
-            !_changes.All(key => (Group(key) == person && key.Substring(person.Length) is
-                "/Uid" or "/Name" or "/Calendar" or "/Type" or "/DisplayId" or "/IsNull" or "/StandardRate" or "/MaxUnits") ||
-                (Group(key) == derived && key.Substring(derived.Length) is "/Uid" or "/Name" or "/IsBaseCalendar" or "/BaseCalendar")))
-            return false;
+        if (_document.Calendar == null) return false;
+        int lastResource = 0, lastCalendar = 0;
+        var resources = new HashSet<string>(StringComparer.Ordinal);
+        var calendars = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in _document.Calendars) {
+            _token.ThrowIfCancellationRequested();
+            string path = Path(item, "Calendar");
+            if (_original.ContainsKey(path + "/Uid")) {
+                if (calendars.Count != 0) return false;
+            } else if (item.Uid <= lastCalendar || item.IsBaseCalendar != false || item.BaseCalendar != _document.Calendar ||
+                !calendars.Add(path)) return false;
+            lastCalendar = Math.Max(lastCalendar, item.Uid);
+        }
+        if (calendars.Count == 0) return false;
 
-        return OnlyTableSizesChanged() && OriginalTableRowsUnchanged();
+        var paired = new HashSet<ProjectCalendar>();
+        foreach (var resource in _document.Resources) {
+            _token.ThrowIfCancellationRequested();
+            string path = Path(resource, "Resource");
+            if (_original.ContainsKey(path + "/Uid")) {
+                if (resources.Count != 0) return false;
+            } else if (resource.Uid <= lastResource || resource.Type != ProjectResourceType.Work || resource.IsNull != false ||
+                string.IsNullOrWhiteSpace(resource.Name) || resource.Calendar == null ||
+                !calendars.Contains(Path(resource.Calendar, "Calendar")) || !paired.Add(resource.Calendar) ||
+                !resources.Add(path)) return false;
+            lastResource = Math.Max(lastResource, resource.Uid);
+        }
+        if (resources.Count != calendars.Count) return false;
+        foreach (var assignment in _document.Assignments) {
+            _token.ThrowIfCancellationRequested();
+            if (assignment.Resource != null && resources.Contains(Path(assignment.Resource, "Resource"))) return false;
+        }
+
+        foreach (var key in _changes) {
+            _token.ThrowIfCancellationRequested();
+            string group = Group(key);
+            string field = key.Substring(group.Length);
+            if (resources.Contains(group) && field is "/Uid" or "/Name" or "/Calendar" or "/Type" or "/DisplayId" or
+                "/IsNull" or "/StandardRate" or "/MaxUnits") continue;
+            if (calendars.Contains(group) && field is "/Uid" or "/Name" or "/IsBaseCalendar" or "/BaseCalendar") continue;
+            return false;
+        }
+        return OnlyTableSizesChanged(resources.Count) && OriginalTableRowsUnchanged();
     }
 
-    private bool OnlyTableSizesChanged() {
+    private bool OnlyTableSizesChanged(int added) {
         if (!_replacements.TryGetValue(_profile.Properties, out var output)) return false;
         var expected = (byte[])_file.Streams[_profile.Properties].Clone();
         foreach (var table in new[] { (Name: "Rsc", Id: 2u), (Name: "Cal", Id: 3u) }) {
             string prefix = _profile.DataRoot + "/TBknd" + table.Name + "/";
-            if (!_properties.TryGetValue(0x01000000u | table.Id, out var count) || count.Length != 4 ||
+            if (!_properties.TryGetValue(0x01000000u | table.Id, out var count) || count.Length != 4 || count.Int32() < 0 || count.Int32() > int.MaxValue - added ||
                 !_properties.TryGetValue(0x00010000u | table.Id, out var size) || size.Length != 4 ||
                 !_properties.TryGetValue(0x00800000u | table.Id, out var deleted) || deleted.Length != 4 || deleted.Int32() != 0 ||
                 !_replacements.TryGetValue(prefix + "Var2Data", out var data) ||
                 !_replacements.TryGetValue(prefix + "FixedMeta", out var meta) || meta.Length < 16 ||
-                BitConverter.ToInt32(meta, 8) != count.Int32() + 1) return false;
-            Put(expected, count.Offset, count.Int32() + 1);
+                BitConverter.ToInt32(meta, 8) != count.Int32() + added) return false;
+            Put(expected, count.Offset, count.Int32() + added);
             Put(expected, size.Offset, data.Length);
         }
         return expected.SequenceEqual(output);

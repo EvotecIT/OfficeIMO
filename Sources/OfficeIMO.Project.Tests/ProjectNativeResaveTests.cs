@@ -46,17 +46,7 @@ public sealed class ProjectNativeResaveTests {
         resource.MaxUnits = ProjectUnits.Percent(100);
         using var output = new MemoryStream();
         source.Save(output);
-        Assert.True(OfficeCompoundFileReader.TryRead(output.ToArray(), out OfficeCompoundFile? saved, out error), error);
-        foreach (var pair in original!.Streams) {
-            var next = saved!.Streams[pair.Key];
-            if (pair.Key == "   114/Props") continue;
-            if (pair.Key.StartsWith("   114/TBkndRsc/", StringComparison.Ordinal) ||
-                pair.Key.StartsWith("   114/TBkndCal/", StringComparison.Ordinal)) {
-                int header = pair.Key.EndsWith("VarMeta", StringComparison.Ordinal) ? 24 :
-                    pair.Key.EndsWith("Meta", StringComparison.Ordinal) ? 16 : 0;
-                Assert.Equal(pair.Value.Skip(header), next.Take(pair.Value.Length).Skip(header));
-            } else Assert.Equal(pair.Value, next);
-        }
+        AssertOriginalRecords(original!, output.ToArray());
         output.Position = 0;
         using var copy = ProjectDocument.Load(output);
         var added = copy.Resources.GetByUid(resource.Uid);
@@ -71,15 +61,42 @@ public sealed class ProjectNativeResaveTests {
         nextResource.Calendar = copy.Calendars.Add("Verifier", copy.Calendar);
         nextResource.StandardRate = 145;
         nextResource.MaxUnits = ProjectUnits.Percent(100);
+        var planner = copy.Resources.AddWork("Planner Łódź");
+        planner.Calendar = copy.Calendars.Add(planner.Name!, copy.Calendar);
+        planner.StandardRate = 95;
+        planner.MaxUnits = ProjectUnits.Percent(50);
         copy.Resources.GetByUid(1).StandardRate = 150;
         Assert.Contains(copy.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_STRUCTURAL_OPAQUE");
         copy.Resources.GetByUid(1).StandardRate = 125;
         using var second = new MemoryStream();
         copy.Save(second);
+        Assert.True(OfficeCompoundFileReader.TryRead(output.ToArray(), out OfficeCompoundFile? prior, out error), error);
+        AssertOriginalRecords(prior!, second.ToArray());
         second.Position = 0;
         using var reopened = ProjectDocument.Load(second);
         Assert.Equal("Verifier", reopened.Resources.GetByUid(nextResource.Uid).Calendar!.Name);
+        var savedPlanner = reopened.Resources.GetByUid(planner.Uid);
+        Assert.Equal(displayId + 2, savedPlanner.DisplayId);
+        Assert.Equal("Planner Łódź", savedPlanner.Calendar!.Name);
+        Assert.Same(reopened.Calendar, savedPlanner.Calendar.BaseCalendar);
+        Assert.Equal(95m, savedPlanner.StandardRate);
+        Assert.Equal(.5m, savedPlanner.MaxUnits!.Value.Value);
+        Assert.NotSame(savedPlanner.Calendar, reopened.Resources.GetByUid(nextResource.Uid).Calendar);
         Assert.Equal(assignments, reopened.Assignments.Count);
+    }
+
+    private static void AssertOriginalRecords(OfficeCompoundFile original, byte[] bytes) {
+        Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? saved, out var error), error);
+        foreach (var pair in original.Streams) {
+            var next = saved!.Streams[pair.Key];
+            if (pair.Key == "   114/Props") continue;
+            if (pair.Key.StartsWith("   114/TBkndRsc/", StringComparison.Ordinal) ||
+                pair.Key.StartsWith("   114/TBkndCal/", StringComparison.Ordinal)) {
+                int header = pair.Key.EndsWith("VarMeta", StringComparison.Ordinal) ? 24 :
+                    pair.Key.EndsWith("Meta", StringComparison.Ordinal) ? 16 : 0;
+                Assert.Equal(pair.Value.Skip(header), next.Take(pair.Value.Length).Skip(header));
+            } else Assert.Equal(pair.Value, next);
+        }
     }
 
     [Theory]
