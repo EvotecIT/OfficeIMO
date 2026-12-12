@@ -15,6 +15,7 @@ internal sealed class VisioPackage : IDisposable {
     private static readonly XNamespace DublinCoreNamespace = "http://purl.org/dc/elements/1.1/";
 
     private readonly OfficeOpcEditablePackage _package;
+    private readonly Dictionary<string, RelationshipIndex> _relationships = new(StringComparer.Ordinal);
 
     private VisioPackage(OfficeOpcEditablePackage package) => _package = package;
 
@@ -74,16 +75,13 @@ internal sealed class VisioPackage : IDisposable {
 
     /// <summary>The relationships of a part, or of the package for null, in stored order.</summary>
     /// <exception cref="InvalidDataException">A relationship repeats an id or has no target.</exception>
-    internal IReadOnlyList<OfficeOpcRelationship> GetRelationships(string? source) {
-        EnsureMetadataLength(OfficeOpcPartNames.GetRelationshipsPartName(source));
-        List<OfficeOpcRelationship> relationships = _package.ReadRelationships(source);
-        var ids = new HashSet<string>(StringComparer.Ordinal);
-        foreach (OfficeOpcRelationship relationship in relationships) {
-            if (relationship.Target.Length == 0 || !ids.Add(relationship.Id))
-                throw new InvalidDataException("The relationship '" + relationship.Id + "' of '" + (source ?? "/") + "' is incomplete or repeated.");
-        }
-        return relationships;
-    }
+    internal IReadOnlyList<OfficeOpcRelationship> GetRelationships(string? source) => GetRelationshipIndex(source).All;
+
+    /// <exception cref="InvalidDataException">The source has no relationship with this id.</exception>
+    internal OfficeOpcRelationship GetRelationship(string? source, string id) =>
+        GetRelationshipIndex(source).ById.TryGetValue(id, out OfficeOpcRelationship? relationship)
+            ? relationship
+            : throw new InvalidDataException("The Visio part '" + (source ?? "/") + "' has no relationship '" + id + "'.");
 
     internal IEnumerable<OfficeOpcRelationship> GetRelationships(string? source, string type) =>
         GetRelationships(source).Where(relationship => string.Equals(relationship.Type, type, StringComparison.Ordinal));
@@ -167,6 +165,28 @@ internal sealed class VisioPackage : IDisposable {
             throw new InvalidDataException($"The Visio package part '{name}' exceeds {VisioDocument.MaxPackageXmlPartBytes} bytes.");
     }
 
+    // A page or master index resolves one relationship per entry, so the list is read and checked once. The index holds
+    // only while the relationships part has the content it was read from.
+    private RelationshipIndex GetRelationshipIndex(string? source) {
+        string key = source ?? "/";
+        string partName = OfficeOpcPartNames.GetRelationshipsPartName(source);
+        if (_relationships.TryGetValue(key, out RelationshipIndex? index) &&
+            ReferenceEquals(index.Content, _package.GetPartContentState(partName, out int version)) && index.Version == version) return index;
+        EnsureMetadataLength(partName);
+        List<OfficeOpcRelationship> relationships = _package.ReadRelationships(source);
+        var byId = new Dictionary<string, OfficeOpcRelationship>(relationships.Count, StringComparer.Ordinal);
+        foreach (OfficeOpcRelationship relationship in relationships) {
+            if (relationship.Target.Length == 0 || byId.ContainsKey(relationship.Id))
+                throw new InvalidDataException("The relationship '" + relationship.Id + "' of '" + key + "' is incomplete or repeated.");
+            byId.Add(relationship.Id, relationship);
+        }
+        // Reading parses the part, so its state is taken afterwards.
+        object? content = _package.GetPartContentState(partName, out version);
+        index = new RelationshipIndex(relationships, byId, content, version);
+        _relationships[key] = index;
+        return index;
+    }
+
     private void ValidateContentTypes() {
         EnsureMetadataLength(OfficeOpcEditablePackage.ContentTypesPartName);
         OfficeXmlTree types = _package.ContentTypes;
@@ -184,6 +204,14 @@ internal sealed class VisioPackage : IDisposable {
                     throw new InvalidDataException("The Visio package has an incomplete or repeated content type for '" + name + "'.");
             }
         }
+    }
+
+    private sealed class RelationshipIndex(IReadOnlyList<OfficeOpcRelationship> all, Dictionary<string, OfficeOpcRelationship> byId,
+        object? content, int version) {
+        internal IReadOnlyList<OfficeOpcRelationship> All { get; } = all;
+        internal Dictionary<string, OfficeOpcRelationship> ById { get; } = byId;
+        internal object? Content { get; } = content;
+        internal int Version { get; } = version;
     }
 
     private sealed class PartWriteStream(OfficeOpcEditablePackage package, string name) : MemoryStream {
@@ -217,9 +245,7 @@ internal sealed class VisioPackagePart {
     internal IEnumerable<OfficeOpcRelationship> GetRelationships(string type) => Package.GetRelationships(Name, type);
 
     /// <exception cref="InvalidDataException">The part has no relationship with this id.</exception>
-    internal OfficeOpcRelationship GetRelationship(string id) =>
-        GetRelationships().FirstOrDefault(relationship => string.Equals(relationship.Id, id, StringComparison.Ordinal))
-        ?? throw new InvalidDataException("The Visio part '" + Name + "' has no relationship '" + id + "'.");
+    internal OfficeOpcRelationship GetRelationship(string id) => Package.GetRelationship(Name, id);
 
     internal string CreateRelationship(string type, string target, string? id = null, bool external = false) =>
         Package.CreateRelationship(Name, type, target, id, external);
