@@ -22,6 +22,9 @@ internal static partial class ReportDefinitionSerializer {
         JsonData Member(ReportRowGroup member) => Object(("name", NullableText(member.Name)),
             ("key", member.Key is null ? JsonData.CreateNull() : Expression(member.Key)),
             ("keepTogether", JsonData.CreateBoolean(member.KeepTogether)),
+            ("sort", member.Sort is { } sort
+                ? Object(("value", Expression(sort.Value)), ("descending", JsonData.CreateBoolean(sort.Descending)))
+                : JsonData.CreateNull()),
             ("children", Array(member.Children, Member)));
 
         JsonData Item(ReportItem item) => item switch {

@@ -4,7 +4,10 @@ namespace OfficeIMO.Reporting.Model;
 
 internal sealed record ReportTableRow(double Height, IReadOnlyList<ReportItem> Cells);
 
+internal sealed record ReportDetailSort(ReportExpression Value, bool Descending);
+
 internal sealed record ReportRowGroup(string? Name, ReportExpression? Key, IReadOnlyList<ReportRowGroup> Children) {
+    internal ReportDetailSort? Sort { get; init; }
     internal bool KeepTogether { get; init; }
     internal bool IsGroup => Name is not null;
 
@@ -72,7 +75,13 @@ internal sealed class ReportTableItem : ReportItem {
         }
 
         if (member.Key is null) {
-            foreach (DataRow detail in scope.Rows) {
+            var details = scope.Rows;
+            if (member.Sort is { } sort && details.Count > 0) {
+                var field = (ReportExpressionDefinition.Field)sort.Value.Definition!;
+                var key = new ReportRecordSort(field.Name, sort.Descending, StringComparer.Create(scope.Culture, ignoreCase: true));
+                details = ReportRecordOrdering.Apply(details, details[0].Table.Columns, [key], scope, cancellationToken);
+            }
+            foreach (DataRow detail in details) {
                 foreach (var row in MeasureChildren(member, scope.Child(member.Name, new[] { detail }), rowIndex, availableBandHeight,
                     cancellationToken)) {
                     yield return row;

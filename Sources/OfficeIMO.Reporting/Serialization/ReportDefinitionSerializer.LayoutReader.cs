@@ -91,8 +91,18 @@ internal static partial class ReportDefinitionSerializer {
 
             bool keep = value.TryGetProperty("keepTogether", out var together) && together.GetBoolean();
             if (keep && name is null) throw Invalid("Table", "Only dynamic groups can request KeepTogether.");
+            var children = Property(value, "children").Items.Select(child => ReadMember(child, keyScope)).ToArray();
+            ReportDetailSort? sort = null;
+            if (value.TryGetProperty("sort", out var order) && order.Kind != JsonDataKind.Null) {
+                var expression = Expression(Property(order, "value"), keyScope, allowConstant: false);
+                if (name is null || key.Kind != JsonDataKind.Null || children.Length != 0 ||
+                    expression.Definition is not ReportExpressionDefinition.Field) {
+                    throw Invalid("Table", "Only a detail member can sort by a direct field.");
+                }
+                sort = new ReportDetailSort(expression, Property(order, "descending").GetBoolean());
+            }
             return new ReportRowGroup(name, key.Kind == JsonDataKind.Null ? null : Expression(key, keyScope, allowConstant: false),
-                Property(value, "children").Items.Select(child => ReadMember(child, keyScope)).ToArray()) { KeepTogether = keep };
+                children) { KeepTogether = keep, Sort = sort };
         }
 
         private ReportExpression Expression(JsonData value, ReportExpressionScope scope, bool allowConstant = true) {

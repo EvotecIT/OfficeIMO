@@ -98,7 +98,7 @@ internal sealed partial class RdlReader {
     }
 
     private ReportRowGroup ReadMember(XElement member, string dataset) {
-        Only(member, "Group", "TablixMembers", "KeepTogether");
+        Only(member, "Group", "TablixMembers", "KeepTogether", "SortExpressions");
         XElement? group = Optional(member, "Group");
         ReportExpression? key = null;
         if (group is not null) {
@@ -114,6 +114,20 @@ internal sealed partial class RdlReader {
             : Array.Empty<ReportRowGroup>();
         bool keep = HasTrueValue(member, "KeepTogether");
         if (keep && group is null) throw Unsupported(member);
-        return new ReportRowGroup(group is null ? null : RegisterScope(group), key, children) { KeepTogether = keep };
+        ReportDetailSort? sort = null;
+        if (Optional(member, "SortExpressions") is { } sorts) {
+            if (group is null || key is not null || children.Count != 0) throw Unsupported(sorts);
+            Only(sorts, "SortExpression");
+            // Multiple sort keys are valid RDL. Preserve data-only outputs for this wider profile.
+            if (sorts.Elements(_ns + "SortExpression").Skip(1).Any()) throw Unsupported(sorts);
+            var order = Required(sorts, "SortExpression");
+            Only(order, "Value", "Direction");
+            var expression = ReadValue(Required(order, "Value"), dataset, Array.Empty<string>(), allowField: true, allowAggregate: false);
+            var direction = Optional(order, "Direction");
+            if (expression.Definition is not ReportExpressionDefinition.Field || direction is { HasElements: true }
+                || direction?.Value is not (null or "Ascending" or "Descending")) throw Unsupported(order);
+            sort = new ReportDetailSort(expression, direction?.Value == "Descending");
+        }
+        return new ReportRowGroup(group is null ? null : RegisterScope(group), key, children) { KeepTogether = keep, Sort = sort };
     }
 }

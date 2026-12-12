@@ -2,7 +2,7 @@
 
 Run these checks outside the normal solution on a Windows machine with a trusted ReportViewer installation. Keep private templates, key material, caches and exports outside the checkout. Use a fresh output directory for each run.
 
-1. In Windows PowerShell 5.1, point `$assemblies` to the WinForms ReportViewer assemblies and Microsoft.SqlServer.Types.dll. The script starts from the pinned RegionalSales fixture and creates 23 variations of its definition or data.
+1. In Windows PowerShell 5.1, point `$assemblies` to the WinForms ReportViewer assemblies and Microsoft.SqlServer.Types.dll. The script starts from the pinned RegionalSales fixture and creates 28 scenarios. Five use a two-column ledger with detail rows, subtotals or sorting. The other 23 vary the original nested table, its expressions, page settings or input rows.
 
    ```powershell
    ./Build/Reporting/New-ReportViewerReference.ps1 -AssemblyDirectory $assemblies -OutputDirectory D:/Scratch/report-oracle -Suite

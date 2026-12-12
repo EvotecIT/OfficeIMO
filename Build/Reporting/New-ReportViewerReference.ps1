@@ -8,7 +8,7 @@ the pinned fixture and writes into a new directory. No report supplied by a call
 .PARAMETER AssemblyDirectory
 Directory containing the WinForms ReportViewer assemblies and Microsoft.SqlServer.Types.dll.
 .PARAMETER Suite
-Generate all built-in aggregate, scope and paper scenarios alongside the base reference.
+Generate all built-in ledger, aggregate, scope and paper scenarios alongside the base reference.
 .PARAMETER OutputDirectory
 New directory to receive the exports and producer hashes.
 .EXAMPLE

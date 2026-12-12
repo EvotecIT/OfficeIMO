@@ -109,6 +109,10 @@ internal static partial class ReportDefinitionSerializer {
                 "name": { "type": ["string", "null"], "minLength": 1 },
                 "key": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/expression" }] },
                 "keepTogether": { "type": "boolean" },
+                "sort": { "anyOf": [{ "type": "null" }, {
+                  "type": "object", "required": ["value", "descending"], "additionalProperties": false,
+                  "properties": { "value": { "$ref": "#/$defs/expression" }, "descending": { "type": "boolean" } }
+                }] },
                 "children": { "type": "array", "items": { "$ref": "#/$defs/member" } }
               }
             },

@@ -157,6 +157,8 @@ internal sealed partial class RdlReader {
     private sealed class RdlExpression(
         string source, ExpressionKind kind, string? field = null, string? scopeName = null, bool constant = false)
         : ReportExpression(source) {
+        internal override ReportExpressionDefinition? Definition => kind == ExpressionKind.Field
+            ? new ReportExpressionDefinition.Field(@field!) : null;
         internal bool IsLiteral => kind == ExpressionKind.Literal;
         internal override bool ForceLiteralSource => constant;
 

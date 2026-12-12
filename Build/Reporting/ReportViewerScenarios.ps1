@@ -1,7 +1,83 @@
 ﻿# Only the repository fixture checked by New-ReportViewerReference and fixed built-in expressions are executed.
+# Construct both ledger definitions from fixed expressions. Never interpolate caller input.
+function Get-ReportViewerLedger {
+    param([switch] $Grouped, [switch] $Sorted, [switch] $ByRegion)
+    $member = '<TablixMember><Group Name="Transactions" /></TablixMember>'
+    if ($Sorted) {
+        $member = @'
+<TablixMember>
+  <Group Name="Transactions" />
+  <SortExpressions><SortExpression><Value>=Fields!Amount.Value</Value><Direction>Descending</Direction></SortExpression></SortExpressions>
+</TablixMember>
+'@
+    }
+    if ($ByRegion) {
+        $member = $member.Replace('Fields!Amount.Value', 'Fields!Region.Value').Replace('<Direction>Descending</Direction>', '')
+    }
+    $subtotal = ''
+    $height = '0.5in'
+    if ($Grouped) {
+        $height = '0.75in'
+        $member = @"
+<TablixMember>
+  <Group Name="ByRegion"><GroupExpressions><GroupExpression>=Fields!Region.Value</GroupExpression></GroupExpressions></Group>
+  <TablixMembers>$member<TablixMember /></TablixMembers>
+</TablixMember>
+"@
+        $subtotal = @'
+<TablixRow><Height>0.25in</Height><TablixCells>
+  <TablixCell><CellContents><Textbox Name="Label"><Paragraphs><Paragraph><TextRuns>
+    <TextRun><Value>Subtotal</Value></TextRun>
+  </TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+  <TablixCell><CellContents><Textbox Name="Subtotal"><Paragraphs><Paragraph><TextRuns>
+    <TextRun><Value>=Sum(Fields!Amount.Value, "ByRegion")</Value></TextRun>
+  </TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+</TablixCells></TablixRow>
+'@
+    }
+    return @"
+<Tablix Name="Ledger">
+  <TablixBody>
+    <TablixColumns>
+      <TablixColumn><Width>2in</Width></TablixColumn>
+      <TablixColumn><Width>1in</Width></TablixColumn>
+    </TablixColumns>
+    <TablixRows>
+      <TablixRow><Height>0.25in</Height><TablixCells>
+        <TablixCell><CellContents><Textbox Name="RegionHeading"><Paragraphs><Paragraph><TextRuns>
+          <TextRun><Value>Region</Value></TextRun>
+        </TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+        <TablixCell><CellContents><Textbox Name="AmountHeading"><Paragraphs><Paragraph><TextRuns>
+          <TextRun><Value>Amount</Value></TextRun>
+        </TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+      </TablixCells></TablixRow>
+      <TablixRow><Height>0.25in</Height><TablixCells>
+        <TablixCell><CellContents><Textbox Name="TransactionRegion"><Paragraphs><Paragraph><TextRuns>
+          <TextRun><Value>=Fields!Region.Value</Value></TextRun>
+        </TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+        <TablixCell><CellContents><Textbox Name="TransactionAmount"><Paragraphs><Paragraph><TextRuns>
+          <TextRun><Value>=Fields!Amount.Value</Value></TextRun>
+        </TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+      </TablixCells></TablixRow>
+      $subtotal
+    </TablixRows>
+  </TablixBody>
+  <TablixColumnHierarchy><TablixMembers><TablixMember /><TablixMember /></TablixMembers></TablixColumnHierarchy>
+  <TablixRowHierarchy><TablixMembers><TablixMember />$member</TablixMembers></TablixRowHierarchy>
+  <DataSetName>Sales</DataSetName>
+  <Top>0.35in</Top><Left>0in</Left><Height>$height</Height><Width>3in</Width>
+</Tablix>
+"@
+}
+
 function Write-ReportViewerScenarios {
     param([string] $Folder, [string] $Template, [string] $Version)
     $cases = @(
+        @{ Name = 'transactions'; Ledger = $true; Rows = 'East,2.25;West,-7;East,8.5;West,0' }
+        @{ Name = 'subtotals'; Ledger = $true; Grouped = $true; Rows = 'East,2.25;West,-7;East,8.5;West,0' }
+        @{ Name = 'sorted-transactions'; Ledger = $true; Sorted = $true; Rows = 'East,2.25;West,-7;East,8.5;West,2.25;North,;South,0' }
+        @{ Name = 'sorted-subtotals'; Ledger = $true; Sorted = $true; Grouped = $true; Rows = 'East,2.25;West,-7;East,8.5;West,0' }
+        @{ Name = 'sorted-regions'; Ledger = $true; Sorted = $true; ByRegion = $true; Rows = 'Zulu,1;East,2;east,3;Able,4;East,5;Beta,6' }
         @{ Name = 'net-sales'; Rows = "North,12.25;South,5.25;North,-4.75" }
         @{ Name = 'credits'; Rows = "West,-11.20;East,-0.01;West,0.02" }
         @{ Name = 'four-places'; Rows = "Euro,0.0001;Euro,0.0002;USD,4.1250" }
@@ -30,6 +106,13 @@ function Write-ReportViewerScenarios {
     $results = foreach ($case in $cases) {
         $path = (New-Item -ItemType Directory -Path (Join-Path $Folder $case.Name)).FullName
         $xml = $Template
+        if ($case.Ledger) {
+            $start = $Template.IndexOf('<Tablix Name="Regional">', [StringComparison]::Ordinal)
+            $end = $Template.IndexOf('<Textbox Name="GrandTotal">', [StringComparison]::Ordinal)
+            if ($start -lt 0 -or $end -le $start) { throw 'Expected the pinned RegionalSales body.' }
+            $ledger = Get-ReportViewerLedger -Grouped:([bool]$case.Grouped) -Sorted:([bool]$case.Sorted) -ByRegion:([bool]$case.ByRegion)
+            $xml = $Template.Remove($start, $end - $start).Insert($start, $ledger)
+        }
         if ($case.Keep) {
             $xml = $xml.Replace('<Group Name="RegionGroup">','<KeepTogether>true</KeepTogether><Group Name="RegionGroup">')
         }
