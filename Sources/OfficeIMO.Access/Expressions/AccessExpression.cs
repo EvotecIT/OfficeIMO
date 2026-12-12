@@ -6,9 +6,16 @@ namespace OfficeIMO.Access {
         private delegate object? EvaluateNode(AccessExpressionContext context);
         private readonly EvaluateNode _root;
 
-        private AccessExpression(string source, EvaluateNode root) {
+        internal IReadOnlyCollection<string> Fields { get; }
+        internal IReadOnlyCollection<string> AggregateFields { get; }
+        internal bool HasAggregate { get; }
+
+        private AccessExpression(string source, Parser parser) {
             Source = source;
-            _root = root;
+            _root = parser.Parse();
+            Fields = parser.Fields;
+            AggregateFields = parser.AggregateFields;
+            HasAggregate = parser.HasAggregate;
         }
 
         /// <summary>Original expression text, including the leading equals sign.</summary>
@@ -18,7 +25,7 @@ namespace OfficeIMO.Access {
         public static AccessExpression Parse(string source) {
             if (source == null) throw new ArgumentNullException(nameof(source));
             if (source.Length > 4096) throw new ArgumentException("An expression cannot exceed 4096 characters.", nameof(source));
-            return new AccessExpression(source, new Parser(source).Parse());
+            return new AccessExpression(source, new Parser(source));
         }
 
         /// <summary>Evaluates against explicit inputs. Access Null is returned as null. Unsupported coercions throw.</summary>

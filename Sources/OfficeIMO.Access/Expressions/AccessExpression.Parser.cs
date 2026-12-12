@@ -7,6 +7,9 @@ namespace OfficeIMO.Access {
             private readonly string _source;
             private int _position;
             private int _operands;
+            internal readonly HashSet<string> Fields = new(StringComparer.OrdinalIgnoreCase);
+            internal readonly HashSet<string> AggregateFields = new(StringComparer.OrdinalIgnoreCase);
+            internal bool HasAggregate;
 
             internal Parser(string source) => _source = source;
 
@@ -42,6 +45,7 @@ namespace OfficeIMO.Access {
                 }
                 if (Take('[')) {
                     string field = FieldName();
+                    Fields.Add(field);
                     return context => context.Resolve(field);
                 }
                 if (Take('"')) {
@@ -77,10 +81,12 @@ namespace OfficeIMO.Access {
                 }
                 Require('(');
                 if (function is "COUNT" or "SUM" or "AVG" or "MIN" or "MAX") {
+                    HasAggregate = true;
                     string? field = null;
                     if (function != "COUNT" || !Take('*')) {
                         Require('[');
                         field = FieldName();
+                        AggregateFields.Add(field);
                     }
                     Require(')');
                     return context => (context.Scope ?? throw new InvalidOperationException(

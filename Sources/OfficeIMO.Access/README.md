@@ -128,7 +128,7 @@ itemsForm.SetEventBinding(AccessEventKind.Click, "StopReview", "Done");
 database.Save("Directory.accdb");
 ```
 
-For a table with an Int32 `GroupId` column, use a separate report layout to display the group number once per group. Positions are relative to each section.
+For a table with Int32 `GroupId` and `Units` columns, display the group number in the header and a total in the footer. Positions are relative to each section.
 
 ```csharp
 var group = database.Tables["Batches"].Columns["GroupId"];
@@ -138,10 +138,14 @@ var grouped = new AccessDesign("Items by group")
     .Label("PageNote", "Internal", 100, 20, 1800, 300, AccessSection.PageFooter)
     .GroupBy(group, headerHeight: 480, footerHeight: 390)
     .Label("GroupEnd", "End of batch", 120, 10, 2200, 340, AccessSection.GroupFooter)
+    .CalculatedTextBox("GroupTotal", AccessExpression.Parse("=Sum([Units])"),
+        2800, 20, 2400, 360, AccessSection.GroupFooter)
     .TextBox("GroupNumber", group, 200, 20, 2000, 400, AccessSection.GroupHeader)
     .TextBox("ItemText", item, 200, 20, 2800, 360);
 database.Reports.Add("GroupedItems", grouped);
 ```
+
+For a form with only calculated controls, use `new AccessDesign("Items").Bind(database.Tables["Batches"]).CalculatedTextBox("UnitPair", AccessExpression.Parse("=[Units]*2"), 100, 100, 2400, 360)`. Saving writes the expression as the control source. To calculate a value in your application, supply the inputs explicitly as shown below.
 
 To move and resize an existing control on a simple Jet 4 or ACE 12 designer, call `database.Forms["ItemsForm"].SetControlBounds("ItemText", left: 1500, top: 170, width: 2600, height: 380)` before saving. Bounds must fit within the owning section. To resize the form itself, use `form.SetWidth(7200)` and `form.SetSectionHeight(AccessSection.Detail, 1440)`. Enlarge a section before moving controls into the new space. Move controls inside the new bounds before shrinking it.
 

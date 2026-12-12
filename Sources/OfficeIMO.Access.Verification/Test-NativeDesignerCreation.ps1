@@ -80,6 +80,7 @@ foreach ($extension in 'mdb','accdb') {
                     try {
                         if ($obj.Name -cne $name -or $obj.RecordSource -cne 'Batches') { throw "Unexpected source on $name." }
                         if ($kind -eq 2) {
+                            if ($NewApplication -and $obj.Controls.Item('UnitPair').ControlSource -cne '=[Units]*2') { throw "Unexpected calculation in $phase." }
                             if ($obj.Caption -cne 'Customer directory' -or $obj.Width -ne 6900 -or $obj.Section(0).Height -ne 1320 -or
                                 $obj.Controls.Item('Title').Caption -cne 'Item name' -or $obj.Controls.Item('ItemText').ControlSource -cne 'Item' -or
                                 $obj.Controls.Item('ItemText').Left -ne 1500 -or $obj.Controls.Item('ItemText').Top -ne 170 -or
@@ -96,6 +97,7 @@ foreach ($extension in 'mdb','accdb') {
                                 $obj.Section(4).Controls.Item('PageNote').Caption -cne 'Internal' -or
                                 $obj.Section(4).Controls.Item('PageNote').Left -ne 170 -or
                                 !$obj.GroupLevel(0).GroupFooter -or $obj.Section(6).Height -ne 450 -or
+                                $obj.Section(6).Controls.Item('GroupTotal').ControlSource -cne '=Sum([Units])' -or
                                 $obj.Section(6).Controls.Item('GroupEnd').Caption -cne 'End of batch' -or
                                 $obj.Section(6).Controls.Item('GroupEnd').Top -ne 30 -or
                                 !$obj.GroupLevel(0).GroupHeader -or $obj.Section(5).Height -ne 600 -or

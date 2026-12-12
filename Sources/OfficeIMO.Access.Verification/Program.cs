@@ -214,14 +214,18 @@ if (args.Length == 2 && args[0] is "--verify-created-designers" or "--verify-new
 if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") {
     using var document = args[0] == "--new-application" ? OfficeIMO.Access.Verification.ApplicationProbe.Create(args[1]) : AccessDocument.Load(args[1]);
     var field = document.Tables["Batches"].Columns["Item"];
-    document.Forms.Add("DirectoryForm", new AccessDesign("Customer directory", 7200, 1440)
+    var formLayout = new AccessDesign("Customer directory", 7200, 1440)
         .Label("Title", "Item name", 100, 120, 1100, 360)
         .TextBox("ItemText", field, 1400, 120, 2800, 360)
-        .Button("Done", "Finish", 4800, 120, 1400, 360));
+        .Button("Done", "Finish", 4800, 120, 1400, 360);
+    if (args[0] == "--new-application")
+        formLayout.CalculatedTextBox("UnitPair", AccessExpression.Parse("=[Units]*2"), 1500, 650, 2600, 360);
+    document.Forms.Add("DirectoryForm", formLayout);
     var layout = new AccessDesign("Directory summary", 8100, 1800)
         .Label("Heading", "Item", 200, 200, 1200, 400)
         .TextBox("ReportItem", field, 1500, 200, 3000, 400);
     if (args[0] == "--new-application") layout.GroupBy(document.Tables["Batches"].Columns["GroupId"], 480, 390)
+        .CalculatedTextBox("GroupTotal", AccessExpression.Parse("=Sum([Units])"), 2800, 20, 2400, 360, AccessSection.GroupFooter)
         .Label("GroupEnd", "End of batch", 120, 10, 2200, 340, AccessSection.GroupFooter)
         .PageSections(480, 420)
         .Label("PageTitle", "Batch summary", 120, 20, 2200, 360, AccessSection.PageHeader)

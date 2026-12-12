@@ -15,7 +15,7 @@ namespace OfficeIMO.Access {
 
     /// <summary>A form or report layout. All measurements are in twips (1,440 per inch).</summary>
     public sealed class AccessDesign {
-        internal readonly List<(short Kind, string Name, string? Caption, AccessColumn? Field, int Left, int Top, int Width, int Height, AccessSection Section)> Controls = new();
+        internal readonly List<(short Kind, string Name, string? Caption, AccessColumn? Field, int Left, int Top, int Width, int Height, AccessSection Section, AccessExpression? Expression)> Controls = new();
         internal AccessTable? Source { get; private set; }
 
         /// <summary>Creates a layout with one Detail section.</summary>
@@ -42,6 +42,28 @@ namespace OfficeIMO.Access {
         /// <summary>Bind a text box to a field. All bound fields must belong to the same local table.</summary>
         public AccessDesign TextBox(string name, AccessColumn field, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
             Add(109, name, null, field ?? throw new ArgumentNullException(nameof(field)), left, top, width, height, section);
+
+        /// <summary>Sets the local record source explicitly for layouts with only calculated controls.</summary>
+        public AccessDesign Bind(AccessTable table) {
+            if (table == null) throw new ArgumentNullException(nameof(table));
+            table.EnsureAttached();
+            if (Source != null && Source != table) throw new ArgumentException("Bind to one table.", nameof(table));
+            Source = table;
+            return this;
+        }
+
+        /// <summary>Adds a calculated detail text box or a group footer total. References resolve against the local table.</summary>
+        public AccessDesign CalculatedTextBox(string name, AccessExpression expression, int left, int top, int width, int height,
+            AccessSection section = AccessSection.Detail) {
+            if (expression == null) throw new ArgumentNullException(nameof(expression));
+            if (section != AccessSection.Detail && section != AccessSection.GroupFooter ||
+                expression.HasAggregate != (section == AccessSection.GroupFooter) ||
+                section == AccessSection.GroupFooter && expression.Fields.Count != 0)
+                throw new NotSupportedException("Use row expressions in Detail and aggregate expressions in the group footer.");
+            if (!expression.Source.StartsWith("=", StringComparison.Ordinal) || expression.Source.Any(char.IsControl))
+                throw new ArgumentException("Use a single-line expression beginning with '='.", nameof(expression));
+            return Add(109, name, null, null, left, top, width, height, section, expression);
+        }
 
         /// <summary>Add a command button without an event handler.</summary>
         public AccessDesign Button(string name, string caption, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
@@ -92,7 +114,7 @@ namespace OfficeIMO.Access {
         }
 
         private AccessDesign Add(short kind, string name, string? caption, AccessColumn? field,
-            int left, int top, int width, int height, AccessSection section) {
+            int left, int top, int width, int height, AccessSection section, AccessExpression? expression = null) {
             int sectionHeight = section switch {
                 AccessSection.Detail => DetailHeight,
                 AccessSection.PageHeader when PageHeaderHeight > 0 => PageHeaderHeight,
@@ -111,13 +133,13 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Choose a unique control name.", nameof(name));
             if (Controls.Count >= 754) throw new NotSupportedException("The designer control limit was reached.");
             ValidateBounds(Width, sectionHeight, left, top, width, height);
-            if (field == null) ValidateCaption(caption!);
-            else {
+            if (kind != 109) ValidateCaption(caption!);
+            if (field != null) {
                 field.EnsureAttached();
                 if (Source != null && Source != field.Table) throw new ArgumentException("Bind to one table.", nameof(field));
                 Source = field.Table;
             }
-            Controls.Add((kind, name, caption, field, left, top, width, height, section));
+            Controls.Add((kind, name, caption, field, left, top, width, height, section, expression));
             return this;
         }
 
@@ -136,7 +158,10 @@ namespace OfficeIMO.Access {
                     || name.Equals("PageFooterSection", StringComparison.OrdinalIgnoreCase)));
             if (Controls.Any(c => Reserved(c.Name)) || Source?.Columns.Any(c => Reserved(c.Name)) == true)
                 throw new ArgumentException("Control and field names must differ from section names.");
-            if (Source == null) return;
+            if (Source == null) {
+                if (Controls.Any(c => c.Expression != null)) throw new InvalidOperationException("Bind a local table for calculated controls.");
+                return;
+            }
             Source.EnsureAttached();
             GroupField?.EnsureAttached();
             ValidateName(Source.Name);
@@ -148,6 +173,14 @@ namespace OfficeIMO.Access {
                     throw new ArgumentException("Control names and bound table fields must be distinct.");
             }
             foreach (var control in Controls) {
+                if (control.Expression is AccessExpression expression) {
+                    foreach (string reference in expression.Fields.Concat(expression.AggregateFields)) {
+                        var column = Source.Columns.SingleOrDefault(c => c.Name.Equals(reference, StringComparison.OrdinalIgnoreCase));
+                        if (column == null) throw new ArgumentException($"Unknown field '{reference}' in {control.Name}.");
+                        if (column.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber))
+                            throw new NotSupportedException("Calculated controls support integer and AutoNumber fields.");
+                    }
+                }
                 if (control.Field is not AccessColumn field) continue;
                 field.EnsureAttached();
                 ValidateName(field.Name);

@@ -72,7 +72,7 @@ namespace OfficeIMO.Access {
                     Property(98, 150, 3, 4, BitConverter.GetBytes((short)control.Width));
                     Property(99, 44, 3, 4, BitConverter.GetBytes((short)control.Height));
                     Property(220, 20, 10, 4, unicode.GetBytes(control.Name));
-                    if (control.Field != null) Property(221, 27, 12, 4, unicode.GetBytes(control.Field.Name));
+                    if (control.Kind == 109) Property(221, 27, 12, 4, unicode.GetBytes(control.Field?.Name ?? control.Expression!.Source));
                     else Property(221, 17, 12, 4, unicode.GetBytes(control.Caption!));
                     Property(control.Kind switch { 100 => 234, 104 => 245, 109 => 250, _ => throw new InvalidDataException() },
                         376, 9, 0, Guid.NewGuid().ToByteArray());

@@ -6,6 +6,41 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void CalculatedControlsRetainSourcesAndResolveFieldsWithoutEvaluation(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var items = model.Tables.Add("Items");
+            items.Columns.Add("Batch", AccessDataType.Int32);
+            items.Columns.Add("Units", AccessDataType.Int32);
+            using var application = model.BuildApplication();
+            var table = application.Tables["Items"];
+            var doubled = AccessExpression.Parse("=[Units]*2");
+            var total = AccessExpression.Parse("=Sum([Units])");
+            var layout = new AccessDesign("Items").CalculatedTextBox("Doubled", doubled, 0, 0, 900, 360);
+            Assert.Throws<InvalidOperationException>(() => application.Forms.Add("Inventory", layout));
+            Assert.Throws<NotSupportedException>(() => layout.CalculatedTextBox("WrongScope", total, 0, 0, 900, 360));
+            Assert.Throws<ArgumentException>(() => application.Forms.Add("Inventory", new AccessDesign("Invalid").Bind(table)
+                .CalculatedTextBox("Unknown", AccessExpression.Parse("=[Missing]"), 0, 0, 900, 360)));
+            application.Forms.Add("Inventory", layout.Bind(table));
+            layout.GroupBy(table.Columns["Batch"], 480, 480)
+                .CalculatedTextBox("Total", total, 0, 0, 900, 360, AccessSection.GroupFooter);
+            application.Reports.Add("Summary", layout);
+            using var stream = new MemoryStream();
+            application.Save(stream);
+            stream.Position = 0;
+            using var reopened = AccessDocument.Load(stream);
+            var form = reopened.Forms["Inventory"];
+            var report = reopened.Reports["Summary"];
+            Assert.Equal(doubled.Source, Assert.Single(Assert.Single(form.Definition!.Children).Children).ControlSource);
+            var footer = report.Definition!.Children.Single(n => n.Name == "GroupFooter1");
+            Assert.Equal(total.Source, Assert.Single(footer.Children).ControlSource);
+            var references = reopened.Dependencies.Where(d => d.Kind == "expression-field").ToArray();
+            Assert.Equal(3, references.Length);
+            Assert.All(references, d => Assert.Equal(reopened.Tables["Items"].Columns["Units"].Id, d.TargetObjectId));
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void BuildApplicationIsolatesTheSchemaAndKeepsBoundObjects(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format, DatabaseTitle = "Inventory" });
             var items = model.Tables.Add("Items");

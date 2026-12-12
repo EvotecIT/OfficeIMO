@@ -17,7 +17,18 @@ namespace OfficeIMO.Access {
                 AccessNamedObject[] columns = sources.Length == 1 ? sources[0].Columns.Cast<AccessNamedObject>().ToArray() : Array.Empty<AccessNamedObject>();
                 foreach (AccessDesignerNode node in Nodes(obj.Definition)) {
                     if (node.GroupSource != null) Add(obj.Id, "group-source", node.GroupSource, columns);
-                    else if (node.ControlSource != null) Add(obj.Id, "control-source", node.ControlSource, columns);
+                    else if (node.ControlSource is string source) {
+                        if (source.Length <= 4096 && source.StartsWith("=", StringComparison.Ordinal)) {
+                            try {
+                                var expression = AccessExpression.Parse(source);
+                                foreach (var field in expression.Fields.Union(expression.AggregateFields, StringComparer.OrdinalIgnoreCase))
+                                    Add(obj.Id, "expression-field", field, columns);
+                            } catch (Exception ex) when (ex is FormatException or NotSupportedException) {
+                                // Keep an opaque reference for expressions outside the pure subset.
+                                Add(obj.Id, "control-source", source, columns);
+                            }
+                        } else Add(obj.Id, "control-source", source, columns);
+                    }
                     if (node.RowSource != null) Add(obj.Id, "row-source", node.RowSource);
                 }
             }
