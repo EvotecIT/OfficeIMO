@@ -22,6 +22,14 @@ namespace OfficeIMO.Word {
             var insertedBeforeImageAnchors = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             var insertedAfterImageAnchors = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
 
+            // A whole paragraph copy also carries pictures inside its text boxes.
+            bool CopiedWithParagraph(OfficeXmlNode run) {
+                for (var parent = run.Parent; parent.Exists; parent = parent.Parent) {
+                    if (parent.Is(W, "p") && deletedParagraphs.ContainsKey(parent)) return true;
+                }
+                return false;
+            }
+
             List<WordComparisonFinding> imageFindings = result.Findings
                 .Where(finding => ShouldTrackFinding(finding, options) && finding.Scope == WordComparisonScope.Image)
                 .ToList();
@@ -50,7 +58,7 @@ namespace OfficeIMO.Word {
                         // the new one is only inserted.
                         // The same holds for a picture in a table of a removed content control, which comes back in its cell.
                         if (modifiedSourceIndex >= 0 && modifiedSourceIndex < sourceImages.Count &&
-                            (deletedParagraphs.ContainsKey(AncestorW(sourceImages[modifiedSourceIndex].Run, "p")) ||
+                            (CopiedWithParagraph(sourceImages[modifiedSourceIndex].Run) ||
                              RedlineStories.Active?.KeepsPictureInDeletedBlockControlTable(sourceImages[modifiedSourceIndex].Run) == true)) {
                             if (modifiedTargetIndex >= 0 && modifiedTargetIndex < targetImages.Count && !rewrittenTargetImages.Contains(modifiedTargetIndex) &&
                                 WrapImageRunAsInserted(targetImages[modifiedTargetIndex], options)) {
@@ -80,7 +88,7 @@ namespace OfficeIMO.Word {
                 if (deletedSourceIndex < 0 || deletedSourceIndex >= sourceImages.Count || insertedSourceImages.Contains(deletedSourceIndex)) continue;
                 RedlineImageEntry deletedImage = sourceImages[deletedSourceIndex];
                 // A picture whose paragraph went in whole as a deleted copy is already in the redline.
-                if (deletedParagraphs.ContainsKey(AncestorW(deletedImage.Run, "p"))) continue;
+                if (CopiedWithParagraph(deletedImage.Run)) continue;
                 if (RedlineStories.Active?.KeepsPictureInDeletedBlockControlTable(deletedImage.Run) == true) continue;
                 bool InsertDeleted() => InsertDeletedImageRun(sourceImages, deletedImage, targetContainers, targetImages, targetDocument, options, insertedBeforeImageAnchors, insertedAfterImageAnchors);
                 // A source header, footer or note the target lacks is written whole, its pictures with it.

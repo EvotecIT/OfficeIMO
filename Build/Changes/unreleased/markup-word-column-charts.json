@@ -1,0 +1,6 @@
+{
+  "pr": 4473,
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Markup.Word", "OfficeIMO.Markup.PowerPoint"],
+  "description": "Markup exported to Word now draws column, stacked and scatter charts as requested instead of plain horizontal bars. PowerPoint export no longer fails on a pie with several value columns or a scatter chart with text categories; the scatter chart is drawn as columns in both."
+}

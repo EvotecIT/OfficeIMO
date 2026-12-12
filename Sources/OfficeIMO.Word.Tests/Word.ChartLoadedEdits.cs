@@ -150,7 +150,7 @@ public sealed class WordChartLoadedEditTests {
     }
 
     private static WordChart CreateBarChart(WordDocument document) {
-        var chart = document.AddChart("Sales");
+        var chart = document.AddEmptyChart("Sales");
         chart.AddCategories(new List<string> { "a", "b" });
         chart.AddBar("Actual", new List<int> { 1, 2 }, OfficeColor.Parse("#4472C4"));
         return chart;

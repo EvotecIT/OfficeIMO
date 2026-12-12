@@ -66,13 +66,9 @@ namespace OfficeIMO.Tests {
         public void Test_OwnedChartDataWorksheet_CannotBeRemovedWhileChartsReferenceIt() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet dashboard = document.AddSheet("Dashboard");
-            ExcelModernChart chart = dashboard.AddModernChart(
-                new ExcelChartData(
+            ExcelModernChart chart = dashboard.AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
                     new[] { "A", "B" },
-                    new[] { new ExcelChartSeries("Value", new[] { 1d, 2d }) }),
-                1,
-                1,
-                ExcelModernChartType.Funnel);
+                    new[] { new ExcelChartSeries("Value", new[] { 1d, 2d }) }));
             string dataSheetName = chart.DataRange!.SheetName;
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
@@ -88,13 +84,9 @@ namespace OfficeIMO.Tests {
             document.RemoveWorksheet(dataSheetName);
             Assert.DoesNotContain(document.Sheets, sheet => sheet.Name == dataSheetName);
 
-            ExcelModernChart replacement = dashboard.AddModernChart(
-                new ExcelChartData(
+            ExcelModernChart replacement = dashboard.AddChart(ExcelModernChartType.Treemap, new ExcelChartData(
                     new[] { "A" },
-                    new[] { new ExcelChartSeries("Value", new[] { 5d }) }),
-                1,
-                1,
-                ExcelModernChartType.Treemap);
+                    new[] { new ExcelChartSeries("Value", new[] { 5d }) }));
             Assert.True(document[replacement.DataRange!.SheetName].Hidden);
             Assert.Empty(document.StructuralFindings());
         }

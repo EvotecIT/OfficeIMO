@@ -8,10 +8,10 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "ComboChart.docx");
             using WordDocument document = WordDocument.Create(filePath);
             List<string> categories = new() { "Food", "Housing", "Mix", "Data" };
-            var comboChart = document.AddComboChart("Combo chart");
-            comboChart.AddCategories(categories);
-            comboChart.AddBar("Sales", new List<int> { 10, 35, 18, 23 }, Color.Brown);
-            comboChart.AddLine("Trend", new List<int> { 12, 30, 20, 25 }, Color.Parse("#3F64D7"));
+            var comboChart = document.AddChart(OfficeChartType.Column, new OfficeChartData(categories, new[] {
+                new OfficeSeries("Sales", new double[] { 10, 35, 18, 23 }, null, Color.Brown),
+                new OfficeSeries("Trend", new double[] { 12, 30, 20, 25 }, null, Color.Parse("#3F64D7"), null, showMarkers: true, renderKind: OfficeChartType.Line)
+            }), new OfficeChartOptions { Title = "Combo chart" });
             comboChart.AddLegend(OfficeChartLegendPosition.Top);
             document.Save();
 

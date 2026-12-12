@@ -7,25 +7,17 @@ namespace OfficeIMO.Tests {
         public void Test_ModernChart_RemovedWrapperCannotMutateReusedDataAllocation() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            ExcelModernChart removed = sheet.AddModernChart(
-                new ExcelChartData(
+            ExcelModernChart removed = sheet.AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
                     new[] { "A" },
                     new[] { new ExcelChartSeries("Value", new[] { 1d }) }),
-                1,
-                1,
-                ExcelModernChartType.Funnel,
-                "Removed");
+                new ExcelChartOptions { Title = "Removed" });
             ExcelChartDataRange releasedRange = removed.DataRange!;
             removed.Remove();
 
-            ExcelModernChart live = sheet.AddModernChart(
-                new ExcelChartData(
+            ExcelModernChart live = sheet.AddChart(ExcelModernChartType.Funnel, new ExcelChartData(
                     new[] { "B" },
                     new[] { new ExcelChartSeries("Value", new[] { 2d }) }),
-                1,
-                4,
-                ExcelModernChartType.Funnel,
-                "Live");
+                new ExcelChartOptions { Column = 4, Title = "Live" });
             ExcelChartDataRange liveRange = live.DataRange!;
             Assert.Equal(releasedRange.StartRow, liveRange.StartRow);
             Assert.Equal(releasedRange.StartColumn, liveRange.StartColumn);

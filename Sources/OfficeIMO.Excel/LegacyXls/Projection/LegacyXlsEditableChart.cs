@@ -170,7 +170,7 @@ internal sealed class LegacyXlsEditableChart {
     }
 
     internal void Write(ExcelSheet sheet) {
-        ExcelChart chart = sheet.AddChartFromRanges(_type, _ranges, _options);
+        ExcelChart chart = sheet.AddChart(_type, _ranges, _options);
         chart.ApplyLegacyChartMetadata(_series.Select(series => series.NameFormula).ToArray(), _bar, _properties, _anchor, _legend.HasValue);
         if (_legend.HasValue) chart.SetLegend(_legend, overlay: false);
 

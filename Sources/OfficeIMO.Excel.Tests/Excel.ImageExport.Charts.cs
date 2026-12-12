@@ -157,16 +157,11 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 3).Value(200);
             sheet.Cell(2, 4).Value(30);
             sheet.Cell(3, 4).Value(40);
-            sheet.AddScatterChartFromRanges(
-                new[] {
+            sheet.AddChart(OfficeChartType.Scatter, new[] {
                     new ExcelChartSeriesRange("First", "A2:A3", "B2:B3"),
                     new ExcelChartSeriesRange("Second", "C2:C3", "D2:D3")
                 },
-                row: 1,
-                column: 6,
-                width: OfficeLength.Pixels(260),
-                height: OfficeLength.Pixels(170),
-                title: "Scatter");
+                new ExcelChartOptions { Column = 6, Title = "Scatter", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
             SetScatterChartSeriesIndexes(document, 1U, 3U);
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:J10").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
@@ -197,16 +192,11 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 3).Value(200);
             sheet.Cell(2, 4).Value(40);
             sheet.Cell(3, 4).Value(50);
-            sheet.AddScatterChartFromRanges(
-                new[] {
+            sheet.AddChart(OfficeChartType.Scatter, new[] {
                     new ExcelChartSeriesRange("First", "A2:A4", "B2:B4"),
                     new ExcelChartSeriesRange("Second", "C2:C3", "D2:D3")
                 },
-                row: 1,
-                column: 6,
-                width: OfficeLength.Pixels(260),
-                height: OfficeLength.Pixels(170),
-                title: "Scatter");
+                new ExcelChartOptions { Column = 6, Title = "Scatter", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:J10").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
@@ -228,13 +218,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 1).Value(2);
             sheet.Cell(2, 2).Value(10);
             sheet.Cell(3, 2).Value(20);
-            sheet.AddScatterChartFromRanges(
-                new[] { new ExcelChartSeriesRange("Points", "A2:A3", "B2:B3") },
-                row: 1,
-                column: 4,
-                width: OfficeLength.Pixels(260),
-                height: OfficeLength.Pixels(170),
-                title: "Markers");
+            sheet.AddChart(OfficeChartType.Scatter, new[] { new ExcelChartSeriesRange("Points", "A2:A3", "B2:B3") },
+                new ExcelChartOptions { Column = 4, Title = "Markers", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
 
             ExcelVisualChart visualChart = Assert.Single(sheet.Range("A1:H10").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null }).Charts);
 
@@ -253,13 +238,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 1).Value(2);
             sheet.Cell(2, 2).Value(10);
             sheet.Cell(3, 2).Value(20);
-            sheet.AddScatterChartFromRanges(
-                new[] { new ExcelChartSeriesRange("Points", "A2:A3", "B2:B3") },
-                row: 1,
-                column: 4,
-                width: OfficeLength.Pixels(260),
-                height: OfficeLength.Pixels(170),
-                title: "Marker Only");
+            sheet.AddChart(OfficeChartType.Scatter, new[] { new ExcelChartSeriesRange("Points", "A2:A3", "B2:B3") },
+                new ExcelChartOptions { Column = 4, Title = "Marker Only", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
             SetFirstScatterStyle(document, ScatterStyleValues.Marker);
 
             ExcelVisualChart visualChart = Assert.Single(sheet.Range("A1:H10").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null }).Charts);
@@ -540,13 +520,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 1).Value(2D);
             sheet.Cell(1, 3).Value(10D);
             sheet.Cell(2, 3).Value(20D);
-            sheet.AddScatterChartFromRanges(
-                new[] { new ExcelChartSeriesRange("Points", "A1:A2", "C1:C2") },
-                row: 1,
-                column: 5,
-                width: OfficeLength.Pixels(260),
-                height: OfficeLength.Pixels(170),
-                title: "Budget");
+            sheet.AddChart(OfficeChartType.Scatter, new[] { new ExcelChartSeriesRange("Points", "A1:A2", "C1:C2") },
+                new ExcelChartOptions { Column = 5, Title = "Budget", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
             OfficeIMO.Excel.OpenXml.ExcelPartRef chartPart = GetFirstChartPartRef(document);
             Type utilities = typeof(ExcelDocument).Assembly.GetType("OfficeIMO.Excel.ExcelChartUtils")!;
             Type budgetType = utilities.GetNestedType("ChartDataPointBudget", System.Reflection.BindingFlags.NonPublic)!;
@@ -576,18 +551,13 @@ namespace OfficeIMO.Tests {
             for (int column = 1; column <= 8; column++) {
                 sheet.Cell(1, column).Value(column);
             }
-            sheet.AddScatterChartFromRanges(
-                new[] {
+            sheet.AddChart(OfficeChartType.Scatter, new[] {
                     new ExcelChartSeriesRange("One", "A1:A1", "B1:B1"),
                     new ExcelChartSeriesRange("Two", "C1:C1", "D1:D1"),
                     new ExcelChartSeriesRange("Three", "E1:E1", "F1:F1"),
                     new ExcelChartSeriesRange("Four", "G1:G1", "H1:H1")
                 },
-                row: 1,
-                column: 10,
-                width: OfficeLength.Pixels(260),
-                height: OfficeLength.Pixels(170),
-                title: "XY budget");
+                new ExcelChartOptions { Column = 10, Title = "XY budget", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
 
             EditFirstChartPart(document, chartPart => {
                 foreach (ScatterChartSeries chartSeries in chartPart.ChartSpace!.Descendants<ScatterChartSeries>()) {
@@ -620,13 +590,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 2).Value("Referenced caption");
             sheet.Cell(1, 3).Value(10D);
             sheet.Cell(2, 3).Value(20D);
-            sheet.AddScatterChartFromRanges(
-                new[] { new ExcelChartSeriesRange("Placeholder", "A1:A2", "C1:C2") },
-                row: 1,
-                column: 5,
-                width: OfficeLength.Pixels(260),
-                height: OfficeLength.Pixels(170),
-                title: "Budget");
+            sheet.AddChart(OfficeChartType.Scatter, new[] { new ExcelChartSeriesRange("Placeholder", "A1:A2", "C1:C2") },
+                new ExcelChartOptions { Column = 5, Title = "Budget", Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170) });
             EditFirstChartPart(document, editedPart => {
                 ScatterChartSeries chartSeries = editedPart.ChartSpace!.Descendants<ScatterChartSeries>().First();
                 SeriesText seriesText = chartSeries.GetFirstChild<SeriesText>()!;
