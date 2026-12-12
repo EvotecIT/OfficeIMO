@@ -21,10 +21,9 @@ namespace OfficeIMO.Access {
             if (!original.Blob.SequenceEqual(blob) || !original.TypeInfo.SequenceEqual(types))
                 throw new NotSupportedException("The existing layout or control index contains unqualified records.");
 
-            // Preserve the actual table and query identities. The same table may
-            // also appear through a query with different fields or parameters.
+            // Bind can change the projection, but retained class members must
+            // continue to resolve to fields on the same local table.
             var source = layout.Source;
-            var query = layout.Query;
             _readingEdits = true;
             try { edit(layout); }
             finally { _readingEdits = false; }
@@ -34,8 +33,8 @@ namespace OfficeIMO.Access {
             if (!report && (layout.ReportHeaderHeight > 0 || layout.OrderField != null || layout.GroupField != null || layout.PageHeaderHeight != 0))
                 throw new ArgumentException("Ordering, grouping, page sections and report sections require a report.", nameof(edit));
             layout.Validate(this);
-            if (hasClass && (source != layout.Source || query != layout.Query))
-                throw new NotSupportedException("Keep the record source unchanged when editing a layout with code-behind.");
+            if (hasClass && source != layout.Source)
+                throw new NotSupportedException("Keep the underlying table unchanged when editing a layout with code-behind.");
             // LayoutState rejects every removed event target, including controls in
             // removed sections and controls replaced under their original names.
             foreach (var name in layout.Removed) state.Remove(name);

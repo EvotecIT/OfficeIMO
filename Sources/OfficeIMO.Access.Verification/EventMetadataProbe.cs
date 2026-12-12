@@ -28,6 +28,11 @@ internal static class EventMetadataProbe {
             fields.Add("Active", AccessDataType.Boolean);
             fields.Add("Batch", AccessDataType.Int32);
             fields.Add("Units", AccessDataType.Int32);
+            var archive = model.Tables.Add("Archive").Columns;
+            model.Queries.Add("SelectedItems", new AccessSelect(fields["Active"], fields["Item"])
+                .WhereEqual(fields["Batch"], "WhichBatch"));
+            model.Queries.Add("CombinedItems", new AccessUnion(new AccessSelect(fields["Units"], fields["Batch"]),
+                new AccessSelect(archive.Add("Counted", AccessDataType.Int32), archive.Add("BatchId", AccessDataType.Int32)), all: true));
             using var app = model.BuildApplication();
             var columns = app.Tables["Items"].Columns;
             var form = app.Forms.Add("Inventory", new AccessDesign("Items", 7200, 1440)
@@ -57,8 +62,10 @@ internal static class EventMetadataProbe {
             var project = app.GetVbaProject();
             var sources = new[] { "Form_Inventory", "Report_Listing" }.ToDictionary(name => name, name => project.GetModule(name).Source);
             var original = StreamHashes(app);
-            form.EditLayout(d => d.FormView(AccessFormView.Single).Label("Note", "Status", 60, 600, 1400, 320));
-            report.EditLayout(d => d.GroupBy(columns["Batch"], 420, 420).OrderBy(columns["Units"])
+            form.EditLayout(d => d.Bind(app.Queries["SelectedItems"]).FormView(AccessFormView.Single)
+                .Label("Note", "Status", 60, 600, 1400, 320));
+            report.EditLayout(d => d.Bind(app.Queries["CombinedItems"])
+                .GroupBy(columns["Batch"], 420, 420).OrderBy(columns["Units"])
                 .Label("Note", "Summary", 60, 600, 1400, 320));
             app.Save(file);
             using var loaded = AccessDocument.Load(file);
@@ -68,6 +75,17 @@ internal static class EventMetadataProbe {
                     throw new InvalidDataException($"Changed procedure source in {source.Key}.");
             Check(loaded.Forms["Inventory"], formBindings);
             Check(loaded.Reports["Listing"], reportBindings);
+            CheckSource(loaded, loaded.Forms["Inventory"], "SelectedItems");
+            CheckSource(loaded, loaded.Reports["Listing"], "CombinedItems");
+            var items = loaded.Tables["Items"].Columns;
+            var formLinks = loaded.Dependencies.Where(d => d.SourceObjectId == loaded.Forms["Inventory"].Id &&
+                d.Kind == "control-source").Select(d => d.TargetObjectId).ToArray();
+            if (formLinks.Length != 2 || !formLinks.Contains(items["Item"].Id) || !formLinks.Contains(items["Active"].Id))
+                throw new InvalidDataException("Form controls lost their field identities after rebinding.");
+            var reportLinks = loaded.Dependencies.Where(d => d.SourceObjectId == loaded.Reports["Listing"].Id).ToArray();
+            if (reportLinks.Single(d => d.Kind == "group-source").TargetObjectId != items["Batch"].Id ||
+                reportLinks.Single(d => d.Kind == "order-source").TargetObjectId != items["Units"].Id)
+                throw new InvalidDataException("Report keys lost their first-projection identities after rebinding.");
             var levels = loaded.Reports["Listing"].Definition!.Children.Where(n => n.NativeKind == 159).ToArray();
             if (loaded.Forms["Inventory"].DefaultView != AccessFormView.Single || levels.Length != 2 ||
                 levels[0].GroupSource != "Batch" || levels[1].OrderSource != "Units")
@@ -79,8 +97,10 @@ internal static class EventMetadataProbe {
                 report.StoragePath + "Blob", report.StoragePath + "TypeInfo"
             })) throw new InvalidDataException("Unexpected application stream changes during layout editing.");
 
-            loaded.Forms["Inventory"].EditLayout(d => d.RemoveControl("Note").FormView(AccessFormView.Continuous));
-            loaded.Reports["Listing"].EditLayout(d => d.RemoveControl("Note").RemoveGrouping().RemoveOrdering());
+            loaded.Forms["Inventory"].EditLayout(d => d.Bind(loaded.Tables["Items"])
+                .RemoveControl("Note").FormView(AccessFormView.Continuous));
+            loaded.Reports["Listing"].EditLayout(d => d.Bind(loaded.Tables["Items"])
+                .RemoveControl("Note").RemoveGrouping().RemoveOrdering());
             using var restored = new MemoryStream();
             loaded.Save(restored);
             restored.Position = 0;
@@ -96,6 +116,12 @@ internal static class EventMetadataProbe {
         File.WriteAllText(Path.Combine(output, "events.json"), JsonSerializer.Serialize(new {
             librarySha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(library))), results
         }, new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    private static void CheckSource(AccessDocument document, AccessDesigner host, string query) {
+        var link = document.Dependencies.Single(d => d.SourceObjectId == host.Id && d.Kind == "record-source");
+        if (host.Definition!.RecordSource != query || link.TargetObjectId != document.Queries[query].Id)
+            throw new InvalidDataException($"Record source mismatch for {host.Name}.");
     }
 
     private static Dictionary<string, string> StreamHashes(AccessDocument document) =>

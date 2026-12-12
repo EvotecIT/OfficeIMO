@@ -106,18 +106,20 @@ namespace OfficeIMO.Access {
         public AccessDesign TextBox(string name, AccessColumn field, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
             Add(109, name, null, field ?? throw new ArgumentNullException(nameof(field)), left, top, width, height, section);
 
-        /// <summary>Sets the local table explicitly for layouts with only calculated controls.</summary>
+        /// <summary>Uses the local table directly, replacing a saved query over the same table.</summary>
         public AccessDesign Bind(AccessTable table) {
             if (table == null) throw new ArgumentNullException(nameof(table));
-            if (Query != null) throw new InvalidOperationException("The design is bound to a saved query.");
-            return UseTable(table);
+            UseTable(table);
+            Query = null;
+            _projection = null;
+            return this;
         }
 
-        /// <summary>Binds to a saved SELECT or multi-branch UNION. Use the first projection’s columns for controls and supply results explicitly.</summary>
+        /// <summary>Uses a saved SELECT or UNION. Its first projection must retain the layout’s source table
+        /// and expose every referenced field. Supply the query results explicitly.</summary>
         public AccessDesign Bind(AccessQueryDefinition query) {
             if (query == null) throw new ArgumentNullException(nameof(query));
             query.EnsureAttached();
-            if (Query != null && Query != query) throw new ArgumentException("Bind to one saved query.", nameof(query));
             var projection = AccessNativeWriter.RequireRecordProjection(query.Document, query);
             UseTable(projection[0].Table);
             Query = query;

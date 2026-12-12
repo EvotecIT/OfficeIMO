@@ -88,6 +88,11 @@ namespace OfficeIMO.Access.Tests {
             var batch = table.Columns.Add("Batch", AccessDataType.Int32);
             var units = table.Columns.Add("Units", AccessDataType.Int32);
             model.Queries.Add("Listing", new AccessSelect(batch, units));
+            model.Queries.Add("OnlyBatch", new AccessSelect(batch));
+            model.Queries.Add("OnlyUnits", new AccessSelect(units));
+            var other = model.Tables.Add("Other");
+            model.Queries.Add("OtherListing", new AccessSelect(other.Columns.Add("Batch", AccessDataType.Int32),
+                other.Columns.Add("Units", AccessDataType.Int32)));
             using var app = model.BuildApplication();
             var fields = app.Tables["Items"].Columns;
             var report = app.Reports.Add("Summary", new AccessDesign("Items").Bind(app.Tables["Items"])
@@ -95,23 +100,41 @@ namespace OfficeIMO.Access.Tests {
             report.CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\nEnd Sub\r\n");
             report.SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
             var before = Save(app);
-            Assert.Throws<NotSupportedException>(() => report.EditLayout(d => d.Bind(app.Queries["Listing"])));
+            Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.Bind(app.Queries["OnlyBatch"])));
+            Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.Bind(app.Queries["OtherListing"])));
             Assert.Equal(before, Save(app));
+            void CheckSource(string name, Guid target) {
+                Assert.Equal(name, report.Definition!.RecordSource);
+                Assert.Equal(target, Assert.Single(app.Dependencies, d =>
+                    d.SourceObjectId == report.Id && d.Kind == "record-source").TargetObjectId);
+            }
+            using (app.BeginUpdate()) {
+                report.EditLayout(d => d.Bind(app.Queries["OnlyUnits"]));
+                CheckSource("OnlyUnits", app.Queries["OnlyUnits"].Id);
+            }
+            CheckSource("Items", app.Tables["Items"].Id);
+            Assert.Equal(before, Save(app));
+            report.EditLayout(d => d.Bind(app.Queries["OnlyUnits"]));
+            report.EditLayout(d => d.Bind(app.Queries["Listing"]));
+            CheckSource("Listing", app.Queries["Listing"].Id);
             report.EditLayout(d => d.GroupBy(fields["Batch"], 420, 420).OrderBy(fields["Units"])
                 .Label("BatchTitle", "Batch", 100, 20, 1200, 320, AccessSection.GroupHeader));
             report.CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\nEnd Sub\r\n" +
                 "Private Sub BatchTitle_Click()\r\nEnd Sub\r\n");
             report.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "BatchTitle");
             var grouped = Save(app);
+            Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.Bind(app.Queries["OnlyUnits"])));
             Assert.Throws<NotSupportedException>(() => report.EditLayout(d => d.RemoveGrouping()));
             Assert.Equal(grouped, Save(app));
             var streams = app.ApplicationStreams.Where(s => s.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase))
                 .ToDictionary(s => s.Path, s => s.Payload.GetBytes());
             Assert.NotEmpty(streams);
-            report.EditLayout(d => d.RemoveOrdering());
+            report.EditLayout(d => d.Bind(app.Tables["Items"]).RemoveOrdering());
+            CheckSource("Items", app.Tables["Items"].Id);
             using var copy = AccessDocument.Load(new MemoryStream(Save(app)));
             var subject = copy.Reports["Summary"];
             var root = subject.Definition!;
+            Assert.Equal("Items", root.RecordSource);
             Assert.Contains(root.Children, n => n.GroupSource == "Batch");
             Assert.DoesNotContain(root.Children, n => n.OrderSource != null);
             Assert.Equal(AccessEventKind.Click, Assert.Single(Nodes(root).Single(n => n.Name == "BatchTitle").EventBindings).Kind);
