@@ -44,7 +44,7 @@ namespace OfficeIMO.Word {
         /// <param name="category">Category label.</param>
         /// <param name="value">Data value for the slice.</param>
         /// <returns>The current <see cref="WordChart"/> instance.</returns>
-        /// <exception cref="NotSupportedException">The chart has another family, or its values come from a workbook; change those with <see cref="Data"/>.</exception>
+        /// <exception cref="NotSupportedException">The chart has another family, or its values come from a workbook; change those with <c>Data</c>.</exception>
         public WordChart AddPie<T>(string category, T value) {
             RejectPieAppendToDoughnut();
             // if value is a list we need to throw as not supported
@@ -65,7 +65,7 @@ namespace OfficeIMO.Word {
         /// <param name="category">Category label.</param>
         /// <param name="value">Data value for the slice.</param>
         /// <returns>The current <see cref="WordChart"/> instance.</returns>
-        /// <exception cref="NotSupportedException">The chart has another family, or its values come from a workbook; change those with <see cref="Data"/>.</exception>
+        /// <exception cref="NotSupportedException">The chart has another family, or its values come from a workbook; change those with <c>Data</c>.</exception>
         public WordChart AddPie3D<T>(string category, T value) {
             RejectPieAppendToDoughnut();
             if (!(value is int || value is double || value is float)) {

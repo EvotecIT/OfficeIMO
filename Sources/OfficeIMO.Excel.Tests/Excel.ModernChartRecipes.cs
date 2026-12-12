@@ -217,7 +217,7 @@ namespace OfficeIMO.Tests {
             }
             stream.Position = 0;
             using DocumentFormat.OpenXml.Packaging.SpreadsheetDocument saved = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(stream, false);
-            C.Legend legend = saved.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single().ChartSpace!.Descendants<C.Legend>().Single();
+            C.Legend legend = saved.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!.Descendants<C.Legend>().Single();
             Assert.Equal(Enumerable.Range(0, seriesCount).Select(index => (uint)index),
                 legend.Elements<C.LegendEntry>().Where(entry => entry.GetFirstChild<C.Delete>()?.Val?.Value == true).Select(entry => entry.Index!.Val!.Value));
         }

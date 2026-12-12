@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
                 WordChart pie;
                 if (workbookData) {
                     pie = doc.AddChart(OfficeChartType.Pie, new OfficeIMO.Drawing.OfficeChartData(new[] { "Passed", "Failed", "Skipped" },
-                        new[] { new OfficeIMO.Drawing.OfficeSeries("Rules", new[] { 42d, 30d, 5d }) }));
+                        new[] { new OfficeIMO.OfficeSeries("Rules", new[] { 42d, 30d, 5d }) }));
                 } else {
                     pie = doc.AddEmptyChart("Rules outcome",false,OfficeIMO.OfficeLength.Pixels(600),OfficeIMO.OfficeLength.Pixels(320));
                     pie.AddPie("Passed", 42);
