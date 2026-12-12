@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<NotSupportedException>(() =>
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             Assert.Equal(binary, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                    LossPolicy = OfficeConversionLossPolicy.Allow
+                    LossPolicy = OfficeLossPolicy.Report
                 }));
         }
 
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
             }
             Assert.Equal(projectBytes, imported.GetVbaProjectBytes());
             byte[] binaryAfterPptxExport = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                    LossPolicy = OfficeConversionLossPolicy.Allow
+                    LossPolicy = OfficeLossPolicy.Report
                 });
             Assert.Equal(projectBytes, Assert.IsType<LegacyPptVbaProject>(
                 LegacyPptDocument.Load(binaryAfterPptxExport)
@@ -336,7 +336,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<NotSupportedException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 Assert.Equal(sourceBytes, imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     }));
                 PowerPointTextBox title = Assert.Single(imported.Slides[0]
                     .TextBoxes, item => item.Text == "Compressed VBA");
@@ -347,7 +347,7 @@ namespace OfficeIMO.Tests {
                     finding.Code == "ppt-write-preserved-vba");
                 Assert.False(preflight.CanWrite);
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
 

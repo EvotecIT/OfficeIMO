@@ -740,6 +740,11 @@
         "title": "YAML Configuration Files",
         "path": "yaml/configuration/index.md",
         "href": "/docs/yaml/configuration/"
+      },
+      {
+        "title": "Moving to OfficeIMO.Yaml",
+        "path": "yaml/migration/index.md",
+        "href": "/docs/yaml/migration/"
       }
     ]
   },
@@ -840,6 +845,11 @@
         "title": "TOML Configuration Files",
         "path": "toml/configuration/index.md",
         "href": "/docs/toml/configuration/"
+      },
+      {
+        "title": "Moving to OfficeIMO.Toml",
+        "path": "toml/migration/index.md",
+        "href": "/docs/toml/migration/"
       },
       {
         "title": "Data Conversions",

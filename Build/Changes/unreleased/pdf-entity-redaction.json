@@ -1,0 +1,6 @@
+{
+  "pr": 4450,
+  "kind": "added",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Workflows", "PSWriteOffice"],
+  "description": "Search native PDF text for entity kinds or schemes and review the scheme and confidence before removing content."
+}

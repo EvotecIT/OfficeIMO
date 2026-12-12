@@ -19,6 +19,10 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("legacy-doc-write-supported", supported.DiagnosticCode);
                 Assert.True(supported.EncodedByteCount > 0);
                 Assert.Same(supported, supported.EnsureSupported());
+
+                LegacyDocWriteAssessment limited = supportedDocument.AssessLegacyDocWrite(new WordSaveOptions { MaxOutputBytes = 64 });
+                Assert.False(limited.IsSupported);
+                Assert.Equal("legacy-doc-write-output-limit", limited.DiagnosticCode);
             }
 
             byte[] unsupportedBytes = LegacyDocTestBuilder.CreateSimpleDocWithUnsupportedFeatureStorage("Preserve-only body");
@@ -474,7 +478,7 @@ namespace OfficeIMO.Tests {
             Assert.False(File.Exists(blockedPath));
 
             document.Save(allowedPath, new WordSaveOptions {
-                LossPolicy = OfficeConversionLossPolicy.Allow
+                LossPolicy = OfficeLossPolicy.Report
             });
 
             using WordDocument saved = WordDocument.Load(allowedPath);
@@ -488,7 +492,7 @@ namespace OfficeIMO.Tests {
             string visualPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".doc");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Executive scorecard");
-                WordChart chart = document.AddChart("Delivery status",false,OfficeIMO.OfficeLength.Pixels(420),OfficeIMO.OfficeLength.Pixels(240));
+                WordChart chart = document.AddEmptyChart("Delivery status",false,OfficeIMO.OfficeLength.Pixels(420),OfficeIMO.OfficeLength.Pixels(240));
                 chart.AddPie("Complete", 72);
                 chart.AddPie("Remaining", 28);
                 WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.BasicProcess);
@@ -524,6 +528,11 @@ namespace OfficeIMO.Tests {
                 finding => finding.Code == "word-source-carrier-not-embedded"
                     && finding.CompatibilityState == OfficeCompatibilityState.Dropped);
 
+            options.SaveOptions = new WordSaveOptions { MaxOutputBytes = 64 };
+            Assert.ThrowsAny<IOException>(() => WordDocument.Convert(sourcePath, visualPath, options));
+            Assert.False(File.Exists(visualPath));
+            options.SaveOptions = null;
+
             WordDocumentConversionResult converted = WordDocument.Convert(sourcePath, visualPath, options);
 
             Assert.Equal(
@@ -544,7 +553,7 @@ namespace OfficeIMO.Tests {
             string destinationPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".doc");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Recoverable source");
-                WordChart chart = document.AddChart("Preserved chart",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(200));
+                WordChart chart = document.AddEmptyChart("Preserved chart",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(200));
                 chart.AddPie("Yes", 3);
                 chart.AddPie("No", 1);
                 document.Save();
@@ -606,7 +615,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".docx");
             string destinationPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".doc");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                WordChart chart = document.AddChart("Delivery status", false, OfficeIMO.OfficeLength.Pixels(420), OfficeIMO.OfficeLength.Pixels(240));
+                WordChart chart = document.AddEmptyChart("Delivery status", false, OfficeIMO.OfficeLength.Pixels(420), OfficeIMO.OfficeLength.Pixels(240));
                 chart.AddPie("Complete", 72);
                 chart.AddPie("Remaining", 28);
                 document.Save();
@@ -620,6 +629,12 @@ namespace OfficeIMO.Tests {
                 }));
 
             Assert.Contains("password", error.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.ThrowsAny<ArgumentException>(() =>
+                WordDocument.Convert(sourcePath, destinationPath, new WordDocumentConversionOptions {
+                    CompatibilityMode = mode,
+                    VisualFallbackRenderer = document => document.ToImages(),
+                    SaveOptions = new WordSaveOptions { Culture = System.Globalization.CultureInfo.InvariantCulture }
+                }));
             Assert.False(File.Exists(destinationPath));
         }
 
@@ -628,7 +643,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".docx");
             string destinationPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".doc");
             using (WordDocument document = WordDocument.Create()) {
-                WordChart chart = document.AddChart("Delivery status", false, OfficeIMO.OfficeLength.Pixels(420), OfficeIMO.OfficeLength.Pixels(240));
+                WordChart chart = document.AddEmptyChart("Delivery status", false, OfficeIMO.OfficeLength.Pixels(420), OfficeIMO.OfficeLength.Pixels(240));
                 chart.AddPie("Complete", 72);
                 chart.AddPie("Remaining", 28);
                 File.WriteAllBytes(sourcePath, document.ToBytes(new WordSaveOptions { Password = "source-pass" }));

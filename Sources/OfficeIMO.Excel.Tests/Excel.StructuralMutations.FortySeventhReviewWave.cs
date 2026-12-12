@@ -166,8 +166,8 @@ namespace OfficeIMO.Tests
             var data = new ExcelChartData(
                 new[] { "A" },
                 new[] { new ExcelChartSeries("Value", new[] { 1d }) });
-            ExcelModernChart first = sheet.AddModernChart(data, 1, 1, ExcelModernChartType.Funnel);
-            ExcelModernChart second = sheet.AddModernChart(data, 20, 1, ExcelModernChartType.Treemap);
+            ExcelModernChart first = sheet.AddChart(ExcelModernChartType.Funnel, data);
+            ExcelModernChart second = sheet.AddChart(ExcelModernChartType.Treemap, data, new ExcelChartOptions { Row = 20 });
             first.Name = "SharedName";
             string secondName = second.Name;
 

@@ -152,7 +152,7 @@ internal sealed class IppAuthenticator {
     private string Refusal(IReadOnlyList<IppChallenge> challenges, IppChallenge? previous, bool privateChannel) {
         string offered = challenges.Count == 0 ? "an unnamed scheme" : string.Join(", ", challenges.Select(challenge => challenge.Scheme).Distinct(StringComparer.OrdinalIgnoreCase));
         if (previous is not null) return " It did not accept the supplied credentials.";
-        if (_credentials is null) return $" It asks for {offered} authentication; supply credentials through PdfPrinterServiceOptions.Credentials.";
+        if (_credentials is null) return $" It asks for {offered} authentication; supply credentials through PrintServiceOptions.Credentials.";
         if (!privateChannel && challenges.Any(challenge => challenge.Is("Basic")) && !challenges.Any(challenge => challenge.Is("Digest")))
             return " It offers only Basic authentication over an unencrypted connection; use its ipps:// URI so the password is not sent in clear text.";
         return $" It asks for {offered} authentication, which cannot be answered with the supplied credentials.";

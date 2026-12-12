@@ -89,12 +89,14 @@ internal static class PdfPageRenderComparisonRunner {
     }
 
     private static byte[][] RenderOfficeImo(byte[] pdf, int count, double scale) {
-        IReadOnlyList<PdfPageRenderResult> results = PdfDocument.Load(new MemoryStream(pdf, writable: false)).Render.Pages("1-" + count,
-            new PdfPageRenderOptions {
+        IReadOnlyList<PdfPageRenderResult> results = PdfDocument.Load(new MemoryStream(pdf, writable: false)).Render.Pages(
+            new PdfImageExportOptions {
+                PageSelector = OfficePageSelector.Parse("1-" + count),
                 Format = OfficeImageExportFormat.Png,
-                Scale = scale,
-                Background = OfficeIMO.OfficeColor.White,
-                MaxPages = count,
+                // The scale is pixels per point, as in PDFium; image export counts from 96 DPI.
+                Scale = scale * 72D / 96D,
+                BackgroundColor = OfficeIMO.OfficeColor.White,
+                MaxOutputs = count,
                 ContinueOnError = false
             });
         return results.Select(result => result.Bytes ?? throw new InvalidDataException($"OfficeIMO did not render page {result.PageNumber}.")).ToArray();

@@ -1612,6 +1612,9 @@ Reopens a published mailbox bundle and verifies its contents against the migrati
 ### [Test-OfficeExcelTemplate](Test-OfficeExcelTemplate.md)
 Tests whether supplied values bind every template marker.
 
+### [Test-OfficePrintJob](Test-OfficePrintJob.md)
+Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.
+
 ### [Test-OfficeToml](Test-OfficeToml.md)
 Tests whether TOML files or text load, without changing them.
 

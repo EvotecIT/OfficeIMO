@@ -196,8 +196,8 @@ public sealed class ExcelOfficeSaveComValidationTests {
         });
         sheet.AddChart(OfficeChartType.ColumnClustered, combo,
             new ExcelChartOptions { Row = 56, Column = 6, Title = "Units and margin" });
-        sheet.AddScatterChartFromRanges(new[] { new ExcelChartSeriesRange("Revenue vs cost", "Sales!$C$2:$C$5", "Sales!$B$2:$B$5") },
-            row: 2, column: 16, title: "Revenue vs cost");
+        sheet.AddChart(OfficeChartType.Scatter, new[] { new ExcelChartSeriesRange("Revenue vs cost", "Sales!$C$2:$C$5", "Sales!$B$2:$B$5") },
+            new ExcelChartOptions { Row = 2, Column = 16, Title = "Revenue vs cost" });
         document.Save();
         return path;
     }

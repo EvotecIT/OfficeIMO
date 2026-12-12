@@ -33,6 +33,7 @@ namespace OfficeIMO.Word {
         /// This allocates the candidate DOC bytes so the assessment cannot drift from the writer used by <see cref="Save(Stream, WordFileFormat, WordSaveOptions?)"/>.
         /// </summary>
         public LegacyDocWriteAssessment AssessLegacyDocWrite(WordSaveOptions? options = null) {
+            options = WordSaveOptions.CreateEffective(options);
             // A package without a main part or body can't be copied for the trial write; report it instead of throwing.
             if (!HasDocumentBody(Model)) {
                 return new LegacyDocWriteAssessment(false, null, "legacy-doc-write-unsupported", "The document body is missing.");
@@ -62,9 +63,16 @@ namespace OfficeIMO.Word {
             clone._openXmlOriginalPackageBytes = _openXmlOriginalPackageBytes;
         }
 
-        private LegacyDocWriteAssessment AssessLegacyDocWriteCore(WordSaveOptions? options) {
+        private LegacyDocWriteAssessment AssessLegacyDocWriteCore(WordSaveOptions options) {
             try {
                 byte[] bytes = ToBytes(WordFileFormat.Doc, options);
+                if (bytes.LongLength > options.MaxOutputBytes) {
+                    return new LegacyDocWriteAssessment(
+                        false,
+                        bytes.LongLength,
+                        "legacy-doc-write-output-limit",
+                        "The DOC output is larger than the configured MaxOutputBytes limit.");
+                }
                 return new LegacyDocWriteAssessment(
                     true,
                     bytes.LongLength,

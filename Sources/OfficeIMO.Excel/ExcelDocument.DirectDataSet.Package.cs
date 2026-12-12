@@ -76,12 +76,12 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (options?.DisableFastPackageWriter == true) {
+            if (options?.FastPackageWriter == false) {
                 skipReason = "Fast package writer was disabled by save options.";
                 return false;
             }
 
-            if (options?.Validate == true) {
+            if (options?.ValidatePackage == true) {
                 skipReason = "Open XML validation requires the standard package finalization path.";
                 return false;
             }
@@ -164,7 +164,7 @@ namespace OfficeIMO.Excel {
                 ct.ThrowIfCancellationRequested();
             }
 
-            using Stream? boundedOrStagedPackage = CreateBoundedPackageWriteStream(destination, options);
+            using Stream? boundedOrStagedPackage = CreateBoundedPackageWriteStream(destination, options, boundOutput: updateDocumentState);
             Stream writeTarget = boundedOrStagedPackage ?? destination;
             PrepareDestinationStreamForWrite(writeTarget);
             bool disableSharedStrings = packageModel.Sheets.Count == 1
@@ -770,7 +770,7 @@ namespace OfficeIMO.Excel {
                 packageBytes = File.ReadAllBytes(temporaryPath);
 
                 ClosePackageForReload();
-                ReplaceTargetFile(temporaryPath, targetPath);
+                ReplaceTargetFile(temporaryPath, targetPath, options);
                 temporaryPath = string.Empty;
                 ClearDirectDataSetSaveCandidate();
                 ReloadFromBytes(packageBytes, simplePackageContentKnown: true);

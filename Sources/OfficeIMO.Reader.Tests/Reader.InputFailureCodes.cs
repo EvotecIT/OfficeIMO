@@ -77,7 +77,7 @@ public sealed class ReaderInputFailureCodeTests {
             using (ExcelDocument document = ExcelDocument.Create()) {
                 document.AddSheet("Data").Cell(1, 1).Value("Legacy");
                 File.WriteAllBytes(workbook, document.ToBytes(new ExcelSaveOptions {
-                    Format = ExcelFileFormat.Xls, Password = Password, LossPolicy = OfficeConversionLossPolicy.Allow
+                    Format = ExcelFileFormat.Xls, Password = Password, LossPolicy = OfficeLossPolicy.Report
                 }));
             }
             Assert.Equal(ReaderErrorCodes.InvalidPassword, Assert.Single(await reader.ReadDocumentsDetailedAsync(

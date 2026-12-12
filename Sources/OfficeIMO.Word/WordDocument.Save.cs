@@ -22,8 +22,10 @@ namespace OfficeIMO.Word {
             }
             string target = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)
                 ?? throw new InvalidOperationException("This document is not associated with a file path. Provide a file path or save to a writable stream.");
-            byte[] bytes = CreatePathBytes(target, options, "Save", out string? password);
-            OfficeFileCommit.WriteAllBytes(target, bytes);
+            WordSaveOptions effective = WordSaveOptions.CreateEffective(options);
+            var conflict = ResolvePathConflict(target, effective);
+            byte[] bytes = CreatePathBytes(target, effective, "Save", out string? password);
+            OfficeFileCommit.WriteAllBytes(target, bytes, conflict);
             FilePath = target;
             _loadedPassword = password;
             signatures.Complete();
@@ -120,7 +122,9 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("Document is read only, and cannot be saved.");
             }
             ArgumentException.ThrowIfNullOrEmpty(filePath);
-            OfficeFileCommit.WriteAllBytes(filePath, CreatePathBytes(filePath, options, "SaveCopy", out _));
+            WordSaveOptions effective = WordSaveOptions.CreateEffective(options);
+            var conflict = ResolvePathConflict(filePath, effective);
+            OfficeFileCommit.WriteAllBytes(filePath, CreatePathBytes(filePath, effective, "SaveCopy", out _), conflict);
             signatures.Complete();
         }
 
@@ -144,8 +148,10 @@ namespace OfficeIMO.Word {
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            byte[] bytes = CreatePathBytes(filePath, options, "SaveCopyAsync", out _, alignEncryptedType: true);
-            await OfficeFileCommit.WriteAllBytesAsync(filePath, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+            WordSaveOptions effective = WordSaveOptions.CreateEffective(options);
+            var conflict = ResolvePathConflict(filePath, effective);
+            byte[] bytes = CreatePathBytes(filePath, effective, "SaveCopyAsync", out _, alignEncryptedType: true);
+            await OfficeFileCommit.WriteAllBytesAsync(filePath, bytes, conflict, cancellationToken).ConfigureAwait(false);
             signatures.Complete();
         }
 
@@ -193,8 +199,10 @@ namespace OfficeIMO.Word {
             string target = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)
                 ?? throw new InvalidOperationException("This document is not associated with a file path. Provide a file path or save to a writable stream.");
             cancellationToken.ThrowIfCancellationRequested();
-            byte[] bytes = CreatePathBytes(target, options, "SaveAsync", out string? password, alignEncryptedType: true);
-            await OfficeFileCommit.WriteAllBytesAsync(target, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+            WordSaveOptions effective = WordSaveOptions.CreateEffective(options);
+            var conflict = ResolvePathConflict(target, effective);
+            byte[] bytes = CreatePathBytes(target, effective, "SaveAsync", out string? password, alignEncryptedType: true);
+            await OfficeFileCommit.WriteAllBytesAsync(target, bytes, conflict, cancellationToken).ConfigureAwait(false);
             FilePath = target;
             _loadedPassword = password;
             signatures.Complete();
@@ -277,15 +285,17 @@ namespace OfficeIMO.Word {
             if (FileOpenAccess == FileAccess.Read) {
                 throw new InvalidOperationException("Document is read only, and cannot be saved.");
             }
+            options = WordSaveOptions.CreateEffective(options);
+            byte[] bytes;
             if (ResolveSavePassword(options) is string password) {
                 if (format != WordFileFormat.Docx) throw new NotSupportedException("Password-protected DOC output is not supported.");
-                SaveEncrypted(outputStream, password, options);
-                signatures.Complete();
-                return;
+                bytes = OfficeEncryption.EncryptPackage(ToWordBytes(WordFileFormat.Docx, options), password);
+            } else {
+                bytes = format == WordFileFormat.Doc
+                    ? CreateLegacyDocBytes(options, isTemplate: false, "Save")
+                    : CreateOwnedBytes(null, options, "Save");
             }
-            byte[] bytes = format == WordFileFormat.Doc
-                ? CreateLegacyDocBytes(options, isTemplate: false, "Save")
-                : CreateOwnedBytes(null, options, "Save");
+            OfficeBoundedDocumentSave.EnsureWithinLimit(bytes.Length, options);
             OfficeStreamWriter.WriteAllBytes(outputStream, bytes);
             signatures.Complete();
         }
@@ -322,6 +332,7 @@ namespace OfficeIMO.Word {
             if (!outputStream.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(outputStream));
             if (FileOpenAccess == FileAccess.Read) throw new InvalidOperationException("Document is read only, and cannot be saved.");
             cancellationToken.ThrowIfCancellationRequested();
+            options = WordSaveOptions.CreateEffective(options);
             string? password = ResolveSavePassword(options);
             byte[] bytes;
             if (format == WordFileFormat.Doc) {
@@ -331,6 +342,7 @@ namespace OfficeIMO.Word {
                 bytes = CreateOwnedBytes(null, options, "SaveAsync");
                 if (password != null) bytes = OfficeEncryption.EncryptPackage(bytes, password);
             }
+            OfficeBoundedDocumentSave.EnsureWithinLimit(bytes.Length, options);
             await OfficeStreamWriter.WriteAllBytesAsync(outputStream, bytes, cancellationToken).ConfigureAwait(false);
             signatures.Complete();
         }
@@ -357,13 +369,20 @@ namespace OfficeIMO.Word {
             if (IsLegacyDocPath(path)) {
                 if (password != null) throw new NotSupportedException("Password-protected DOC output is not supported.");
                 EnsureDestinationFileWritable(path);
-                return CreateLegacyDocBytes(options, IsLegacyDocTemplatePath(path), operation);
+                byte[] legacy = CreateLegacyDocBytes(options, IsLegacyDocTemplatePath(path), operation);
+                if (options != null) OfficeBoundedDocumentSave.EnsureWithinLimit(legacy.Length, options);
+                return legacy;
             }
+            EnsureDestinationFileWritable(path);
             string? typePath = password == null || alignEncryptedType ? path : null;
             byte[] bytes = CreateOwnedBytes(typePath, options, operation);
-            EnsureDestinationFileWritable(path);
-            return password != null ? OfficeEncryption.EncryptPackage(bytes, password) : bytes;
+            if (password != null) bytes = OfficeEncryption.EncryptPackage(bytes, password);
+            if (options != null) OfficeBoundedDocumentSave.EnsureWithinLimit(bytes.Length, options);
+            return bytes;
         }
+
+        private static OfficeFileCommit.ConflictPolicy ResolvePathConflict(string path, WordSaveOptions options) =>
+            OfficeFileCommit.ForSave(options.FileConflict, nameof(WordSaveOptions.FileConflict), path);
 
         /// <summary>Writes the document as binary DOC, after applying the signature policy to a signed package.</summary>
         private byte[] CreateLegacyDocBytes(WordSaveOptions? options, bool isTemplate, string operation) {

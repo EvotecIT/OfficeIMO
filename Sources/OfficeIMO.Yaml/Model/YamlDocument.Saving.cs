@@ -116,9 +116,27 @@ public sealed partial class YamlDocument {
     /// <summary>Returns the document as YAML text with save settings; see <see cref="ToString()"/>.</summary>
     public string ToString(YamlSaveOptions? options) {
         YamlSaveOptions? effective = options is null ? null : YamlSaveOptions.Snapshot(options);
-        string text = JoinSegments(CollectSegments(effective));
+        string text = effective?.Reformat == true ? JoinSegments(CollectSegments(effective)) : PreservedText();
         return effective is null ? text : OfficeOutputBytes.Check(text, null, effective);
     }
+
+    private string PreservedText() {
+        if (!_partsDirty) return _source;
+        // The segments are consumed synchronously. Keep one small list per
+        // thread, clearing all source references before making it available again.
+        List<YamlTextSegment> segments = t_segments ?? new List<YamlTextSegment>();
+        t_segments = null;
+        try {
+            return JoinSegments(new YamlSaveWalk(this, segments).Run());
+        } finally {
+            if (segments.Capacity <= 32 && t_segments is null) {
+                segments.Clear();
+                t_segments = segments;
+            }
+        }
+    }
+
+    [ThreadStatic] private static List<YamlTextSegment>? t_segments;
 
     private static string JoinSegments(List<YamlTextSegment> segments) {
         if (segments.Count == 1 && segments[0].Start == 0 && segments[0].Length == segments[0].Text.Length) return segments[0].Text;
@@ -166,7 +184,7 @@ public sealed partial class YamlDocument {
             throw new NotSupportedException("A Unity file cannot be reformatted: Unity reads only its own layout. Save it without YamlSaveOptions.Reformat to keep that layout and change only edited lines.");
         }
         var text = new StringWriter(CultureInfo.InvariantCulture);
-        var emitter = new YamlEmitter(text, options) { QuoteOverride = quoteStyle };
+        var emitter = new YamlEmitter(text, options) { QuoteOverride = quoteStyle, ExplicitEmptyKeys = true };
         for (int i = 0; i < _parts.Count; i++) YamlModelWriter.WritePart(emitter, _parts[i], marker: _parts[i].HasStartMarker || i > 0);
         if (_parts.Count > 0) emitter.Finish();
         emitter.Release();

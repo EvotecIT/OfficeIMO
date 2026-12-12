@@ -1282,6 +1282,113 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareKeepsAControlInARemovedRowWhenItsDrawingIsExcluded() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_row_control_without_image");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            Table table = CreateComparisonTable(new[] { "Owner" }, new[] { "Status" });
+            var content = new TextBoxContent(new Paragraph(CreateRunContentControl("Status", "Status", "Pending")));
+            var shape = new V.Shape(new V.TextBox(content)) { Id = "StatusBox", Style = "width:120pt;height:72pt" };
+            table.Elements<TableRow>().Last().Descendants<Paragraph>().Single().Append(new Run(new Picture(shape)));
+            CreateDocumentWithTables(source, table);
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "Owner" }));
+
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions { CompareImages = false });
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var body = rejected.MainDocumentPart!.Document.Body!;
+            Assert.Equal("Pending", Assert.Single(body.Descendants<SdtRun>()).InnerText);
+            Assert.Empty(body.Descendants<TextBoxContent>());
+        }
+
+        [Fact]
+        public void CompareKeepsRemovedTableAndBodyControlsInReadingOrder() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_row_control_order");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                using WordDocument document = WordDocument.Create(path);
+                var cell = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
+                var body = document.AddParagraph();
+                if (path == source) {
+                    cell.Edit(p => p.Append(CreateRunContentControl("Department", "Dept", "First")));
+                    body.Edit(p => p.Append(CreateRunContentControl("Owner", "Name", "Second")));
+                }
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.ContentControl }
+            });
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            Assert.Equal(new[] { "First", "Second" },
+                rejected.MainDocumentPart!.Document.Body!.Descendants<SdtRun>().Select(control => control.InnerText));
+        }
+
+        [Fact]
+        public void CompareRestoresCellControlOnlyInItsDeletedRow() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_deleted_row_control");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                using WordDocument document = WordDocument.Create(path);
+                WordTable table = document.AddTable(path == source ? 2 : 1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Owner";
+                if (path == source) {
+                    table.Rows[1].Cells[0].Paragraphs[0].Text = "Finance";
+                    WrapCellInCellContentControl(table.Rows[1].Cells[0], "Department");
+                }
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (WordDocument rejected = WordDocument.Load(output)) {
+                rejected.RejectRevisions();
+                Body body = WordPartXml.Body(rejected);
+                Assert.Equal("OwnerFinance", body.InnerText);
+                Table table = Assert.Single(body.Elements<Table>());
+                Assert.Equal("Finance", Assert.Single(table.Elements<TableRow>().Last().Descendants<SdtCell>()).InnerText);
+            }
+            using (WordDocument accepted = WordDocument.Load(output)) {
+                accepted.AcceptRevisions();
+                Assert.Equal("Owner", WordPartXml.Body(accepted).InnerText);
+            }
+        }
+
+        [Fact]
+        public void CompareRestoresCellControlOnlyInItsDeletedTable() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_deleted_table_control");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument document = WordDocument.Create(source)) {
+                document.AddParagraph("Status");
+                WordTable table = document.AddTable(1, 2);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Owner";
+                table.Rows[0].Cells[1].Paragraphs[0].Text = "Finance";
+                WrapCellInCellContentControl(table.Rows[0].Cells[1], "Department");
+                document.Save();
+            }
+            using (WordDocument document = WordDocument.Create(target)) {
+                document.AddParagraph("Status");
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (WordDocument rejected = WordDocument.Load(output)) {
+                rejected.RejectRevisions();
+                Body body = WordPartXml.Body(rejected);
+                Assert.Equal("StatusOwnerFinance", body.InnerText);
+                Table table = Assert.Single(body.Elements<Table>());
+                Assert.Equal("Finance", Assert.Single(table.Descendants<SdtCell>()).InnerText);
+            }
+            using (WordDocument accepted = WordDocument.Load(output)) {
+                accepted.AcceptRevisions();
+                Body body = WordPartXml.Body(accepted);
+                Assert.Equal("Status", body.InnerText);
+                Assert.Empty(body.Elements<Table>());
+            }
+        }
+
+        [Fact]
         public void CompareStructureCreatesInPlaceTargetRedlineForTableCellContentControlTextChanges() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_table_cell_sdt_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
@@ -1631,6 +1738,78 @@ namespace OfficeIMO.Tests {
             Assert.Empty(insertedImage.Descendants<Text>());
             Assert.Contains(paragraph.Elements<Run>(), run => run.InnerText == "Before  after");
             Assert.DoesNotContain(paragraph.Descendants<InsertedRun>(), run => run.InnerText.Contains("Before", StringComparison.Ordinal) || run.InnerText.Contains("after", StringComparison.Ordinal));
+        }
+
+        [Theory]
+        [InlineData(true, false, "After")]
+        [InlineData(false, false, "After")]
+        [InlineData(false, false, "After new")]
+        [InlineData(false, true, "After revised")]
+        public void CompareKeepsDeletedPictureOutsideTextBoxAtAlignedGap(bool leading, bool hasCaption, string editedText) {
+            string source = Path.Combine(_directoryWithFiles, $"deleted_picture_box_source_{leading}.docx");
+            string target = Path.Combine(_directoryWithFiles, $"deleted_picture_box_target_{leading}.docx");
+            string output = Path.Combine(_directoryWithFiles, $"deleted_picture_box_result_{leading}.docx");
+            using (WordDocument document = WordDocument.Create(source)) {
+                document.AddParagraph("Before");
+                if (hasCaption) document.AddParagraph("Caption");
+                var illustrated = document.AddParagraph();
+                if (!leading) illustrated.Text("After");
+                illustrated.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                if (leading) illustrated.Text("After");
+                document.AddParagraph("TailSource");
+                document.Save();
+            }
+            using (WordDocument document = WordDocument.Create(target)) {
+                document.AddParagraph("Before").AddTextBox("Caption", WordImageTextWrapping.Square);
+                document.AddParagraph(editedText);
+                document.AddParagraph("TailTarget");
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                OutputMode = WordComparisonOutputMode.TrackedChanges,
+                IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Image }
+            });
+
+            using WordDocument redline = WordDocument.Load(output, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            Body body = WordPartXml.Body(redline);
+            DeletedRun picture = Assert.Single(body.Descendants<DeletedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+            var after = body.Elements<Paragraph>().Single(p => p.InnerText == editedText);
+            var content = after.Elements().Where(e => e is DeletedRun or Run);
+            Assert.Same(picture, leading ? content.First() : content.Last());
+            Assert.DoesNotContain(picture.Ancestors(), node => node.LocalName == "txbxContent");
+        }
+
+        [Fact]
+        public void CompareKeepsPicturesInSourceOrderBeforeTextFollowingABox() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_picture_order_after_box");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument document = WordDocument.Create(source)) {
+                document.AddParagraph("Before");
+                document.AddParagraph("First").AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(40));
+                var second = document.AddParagraph();
+                second.AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                second.Text("Second");
+                document.AddParagraph("Caption");
+                document.AddParagraph("After");
+                document.Save();
+            }
+            using (WordDocument document = WordDocument.Create(target)) {
+                document.AddParagraph("Before").AddTextBox("Caption", WordImageTextWrapping.Square);
+                document.AddParagraph("After");
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                OutputMode = WordComparisonOutputMode.TrackedChanges,
+                IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Image }
+            });
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var after = rejected.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Single(p => p.InnerText == "After");
+            var sequence = after.Descendants().Where(e => e is DW.Extent or Text)
+                .Select(e => e is DW.Extent extent ? extent.Cx!.Value.ToString() : e.InnerText);
+            Assert.Equal(new[] { "381000", "762000", "After" }, sequence);
         }
 
         [Fact]
@@ -2068,6 +2247,70 @@ namespace OfficeIMO.Tests {
 
             var errors = redline.ValidateDocument();
             Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CompareStructureKeepsTheMatchedBlankBeforeADeletedCell(bool continuation) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_matched_blank_" + continuation);
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            Table original = CreateComparisonTable(new[] { "A", "", "D", "Z" });
+            Table revised = CreateComparisonTable(new[] { "X", "A", "", "Z" });
+            if (continuation) {
+                foreach (Table table in new[] { original, revised }) {
+                    var rowCells = table.Descendants<TableCell>().ToList();
+                    int column = rowCells.FindIndex(cell => cell.InnerText == "");
+                    var heading = new TableRow(rowCells.Select((_, index) => new TableCell(
+                        new TableCellProperties(), new Paragraph(new Run(new Text("Heading " + index))))));
+                    heading.Elements<TableCell>().ElementAt(column).TableCellProperties!.Append(new VerticalMerge { Val = MergedCellValues.Restart });
+                    table.InsertBefore(heading, table.GetFirstChild<TableRow>());
+                    rowCells[column].PrependChild(new TableCellProperties(new VerticalMerge()));
+                }
+            }
+            CreateDocumentWithTables(source, original);
+            CreateDocumentWithTables(target, revised);
+
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                OutputMode = WordComparisonOutputMode.TrackedChanges,
+                IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.TableCell }
+            });
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var cells = rejected.MainDocumentPart!.Document.Body!.Descendants<TableCell>();
+            Assert.Equal(new[] { "A", "", "D", "Z" }, cells.Select(c => c.InnerText).SkipWhile(text => text != "A"));
+        }
+
+        [Fact]
+        public void CompareStructureRestoresDeletedCellsAroundANestedTable() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_deleted_cells_nested_table");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            var original = CreateComparisonTable(new[] { "D", "A", "P", "B", "X", "C" });
+            original.Descendants<TableCell>().ElementAt(2).Append(CreateComparisonTable(new[] { "Nested" }), new Paragraph());
+            CreateDocumentWithTables(source, original);
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "A", "B", "C" }));
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var cells = rejected.MainDocumentPart!.Document.Body!.Elements<Table>().Single()
+                .Elements<TableRow>().Single().Elements<TableCell>().ToList();
+            Assert.Equal(new[] { "D", "A", "PNested", "B", "X", "C" }, cells.Select(cell => cell.InnerText));
+            Assert.Equal("Nested", Assert.Single(cells[2].Elements<Table>()).InnerText);
+        }
+
+        [Fact]
+        public void CompareStructureRejectsEditedCellsInOrderAfterAnEmptyCellIsRemoved() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_row_without_empty_label");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "", "Autumn", "Spring", "Summer" }));
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "Portfolio:", "Minister for State Development" }));
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var cells = rejected.MainDocumentPart!.Document.Body!.Descendants<TableCell>();
+            Assert.Equal(new[] { "Autumn", "Spring", "Summer" }, cells.Select(cell => cell.InnerText).Where(text => text.Length > 0));
         }
 
         [Fact]

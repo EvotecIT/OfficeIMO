@@ -28,6 +28,7 @@ internal sealed class YamlLayoutProfile {
         profile.NewLine = DominantLineBreak(source);
         int mappingVote = 0, offsetVote = -1, sequenceVote = 0, singles = 0, doubles = 0, seen = 0;
         foreach (YamlDocumentPart part in document.Documents) {
+            if (seen > SampleLimit * 8) break;
             // The loaded nodes are read from the node table, so inferring the layout creates no node objects.
             if (part._table is not { } table || part._rootRecord < 0) continue;
             YamlNodeRecord[] records = table.Records;

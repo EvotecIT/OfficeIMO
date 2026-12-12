@@ -12,7 +12,7 @@ public sealed class WordChartLengthTests {
     [Fact]
     public void ChartFramesRetainExactNativeDimensionsThroughCreationResizeAndReload() {
         using var document = WordDocument.Create();
-        var chart = document.AddChart("Exact geometry", width: OfficeLength.Emus(1234567), height: OfficeLength.Emus(2345678));
+        var chart = document.AddEmptyChart("Exact geometry", width: OfficeLength.Emus(1234567), height: OfficeLength.Emus(2345678));
         chart.AddCategories(new[] { "A", "B" });
         chart.AddBar("Values", new[] { 1, 2 }, OfficeColor.Blue);
         Assert.Equal(1234567, WordNodeXml.Read<DocumentFormat.OpenXml.Wordprocessing.Drawing>(chart.DrawingElement).Descendants<DW.Extent>().Single().Cx!.Value);

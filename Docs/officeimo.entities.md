@@ -55,3 +55,20 @@ Pass the original segments and findings to `EntityMasker.Mask(segments, result.M
 Masking defaults to personal and financial data. Overlapping and adjacent selections in the same logical text are written as one replacement. A partial mask over several selections uses fixed characters. A pseudonym over such a region combines the selected canonical values. The map returned by the string overload of `Pseudonymize` records the first written spelling of that region.
 
 For pseudonyms, set `PseudonymKey` to a caller-owned secret key. The same canonical value and key produce the same token. Use `Pseudonymize` when you need the token map. Treat the map, normalized values and decoded attributes as sensitive. Match descriptions and finder diagnostics contain no source values.
+
+## PDF redaction
+
+Use `new PdfRedactionSearchOptions().AddEntity("PL.PESEL", "BankAccount")` with
+`document.Redactions.Search`. A kind selects all its registered schemes.
+The default minimum confidence is 0.5. Review the selected areas before applying
+them. A logical block can include surrounding text. Use `MatchedGlyphs` for
+a narrower selection. Entity plans omit match text, including partial runs.
+
+For a native PDF workflow, set the rule kind to `Entity` and the value to a
+comma-separated list of scheme IDs or kinds. Set `MinimumConfidence` to change
+the threshold. OCR-only scans require separate review.
+
+```powershell
+Get-OfficePdfRedactionPlan -Path report.pdf -Entity PL.PESEL -MinimumConfidence 0.5
+Remove-OfficePdfContent -Path report.pdf -Entity PL.PESEL -OutputPath redacted.pdf
+```

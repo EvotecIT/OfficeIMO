@@ -238,7 +238,7 @@ public class ExcelCsvExtensionsTests {
 
         Assert.ThrowsAny<OperationCanceledException>(() => csv.SaveAsExcel(
             destination,
-            new ExcelCsvOptions { ExcelSave = new ExcelSaveOptions { DisableFastPackageWriter = true } },
+            new ExcelCsvOptions { ExcelSave = new ExcelSaveOptions { FastPackageWriter = false } },
             cancellationToken: cancellation.Token));
         Assert.Equal(0, destination.Length);
     }

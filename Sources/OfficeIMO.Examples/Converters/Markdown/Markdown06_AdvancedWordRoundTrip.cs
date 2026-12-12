@@ -97,19 +97,18 @@ namespace OfficeIMO.Examples.Word.Converters {
             table.Rows[3].Cells[3].Paragraphs[0].Text = "24";
 
             document.AddParagraph("Chart visual fallback").Style = WordParagraphStyles.Heading2;
-            WordChart chart = document.AddChart("Regional pipeline",roundedCorners: false,width: OfficeIMO.OfficeLength.Pixels(640),height: OfficeIMO.OfficeLength.Pixels(320));
-            chart.AddCategories(new List<string> { "Q1", "Q2", "Q3" });
-            chart.AddBar("EMEA", new List<int> { 11, 16, 21 }, OfficeColor.CornflowerBlue);
-            chart.AddBar("APAC", new List<int> { 9, 14, 19 }, OfficeColor.SeaGreen);
-            chart.AddBar("AMER", new List<int> { 13, 17, 24 }, OfficeColor.Orange);
+            WordChart chart = document.AddChart(OfficeChartType.Bar, new OfficeChartData(new List<string> { "Q1", "Q2", "Q3" }, new[] {
+                new OfficeSeries("EMEA", new double[] { 11, 16, 21 }, null, OfficeColor.CornflowerBlue),
+                new OfficeSeries("APAC", new double[] { 9, 14, 19 }, null, OfficeColor.SeaGreen),
+                new OfficeSeries("AMER", new double[] { 13, 17, 24 }, null, OfficeColor.Orange)
+            }), new OfficeChartOptions { Title = "Regional pipeline", Width = OfficeIMO.OfficeLength.Pixels(640), Height = OfficeIMO.OfficeLength.Pixels(320) });
             chart.ApplyPalette(WordChart.WordChartPalette.ColorBlindSafe)
                 .WidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));
 
             document.AddParagraph("Pie point-color fallback").Style = WordParagraphStyles.Heading2;
-            WordChart pie = document.AddChart("Rules outcome",roundedCorners: false,width: OfficeIMO.OfficeLength.Pixels(480),height: OfficeIMO.OfficeLength.Pixels(260));
-            pie.AddPie("Passed", 42);
-            pie.AddPie("Failed", 30);
-            pie.AddPie("Skipped", 5);
+            WordChart pie = document.AddChart(OfficeChartType.Pie,
+                new OfficeChartData(new[] { "Passed", "Failed", "Skipped" }, new[] { new OfficeSeries("Values", new double[] { 42, 30, 5 }) }),
+                new OfficeChartOptions { Title = "Rules outcome", Width = OfficeIMO.OfficeLength.Pixels(480), Height = OfficeIMO.OfficeLength.Pixels(260) });
             pie.ApplyPalette(WordChart.WordChartPalette.Professional, semanticOutcomes: true, applyToPies: true, applyToSeries: false)
                 .WidthToPageContent(0.8,OfficeIMO.OfficeLength.Pixels(260));
 

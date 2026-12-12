@@ -68,6 +68,35 @@ The call is ambiguous now that `Create(path, compose)` exists. Drop the `null`, 
 
 `ExcelSheet.AddChart(kind, data)` and `AddChart(kind, data, options)` are one method whose `options` defaults to `null`, so `Chart(kind, data, null)` also resolves on the sheet scope. Recompile code that calls them.
 
+## Excel charts through `AddChart`
+
+Every chart is `sheet.AddChart(type, source, options)`. The position, size and title move to `ExcelChartOptions`, and the settings of one kind have their own group on it: `Histogram`, `Funnel` and `Waterfall`. Default titles, sizes and calculations are the same as before. Waterfall, Pareto, histogram and funnel charts take exactly one series, and an Office 2016 chart rejects `ChartSheetName` and `PivotTableName`.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `sheet.AddWaterfallChart(categories, changes, row, column, title, includeTotal, totalLabel)` | `sheet.AddChart(OfficeChartType.Waterfall, data, new ExcelChartOptions { Waterfall = { IncludeTotal = true, TotalLabel = "Total" } })` |  |
+| `sheet.AddParetoChart(categories, values, row, column)` | `sheet.AddChart(OfficeChartType.Pareto, data, options)` |  |
+| `sheet.AddHistogramChart(values, row, column, title, binCount, binWidth)` | `sheet.AddChart(OfficeChartType.Histogram, data, new ExcelChartOptions { Histogram = { BinCount = 8 } })` | `BinWidth` sets the width instead. The categories of `data` are not used. |
+| `sheet.AddFunnelChart(categories, values, row, column, title, sortDescending)` | `sheet.AddChart(OfficeChartType.Funnel, data, new ExcelChartOptions { Funnel = { SortDescending = false } })` |  |
+| `sheet.AddModernChart(data, row, column, ExcelModernChartType.Sunburst)` | `sheet.AddChart(ExcelModernChartType.Sunburst, data, options)` | Returns `ExcelModernChart`, as before. |
+| `sheet.AddScatterChartFromRanges(ranges, row, column)` | `sheet.AddChart(OfficeChartType.Scatter, ranges, options)` |  |
+| `sheet.AddBubbleChartFromRanges(ranges, row, column)` | `sheet.AddChart(OfficeChartType.Bubble, ranges, options)` |  |
+| `sheet.AddChartFromRanges(type, ranges, options)` | `sheet.AddChart(type, ranges, options)` |  |
+| `sheet.AddPivotChartFromRange("Sales", "A1:B5", row, column, formatId: 1)` | `sheet.AddChart(OfficeChartType.Column, "A1:B5", new ExcelChartOptions { PivotTableName = "Sales", PivotFormatId = 1 })` |  |
+
+```csharp
+// Before
+sheet.AddWaterfallChart(new[] { "Start", "Sales", "Costs" }, new[] { 100d, 40d, -25d }, row: 2, column: 5,
+    title: "Margin", totalLabel: "End");
+
+// After
+var data = new OfficeChartData(new[] { "Start", "Sales", "Costs" },
+    new[] { new OfficeSeries("Change", new[] { 100d, 40d, -25d }) });
+sheet.AddChart(OfficeChartType.Waterfall, data, new ExcelChartOptions {
+    Row = 2, Column = 5, Title = "Margin", Waterfall = { TotalLabel = "End" }
+});
+```
+
 ## Sealed Excel types
 
 `ExcelDocument`, `ExcelSheet` and `ExcelImageExportOptions` are sealed. Wrap them in your own class instead of deriving from them.
@@ -257,6 +286,42 @@ new ExcelPdfExportOptions { UseWorksheetPrintAreas = false, UseWorksheetImages =
 // After
 new ExcelPdfExportOptions { WorksheetFeatures = ExcelPdfWorksheetFeatures.All & ~(ExcelPdfWorksheetFeatures.PrintAreas | ExcelPdfWorksheetFeatures.Images) }
 ```
+
+## `ExcelSaveOptions`
+
+- `ExcelSaveOptions` derives from `OfficeOutputOptions` and defaults to `LossPolicy = Fail`: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`.
+- The `Validate` switch is `ValidatePackage`, because `Validate()` is now the method that checks the options.
+- `DisableFastPackageWriter = true` → `FastPackageWriter = false`.
+- `ExcelSaveOptions.Default` is gone; pass `null` or `new ExcelSaveOptions()`.
+- Path saves and `SaveCopy` honour `FileConflict`, and every save checks `MaxOutputBytes` next to the existing `MaxInMemoryPackageBytes` and `MaxTemporaryPackageBytes` limits. `Culture` and `Progress` are rejected.
+
+```csharp
+// Before
+workbook.Save(path, new ExcelSaveOptions { AllowLoss = true, Validate = true, DisableFastPackageWriter = true });
+
+// After
+workbook.Save(path, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report, ValidatePackage = true, FastPackageWriter = false });
+```
+
+## `ExcelWriterOptions`
+
+- `ExcelWriterOptions` derives from `OfficeOutputOptions` and has a public `Clone()`.
+- `NoClobber = true` → `FileConflict = OfficeFileConflictPolicy.Fail`. A stream destination no longer rejects it; there is no file to keep.
+- `UseSharedStrings` → `SharedStrings`, `UseCellValueNumberFormats` → `CellValueNumberFormats`.
+- `SaveOptions` is never null. The default policy writes rows straight to the destination as `null` did; a policy that needs a save pass (validation, encryption, formula evaluation, a binary format and the like) still runs after the rows are written.
+- A row writer over a stream stops once the package passes `MaxOutputBytes`; one writing to a path checks the completed file and fails before publishing it.
+
+```csharp
+// Before
+ExcelDocument.CreateWriter(path, new ExcelWriterOptions { NoClobber = true, UseSharedStrings = false });
+
+// After
+ExcelDocument.CreateWriter(path, new ExcelWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail, SharedStrings = false });
+```
+
+## `GoogleSheetsSaveOptions`
+
+`GoogleSheetsSaveOptions` derives from `OfficeOutputOptions`. `Location` and `Replace` still pick the target, `FidelityPolicy` still decides what happens to unsupported content and `Execution.Progress` still reports progress, so the export rejects a non-default `FileConflict`, `MaxOutputBytes`, `LossPolicy`, `Culture` or `Progress`. Exports work on a validated copy of the options.
 
 ## Null values clear individual Excel cells
 

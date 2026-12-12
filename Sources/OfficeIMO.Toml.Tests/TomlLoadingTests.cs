@@ -5,6 +5,91 @@ namespace OfficeIMO.Toml.Tests;
 
 // Loading contracts outside toml-test: limits, cancellation, encodings and the codes and positions of errors.
 public class TomlLoadingTests {
+    [Fact]
+    public void MixedAssignmentsKeepDottedKeysAndValuePositionsAcrossLines() {
+        const string input = "alpha_1-x\t. 'β' = { name = 'abc', flags = [true, false] }\n" +
+            "   # note\r\nalpha_1-x . other = \"def\"\n";
+        using var doc = TomlDocument.ParseUtf8(Encoding.UTF8.GetBytes(input));
+        var parent = doc.Root["alpha_1-x"].AsTable();
+        Assert.Equal("abc", parent["β"].AsTable()["name"].AsString());
+        var other = parent["other"];
+        Assert.Equal("def", other.AsString());
+        Assert.Equal((3, 21), (other.Start.Line, other.Start.Column));
+        Assert.Equal(input, doc.ToString());
+    }
+
+    [Fact]
+    public void WideTableKeepsDistinctKeysAndReportsQuotedDuplicatesAfterGrowth() {
+        var input = new StringBuilder("[deps]\n");
+        for (int i = 0; i < 128; i++) input.Append($"pkg{i} = 'value{i}'\n");
+        input.Append("Pkg0 = 'other'\n");
+        using var document = TomlDocument.Parse(input.ToString());
+        var table = document.Root["deps"].AsTable();
+        Assert.Equal("value0", table["pkg0"].AsString());
+        Assert.Equal("other", table["Pkg0"].AsString());
+        Assert.True(table.Remove("pkg0"));
+        Assert.Equal("value127", table["pkg127"].AsString());
+        table.Add("pkg0", "new");
+        Assert.Equal("new", table["pkg0"].AsString());
+
+        var duplicate = Assert.Throws<TomlException>(() => TomlDocument.Parse(input + "'pkg0' = 'again'\n"));
+        Assert.Equal((TomlErrorCodes.DuplicateKey, 131, 1), (duplicate.Code, duplicate.Line, duplicate.Column));
+    }
+
+    [Theory]
+    [InlineData("'", "")]
+    [InlineData("\"", "content")]
+    [InlineData("'", "Łódź")]
+    public void Utf8StringQuotesCanFallOnEitherSideOfAChunkBoundary(string quote, string value) {
+        const string key = "\nx = ";
+        foreach (int quoteOffset in new[] { 32767, value.Length == 0 ? 32768 : 32768 - value.Length - 1 }) {
+            string input = "#" + new string('a', quoteOffset - key.Length - 1) + key +
+                quote + value + quote + "\n#" + new string('z', 16000);
+            using var document = TomlDocument.ParseUtf8(Encoding.UTF8.GetBytes(input));
+            Assert.Equal(value, document.Root["x"].AsString());
+            Assert.Equal(input, document.ToString());
+        }
+    }
+
+    [Fact]
+    public async Task LargeUtf8PreservesSplitSurrogatesLongValuesAndEditsAcrossLoads() {
+        // Put a surrogate pair across a 32K boundary and the next scalar across several more.
+        const string prefix = "title = '";
+        string title = new string('x', 32767 - prefix.Length) + "\U0001F600!";
+        string body = new string('Ł', 70000);
+        string text = $"{prefix}{title}'\r\nbody = '{body}'\r\nid = 12 # keep\r\n";
+        byte[] bytes = Encoding.UTF8.GetBytes("\uFEFF" + text);
+        using var direct = TomlDocument.ParseUtf8(bytes);
+        using var stream = new MemoryStream(bytes);
+        using var loaded = TomlDocument.Load(stream);
+        stream.Position = 0;
+        using var asyncLoaded = await TomlDocument.LoadAsync(stream);
+        Array.Clear(bytes, 0, bytes.Length);
+        using var other = TomlDocument.ParseUtf8(Encoding.UTF8.GetBytes("#" + new string('z', body.Length * 2)));
+        foreach (TomlDocument document in new[] { direct, loaded, asyncLoaded }) {
+            using var saved = new MemoryStream();
+            await document.SaveAsync(saved);
+            Assert.Equal("\uFEFF" + text, Encoding.UTF8.GetString(saved.ToArray()));
+            Assert.Equal("12", document.Select("id")!.AsString());
+            Assert.Equal(12L, Assert.IsType<TomlValue>(document.Select("id")).Value);
+            Assert.Equal(title, Assert.IsType<TomlValue>(document.Select("title")).Value);
+            Assert.Equal(body, Assert.IsType<TomlValue>(document.Select("body")).Value);
+            document.Root.Set("id", 24);
+            Assert.Equal(text.Replace("id = 12", "id = 24"), document.ToString());
+        }
+    }
+
+    [Fact]
+    public void LargeUtf8ReportsMalformedInputBeforeSyntaxAndKeepsDuplicateKeyPositions() {
+        string prefix = "#" + new string('a', 50000) + "\r\n";
+        byte[] bytes = Encoding.UTF8.GetBytes(prefix + "id = 1\nid = 2\n#?");
+        var duplicate = Assert.Throws<TomlException>(() => TomlDocument.ParseUtf8(bytes));
+        Assert.Equal((TomlErrorCodes.DuplicateKey, 3, 1), (duplicate.Code, duplicate.Line, duplicate.Column));
+        bytes[bytes.Length - 1] = 0xc3;
+        var invalid = Assert.Throws<TomlException>(() => TomlDocument.ParseUtf8(bytes));
+        Assert.Equal((TomlErrorCodes.InvalidEncoding, 4, 2), (invalid.Code, invalid.Line, invalid.Column));
+    }
+
     [Theory]
     [InlineData("a = [[[[1]]]]\n", nameof(TomlLoadOptions.MaxDepth))]
     [InlineData("a.b.c.d.e = 1\n", nameof(TomlLoadOptions.MaxDepth))]
@@ -79,6 +164,8 @@ public class TomlLoadingTests {
     [InlineData("a = 1\n[[a]]\n", TomlErrorCodes.InvalidArrayOfTables, 2, 3)]
     [InlineData("a = { b = 1 }\na.c = 2\n", TomlErrorCodes.InvalidTable, 2, 1)]
     [InlineData("a = 01\n", TomlErrorCodes.InvalidInteger, 1, 5)]
+    [InlineData("a = 9223372036854775808\n", TomlErrorCodes.InvalidInteger, 1, 23)]
+    [InlineData("a = 12345678901234567_\n", TomlErrorCodes.InvalidInteger, 1, 22)]
     [InlineData("s = \"\\q\"\n", TomlErrorCodes.InvalidEscape, 1, 6)]
     [InlineData("d = 2021-02-30\n", TomlErrorCodes.InvalidDateTime, 1, 10)]
     [InlineData("a = 1 b = 2\n", TomlErrorCodes.UnexpectedToken, 1, 7)]
