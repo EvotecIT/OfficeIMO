@@ -137,6 +137,11 @@ public sealed partial class OfficeWorkflowRunner {
                 bytes = output.ToArray();
                 break;
             }
+            case "mdb-accdb":
+            case "accdb-mdb": {
+                (bytes, evidence) = ConvertAccess(request, input, cancellationToken);
+                break;
+            }
             case "book-project-epub": {
                 (bytes, hasLoss) = ExportBookProject(input, maximumOutputBytes, request.UnifiedConversionOptions, diagnostics, cancellationToken);
                 break;

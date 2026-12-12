@@ -497,7 +497,6 @@ Static render profiles and bounded conversion jobs are part of the [HTML package
 - [ ] Resolve [root-box absolute positioning](../Build/HtmlWptReftests/REPRODUCTIONS.md#absolute-positioning-on-the-root-box) against the initial containing block and paint the root box border at the resolved bounds.
 - [ ] [Balance unconstrained columns before a spanner](../Build/HtmlWptReftests/REPRODUCTIONS.md#column-balancing-before-a-spanner), including with `column-fill:auto`.
 - [ ] Retain [collapsed table border geometry next to short empty rows](../Build/HtmlWptReftests/REPRODUCTIONS.md#collapsed-table-border-next-to-a-short-empty-row).
-- [ ] Preserve [bidirectional ordering across an empty inline element](../Build/HtmlWptReftests/REPRODUCTIONS.md#empty-inline-element-in-bidirectional-text).
 - [ ] Paint [backgrounds clipped to the border area](../Build/HtmlWptReftests/REPRODUCTIONS.md#background-clipped-to-the-border-area), including a gradient behind a transparent border.
 - [ ] Retain the [trailing blank page after body and child breaks](../Build/HtmlWptReftests/REPRODUCTIONS.md#trailing-page-after-body-and-child-breaks) when both levels request a page break.
 
@@ -636,7 +635,7 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Extend legacy RAR reading to more codec versions, methods and dictionary sizes, and additional compressed-volume layouts including padded footers and nonfinal volumes between complete members. Qualify RAR4 encryption, further encrypted RAR5 service layouts, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.
 - [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode.
 - [ ] Decode CAB Quantum folders once the specification decision allows it.
-- [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
+- [ ] Train Zstandard dictionaries.
 
 PPMd and CAB Quantum need independently verified clean-room wire briefs as described in the design. Further legacy RAR compression and name-decoding profiles, RAR4 encryption, broader RAR5 encryption, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.
 
@@ -692,7 +691,6 @@ The [Core entity recognition guide](officeimo.entities.md) covers field validati
 - [ ] Add entity criteria to PDF redaction search and a `PdfRedactionRuleKind.Entity` workflow rule, and `-Entity` to `Get-OfficePdfRedactionPlan` and `Remove-OfficePdfContent`. Plans and evidence record scheme ids and confidence, never values.
 - [ ] Add entity validation, search and masking to the CLI and MCP server, with values left out of output unless requested.
 - [ ] Validate party VAT and tax registrations, FA(3) NIP values and BIC through the entity schemes in `OfficeIMO.Invoicing`. Keep identifiers outside the catalog as advisory findings.
-- [ ] Give `OfficeIMO.Email` an RFC 5321/5322/6531 address check and an IDNA-aware comparison key from the email scheme for contact consolidation.
 - [ ] Add a cross-format entity inspection report (kind, scheme, location, confidence) next to hidden-data and content-safety reports.
 - [ ] Add an optional Reader entity processor that records findings on each chunk and can mask chunk text before it leaves the process, and let `OfficeIMO.AI` require masked chunks for remote processing and validate identifier fields it extracts.
 - [ ] Profile, validate, normalize, format and mask identifier columns in CSV and Excel through the entity schemes, with invalid values reported, never silently changed.
@@ -967,12 +965,12 @@ The delivered A00–A05 baseline is maintained in the [public API examples](../S
 
 ### A06 — Native edits, structural safety and conversion
 
-The [offline row-edit copy contract](../Sources/OfficeIMO.Access/SUPPORT.md#offline-row-editing) covers the Jet 4 and ACE 12 single-index subset and update-only batches on qualified ACE 12, 14, 16, and 17 tables with retained secondary indexes.
+The [offline editing contract](../Sources/OfficeIMO.Access/SUPPORT.md#offline-row-editing) covers keyed changes across related Jet 4 and ACE 12 tables, column additions, rollback, save-back and copies. ACE 12, 14, 16 and 17 also support selected scalar changes with retained indexes.
 
-- [ ] Extend row edits beyond the qualified copy subset and implement schema/object rename/add/remove, property/index/relationship edits and edit-scope rollback. Validate affected query/control/module references, AutoNumber/index state, declared schema rules and unknown dependency blockers.
+- [ ] Extend editing to additional key and field layouts, complex values, transitive cascades, schema changes in application databases, composite relationship edits, additional type changes, descending keys and properties beyond Required and AllowZeroLength. Validate affected query/control/module references, AutoNumber/index state, declared schema rules and unknown dependency blockers.
 - [ ] Preserve untouched objects and rebuild changed storage without dangling references. Native row edits never trigger data macros implicitly; block paths whose required validation/calculation/macro semantics cannot be preserved under the explicit edit policy.
-- [ ] Add strict default assess/save/copy, exclusive offline source checks, atomic staged path commits and fault/cancellation proof. Reject stale or concurrently changed sources and active database writers without overriding database locks.
-- [ ] Convert MDB/ACCDB profiles through the common model with operation-level reports for attachments, multivalued/lookup values, unsupported types, protection, signatures and application objects. An allowed omission/flattening remains explicit in the result.
+- [ ] Extend the [Windows and Linux offline save checks](../Sources/OfficeIMO.Access/SUPPORT.md#offline-row-editing) to additional filesystem sharing semantics, including network volumes and macOS.
+- [ ] Qualify additional mappings for [Jet 4 and ACE 12 table conversion](../Sources/OfficeIMO.Access/SUPPORT.md#mdb-and-accdb-feature-assessment), including explicit attachment, multivalued and lookup policies. Test signature handling with an independent signed fixture. Keep unqualified protection, application storage and field types blocked.
 
 Acceptance: Access opens changed/generated files without repair, independently observes the edit, and preserves unrelated application objects after re-save. Exercise row and structural edits separately, rollback, destination failure, cancellation and stale-source conflicts. Strict conversion blocks known loss; explicit-loss conversion reports every accepted loss.
 
@@ -1006,13 +1004,16 @@ Acceptance: protection and legacy operations have independent producer/consumer 
 
 ### A10 — Reader, conversion, host and optional database integration
 
-The [audit and extraction contract](../Sources/OfficeIMO.Access/SUPPORT.md#audit-comparison-and-extraction) covers CLI inspection, semantic comparison, scalar table export, and attachment extraction.
+The [audit and extraction contract](../Sources/OfficeIMO.Access/SUPPORT.md#audit-comparison-and-extraction) covers CLI inspection, semantic comparison, scalar table export, and attachment extraction. The [CLI](../Sources/OfficeIMO.Tool/README.md#access-databases) also assesses and converts qualified table databases.
 
-- [ ] Add `OfficeIMO.Reader.Access` over the native owner, with bounded selected-table/object extraction, provenance and diagnostics. Wire native capabilities into the existing format/operation/conversion catalogs and command discovery.
-- [ ] Expose qualified table and attachment export in the shared Workflows surfaces and implement supported schema/application/report-to-Word/HTML/PDF workflows using existing destination owners. Distinguish row export, object inventory, static preview and evaluated report output.
-- [ ] Extend the CLI and integrate qualified inspect/extract/convert/edit operations into Workflows, MCP and Studio with appropriate file authorization, previews, diagnostics and confirmation for meaningful mutations. Validate runnable UI and error/empty/protected states; qualify browser operations separately from desktop/.NET registration.
+The [Reader adapter](../Sources/OfficeIMO.Reader.Access/README.md) provides bounded table and object extraction, provenance and diagnostics.
+
+[Workflows](../Sources/OfficeIMO.Workflows/README.md#access-databases) exposes table and attachment export, operation discovery and strict file conversion in both directions. The CLI and MCP tools support keyed row batches in a new copy. MCP also inspects, exports and converts within authorized roots and requires a preview for row edits. PSWriteOffice supports keyed changes and save assessment. The Windows Studio workbench converts supported table databases to a new file.
+
+- [ ] Implement supported schema/application/report-to-Word/HTML/PDF workflows using existing destination owners. Distinguish row export, object inventory, static preview and evaluated report output.
+- [ ] Add Studio inventory, extraction and edit previews with authorization and confirmation. Extend host operations as native schema and application editing mature. Qualify error, empty and protected states and verify Linux, Apple and browser operations independently.
 - [ ] Define the optional DbaClientX Access provider/bridge for a named query or data-movement consumer. Present driver/dependency/license/architecture/host constraints for approval before production integration; reuse provider-neutral reader/transaction contracts and avoid a second native parser. If no provider is approved, native scans and document conversion still ship, and provider execution remains explicitly unavailable.
-- [ ] Prove packed owner/adapter consumers and package ordering independently. Published-package lag holds only dependent consumer steps; no version probes or local compatibility bridges are added to hosts.
+- [ ] Extend the packed Access and Reader.Access consumer proof to the remaining hosts and verify coordinated package ordering.
 
 Acceptance: installed/packed consumers exercise the advertised native workflows through thin hosts, with runtime evidence for each claimed UI/platform. Optional provider execution has its own live/transaction and package proof when adopted. A host capability listing does not establish execution support.
 

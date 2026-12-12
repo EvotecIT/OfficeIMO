@@ -69,6 +69,8 @@ internal static class Content {
     internal const int LargeParagraphs = 25_000;
     internal const int LargeTables = 100;
     internal const int TablesLaneTables = 100;
+    internal const int ObjectTables = 10;
+    internal const int ObjectTableRows = 200;
     internal const int TablesLaneRows = 20;
     internal const int TablesLaneColumns = 6;
     internal const int ImagesLaneImages = 50;

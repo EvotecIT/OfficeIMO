@@ -94,6 +94,11 @@ $nonNativeValidated = @(
         evidence = 'The reader and its conversion routes are exercised by managed .NET 8 and 10 contracts. Full-assembly NativeAOT qualification remains open.'
     }
     [ordered]@{
+        name = 'OfficeIMO.Reader.Access'
+        classification = 'managed-cross-platform'
+        evidence = 'Packed .NET 10 and .NET Framework 4.7.2 consumers read selected Access rows and round-trip the Reader transport. The adapter has no dedicated NativeAOT qualification.'
+    }
+    [ordered]@{
         name = 'OfficeIMO.Reader.DocumentExtraction'
         classification = 'managed-cross-platform'
         evidence = 'The provider for the preview Microsoft.Extensions.DocumentExtraction abstraction is exercised by managed .NET 8 and 10 contracts over real Office, PDF, HTML and EPUB documents. NativeAOT qualification waits for the experimental upstream APIs to stabilize.'
@@ -111,7 +116,7 @@ $nonNativeValidated = @(
     [ordered]@{
         name = 'OfficeIMO.Access'
         classification = 'managed-cross-platform'
-        evidence = 'Native MDB/ACCDB reading, inert application inspection, unchanged preservation and Jet 4/ACE 12 creation are qualified through managed .NET tests and independent Access/DAO evidence; no dedicated NativeAOT qualification host is claimed.'
+        evidence = 'Managed tests and independent Access and DAO checks cover native MDB and ACCDB reading, inert application inspection, preservation and qualified Jet 4 and ACE 12 creation, editing and conversion. No dedicated NativeAOT qualification host is claimed.'
     }
     [ordered]@{
         name = 'OfficeIMO.ChartForgeX.Markdown'

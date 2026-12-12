@@ -9221,6 +9221,10 @@
               "type": "int"
             },
             {
+              "name": "SeekTable",
+              "type": "switch"
+            },
+            {
               "name": "Encoding",
               "type": "string"
             }
@@ -9258,6 +9262,10 @@
             {
               "name": "ThrottleLimit",
               "type": "int"
+            },
+            {
+              "name": "SeekTable",
+              "type": "switch"
             }
           ]
         }
@@ -9277,6 +9285,11 @@
           "title": "Compress a large file on several threads",
           "description": "Writes xz in 16 MB parts on eight threads; the bytes are the same for any thread count.",
           "code": "ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8"
+        },
+        {
+          "title": "Compress to seekable Zstandard",
+          "description": "Writes 1 MB frames and a seek table, so readers can decompress any range on its own.",
+          "code": "ConvertTo-OfficeCompressedData -LiteralPath ./app.log -DestinationPath ./app.log.zst -Method Zstandard -PartSize 1MB -SeekTable"
         }
       ]
     },
