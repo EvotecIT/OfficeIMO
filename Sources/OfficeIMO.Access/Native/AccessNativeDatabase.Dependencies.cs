@@ -15,7 +15,7 @@ namespace OfficeIMO.Access {
                 if (recordSource != null) Add(obj.Id, "record-source", recordSource);
                 AccessTable[] sources = _document.Tables.Where(x => StringComparer.OrdinalIgnoreCase.Equals(x.Name, recordSource)).ToArray();
                 AccessNamedObject[] columns = sources.Length == 1 ? sources[0].Columns.Cast<AccessNamedObject>().ToArray() : Array.Empty<AccessNamedObject>();
-                foreach (AccessDesignerNode node in Nodes(obj.Definition)) {
+                foreach (AccessDesignerNode node in obj.Definition.DescendantsAndSelf()) {
                     if (node.GroupSource != null) Add(obj.Id, "group-source", node.GroupSource, columns);
                     else if (node.ControlSource is string source) {
                         if (source.Length <= 4096 && source.StartsWith("=", StringComparison.Ordinal)) {
@@ -37,10 +37,6 @@ namespace OfficeIMO.Access {
                 dependencies.Add(new AccessDependency(relationship.Id, "relationship-child", field.Child.Name, field.Child.Id));
             }
             _document.Dependencies = Array.AsReadOnly(dependencies.ToArray());
-        }
-        private static IEnumerable<AccessDesignerNode> Nodes(AccessDesignerNode root) {
-            yield return root;
-            foreach (AccessDesignerNode child in root.Children) foreach (AccessDesignerNode nested in Nodes(child)) yield return nested;
         }
     }
 }

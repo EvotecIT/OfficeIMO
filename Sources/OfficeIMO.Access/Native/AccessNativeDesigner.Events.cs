@@ -9,9 +9,8 @@ namespace OfficeIMO.Access {
             int maximumNodes, int maximumBytes, CancellationToken cancellation, byte[]? clickMacro = null) {
             AccessDesignerNode root = Read(bytes, maximumNodes, cancellation)
                 ?? throw new NotSupportedException("Designer editing requires a qualified compact or expanded designer.");
-            IEnumerable<AccessDesignerNode> Walk(AccessDesignerNode node) => new[] { node }.Concat(node.Children.SelectMany(Walk));
             AccessDesignerNode[] targets = controlName == null ? new[] { root }
-                : Walk(root).Where(x => string.Equals(x.Name, controlName, StringComparison.OrdinalIgnoreCase)).ToArray();
+                : root.DescendantsAndSelf().Where(x => string.Equals(x.Name, controlName, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (targets.Length != 1) throw new ArgumentException("The designer control name is missing or ambiguous.", nameof(controlName));
             AccessDesignerNode target = targets[0];
             // Access binds by the per-control property identity, not just the shared
@@ -28,6 +27,13 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("This operation requires an existing explicit text property.");
             if (existing.Length > 1 || existing.Any(x => x.NativeId != id || x.NativeType != 12 || x.NativeDefaultWidth != 4))
                 throw new NotSupportedException("The text property is outside its qualified native record layout.");
+            if (code == 27 && target.ControlSource is string source && source.TrimStart().StartsWith("=", StringComparison.Ordinal)) {
+                try {
+                    AccessExpression.Parse(source);
+                } catch (Exception ex) when (ex is NotSupportedException or FormatException or ArgumentException) {
+                    throw new NotSupportedException("The existing text box expression is outside the editable profile.", ex);
+                }
+            }
             AccessDesignerProperty[] macro = target.Properties.Where(x => x.NativeCode == 491).ToArray();
             if (target.NativeKind == 104 && code == 126 && (macro.Length != 0 ||
                 existing.Any(p => string.Equals(p.Value as string, "[Embedded Macro]", StringComparison.OrdinalIgnoreCase))))

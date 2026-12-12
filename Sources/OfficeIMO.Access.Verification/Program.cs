@@ -224,6 +224,8 @@ if (args.Length == 2 && args[0] is "--verify-created-designers" or "--verify-new
         !report.EventBindings.Any(x => x.Name == "Open" && x.Expression == "StopReview") ||
         form.RecordSource != "Batches" || report.RecordSource != "Batches" ||
         (args[0] == "--verify-new-application" && (!report.Children.Any(n => n.GroupSource == "GroupId") ||
+            controls.Single(c => c.Name == "UnitPair").ControlSource != "=[Units]*2" ||
+            report.Children.Single(n => n.Name == "GroupFooter1").Children.Single(c => c.Name == "GroupTotal").ControlSource != "=Sum([Units])" ||
             !report.Children.Any(n => n.Name == "PageHeaderSection" && n.Height == 540 && n.Children.Any(c => c.Caption == "Batch summary")) ||
             !report.Children.Any(n => n.Name == "PageFooterSection" && n.Height == 420 && n.Children.Any(c => c.Caption == "Internal")) ||
             !report.Children.Any(n => n.Name == "GroupFooter1" && n.Height == 450 && n.Children.Any(c => c.Caption == "End of batch" && c.Top == 30)) ||
@@ -244,13 +246,13 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
         .TextBox("ItemText", field, 1400, 120, 2800, 360)
         .Button("Done", "Finish", 4800, 120, 1400, 360);
     if (args[0] == "--new-application")
-        formLayout.CalculatedTextBox("UnitPair", AccessExpression.Parse("=[Units]*2"), 1500, 650, 2600, 360);
+        formLayout.TextBox("UnitPair", document.Tables["Batches"].Columns["Units"], 1500, 650, 2600, 360);
     document.Forms.Add("DirectoryForm", formLayout);
     var layout = new AccessDesign("Directory summary", 8100, 1800)
         .Label("Heading", "Item", 200, 200, 1200, 400)
         .TextBox("ReportItem", field, 1500, 200, 3000, 400);
     if (args[0] == "--new-application") layout.GroupBy(document.Tables["Batches"].Columns["GroupId"], 480, 390)
-        .CalculatedTextBox("GroupTotal", AccessExpression.Parse("=Sum([Units])"), 2800, 20, 2400, 360, AccessSection.GroupFooter)
+        .CalculatedTextBox("GroupTotal", AccessExpression.Parse("=Count(*)"), 2800, 20, 2400, 360, AccessSection.GroupFooter)
         .Label("GroupEnd", "End of batch", 120, 10, 2200, 340, AccessSection.GroupFooter)
         .PageSections(480, 420)
         .Label("PageTitle", "Batch summary", 120, 20, 2200, 360, AccessSection.PageHeader)
@@ -281,7 +283,15 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
     if (args[0] == "--new-application")
         document.Reports["DirectoryReport"].SetControlBounds("GroupNumber", 240, 30, 2100, 390);
     document.Reports["DirectoryReport"].BindTextBox("ReportItem", document.Tables["Batches"].Columns["Units"]);
-    document.Save(args[2]);
+    if (args[0] == "--new-application") {
+        using var buffer = new MemoryStream();
+        document.Save(buffer);
+        buffer.Position = 0;
+        using var loaded = AccessDocument.Load(buffer);
+        loaded.Forms["DirectoryForm"].SetTextBoxExpression("UnitPair", AccessExpression.Parse("=[Units]*2"));
+        loaded.Reports["DirectoryReport"].SetTextBoxExpression("GroupTotal", AccessExpression.Parse("=Sum([Units])"));
+        loaded.Save(args[2]);
+    } else document.Save(args[2]);
     return;
 }
 

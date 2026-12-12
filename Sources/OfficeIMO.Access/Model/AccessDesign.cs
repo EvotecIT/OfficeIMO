@@ -55,6 +55,11 @@ namespace OfficeIMO.Access {
         /// <summary>Adds a calculated detail text box or a group footer total. References resolve against the local table.</summary>
         public AccessDesign CalculatedTextBox(string name, AccessExpression expression, int left, int top, int width, int height,
             AccessSection section = AccessSection.Detail) {
+            ValidateCalculation(expression, section);
+            return Add(109, name, null, null, left, top, width, height, section, expression);
+        }
+
+        internal static void ValidateCalculation(AccessExpression expression, AccessSection section) {
             if (expression == null) throw new ArgumentNullException(nameof(expression));
             if (section != AccessSection.Detail && section != AccessSection.GroupFooter ||
                 expression.HasAggregate != (section == AccessSection.GroupFooter) ||
@@ -62,7 +67,16 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Use row expressions in Detail and aggregate expressions in the group footer.");
             if (!expression.Source.StartsWith("=", StringComparison.Ordinal) || expression.Source.Any(char.IsControl))
                 throw new ArgumentException("Use a single-line expression beginning with '='.", nameof(expression));
-            return Add(109, name, null, null, left, top, width, height, section, expression);
+        }
+
+        internal static void ValidateCalculationFields(AccessExpression expression, AccessTable source, string name) {
+            foreach (string reference in expression.Fields.Concat(expression.AggregateFields)) {
+                ValidateName(reference);
+                var column = source.Columns.SingleOrDefault(c => c.Name.Equals(reference, StringComparison.OrdinalIgnoreCase));
+                if (column == null) throw new ArgumentException($"Unknown field '{reference}' in {name}.");
+                if (column.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber))
+                    throw new NotSupportedException("Calculated controls support integer and AutoNumber fields.");
+            }
         }
 
         /// <summary>Add a command button without an event handler.</summary>
@@ -173,14 +187,8 @@ namespace OfficeIMO.Access {
                     throw new ArgumentException("Control names and bound table fields must be distinct.");
             }
             foreach (var control in Controls) {
-                if (control.Expression is AccessExpression expression) {
-                    foreach (string reference in expression.Fields.Concat(expression.AggregateFields)) {
-                        var column = Source.Columns.SingleOrDefault(c => c.Name.Equals(reference, StringComparison.OrdinalIgnoreCase));
-                        if (column == null) throw new ArgumentException($"Unknown field '{reference}' in {control.Name}.");
-                        if (column.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber))
-                            throw new NotSupportedException("Calculated controls support integer and AutoNumber fields.");
-                    }
-                }
+                if (control.Expression is AccessExpression expression)
+                    ValidateCalculationFields(expression, Source, control.Name);
                 if (control.Field is not AccessColumn field) continue;
                 field.EnsureAttached();
                 ValidateName(field.Name);

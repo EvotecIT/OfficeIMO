@@ -78,6 +78,36 @@ namespace OfficeIMO.Access {
             ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation);
         }
 
+        internal void EditTextBoxExpression(AccessDesigner host, string controlName, AccessExpression expression,
+            CancellationToken cancellation) {
+            EnsureMutationAllowed();
+            cancellation.ThrowIfCancellationRequested();
+            ValidateVbaHost(host);
+            if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) || host.Definition is not AccessDesignerNode root)
+                throw new NotSupportedException("Editing calculated text boxes requires a decoded Jet 4 or ACE 12 layout.");
+            ValidateSourceIdentity(cancellation);
+            var table = Tables.SingleOrDefault(t => t.Name.Equals(root.RecordSource, StringComparison.OrdinalIgnoreCase));
+            if (table == null || table.IsLinked) throw new NotSupportedException("Use a local table as the record source.");
+            var matches = root.Children.SelectMany(section => section.Children
+                .Where(c => string.Equals(c.Name, controlName, StringComparison.OrdinalIgnoreCase))
+                .Select(control => (section, control))).ToArray();
+            if (matches.Length != 1 || matches[0].control.NativeKind != 109)
+                throw new ArgumentException("Choose a unique text box in a report or form section.", nameof(controlName));
+            var role = matches[0].section.NativeKind switch {
+                152 => AccessSection.Detail,
+                158 when Reports.Contains(host) && root.Children.Count(c => c.NativeKind == 159) == 1 => AccessSection.GroupFooter,
+                _ => throw new NotSupportedException("Choose a Detail text box or a single group footer.")
+            };
+            AccessDesign.ValidateCalculation(expression, role);
+            AccessDesign.ValidateCalculationFields(expression, table, controlName);
+            var references = new HashSet<string>(expression.Fields.Concat(expression.AggregateFields), StringComparer.OrdinalIgnoreCase);
+            if (root.DescendantsAndSelf().Any(n => n.Name != null && references.Contains(n.Name)))
+                throw new NotSupportedException("A calculated field name conflicts with a section or control name.");
+            var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");
+            EditDesignerString(host, native, controlName, 27, expression.Source, "designer.expression",
+                new OfficeVbaWriteOptions(), cancellation);
+        }
+
         internal void EditDesigner(AccessDesigner host, string? controlName, AccessColumn? field,
             string text, CancellationToken cancellation) {
             EnsureMutationAllowed();

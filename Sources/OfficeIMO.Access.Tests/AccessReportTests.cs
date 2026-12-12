@@ -64,6 +64,71 @@ namespace OfficeIMO.Access.Tests {
             Assert.Empty(plan.Evaluate("Items", Array.Empty<AccessRowValues>(), Culture, Clock));
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void EditingTextBoxesUpdatesOnlyTheSelectedCalculationsAndRollsBack(AccessFileFormat format) {
+            using var app = Create(format);
+            var report = app.Reports["Summary"];
+            var doubled = AccessExpression.Parse("=[Batch]*2");
+            var total = AccessExpression.Parse("=Max([Units])");
+            Assert.Throws<ArgumentException>(() => report.SetTextBoxExpression("Product", AccessExpression.Parse("=[Missing]")));
+            Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Product", AccessExpression.Parse("=[Item]")));
+            Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Total", doubled));
+            Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Doubled", total));
+            Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Number", doubled));
+            Assert.Throws<ArgumentException>(() => report.SetTextBoxExpression("Title", doubled));
+            Assert.Throws<OperationCanceledException>(() => report.SetTextBoxExpression("Doubled", doubled, new CancellationToken(true)));
+            report.SetTextBoxExpression("Doubled", AccessExpression.Parse("=[Units]*2"));
+            Assert.False(app.IsModified);
+            var original = report.Definition;
+            using (app.BeginUpdate()) {
+                report.SetTextBoxExpression("Product", doubled);
+                report.SetTextBoxExpression("Total", total);
+                Assert.Contains(app.Dependencies, d => d.Kind == "expression-field" && d.TargetObjectId == app.Tables["Items"].Columns["Batch"].Id);
+                var draft = report.PrepareReport().Evaluate("Items", new[] { Row(3, 5), Row(3, 4) }, Culture, Clock).ToArray();
+                Assert.Equal(6, draft[1].Values["Product"]);
+                Assert.Equal(5, draft[3].Values["Total"]);
+            }
+            Assert.Same(original, report.Definition);
+            Assert.DoesNotContain(app.Dependencies, d => d.Kind == "expression-field" && d.TargetObjectId == app.Tables["Items"].Columns["Batch"].Id);
+            report.SetTextBoxExpression("doubled", doubled);
+            report.SetTextBoxExpression("Total", total);
+            report.BindTextBox("Records", app.Tables["Items"].Columns["Units"]);
+            using var file = new MemoryStream();
+            app.Save(file);
+            file.Position = 0;
+            using var loaded = AccessDocument.Load(file);
+            var result = loaded.Reports["Summary"].PrepareReport().Evaluate("Items", new[] { Row(3, 5), Row(3, 4) }, Culture, Clock).ToArray();
+            Assert.Equal(6, result[1].Values["Doubled"]);
+            Assert.Equal(5, result[3].Values["Total"]);
+            Assert.Equal(4, result[3].Values["Records"]);
+            Assert.Contains(loaded.Dependencies, d => d.Kind == "expression-field" && d.TargetObjectId == loaded.Tables["Items"].Columns["Batch"].Id);
+        }
+
+        [Fact]
+        public void UnknownControlExpressionBlocksReplacementAndRebinding() {
+            using var app = Create(AccessFileFormat.Accdb);
+            using var file = new MemoryStream();
+            app.Save(file);
+            byte[] data = file.ToArray();
+            // Same-length unsupported expression in the synthetic designer, without changing record offsets.
+            byte[] current = System.Text.Encoding.Unicode.GetBytes("=[Units]*2");
+            byte[] unknown = System.Text.Encoding.Unicode.GetBytes("=Unknown()");
+            Assert.Equal(current.Length, unknown.Length);
+            int offset = data.AsSpan().IndexOf(current);
+            Assert.True(offset >= 0);
+            unknown.CopyTo(data, offset);
+            using var input = new MemoryStream(data);
+            using var loaded = AccessDocument.Load(input);
+            var report = loaded.Reports["Summary"];
+            var text = report.Definition!.Children.Single(n => n.Name == "Detail").Children.Single(n => n.Name == "Doubled");
+            Assert.Equal("=Unknown()", text.ControlSource);
+            Assert.Throws<NotSupportedException>(() => report.BindTextBox("Doubled", loaded.Tables["Items"].Columns["Units"]));
+            Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Doubled", AccessExpression.Parse("=[Units]*3")));
+            Assert.False(loaded.IsModified);
+        }
+
         [Fact]
         public void UngroupedReportsBindCallerValuesAndRejectUnresolvedOrInteractiveLayouts() {
             using var app = Create(AccessFileFormat.Accdb);

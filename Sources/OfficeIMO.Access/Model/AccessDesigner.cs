@@ -37,6 +37,13 @@ namespace OfficeIMO.Access {
             Document.EditGeometry(this, "designer.bounds", (bytes, limit) =>
                 AccessNativeDesigner.SetControlBounds(bytes, controlName, left, top, width, height, limit, cancellationToken), cancellationToken);
 
+        /// <summary>Sets a calculated Detail value or group footer aggregate on an existing local-table text box.</summary>
+        public void SetTextBoxExpression(string controlName, AccessExpression expression, CancellationToken cancellationToken = default) {
+            if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a text box name.", nameof(controlName));
+            if (expression == null) throw new ArgumentNullException(nameof(expression));
+            Document.EditTextBoxExpression(this, controlName, expression, cancellationToken);
+        }
+
         /// <summary>Binds an existing text box to a field of the form or report's local record source.</summary>
         public void BindTextBox(string controlName, AccessColumn field, CancellationToken cancellationToken = default) {
             if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a text box name.", nameof(controlName));

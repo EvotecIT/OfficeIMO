@@ -40,6 +40,12 @@ namespace OfficeIMO.Access {
                     events.Add(new AccessDesignerEvent(known.Name, expression, null, null));
             EventBindings = Array.AsReadOnly(events.ToArray());
         }
+        internal IEnumerable<AccessDesignerNode> DescendantsAndSelf() {
+            yield return this;
+            foreach (var child in Children)
+                foreach (var nested in child.DescendantsAndSelf()) yield return nested;
+        }
+
         /// <summary>Native object/control kind, including unrecognized values.</summary>
         public ushort NativeKind { get; }
         /// <summary>Persisted properties. Expressions and event bindings remain inert strings or opaque values.</summary>
