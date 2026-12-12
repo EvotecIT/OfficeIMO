@@ -67376,7 +67376,7 @@ and an existing destination is never replaced.</maml:para>
             <maml:name>ArchiveCompression</maml:name>
             <maml:uri />
           </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
+          <dev:defaultValue>MsZip</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>CompressionLevel</maml:name>
@@ -67550,7 +67550,7 @@ name.002, ...). Every volume is returned.</maml:para>
           <maml:name>ArchiveCompression</maml:name>
           <maml:uri />
         </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
+        <dev:defaultValue>MsZip</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>CompressionLevel</maml:name>

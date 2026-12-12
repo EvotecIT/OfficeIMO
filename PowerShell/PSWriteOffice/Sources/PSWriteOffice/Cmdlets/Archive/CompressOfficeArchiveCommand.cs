@@ -44,6 +44,7 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
 
     /// <summary>Compression for CAB files only. MsZip is the default. Lzx uses a 32 KiB window.</summary>
     [Parameter, ValidateSet("MsZip", "Lzx")]
+    [PSDefaultValue(Help = nameof(ArchiveCompression.MsZip))]
     public ArchiveCompression CabCompression { get; set; } = ArchiveCompression.MsZip;
 
     /// <summary>Encoder effort. For CAB this applies only to MsZip.</summary>

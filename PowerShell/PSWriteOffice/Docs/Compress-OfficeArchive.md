@@ -72,7 +72,7 @@ Possible values: MsZip, Lzx
 
 Required: False
 Position: named
-Default value: None
+Default value: MsZip
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
