@@ -1,4 +1,15 @@
 function Get-NativeIndexRows($Database, [object[]] $Expected, [string[]] $ExpectedCompositeOrder) {
+    $simple = $Database.OpenRecordset('SimpleItems', 1)
+    try {
+        $simple.Index = 'ByCode'
+        $simple.MoveFirst()
+        if ($simple.Fields.Item('Id').Value -ne 2) { throw 'Descending code order changed.' }
+        $simple.MoveNext()
+        $label = if ($Expected[0].Label -eq 'OfficeIMO updated') { 'Edited' } else { 'Before' }
+        if ($simple.Fields.Item('Id').Value -ne 1 -or $simple.Fields.Item('Label').Value -cne $label) {
+            throw 'The direct update did not retain the secondary index and label.'
+        }
+    } finally { $simple.Close() }
     $rows = $Database.OpenRecordset('A06Contacts', 1)
     try {
         $rows.Index = 'PK_A06Contacts'

@@ -72,6 +72,9 @@ namespace OfficeIMO.Access.Verification {
         internal static void SaveIndexedCopy(string input, string output) {
             string inputHash = Hash(input);
             using AccessDocument document = AccessDocument.Load(input, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadWrite });
+            document.Tables["SimpleItems"].EditRows(new[] {
+                AccessRowEdit.Update(1, new AccessRowValues { ["Label"] = "Edited" })
+            });
             document.Tables["A06Contacts"].EditRows(new[] {
                 AccessRowEdit.Update(10, new AccessRowValues {
                     ["Label"] = "OfficeIMO updated",
