@@ -1,10 +1,11 @@
 {
   "$schema": "../changes.schema.json",
   "kind": "performance",
+  "pr": 4460,
   "packages": [
     "OfficeIMO.Core",
     "OfficeIMO.Excel",
     "OfficeIMO.Pdf"
   ],
-  "description": "Saving a workbook to a stream, generating large PDFs and converting workbooks to PDF peak lower. The in-memory package grows in one-megabyte chunks instead of doubling one buffer, parsed parts size their storage from the markup instead of growing it, PDF text runs keep their colors only when they have any, and converting a sheet to PDF no longer parses the whole worksheet to read its header, page settings or pivot tables."
+  "description": "Saving a workbook to a stream, generating large PDFs and converting workbooks to PDF peak lower. The in-memory package grows in one-megabyte chunks instead of doubling one buffer, parsed parts size their storage from the markup instead of growing it, PDF text runs keep colors and rarely used members only when they have them, and converting a sheet to PDF no longer parses the whole worksheet to read its header, page settings or pivot tables."
 }
