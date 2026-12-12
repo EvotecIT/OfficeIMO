@@ -226,7 +226,10 @@ namespace OfficeIMO.Access.Tests {
             var items = model.Tables.Add("Items");
             var units = items.Columns.Add("Units", AccessDataType.Int32);
             var cost = items.Columns.Add("UnitCost", AccessDataType.Int32);
-            var amount = new AccessSelect(units).As(units, "Amount", AccessExpression.Parse("=[Units]*[UnitCost]+2"));
+            var tax = items.Columns.Add("Tax", AccessDataType.Byte);
+            var discount = items.Columns.Add("Discount", AccessDataType.Int16);
+            Assert.Throws<NotSupportedException>(() => new AccessSelect(tax).As(tax, "Total", AccessExpression.Parse("=[Tax]+1")));
+            var amount = new AccessSelect(units).As(units, "Amount", AccessExpression.Parse("=[Units]*[UnitCost]+2+[Tax]-[Discount]"));
             var union = new AccessUnion(amount, new AccessSelect(units), all: true).OrderBy(units);
             var totals = model.Queries.Add("Totals", union);
             Assert.Throws<NotSupportedException>(() => items.Columns.Remove("UnitCost"));
@@ -235,9 +238,11 @@ namespace OfficeIMO.Access.Tests {
                 Assert.Contains("[Items].[Units]*[Items].[Temporary]+2", totals.Sql);
             }
             Assert.Contains("[Items].[Units]*[Items].[UnitCost]+2", totals.Sql);
+            Assert.Throws<NotSupportedException>(() => items.Columns.Remove("Tax"));
+            discount.Rename("Reduction");
             cost.Rename("Cost in cents");
             items.Rename("Lines");
-            Assert.Contains("[Lines].[Units]*[Lines].[Cost in cents]+2 AS [Amount]", totals.Sql);
+            Assert.Contains("[Lines].[Units]*[Lines].[Cost in cents]+2+[Lines].[Tax]-[Lines].[Reduction] AS [Amount]", totals.Sql);
             Assert.EndsWith("ORDER BY [Amount];", totals.Sql);
 
             using var stream = new MemoryStream();

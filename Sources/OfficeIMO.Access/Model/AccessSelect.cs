@@ -16,7 +16,7 @@ namespace OfficeIMO.Access {
         public AccessSelect As(AccessColumn field, string alias) => Project(field, alias, "");
 
         /// <summary>Replace an explicit Int32 output with a named calculation on that field.</summary>
-        /// <remarks>Use a bracketed field followed by integer operations on local Int32 fields or constants, for example =[Units]*[Cost]+1 or =[Code] Mod 10.</remarks>
+        /// <remarks>Use a bracketed field followed by integer operations on local Byte, Int16 or Int32 fields or constants, for example =[Units]*[Cost]+1 or =[Code] Mod 10.</remarks>
         public AccessSelect As(AccessColumn field, string alias, AccessExpression expression) {
             CheckField(field);
             if (expression == null) throw new ArgumentNullException(nameof(expression));

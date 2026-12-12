@@ -129,19 +129,8 @@ namespace OfficeIMO.Access.Verification {
         private static void SetScalarOrdering(AccessDocument document, bool replace) {
             var fields = document.Tables["Items"].Columns;
             var archive = document.Tables["Archive"].Columns;
-            if (!replace) fields.Add("OffsetValue", AccessDataType.Int32);
-            var named = new AccessSelect(fields["Item label"], fields["Code"])
-                .As(fields["Code"], "Output Code", AccessExpression.Parse(replace ? @"=[Code]\3-[OffsetValue]" : "=[Code]*[OffsetValue] Mod 10+1"));
-            var namedUnion = new AccessUnion(named, new AccessSelect(archive["Title"], archive["RefId"]), all: true)
-                .OrderBy(fields["Code"], replace).ThenBy(fields["Item label"]);
-            if (replace) {
-                document.Queries["DaoNamedSelect"].Replace(named.OrderBy(fields["Code"], true));
-                document.Queries["DaoNamedUnion"].Replace(namedUnion);
-            } else {
-                document.Queries.Add("NamedSelect", named.OrderBy(fields["Code"]));
-                document.Queries.Add("NamedUnion", namedUnion);
-            }
             if (!replace) {
+                fields.Add("OffsetValue", AccessDataType.Int32);
                 fields.Add("Recorded", AccessDataType.DateTime);
                 fields.Add("Price", AccessDataType.Currency);
                 fields.Add("Sold", AccessDataType.Boolean);
@@ -151,6 +140,17 @@ namespace OfficeIMO.Access.Verification {
                 fields.Add("Rate", AccessDataType.Single);
                 fields.Add("Distance", AccessDataType.Double);
                 fields.AddDecimal("Quantity", 12, 3);
+            }
+            var named = new AccessSelect(fields["Item label"], fields["Code"])
+                .As(fields["Code"], "Output Code", AccessExpression.Parse(replace ? @"=[Code]\3-[OffsetValue]+[Weight]-[LevelId]" : "=[Code]*[OffsetValue] Mod 10+1+[LevelId]-[Weight]"));
+            var namedUnion = new AccessUnion(named, new AccessSelect(archive["Title"], archive["RefId"]), all: true)
+                .OrderBy(fields["Code"], replace).ThenBy(fields["Item label"]);
+            if (replace) {
+                document.Queries["DaoNamedSelect"].Replace(named.OrderBy(fields["Code"], true));
+                document.Queries["DaoNamedUnion"].Replace(namedUnion);
+            } else {
+                document.Queries.Add("NamedSelect", named.OrderBy(fields["Code"]));
+                document.Queries.Add("NamedUnion", namedUnion);
             }
             var keys = new[] { "Recorded", "Price", "Sold", "Token", "LevelId", "Weight", "Rate", "Distance", "Quantity" }
                 .Select(name => fields[name]).ToArray();

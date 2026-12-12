@@ -20,7 +20,7 @@ namespace OfficeIMO.Access {
 
         internal static AccessProjectionCalculation Parse(AccessColumn first, string suffix, bool qualified) {
             NotSupportedException Invalid() => new NotSupportedException(
-                "Use local Int32 fields, nonnegative integer literals and positive literal divisors.");
+                "Start with an Int32 field. Use local Byte, Int16 or Int32 operands, nonnegative integer literals and positive literal divisors.");
             if (first.DataType != AccessDataType.Int32) throw Invalid();
             var terms = new List<(string, AccessColumn?, string?)>();
             string prefix = qualified ? $"[{first.Table.Name}].[" : "[";
@@ -41,7 +41,7 @@ namespace OfficeIMO.Access {
                     if (end <= position || end - position > 64) throw Invalid();
                     string name = suffix.Substring(position, end - position);
                     var field = first.Table.Columns.FirstOrDefault(c => c.Name == name);
-                    if (field == null || field.DataType != AccessDataType.Int32) throw Invalid();
+                    if (field == null || field.DataType is not (AccessDataType.Byte or AccessDataType.Int16 or AccessDataType.Int32)) throw Invalid();
                     AccessNativeWriter.ValidateName(field.Name);
                     terms.Add((op, field, null));
                     position = end + 1;
