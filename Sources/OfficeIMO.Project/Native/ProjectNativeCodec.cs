@@ -79,12 +79,16 @@ internal static partial class ProjectNativeCodec {
             ReadCalendars(document, calendarTable, properties, options, token);
             var taskTable = Table(file, profile, properties, "Task", 0x14, options, nativeBudget, token);
             ReadTasks(document, taskTable, fields, options, token);
+            if (taskTable.LegacyRetiredUids is { } tasks)
+                foreach (int uid in tasks) document.ReserveUid<ProjectTask>(uid);
             var resourceTable = Table(file, profile, properties, "Rsc", 0x15, options, nativeBudget, token);
             ReadResources(document, resourceTable, fields, options, nativeBudget, token);
             bool inspectWeeklyAssignments = profile == ProjectNativeProfile.Mpp14 && !document.NativeSource.Info.IsTemplate
                 && document.NativeSource.SchedulingProfileIssue == null;
             var assignmentTable = Table(file, profile, properties, "Assn", 0x17, options, nativeBudget, token);
             ReadAssignments(document, assignmentTable, options, token);
+            if (assignmentTable.LegacyRetiredUids is { } assignments)
+                foreach (int uid in assignments) document.ReserveUid<ProjectAssignment>(uid);
             ReadDependencies(document, Table(file, profile, properties, "Cons", 0x18, options, nativeBudget, token), token);
             if (profile == ProjectNativeProfile.Mpp14) ReadSubprojects(document, taskTable, properties, token);
             if (inspectWeeklyAssignments)

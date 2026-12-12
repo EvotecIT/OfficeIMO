@@ -37,9 +37,10 @@ internal sealed class ProjectCustomFieldIdentity {
             Field(number <= 3 ? (task ? 0x6au : 0x7bu) + (uint)number - 1 : (task ? 0x102u : 0xa6u) + (uint)number - 4, "Cost", number);
             Field(number <= 3 ? (task ? 0x67u : 0x75u) + (uint)number - 1 : (task ? 0x113u : 0xb7u) + (uint)number - 4, "Duration", number);
         }
-        if (task) for (int number = 1; number <= 5; number++) {
-            fields.Add(new ProjectCustomFieldIdentity(true, 0x34u + (uint)(number - 1) * 3, "Date", number, "Start"));
-            fields.Add(new ProjectCustomFieldIdentity(true, 0x35u + (uint)(number - 1) * 3, "Date", number, "Finish"));
+        if (task) for (int number = 1; number <= 10; number++) {
+            uint start = number <= 5 ? 0x34u + (uint)(number - 1) * 3 : 0x11au + (uint)(number - 6) * 2;
+            fields.Add(new ProjectCustomFieldIdentity(true, start, "Date", number, "Start"));
+            fields.Add(new ProjectCustomFieldIdentity(true, start + 1, "Date", number, "Finish"));
         }
         return fields;
     }

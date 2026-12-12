@@ -155,7 +155,10 @@ public sealed partial class ProjectDocument : IDisposable {
     internal int NextAssignmentUid() => NextUid(AssignmentIndex, ref _assignmentUid);
     private readonly HashSet<(Type Kind, int Uid)> _retiredUids = new();
     internal void Retire<T>(Dictionary<int, T> index, int uid) where T : ProjectEntity {
-        if (index.Remove(uid)) _retiredUids.Add((typeof(T), uid));
+        if (index.Remove(uid)) ReserveUid<T>(uid);
+    }
+    internal void ReserveUid<T>(int uid) where T : ProjectEntity {
+        _retiredUids.Add((typeof(T), uid));
     }
     private int NextUid<T>(Dictionary<int, T> existing, ref int cursor) {
         while (existing.ContainsKey(cursor) || _retiredUids.Contains((typeof(T), cursor))) cursor = checked(cursor + 1);

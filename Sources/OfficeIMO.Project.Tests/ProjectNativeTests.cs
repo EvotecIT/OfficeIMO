@@ -5,6 +5,28 @@ namespace OfficeIMO.Project.Tests;
 public sealed class ProjectNativeTests {
     internal static string Fixture(string name, string folder = "Project2024") => Path.Combine(AppContext.BaseDirectory, "Fixtures", folder, name);
 
+    [Theory]
+    [InlineData(ProjectFileFormat.Mpp8)]
+    [InlineData(ProjectFileFormat.Mpp9)]
+    [InlineData(ProjectFileFormat.Mpp12)]
+    [InlineData(ProjectFileFormat.Mpp14)]
+    public void TaskStartAndFinishSixThroughTenRemainDistinctAfterNativeEdits(ProjectFileFormat format) {
+        using var project = ProjectNativeAuthoringTests.Create();
+        var task = project.Tasks.GetByUid(2);
+        for (int i = 0; i < 10; i++) {
+            var field = task.CustomFields.Add();
+            field.FieldId = (188743962 + i).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            field.Value = new DateTime(2026, 10, 5 + i, 8, i, 0).ToString("s", System.Globalization.CultureInfo.InvariantCulture);
+        }
+        var options = new ProjectSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report };
+        using var created = project.Clone(options);
+        var values = created.Tasks.GetByUid(2).CustomFields;
+        Assert.Equal(task.CustomFields.Select(f => (f.FieldId, f.Value)), values.Select(f => (f.FieldId, f.Value)));
+        values.Single(f => f.FieldId == "188743971").Value = "2026-10-19T13:21:00";
+        using var edited = created.Clone(options);
+        Assert.Equal(values.Select(f => (f.FieldId, f.Value)),
+            edited.Tasks.GetByUid(2).CustomFields.Select(f => (f.FieldId, f.Value)));
+    }
     [Fact]
     public void SharedSaveOptionsKeepStrictDefaultsAndRejectUnsupportedSettingsBeforeWriting() {
         using var project = ProjectDocument.Load(Fixture("delivery.mpp"));
