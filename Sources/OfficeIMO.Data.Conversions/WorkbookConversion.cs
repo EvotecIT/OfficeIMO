@@ -12,7 +12,7 @@ internal static class WorkbookConversion {
         OfficeTableFormat? writer = DataFormats.IsWorkbook(target) ? Provider(options, target) : null;
         Stream? spooled = null;
         try {
-            if (!input.CanSeek) input = spooled = DataConversionEngine.Spool(input, cancellationToken);
+            if (!input.CanSeek) input = spooled = DataConversionEngine.Spool(input, cancellationToken, source, options);
             OfficeConversionReport report = reader != null && writer != null
                 ? WorkbookToWorkbook(input, source, reader, output, target, writer, options, cancellationToken)
                 : reader != null

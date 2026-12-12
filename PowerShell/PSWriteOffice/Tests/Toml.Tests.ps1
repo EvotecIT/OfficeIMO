@@ -21,6 +21,29 @@
 }
 
 Describe 'TOML document commands' {
+    It 'reports case collisions and preserves both keys as a dictionary' {
+        $text = "Foo = 1`nfoo = 2"
+        { $text | ConvertFrom-OfficeToml -ErrorAction Stop } | Should -Throw '*AsHashtable*'
+        $map = $text | ConvertFrom-OfficeToml -AsHashtable
+        $map['Foo'] | Should -Be 1
+        $map['foo'] | Should -Be 2
+    }
+
+    It 'keeps the untrusted nesting ceiling when Depth is higher' {
+        $deep = 'a = ' + ('[' * 70) + '1' + (']' * 70)
+        { $deep | ConvertFrom-OfficeToml -Depth 128 } | Should -Not -Throw
+        { $deep | ConvertFrom-OfficeToml -Depth 128 -Untrusted -ErrorAction Stop } | Should -Throw -ErrorId 'toml-Toml.Limit.Exceeded,*'
+        $path = Join-Path $TestDrive 'deep.toml'
+        [System.IO.File]::WriteAllText($path, $deep)
+        { Import-OfficeToml -Path $path -Depth 128 -Untrusted -ErrorAction Stop } | Should -Throw -ErrorId 'toml-Toml.Limit.Exceeded,*'
+    }
+
+    It 'preserves TOML offsets outside the CLR range' {
+        $data = 'date = 2000-01-01T00:00:00+15:00' | ConvertFrom-OfficeToml
+        $data.date.ToString() | Should -BeExactly '2000-01-01T00:00:00+15:00'
+        ($data | ConvertTo-OfficeToml) | Should -Match '2000-01-01T00:00:00\+15:00'
+    }
+
     It 'saves an edit inside an Open block and keeps every other byte, including CRLF, comments and spelling' {
         $path = Join-Path $TestDrive 'Cargo.toml'
         $lines = @(

@@ -19,6 +19,7 @@ internal static class OfficeYamlDocuments {
                     property.SetValue(result, property.GetValue(options));
             }
         }
+        if (maxDepth.HasValue) result.MaxDepth = maxDepth.Value;
         if (untrusted) {
             YamlLoadOptions cap = YamlLoadOptions.UntrustedDefaults;
             result.MaxDepth = Math.Min(result.MaxDepth, cap.MaxDepth);
@@ -29,7 +30,6 @@ internal static class OfficeYamlDocuments {
         }
         if (strict.HasValue) result.Strict = strict.Value;
         if (schema.HasValue) result.Schema = schema.Value;
-        if (maxDepth.HasValue) result.MaxDepth = maxDepth.Value;
         return result;
     }
 

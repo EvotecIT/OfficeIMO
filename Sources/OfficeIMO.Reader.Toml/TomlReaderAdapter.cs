@@ -14,7 +14,7 @@ internal static class TomlReaderAdapter {
         if (path.Length == 0) throw new ArgumentException("Path cannot be empty.", nameof(path));
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
-        ReaderInputLimits.EnforceFileSize(path, effectiveReaderOptions.MaxInputBytes);
+        ReaderInputLimits.EnforceFileSize(path, BuildLoadOptions(tomlOptions, effectiveReaderOptions.MaxInputBytes).MaxInputBytes);
 
         var source = BuildSourceMetadataFromPath(path, effectiveReaderOptions.ComputeHashes);
 
@@ -46,7 +46,7 @@ internal static class TomlReaderAdapter {
         string? parseError = null;
         var parseStream = ReaderInputLimits.EnsureSeekableReadStream(
             stream,
-            effectiveReaderOptions.MaxInputBytes,
+            loadOptions.MaxInputBytes,
             cancellationToken,
             out var ownsParseStream);
         try {

@@ -21,6 +21,23 @@
 }
 
 Describe 'YAML document commands' {
+    It 'reports case collisions and preserves both keys as a dictionary' {
+        $text = "Foo: 1`nfoo: 2"
+        { $text | ConvertFrom-OfficeYaml -ErrorAction Stop } | Should -Throw '*AsHashtable*'
+        $map = $text | ConvertFrom-OfficeYaml -AsHashtable
+        $map['Foo'] | Should -Be 1
+        $map['foo'] | Should -Be 2
+    }
+
+    It 'keeps the untrusted nesting ceiling when Depth is higher' {
+        $deep = ('[' * 70) + '1' + (']' * 70)
+        { $deep | ConvertFrom-OfficeYaml -Depth 128 } | Should -Not -Throw
+        { $deep | ConvertFrom-OfficeYaml -Depth 128 -Untrusted -ErrorAction Stop } | Should -Throw -ErrorId 'yaml-limit*'
+        $path = Join-Path $TestDrive 'deep.yaml'
+        [System.IO.File]::WriteAllText($path, $deep)
+        { Import-OfficeYaml -Path $path -Depth 128 -Untrusted -ErrorAction Stop } | Should -Throw -ErrorId 'yaml-limit*'
+    }
+
     It 'saves an edit inside an Open block and keeps every other byte, including CRLF, comments and quoting' {
         $path = Join-Path $TestDrive 'values.yaml'
         $lines = @(

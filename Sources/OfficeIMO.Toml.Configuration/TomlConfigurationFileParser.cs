@@ -13,10 +13,10 @@ internal sealed class TomlConfigurationFileParser {
 
     private TomlConfigurationFileParser() { }
 
-    public static IDictionary<string, string?> Parse(Stream input) {
+    public static IDictionary<string, string?> Parse(Stream input, TomlLoadOptions? options) {
         TomlDocument document;
         try {
-            document = TomlDocument.Load(input);
+            document = TomlDocument.Load(input, options);
         } catch (TomlException exception) {
             throw new FormatException(string.Format(CultureInfo.InvariantCulture,
                 "Could not parse the TOML configuration at line {0}, column {1}: {2}", exception.Line, exception.Column, exception.Message), exception);

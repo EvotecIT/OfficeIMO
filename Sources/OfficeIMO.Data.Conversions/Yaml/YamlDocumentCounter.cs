@@ -6,23 +6,18 @@ namespace OfficeIMO.Data.Conversions;
 /// starts a document, and so does content before the first marker or after a <c>...</c>.
 /// </summary>
 internal static class YamlDocumentCounter {
-    public static long Count(Stream stream) {
+    public static long Count(Stream stream, CancellationToken cancellationToken) {
         byte[] buffer = ArrayPool<byte>.Shared.Rent(64 * 1024);
         try {
             long documents = 0;
             bool open = false;
             bool lineStart = true;
             var line = new LineState();
-            int read;
-            bool first = true;
-            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0) {
-                int i = 0;
-                if (first) {
-                    first = false;
-                    if (read >= 3 && buffer[0] == 0xEF && buffer[1] == 0xBB && buffer[2] == 0xBF) i = 3;
-                }
-
-                for (; i < read; i++) {
+            while (true) {
+                cancellationToken.ThrowIfCancellationRequested();
+                int read = stream.Read(buffer, 0, buffer.Length);
+                if (read == 0) break;
+                for (int i = 0; i < read; i++) {
                     byte b = buffer[i];
                     if (b == (byte)'\n' || b == (byte)'\r') {
                         Finish(ref line, ref documents, ref open);

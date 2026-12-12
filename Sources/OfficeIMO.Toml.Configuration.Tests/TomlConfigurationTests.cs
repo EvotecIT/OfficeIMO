@@ -10,6 +10,28 @@ using Xunit;
 namespace OfficeIMO.Toml.Configuration.Tests;
 
 public sealed class TomlConfigurationTests {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ProviderAppliesInputLimitBeforeBinding(bool fromFile) {
+        var limits = new TomlLoadOptions { MaxInputBytes = 4 };
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes("name = \"test\""));
+        if (fromFile) {
+            var source = new TomlConfigurationSource { LoadOptions = limits };
+            using var provider = new TomlConfigurationProvider(source);
+            AssertLimit(provider.Load);
+        } else {
+            var source = new TomlStreamConfigurationSource { LoadOptions = limits };
+            AssertLimit(new TomlStreamConfigurationProvider(source).Load);
+        }
+
+        void AssertLimit(Action<Stream> read) {
+            var error = Assert.Throws<FormatException>(() => read(stream));
+            Assert.IsType<TomlLimitExceededException>(error.InnerException);
+            Assert.Equal(5, stream.Position);
+        }
+    }
+
     [Fact]
     public void BindsNestedObjectsListsAndDictionariesThroughOptions() {
         IConfiguration configuration = Build("""

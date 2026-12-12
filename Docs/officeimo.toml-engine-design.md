@@ -175,6 +175,6 @@ Serializer reads (`TomlDeserializeBenchmarks`, same machine and run settings, 13
 | CargoWorkspace | 101.8 μs | 348.8 μs | 249.0 μs | 61.7 KB (179.1 KB) | 186.6 KB | 128.6 KB |
 | LockFile | 740 μs | 1,826 μs | 1,478 μs | 711.8 KB (1,179.0 KB) | 1,118.5 KB | 791.6 KB |
 
-These figures were measured against Tomlyn 2.10.1. The benchmarks now reference Tomlyn 2.11.1 and add CsToml 1.8.6 to the load lane; the same operations are declared as the `toml` area of the [library comparison catalog](../Build/LibraryComparisonBenchmarks.md), where the [TOML benchmarks page](https://officeimo.com/benchmarks/toml/) will show full runs per platform once they are merged.
+The tables above use Tomlyn 2.10.1. The [TOML benchmarks](https://officeimo.com/benchmarks/toml/) show standard Windows and macOS results by workload. Compare the same input and operation on the same platform. The [comparison catalog](../Build/LibraryComparisonBenchmarks.md) describes the profiles and validation rules.
 
 The [benchmark README](../Sources/OfficeIMO.Toml.Benchmarks/README.md) describes the lanes, including the serializer lanes against Tomlyn, and how to run them.

@@ -25,6 +25,7 @@ internal static class YamlIndependentReaders {
         public string Output { get; }
         public int Applicable { get; set; }
         public int Agreed { get; set; }
+        public int RecoveredByReformat { get; set; }
         public List<string> Failures { get; } = new();
     }
 
@@ -70,9 +71,26 @@ internal static class YamlIndependentReaders {
                 difference = exception.GetType().Name + ": " + FirstLine(exception.Message);
             }
             if (difference == null) outcome.Agreed++;
-            else outcome.Failures.Add(subject + ": " + difference);
+            else {
+                // Keep the original disagreement visible. Reformat is an explicit alternative to source preservation.
+                bool recovered = kind == "edited documents" && ReformatAgrees(reader, officeImo, output);
+                if (recovered) outcome.RecoveredByReformat++;
+                outcome.Failures.Add(subject + ": " + difference + (recovered ? " (agrees after reformat)" : ""));
+            }
         }
         return outcome;
+    }
+
+    private static bool ReformatAgrees(IYamlConformanceEngine reader, IYamlConformanceEngine officeImo, byte[] output) {
+        try {
+            using var document = YamlDocument.Load(new MemoryStream(output, writable: false));
+            byte[] normalized = Utf8.GetBytes(document.ToString(new YamlSaveOptions { Reformat = true }));
+            var expected = officeImo.Load(output);
+            return YamlJsonEquivalence.FindDifference(expected, officeImo.Load(normalized)) == null &&
+                   YamlJsonEquivalence.FindDifference(expected, reader.Load(normalized)) == null;
+        } catch (Exception) {
+            return false;
+        }
     }
 
     private static bool Agrees(IYamlConformanceEngine reader, IYamlConformanceEngine officeImo, byte[] input) {

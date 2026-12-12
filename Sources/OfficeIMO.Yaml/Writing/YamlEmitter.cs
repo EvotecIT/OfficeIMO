@@ -34,6 +34,7 @@ internal sealed class YamlEmitter {
         public int Count;
         public bool AtValue;
         public bool ExplicitKey;
+        public bool QuotedKey;
         public bool PendingColon;
         public bool AliasKey;
         /// <summary>Spaces to write before the first entry, which continues the current line; -1 when entries start on new lines.</summary>
@@ -105,6 +106,9 @@ internal sealed class YamlEmitter {
     /// Double quotes stay where a value needs escapes that single quotes cannot write.
     /// </summary>
     public YamlStyle QuoteOverride { get; set; }
+
+    // Some readers treat a bare colon following a nested block as part of that block.
+    internal bool ExplicitEmptyKeys { get; set; }
 
     public YamlEmitter(TextWriter output, YamlWriterOptions options) {
         _out = output;
@@ -372,10 +376,12 @@ internal sealed class YamlEmitter {
             WriteBlockScalar(value, style == YamlStyle.Folded, parentIndent, contentIndent);
             return;
         }
-        // An empty key is written as a bare ':' (`: value`), which every reader takes as an empty key.
-        bool simpleKey = value.IndexOf('\n') < 0;
+        // Flow mappings need to distinguish quoted JSON keys from plain keys.
+        bool simpleKey = !(empty && ExplicitEmptyKeys) && value.IndexOf('\n') < 0;
         if (value.Length > YamlScalarFormat.MaxImplicitKeyLength) simpleKey = false;
-        BeginNode(Shape.Inline, empty, simpleKey, aliasKey: false, sequence: false, out _, out _);
+        BeginNode(Shape.Inline, empty, simpleKey, aliasKey: false, sequence: false, out _, out _,
+            quoted: style is YamlStyle.SingleQuoted or YamlStyle.DoubleQuoted,
+            leadingColon: style == YamlStyle.Plain && value.Length != 0 && value[0] == ':');
         switch (style) {
             case YamlStyle.Plain:
                 if (value.IndexOf('\n') < 0) WriteRun(value, 0, value.Length);
@@ -397,7 +403,8 @@ internal sealed class YamlEmitter {
     /// </summary>
     public void WriteSingleLine(string value, YamlStyle style) {
         if (style == YamlStyle.Plain && value.Length > 0 && TryWriteBlockKey(value)) return;
-        BeginNode(Shape.Inline, empty: value.Length == 0 && style == YamlStyle.Plain, simpleKey: true, aliasKey: false, sequence: false, out _, out _);
+        BeginNode(Shape.Inline, empty: value.Length == 0 && style == YamlStyle.Plain, simpleKey: true, aliasKey: false, sequence: false, out _, out _,
+            quoted: style == YamlStyle.SingleQuoted);
         if (style == YamlStyle.Plain) WriteRun(value, 0, value.Length);
         else WriteSingleQuoted(value);
         EndInline();
@@ -660,7 +667,7 @@ internal sealed class YamlEmitter {
     /// continues the current line (-1 when entries start on new lines); for block scalars it returns the parent's
     /// indentation and the content indentation.
     /// </summary>
-    private int BeginNode(Shape shape, bool empty, bool simpleKey, bool aliasKey, bool sequence, out int childIndent, out int padding) {
+    private int BeginNode(Shape shape, bool empty, bool simpleKey, bool aliasKey, bool sequence, out int childIndent, out int padding, bool quoted = false, bool leadingColon = false) {
         childIndent = 0;
         padding = -1;
         if (_depth == 0) StartDocument(explicitMarker: false);
@@ -757,14 +764,18 @@ internal sealed class YamlEmitter {
                     top.AtValue = true;
                     top.AliasKey = aliasKey;
                     top.ExplicitKey = empty && !props;
-                    if (!simpleKey && !empty) WriteRaw("? ");
+                    top.QuotedKey = quoted && simpleKey;
+                    if (top.ExplicitKey || (!simpleKey && !empty)) WriteRaw("? ");
                     WriteProperties(anchor, tag, trailingSpace: true);
                     return 0;
                 }
                 top.AtValue = false;
                 top.Count++;
                 // An entry with an empty key keeps its ':', or nothing of it would remain.
-                if (!empty || props || top.ExplicitKey) WriteRaw(top.AliasKey ? " : " : ": ");
+                // Keep the adjacent separator in {"key"::value}. Some readers
+                // interpret a separate leading colon as another value indicator.
+                if (leadingColon && top.QuotedKey && !props) WriteRaw(":");
+                else if (!empty || props || top.ExplicitKey) WriteRaw(top.AliasKey ? " : " : ": ");
                 WriteProperties(anchor, tag, trailingSpace: true);
                 return 0;
             default: // Slot

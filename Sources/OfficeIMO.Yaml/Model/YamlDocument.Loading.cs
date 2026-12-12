@@ -30,13 +30,13 @@ public sealed partial class YamlDocument {
     public static YamlDocument Load(Stream stream, YamlLoadOptions? options = null, CancellationToken cancellationToken = default) {
         RequireReadable(stream);
         options ??= YamlLoadOptions.Default;
-        byte[]? buffer = ArrayPool<byte>.Shared.Rent(InitialCapacity(stream));
+        byte[]? buffer = ArrayPool<byte>.Shared.Rent(InitialCapacity(stream, options.MaxInputBytes));
         try {
             int count = 0;
             while (true) {
                 if (count == buffer.Length) buffer = Grow(buffer, count);
                 cancellationToken.ThrowIfCancellationRequested();
-                int read = stream.Read(buffer, count, buffer.Length - count);
+                int read = stream.Read(buffer, count, StructuredInputWindow.ReadSize(buffer.Length - count, count, options.MaxInputBytes));
                 if (read <= 0) break;
                 count += read;
                 CheckInputSize(count, options);
@@ -70,12 +70,13 @@ public sealed partial class YamlDocument {
     public static async Task<YamlDocument> LoadAsync(Stream stream, YamlLoadOptions? options = null, CancellationToken cancellationToken = default) {
         RequireReadable(stream);
         options ??= YamlLoadOptions.Default;
-        byte[]? buffer = ArrayPool<byte>.Shared.Rent(InitialCapacity(stream));
+        byte[]? buffer = ArrayPool<byte>.Shared.Rent(InitialCapacity(stream, options.MaxInputBytes));
         try {
             int count = 0;
             while (true) {
                 if (count == buffer.Length) buffer = Grow(buffer, count);
-                int read = await stream.ReadAsync(buffer, count, buffer.Length - count, cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                int read = await stream.ReadAsync(buffer, count, StructuredInputWindow.ReadSize(buffer.Length - count, count, options.MaxInputBytes), cancellationToken).ConfigureAwait(false);
                 if (read <= 0) break;
                 count += read;
                 CheckInputSize(count, options);
@@ -162,10 +163,10 @@ public sealed partial class YamlDocument {
         if (!stream.CanRead) throw new ArgumentException("The stream must be readable.", nameof(stream));
     }
 
-    private static int InitialCapacity(Stream stream) {
-        if (!stream.CanSeek) return FileBufferSize;
-        long remaining = stream.Length - stream.Position;
-        return remaining <= 0 ? 256 : remaining >= int.MaxValue - 64 ? FileBufferSize : (int)remaining + 1;
+    private static int InitialCapacity(Stream stream, long? limit) {
+        long remaining = stream.CanSeek ? stream.Length - stream.Position : FileBufferSize - 1;
+        int capacity = remaining <= 0 ? 256 : remaining >= int.MaxValue - 64 ? FileBufferSize : (int)remaining + 1;
+        return StructuredInputWindow.ReadSize(capacity, 0, limit);
     }
 
     private static byte[] Grow(byte[] buffer, int count) {

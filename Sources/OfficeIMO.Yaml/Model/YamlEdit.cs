@@ -45,6 +45,9 @@ internal static class YamlEdit {
             style = YamlStyle.Plain;
         } else if (requested != YamlStyle.None) {
             style = YamlScalarFormat.Choose(text, requested, flow, key, QuoteFor(scalar, key));
+        } else if (flow && !key && text.Length != 0 && text[0] == ':' && scalar._style == YamlStyle.Plain) {
+            // A plain leading colon after an existing separator confuses several flow readers.
+            style = YamlScalarFormat.Choose(text, YamlStyle.SingleQuoted, flow, key, QuoteFor(scalar, key));
         } else if (CanRepresent(scalar._style, text, flow, key)) {
             style = scalar._style;
         } else {
@@ -446,8 +449,15 @@ internal static class YamlEdit {
             if (!node.HasSourceSpan) continue;
             node._state = (node._state & YamlNodeState.Aliased) | YamlNodeState.New;
             node._start = node._end = -1;
-            if (node is YamlMapping mapping) mapping._original = null;
-            else if (node is YamlSequence sequence) sequence._original = null;
+            // The first pass reached every child. Drop the lazy slot indexes as well as the
+            // original ordering before the subtree can move to another document's node table.
+            if (node is YamlMapping mapping) {
+                mapping._slots = null;
+                mapping._original = null;
+            } else if (node is YamlSequence sequence) {
+                sequence._slots = null;
+                sequence._original = null;
+            }
         }
     }
 

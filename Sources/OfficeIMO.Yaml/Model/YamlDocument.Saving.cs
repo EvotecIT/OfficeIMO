@@ -133,7 +133,7 @@ public sealed partial class YamlDocument {
             throw new NotSupportedException("A Unity file cannot be reformatted: Unity reads only its own layout. Save it without YamlSaveOptions.Reformat to keep that layout and change only edited lines.");
         }
         var text = new StringWriter(CultureInfo.InvariantCulture);
-        var emitter = new YamlEmitter(text, options) { QuoteOverride = quoteStyle };
+        var emitter = new YamlEmitter(text, options) { QuoteOverride = quoteStyle, ExplicitEmptyKeys = true };
         for (int i = 0; i < _parts.Count; i++) YamlModelWriter.WritePart(emitter, _parts[i], marker: _parts[i].HasStartMarker || i > 0);
         if (_parts.Count > 0) emitter.Finish();
         emitter.Release();

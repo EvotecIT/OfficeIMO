@@ -23,7 +23,10 @@ public static class OfficeDocumentReaderBuilderYamlExtensions {
 
     private static ReaderHandlerRegistration CreateRegistration(YamlReadOptions? yamlOptions) {
         YamlReadOptions? registered = Clone(yamlOptions);
+        long? limit = registered?.LoadOptions?.MaxInputBytes;
         return new ReaderHandlerRegistration {
+            MaxInputBytesCeiling = limit,
+            DefaultMaxInputBytes = limit,
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,
             DisplayName = "YAML Reader Adapter",

@@ -8,6 +8,44 @@ namespace OfficeIMO.Data.Conversions.Tests;
 
 // Tree <-> table contract: rows, path headers, canonical-only inference and the public DbDataReader bridge.
 public class TableConversionTests {
+    [Theory]
+    [InlineData(65001)]
+    [InlineData(1200)]
+    [InlineData(12001)]
+    public void ShortReadsKeepBomAndDocumentBoundaries(int codePage) {
+        Encoding encoding = Encoding.GetEncoding(codePage);
+        const string yaml = "---\nkind: Pod\nname: a\n---\nkind: Service\nname: b\n";
+        byte[] bytes = encoding.GetPreamble().Concat(encoding.GetBytes(yaml)).ToArray();
+        using var source = new SingleByteStream(bytes);
+        using var output = new MemoryStream();
+        DataConversion.Convert(source, DataFormat.Yaml, output, DataFormat.Csv);
+        Assert.Equal("kind,name\nPod,a\nService,b\n", Encoding.UTF8.GetString(output.ToArray()).Replace("\r\n", "\n"));
+    }
+
+    private sealed class SingleByteStream : MemoryStream {
+        public SingleByteStream(byte[] bytes) : base(bytes) { }
+        public override int Read(byte[] buffer, int offset, int count) => base.Read(buffer, offset, Math.Min(1, count));
+    }
+
+    [Theory]
+    [InlineData(DataFormat.Yaml)]
+    [InlineData(DataFormat.Toml)]
+    public void NonSeekableConversionStopsSpoolingAtTheFormatLimit(DataFormat format) {
+        using var input = new NonSeekableInput();
+        var options = new DataConversionOptions {
+            YamlReader = new OfficeIMO.Yaml.YamlReaderOptions { MaxInputBytes = 10 },
+            TomlReader = new OfficeIMO.Toml.TomlReaderOptions { MaxInputBytes = 10 }
+        };
+        var error = Assert.Throws<InvalidDataException>(() => DataConversion.Convert(input, format, Stream.Null, DataFormat.Csv, options));
+        Assert.Contains("MaxInputBytes", error.Message);
+        Assert.Equal(11, input.Position);
+    }
+
+    private sealed class NonSeekableInput : MemoryStream {
+        public NonSeekableInput() : base(new byte[4096]) { }
+        public override bool CanSeek => false;
+    }
+
     private const string Records = """
         [
           {"id": 1, "name": "Ann", "zip": "007", "price": 1.10, "big": 123456789012345678901234, "active": true,

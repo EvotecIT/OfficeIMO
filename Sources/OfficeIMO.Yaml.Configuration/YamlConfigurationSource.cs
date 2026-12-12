@@ -4,6 +4,10 @@ namespace OfficeIMO.Yaml.Configuration;
 
 /// <summary>A YAML file as an <see cref="IConfigurationSource"/>.</summary>
 public sealed class YamlConfigurationSource : FileConfigurationSource {
+    /// <summary>Document parsing settings, including input and nesting limits. Null uses the engine defaults.
+    /// Configure before building the provider. Configuration keys must remain unique ignoring case.</summary>
+    public YamlLoadOptions? LoadOptions { get; set; }
+
     /// <summary>Builds the <see cref="YamlConfigurationProvider"/> for this source.</summary>
     /// <param name="builder">The <see cref="IConfigurationBuilder"/>.</param>
     /// <returns>A <see cref="YamlConfigurationProvider"/>.</returns>
@@ -26,5 +30,5 @@ public sealed class YamlConfigurationProvider : FileConfigurationProvider {
     /// <param name="stream">The stream to read.</param>
     /// <exception cref="FormatException">The YAML is malformed, has duplicate keys, more than one document, or a root that is
     /// not a mapping.</exception>
-    public override void Load(Stream stream) => Data = YamlConfigurationFileParser.Parse(stream);
+    public override void Load(Stream stream) => Data = YamlConfigurationFileParser.Parse(stream, ((YamlConfigurationSource)Source).LoadOptions);
 }

@@ -65,6 +65,17 @@ using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("[Api]\nlimits.max =
         "The configuration provider read unexpected values.");
 }
 
+using (var settings = TomlDocument.Parse("service = {port = 80}")) {
+    const string patch = """[{"op":"replace","path":"/service/port","value":8080}]""";
+    string preview = settings.PreviewJsonPatch(patch);
+    Require(preview.Contains("8080", StringComparison.Ordinal) && settings.Select("service.port")!.AsString() == "80",
+        "Preview must describe the edit without applying it.");
+    settings.ApplyJsonPatch(patch);
+    using var updated = TomlDocument.Parse(settings.ToString());
+    Require(updated.Query("service.port").Count == 1 && updated.Select("service.port")!.AsString() == "8080",
+        "The patched setting did not survive a save and reload.");
+}
+
 Console.WriteLine("OfficeIMO.Toml NativeAOT smoke passed.");
 
 static void Require(bool condition, string message) {

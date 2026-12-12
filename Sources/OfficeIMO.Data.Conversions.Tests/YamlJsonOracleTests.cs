@@ -8,6 +8,17 @@ namespace OfficeIMO.Data.Conversions.Tests;
 // Cross-format oracle: every yaml-test-suite case with in.json converts to equal JSON data through both the streaming
 // route and the document-model route. Known gaps belong in Exceptions with a reason; the list only shrinks.
 public class YamlJsonOracleTests {
+    [Fact]
+    public void UnityDialectSurvivesStreamConversion() {
+        const string text = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!1 &42 stripped\nGameObject: {name: camera}\n";
+        using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text));
+        using var output = new MemoryStream();
+        DataConversion.Convert(source, DataFormat.Yaml, output, DataFormat.Json,
+            new DataConversionOptions { YamlReader = new YamlReaderOptions { Dialect = YamlDialect.Unity } });
+        using var json = System.Text.Json.JsonDocument.Parse(output.ToArray());
+        Assert.Equal("camera", json.RootElement.GetProperty("GameObject").GetProperty("name").GetString());
+    }
+
     private static readonly IReadOnlyDictionary<string, string> Exceptions = new Dictionary<string, string>(StringComparer.Ordinal);
 
     private static readonly Lazy<YamlTestSuite> Suite = new(() => YamlTestSuite.Load());

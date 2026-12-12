@@ -47,7 +47,8 @@ internal sealed class YamlSaveWalk {
             }
             if (part._commentBeforeSet) EmitPartComments(part, header: true);
             if (part._commentSet) EmitMarkerComment(part);
-            if (part.RootNode is not null) Visit(part.RootNode);
+            // An untouched root is still in the source range copied by the walk.
+            if (System.Threading.Volatile.Read(ref part._rootNode) is { } root) Visit(root);
             if (part._commentAfterSet) EmitPartComments(part, header: false);
         }
         Copy(_source.Length);

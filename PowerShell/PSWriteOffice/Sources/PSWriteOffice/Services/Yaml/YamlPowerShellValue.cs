@@ -27,8 +27,8 @@ internal static class YamlPowerShellValue {
                 var result = new PSObject();
                 foreach (DictionaryEntry entry in dictionary) {
                     string name = Convert.ToString(entry.Key, CultureInfo.InvariantCulture) ?? string.Empty;
-                    // A repeated name can only come from keys that differ in type but print alike; the last one wins.
-                    result.Properties.Remove(name);
+                    if (name.Length == 0 || result.Properties[name] != null)
+                        throw new InvalidDataException("A YAML key is empty or collides with another PowerShell property. Use -AsHashtable to preserve all keys.");
                     result.Properties.Add(new PSNoteProperty(name, FromYaml(entry.Value, false)));
                 }
                 return result;
