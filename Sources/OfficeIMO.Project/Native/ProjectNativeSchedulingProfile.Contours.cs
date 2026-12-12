@@ -16,6 +16,16 @@ internal static partial class ProjectNativeSchedulingProfile {
         return segments.ToArray();
     }
 
+    private static ProjectCalendarMath? CurveCalendar(ProjectAssignment assignment, DateTime start, DateTime finish, CancellationToken token) {
+        if ((finish.Date - start.Date).Days >= 366 || assignment.Task!.Start != start || assignment.Task.Finish != finish)
+            return null;
+        var resource = assignment.Resource!.Calendar ?? assignment.Document.Calendar;
+        if (resource == null) return null;
+        var calendar = new ProjectCalendarMath(assignment.Task.Calendar == null ? new[] { resource }
+            : new[] { resource, assignment.Task.Calendar }, 367, token);
+        return calendar.Snap(start, true) == start ? calendar : null;
+    }
+
     // MPP14 merges adjacent tenths with equal allocation. Check every cumulative
     // value and clock boundary before exposing any of the compact periods.
     private static bool TryReadNamedContour(ProjectAssignment assignment, ProjectNativeValue curve,
@@ -25,19 +35,15 @@ internal static partial class ProjectNativeSchedulingProfile {
         intervals = Array.Empty<(ProjectWorkingRange, decimal)>();
         if (curve.Length < CurveHeaderSize || curve.UInt32(28) is < 1 or > 6 ||
             curve.UInt16() is < 1 or > 10 || curve.Length != CurveHeaderSize + curve.UInt16() * CurveSegmentSize ||
-            curve.UInt32(32) != 0 || curve.UInt32(36) != 0 || curve.UInt32(40) != 0 ||
-            (finish.Date - start.Date).Days >= 366 || assignment.Task!.Start != start || assignment.Task.Finish != finish)
+            curve.UInt32(32) != 0 || curve.UInt32(36) != 0 || curve.UInt32(40) != 0)
             return false;
         contour = (ProjectWorkContour)curve.UInt32(28);
         var segments = ContourSegments(contour, work);
         if (segments.Length != curve.UInt16() || segments[segments.Length - 1].Work != work) return false;
         decimal span = segments[segments.Length - 1].End;
         if (!HasCurveHeader(curve, span, work, contour: (uint)contour)) return false;
-        var resource = assignment.Resource!.Calendar ?? assignment.Document.Calendar;
-        if (resource == null) return false;
-        var calendar = new ProjectCalendarMath(assignment.Task.Calendar == null ? new[] { resource }
-            : new[] { resource, assignment.Task.Calendar }, 367, token);
-        if (calendar.Snap(start, true) != start || calendar.Between(start, finish) != span) return false;
+        var calendar = CurveCalendar(assignment, start, finish, token);
+        if (calendar == null || calendar.Between(start, finish) != span) return false;
         intervals = new (ProjectWorkingRange, decimal)[curve.UInt16()];
         decimal previous = 0, cumulative = 0;
         var from = start;

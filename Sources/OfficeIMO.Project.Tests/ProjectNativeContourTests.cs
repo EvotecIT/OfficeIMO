@@ -6,6 +6,68 @@ public sealed class ProjectNativeContourTests {
     private static string Fixture(string extension) => ProjectNativeTests.Fixture("Contour." + extension, "Project2024Contours");
 
     [Fact]
+    public void InterruptedWorkPreservesEachGapAndHalfTimeAllocation() {
+        var path = ProjectNativeTests.Fixture("Split.mpp", "Project2024Contours");
+        using var native = ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 12 });
+        using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture("Split.xml", "Project2024Contours"));
+        Assert.Equal(4, native.Assignments.Count);
+        foreach (var assignment in native.Assignments) {
+            var expected = xml.Assignments.GetByUid(assignment.Uid);
+            Assert.Equal(ProjectWorkContour.Custom, assignment.WorkContour);
+            var intervals = assignment.TimephasedData.ToArray();
+            Assert.Equal(expected.Start, intervals.First().Start);
+            Assert.Equal(expected.Finish, intervals.Last().Finish);
+            // XML also emits a zero-work Saturday to Monday row for the regular weekend.
+            var gaps = expected.TimephasedData.Where(t => t.Type == 1 && t.Start!.Value.DayOfWeek != DayOfWeek.Saturday &&
+                System.Xml.XmlConvert.ToTimeSpan(t.Value!) == TimeSpan.Zero).ToArray();
+            Assert.Equal(gaps.Length + 1, intervals.Length);
+            for (int i = 0; i < gaps.Length; i++)
+                Assert.Equal(gaps[i].Finish, intervals[i + 1].Start);
+            Assert.Equal(expected.Work!.Value.Minutes, intervals.Sum(t => (decimal)System.Xml.XmlConvert.ToTimeSpan(t.Value!).TotalMinutes));
+        }
+        var three = native.Assignments.Single(a => a.Task!.Name == "Split 3").TimephasedData;
+        Assert.Equal(new DateTime(2026, 10, 9, 10, 0, 0), three[2].Finish);
+        Assert.Equal(new DateTime(2026, 10, 12, 10, 0, 0), three[3].Start);
+        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 11 }));
+    }
+
+    [Fact]
+    public void CalculatedSplitsRoundTripAtFullAndHalfAllocation() {
+        using var source = ProjectDocument.Load(ProjectNativeTests.Fixture("Split.mpp", "Project2024Contours"));
+        using var plan = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        var engineer = plan.Resources.AddWork("Engineer");
+        engineer.StandardRate = 125;
+        foreach (var original in source.Assignments) {
+            var task = plan.Tasks.Add(original.Task!.Name!);
+            task.Duration = original.Task.Duration;
+            var assignment = plan.Assignments.Add(task, engineer, original.Units!.Value);
+            assignment.WorkContour = ProjectWorkContour.Custom;
+            assignment.Work = assignment.RemainingWork = original.Work;
+            foreach (var part in original.TimephasedData) {
+                var interval = assignment.TimephasedData.Add();
+                interval.Uid = assignment.Uid;
+                interval.Type = 1;
+                interval.Start = part.Start;
+                interval.Finish = part.Finish;
+                interval.Value = part.Value;
+            }
+        }
+        plan.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+        using var output = new MemoryStream();
+        plan.Save(output, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
+        using var copy = ProjectDocument.Load(new MemoryStream(output.ToArray()));
+        Assert.Equal(4, copy.Assignments.Count);
+        foreach (var assignment in copy.Assignments) {
+            var expected = source.Assignments.Single(a => a.Task!.Name == assignment.Task!.Name);
+            Assert.Equal(ProjectWorkContour.Custom, assignment.WorkContour);
+            Assert.Equal(expected.Cost, assignment.Cost);
+            Assert.Equal(expected.Task!.Duration, assignment.Task!.Duration);
+            Assert.Equal(expected.TimephasedData.Select(t => (t.Start, t.Finish, t.Value)),
+                assignment.TimephasedData.Select(t => (t.Start, t.Finish, t.Value)));
+        }
+    }
+
+    [Fact]
     public void NamedContoursKeepProducerWorkAndSpansWithoutExpandingDays() {
         var path = Fixture("mpp");
         using var native = ProjectDocument.Load(path);

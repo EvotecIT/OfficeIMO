@@ -173,6 +173,8 @@ internal sealed partial class ProjectNativeWriter {
                 WriteBaselineCurves(editor, assignment, assignment.Baselines, assignment.TimephasedData) &&
                 ProjectNativeSchedulingProfile.TryEncodeRemainingWork(assignment, _token, out var curve)) {
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.RemainingWorkCurve, curve);
+                if (assignment.WorkContour == ProjectWorkContour.Custom)
+                    editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.AssignmentContourFlag, new byte[] { 1 });
                 HandleTree(path + "/Timephased");
                 Handle(path + "/WorkContour");
                 if (assignment.PercentWorkComplete == 0) Handle(path + "/PercentWorkComplete");

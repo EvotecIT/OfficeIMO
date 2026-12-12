@@ -1,5 +1,11 @@
 # Work contours
 
-Microsoft Project desktop 16.0.20625.20206 saved both files from one synthetic OfficeIMO schedule. The repository license covers these fixtures.
+Microsoft Project desktop 16.0.20625.20206 saved each pair from a synthetic OfficeIMO schedule. The repository license covers these fixtures.
+
+## Contour pair
 
 Starting on Monday 5 October 2026 at 08:00, each of eight automatic tasks has five days of work assigned to the same engineer at 100% and 125 per hour. Set WorkContour to each value from 0 through 7 in order, recalculating after each change. Save the MPP and export Project XML. Each assignment retains 40 hours. Native records group consecutive periods with identical units. The XML export splits the same work at additional boundaries, including weekends. Turtle uses rounded boundaries and fractional cumulative values.
+
+## Split pair
+
+Four automatic five-day tasks start on the same Monday with the same engineer. The first three have 100% allocation and the fourth has 50%. Interrupt all four from 6 October 08:00 to 7 October 08:00. Interrupt the last three again from 8 October 13:00 to 9 October 08:00. For the third task add a final interruption from 9 October 10:00 to 12 October 10:00. Project records 40 hours for each full allocation and 20 hours for the half allocation.

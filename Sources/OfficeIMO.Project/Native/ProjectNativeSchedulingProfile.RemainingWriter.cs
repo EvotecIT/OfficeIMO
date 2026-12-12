@@ -19,11 +19,16 @@ internal static partial class ProjectNativeSchedulingProfile {
             var calendar = new ProjectCalendarMath(assignment.Task.Calendar == null ? new[] { resource }
                 : new[] { resource, assignment.Task.Calendar }, 367, token);
             var contour = assignment.WorkContour ?? ProjectWorkContour.Flat;
-            bool named = contour != ProjectWorkContour.Flat;
+            bool split = contour == ProjectWorkContour.Custom;
+            bool named = !split && contour != ProjectWorkContour.Flat;
+            if (split && (units is not (1m or .5m) || assignment.Task.Start != start || assignment.Task.Finish != finish))
+                return false;
             if (named && (units != 1m || (int)contour is < 1 or > 6 ||
                 assignment.Task.Start != start || assignment.Task.Finish != finish)) return false;
             var segments = named ? ContourSegments(contour, total.Minutes) : null;
             if (segments != null && segments[segments.Length - 1].Work != total.Minutes) return false;
+            var runs = split ? new List<(decimal End, decimal Work, decimal Weight)>(7) : null;
+            decimal cumulative = 0;
             int index = 0;
             decimal minutes = 0;
             DateTime cursor = start;
@@ -33,7 +38,13 @@ internal static partial class ProjectNativeSchedulingProfile {
                 if (part.Uid != assignment.Uid || part.Unit is not (null or 1) ||
                     part.Start is not DateTime from || from < cursor || part.Finish is not DateTime end || end <= from || end > finish ||
                     part.Value == null) return false;
-                if (from != cursor && (!named || calendar.Between(cursor, from) != 0)) return false;
+                if (from != cursor) {
+                    decimal gap = calendar.Between(cursor, from);
+                    if (split && gap > 0) {
+                        minutes += gap;
+                        if (!AppendRun(runs!, minutes, cumulative, 0)) return false;
+                    } else if ((!named && !split) || gap != 0) return false;
+                }
                 decimal working = calendar.Between(from, end);
                 decimal fraction = units;
                 if (segments != null && working > 0) {
@@ -41,9 +52,20 @@ internal static partial class ProjectNativeSchedulingProfile {
                     fraction = segments[index].Weight;
                     if (minutes + working == segments[index].End) index++;
                 }
-                if (ProjectXmlValue.ParseWork(part.Value).Minutes != working * fraction) return false;
+                decimal amount = ProjectXmlValue.ParseWork(part.Value).Minutes;
+                if (split && amount == 0) fraction = 0;
+                if (amount != working * fraction) return false;
+                if (split && working > 0) {
+                    cumulative += amount;
+                    if (!AppendRun(runs!, minutes + working, cumulative, fraction)) return false;
+                }
                 minutes += working;
                 cursor = end;
+            }
+            if (runs != null) {
+                if (runs.Count is not (3 or 5 or 7) || cumulative != total.Minutes) return false;
+                segments = runs.ToArray();
+                index = runs.Count;
             }
             decimal ticks = minutes * CurveClockUnitsPerMinute;
             if (cursor != finish || (segments == null ? minutes * units != total.Minutes : index != segments.Length) || ticks != decimal.Truncate(ticks) ||
@@ -58,7 +80,7 @@ internal static partial class ProjectNativeSchedulingProfile {
             writer.Write(FullUnitsMarker * (double)units);
             writer.Write((double)(total.Minutes * 1000m));
             writer.Write(checked((uint)ticks));
-            writer.Write((int)contour);
+            writer.Write(split ? 0 : (int)contour);
             if (segments == null) writer.Write(1);
             else {
                 stream.Position = CurveHeaderSize;
@@ -77,5 +99,14 @@ internal static partial class ProjectNativeSchedulingProfile {
             // Keep the normal per-field loss findings when equivalence cannot be proved.
             return false;
         }
+    }
+
+    private static bool AppendRun(List<(decimal End, decimal Work, decimal Weight)> runs,
+        decimal end, decimal work, decimal weight) {
+        if (runs.Count == 0 && weight == 0) return false;
+        if (runs.Count > 0 && runs[runs.Count - 1].Weight == weight) runs[runs.Count - 1] = (end, work, weight);
+        else if (runs.Count < 7) runs.Add((end, work, weight));
+        else return false;
+        return true;
     }
 }

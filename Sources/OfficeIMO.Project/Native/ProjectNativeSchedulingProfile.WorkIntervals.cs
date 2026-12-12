@@ -63,9 +63,15 @@ internal static partial class ProjectNativeSchedulingProfile {
             (ProjectWorkingRange Range, decimal Work)[]? intervals;
             ProjectWorkContour contour;
             try {
-                if (!HasQualifiedWorkMetadata(record) || record.Boolean(AssignmentContourFlag) != false ||
+                if (!HasQualifiedWorkMetadata(record) || record.Boolean(AssignmentContourFlag) is not bool split ||
                     record.Value(RemainingWorkCurve) is not ProjectNativeValue curve) continue;
-                if (IsFlatCurve(curve, work.Minutes / units, work.Minutes, units)) {
+                if (split) {
+                    var calendar = CurveCalendar(assignment, start, finish, token);
+                    if (calendar == null || units is not (1m or .5m) ||
+                        !TryReadSplitCurve(curve, calendar, start, calendar.Between(start, finish), work.Minutes, units, out intervals) ||
+                        intervals[intervals.Length - 1].Range.Finish != finish) continue;
+                    contour = ProjectWorkContour.Custom;
+                } else if (IsFlatCurve(curve, work.Minutes / units, work.Minutes, units)) {
                     contour = ProjectWorkContour.Flat;
                     intervals = null;
                 } else if (units != 1m || !TryReadNamedContour(assignment, curve, start, finish, work.Minutes, token,
