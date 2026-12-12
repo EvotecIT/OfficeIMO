@@ -7,6 +7,48 @@ public sealed class ProjectMpxTests {
     private static ProjectSaveOptions Options(bool allow = true) => new ProjectSaveOptions { Format = ProjectFileFormat.Mpx4, AllowLoss = allow };
 
     [Fact]
+    public void AmbiguousLocalizedDurationWithoutALanguageDeclarationIsRejected() {
+        Assert.Throws<InvalidDataException>(() => Read("MPX,Microsoft Project for Windows,4.0,ANSI\r\n61,1,40,90,98\r\n70,Task,1t,1,1\r\n"));
+    }
+
+    [Theory]
+    [InlineData("de")]
+    [InlineData("fr")]
+    [InlineData("it")]
+    [InlineData("pt")]
+    [InlineData("es")]
+    public void LocalizedNumericTablesKeepDurationsFlagsAndRelationships(string language) {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "MpxLocalized", language + ".mpx");
+        using var project = ProjectDocument.Load(path);
+        var task = project.Tasks.GetByUid(3);
+        Assert.Equal("Build", task.Name);
+        Assert.Equal(1, task.Parent!.Uid);
+        Assert.Equal(new DateTime(2026, 10, 8), task.Start);
+        Assert.Equal(ProjectDurationUnit.Day, task.Duration!.Value.Unit);
+        Assert.Equal(5m, task.Duration.Value.Value);
+        Assert.Equal(ProjectTaskType.FixedUnits, task.Type);
+        Assert.True(task.IsCritical);
+        Assert.Equal(ProjectConstraintType.AsSoonAsPossible, task.ConstraintType);
+        Assert.Equal(2, Assert.Single(project.Dependencies).Predecessor!.Uid);
+        var assignment = Assert.Single(project.Assignments);
+        Assert.Equal(1200m, assignment.Work!.Value.Minutes);
+        Assert.Equal(0.5m, assignment.Units!.Value.Value);
+        using var unchanged = new MemoryStream();
+        project.Save(unchanged);
+        Assert.Equal(File.ReadAllBytes(path), unchanged.ToArray());
+        task.Name = "Assemble";
+        if (language == "de")
+            Assert.Contains(project.AssessSave(Options(false)).Diagnostics, d => d.Code == "PROJECT_MPX_DATE_STYLE");
+        using var edited = new MemoryStream();
+        project.Save(edited, Options());
+        using var reopened = ProjectDocument.Load(edited);
+        Assert.Equal("Assemble", reopened.Tasks.GetByUid(3).Name);
+        Assert.Equal(task.Start, reopened.Tasks.GetByUid(3).Start);
+        Assert.Equal(2, Assert.Single(reopened.Dependencies).Predecessor!.Uid);
+        Assert.Equal(1200m, Assert.Single(reopened.Assignments).Work!.Value.Minutes);
+    }
+
+    [Fact]
     public void FlattenedWorkWeekRetainsItsOmissionCategory() {
         using var project = ProjectDocument.Create();
         var calendar = project.Calendars.AddStandardWorkingWeek(); project.Calendar = calendar;

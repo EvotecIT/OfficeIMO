@@ -1,0 +1,23 @@
+MPX,Microsoft Project for Windows,4.0,ANSI
+10,$,1,2,.,","
+11,1,0,1,"8,00","40,00",,,0,0
+12,1,1,480,/,:,am,pm,20,20
+20,Standard,0,1,1,1,1,1,0
+25,1
+25,2,08:00,12:00,13:00,17:00
+25,3,08:00,12:00,13:00,17:00
+25,4,08:00,12:00,13:00,17:00
+25,5,08:00,12:00,13:00,17:00
+25,6,08:00,12:00,13:00,17:00
+25,7
+30,Delivery,,,Standard,05/10/2026,14/10/2026,0,12/12/2026,,,,,"2,5d",,0d,,8d,,0d,0%,,,,,0h,0h
+40,Nombre,Trabajo,Trabajo Restante,ID,ID Único
+41,1,20,23,40,49
+50,Engineer,20h,20h,1,1
+60,Nombre,WBS,Nivel de Esquema,Trabajo,Trabajo Restante,% Trabajo Completado,Duración,Duración Restante,% Completado,Comienzo,Fin,Comienzo Temprano,Fin Temprano,Comienzo Tardí­o,Fin TardÃ­o,Predecesoras,Fijo,Crí­tico,ID,Tipo de Restricción,ID Único,Summary
+61,1,2,3,20,23,25,40,43,44,50,51,52,53,54,55,70,80,82,90,91,98,120
+70,Delivery,1,1,"2,5d","2,5d",0%,8d,8d,0%,05/10/2026,14/10/2026,05/10/2026,14/10/2026,05/10/2026,14/10/2026,,No,Sí­,1,Lo antes posible,1,Sí­
+70,Design,1.1,2,0d,0d,0%,3d,3d,0%,05/10/2026,07/10/2026,05/10/2026,07/10/2026,05/10/2026,07/10/2026,,No,Sí­,2,Lo antes posible,2
+70,Build,1.2,2,"2,5d","2,5d",0%,5d,5d,0%,08/10/2026,14/10/2026,08/10/2026,14/10/2026,08/10/2026,14/10/2026,2,No,Sí­,3,Lo antes posible,3
+75,1,"0,5",20h,,0h,0h,,,,08/10/2026,14/10/2026,,1
+76,,0,0,NA,NA

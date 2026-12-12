@@ -43,7 +43,7 @@ internal static partial class ProjectMpxFields {
         new Field<ProjectTask>(68, "Constraint Date", "ConstraintDate", (t, s, v) => t.ConstraintDate = v.Date(s), t => ProjectMpxValues.Text(t.ConstraintDate)),
         new Field<ProjectTask>(81, "Milestone", "IsMilestone", (t, s, v) => t.IsMilestone = v.Flag(s), t => ProjectMpxValues.Text(t.IsMilestone)),
         new Field<ProjectTask>(82, "Critical", "IsCritical", (t, s, v) => t.IsCritical = v.Flag(s), t => ProjectMpxValues.Text(t.IsCritical)),
-        new Field<ProjectTask>(91, "Constraint Type", "ConstraintType", (t, s, v) => t.ConstraintType = Constraint(s), t => ConstraintText(t.ConstraintType)),
+        new Field<ProjectTask>(91, "Constraint Type", "ConstraintType", (t, s, v) => t.ConstraintType = Constraint(v.ConstraintName(s)), t => ConstraintText(t.ConstraintType)),
         new Field<ProjectTask>(95, "Priority", "Priority", (t, s, v) => t.Priority = Priority(s), t => PriorityText(t.Priority)),
         new Field<ProjectTask>(80, "Fixed", "Type", (t, s, v) => t.Type = v.Flag(s) ? ProjectTaskType.FixedDuration : ProjectTaskType.FixedUnits, t => t.Type == null ? "" : ProjectMpxValues.Text(t.Type == ProjectTaskType.FixedDuration)),
         new Field<ProjectTask>(93, "Free Slack", "FreeSlackMinutes", (t, s, v) => t.FreeSlackMinutes = v.Minutes(v.Duration(s)), t => t.FreeSlackMinutes == null ? "" : ProjectMpxValues.Text(t.FreeSlackMinutes) + "m"),

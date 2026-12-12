@@ -49,11 +49,51 @@ internal sealed class ProjectMpxValues {
         if (number != decimal.Truncate(number)) OnLoss?.Invoke("Fractional progress is rounded to the model's whole percentage; the original lexical value remains in the MPX source bytes.");
         return (int)decimal.Round(number, 0, MidpointRounding.AwayFromZero);
     }
-    internal bool Flag(string value) => value.ToUpperInvariant() switch {
-        "1" or "YES" or "TRUE" => true, "0" or "NO" or "FALSE" => false,
-        _ => throw new InvalidDataException("Invalid MPX flag: " + value)
-    };
+    private (string Yes, string No, string Asap, string Day, string Hour)? _terms;
+
+    // Header dates precede field tables. Resolve the language from paired text and numeric
+    // task definitions before reading any values. The separator alone is ambiguous.
+    internal void ReadVocabulary(List<string[]> records, CancellationToken token) {
+        for (int i = 1; i + 1 < records.Count; i++) {
+            token.ThrowIfCancellationRequested();
+            var fields = records[i];
+            var ids = records[i + 1];
+            if (Get(fields, 0) != "60" || Get(ids, 0) != "61" || fields.Length != ids.Length) continue;
+            int name = Array.IndexOf(ids, "1"), outline = Array.IndexOf(ids, "3");
+            if (name < 1 || outline < 1) return;
+            _terms = (fields[name], fields[outline]) switch {
+                ("Name", "Gliederungsebene") => ("Ja", "Nein", "So früh wie möglich", "t", "h"),
+                ("Nom", "Niveau hiérarchique") => ("Oui", "Non", "Dès Que Possible", "j", "h"),
+                ("Nome", "Livello Esterno") => ("Si", "No", "Appena Possibile", "g", "o"),
+                ("Nome", "Nível Externo") => ("Sim", "Não", "O Mais Breve Possível", "d", "h"),
+                ("Nombre", "Nivel de Esquema") => ("Sí", "No", "Lo antes posible", "d", "h"),
+                _ => null
+            };
+            return;
+        }
+    }
+
+    internal string ConstraintName(string value) => _terms is { } terms && value.Equals(terms.Asap, StringComparison.OrdinalIgnoreCase)
+        ? "ASAP" : value;
+
+    internal bool Flag(string value) {
+        if (_terms is { } terms) {
+            // The Spanish producer writes a trailing soft hyphen after Sí.
+            if (value.Equals(terms.Yes, StringComparison.OrdinalIgnoreCase) || (terms.Yes == "Sí" && value == "Sí\u00ad")) return true;
+            if (value.Equals(terms.No, StringComparison.OrdinalIgnoreCase)) return false;
+        }
+        return value.ToUpperInvariant() switch {
+            "1" or "YES" or "TRUE" => true, "0" or "NO" or "FALSE" => false,
+            _ => throw new InvalidDataException("Invalid MPX flag: " + value)
+        };
+    }
     internal ProjectDuration Duration(string value, int? defaultUnit = null) {
+        if (_terms is { } terms && value.Length > 1) {
+            int length = value.EndsWith("?", StringComparison.Ordinal) ? value.Length - 1 : value.Length;
+            string suffix = value.Substring(length - 1, 1).ToLowerInvariant();
+            if (length > 1 && char.IsDigit(value[length - 2]) && (suffix == terms.Day || suffix == terms.Hour))
+                value = value.Substring(0, length - 1) + (suffix == terms.Day ? "d" : "h") + value.Substring(length);
+        }
         var match = Regex.Match(value, @"^\s*([+-]?[\d.,]+)\s*(e?)(min(?:ute)?s?|m|h(?:our)?s?|d(?:ay)?s?|w(?:eek)?s?|mo(?:nth)?s?)?\s*(\?)?\s*$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         if (!match.Success) throw new InvalidDataException("Invalid MPX duration: " + value);
@@ -85,9 +125,10 @@ internal sealed class ProjectMpxValues {
     }
     private DateTimeFormatInfo DateFormat() {
         var format = (DateTimeFormatInfo)Invariant.DateTimeFormat.Clone();
+        format.Calendar = new GregorianCalendar { TwoDigitYearMax = 2029 };
         format.DateSeparator = DateSeparator; format.TimeSeparator = TimeSeparator;
         format.AMDesignator = Am; format.PMDesignator = Pm;
-        format.Calendar = new GregorianCalendar { TwoDigitYearMax = 2029 };
+        if (_terms?.Day == "t") format.AbbreviatedDayNames = new[] { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" };
         return format;
     }
     internal DateTime Date(string value) {

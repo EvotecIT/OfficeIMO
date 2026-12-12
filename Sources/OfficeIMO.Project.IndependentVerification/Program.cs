@@ -4,6 +4,21 @@ using System.Text.Json;
 
 // An opt-in independent file reader/writer oracle. This project is intentionally
 // outside the OfficeIMO solution and has no runtime or package consumers.
+if (args.Length == 3 && args[0] == "localized-mpx") {
+    string directory = Path.GetFullPath(args[2]);
+    if (Directory.Exists(directory)) throw new IOException("Choose a new output directory.");
+    var schedule = new UniversalProjectReader().Read(Path.GetFullPath(args[1]));
+    Directory.CreateDirectory(directory);
+    foreach (string language in new[] { "de", "es", "fr", "it", "pt" }) {
+        var writer = new org.mpxj.mpx.MPXWriter();
+        writer.setLocale(org.mpxj.mpx.MPXWriter.getSupportedLocales().Single(l => l.toString() == language));
+        writer.setUseLocaleDefaults(true);
+        var stream = new java.io.FileOutputStream(Path.Combine(directory, language + ".mpx"));
+        try { writer.write(schedule.JavaObject, stream); }
+        finally { stream.close(); }
+    }
+    return 0;
+}
 if (args.Length == 3 && args[0] == "batch-mspdi") {
     string directory = Path.GetFullPath(args[1]);
     var inputs = Directory.GetFiles(directory, args[2]).Where(p => new[] { ".mpp", ".mpt", ".mpx" }.Contains(Path.GetExtension(p).ToLowerInvariant())).OrderBy(p => p).ToArray();

@@ -74,6 +74,7 @@ internal static partial class ProjectMpxCodec {
         }
         internal void Read(ProjectMpxRecords input) {
             _listSeparator = input.Separator;
+            _values.ReadVocabulary(input.Records, _token);
             for (int i = 1; i < input.Records.Count; i++) {
                 _token.ThrowIfCancellationRequested(); _row = i + 1;
                 var r = input.Records[i]; int kind = ProjectMpxValues.Integer(r[0]);

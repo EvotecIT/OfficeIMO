@@ -135,7 +135,12 @@ internal sealed partial class ProjectMpxWriter {
             if (time != decimal.Truncate(time)) throw new NotSupportedException("MPX default time is measured in whole minutes.");
             defaultTime = ProjectMpxValues.Text(time);
         }
-        Record("12", "2", "1", defaultTime, "/", ":", "AM", "PM", _document.MpxSource?.DateFormat ?? "0", _document.MpxSource?.BarDateFormat ?? "0");
+        // Style 9 expects a weekday prefix. Rewrites emit numeric year-first dates.
+        string date = _document.MpxSource?.DateFormat ?? "0";
+        string bar = _document.MpxSource?.BarDateFormat ?? "0";
+        if (date == "9")
+            Diagnostic("PROJECT_MPX_DATE_STYLE", "Rewriting numeric dates replaces weekday-prefixed date style 9 with style 0.", "/MPX/DateFormat");
+        Record("12", "2", "1", defaultTime, "/", ":", "AM", "PM", date == "9" ? "0" : date, bar);
     }
     private void Header() {
         string calendar = "Standard";
