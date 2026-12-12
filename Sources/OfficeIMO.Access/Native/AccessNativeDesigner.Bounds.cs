@@ -117,7 +117,7 @@ namespace OfficeIMO.Access {
                 if (control.Children.Count != 0 || string.IsNullOrEmpty(control.Name) ||
                     control.NativeKind is not (100 or 109 or 111) ||
                     control.Properties.Any(p => p.NativeCode is not (54 or 141 or 150 or 44 or 20 or 17 or 27 or 376 or
-                        159 or 379 or 261 or 346 or 93 or 91)))
+                        159 or 379 or 261 or 346 or 93 or 91) && !IsEventCode(p.NativeCode)))
                     throw new NotSupportedException("Unsupported compact control layout.");
                 return control.NativeKind == 111 ? 99U : 96U;
             }

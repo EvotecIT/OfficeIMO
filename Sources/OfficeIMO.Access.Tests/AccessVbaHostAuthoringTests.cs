@@ -293,6 +293,29 @@ namespace OfficeIMO.Access.Tests {
                 if (stream.Path != boundForm.StoragePath + "Blob" && stream.Path != boundReport.StoragePath + "Blob")
                     Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
 
+            form.SetCaption("Contacts");
+            form.SetControlBounds("GroupChoice1", 160, 1350, 3080, 410);
+            report.SetCaption("Products", "Label0");
+            report.SetControlBounds("Label0", 110, 150, 3910, 410);
+            report.SetWidth(4050);
+            using var edited = AccessDocument.Load(new MemoryStream(Save(document)));
+            var contacts = edited.Forms["BoundForm1"].Definition!;
+            var products = edited.Reports["BoundReport"].Definition!;
+            Assert.Equal("Contacts", contacts.Caption);
+            Assert.Equal(4050, products.Width);
+            var choice = Nodes(contacts).Single(n => n.Name == "GroupChoice1");
+            var title = Nodes(products).Single(n => n.Name == "Label0");
+            Assert.Equal(160, choice.Left);
+            Assert.Equal(combo.RowSource, choice.RowSource);
+            Assert.Equal("Products", title.Caption);
+            Assert.Equal(3910, title.Width);
+            foreach (var node in new[] { contacts, products, choice, title })
+                Assert.Equal(procedure, Assert.Single(node.EventBindings).Expression);
+            Assert.Equal(baseline.Count, edited.ApplicationStreams.Count);
+            foreach (var stream in edited.ApplicationStreams)
+                if (stream.Path != form.StoragePath + "Blob" && stream.Path != report.StoragePath + "Blob")
+                    Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+
             boundForm.SetEventBinding(AccessEventKind.Open, null);
             boundForm.SetEventBinding(AccessEventKind.AfterUpdate, null, "GroupChoice1");
             boundReport.SetEventBinding(AccessEventKind.Close, null);
@@ -301,6 +324,21 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => boundReport.SetWidth(8000));
             foreach (var stream in copy.ApplicationStreams)
                 Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+        }
+
+        [Theory]
+        [InlineData("Private Sub Form_Open()\r\nEnd Sub\r\n")]
+        [InlineData("Private Sub Form_Open(Cancel As Integer)\r\nCancel = 1\r\nEnd Sub\r\n")]
+        [InlineData("Private Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\nPrivate Sub Form_Close()\r\nEnd Sub\r\n")]
+        public void CompactPropertyEditsRejectUnqualifiedHandlersWithoutChangingTheDatabase(string source) {
+            using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var form = document.Forms["BoundForm1"];
+            form.CodeBehind(source);
+            form.SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
+            var before = Save(document);
+            Assert.Throws<NotSupportedException>(() => form.SetCaption("Contacts"));
+            Assert.Throws<NotSupportedException>(() => form.SetWidth(3400));
+            Assert.Equal(before, Save(document));
         }
 
         [Fact]

@@ -29,6 +29,12 @@ namespace OfficeIMO.Access {
                     throw new InvalidOperationException("Create code-behind before binding an event procedure.");
             }
             options ??= new OfficeVbaWriteOptions();
+            EditDesignerString(host, native, controlName, code, expression, "event.set", options, cancellation);
+        }
+
+        private byte[] GetDesignerBlob(AccessDesigner host, AccessNativeDatabase native,
+            AccessNativeDatabase.CompactEdit edit, OfficeVbaWriteOptions options, CancellationToken cancellation) {
+            var blob = native.GetApplicationBlob(host, edit);
             if (host.Definition is { ExtendedCompact: true } && host.CompactHasModule == true) {
                 // Check the existing document class and its native identity. Event edits
                 // only change designer records and never rewrite the source or compile it.
@@ -38,8 +44,10 @@ namespace OfficeIMO.Access {
                 }, cancellation);
                 if (!native.GetVbaHostNames(project).Contains(host.VbaClassName))
                     throw new NotSupportedException("The compact designer has no matching document class.");
+                if (edit == AccessNativeDatabase.CompactEdit.Property)
+                    AccessDesignReader.ValidateCompactHandlers(host, ReadLayoutHandlers(project, host.VbaClassName, cancellation));
             }
-            EditDesignerString(host, native, controlName, code, expression, "event.set", options, cancellation);
+            return blob;
         }
 
         internal AccessDesigner AddDesigner(bool report, string name, AccessDesign layout) {
@@ -79,7 +87,7 @@ namespace OfficeIMO.Access {
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");
             var options = new OfficeVbaWriteOptions();
             ValidateNativeApplicationMutation(options);
-            var blob = native.GetApplicationBlob(host, AccessNativeDatabase.CompactEdit.Property);
+            var blob = GetDesignerBlob(host, native, AccessNativeDatabase.CompactEdit.Property, options, cancellation);
             var changed = edit(blob, native.MaxCatalogObjects);
             ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation);
         }
@@ -147,7 +155,7 @@ namespace OfficeIMO.Access {
             ValidateNativeApplicationMutation(options);
             var edit = code == 17 ? AccessNativeDatabase.CompactEdit.Property :
                 AccessNativeDesigner.IsEventCode(code) ? AccessNativeDatabase.CompactEdit.Event : AccessNativeDatabase.CompactEdit.None;
-            byte[] blob = native.GetApplicationBlob(host, edit);
+            byte[] blob = GetDesignerBlob(host, native, edit, options, cancellation);
             byte[] changed = AccessNativeDesigner.ReplaceString(blob, controlName, code, expression,
                 native.MaxCatalogObjects, native.MaxMetadataBytes, cancellation, clickMacro);
             ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation);

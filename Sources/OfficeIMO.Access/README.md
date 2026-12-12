@@ -485,7 +485,7 @@ contacts.SetWidth(3400);
 document.Save("contacts.mdb");
 ```
 
-The same compact Jet 4 form supports inert event text. Set the binding after editing the layout. Clear all bindings on that form before changing its dimensions or captions again.
+The same compact Jet 4 form supports inert event text. Set the binding after editing the layout. On a form without a class, clear all bindings before changing its dimensions or captions again.
 
 ```csharp
 using var database = AccessDocument.Load("designer-jet4.mdb");
@@ -494,13 +494,14 @@ contacts.SetEventBinding(AccessEventKind.AfterUpdate, "=Len(\"sample\")", "Group
 database.Save("contacts-with-binding.mdb");
 ```
 
-To associate an existing control with a form procedure, attach the class first. The operation validates the native class identity and stores the binding. The caller supplies the matching VBA declaration. OfficeIMO never compiles or runs it.
+To associate an existing control with a form procedure, attach the class first. The operation validates the native class identity and stores the binding. The caller supplies the matching VBA declaration. To edit captions or dimensions with a class attached, bind every procedure, use only procedure bindings and keep the handlers empty or limited to apostrophe comments. The declaration must match the event signature, including parameter names and types. OfficeIMO never compiles or runs it.
 
 ```csharp
 using var database = AccessDocument.Load("designer-jet4.mdb");
 var form = database.Forms["BoundForm1"];
 form.CodeBehind("Private Sub GroupChoice1_AfterUpdate()\r\nEnd Sub\r\n");
 form.SetEventBinding(AccessEventKind.AfterUpdate, "[Event Procedure]", "GroupChoice1");
+form.SetCaption("Contacts");
 database.Save("contacts-with-class.mdb");
 ```
 

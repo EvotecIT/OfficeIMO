@@ -76,7 +76,7 @@ namespace OfficeIMO.Access {
                         "Argument-free actions are read without execution. Other layouts remain preserve-only.", model.Id),
                     AccessDesigner { CanEditCompactProperties: true } => new AccessDiagnostic(
                         "access.application.compact-properties",
-                        "This compact layout supports inert events, explicit captions and qualified control and section dimensions.", model.Id),
+                        "This compact layout supports inert events. Caption and dimension edits validate any attached class and its event procedures first.", model.Id),
                     AccessDesigner { CanEditCompactEvents: true } => new AccessDiagnostic(
                         "access.application.compact-events",
                         "Compact layouts with a class module or existing event bindings allow event edits after host validation.", model.Id),

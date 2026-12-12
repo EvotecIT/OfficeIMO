@@ -13,8 +13,14 @@ namespace OfficeIMO.Access {
 
         internal bool HasPendingDelta => Streams.Any(IsDesignerDelta) && Definition?.IncludesDelta != true;
 
-        internal bool CanEditCompactProperties => CanEditCompactEvents && CompactHasModule == false &&
-            Definition!.DescendantsAndSelf().All(node => node.EventBindings.Count == 0);
+        internal bool CanEditCompactProperties => CanEditCompactEvents && HasCompatibleBindings();
+
+        private bool HasCompatibleBindings() {
+            var bindings = Definition!.DescendantsAndSelf().SelectMany(node => node.EventBindings);
+            if (CompactHasModule != true) return !bindings.Any();
+            return bindings.Any() && bindings.All(binding =>
+                binding.Expression.Equals("[Event Procedure]", StringComparison.OrdinalIgnoreCase));
+        }
 
         // The desktop Jet profile has one Long property (HasModule) and no optional trailing property.
         // Null means the carrier is not qualified for a compact event edit.

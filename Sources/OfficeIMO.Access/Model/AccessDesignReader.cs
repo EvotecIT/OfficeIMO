@@ -11,6 +11,35 @@ namespace OfficeIMO.Access {
         internal static AccessDesign ReadForEvaluation(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections) =>
             Read(host, sections, Purpose.Report);
 
+        internal static void ValidateCompactHandlers(AccessDesigner host, HashSet<string> handlers) {
+            foreach (var node in host.Definition!.DescendantsAndSelf())
+                ValidateEvents(host, node, true, handlers, proceduresOnly: true);
+            if (handlers.Count != 0)
+                throw new NotSupportedException("Each event procedure must match a designer or control binding.");
+        }
+
+        private static void ValidateEvents(AccessDesigner host, AccessDesignerNode node, bool editing,
+            HashSet<string>? handlers, bool proceduresOnly = false) {
+            var events = node.Properties.Where(p => AccessNativeDesigner.IsEventCode(p.NativeCode)).ToArray();
+            if (events.Length != 0) {
+                if (!editing || events.Length != events.Select(p => p.NativeCode).Distinct().Count())
+                    throw new NotSupportedException("Designer events can change the layout.");
+                foreach (var binding in events) {
+                    if (binding.NativeId != AccessNativeDesigner.PropertyId(node.NativeKind, binding.NativeCode) ||
+                        binding.NativeType != 12 || binding.NativeDefaultWidth != 4 || binding.Value is not string name)
+                        throw new NotSupportedException("Unqualified designer event property.");
+                    if (name.Equals("[Event Procedure]", StringComparison.OrdinalIgnoreCase)) {
+                        if (handlers == null || !handlers.Remove(AccessNativeDesigner.LayoutProcedure(node, binding.NativeCode)))
+                            throw new NotSupportedException("The event binding requires a matching private procedure.");
+                        continue;
+                    }
+                    if (proceduresOnly || !host.Document.Macros.Any(m => m.HasDefinition && m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                        throw new NotSupportedException("Layout edits require a resolved, inert named macro for every event.");
+                    AccessDesign.ValidateName(name);
+                }
+            }
+        }
+
         private static AccessDesign Read(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections, Purpose purpose, HashSet<string>? handlers = null) {
             var root = host.Definition;
             if (root is { ExtendedCompact: true })
@@ -18,24 +47,7 @@ namespace OfficeIMO.Access {
             if (root == null || root.NativeKind != (host.Document.Reports.Contains(host) ? 151 : 150) || root.Width is not int width || root.Caption == null)
                 throw new NotSupportedException("The designer requires a decoded layout with explicit width and caption.");
             void Check(AccessDesignerNode node, params ushort[] codes) {
-                var events = node.Properties.Where(p => AccessNativeDesigner.IsEventCode(p.NativeCode)).ToArray();
-                if (events.Length != 0) {
-                    if (purpose != Purpose.Edit || events.Length != events.Select(p => p.NativeCode).Distinct().Count())
-                        throw new NotSupportedException("Designer events can change the layout.");
-                    foreach (var binding in events) {
-                        if (binding.NativeId != AccessNativeDesigner.PropertyId(node.NativeKind, binding.NativeCode) ||
-                            binding.NativeType != 12 || binding.NativeDefaultWidth != 4 || binding.Value is not string name)
-                            throw new NotSupportedException("Unqualified designer event property.");
-                        if (name.Equals("[Event Procedure]", StringComparison.OrdinalIgnoreCase)) {
-                            if (handlers == null || !handlers.Remove(AccessNativeDesigner.LayoutProcedure(node, binding.NativeCode)))
-                                throw new NotSupportedException("The event binding requires a matching private procedure.");
-                            continue;
-                        }
-                        if (!host.Document.Macros.Any(m => m.HasDefinition && m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-                            throw new NotSupportedException("Layout edits require a resolved, inert named macro for every event.");
-                        AccessDesign.ValidateName(name);
-                    }
-                }
+                ValidateEvents(host, node, purpose == Purpose.Edit, handlers);
                 CheckProperties(node, codes);
             }
             ValidateStorage(host, handlers != null);
