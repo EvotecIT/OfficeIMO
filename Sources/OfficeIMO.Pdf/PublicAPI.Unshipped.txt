@@ -556,3 +556,14 @@ static OfficeIMO.Pdf.PdfTextImportOptionsFluent.MaxCharacters(this OfficeIMO.Pdf
 static OfficeIMO.Pdf.PdfTextImportOptionsFluent.MaxPages(this OfficeIMO.Pdf.PdfTextImportOptions! pdfTextImportOptions, int value) -> OfficeIMO.Pdf.PdfTextImportOptions!
 static OfficeIMO.Pdf.PdfTextRedlineOptionsFluent.MinMoveLength(this OfficeIMO.Pdf.PdfTextRedlineOptions! pdfTextRedlineOptions, int value) -> OfficeIMO.Pdf.PdfTextRedlineOptions!
 static OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptionsFluent.MaxEncodedImageBytes(this OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions! pdfVisibleSignatureAppearanceOptions, long value) -> OfficeIMO.Pdf.PdfVisibleSignatureAppearanceOptions!
+OfficeIMO.Pdf.PdfRedactionArea.Entities.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfRedactionEntity!>!
+OfficeIMO.Pdf.PdfRedactionEntity.Confidence.get -> double
+OfficeIMO.Pdf.PdfRedactionEntity.Scheme.get -> string!
+OfficeIMO.Pdf.PdfRedactionSearchOptions.AddEntity(params string![]! values) -> OfficeIMO.Pdf.PdfRedactionSearchOptions!
+OfficeIMO.Pdf.PdfRedactionSearchOptions.Entities.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.Pdf.PdfRedactionSearchOptions.MinimumConfidence.get -> double
+OfficeIMO.Pdf.PdfRedactionSearchOptions.MinimumConfidence.set -> void
+static OfficeIMO.Pdf.PdfRedactionSearchOptionsFluent.Entities(this OfficeIMO.Pdf.PdfRedactionSearchOptions! pdfRedactionSearchOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Pdf.PdfRedactionSearchOptions!
+static OfficeIMO.Pdf.PdfRedactionSearchOptionsFluent.Entity(this OfficeIMO.Pdf.PdfRedactionSearchOptions! pdfRedactionSearchOptions, string! item) -> OfficeIMO.Pdf.PdfRedactionSearchOptions!
+static OfficeIMO.Pdf.PdfRedactionSearchOptionsFluent.MinimumConfidence(this OfficeIMO.Pdf.PdfRedactionSearchOptions! pdfRedactionSearchOptions, double value) -> OfficeIMO.Pdf.PdfRedactionSearchOptions!
+OfficeIMO.Pdf.PdfRedactionEntity

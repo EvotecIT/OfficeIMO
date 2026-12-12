@@ -7,6 +7,7 @@ internal sealed class PdfRedactionAffectedField {
     internal PdfRedactionAffectedField(string name) => Name = name;
 
     internal string Name { get; }
+    internal IReadOnlyList<PdfRedactionEntity> Entities { get; set; } = Array.Empty<PdfRedactionEntity>();
     internal bool NameHoldsSearch { get; set; }
     internal List<PdfDictionary> ValueOwners { get; } = new();
     internal List<PdfDictionary> Widgets { get; } = new();
@@ -32,7 +33,7 @@ internal static partial class PdfRedactionApplier {
     /// field, so a field reaching a page in scope is affected as a whole. Signature fields are not values.
     /// </summary>
     internal static PdfRedactionFormAnalysis AnalyzeFormFields(Dictionary<int, PdfIndirectObject> objects, PdfDictionary? catalog,
-        IReadOnlyList<int> pageObjectNumbers, PdfRedactionSearchCriteria[] criteria, ISet<int> scope, bool includeFieldsWithoutWidgets, PdfReadLimits limits) {
+        IReadOnlyList<int> pageObjectNumbers, PdfRedactionSearchCriteria[] criteria, ISet<int> scope, bool includeFieldsWithoutWidgets, PdfReadLimits limits, Func<IReadOnlyList<PdfRedactionEntity>>? takeEntities = null) {
         var analysis = new PdfRedactionFormAnalysis();
         if (criteria.Length == 0 || catalog is null) return analysis;
         PdfDictionary? acroForm = PdfObjectLookup.Resolve(objects, catalog.Items.TryGetValue("AcroForm", out PdfObject? formValue) ? formValue : null) as PdfDictionary;
@@ -105,6 +106,7 @@ internal static partial class PdfRedactionApplier {
             bool nameHolds = criteria.Any(criterion => criterion.Matches(name));
             if (holders.Count == 0 && staleWidgets.Count == 0 && !nameHolds) return (pages, widgets);
             var affected = new PdfRedactionAffectedField(name) { NameHoldsSearch = nameHolds };
+            if (takeEntities != null) affected.Entities = takeEntities();
             affected.ValueOwners.AddRange(holders);
             // A cleared value leaves every widget it reaches showing old text, so all of them follow.
             affected.Widgets.AddRange(holders.Count > 0 || nameHolds ? widgets : staleWidgets);

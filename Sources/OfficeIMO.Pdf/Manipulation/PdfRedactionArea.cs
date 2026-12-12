@@ -24,7 +24,7 @@ public sealed class PdfRedactionArea {
         : this(pageNumber, x, y, width, height, label, textRenderingMode: null, exactGeometry: null, contentScope, appearanceMode) {
     }
 
-    private PdfRedactionArea(int pageNumber, double x, double y, double width, double height, string? label, int? textRenderingMode, PdfRedactionGeometry? exactGeometry, PdfRedactionContentScope contentScope, PdfRedactionAppearanceMode appearanceMode, PdfRedactionGlyphSelection? glyphSelection = null, PdfRedactionSearchCriteria? searchCriteria = null) {
+    private PdfRedactionArea(int pageNumber, double x, double y, double width, double height, string? label, int? textRenderingMode, PdfRedactionGeometry? exactGeometry, PdfRedactionContentScope contentScope, PdfRedactionAppearanceMode appearanceMode, PdfRedactionGlyphSelection? glyphSelection = null, PdfRedactionSearchCriteria? searchCriteria = null, PdfRedactionArea? source = null) {
         if (pageNumber < 1) {
             throw new ArgumentOutOfRangeException(nameof(pageNumber), "Page number must be greater than zero.");
         }
@@ -59,6 +59,12 @@ public sealed class PdfRedactionArea {
         ExactGeometry = exactGeometry;
         GlyphSelection = glyphSelection;
         SearchCriteria = searchCriteria;
+        Entities = source?.Entities ?? Array.Empty<PdfRedactionEntity>();
+        if (source?.SearchCriteria == null && searchCriteria?.Entities != null) {
+            var selected = searchCriteria.Entities.Resolve(label);
+            Entities = Entities.Count == 0 ? selected : Array.AsReadOnly(selected.Concat(Entities).ToArray());
+            if (Entities.Count > 0) OriginalLabel = "entity:" + string.Join(",", Entities.Select(static item => item.Scheme).Distinct());
+        }
     }
 
     /// <summary>One-based page number.</summary>
@@ -81,6 +87,17 @@ public sealed class PdfRedactionArea {
 
     internal string? OriginalLabel { get; }
 
+    /// <summary>Recognized schemes and confidence scores, without matched values.</summary>
+    public IReadOnlyList<PdfRedactionEntity> Entities { get; private set; }
+
+    internal PdfRedactionArea WithRelatedEntities(IReadOnlyList<PdfRedactionEntity> related) {
+        var copy = (PdfRedactionArea)MemberwiseClone();
+        var primary = Entities;
+        copy.Entities = Array.AsReadOnly(primary.Concat(related).GroupBy(static item => (item.Scheme, item.Confidence))
+            .Select(static group => group.First()).ToArray());
+        return copy;
+    }
+
     /// <summary>Intersecting content removal policy for this reviewed area.</summary>
     public PdfRedactionContentScope ContentScope { get; }
 
@@ -96,7 +113,7 @@ public sealed class PdfRedactionArea {
     /// <summary>Returns this area with a different review label, preserving its geometry and removal policy.</summary>
     /// <remarks>Use this when editing a search-derived mark. Reconstructing a rectangle loses its precise glyph and rotated geometry evidence.</remarks>
     public PdfRedactionArea WithLabel(string? label) =>
-        new PdfRedactionArea(PageNumber, X, Y, Width, Height, label, TextRenderingMode, ExactGeometry, ContentScope, AppearanceMode, GlyphSelection, SearchCriteria);
+        new PdfRedactionArea(PageNumber, X, Y, Width, Height, label, TextRenderingMode, ExactGeometry, ContentScope, AppearanceMode, GlyphSelection, SearchCriteria, this);
 
     internal int? TextRenderingMode { get; }
 
@@ -151,19 +168,19 @@ public sealed class PdfRedactionArea {
         PdfRedactionGeometry.RectangleIntersectsQuadrilateral(X, Y, Width, Height, first, second, third, fourth);
 
     internal PdfRedactionArea WithExactGeometry(PdfRedactionGeometry exactGeometry) =>
-        new PdfRedactionArea(PageNumber, X, Y, Width, Height, OriginalLabel, TextRenderingMode, exactGeometry, ContentScope, AppearanceMode, GlyphSelection, SearchCriteria);
+        new PdfRedactionArea(PageNumber, X, Y, Width, Height, OriginalLabel, TextRenderingMode, exactGeometry, ContentScope, AppearanceMode, GlyphSelection, SearchCriteria, this);
 
     internal PdfRedactionArea WithTextRenderingMode(int textRenderingMode) =>
-        new PdfRedactionArea(PageNumber, X, Y, Width, Height, OriginalLabel, textRenderingMode, ExactGeometry, ContentScope, AppearanceMode, GlyphSelection, SearchCriteria);
+        new PdfRedactionArea(PageNumber, X, Y, Width, Height, OriginalLabel, textRenderingMode, ExactGeometry, ContentScope, AppearanceMode, GlyphSelection, SearchCriteria, this);
 
     internal PdfRedactionArea WithPolicies(PdfRedactionContentScope contentScope, PdfRedactionAppearanceMode appearanceMode) =>
-        new PdfRedactionArea(PageNumber, X, Y, Width, Height, OriginalLabel, TextRenderingMode, ExactGeometry, contentScope, appearanceMode, GlyphSelection, SearchCriteria);
+        new PdfRedactionArea(PageNumber, X, Y, Width, Height, OriginalLabel, TextRenderingMode, ExactGeometry, contentScope, appearanceMode, GlyphSelection, SearchCriteria, this);
 
     internal PdfRedactionArea WithSearchCriteria(PdfRedactionSearchCriteria? searchCriteria) =>
-        new PdfRedactionArea(PageNumber, X, Y, Width, Height, OriginalLabel, TextRenderingMode, ExactGeometry, ContentScope, AppearanceMode, GlyphSelection, searchCriteria);
+        new PdfRedactionArea(PageNumber, X, Y, Width, Height, OriginalLabel, TextRenderingMode, ExactGeometry, ContentScope, AppearanceMode, GlyphSelection, searchCriteria, this);
 
     internal PdfRedactionArea WithGlyphSelection(PdfRedactionGlyphSelection glyphSelection) =>
-        new PdfRedactionArea(PageNumber, X, Y, Width, Height, OriginalLabel, TextRenderingMode, ExactGeometry, ContentScope, AppearanceMode, glyphSelection, SearchCriteria);
+        new PdfRedactionArea(PageNumber, X, Y, Width, Height, OriginalLabel, TextRenderingMode, ExactGeometry, ContentScope, AppearanceMode, glyphSelection, SearchCriteria, this);
 
     private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 }

@@ -16,11 +16,13 @@ public sealed partial class PdfRedactionPlan {
         TimeSpan? searchRegexTimeout = null,
         IReadOnlyCollection<int>? searchPageNumbers = null,
         IReadOnlyCollection<string>? alternateTextSections = null,
-        IReadOnlyDictionary<int, Dictionary<string, int>>? alternateTextPlacements = null) {
-        Preflight = preflight;
+        IReadOnlyDictionary<int, Dictionary<string, int>>? alternateTextPlacements = null, PdfRedactionEntitySearch? entitySearch = null) {
+        EntitySearch = entitySearch;
         Areas = Array.AsReadOnly(areas.ToArray());
         PdfRedactionSearchCriteria[] textCriteria = areas.Select(static area => area.SearchCriteria).OfType<PdfRedactionSearchCriteria>().Distinct().ToArray();
-        Matches = Array.AsReadOnly(matches.Select(match => match.Kind != PdfRedactionMatchKind.FormField && match.Text is string text && textCriteria.Any(criterion => criterion.Matches(text))
+        bool suppressText = entitySearch != null || textCriteria.Any(static criterion => criterion.Entities != null);
+        Preflight = suppressText ? preflight.WithoutDocumentContent() : preflight;
+        Matches = Array.AsReadOnly(matches.Select(match => suppressText || match.Kind != PdfRedactionMatchKind.FormField && match.Text is string text && textCriteria.Any(criterion => criterion.Matches(text))
             ? match.WithText(null) : match).ToArray());
         Findings = findings;
         RequestedSearchCriteria = Array.AsReadOnly(searchCriteria?.ToArray() ?? Array.Empty<string>());
@@ -69,6 +71,7 @@ public sealed partial class PdfRedactionPlan {
 
     internal bool SearchMatchCase { get; }
 
+    internal PdfRedactionEntitySearch? EntitySearch { get; }
     internal System.Text.RegularExpressions.RegexOptions SearchRegexOptions { get; }
 
     internal TimeSpan SearchRegexTimeout { get; }

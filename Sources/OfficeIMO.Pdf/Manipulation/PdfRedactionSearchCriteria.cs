@@ -13,7 +13,8 @@ internal sealed class PdfRedactionSearchCriteria {
     private readonly Regex[] _expressions;
     private readonly StringComparison _comparison;
 
-    private PdfRedactionSearchCriteria(string[] literals, Regex[] expressions, StringComparison comparison, bool coversAllPages, IReadOnlyCollection<string> affectedFields, IReadOnlyCollection<int> pageNumbers) {
+    private PdfRedactionSearchCriteria(string[] literals, Regex[] expressions, StringComparison comparison, bool coversAllPages, IReadOnlyCollection<string> affectedFields, IReadOnlyCollection<int> pageNumbers, PdfRedactionEntitySearch? entities) {
+        Entities = entities;
         _literals = literals;
         _expressions = expressions;
         _comparison = comparison;
@@ -23,6 +24,7 @@ internal sealed class PdfRedactionSearchCriteria {
     }
 
     /// <summary>True when the search wasn't limited to pages, so content tied to no page is in scope.</summary>
+    internal PdfRedactionEntitySearch? Entities { get; }
     internal bool CoversAllPages { get; }
     internal IReadOnlyCollection<int> PageNumbers { get; }
 
@@ -30,16 +32,28 @@ internal sealed class PdfRedactionSearchCriteria {
     internal IReadOnlyCollection<string> AffectedFields { get; }
 
     internal PdfRedactionSearchCriteria WithAffectedFields(IEnumerable<string> fields) =>
-        new PdfRedactionSearchCriteria(_literals, _expressions, _comparison, CoversAllPages, new HashSet<string>(fields, StringComparer.Ordinal), PageNumbers);
+        new PdfRedactionSearchCriteria(_literals, _expressions, _comparison, CoversAllPages, new HashSet<string>(fields, StringComparer.Ordinal), PageNumbers, Entities);
 
-    internal static PdfRedactionSearchCriteria? Create(IEnumerable<string> literals, IEnumerable<Regex> expressions, bool matchCase, bool coversAllPages, IReadOnlyCollection<int>? pageNumbers = null) {
+    internal static PdfRedactionSearchCriteria? Create(IEnumerable<string> literals, IEnumerable<Regex> expressions, bool matchCase, bool coversAllPages, IReadOnlyCollection<int>? pageNumbers = null, PdfRedactionEntitySearch? entities = null) {
         string[] literalCriteria = literals.ToArray();
         Regex[] expressionCriteria = expressions.ToArray();
-        return literalCriteria.Length == 0 && expressionCriteria.Length == 0
-            ? null : new PdfRedactionSearchCriteria(literalCriteria, expressionCriteria, matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase, coversAllPages, Array.Empty<string>(), pageNumbers ?? Array.Empty<int>());
+        return entities is null && literalCriteria.Length == 0 && expressionCriteria.Length == 0
+            ? null : new PdfRedactionSearchCriteria(literalCriteria, expressionCriteria, matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase, coversAllPages, Array.Empty<string>(), pageNumbers ?? Array.Empty<int>(), entities);
+    }
+
+    // Only the planning scan collects evidence. Verification uses the immutable criteria copy.
+    internal Action<PdfRedactionEntity>? OnEntity { get; set; }
+
+    private bool MatchesEntity(string text) {
+        if (Entities == null) return false;
+        var matches = Entities.Find(text);
+        if (OnEntity != null) {
+            foreach (var match in matches) OnEntity(new PdfRedactionEntity(match.Scheme.Id, match.Confidence));
+        }
+        return matches.Count > 0;
     }
 
     internal bool Matches(string text) =>
         _literals.Any(literal => PdfTextSearchNormalization.Contains(text, literal, _comparison)) ||
-        _expressions.Any(expression => expression.IsMatch(text));
+        _expressions.Any(expression => expression.IsMatch(text)) || MatchesEntity(text);
 }

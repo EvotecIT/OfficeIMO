@@ -6,6 +6,13 @@ namespace OfficeIMO.Pdf;
 public sealed partial class PdfDocumentPreflight {
     private readonly PdfDocumentInfo? _documentInfo;
     private readonly Exception? _readFailure;
+    private bool _omitContent;
+
+    internal PdfDocumentPreflight WithoutDocumentContent() {
+        var copy = (PdfDocumentPreflight)MemberwiseClone();
+        copy._omitContent = true;
+        return copy;
+    }
 
     /// <summary>Redaction can trust the classic graph or the independently checked compressed-object selection.</summary>
     internal bool CanNormalizeRedactionObjectGraph => RedactionObjectGraphProof?.Value == true;
@@ -58,7 +65,7 @@ public sealed partial class PdfDocumentPreflight {
     public PdfDocumentProbe Probe { get; }
 
     /// <summary>Parsed document information when content extraction is authorized; otherwise <see langword="null"/>.</summary>
-    public PdfDocumentInfo? DocumentInfo => PdfPermissionAuthorization.CanExtractContent(Probe.Security, PermissionPolicy)
+    public PdfDocumentInfo? DocumentInfo => !_omitContent && PdfPermissionAuthorization.CanExtractContent(Probe.Security, PermissionPolicy)
         ? _documentInfo
         : null;
 

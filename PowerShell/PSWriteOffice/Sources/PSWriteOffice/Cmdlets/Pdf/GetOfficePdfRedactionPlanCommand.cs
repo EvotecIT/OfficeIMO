@@ -23,7 +23,7 @@ public sealed partial class GetOfficePdfRedactionPlanCommand : PSCmdlet {
                 WriteObject(document.Redactions.Plan(new[] { new PdfRedactionArea(Page, X.ToPoints(), Y.ToPoints(), Width.ToPoints(), Height.ToPoints(), Label) }));
             else {
                 bool regex = ParameterSetName.StartsWith("Pattern", StringComparison.Ordinal);
-                var search = PdfRedactionCommandOptions.Create(regex ? null : Text, regex ? Pattern : null, CaseSensitive.IsPresent);
+                var search = PdfRedactionCommandOptions.Create(regex ? null : Text, regex ? Pattern : null, CaseSensitive.IsPresent, Entity, MinimumConfidence);
                 WriteObject(document.Redactions.Search(search));
             }
         }

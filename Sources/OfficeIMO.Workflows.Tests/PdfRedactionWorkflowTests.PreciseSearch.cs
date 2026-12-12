@@ -7,6 +7,36 @@ namespace OfficeIMO.Workflows.Tests {
         [Theory]
         [InlineData(PdfRedactionTextSelection.LogicalBlocks)]
         [InlineData(PdfRedactionTextSelection.MatchedGlyphs)]
+        public async Task EntityReviewKeepsSchemeAndConfidenceWithoutDisclosingText(PdfRedactionTextSelection selection) {
+            using var scope = new RedactionTestDirectory();
+            string input = scope.PathFor("source.pdf");
+            PdfDocument.Create().Paragraph(p => p.AddText("PESEL: 44051401359")).Save(input);
+            var recipe = CreateRecipe("PL.PESEL");
+            recipe.Rules[0].Kind = PdfRedactionRuleKind.Entity;
+            recipe.Rules[0].TextSelection = selection;
+            var runner = new OfficeWorkflowRunner();
+            var plan = await runner.RunRedactionAsync(new PdfRedactionWorkflowRequest {
+                Mode = PdfRedactionWorkflowMode.PlanOnly, InputPath = input, Recipe = recipe
+            });
+            Assert.True(plan.Succeeded, plan.Summary);
+            var candidate = Assert.Single(plan.Candidates);
+            Assert.True(candidate.Confidence >= 0.5);
+            Assert.Equal("PL.PESEL", Assert.Single(candidate.Entities).Scheme);
+            Assert.DoesNotContain("44051401359", JsonSerializer.Serialize(plan));
+            var result = await runner.RunRedactionAsync(new PdfRedactionWorkflowRequest {
+                Mode = PdfRedactionWorkflowMode.ApplyAndVerify, InputPath = input, OutputPath = scope.PathFor("out.pdf"),
+                Recipe = recipe, Decisions = new PdfRedactionDecisionManifest {
+                    SourceSha256 = plan.SourceSha256, RecipeSha256 = plan.RecipeSha256, ApprovedCandidateIds = { candidate.Id }
+                }
+            });
+            Assert.True(result.Succeeded, result.Summary);
+            Assert.Contains("PL.PESEL", JsonSerializer.Serialize(result.Evidence));
+            Assert.DoesNotContain("44051401359", JsonSerializer.Serialize(result.Evidence));
+        }
+
+        [Theory]
+        [InlineData(PdfRedactionTextSelection.LogicalBlocks)]
+        [InlineData(PdfRedactionTextSelection.MatchedGlyphs)]
         public async Task TextOnlyApplyAndVerifyReportTheSameRemovalCount(PdfRedactionTextSelection selection) {
             using RedactionTestDirectory scope = new RedactionTestDirectory();
             string input = scope.PathFor("source.pdf"), output = scope.PathFor("redacted.pdf");

@@ -56,7 +56,9 @@ public enum PdfRedactionRuleKind {
     /// <summary><see cref="PdfLogicalElementKind"/> name.</summary>
     LogicalKind,
     /// <summary>Existing standard PDF /Redact annotations.</summary>
-    RedactAnnotations
+    RedactAnnotations,
+    /// <summary>Comma-separated entity scheme IDs or kinds in native text.</summary>
+    Entity
 }
 
 /// <summary>One serializable redaction search rule.</summary>
@@ -67,7 +69,10 @@ public sealed class PdfRedactionRule {
     public PdfRedactionRuleKind Kind { get; set; }
     /// <summary>Rule value. Required except for <see cref="PdfRedactionRuleKind.RedactAnnotations"/>; omitted from result evidence.</summary>
     public string? Value { get; set; }
-    /// <summary>Native text selection policy. MatchedGlyphs requires a Literal or Regex rule and NativeOnly detection.</summary>
+    /// <summary>Optional confidence threshold for entity searches.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? MinimumConfidence { get; set; }
+    /// <summary>MatchedGlyphs requires a native literal, regex or entity rule.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public PdfRedactionTextSelection TextSelection { get; set; }
     /// <summary>Intersecting content removal policy for candidates produced by this rule.</summary>
@@ -222,6 +227,7 @@ public sealed class PdfRedactionWorkflowCandidate {
         X = areas.Min(static area => area.X); Y = areas.Min(static area => area.Y);
         double right = areas.Max(static area => area.Right); double top = areas.Max(static area => area.Top);
         Width = right - X; Height = top - Y;
+        Entities = areas.SelectMany(static area => area.Entities).ToArray();
         Confidence = confidence; Provider = provider; Model = model; Language = language;
     }
     /// <summary>Source- and geometry-bound stable candidate identifier.</summary>
@@ -246,8 +252,10 @@ public sealed class PdfRedactionWorkflowCandidate {
     public double Height { get; }
     /// <summary>Complete normalized area set governed by this one approval decision.</summary>
     public IReadOnlyList<PdfRedactionWorkflowArea> Areas { get; }
-    /// <summary>Lowest OCR confidence for this candidate, when OCR-derived.</summary>
+    /// <summary>Entity recognition confidence or lowest OCR confidence, when available.</summary>
     public double? Confidence { get; }
+    /// <summary>Recognized schemes and confidence scores without matched values.</summary>
+    public IReadOnlyList<PdfRedactionEntity> Entities { get; }
     /// <summary>OCR provider identifier, when available.</summary>
     public string? Provider { get; }
     /// <summary>OCR model identifier, when available.</summary>

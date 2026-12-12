@@ -689,7 +689,6 @@ PPMd and CAB Quantum need independently verified clean-room wire briefs as descr
 
 The [Core entity recognition guide](officeimo.entities.md) covers field validation, text recognition and masking. The [design](officeimo.entities-design.md) describes the planned document and host integrations.
 
-- [ ] Add entity criteria to PDF redaction search and a `PdfRedactionRuleKind.Entity` workflow rule, and `-Entity` to `Get-OfficePdfRedactionPlan` and `Remove-OfficePdfContent`. Plans and evidence record scheme ids and confidence, never values.
 - [ ] Add `Test-OfficeEntity`, `Find-OfficeEntity`, `Protect-OfficeText` and `Get-OfficeEntityScheme` to PSWriteOffice, and the same validate, find and mask operations to the CLI and MCP server, with values left out of output unless requested.
 - [ ] Validate party VAT and tax registrations, FA(3) NIP values and BIC through the entity schemes in `OfficeIMO.Invoicing`. Keep identifiers outside the catalog as advisory findings.
 - [ ] Give `OfficeIMO.Email` an RFC 5321/5322/6531 address check and an IDNA-aware comparison key from the email scheme for contact consolidation.

@@ -59,6 +59,10 @@ internal static partial class PdfTextEditor {
                 includeUnsafeSpans: true, hiddenOptionalContentOnly: true,
                 cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates), "regex:" + search.RegularExpressions[index]);
         }
+        if (search.EntitySearch != null) {
+            foreach (var hit in FindEntityHits(pdf, search, options, readOptions, budget, true))
+                AddLines(new[] { hit }, hit.Match.Text);
+        }
         return candidates;
 
         void AddLines(IReadOnlyList<TextSearchHit> hits, string label) {
@@ -225,6 +229,15 @@ internal static partial class PdfTextEditor {
         }
     }
 
+    private static IReadOnlyList<TextSearchHit> FindEntityHits(byte[] pdf, PdfRedactionSearchOptions search,
+        PdfTextSearchOptions options, PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget, bool hidden) =>
+        FindHits(pdf, string.Empty, options, readOptions, budget, unit => {
+            budget.Charge(unit.Text.Length);
+            return search.EntitySearch!.Find(unit.Text, search.CancellationToken)
+                .Select(match => new TextSearchRange(match.Start, match.Length, search.EntitySearch!.Register(new[] { match })));
+        }, includeUnsafeSpans: true, hiddenOptionalContentOnly: hidden,
+            cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates);
+
     // Reuse the editor's source-range, line-flow and table boundaries instead of
     // approximating a substring's position from logical-block text lengths.
     internal static IReadOnlyList<PdfRedactionArea> FindRedactionAreas(
@@ -257,6 +270,14 @@ internal static partial class PdfTextEditor {
                 unit => RegexRanges(unit.Text, expression), includeUnsafeSpans: true, hiddenOptionalContentOnly: true,
                 cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates),
                 "regex:" + search.RegularExpressions[index], true);
+        }
+        if (search.EntitySearch != null) {
+            foreach (var hit in FindEntityHits(pdf, search, options, readOptions, budget, false))
+                AddHits(new[] { hit }, hit.Match.Text, false);
+            if (searchHiddenLayers) {
+                foreach (var hit in FindEntityHits(pdf, search, options, readOptions, budget, true))
+                    AddHits(new[] { hit }, hit.Match.Text, true);
+            }
         }
         PdfRedactionArea[] areas = drafts
             .GroupBy(static draft => (draft.Page, draft.Left, draft.Bottom, draft.Right, draft.Top))
