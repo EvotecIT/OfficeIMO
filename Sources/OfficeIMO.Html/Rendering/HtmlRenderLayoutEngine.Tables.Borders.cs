@@ -70,8 +70,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double EmptyRowJoin(int row, int boundary, HtmlRenderBorderSide edge) {
             if (row <= 0 || row >= rows.Count - 1 || rows[row].Cells.Count != 0
                 || edge.Style != "solid" || rows[row].Height <= 0D) return 0D;
+            // Repeated row groups copy complete strokes. A join must not
+            // extend a header or footer stroke outside its reusable bounds.
+            if (rows[row - 1].IsHeader != rows[row].IsHeader || rows[row + 1].IsHeader != rows[row].IsHeader
+                || rows[row - 1].IsFooter != rows[row].IsFooter || rows[row + 1].IsFooter != rows[row].IsFooter) return 0D;
             if (winners.TryGetValue(new CollapsedBorderKey(false, boundary, row), out var middle)
-                && middle.Border.ParticipatesInLayout) return 0D;
+                && (middle.Border.Style == "hidden" || middle.Border.ParticipatesInLayout)) return 0D;
             if (!winners.TryGetValue(new CollapsedBorderKey(false, boundary, row - 1), out var above)
                 || !winners.TryGetValue(new CollapsedBorderKey(false, boundary, row + 1), out var below)
                 || !edge.Equals(above.Border) || !edge.Equals(below.Border)) return 0D;
