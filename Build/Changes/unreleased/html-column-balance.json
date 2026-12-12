@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Html"
   ],
-  "description": "HTML columns balance empty fixed-height blocks before a spanning element even with column-fill set to auto."
+  "description": "HTML columns balance empty fixed-height blocks before a spanning element even with column-fill set to auto.",
+  "pr": 4447
 }
