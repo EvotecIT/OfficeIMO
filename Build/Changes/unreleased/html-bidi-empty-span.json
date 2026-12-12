@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Html"
   ],
-  "description": "HTML text with automatic direction keeps numbers and punctuation in visual order across empty spans. Stylesheets can set unicode-bidi without passing it to child elements."
+  "description": "HTML text with automatic direction keeps numbers and punctuation in visual order across empty spans. Stylesheets can set unicode-bidi without passing it to child elements.",
+  "pr": 4449
 }
