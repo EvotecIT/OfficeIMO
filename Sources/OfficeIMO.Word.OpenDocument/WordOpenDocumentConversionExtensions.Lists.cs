@@ -62,6 +62,11 @@ public static partial class WordOpenDocumentConversionExtensions {
             if (ordered && restart == null && sequence != null && sequence.Next > int.MaxValue) {
                 ReportLoss(report, "The list counter exceeded the Word numbering range and restarted at one.");
                 restart = "1";
+            } else if (ordered && restart == null && sequence != null) {
+                // Start a separate sequence so the fallback cannot change earlier labels.
+                var current = sequence.List.Numbering.Levels.FirstOrDefault(value => value.LevelIndex == level);
+                if (current != null && !FitsMarker(current, (int)sequence.Next))
+                    restart = sequence.Next.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
             if (sequence == null || restart != null) {
                 var native = new OdtList(block.Paragraph.Document, list);
@@ -100,6 +105,10 @@ public static partial class WordOpenDocumentConversionExtensions {
         private static void ReportLoss(OdfConversionReport report, string message) =>
             report.Add("list-numbering", OdfConversionMappingStatus.Approximated, 1, message);
 
+        // Each supported Word level has one two-character placeholder (%1 through %9).
+        private static bool FitsMarker(WordListLevel definition, int index) =>
+            WordDocumentTraversal.FitsSingleCounter(index, definition.NumberFormat, definition.LevelText, 2);
+
         private static void Configure(OdtList native, WordList list, int level, string? restart, OdfConversionReport report) {
             var definition = list.Numbering.Levels.FirstOrDefault(value => value.LevelIndex == level);
             var source = native.Level;
@@ -120,11 +129,12 @@ public static partial class WordOpenDocumentConversionExtensions {
             string? displayLevels = (string?)source.Attribute(OdfNamespaces.Text + "display-levels");
             bool singleLevel = displayLevels == null || (int.TryParse(displayLevels, System.Globalization.NumberStyles.Integer,
                 System.Globalization.CultureInfo.InvariantCulture, out int levels) && levels == 1);
-            if (SingleCounter(pattern, marker) == null || !singleLevel ||
+            bool singleCounter = SingleCounter(pattern, marker) != null;
+            if (!singleCounter || !singleLevel ||
                 (string?)source.Attribute(OdfNamespaces.Style + "num-letter-sync") is "true" or "1") {
                 ReportLoss(report, "Compound counters, synchronized letters and ambiguous counter references may change the label.");
             }
-            definition.LevelText = pattern;
+            definition.LevelText = singleCounter ? pattern : marker + ".";
             definition.LevelSuffix = native.LabelSpacing switch {
                 OdtLabelSpacing.Space => WordListLevelSuffix.Space,
                 OdtLabelSpacing.Nothing => WordListLevelSuffix.Nothing,
@@ -137,6 +147,11 @@ public static partial class WordOpenDocumentConversionExtensions {
                 if (int.TryParse(start, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int number) && number >= 0)
                     definition.StartNumberingValue = number;
                 else ReportLoss(report, "The counter start is outside the Word numbering range.");
+            }
+            if (!FitsMarker(definition, definition.StartNumberingValue)) {
+                ReportLoss(report, "The formatted list marker exceeded the Word length limit and was replaced with decimal numbering.");
+                definition.NumberFormat = WordNumberFormat.Decimal;
+                definition.LevelText = marker + ".";
             }
             report.Add("list-levels", OdfConversionMappingStatus.Converted, 1);
         }

@@ -7,6 +7,26 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class WordOdtListLevelTests {
     [Fact]
+    public void RomanLabelsIncludeAffixesInTheWordMarkerLimit() {
+        var document = OdtDocument.Create();
+        var list = document.AddList(true);
+        list.SetNumbering(OdtNumberFormat.UpperRoman, "(", ")");
+        list.AddItem("Fits").StartValue = 4094000;
+        var strict = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss };
+        using var fits = document.ConvertToWordWithEvidence(strict).Value;
+        Assert.Equal("(" + new string('M', 4094) + ")", fits.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Single().ListMarker);
+
+        list.AddItem("Too long");
+        var conversion = document.ConvertToWordWithEvidence();
+        using var word = conversion.Value;
+        var labels = word.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().ToArray();
+        Assert.Equal(4094001, labels.Last().ListIndex);
+        Assert.Equal("4094001.", labels.Last().ListMarker);
+        Assert.Contains(conversion.Report.Mappings, m => m.Feature == "list-numbering" && m.Status == OdfConversionMappingStatus.Approximated);
+        Assert.Throws<OdfConversionLossException>(() => document.ConvertToWordWithEvidence(strict));
+    }
+
+    [Fact]
     public void CounterOverflowRestartsBeforeWordInspectionWouldFail() {
         var document = OdtDocument.Create();
         var list = document.AddList(true);

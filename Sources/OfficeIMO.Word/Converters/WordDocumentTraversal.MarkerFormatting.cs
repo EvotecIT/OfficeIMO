@@ -42,6 +42,16 @@ namespace OfficeIMO.Word {
             legalNumbering && format != WordNumberFormat.DecimalZero && format != WordNumberFormat.None
                 ? WordNumberFormat.Decimal : format;
 
+        internal static bool FitsSingleCounter(int index, WordNumberFormat? format, string pattern, int placeholderLength) {
+            if (pattern.Length > MaximumListMarkerLength) return false;
+            try {
+                return FormatNumber(index, format).Length <= MaximumListMarkerLength - (pattern.Length - placeholderLength);
+            } catch (InvalidDataException) {
+                // A Roman numeral can exceed the limit even without the surrounding text.
+                return false;
+            }
+        }
+
         private static InvalidDataException ListMarkerLengthExceeded() =>
             new("Word list marker exceeds the supported length of 4096 characters.");
 
