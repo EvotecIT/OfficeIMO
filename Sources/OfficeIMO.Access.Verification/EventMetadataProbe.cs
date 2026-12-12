@@ -26,6 +26,8 @@ internal static class EventMetadataProbe {
             var fields = model.Tables.Add("Items").Columns;
             fields.Add("Item", AccessDataType.ShortText, 40);
             fields.Add("Active", AccessDataType.Boolean);
+            fields.Add("Batch", AccessDataType.Int32);
+            fields.Add("Units", AccessDataType.Int32);
             using var app = model.BuildApplication();
             var columns = app.Tables["Items"].Columns;
             var form = app.Forms.Add("Inventory", new AccessDesign("Items", 7200, 1440)
@@ -34,6 +36,7 @@ internal static class EventMetadataProbe {
                 .CheckBox("Available", columns["Active"], 3400, 60, 360, 360)
                 .Button("Done", "Close", 4000, 60, 1200, 360));
             var report = app.Reports.Add("Listing", new AccessDesign("List", 7200, 1440)
+                .Bind(app.Tables["Items"])
                 .Label("Heading", "Items", 60, 60, 1200, 360));
             const string mouse = " MouseDown MouseMove MouseUp";
             const string input = mouse + " KeyDown KeyUp KeyPress";
@@ -53,8 +56,10 @@ internal static class EventMetadataProbe {
             Bind(report, reportBindings);
             var project = app.GetVbaProject();
             var sources = new[] { "Form_Inventory", "Report_Listing" }.ToDictionary(name => name, name => project.GetModule(name).Source);
-            form.EditLayout(d => d.Label("Note", "Status", 60, 600, 1400, 320));
-            report.EditLayout(d => d.Label("Note", "Summary", 60, 600, 1400, 320));
+            var original = StreamHashes(app);
+            form.EditLayout(d => d.FormView(AccessFormView.Single).Label("Note", "Status", 60, 600, 1400, 320));
+            report.EditLayout(d => d.GroupBy(columns["Batch"], 420, 420).OrderBy(columns["Units"])
+                .Label("Note", "Summary", 60, 600, 1400, 320));
             app.Save(file);
             using var loaded = AccessDocument.Load(file);
             var reopened = loaded.GetVbaProject();
@@ -63,15 +68,38 @@ internal static class EventMetadataProbe {
                     throw new InvalidDataException($"Changed procedure source in {source.Key}.");
             Check(loaded.Forms["Inventory"], formBindings);
             Check(loaded.Reports["Listing"], reportBindings);
+            var levels = loaded.Reports["Listing"].Definition!.Children.Where(n => n.NativeKind == 159).ToArray();
+            if (loaded.Forms["Inventory"].DefaultView != AccessFormView.Single || levels.Length != 2 ||
+                levels[0].GroupSource != "Batch" || levels[1].OrderSource != "Units")
+                throw new InvalidDataException("Edited form view or report keys differ.");
+            var edited = StreamHashes(loaded);
+            var changed = original.Where(p => edited[p.Key] != p.Value).Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+            if (edited.Count != original.Count || !changed.SetEquals(new[] {
+                form.StoragePath + "Blob", form.StoragePath + "TypeInfo",
+                report.StoragePath + "Blob", report.StoragePath + "TypeInfo"
+            })) throw new InvalidDataException("Unexpected application stream changes during layout editing.");
+
+            loaded.Forms["Inventory"].EditLayout(d => d.RemoveControl("Note").FormView(AccessFormView.Continuous));
+            loaded.Reports["Listing"].EditLayout(d => d.RemoveControl("Note").RemoveGrouping().RemoveOrdering());
+            using var restored = new MemoryStream();
+            loaded.Save(restored);
+            restored.Position = 0;
+            using var roundTrip = AccessDocument.Load(restored);
+            var reversed = StreamHashes(roundTrip);
+            if (original.Count != reversed.Count || original.Any(p => reversed[p.Key] != p.Value))
+                throw new InvalidDataException("Reversing the layout edits did not restore the original streams.");
             var kinds = formBindings.Concat(reportBindings).Select(e => e.Kind).Distinct().OrderBy(k => k).ToArray();
             if (expanded && !kinds.SequenceEqual(Enum.GetValues<AccessEventKind>()))
                 throw new InvalidDataException("Incomplete event kind coverage.");
-            results.Add(new { format = format.ToString(), kinds = kinds.Select(k => k.ToString()), formBindings, reportBindings });
+            results.Add(new { format = format.ToString(), kinds = kinds.Select(k => k.ToString()), formBindings, reportBindings, original, edited, reversed });
         }
         File.WriteAllText(Path.Combine(output, "events.json"), JsonSerializer.Serialize(new {
             librarySha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(library))), results
         }, new JsonSerializerOptions { WriteIndented = true }));
     }
+
+    private static Dictionary<string, string> StreamHashes(AccessDocument document) =>
+        document.ApplicationStreams.ToDictionary(s => s.Path, s => Convert.ToHexString(SHA256.HashData(s.Payload.GetBytes())));
 
     private static Binding[] Resolve(string[] metadata, params Target[] targets) =>
         (from target in targets

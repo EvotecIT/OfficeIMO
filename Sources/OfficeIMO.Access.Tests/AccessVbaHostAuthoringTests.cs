@@ -32,7 +32,11 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.RemoveControl("Done")));
             Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.RemoveControl("Done")
                 .Button("Done", "Replacement", 100, 100, 1200, 360)));
-            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.FormView(AccessFormView.Single)));
+            using (app.BeginUpdate()) {
+                form.EditLayout(d => d.FormView(AccessFormView.Single));
+                Assert.Equal(AccessFormView.Single, form.DefaultView);
+            }
+            Assert.Equal(AccessFormView.Continuous, form.DefaultView);
             Assert.Throws<NotSupportedException>(() => report.EditLayout(d => d.Bind(app.Tables["Items"])));
             Assert.Equal(before, Save(app));
             var streams = app.ApplicationStreams.Where(s => s.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase))
@@ -73,6 +77,47 @@ namespace OfficeIMO.Access.Tests {
             var unchanged = Save(app);
             Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.Label("More", "Next", 100, 1000, 1200, 320)));
             Assert.Equal(unchanged, Save(app));
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void RecordLayoutEditsPreserveClassStreamsAndProtectGroupEventTargets(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var table = model.Tables.Add("Items");
+            var batch = table.Columns.Add("Batch", AccessDataType.Int32);
+            var units = table.Columns.Add("Units", AccessDataType.Int32);
+            model.Queries.Add("Listing", new AccessSelect(batch, units));
+            using var app = model.BuildApplication();
+            var fields = app.Tables["Items"].Columns;
+            var report = app.Reports.Add("Summary", new AccessDesign("Items").Bind(app.Tables["Items"])
+                .TextBox("Quantity", fields["Units"], 100, 100, 1200, 360));
+            report.CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\nEnd Sub\r\n");
+            report.SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
+            var before = Save(app);
+            Assert.Throws<NotSupportedException>(() => report.EditLayout(d => d.Bind(app.Queries["Listing"])));
+            Assert.Equal(before, Save(app));
+            report.EditLayout(d => d.GroupBy(fields["Batch"], 420, 420).OrderBy(fields["Units"])
+                .Label("BatchTitle", "Batch", 100, 20, 1200, 320, AccessSection.GroupHeader));
+            report.CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\nEnd Sub\r\n" +
+                "Private Sub BatchTitle_Click()\r\nEnd Sub\r\n");
+            report.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "BatchTitle");
+            var grouped = Save(app);
+            Assert.Throws<NotSupportedException>(() => report.EditLayout(d => d.RemoveGrouping()));
+            Assert.Equal(grouped, Save(app));
+            var streams = app.ApplicationStreams.Where(s => s.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase))
+                .ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            Assert.NotEmpty(streams);
+            report.EditLayout(d => d.RemoveOrdering());
+            using var copy = AccessDocument.Load(new MemoryStream(Save(app)));
+            var subject = copy.Reports["Summary"];
+            var root = subject.Definition!;
+            Assert.Contains(root.Children, n => n.GroupSource == "Batch");
+            Assert.DoesNotContain(root.Children, n => n.OrderSource != null);
+            Assert.Equal(AccessEventKind.Click, Assert.Single(Nodes(root).Single(n => n.Name == "BatchTitle").EventBindings).Kind);
+            Assert.Throws<NotSupportedException>(() => subject.PrepareReport());
+            foreach (var stream in streams)
+                Assert.Equal(stream.Value, copy.ApplicationStreams.Single(s => s.Path == stream.Key).Payload.GetBytes());
         }
 
         [Theory]

@@ -43,10 +43,6 @@ namespace OfficeIMO.Access {
     public sealed class AccessDesign {
         internal readonly List<(short Kind, string Name, string? Caption, AccessColumn? Field, int Left, int Top, int Width, int Height, AccessSection Section, AccessExpression? Expression)> Controls = new();
         internal readonly HashSet<string> Removed = new(StringComparer.OrdinalIgnoreCase);
-        // Bound event stubs allow layout edits while the record source and row order stay fixed.
-        internal object CaptureRecordLayout() => new {
-            Source, Query, View, OrderField, GroupField, GroupHeaderHeight, GroupFooterHeight, KeepTogether
-        };
 
         internal AccessTable? Source { get; private set; }
         internal AccessQueryDefinition? Query { get; private set; }
