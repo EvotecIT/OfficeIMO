@@ -38,7 +38,7 @@ namespace OfficeIMO.Core.Internal {
             WriteCore(targetPath, writer, cancellationToken, conflictPolicy, requireAtomicReplacement: false);
 
         private static void WriteCore(string targetPath, Action<Stream> writer, CancellationToken cancellationToken,
-            ConflictPolicy conflictPolicy, bool requireAtomicReplacement) {
+            ConflictPolicy conflictPolicy, bool requireAtomicReplacement, Action<string>? beforePublish = null) {
             ArgumentNullException.ThrowIfNull(writer);
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -52,6 +52,7 @@ namespace OfficeIMO.Core.Internal {
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
+                beforePublish?.Invoke(targetPath);
                 CommitTemporaryFileCore(temporaryPath, targetPath, conflictPolicy,
                     allowNonAtomicReplacementFallback: !requireAtomicReplacement,
                     allowReadOnlyUnixDestination: false);

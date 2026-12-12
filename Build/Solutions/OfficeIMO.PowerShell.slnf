@@ -68,6 +68,7 @@
       "Sources\\OfficeIMO.Provenance.C2pa\\OfficeIMO.Provenance.C2pa.csproj",
       "Sources\\OfficeIMO.Publisher.Pdf\\OfficeIMO.Publisher.Pdf.csproj",
       "Sources\\OfficeIMO.Publisher\\OfficeIMO.Publisher.csproj",
+      "Sources\\OfficeIMO.Reader.Access\\OfficeIMO.Reader.Access.csproj",
       "Sources\\OfficeIMO.Reader.All\\OfficeIMO.Reader.All.csproj",
       "Sources\\OfficeIMO.Reader.AsciiDoc\\OfficeIMO.Reader.AsciiDoc.csproj",
       "Sources\\OfficeIMO.Reader.Chm\\OfficeIMO.Reader.Chm.csproj",

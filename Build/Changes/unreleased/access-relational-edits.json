@@ -1,0 +1,7 @@
+{
+  "kind": "changed",
+  "pr": 4443,
+  "packages": ["OfficeIMO.Access", "OfficeIMO.Tool", "OfficeIMO Studio", "OfficeIMO.Reader.Access", "OfficeIMO.Reader.All", "OfficeIMO.Reader.Core", "OfficeIMO.Workflows", "OfficeIMO.Core", "PSWriteOffice"],
+  "description": "Edit related Access tables, fields, indexes and relationships, save changes offline and convert supported Jet 4 MDB and ACE 12 ACCDB databases with a report of omissions. Inspect or extract tables with Reader, preview row edits in the CLI or MCP, update rows in PowerShell and convert databases in Workflows or Windows Studio.",
+  "breaking": ["other-formats/access-row-edits", "other-formats/access-associated-saves", "reader/reader-transport-for-access"]
+}

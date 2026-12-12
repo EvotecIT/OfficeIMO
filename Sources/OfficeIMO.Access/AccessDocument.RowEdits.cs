@@ -1,103 +1,102 @@
-using System.Security.Cryptography;
-using OfficeIMO.Core.Internal;
-using OfficeIMO.Internal;
-
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
-        /// <summary>Applies an offline batch to one qualified native table and atomically saves a new file in the same format.</summary>
-        /// <remarks>
-        /// Load an unmodified source path in read/write mode with the complete catalog. The table must have an ascending
-        /// Int32 primary key. Jet 4 and ACE 12 permit insert and delete in the qualified single-index Int32 and Short Text subset.
-        /// Qualified ACE update-only batches can edit supported scalar fields outside every native index and retain those indexes.
-        /// Supply primary keys separately and use at most one edit per key. The destination must be absent.
-        /// The source and the loaded document stay unchanged.
-        /// </remarks>
-        public AccessOperationReport SaveEditedTableCopy(string destinationPath, string tableName,
-            IEnumerable<AccessRowEdit> edits, CancellationToken cancellationToken = default) {
+        private readonly Dictionary<AccessTable, Dictionary<int, AccessRowEdit>> _pendingRows = new();
+
+        private bool _readingEdits;
+
+        private void EnsureNotReadingEdits() {
+            if (_readingEdits) throw new InvalidOperationException("Finish enumerating the Access row edits before changing the document or closing the update.");
+        }
+
+        internal void EditRows(AccessTable table, IEnumerable<AccessRowEdit> edits, CancellationToken cancellationToken) {
             EnsureMutationAllowed();
             ArgumentNullException.ThrowIfNull(edits);
             cancellationToken.ThrowIfCancellationRequested();
-
-            if (_path == null || Inspection == null || NativeDatabase == null || CatalogStatus != AccessCatalogStatus.Decoded ||
-                NativeDatabase.SelectedTables != null || IsModified || HasActiveUpdate)
-                throw new NotSupportedException("Offline row edits require a fully loaded, unchanged Access source path.");
-
-            bool supportsOriginalEdits = Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12;
-            bool supportsScalarUpdates = AccessNativeWriter.SupportsUserScalarUpdateProfile(Inspection);
-            if (!supportsOriginalEdits && !supportsScalarUpdates)
+            AccessNativeDatabase? source = _mutation?.ReadProjection ?? NativeDatabase;
+            if (source == null || CatalogStatus != AccessCatalogStatus.Decoded || source.SelectedTables != null ||
+                table.IsSystem || table.IsLinked || table.NativeDefinitionPage == null)
+                throw new NotSupportedException("Row edits require a fully loaded local Access table.");
+            if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) &&
+                !AccessNativeWriter.SupportsUserScalarUpdateProfile(Inspection))
                 throw new NotSupportedException("Offline row edits are not qualified for this Access profile.");
 
-            ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
-            string destination = Path.GetFullPath(destinationPath);
-            ValidateSourcePath(destination, Inspection);
-            if (SameSourcePath(_path, destination) || File.Exists(destination))
-                throw new IOException("An edited Access copy requires a new destination file.");
-
-            AccessTable table = Tables[tableName];
-            Dictionary<int, AccessRowEdit> pending = ReadRowEdits(edits, NativeDatabase.MaxRows, cancellationToken);
-            bool scalarUpdate = supportsScalarUpdates && pending.Values.All(edit => edit.Kind == AccessRowEdit.Operation.Update)
-                && (Profile != AccessFormatProfile.Ace12 || table.Indexes.Count != 1 ||
-                    table.Columns.Any(column => column.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText)));
-            if (!scalarUpdate && !supportsOriginalEdits)
-                throw new NotSupportedException("This Access profile supports only offline updates to unindexed scalar fields.");
-            AccessNativeTable nativeTable = ValidateEditableTable(table, scalarUpdate);
-
-            // The Access sidecar is independent of .NET file sharing. Check it before
-            // and after taking an exclusive source handle and again before publication.
-            EnsureOfflineAccessSource(_path);
-            using FileStream source = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.None, 81920, FileOptions.SequentialScan);
-            EnsureOfflineAccessSource(_path);
-            ValidateRowEditSnapshot(_path, source, Inspection, cancellationToken);
-
-            long maximumBytes = new AccessSaveOptions().MaxOutputBytes;
-            AccessNativeWriter writer;
-            if (scalarUpdate) {
-                var changes = PlanScalarUpdates(table, nativeTable, pending, cancellationToken);
-                writer = AccessNativeWriter.BuildUserScalarUpdates(NativeDatabase, nativeTable, changes, maximumBytes, cancellationToken);
-            } else {
-                int keyOrdinal = nativeTable.Columns.IndexOf(nativeTable.Indexes[0].Columns[0]);
-                var additions = new List<object?[]>();
-                var updates = new Dictionary<uint, object?[]>();
-                var removals = new HashSet<uint>();
-                PlanTableRowChanges(table, nativeTable, keyOrdinal, pending, additions, updates, removals, cancellationToken);
-                writer = AccessNativeWriter.BuildUserRowEdits(NativeDatabase, nativeTable, additions, removals, updates, maximumBytes, cancellationToken);
+            using AccessUpdateScope? scope = HasActiveUpdate ? null : BeginUpdate();
+            Dictionary<int, AccessRowEdit> batch;
+            _readingEdits = true;
+            try {
+                batch = ReadRowEdits(edits, source.MaxRows, cancellationToken);
+            } finally {
+                _readingEdits = false;
             }
-            OfficeFileCommit.WriteAtomically(destination, stream => {
-                writer.Write(stream, cancellationToken);
-                EnsureOfflineAccessSource(_path);
-                ValidateRowEditSnapshot(_path, source, Inspection, cancellationToken);
-            }, cancellationToken, OfficeFileCommit.ConflictPolicy.FailIfExists);
-
-            return new AccessOperationReport(Id, Revision, Format, Profile, Array.AsReadOnly(new[] {
-                new AccessDiagnostic("access.edit.table-copy", "The offline row edits were saved to a new file in the source profile.", table.Id)
-            }), AccessOperationStatus.Supported);
+            if (_pendingRows.TryGetValue(table, out var existing)) {
+                if (batch.Count + (long)existing.Count > source.MaxRows) throw new InvalidDataException("The Access row edit batch exceeds MaxRows.");
+                if (batch.Keys.Any(existing.ContainsKey)) throw new ArgumentException("Specify at most one Access row edit per primary key.", nameof(edits));
+                foreach (var pair in batch) existing.Add(pair.Key, pair.Value);
+            } else _pendingRows.Add(table, batch);
+            scope?.Commit(cancellationToken);
         }
 
-        private AccessNativeTable ValidateEditableTable(AccessTable table, bool scalarUpdate) {
-            AccessNativeTable? native = table.NativeTable;
-            if (native == null || table.IsSystem || table.IsLinked)
-                throw new NotSupportedException("Offline row edits require a local user table.");
-
-            if (Relationships.Any(relationship => relationship.Parent.Table == table || relationship.Child.Table == table) ||
-                Catalog.Any(entry => entry.NativeType == 1 && StringComparer.OrdinalIgnoreCase.Equals(entry.Name, table.Name) &&
-                    entry.NativePayloads.ContainsKey("LvExtra")))
-                throw new NotSupportedException("Offline row edits do not qualify tables with relationships or data-macro storage.");
-
-            if (!scalarUpdate) {
-                if (native.Indexes.Count != 1)
-                    throw new NotSupportedException("Offline edits which insert or delete rows require a single primary index.");
-                AccessNativeIndex index = native.Indexes[0];
-                if (index.Type != 1 || (index.Flags & 1) == 0 || index.Columns.Length != 1 || index.Descending[0] || index.Columns[0].Type != 4 ||
-                    native.Columns.Any(column => column.Calculated || (column.Type != 4 && column.Type != 10) ||
-                        ((column.Flags & 0x44) != 0 && !ReferenceEquals(column, index.Columns[0])) || (column.Flags & 0xc0) != 0))
-                    throw new NotSupportedException("Offline row edits require an ascending Int32 primary key and Int32 or nonindexed Short Text columns.");
+        private void ApplyTableChanges(CancellationToken cancellationToken) {
+            AccessNativeDatabase source = _mutation?.ReadProjection ?? NativeDatabase!;
+            long maximumBytes = new AccessSaveOptions().MaxOutputBytes;
+            using var allowance = source.PreserveMutationMetadataAllowance();
+            AccessNativeWriter writer = AccessNativeWriter.StartTableEdit(source, maximumBytes, cancellationToken);
+            if (_newTables.Count != 0) {
+                AccessNativeWriter.RequireTableCatalog(this, source, cancellationToken);
+                writer.AddTables(source, _newTables);
+            }
+            var edits = PlanCascades(source, cancellationToken);
+            foreach (var batch in edits) {
+                cancellationToken.ThrowIfCancellationRequested();
+                AccessTable table = batch.Key;
+                AccessNativeTable native = ResolveNativeReadTable(table, cancellationToken)!;
+                var pending = batch.Value;
+                bool updateOnly = pending.Values.All(edit => edit.Kind == AccessRowEdit.Operation.Update);
+                bool scalarUpdate = AccessNativeWriter.SupportsUserScalarUpdateProfile(Inspection) && updateOnly &&
+                    (Profile != AccessFormatProfile.Ace12 ||
+                        native.Indexes.Any(index => index.Descending.Any(descending => descending) ||
+                            index.Columns.Any(c => c.Type == 10 && (c.SortOrder != 1033 || c.SortVersion != 0))) ||
+                        table.Columns.Any(column => column.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText))) &&
+                    !pending.Values.Any(edit => edit.Values!.Keys.Any(name => {
+                        AccessColumn field = table.Columns[name];
+                        return field.DataType is AccessDataType.LongText or AccessDataType.Binary or AccessDataType.Decimal ||
+                            table.Indexes.Any(index => index.Columns.Contains(field));
+                    }));
+                ValidateEditableTable(table, updateOnly);
+                if (scalarUpdate) {
+                    writer.UpdateScalarFields(source, native, PlanScalarUpdates(table, native, pending, cancellationToken));
+                } else {
+                    int keyOrdinal = AccessNativeWriter.ValidateUserTable(source, native);
+                    var additions = new List<object?[]>();
+                    var updates = new Dictionary<uint, object?[]>();
+                    var removals = new HashSet<uint>();
+                    // Planning consumes matched keys. Keep the pending set intact if commit fails.
+                    PlanTableRowChanges(table, native, keyOrdinal, new Dictionary<int, AccessRowEdit>(pending),
+                        additions, updates, removals, cancellationToken);
+                    writer.EditUserRows(source, native, additions, removals, updates);
+                }
             }
 
+            using var candidate = OpenCandidate(writer, maximumBytes, cancellationToken);
+            ValidateRelationships(candidate, edits.Keys, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            NativeMutation? previous = _mutation;
+            if (_newTables.Count != 0) AccessNativeWriter.RequireTableCatalog(candidate, candidate.NativeDatabase!, cancellationToken);
+            BindNewTables(candidate);
+            _mutation = BindCandidate(candidate, writer, previous?.ProjectBytes);
+            foreach (AccessTable table in edits.Keys) Changed(() => { }, table.Id, "rows.edit");
+        }
+
+        private void ValidateEditableTable(AccessTable table, bool updateOnly) {
+            if (Catalog.Any(entry => entry.NativeType == 1 && StringComparer.OrdinalIgnoreCase.Equals(entry.Name, table.Name) &&
+                    entry.NativePayloads.ContainsKey("LvExtra")))
+                throw new NotSupportedException("Row edits do not invoke or bypass table data macros.");
+
             if (table.Diagnostics.Count != 0 || table.Columns.Any(column => column.Diagnostics.Count != 0) ||
-                HasUnqualifiedRowProperties(table.Properties, scalarUpdate) ||
-                table.Columns.Any(column => HasUnqualifiedRowProperties(column.Properties, scalarUpdate)))
+                HasUnqualifiedRowProperties(table.Properties, updateOnly) ||
+                table.Columns.Any(column => HasUnqualifiedRowProperties(column.Properties, updateOnly)))
                 throw new NotSupportedException("The selected table has unqualified row properties, defaults, or validation rules.");
-            return native;
+
         }
 
         private static bool HasUnqualifiedRowProperties(IReadOnlyDictionary<string, object?> properties, bool scalarUpdate) {
@@ -179,10 +178,19 @@ namespace OfficeIMO.Access {
             Dictionary<int, AccessRowEdit> pending, List<object?[]> additions, Dictionary<uint, object?[]> updates, HashSet<uint> removals,
             CancellationToken cancellationToken) {
             var keys = new HashSet<int>();
+            var targets = new HashSet<int>();
+            foreach (var edit in pending.Values) {
+                if (edit.NewKey is not int newKey) continue;
+                if (table.Columns[keyOrdinal].IsAutoNumber)
+                    throw new NotSupportedException("An AutoNumber primary key cannot be reassigned.");
+                if (!targets.Add(newKey) || pending.ContainsKey(newKey))
+                    throw new ArgumentException("Choose a distinct unused primary key for each change.");
+            }
             using var reader = new AccessNativeRowCursor(native, cancellationToken);
             while (reader.Read(cancellationToken)) {
                 if (!(reader.GetValue(keyOrdinal, cancellationToken) is int key) || !keys.Add(key))
                     throw new InvalidDataException("The native Access primary key is null, repeated, or invalid.");
+                if (targets.Contains(key)) throw new InvalidDataException("A requested replacement key already exists.");
                 if (!pending.TryGetValue(key, out AccessRowEdit? edit)) continue;
 
                 if (edit.Kind == AccessRowEdit.Operation.Insert)
@@ -194,7 +202,10 @@ namespace OfficeIMO.Access {
                 }
 
                 var values = new object?[native.Columns.Count];
-                for (int ordinal = 0; ordinal < values.Length; ordinal++) values[ordinal] = reader.GetValue(ordinal, cancellationToken);
+                for (int ordinal = 0; ordinal < values.Length; ordinal++)
+                    if (!edit.Values!.ContainsKey(native.Columns[ordinal].Name))
+                        values[ordinal] = reader.Current.ValueForUpdate(ordinal, cancellationToken);
+                if (edit.NewKey is int replacement) values[keyOrdinal] = replacement;
                 ApplyRowEditValues(table, keyOrdinal, edit, values);
                 updates.Add(reader.CurrentPointer, values);
             }
@@ -223,35 +234,55 @@ namespace OfficeIMO.Access {
                 values[ordinal] = change.Value;
             }
 
-            for (int ordinal = 0; ordinal < values.Length; ordinal++) ValidateEditedValue(table.Columns.Items[ordinal], values[ordinal]);
+            for (int ordinal = 0; ordinal < values.Length; ordinal++) {
+                AccessColumn column = table.Columns.Items[ordinal];
+                if (edit.Kind == AccessRowEdit.Operation.Insert && column.DataType == AccessDataType.Boolean && !changes.ContainsKey(column.Name))
+                    values[ordinal] = false;
+                if (edit.Kind != AccessRowEdit.Operation.Insert && !changes.ContainsKey(column.Name) && values[ordinal] is ("" or AccessNativeRow.StoredLongValue))
+                    continue; // An unchanged stored empty string can predate the current rule.
+                ValidateEditedValue(column, values[ordinal]);
+            }
         }
 
         private static void ValidateEditedValue(AccessColumn column, object? value) {
             column.ValidateValue(value);
             if (value == null && (column.DataType == AccessDataType.Boolean ||
-                (column.Properties.TryGetValue("Required", out object? required) && required is true)))
+                column.IsRequired))
                 throw new ArgumentException($"Access field '{column.Name}' requires a value.");
             if (value is string text && (text.IndexOf('\0') >= 0 || text.StartsWith("\uFEFF", StringComparison.Ordinal) ||
-                (text.Length == 0 && (!column.Properties.TryGetValue("AllowZeroLength", out object? allowEmpty) || allowEmpty is not true))))
+                (text.Length == 0 && !column.AllowZeroLength)))
                 throw new ArgumentException($"Access field '{column.Name}' does not accept that text value.");
         }
 
-        private static void EnsureOfflineAccessSource(string path) {
-            string sidecar = Path.ChangeExtension(path, Path.GetExtension(path).Equals(".mdb", StringComparison.OrdinalIgnoreCase) ? ".ldb" : ".laccdb");
-            if (File.Exists(sidecar)) throw new IOException("The Access source has a database lock file. Close the database before editing a copy.");
+        // A scope can replace a parent and redirect children in either order. Check the final
+        // native rows, including unchanged tables, before making the candidate visible.
+        private static void ValidateRelationships(AccessDocument candidate, IEnumerable<AccessTable> edited, CancellationToken cancellationToken) {
+            var affected = new HashSet<string>(edited.Select(table => table.Name), StringComparer.OrdinalIgnoreCase);
+            foreach (var relation in candidate.Relationships) {
+                if (!relation.IsEnforced || (!affected.Contains(relation.Parent.Table.Name) && !affected.Contains(relation.Child.Table.Name))) continue;
+                ValidateRelationship(relation, cancellationToken);
+            }
         }
 
-        private static void ValidateRowEditSnapshot(string path, FileStream source, AccessInspection expected, CancellationToken cancellationToken) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (source.Length != expected.Length) throw new IOException("The Access source changed after loading.");
-            source.Position = 0;
-            using var hash = SHA256.Create();
-            string fingerprint = BitConverter.ToString(hash.ComputeHash(source)).Replace("-", string.Empty);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!string.Equals(fingerprint, expected.Sha256, StringComparison.OrdinalIgnoreCase) ||
-                (OfficePathIdentity.SupportsPhysicalIdentity && !OfficePathIdentity.AreIdentitiesEquivalent(
-                    OfficePathIdentity.GetMetadata(path).Identity, OfficePathIdentity.GetMetadata(path, source.SafeFileHandle).Identity)))
-                throw new IOException("The Access source changed after loading.");
+        private static void ValidateRelationship(AccessRelationship relation, CancellationToken cancellationToken) {
+            if (relation.Fields.Count != 1 || relation.Parent.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber) ||
+                relation.Child.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber))
+                throw new NotSupportedException($"Relationship '{relation.Name}' requires an unsupported key comparison.");
+            var parents = new HashSet<int>();
+            using (var rows = relation.Parent.Table.OpenDataReader(cancellationToken)) {
+                int ordinal = rows.GetOrdinal(relation.Parent.Name);
+                while (rows.Read()) {
+                    if (!rows.IsDBNull(ordinal) && !parents.Add(rows.GetInt32(ordinal)))
+                        throw new InvalidDataException($"Relationship '{relation.Name}' has duplicate parent keys.");
+                }
+            }
+            using (var rows = relation.Child.Table.OpenDataReader(cancellationToken)) {
+                int ordinal = rows.GetOrdinal(relation.Child.Name);
+                while (rows.Read()) {
+                    if (!rows.IsDBNull(ordinal) && !parents.Contains(rows.GetInt32(ordinal)))
+                        throw new InvalidDataException($"The edit leaves an unmatched child key in relationship '{relation.Name}'.");
+                }
+            }
         }
     }
 }
