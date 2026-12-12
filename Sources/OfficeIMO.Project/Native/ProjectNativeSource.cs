@@ -35,7 +35,14 @@ public sealed class ProjectNativeInfo {
         Streams = new ReadOnlyCollection<ProjectNativeStreamInfo>(streams.OrderBy(e => e.Path, StringComparer.Ordinal)
             .Select(s => new ProjectNativeStreamInfo(s.Path, s.Length, Profile)).ToArray());
         ProjectNativeContent content = ProjectNativeContent.None;
-        foreach (var entry in compound.Entries) content |= ProjectNativeStreamInfo.Identify(entry.Name);
+        var classes = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in compound.Entries) {
+            content |= ProjectNativeStreamInfo.Identify(entry.Name);
+            if (entry.IsFallback || entry.ObjectType != 1 || entry.ClassId == Guid.Empty) continue;
+            if (classes.ContainsKey(entry.Path)) throw new InvalidDataException("Ambiguous Project compound storage class.");
+            classes.Add(entry.Path, entry.ClassId);
+        }
+        StorageClassIds = new ReadOnlyDictionary<string, Guid>(classes);
         HasMacroStorage = (content & ProjectNativeContent.Macro) != 0;
         HasSignatureStorage = (content & ProjectNativeContent.Signature) != 0;
         HasEmbeddedContent = (content & ProjectNativeContent.Embedded) != 0;
@@ -49,6 +56,8 @@ public sealed class ProjectNativeInfo {
     public bool IsTemplate { get; }
     /// <summary>Original stream paths and lengths, without exposing mutable bytes.</summary>
     public IReadOnlyList<ProjectNativeStreamInfo> Streams { get; }
+    /// <summary>Nonempty CLSIDs by nested storage path, as declared by the file. No class is resolved or activated.</summary>
+    public IReadOnlyDictionary<string, Guid> StorageClassIds { get; }
     /// <summary>Whether conventional VBA storage names were found; macros are never executed.</summary>
     public bool HasMacroStorage { get; }
     /// <summary>Whether conventional signature stream names were found; signatures are not cryptographically verified.</summary>

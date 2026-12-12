@@ -154,3 +154,4 @@ OfficeIMO.Project.ProjectScheduleOptions.TaskDurationOverrides.get -> System.Col
 OfficeIMO.Project.ProjectScheduleOptions.TaskDurationOverrides.set -> void
 static OfficeIMO.Project.ProjectScheduleOptionsFluent.TaskDurationOverrides(this OfficeIMO.Project.ProjectScheduleOptions! projectScheduleOptions, System.Collections.Generic.IReadOnlyDictionary<int, OfficeIMO.Project.ProjectDuration>? value) -> OfficeIMO.Project.ProjectScheduleOptions!
 OfficeIMO.Project.ProjectDocument.CreateStoredView(OfficeIMO.Project.ProjectViewOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectView!
+OfficeIMO.Project.ProjectNativeInfo.StorageClassIds.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Guid>!

@@ -141,6 +141,29 @@ public sealed class ProjectNativeTests {
         Assert.Contains(custom.Properties.Values, p => p.AsString()?.Contains("zł") == true);
     }
     [Fact]
+    public void NestedClassIdentitySurvivesAStreamRewriteWithoutActivatingTheObject() {
+        const string storage = "ObjectPool/Item";
+        const string payload = storage + "/Contents";
+        var id = new Guid("1ED69B05-09A1-4512-82DF-7B7B7B1FB123");
+        Assert.True(OfficeCompoundFileReader.TryRead(File.ReadAllBytes(Fixture("delivery.mpp")), out OfficeCompoundFile? file, out var error), error);
+        var entries = file!.Entries.Concat(new[] { new OfficeCompoundFileEntry("Item", storage, 1, 0, classId: id) }).ToArray();
+        var container = new OfficeCompoundFile(file.Streams, entries, file.RootEntry);
+        byte[] data = { 7, 8, 9 };
+        using var input = new MemoryStream(OfficeCompoundFileWriter.Rewrite(container, new Dictionary<string, byte[]> { [payload] = data }));
+        var inventory = ProjectNativeInfo.Read(input);
+        Assert.True(inventory.HasEmbeddedContent);
+        Assert.Equal(id, inventory.StorageClassIds[storage]);
+        using var document = ProjectDocument.Load(input);
+        Assert.Equal(id, document.NativeInfo!.StorageClassIds[storage]);
+        document.Tasks.GetByUid(2).Name = "Longer replacement name";
+        using var output = new MemoryStream();
+        document.Save(output);
+        Assert.Equal(id, ProjectNativeInfo.Read(output).StorageClassIds[storage]);
+        Assert.True(OfficeCompoundFileReader.TryRead(output.ToArray(), out OfficeCompoundFile? copy, out error), error);
+        Assert.Equal(data, copy!.Streams[payload]);
+    }
+
+    [Fact]
     public void NestedContentIsInertPreservedAndReportedBeforeSignedEdits() {
         Assert.True(OfficeCompoundFileReader.TryRead(File.ReadAllBytes(Fixture("delivery.mpp")), out OfficeCompoundFile? file, out var error), error);
         const string embedded = "ObjectPool/Item/VBA/Module1";
