@@ -5,7 +5,8 @@ public class InvoiceEntityTests {
     [InlineData("GB", "GD001")]
     [InlineData("GB", "HA500")]
     [InlineData("FR", "DE303265043")]
-    public void NationalVatLettersCanLookLikeACountryPrefix(string country, string identifier) {
+    [InlineData("DE", " PL5260001246 ")]
+    public void ValidVatRegistrationsResolveTheirIssuer(string country, string identifier) {
         var invoice = InvoiceFixture.Create();
         invoice.Seller.Address.CountryCode = country;
         invoice.Seller.TaxRegistrations[0].Identifier = identifier;

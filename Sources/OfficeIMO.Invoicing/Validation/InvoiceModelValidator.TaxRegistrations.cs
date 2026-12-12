@@ -28,7 +28,7 @@ public static partial class InvoiceModelValidator {
     private static EntityScheme? RegistrationScheme(InvoiceTaxRegistration registration, string? country) {
         string id = registration.SchemeId;
         if (registration.Kind == InvoiceTaxRegistrationKind.Vat) {
-            string value = registration.Identifier;
+            string value = registration.Identifier.Trim();
             var national = VatScheme(string.Equals(country, "GR", StringComparison.OrdinalIgnoreCase) ? "EL" : country);
             if (value.Length < 2 || !char.IsLetter(value[0]) || !char.IsLetter(value[1])) return national;
 

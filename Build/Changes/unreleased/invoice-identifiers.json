@@ -1,4 +1,5 @@
 {
+  "pr": 4456,
   "kind": "changed",
   "packages": ["OfficeIMO.Invoicing"],
   "description": "Invoice validation warns about invalid or unknown tax registrations and provider identifiers that fail BIC checks. FA(3) writing checks NIP checksums and SWIFT country codes."
