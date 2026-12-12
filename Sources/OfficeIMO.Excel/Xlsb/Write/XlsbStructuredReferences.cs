@@ -28,9 +28,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     string? name = table.Attribute("name");
                     string? display = table.Attribute("displayName") ?? name;
                     if (XlsbWorkbookMarkup.ReadUInt32(table, "id") is not uint id || string.IsNullOrEmpty(display)) continue;
+                    if (!XlsbPayloadWriter.TryParseRange(table.Attribute("ref") ?? string.Empty,
+                        out int firstRow, out int firstColumn, out _, out _)) continue;
+                    bool hasHeader = (XlsbWorkbookMarkup.ReadUInt32(table, "headerRowCount") ?? 1U) == 1U;
                     var columns = new List<string>();
                     foreach (OfficeXmlNode column in XlsbWorksheetMarkup.Child(table, "tableColumns").Children(OfficeXmlNamespaces.SpreadsheetML, "tableColumn")) {
-                        columns.Add(Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty));
+                        string? header = hasHeader ? XlsbWorksheetTableWriter.CellText(sheet, firstRow, firstColumn + columns.Count) : null;
+                        columns.Add(XlsbWorksheetTableWriter.ColumnCaption(column, header));
                     }
                     var entry = new Entry(id, display!, sheet.Name, columns);
                     index._tables[display!] = entry;

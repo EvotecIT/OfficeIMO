@@ -407,4 +407,58 @@ public sealed class ExcelWorkbookRoundTrips {
         doc.Calculate();
         Assert.Equal("7", Cell(Read(doc.ToBytes()), "C2").Element(Main + "v")?.Value);
     }
+
+    [Fact]
+    public void QueryFieldMatchesEscapedHeaderAfterDeletingNeighbor() {
+        using var doc = ExcelDocument.Create();
+        var sheet = doc.AddSheet("Data");
+        doc.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
+            ConnectionName = "SalesQuery", CommandText = "Sales", WorksheetName = sheet.Name,
+            StartCell = "A1", TableName = "Sales", ColumnNames = new[] { "Qty", "_x0041_" }
+        });
+        sheet.DeleteColumns(1);
+        byte[] bytes = doc.ToBytes();
+        using var zip = new ZipArchive(new MemoryStream(bytes));
+        var query = Read(bytes, zip.Entries.Single(e => e.FullName.StartsWith("xl/queryTables/", StringComparison.Ordinal)).FullName);
+        var field = Assert.Single(query.Descendants(Main + "queryTableField"));
+        Assert.Equal("_x005F_x0041_", (string?)field.Attribute("name"));
+        using var saved = ExcelDocument.Load(new MemoryStream(bytes));
+        Assert.Equal("_x0041_", Assert.Single(saved.GetTables()).Columns[0].Name);
+    }
+
+    [Fact]
+    public void BinaryExportUsesMatchingLiteralHeaderForLegacyColumnName() {
+        using var doc = ExcelDocument.Create();
+        var sheet = doc.AddSheet("Data");
+        sheet.Cell(2, 2).Value("_x0041_");
+        sheet.Cell(3, 2).Value(7);
+        sheet.AddTable("B2:B3", name: "Sales");
+        sheet.Cell(5, 2).Formula("SUM(Sales[_x0041_])");
+        byte[] bytes = doc.ToBytes();
+        using var zip = new ZipArchive(new MemoryStream(bytes));
+        string path = zip.Entries.Single(e => e.FullName.StartsWith("xl/tables/", StringComparison.Ordinal)).FullName;
+        byte[] legacy = Edit(bytes, path, table => table.Descendants(Main + "tableColumn").Single().SetAttributeValue("name", "_x0041_"));
+        using var loaded = ExcelDocument.Load(new MemoryStream(legacy));
+        using var saved = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(ExcelFileFormat.Xlsb)));
+        Assert.Equal("_x0041_", Assert.Single(saved.GetTables()).Columns[0].Name);
+        Assert.Equal("SUM(Sales[_x0041_])", saved.Sheets[0].GetFormulaText(5, 2));
+    }
+
+    [Fact]
+    public void CalculatedColumnPreservesPaddedCurrentRowSource() {
+        using var doc = ExcelDocument.Create();
+        var sheet = doc.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Qty");
+        sheet.Cell(1, 2).Value(" Qty ");
+        sheet.Cell(1, 3).Value(" Total ");
+        sheet.Cell(2, 1).Value(2);
+        sheet.Cell(2, 2).Value(7);
+        sheet.Cell(2, 3).Value(0);
+        sheet.AddTable("A1:C2", name: "Sales");
+        sheet.Table("Sales").CalculatedColumn(" Total ", "[@ Qty ]*2");
+        doc.Calculate();
+        var cell = Cell(Read(doc.ToBytes()), "C2");
+        Assert.Equal("Sales[[#This Row],[ Qty ]]*2", cell.Element(Main + "f")?.Value);
+        Assert.Equal("14", cell.Element(Main + "v")?.Value);
+    }
 }

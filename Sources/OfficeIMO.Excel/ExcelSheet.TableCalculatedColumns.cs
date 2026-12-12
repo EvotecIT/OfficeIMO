@@ -190,7 +190,7 @@ namespace OfficeIMO.Excel {
                 bool qualified = builder.Length > 0 && IsTableNameCharacter(builder[builder.Length - 1]);
                 if (!qualified) builder.Append(tableName);
                 if (content.StartsWith("@", StringComparison.Ordinal)) {
-                    string rest = content.Substring(1).Trim();
+                    string rest = CurrentRowColumnText(content);
                     if (rest.Length == 0) builder.Append("[#This Row]");
                     else if (rest[0] == '[') builder.Append("[[#This Row],").Append(rest).Append(']');
                     else builder.Append("[[#This Row],[").Append(rest).Append("]]");

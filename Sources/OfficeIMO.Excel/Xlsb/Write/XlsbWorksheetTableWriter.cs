@@ -250,11 +250,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
             uint id = XlsbWorkbookMarkup.ReadUInt32(column, "id") ?? 0U;
             if (id < 1U || !ids.Add(id)) throw refuse("column ids must be unique and at least 1");
-            string caption = Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty);
+            string? header = headerRows == 1U ? CellText(context.Sheet, firstRow, sheetColumn) : null;
+            string caption = ColumnCaption(column, header);
             if (caption.Length < 1 || caption.Length > MaximumNameLength || !captions.Add(caption)) {
                 throw refuse("column names must be unique and have 1 to 255 characters");
             }
-            if (headerRows == 1U && !string.Equals(CellText(context.Sheet, firstRow, sheetColumn), caption, StringComparison.Ordinal)) {
+            if (header != null && !string.Equals(header, caption, StringComparison.Ordinal)) {
                 throw refuse($"the header cell of column '{caption}' does not hold the column name");
             }
 
@@ -347,7 +348,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             && style != ExcelTableStyle.None
             && string.Equals(style.ToString(), name, StringComparison.Ordinal);
 
-        private static string CellText(ExcelSheet sheet, int row, int column) {
+        internal static string ColumnCaption(OfficeXmlNode column, string? header) {
+            string stored = column.Attribute("name") ?? string.Empty;
+            // Older files could store a literal escape token verbatim. Only the matching header confirms it.
+            return string.Equals(stored, header, StringComparison.Ordinal) ? stored : Utilities.ExcelSanitizer.DecodeXString(stored);
+        }
+
+        internal static string CellText(ExcelSheet sheet, int row, int column) {
             ExcelGridCell? cell = sheet.TryGetExistingCell(row, column);
             return cell == null ? string.Empty : sheet.GetCellText(cell);
         }

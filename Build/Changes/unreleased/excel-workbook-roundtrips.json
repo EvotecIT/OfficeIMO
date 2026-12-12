@@ -1,6 +1,7 @@
 {
-  "kind": "fixed",
+  "kind": "changed",
   "pr": 4453,
-  "packages": ["OfficeIMO.Excel"],
-  "description": "Excel keeps controls when clearing notes, drops discarded pivot records, separates plain and rich strings, saves spill formulas and table totals, preserves ISO clock times and table header controls, and clears cells assigned null or DBNull. Calculation handles February month ends, date and time arithmetic, fractional rounding digits and POWER overflow, row deletion grows its reference cache geometrically, and validation lists accept 255 characters while preserving longer imported sources."
+  "packages": ["OfficeIMO.Excel", "OfficeIMO.Excel.OpenDocument"],
+  "breaking": ["excel/blank-cell-values"],
+  "description": "Excel keeps controls when clearing notes, drops discarded pivot records, separates plain and rich strings, saves spill formulas and table totals, preserves ISO clock times and table header controls, and clears cells assigned null or DBNull. Calculation handles February month ends, date and time arithmetic, fractional rounding digits and POWER overflow, row deletion grows its reference cache geometrically, and validation lists accept 255 characters while preserving longer imported sources. Inline validation lists retain their contents through ODS conversion. Query fields, calculated columns and XLSB exports preserve literal table headers."
 }
