@@ -495,7 +495,6 @@ Static render profiles and bounded conversion jobs are part of the [HTML package
 
 - [ ] Resolve [float clearance after adjoining margins](../Build/HtmlWptReftests/REPRODUCTIONS.md#float-clearance-after-adjoining-margins) before laying out the following block, including when a parent would otherwise collapse margins with it.
 - [ ] Resolve [root-box absolute positioning](../Build/HtmlWptReftests/REPRODUCTIONS.md#absolute-positioning-on-the-root-box) against the initial containing block and paint the root box border at the resolved bounds.
-- [ ] [Balance unconstrained columns before a spanner](../Build/HtmlWptReftests/REPRODUCTIONS.md#column-balancing-before-a-spanner), including with `column-fill:auto`.
 - [ ] Retain [collapsed table border geometry next to short empty rows](../Build/HtmlWptReftests/REPRODUCTIONS.md#collapsed-table-border-next-to-a-short-empty-row).
 - [ ] Preserve [bidirectional ordering across an empty inline element](../Build/HtmlWptReftests/REPRODUCTIONS.md#empty-inline-element-in-bidirectional-text).
 - [ ] Paint [backgrounds clipped to the border area](../Build/HtmlWptReftests/REPRODUCTIONS.md#background-clipped-to-the-border-area), including a gradient behind a transparent border.

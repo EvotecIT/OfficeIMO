@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Html"
+  ],
+  "description": "HTML columns balance empty fixed-height blocks before a spanning element even with column-fill set to auto."
+}
