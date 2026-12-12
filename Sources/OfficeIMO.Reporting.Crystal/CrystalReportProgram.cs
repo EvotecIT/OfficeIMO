@@ -376,6 +376,13 @@ internal sealed partial class CrystalReportProgram {
         }
         Require(formula.Consume([0, 0]), "Formula attributes");
         int sourceFlag = formula.ReadNarrow();
+        if (isVersionEleven && !_isChild && kind == 1 && emptySelection && sourceFlag == 1) {
+            // XI can retain both selection flags when clearing the expression. No source
+            // bytes or dependency may remain, and the rest of the record must be empty.
+            Require(attributeLength == 19 && formula.Matches([.. new byte[7], 1, .. new byte[8]])
+                && wrapper.Matches(new byte[4]), "Formula attributes");
+            return;
+        }
         if (kind == 2 && emptySelection && sourceFlag == 1) {
             // This producer retains the two group-selection markers even after clearing its source.
             Require(attributeLength == 19 && formula.Matches([0, 1, .. new byte[14]]) && wrapper.Matches([0, 0, 0, 0]), "Formula attributes");

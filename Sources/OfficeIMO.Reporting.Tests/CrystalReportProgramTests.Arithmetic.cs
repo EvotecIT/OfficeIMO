@@ -7,6 +7,35 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Fact]
+    public void CurrencyAliasesQuotientsAndMixedBranchesPreserveCheckedNumberValues() {
+        var price = Reference("Items.Price", 0, 2);
+        byte[] formulas = [
+            .. Calculated("Quoted", "{Items.Price}", CrystalSavedFieldType.Number, false, true, [price]),
+            .. Calculated("Each", "{Items.Price} / 10", CrystalSavedFieldType.Number, false, true, [price]),
+            .. Calculated("Override", "If {Items.Label} = 'X' Then 2.5 Else {Items.Price}", CrystalSavedFieldType.Number,
+                false, true, [Reference("Items.Label", 0, 1), price])
+        ];
+        var program = Compile(DeclarativeDefinition(extraFormulas: formulas,
+            extraFields: Field("Price", CrystalSavedFieldType.Currency)), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Price", typeof(decimal));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        object? Evaluate(int slot, object value, string label = "A") =>
+            program.ComputedFields[slot].Expression!.Evaluate(scope.WithRecord(rows.Rows.Add(label, value)), default);
+
+        Assert.Equal(12.3456d, Evaluate(7, 12.3456m));
+        Assert.Equal(-1.25d, Evaluate(8, -12.5m));
+        Assert.Equal(12.3456d, Evaluate(9, 12.3456m));
+        Assert.Equal(2.5d, Evaluate(9, DBNull.Value, "X"));
+        foreach (int slot in new[] { 7, 8, 9 }) {
+            Assert.Null(Evaluate(slot, DBNull.Value));
+            Assert.Equal("CRYSTAL_FORMULA_RANGE",
+                Assert.Throws<ReportException>(() => Evaluate(slot, 922337203685477.5807m)).Code);
+        }
+    }
+
+    [Fact]
     public void CurrencyThresholdUsesTheTypedDefaultAndRejectsAnInexactNumberResult() {
         var formula = Calculated("Premium", "If {Items.Price} > 50 Then {Items.Price}",
             CrystalSavedFieldType.Number, false, true, [Reference("Items.Price", 0, 2)]);

@@ -58,6 +58,41 @@ public sealed partial class CrystalReportProgramTests {
         ]);
     }
 
+    [Fact]
+    public void NarrowSnapshotKeepsUncompressedStringBeforeAPackedString() {
+        const int width = 17;
+        const int packed = 11;
+        byte[] iv = [232, 3, 0, 0, 1, 0, 0, 0, width, 0, 0, 0, 0, 0, 0, 0];
+        byte[] logical = [2, 0, 1, 0, 0, 0, width, 0, 0, 0, 232, 3, 0, 0, .. new byte[6], 3,
+            .. System.Text.Encoding.Unicode.GetBytes("AB\0Z\0")];
+        byte[] encrypted = Encrypt(OfficeZlibCodec.Compress(logical), SyntheticFormatKey, iv);
+        byte[] Saved(ushort tag, params byte[][] payload) {
+            byte[] record = Record(tag, payload);
+            record[2] = tag == 0x006d ? (byte)8 : (byte)7;
+            record[3] = tag == 0x006d ? (byte)0 : (byte)1;
+            return record;
+        }
+        byte[] SavedField(string field, int ordinal, int offset) => Saved(7, Saved(0x41,
+            Saved(0x40, Reference(field, 0, ordinal), Word(ordinal)), Word(0), Word(offset)));
+        static byte[] Declared(string name, int capacity) => Record(0x73, Record(0x72, Record(0x71,
+            Name(name), [11], Word(capacity), Dword(1), [0], Dword(2 * capacity))));
+        var limits = new OfficeLegacyImportLimits();
+        CrystalSavedIndexCatalog Catalog(int end) {
+            byte[] batch = Saved(0x6d, Dword(1), Dword(packed), Dword(0), Dword(encrypted.Length),
+                Word(3), Dword(width), Dword(0), Dword(end), new byte[10]);
+            return CrystalSavedIndexCatalog.Read([.. Declared("First", 3), .. Declared("Second", 5)], [
+                .. SavedField("Items.First", 0, 1), .. SavedField("Items.Second", 1, 7),
+                .. Saved(0x2d, Word(width), new byte[4], Dword(1), new byte[12], Dword(3), new byte[26],
+                    Dword(encrypted.Length), new byte[32], Word(1), new byte[6], batch)
+            ], limits, default);
+        }
+        using var snapshot = new MemoryStream(encrypted);
+        using var rows = CrystalSavedIndex.Read(snapshot, Catalog(packed), SyntheticFormatKey, limits, 0, default);
+        Assert.Equal("AB", rows.Rows[0]["Items.First"]);
+        Assert.Equal("Z", rows.Rows[0]["Items.Second"]);
+        Assert.Throws<InvalidDataException>(() => Catalog(packed + 1));
+    }
+
     // Inverse of the reader's word-reversed full-block ciphertext feedback.
     private static byte[] Encrypt(byte[] plain, byte[] key, byte[] iv) {
         using var aes = Aes.Create();

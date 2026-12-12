@@ -19,6 +19,7 @@ internal sealed record CrystalPrintCondition(string Name, CrystalPrintProperty P
     internal bool SuppressesZero { get; init; }
     internal bool AllowsPageNumber { get; init; }
     internal bool UsesGroupSummary { get; init; }
+    internal bool UsesPrintCounter { get; init; }
     internal bool UsesXiRecordNumber { get; init; }
     internal bool UsesCalculatedBackgroundPredicate { get; init; }
     internal bool DisplaysCurrentNumber { get; init; }

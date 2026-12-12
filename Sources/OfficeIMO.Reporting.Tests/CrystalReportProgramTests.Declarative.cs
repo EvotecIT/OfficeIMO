@@ -210,17 +210,29 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("-1234/0", compiled.ComputedFields[9].Expression!.Evaluate(scope, default));
     }
 
-    [Theory]
-    [InlineData(true, "#", "whole integer operand")]
-    [InlineData(false, "0.00", "'#'")]
-    public void IntegerToTextRejectsOtherNumericProfiles(bool floating, string mask, string diagnostic) {
-        var formula = Calculated("Document number", $"ToText({{Items.Code}},'{mask}')", CrystalSavedFieldType.String, false, true,
+    [Fact]
+    public void IntegerToTextValidatesNumbersBeforeFormatting() {
+        var formula = Calculated("Document number", "ToText({Items.Code},'#')", CrystalSavedFieldType.String, false, true,
+            [Reference("Items.Code", 0, 0)]);
+        var program = Compile(DeclarativeDefinition(extraFormulas: formula, codeType: CrystalSavedFieldType.Number), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        object? Evaluate(object value) => program.ComputedFields[7].Expression!.Evaluate(scope.WithRecord(rows.Rows.Add(value)), default);
+        Assert.Equal("-1024", Evaluate(-1024d));
+        Assert.Null(Evaluate(DBNull.Value));
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() => Evaluate(12.75d)).Code);
+    }
+
+    [Fact]
+    public void IntegerToTextRejectsUnknownMasks() {
+        var formula = Calculated("Document number", "ToText({Items.Code},'0.00')", CrystalSavedFieldType.String, false, true,
             [Reference("Items.Code", 0, 0)]);
         var error = Assert.Throws<ReportException>(() => Compile(
-            DeclarativeDefinition(extraFormulas: formula, codeType: floating ? CrystalSavedFieldType.Number : CrystalSavedFieldType.Int32), promptLength: 16));
+            DeclarativeDefinition(extraFormulas: formula, codeType: CrystalSavedFieldType.Int32), promptLength: 16));
 
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
-        Assert.Contains(diagnostic, error.Message);
+        Assert.Contains("'#'", error.Message);
     }
 
     [Theory]
@@ -424,6 +436,28 @@ public sealed partial class CrystalReportProgramTests {
     ];
 
     [Fact]
+    public void ConditionalPaddedTimesCanReuseAnInitializedStringWithoutLeakingThePreviousValue() {
+        const string expression = "If ({Items.Label} = 'Y') Then (StringVar digits := ToText({Items.Code}, '#'); " +
+            "While (Length(digits) < 4) Do digits := '0' + digits; digits[1]+digits[2]+':'+digits[3]+digits[4];) Else '--:--'";
+        static byte[] Clock(string name) => Calculated(name, expression, CrystalSavedFieldType.String, true, true,
+            [Reference("Items.Label", 0, 1), Reference("Items.Code", 0, 0)], textBytes: 20, recurringGlobal: true);
+        var program = Compile(DeclarativeDefinition(extraFormulas: [.. Clock("Start"), .. Clock("End")],
+            textVariable: "Digits"), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Code", typeof(short));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        object? Evaluate(int slot, object label, object code) =>
+            program.ComputedFields[slot].Expression!.Evaluate(scope.WithRecord(rows.Rows.Add(label, code)), default);
+
+        Assert.Equal("00:05", Evaluate(7, "Y", 5));
+        Assert.Equal("--:--", Evaluate(8, "N", DBNull.Value));
+        Assert.Null(Evaluate(7, DBNull.Value, 10));
+        Assert.Null(Evaluate(8, "Y", DBNull.Value));
+        Assert.Equal("12:09", Evaluate(8, "Y", 1209));
+    }
+
+    [Fact]
     public void IndexedPaddedTextReadsEachRowAndRejectsUnboundOrNonTerminatingAssignments() {
         const string expression = "StringVar digits := ToText({Items.Code}, '#'); " +
             "While (Length(digits) < 4) Do digits := '0' + digits; " +
@@ -534,20 +568,22 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] LanguageParameter(string name, int ordinal, bool command = false, string? storedName = null,
-        (double Minimum, double Maximum)? bounds = null, (string Field, int Ordinal)? lookup = null, string? promptLabel = null) {
-        byte[] choices = command ? [] : [.. NumberChoice(11), .. NumberChoice(9), .. NumberChoice(3)];
-        byte[] labels = command ? [] : [.. Name("Danish"), .. Name("German"), .. Name("English")];
+        (double Minimum, double Maximum)? bounds = null, (string Field, int Ordinal)? lookup = null, string? promptLabel = null,
+        bool compactScalar = false) {
+        bool discrete = command || compactScalar;
+        byte[] choices = discrete ? [] : [.. NumberChoice(11), .. NumberChoice(9), .. NumberChoice(3)];
+        byte[] labels = discrete ? [] : [.. Name("Danish"), .. Name("German"), .. Name("English")];
         byte[] parameter = Record(0x007a, Record(0x0071, Name(name), [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
             Word(ordinal), Name(promptLabel ?? name), Word(0), Reference(lookup?.Field ?? string.Empty, 0, lookup?.Ordinal ?? 0xffff),
-            [6], Word(command ? 0 : 3),
+            [6], Word(discrete ? 0 : 3),
             choices, Word(bounds.HasValue ? 1 : 0),
             bounds is { } range ? [.. ParameterDouble(range.Maximum), .. ParameterDouble(range.Minimum)]
                 : [71, 239, 255, 255, 224, 0, 0, 0, 199, 239, 255, 255, 224, 0, 0, 0],
             [0, 0, 0, 1, 0], Enumerable.Repeat(byte.MaxValue, 32).ToArray(),
-            [command ? (byte)2 : (byte)0, 0, 0, 0, command ? (byte)0 : (byte)1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
+            [command ? (byte)2 : (byte)0, 0, 0, 0, discrete ? (byte)0 : (byte)1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
             Name(storedName ?? name), new byte[8], labels,
             [0], Name(lookup?.Field ?? string.Empty), Name("crobj://{11111111-2222-3333-4444-555555555555}"),
-            new byte[bounds.HasValue ? 2 : 4]);
+            new byte[bounds.HasValue || compactScalar ? 2 : 4]);
         parameter[3] = 1;
         return parameter;
     }

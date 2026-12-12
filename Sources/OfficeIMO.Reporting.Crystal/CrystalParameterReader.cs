@@ -100,7 +100,7 @@ internal static class CrystalParameterReader {
             ? commandBinding == 0 && record.Consume(optionalText
                 ? [0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1]
                 : [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1])
-            : (commandBinding == 0 ? !boundedCommand : commandBinding == 2 && (rootCommand || linkedCommand))
+            : (commandBinding == 0 || (commandBinding == 2 && (rootCommand || linkedCommand)))
                 && record.Consume([0, 0, 0])
                 && record.ReadNarrow() == (choiceCount == 0 ? 0 : 1)
                 && record.Consume([0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -138,10 +138,11 @@ internal static class CrystalParameterReader {
         Require(record.ReadNarrow() == 0 && record.ReadName(limits.MaxTextCharacters, ref remainingCharacters) == lookup,
             "Parameter lookup identity");
         string promptGroup = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
+        bool compactNumeric = rootCommand && !isChild && type == 6 && commandBinding == 0 && choiceCount == 0 && record.Remaining == 2;
         const string prefix = "crobj://";
         Require(promptGroup.StartsWith(prefix, StringComparison.Ordinal)
             && Guid.TryParseExact(promptGroup.Substring(prefix.Length), "B", out _)
-            && (boundedCommand ? record.Matches([0, 0]) : record.Matches([0, 0, 0, isOptional ? (byte)1 : (byte)0])),
+            && (boundedCommand || compactNumeric ? record.Matches([0, 0]) : record.Matches([0, 0, 0, isOptional ? (byte)1 : (byte)0])),
             "Parameter prompt group or optional behavior");
         usesCommandBinding = commandBinding == 2;
         return (identifier, type switch {
@@ -192,19 +193,22 @@ internal static class CrystalParameterReader {
         int valuesLength = record.ReadInt32();
         int choicesStart = record.ReadInt32();
         int choicesLength = record.ReadInt32();
-        // The six-word XI directory ends after the choices span. Only accept the
-        // scalar profile when header and values cover the entire prompt stream.
+        // The optional choice directory must immediately follow the values. Its
+        // presence does not supply a default or authorize replaying parameterized data.
+        long valuesEnd = (long)valuesStart + valuesLength;
+        Require(start == 0 && headerLength > 0 && valuesStart == headerLength && valuesLength > 0
+            && (choicesLength == 0 ? choicesStart == 0 : choicesLength > 0 && choicesStart == valuesEnd),
+            "Prompt manager directory");
+        long choicesEnd = valuesEnd + choicesLength;
+        // The six-word XI directory ends after the choices span.
         if (isVersionEleven && record.Remaining == 0) {
-            Require(start == 0 && headerLength > 0 && valuesStart == headerLength && valuesLength > 0
-                && choicesStart == 0 && choicesLength == 0 && (long)valuesStart + valuesLength == promptStreamLength,
+            Require(choicesEnd == promptStreamLength,
                 "Compact XI prompt manager directory");
             return;
         }
         int textStart = record.ReadInt32();
         int textLength = record.ReadInt32();
-        Require(start == 0 && headerLength > 0 && valuesStart == headerLength && valuesLength > 0
-            && choicesStart == 0 && choicesLength == 0
-            && textStart == (long)valuesStart + valuesLength && (long)textStart + textLength == promptStreamLength
+        Require(textStart == choicesEnd && (long)textStart + textLength == promptStreamLength
             && record.Remaining == 0, "Prompt manager directory");
     }
 

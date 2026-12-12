@@ -24,8 +24,11 @@ internal sealed partial class CrystalReportProgram {
     private bool ReadDeclarativeFormula(int ordinal, string name, string originalSource,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula,
         CrystalFormulaTokens tokens, Token first, bool isVersionFourteen) {
-        if (isVersionFourteen && references.Length != 0 && references.All(reference => reference.Pool == 2)) {
-            Require(formula.Matches([0, 0, 1, 0, 1, .. new byte[14]]), "Scoped summary formula attributes");
+        if (isVersionFourteen && references.Any(reference => reference.Pool == 2)) {
+            bool mixed = references.Any(reference => reference.Pool == 0);
+            Require(references.All(reference => reference.Pool is 0 or 2)
+                && formula.Matches([0, 0, 1, 0, 1, .. new byte[5], mixed ? (byte)1 : (byte)0, .. new byte[8]]),
+                "Scoped summary formula attributes");
             _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, originalSource, ReadDeclarativeType(metadata),
                 references, null, true, false, UsesScopedSummaries: true));
             return true;
@@ -71,9 +74,16 @@ internal sealed partial class CrystalReportProgram {
             || first is { Kind: TokenKind.Symbol, Text: "(" or "+" or "-" }
             || IsWord(first, "If") || IsWord(first, "IIf") || IsWord(first, "Select") || IsWord(first, "Switch") || IsWord(first, "Chr") || IsWord(first, "ToText")
             || IsWord(first, "CDbl") || IsWord(first, "ToNumber") || IsWord(first, "Abs") || IsWord(first, "Truncate")
-            || IsWord(first, "DateDiff") || IsWord(first, "Date") || IsWord(first, "CurrentDate")
+            || IsWord(first, "DateDiff") || IsWord(first, "Date") || IsWord(first, "DateTime") || IsWord(first, "CurrentDate")
             || IsWord(first, "Previous") || IsWord(first, "Next") || adjacentNullProbe
             || IsWord(first, "True") || IsWord(first, "False") || IsWord(first, "IsNull") || IsWord(first, "Not");
+        bool conditionalPadding = IsWord(first, "If") && references.Length == 2 && references.All(reference => reference.Pool == 0)
+            && formula.Remaining == 19 && formula.PeekByte(12) == 1 && metadata.Remaining == 12
+            && metadata.PeekByte(0) == (byte)CrystalSavedFieldType.String && metadata.PeekByte(2) == 10;
+        if (IsWord(first, "StringVar") || conditionalPadding) {
+            ReadPaddedIntegerText(ordinal, name, originalSource, references, metadata, formula, tokens, conditionalPadding);
+            return true;
+        }
         if (alias || declarativeValue) {
             // A deleted DateTime binding may retain its source text in an otherwise empty slot.
             // Keep the slot for ordinal resolution, but never synthesize an executable date.
@@ -94,7 +104,7 @@ internal sealed partial class CrystalReportProgram {
             bool ordinaryBoolean = type == CrystalSavedFieldType.Boolean && !adjacentNullProbe;
             bool fieldBoolean = ordinaryBoolean && isVersionFourteen && formula.Remaining == 19 && formula.PeekByte(2) == 1;
             Require(ordinaryBoolean ? formula.Matches([0, 0, fieldBoolean ? (byte)1 : (byte)0, .. new byte[16]])
-                : ReadDeclarativeAttributes(formula, alias && !dateParameterAlias, type == CrystalSavedFieldType.Date, usesRunningSum,
+                : ReadDeclarativeAttributes(formula, alias && !dateParameterAlias, type is CrystalSavedFieldType.Date or CrystalSavedFieldType.String, usesRunningSum,
                     out usesPrintPhase, out usesCurrentDate, out capturesPrintNumber), "Declarative formula attributes");
             if (capturesPrintNumber) {
                 Require(_declaredVariables is null && type == CrystalSavedFieldType.Number && IsWord(first, "If") && references.Length > 0,
@@ -106,11 +116,6 @@ internal sealed partial class CrystalReportProgram {
                 ? first.Text : null;
             _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, originalSource, type, references, unlistedAlias,
                 usesPrintPhase, usesCurrentDate, CapturesPrintNumber: capturesPrintNumber, RequiresDatabaseField: fieldBoolean));
-            return true;
-        }
-
-        if (IsWord(first, "StringVar")) {
-            ReadPaddedIntegerText(ordinal, name, originalSource, references, metadata, formula, tokens);
             return true;
         }
 
@@ -153,13 +158,13 @@ internal sealed partial class CrystalReportProgram {
         }
         bool usesRunningSum = references.Any(reference => reference.Pool == 9);
         Require((!usesRunningSum || type == CrystalSavedFieldType.Number)
-            && ReadDeclarativeAttributes(formula, alias: false, returnsDate: type == CrystalSavedFieldType.Date, usesRunningSum,
+            && ReadDeclarativeAttributes(formula, alias: false, allowsCurrentDate: type is CrystalSavedFieldType.Date or CrystalSavedFieldType.String, usesRunningSum,
                 out _, out _, out _, basicSyntax: true), "Basic calculated field attributes");
         _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, type, references, null,
             UsesPrintPhase: false, UsesCurrentDate: false, IsBasicSyntax: true));
     }
 
-    private static bool ReadDeclarativeAttributes(CrystalRecordReader formula, bool alias, bool returnsDate, bool usesRunningSum,
+    private static bool ReadDeclarativeAttributes(CrystalRecordReader formula, bool alias, bool allowsCurrentDate, bool usesRunningSum,
         out bool usesPrintPhase, out bool usesCurrentDate, out bool capturesPrintNumber, bool basicSyntax = false) {
         usesPrintPhase = usesCurrentDate = capturesPrintNumber = false;
         if (!formula.Consume([0, 0])) return false;
@@ -168,7 +173,7 @@ internal sealed partial class CrystalReportProgram {
         int printPhase = formula.ReadNarrow();
         if (printPhase is not (0 or 1) || formula.ReadNarrow() != 0) return false;
         int currentDate = formula.ReadNarrow();
-        if (currentDate is not (0 or 1) || (currentDate == 1 && (!returnsDate || printPhase == 1 || alias))
+        if (currentDate is not (0 or 1) || (currentDate == 1 && (!allowsCurrentDate || printPhase == 1 || alias))
             || formula.ReadNarrow() != 0) return false;
         usesPrintPhase = printPhase == 1;
         usesCurrentDate = currentDate == 1;

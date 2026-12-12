@@ -265,11 +265,13 @@ internal sealed class CrystalSavedIndexCatalog {
                 for (int column = 0; column < columns.Length; column++) columns[column] = record.ReadInt32();
                 unqualifiedColumnLayout |= !MatchesExtendedStringBoundaries(fields, width, columns);
             } else {
-                if (fields.Count <= 8) {
+                // Both single-byte and wide presence maps can omit strings stored at full width.
+                // Reconstruct only from a complete directory with independently validated boundaries.
+                var sparse = ReadSparseStringDirectory(record, fields, width, packedWidth, storedColumnCount, columnCount);
+                if (sparse is null && fields.Count <= 8) {
                     throw new InvalidDataException("The Crystal saved index has invalid batch bounds or column metadata.");
                 }
-                columns = ReadSparseStringDirectory(record, fields, width, packedWidth, storedColumnCount, columnCount)
-                    ?? Array.Empty<int>();
+                columns = sparse ?? Array.Empty<int>();
                 unqualifiedColumnLayout |= columns.Length == 0;
             }
             batches[i] = new Batch(rows, packedWidth, offset, length, columns);

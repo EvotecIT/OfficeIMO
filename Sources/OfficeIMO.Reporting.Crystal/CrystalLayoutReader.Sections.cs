@@ -82,7 +82,7 @@ internal sealed partial class CrystalLayoutReader {
                 Require(!areaFormat.Suppressed || tag == 0x0095 || emptyGroupFooter || (sectionFormat.Suppressed && sectionFormat.Suppression is null),
                     "Hidden area with a visible section");
                 Require(!emptyDetail || (!areaFormat.Suppressed && sectionFormat is {
-                    Suppressed: false, Suppression: null, Background: null, BackgroundRgb: null
+                    Suppression: null, Background: null, BackgroundRgb: null
                 }), "Zero-height detail section formatting");
                 if ((_embeddedBand is null or ReportBandKind.ReportHeader) && tag == 0x008d
                     && sectionFormat.Suppression is { DependsOnPage: true } firstPageCondition) {
@@ -300,6 +300,13 @@ internal sealed partial class CrystalLayoutReader {
             || (visible == 0 && show == 1 && !areaLevel
             && (visibility is not null || band is 0x0091 or 0x008f)));
         Require(!populated || suppressed || (visible == 1 && show == 1), "Suppressed band");
+        if (background is { UsesPrintCounter: true }) {
+            // The color reads the same formula as the one visible detail counter.
+            // Its value is the selected row ordinal, including after remeasurement.
+            Require(!_usesPrintCounterColor && !areaLevel && band == 0x0095 && !suppressed && visibility is null
+                && background.References[0].Index == _printCounterOrdinal, "Print-time background counter placement");
+            _usesPrintCounterColor = true;
+        }
         return new SectionFormat(suppressed, suppressBlank == 1, keepTogether != 0, visibility?.Formula,
             groupSectionBreak || reportFooterBreak ? ReportPageBreak.BeforeBand : ReportPageBreak.None,
             groupSectionBreak && reset == 1,

@@ -34,7 +34,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                 CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility => ReadBoolean(),
                 CrystalPrintProperty.FontColor => ReadTextColor(groupField),
                 CrystalPrintProperty.SectionBackgroundColor when condition.UsesCalculatedBackgroundPredicate => ReadCalculatedSectionBackground(),
-                CrystalPrintProperty.SectionBackgroundColor => ReadSectionBackground(),
+                CrystalPrintProperty.SectionBackgroundColor => ReadSectionBackground(condition.UsesPrintCounter),
                 CrystalPrintProperty.DisplayString => ReadValue(0),
                 _ => throw _tokens.Unsupported(_current.Offset, "The condition requires an unsupported print property.")
             };
@@ -67,16 +67,21 @@ internal sealed partial class CrystalDeclarativeFormula {
                 ? new ReportExpressionDefinition.ConditionalColor(predicate, positive, negative) : null);
         }
 
-        private Operand ReadSectionBackground() {
-            if (!Take(TokenKind.Word, "If")) {
+        private Operand ReadSectionBackground(bool usePrintCounter) {
+            if (usePrintCounter) {
+                Expect(TokenKind.Word, "WhilePrintingRecords");
+                Expect(TokenKind.Symbol, ";");
+            }
+            if (!usePrintCounter && !Take(TokenKind.Word, "If")) {
                 int? rgb = ReadSectionColor();
                 return new Operand(CrystalSavedFieldType.Number, false, (_, _) => rgb,
                     Definition: new ReportExpressionDefinition.ColorLiteral(rgb));
             }
 
+            if (usePrintCounter) Expect(TokenKind.Word, "If");
             bool parenthesized = Take(TokenKind.Symbol, "(");
-            Expect(TokenKind.Word, "RecordNumber");
-            var recordNumber = _resolve("Record Number", ReferenceKind.Counter);
+            if (!usePrintCounter) Expect(TokenKind.Word, "RecordNumber");
+            var recordNumber = _resolve(usePrintCounter ? Read(TokenKind.Field) : "Record Number", ReferenceKind.Counter);
             Expect(TokenKind.Word, "Mod");
             int divisor = ReadInteger();
             Require(divisor > 0, "The section background divisor must be positive.");

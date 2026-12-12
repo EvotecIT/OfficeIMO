@@ -340,8 +340,10 @@ internal sealed partial class CrystalLayoutReader {
         Require(year == 1, "Unqualified date style");
         bool specialShortDate = _isVersionFourteen && order == 0 && explicitFormat == "d" && type == CrystalSavedFieldType.DateTime;
         if (specialShortDate || (order == 1 && explicitFormat is null or "d")) {
-            Require(month == 1 && format.Matches([1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
-                0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
+            byte separator = _isVersionFourteen && order == 1 && type == CrystalSavedFieldType.Date && explicitFormat == "d"
+                && format.PeekByte(14) == '/' ? (byte)'/' : (byte)'-';
+            Require(month == 1 && format.Matches([1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, separator, 0,
+                0, 0, 0, 2, separator, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
             return ("d", true, false);
         }
 
@@ -386,7 +388,8 @@ internal sealed partial class CrystalLayoutReader {
         int decimals = format.ReadUInt16();
         int rounding = format.ReadNarrow();
         bool unit = decimals == 0 && rounding == 11;
-        Require(grouping is 0 or 1 && (leadingZero == 1 || (digitsOnly && unit && leadingZero == 0)),
+        Require(grouping is 0 or 1 && (leadingZero == 1 || (unit && (digitsOnly || (negativeStyle == 1 && type == CrystalSavedFieldType.Number
+                && !suppressZero && grouping == 0)) && leadingZero == 0)),
             "Numeric grouping or leading zero");
         Require(!digitsOnly || unit, "Digits-only number formatting");
         bool integral = requiresNonNegativeInteger || bracketed;

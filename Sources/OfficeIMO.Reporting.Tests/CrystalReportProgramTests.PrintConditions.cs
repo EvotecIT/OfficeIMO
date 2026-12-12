@@ -220,7 +220,7 @@ public sealed partial class CrystalReportProgramTests {
     private static byte[] ConditionalDetailLayout(int suppressionSlot, int colorSlot, int colorRef = 0xff0000, string fontName = "Arial",
         int sectionColorSlot = -1, int sectionColorRef = -1, int pageHeight = 12000,
         (string Name, byte Pool, int Ordinal)? displayedField = null, byte[]? dateStyle = null, byte dateTimeOrder = 2,
-        byte[]? timeStyle = null, bool compactSection = false) {
+        byte[]? timeStyle = null, bool compactSection = false, byte[]? detailObject = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] SectionFormat(bool detail = false) => Record(0x00ff,
@@ -256,7 +256,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
             .. Record(0x008a, Dword(0), Word(1)), .. Record(0x009c), .. SectionFormat(),
             .. Record(0x0095, Record(0x008c, Dword(500), Word(0), Word(1))), .. Record(0x009d), .. SectionFormat(true),
-            .. field, .. Record(0x0096), .. Record(0x008b),
+            .. detailObject ?? field, .. Record(0x0096), .. Record(0x008b),
             .. Record(0x008a, Dword(0), Word(0)), .. Record(0x009c), .. SectionFormat(), .. Record(0x008b), .. Record(0x0087)
         ];
     }

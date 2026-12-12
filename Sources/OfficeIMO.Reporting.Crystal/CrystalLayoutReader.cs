@@ -41,6 +41,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool _requiresPrintDate;
     private bool _requiresDataRefresh;
     private bool _placedPrintCounter;
+    private bool _usesPrintCounterColor;
     private bool _printCounterInSuppressedObjects;
     private bool _requiresPageHeaderRecord;
     private bool _requiresPageFooterRecord;
@@ -326,6 +327,7 @@ internal sealed partial class CrystalLayoutReader {
             "Page totals with group numbering resets");
         Require(details.All(detail => detail.Rectangle.Height > 0) || (!_hasGroupBands && !hasPageSpanningFrame && _pageVerticalLines.Count == 0),
             "Zero-height detail section with grouped or anchored layout");
+        Require(!_usesPrintCounterColor || _placedPrintCounter, "Missing visible print-time counter field");
         Require(!_placedPrintCounter || (!_printCounterInSuppressedObjects && !_hasGroupBands && HasOneAuthoredBand(0x0095) &&
             !details[0].HasSectionSuppression && !details[0].SuppressesIfBlank), "Print-time counter detail execution");
         Require(_hasGroupBands == (_dataset.Execution?.HasGroups == true), "Unmatched group areas");

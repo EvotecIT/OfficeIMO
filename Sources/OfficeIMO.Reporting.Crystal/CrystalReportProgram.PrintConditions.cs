@@ -34,12 +34,16 @@ internal sealed partial class CrystalReportProgram {
                 break;
             case CrystalPrintProperty.SectionBackgroundColor:
                 bool usesXiRecordNumber = isVersionEleven && references.Length == 1 && IsAttributes(5);
+                bool recordColor = !isVersionEleven && references.Length == 1
+                    && references[0] == ("Record Number", 3, 13) && IsAttributes(5);
+                bool printCounterBackground = isVersionFourteen && references.Length == 1 && references[0].Pool == 1 && IsAttributes(5);
                 bool calculatedBackground = isVersionFourteen && references.Length == 1 && references[0].Pool == 1 && IsAttributes(1);
                 Require(metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
-                    && (references.Length == 0 ? IsAttributes() : usesXiRecordNumber || calculatedBackground || IsAttributes(5, 15)),
+                    && (references.Length == 0 ? IsAttributes() : usesXiRecordNumber || recordColor || printCounterBackground || calculatedBackground || IsAttributes(5, 15)),
                     "Conditional section background attributes");
                 condition = condition with {
                     UsesXiRecordNumber = usesXiRecordNumber,
+                    UsesPrintCounter = printCounterBackground,
                     UsesCalculatedBackgroundPredicate = calculatedBackground
                 };
                 break;
@@ -53,10 +57,13 @@ internal sealed partial class CrystalReportProgram {
             case CrystalPrintProperty.SectionVisibility:
                 bool allowsPageNumber = property == CrystalPrintProperty.SectionVisibility
                     && references.Length == 1 && references[0] is ("Page Number", 3, 17) && IsAttributes(5);
+                bool scopedVisibility = property == CrystalPrintProperty.SectionVisibility
+                    && references.Select(r => r.Pool).SequenceEqual(new[] { 5, 2, 5, 0 }) && IsAttributes(1, 3, 9);
                 Require(metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]) &&
-                    (allowsPageNumber || (references.Length == 0 ? IsAttributes() : IsAttributes() || IsAttributes(1)
+                    (scopedVisibility || allowsPageNumber || (references.Length == 0 ? IsAttributes() : IsAttributes() || IsAttributes(1)
                         || IsAttributes(1, 3) || IsAttributes(1, 9) || IsAttributes(1, 9, 15) || IsAttributes(15)
-                        || (property == CrystalPrintProperty.SectionVisibility && IsAttributes(1, 15)))),
+                        || ((property == CrystalPrintProperty.SectionVisibility || (isVersionFourteen && references.Length == 1
+                            && references[0].Pool == 1)) && IsAttributes(1, 15)))),
                     "Conditional object visibility attributes");
                 condition = condition with { AllowsPageNumber = allowsPageNumber };
                 break;
@@ -144,7 +151,11 @@ internal sealed partial class CrystalReportProgram {
             bool declared = references.TryGetValue(symbol, out var reference);
             if (condition.Property == CrystalPrintProperty.SectionBackgroundColor && kind == CrystalDeclarativeFormula.ReferenceKind.Counter) {
                 int expectedOrdinal = condition.UsesXiRecordNumber ? 8 : 13;
-                Require(declared && reference == ("Record Number", 3, expectedOrdinal), "Unqualified section background record number");
+                bool matches = condition.UsesPrintCounter
+                    ? reference.Pool == 1 && _computedFields.TryGetValue(reference.Index, out var counter)
+                        && counter.IsPrintCounter && reference.Name == "@" + counter.Name
+                    : reference == ("Record Number", 3, expectedOrdinal);
+                Require(declared && matches, "Unqualified section background record number");
                 used.Add(symbol);
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Int32, true,
                     (scope, _) => scope.CurrentRecordNumber(), IsInteger: true);

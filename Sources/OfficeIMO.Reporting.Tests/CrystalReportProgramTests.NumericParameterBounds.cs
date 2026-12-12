@@ -6,9 +6,28 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
-    [Fact]
-    public void NativeNumericCommandParameterEnforcesItsAuthoredBounds() {
-        using var native = BoundedNumericCommandReport(-2.25, 12.5);
+    [Theory]
+    [InlineData(true, 16, 8, 24, 0, 24, true)]
+    [InlineData(false, 16, 8, 24, 4, 28, true)]
+    [InlineData(true, 15, 8, 24, 0, 23, false)]
+    [InlineData(false, 16, 8, 23, 4, 27, false)]
+    [InlineData(false, 16, 8, 24, -1, 23, false)]
+    [InlineData(false, 16, 8, 24, 4, 29, false)]
+    public void PromptDirectoryRequiresContiguousChoiceAndTextSpans(bool compact, int choicesStart, int choicesLength,
+        int textStart, int textLength, int streamLength, bool valid) {
+        byte[] directory = [.. Dword(0), .. Dword(8), .. Dword(8), .. Dword(8), .. Dword(choicesStart), .. Dword(choicesLength),
+            .. compact ? Array.Empty<byte>() : [.. Dword(textStart), .. Dword(textLength)]];
+        void Parse() => CrystalParameterReader.ReadPromptDirectory(new CrystalRecordReader(directory), streamLength, compact);
+        if (valid) Parse();
+        else if (textLength < 0) Assert.Throws<InvalidDataException>(Parse);
+        else Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(Parse).Code);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void NativeNumericParameterEnforcesItsAuthoredBounds(bool command) {
+        using var native = BoundedNumericCommandReport(-2.25, 12.5, command);
         var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
@@ -79,9 +98,9 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(1, requests);
     }
 
-    private static MemoryStream BoundedNumericCommandReport(double minimum, double maximum) {
+    private static MemoryStream BoundedNumericCommandReport(double minimum, double maximum, bool command = true) {
         byte[] content = [.. DeclarativeDefinition(
-                additionalParameter: LanguageParameter("Amount", 1, command: true, bounds: (minimum, maximum)),
+                additionalParameter: LanguageParameter("Amount", 1, command: command, bounds: (minimum, maximum), compactScalar: !command),
                 extraFormulas: Calculated("PrintAmount", "If {?Amount} >= 0 Then {?Amount} Else {?Amount}",
                     CrystalSavedFieldType.Number, false, false, [Reference("?Amount", 5, 1)])),
             .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,

@@ -5,7 +5,13 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed partial class CrystalReportProgram {
     private CrystalDeclarativeFormula BindScopedSummaryFormula(DeclarativeSource source) {
         var bound = new Dictionary<(ReportSummaryOperation Operation, string Field, bool InGroup), ReportRecordSummary>();
+        var fields = new Dictionary<string, CrystalDeclarativeFormula.Operand>(StringComparer.OrdinalIgnoreCase);
         foreach (var reference in source.References) {
+            if (reference.Pool == 0) {
+                Require(!fields.ContainsKey(reference.Name), "Duplicate scoped formula field");
+                fields.Add(reference.Name, DeclarativeOperand(reference, _ => throw Unsupported("Scoped formula field")));
+                continue;
+            }
             var summary = _sums.Find(item => item.Index == reference.Index);
             Require(summary is { AsPercentageOfReport: false, Operation: ReportSummaryOperation.Sum or ReportSummaryOperation.Count },
                 "Unresolved scoped formula summary");
@@ -18,10 +24,22 @@ internal sealed partial class CrystalReportProgram {
             Require(!bound.ContainsKey(key), "Ambiguous scoped formula summary");
             bound.Add(key, summary);
         }
+        if (bound.Values.Any(summary => summary.InGroup) && _group is { } group
+            && fields.TryGetValue(group.Field, out var keyOperand) && keyOperand.Type == CrystalSavedFieldType.String) {
+            // A group band has one key even when there is no ambient detail record.
+            fields[group.Field] = new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.String, false,
+                (scope, _) => scope.GroupKey ?? throw Unsupported("Missing group name"),
+                Definition: new ReportExpressionDefinition.GroupKey());
+        }
         var used = new HashSet<int>();
-        var expression = CrystalDeclarativeFormula.Compile(source.Name, source.Source, source.Type,
-            (_, _) => throw Unsupported("Scoped formula operands must name declared summaries"), resolveSummary: Resolve);
-        Require(used.Count == bound.Count && (expression.UsesGroupSummary || expression.UsesReportSummary),
+        var usedFields = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var expression = CrystalDeclarativeFormula.Compile(source.Name, source.Source, source.Type, (symbol, kind) => {
+            if (kind != CrystalDeclarativeFormula.ReferenceKind.Field || !fields.TryGetValue(symbol, out var operand))
+                throw Unsupported("Scoped formula operands must name declared fields or summaries");
+            usedFields.Add(symbol);
+            return operand;
+        }, resolveSummary: Resolve);
+        Require(usedFields.Count == fields.Count && used.Count == bound.Count && (expression.UsesGroupSummary || expression.UsesReportSummary),
             "Unused scoped formula summary");
         return expression;
 

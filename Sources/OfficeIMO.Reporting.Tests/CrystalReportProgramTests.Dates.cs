@@ -93,6 +93,36 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(date, text.ScalarValue);
     }
 
+    [Theory]
+    [InlineData("2025,2,29,0,0,0")]
+    [InlineData("2024,2,29,24,0,0")]
+    [InlineData("2024,2,29,0,-1,0")]
+    [InlineData("2024,2,29,0,0,60")]
+    public void InvalidDateTimeLiteralsFailDuringImport(string arguments) {
+        var formula = Calculated("Invalid date", $"DateTime({arguments})", CrystalSavedFieldType.DateTime, false, false, []);
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
+            Compile(DeclarativeDefinition(extraFormulas: formula), promptLength: 16)).Code);
+    }
+
+    [Fact]
+    public void DateTimeLiteralsCrossMidnightAndProjectedDatesUseReportCulture() {
+        byte[] formulas = [
+            .. Calculated("Days", "100 + DateDiff('d',DateTime(2024,2,29,23,59,59),DateTime(2024,3,1,0,0,0))",
+                CrystalSavedFieldType.Number, false, false, []),
+            .. Calculated("Short date", "ToText(Date({Items.Arrived}))", CrystalSavedFieldType.String, false, true,
+                [Reference("Items.Arrived", 0, 2)])
+        ];
+        var program = Compile(DeclarativeDefinition(extraFormulas: formulas,
+            extraFields: Field("Arrived", CrystalSavedFieldType.DateTime)), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Arrived", typeof(DateTime));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.GetCultureInfo("de-DE"), 1000);
+        var detail = scope.WithRecord(rows.Rows.Add(new DateTime(2024, 2, 29, 23, 59, 59)));
+        Assert.Equal(101d, program.ComputedFields[7].Expression!.Evaluate(scope, default));
+        Assert.Equal("29.02.2024", program.ComputedFields[8].Expression!.Evaluate(detail, default));
+        Assert.Null(program.ComputedFields[8].Expression!.Evaluate(scope.WithRecord(rows.Rows.Add(DBNull.Value)), default));
+    }
+
     [Fact]
     public void CrystalDateParametersAndLocalPrintDateDriveCalendarDayBuckets() {
         byte[] formulas = [

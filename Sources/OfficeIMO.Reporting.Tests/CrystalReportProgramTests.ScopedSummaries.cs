@@ -83,7 +83,24 @@ public sealed partial class CrystalReportProgramTests {
         return rows;
     }
 
-    private static ReportDefinition ReadScopedSummaryReport(bool wrongGroup = false, bool repeatedOrdinal = false, bool eagerDivision = false) {
+    [Fact]
+    public void MixedGroupSummaryReadsTheGroupRecordAndSelectedTotal() {
+        var definition = ReadScopedSummaryReport(mixed: true);
+        using var rows = ScopeSummaryRows();
+        rows.Rows.Add("A", 10, 55, "Live");
+        rows.Rows.Add("A", 20, 45, "Live");
+        rows.Rows.Add("B", 30, 99, "Live");
+        rows.Rows.Add("B", 40, 1000, "Skip");
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
+            Data = new Dictionary<string, DataTable> { ["Records"] = rows },
+            Culture = CultureInfo.GetCultureInfo("en-US")
+        }).Run();
+        Assert.Equal(new[] { "66.7%", "A 100.00", "33.3%", "B 99.00" },
+            Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Select(text => text.ScalarValue));
+    }
+
+    private static ReportDefinition ReadScopedSummaryReport(bool wrongGroup = false, bool repeatedOrdinal = false,
+        bool eagerDivision = false, bool mixed = false) {
         const string countName = "Count of " + SummaryIdentifier;
         string identifier = "{" + SummaryIdentifier + "}";
         string grouping = "{" + (wrongGroup ? SummaryStatus : GroupField) + "}";
@@ -99,7 +116,10 @@ public sealed partial class CrystalReportProgramTests {
             extraProgram: [.. Field("Identifier", CrystalSavedFieldType.Int32),
                 .. Field("Claims", CrystalSavedFieldType.Int32), .. Field("Status", CrystalSavedFieldType.String),
                 .. ScopedFormula("Share", share, Reference(countName, 2, 0), Reference(countName, 2, repeatedOrdinal ? 0 : 1)),
-                .. ScopedFormula("Note", note, Reference("Sum of " + ScopeClaims, 2, 2)),
+                .. mixed
+                    ? ScopedFormula("Note", $"{{{GroupField}}} + ' ' + ToText({claims})",
+                        Reference(GroupField, 0, 0), Reference("Sum of " + ScopeClaims, 2, 2))
+                    : ScopedFormula("Note", note, Reference("Sum of " + ScopeClaims, 2, 2)),
                 .. Calculated("Target", $"{{{ScopeClaims}}} * 3 / 2 - 100", CrystalSavedFieldType.Number,
                     hasFormula: false, hasField: true, [Reference(ScopeClaims, 0, 2)]),
                 .. NativeRecordSummary(6, SummaryIdentifier, 1, 4, 4, 1),
@@ -107,11 +127,11 @@ public sealed partial class CrystalReportProgramTests {
                 .. NativeRecordSummary(0, ScopeClaims, 2, 6, 8, 1),
                 .. NativeRecordSummary(1, "@Target", 8, 6, 8, 1, pool: 1)]);
 
-        static byte[] ScopedFormula(string name, string expression, params byte[][] references) =>
+        byte[] ScopedFormula(string name, string expression, params byte[][] references) =>
             Record(0x0077, Record(0x0076,
                 Record(0x0071, Name(name), [(byte)CrystalSavedFieldType.String], Word(80), Dword(1), [0], Dword(160)),
                 Word(references.Length), references.SelectMany(reference => reference).ToArray(), FormulaSource(expression),
-                [0, 0, 0, 1, 0, 1, .. new byte[14]]), new byte[4]);
+                [0, 0, 0, 1, 0, 1, .. new byte[5], mixed && name == "Note" ? (byte)1 : (byte)0, .. new byte[8]]), new byte[4]);
 
     }
 }
