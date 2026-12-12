@@ -138,13 +138,18 @@ namespace OfficeIMO.Word {
                 : sourceByParagraph.TryGetValue(sourceParagraph, out RedlineParagraphEntry? entry) && MatchedTarget(entry) is { } matched ? matched.Paragraph
                 : default;
             ApplyContentControlFindings(source, target, result, options, targetOwnControls, TargetForSourceParagraph);
-            ApplyImageFindings(source, target, result, options, targetOwnRemovals, deletedParagraphCopies);
+            var rowObjects = new List<(OfficeXmlNode Row, Func<bool> Insert)>();
+            ApplyImageFindings(source, target, result, options, targetOwnRemovals, deletedParagraphCopies, rowObjects);
 
             ApplyTableCellFindings(source, target, result, options);
             // Row copies can introduce nested tables. Keep the table indices from before placement.
             var sourceTables = GetRedlineTableEntries(source);
             var targetTables = GetRedlineTableEntries(target);
             var trackedRows = ApplyTableRowFindings(sourceTables, targetTables, result, options);
+            // Rebuilding a deleted row already restored its embedded objects and their previews.
+            foreach (var item in rowObjects) {
+                if (!trackedRows.Contains(item.Row)) item.Insert();
+            }
             ApplyTableFindings(sourceTables, targetTables, trackedRows, target, result, options, TargetForSourceParagraph);
             // After the table passes, so the tables a removed control brings back don't shift the tables they pair.
             stories.FillDeletedBlockControls();

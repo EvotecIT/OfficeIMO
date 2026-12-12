@@ -590,6 +590,40 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineRestoresAnEmbeddedObjectOnlyInsideItsDeletedRow(bool bookmark) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_removed_row_object_" + bookmark);
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument document = WordDocument.Create(source)) {
+                document.AddParagraph("Intro");
+                document.AddEmbeddedObject(Path.Combine(_directoryDocuments, "SampleFileExcel.xlsx"), Path.Combine(_directoryDocuments, "SampleExcelIcon.png"));
+                document.Save();
+            }
+            using (var original = WordprocessingDocument.Open(source, true)) {
+                var body = original.MainDocumentPart!.Document.Body!;
+                var paragraph = body.Elements<Paragraph>().Single(p => p.Descendants<EmbeddedObject>().Any());
+                var table = CreateComparisonTable(new[] { "Terms" }, new[] { "Attachment" });
+                if (bookmark) {
+                    var row = table.Elements<TableRow>().Last();
+                    var cell = row.GetFirstChild<TableCell>()!;
+                    row.InsertBefore(new BookmarkStart { Name = "Attachment", Id = "37" }, cell);
+                    row.InsertBefore(new BookmarkEnd { Id = "37" }, cell);
+                }
+                paragraph.Remove();
+                table.Descendants<TableCell>().Last().Append(paragraph);
+                body.InsertAfter(table, body.GetFirstChild<Paragraph>());
+            }
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "Terms" }));
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var restored = Assert.Single(rejected.MainDocumentPart!.Document.Body!.Descendants<EmbeddedObject>());
+            Assert.Equal("Attachment", restored.Ancestors<TableCell>().Single().InnerText);
+        }
+
         [Fact]
         public void CompareStructureRedlineKeepsARemovedEmbeddedObjectWhole() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_object_source.docx");

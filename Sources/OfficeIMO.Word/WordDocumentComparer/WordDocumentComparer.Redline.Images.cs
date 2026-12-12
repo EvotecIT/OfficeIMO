@@ -13,7 +13,7 @@ namespace OfficeIMO.Word {
         /// A removed picture whose paragraph went in whole as a deleted copy (<paramref name="deletedParagraphs"/>, keyed
         /// by source paragraph) is already in the redline.
         /// </summary>
-        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnRemovals, IReadOnlyDictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphs) {
+        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnRemovals, IReadOnlyDictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphs, List<(OfficeXmlNode Row, Func<bool> Insert)> rowObjects) {
             List<RedlineImageContainer> targetContainers = GetRedlineImageContainers(targetDocument);
             List<RedlineImageEntry> sourceImages = GetRedlineImageEntries(sourceDocument);
             List<RedlineImageEntry> targetImages = GetRedlineImageEntries(targetDocument, targetOwnRemovals);
@@ -86,6 +86,8 @@ namespace OfficeIMO.Word {
                 // A source header, footer or note the target lacks is written whole, its pictures with it.
                 if (RedlineStories.Active is { } stories && stories.WritesSourceStory(deletedImage.PartKey)) {
                     stories.DeferDeletedImage(deletedImage.Run, () => InsertDeleted());
+                } else if (deletedImage.ImageElement.Is(W, "object") && AncestorW(deletedImage.Run, "tr") is { Exists: true } row) {
+                    rowObjects.Add((row, InsertDeleted));
                 } else if (InsertDeleted()) {
                     insertedSourceImages.Add(deletedSourceIndex);
                 }

@@ -576,6 +576,24 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineRejectsAnInsertedEmptyTableAfterARetainedTable() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_inserted_empty_table");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "Terms" }));
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "Terms" }), CreateComparisonTable(new[] { "" }));
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            Assert.Equal(new[] { "Terms" }, TableTexts(ResolveRedline(output, prefix, false)));
+            Assert.Equal(new[] { "Terms", "" }, TableTexts(ResolveRedline(output, prefix, true)));
+
+            static string[] TableTexts(string path) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Elements<Table>().Select(table => table.InnerText).ToArray();
+            }
+        }
+
+        [Fact]
         public void CompareRedlinePlacesDeletedTableBeforeTailAcrossAnEmptyDeletedTable() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_empty_table_anchor");
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
