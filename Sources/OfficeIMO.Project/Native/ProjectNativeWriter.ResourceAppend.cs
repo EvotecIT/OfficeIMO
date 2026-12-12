@@ -10,7 +10,8 @@ internal sealed partial class ProjectNativeWriter {
             source.Info.ProducerVersion is not ("16,0,20625,20206" or "16,0,20326,20144") || source.Info.HasEmbeddedContent || source.Info.HasSignatureStorage ||
             source.Info.Streams.Any(s => s.Content != ProjectNativeContent.None) ||
             ProjectNativeSchedulingProfile.HasSubprojects(_properties) || source.HasOpaqueSubprojects ||
-            _document.CustomFields.Any(f => f.Formula != null) || _document.Resources.Count == 0) return false;
+            !_properties.TryGetValue(0x02401390, out var fields) || fields.Length != 8 || fields.Int32() != 8 ||
+            fields.Int32(4) != 0 || _document.Resources.Count == 0) return false;
         var resource = _document.Resources.Last();
         var calendar = resource.Calendar;
         if (resource.Uid <= 0 || resource.Type != ProjectResourceType.Work || resource.IsNull != false ||

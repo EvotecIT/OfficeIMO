@@ -39,7 +39,9 @@ internal sealed partial class ProjectCustomFieldCalculator {
             IEnumerable<ProjectEntity> entities = identity.IsTask ? _document.AllTasks.Cast<ProjectEntity>() : _document.Resources.Cast<ProjectEntity>();
             foreach (var entity in entities) {
                 _token.ThrowIfCancellationRequested();
-                if (entity is ProjectTask task && (task.IsNull == true || task.IsActive == false)) continue;
+                // Project evaluates a row's formula even when its task is inactive.
+                // Rollups separately filter the contributing descendants.
+                if (entity is ProjectTask task && (task.IsNull == true || task.IsActive == false && definition.SummaryCalculation == 1)) continue;
                 if (entity is ProjectTask summary && summary.IsSummary && (definition.SummaryCalculation ?? 0) == 0) continue;
                 if (entity is ProjectTask leaf && !leaf.IsSummary && string.IsNullOrWhiteSpace(definition.Formula)) continue;
                 try { Evaluate(entity, identity, 0); }

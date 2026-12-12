@@ -53,7 +53,7 @@ internal sealed partial class ProjectNativeWriter {
     }
 
     private bool HasAppliedResults(bool task, string fieldId) {
-        var owners = task ? _document.AllTasks.Where(t => t.Uid != 0).Select(t => t.CustomFields)
+        var owners = task ? _document.AllTasks.Where(t => t.Uid != 0 && t.IsNull != true).Select(t => t.CustomFields)
                           : _document.Resources.Where(r => r.Uid != 0).Select(r => r.CustomFields);
         bool hasOwner = false;
         foreach (var values in owners) {

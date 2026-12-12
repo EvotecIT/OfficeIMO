@@ -3,6 +3,36 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeResaveTests {
+    [Fact]
+    public void AnUnrecognizedNativeFormulaPreventsStrictResourceAppend() {
+        var path = ProjectNativeTests.Fixture("Staggered.mpp", "Project2024Contours");
+        Assert.True(OfficeCompoundFileReader.TryRead(File.ReadAllBytes(path), out OfficeCompoundFile? source, out var error), error);
+        const string props = "   114/Props";
+        var fields = new ProjectNativePropertySet(source!.Streams[props], default);
+        // A single producer formula with an unknown resource field identity.
+        var fixture = ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas");
+        Assert.True(OfficeCompoundFileReader.TryRead(File.ReadAllBytes(fixture), out OfficeCompoundFile? sample, out error), error);
+        var directory = ProjectNativeProperties.Read(sample!.Streams[props], default)[0x02401390];
+        int offset = directory.Int32(12);
+        var formula = directory.Slice(offset, directory.Int32(20) - offset).Copy();
+        var unknown = new byte[16 + formula.Length];
+        BitConverter.GetBytes(unknown.Length).CopyTo(unknown, 0);
+        BitConverter.GetBytes(1).CopyTo(unknown, 4);
+        BitConverter.GetBytes(0x0c40ffff).CopyTo(unknown, 8);
+        BitConverter.GetBytes(16).CopyTo(unknown, 12);
+        formula.CopyTo(unknown, 16);
+        fields.Set(0x02401390, 0, unknown);
+        var bytes = OfficeCompoundFileWriter.Rewrite(source, new Dictionary<string, byte[]> {
+            [props] = fields.Serialize(int.MaxValue, default)
+        });
+        using var project = ProjectDocument.Load(new MemoryStream(bytes));
+        var resource = project.Resources.AddWork("Inspector");
+        resource.Calendar = project.Calendars.Add("Inspector", project.Calendar);
+        resource.StandardRate = 110;
+        resource.MaxUnits = ProjectUnits.Percent(100);
+        Assert.Contains(project.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_STRUCTURAL_OPAQUE");
+    }
+
     [Theory]
     [InlineData("Project2024Contours", "Staggered.mpp", 3, 8)]
     [InlineData("Project2024", "delivery.mpp", 2, 3)]

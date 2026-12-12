@@ -2,6 +2,32 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeFieldMetadataTests {
     [Fact]
+    public void InactiveTasksStillReceiveLocalFormulaResults() {
+        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        project.Tasks.Add("Design").Duration = ProjectDuration.WorkingDays(1);
+        var inactive = project.Tasks.Add("Dormant");
+        inactive.Duration = ProjectDuration.WorkingDays(1);
+        inactive.IsActive = false;
+        inactive.IsCritical = false;
+        var definition = project.CustomFields.Add();
+        definition.FieldId = "188743731";
+        definition.FieldName = "Text1";
+        definition.Alias = "Label";
+        definition.Formula = "UCase([Name])";
+        definition.SummaryCalculation = 2;
+        project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true }).Report.ThrowIfErrors();
+        project.ApplyCustomFields(project.CalculateCustomFields());
+        Assert.Equal("DORMANT", Assert.Single(inactive.CustomFields).Value);
+        using var output = new MemoryStream();
+        project.Save(output, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
+        output.Position = 0;
+        using var reopened = ProjectDocument.Load(output);
+        var saved = reopened.Tasks.GetByUid(inactive.Uid);
+        Assert.False(saved.IsActive);
+        Assert.Equal("DORMANT", Assert.Single(saved.CustomFields).Value);
+    }
+
+    [Fact]
     public void NewNativeFormulasRetainAliasesAndAppliedResultsAcrossOwners() {
         using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
         var task = project.Tasks.Add("Design");
