@@ -8,7 +8,9 @@ namespace OfficeIMO.Access {
         /// <summary>Appears at the top of each report page.</summary>
         PageHeader,
         /// <summary>Appears at the bottom of each report page.</summary>
-        PageFooter
+        PageFooter,
+        /// <summary>Follows the records of each report group.</summary>
+        GroupFooter
     }
 
     /// <summary>A form or report layout. All measurements are in twips (1,440 per inch).</summary>
@@ -59,19 +61,22 @@ namespace OfficeIMO.Access {
         }
 
         internal AccessColumn? GroupField { get; private set; }
-        internal int GroupHeight { get; private set; }
+        internal int GroupHeaderHeight { get; private set; }
+        internal int? GroupFooterHeight { get; private set; }
 
-        /// <summary>Groups a report by one local integer field with a group header measured in twips.</summary>
-        public AccessDesign GroupBy(AccessColumn field, int headerHeight) {
+        /// <summary>Groups a report by one local integer field with a header and optional footer measured in twips.</summary>
+        public AccessDesign GroupBy(AccessColumn field, int headerHeight, int? footerHeight = null) {
             if (field == null) throw new ArgumentNullException(nameof(field));
             field.EnsureAttached();
             if (headerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(headerHeight));
+            if (footerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(footerHeight));
             if (GroupField != null) throw new InvalidOperationException("Only one group level is supported.");
             if (field.DataType != AccessDataType.Int32) throw new NotSupportedException("Group by an Int32 field.");
             if (Source != null && Source != field.Table) throw new ArgumentException("Bind to one table.", nameof(field));
             Source = field.Table;
             GroupField = field;
-            GroupHeight = headerHeight;
+            GroupHeaderHeight = headerHeight;
+            GroupFooterHeight = footerHeight;
             return this;
         }
 
@@ -93,7 +98,9 @@ namespace OfficeIMO.Access {
                 AccessSection.PageHeader when PageHeaderHeight > 0 => PageHeaderHeight,
                 AccessSection.PageFooter when PageFooterHeight > 0 => PageFooterHeight,
                 AccessSection.PageHeader or AccessSection.PageFooter => throw new InvalidOperationException("Call PageSections before adding page controls."),
-                AccessSection.GroupHeader when GroupField != null => GroupHeight,
+                AccessSection.GroupFooter when GroupFooterHeight is int heightInTwips => heightInTwips,
+                AccessSection.GroupFooter => throw new InvalidOperationException("Specify footerHeight in GroupBy before adding group footer controls."),
+                AccessSection.GroupHeader when GroupField != null => GroupHeaderHeight,
                 AccessSection.GroupHeader => throw new InvalidOperationException("Call GroupBy before adding group header controls."),
                 _ => throw new ArgumentOutOfRangeException(nameof(section))
             };
@@ -123,6 +130,7 @@ namespace OfficeIMO.Access {
 
         internal void Validate(AccessDocument document) {
             bool Reserved(string name) => name.Equals("Detail", StringComparison.OrdinalIgnoreCase)
+                || (GroupFooterHeight.HasValue && name.Equals("GroupFooter1", StringComparison.OrdinalIgnoreCase))
                 || (GroupField != null && name.Equals("GroupHeader0", StringComparison.OrdinalIgnoreCase))
                 || (PageHeaderHeight > 0 && (name.Equals("PageHeaderSection", StringComparison.OrdinalIgnoreCase)
                     || name.Equals("PageFooterSection", StringComparison.OrdinalIgnoreCase)));

@@ -6,7 +6,7 @@ namespace OfficeIMO.Access {
             var root = Read(bytes, maximumNodes, cancellation);
             if (root?.NativeKind is not (150 or 151) || root.Width is not int sectionWidth || sectionWidth is < 1 or > 31680)
                 throw new NotSupportedException("The designer requires an explicit width.");
-            var matches = root.Children.Where(s => s.NativeKind is 152 or 155 or 156 or 157)
+            var matches = root.Children.Where(s => s.NativeKind is 152 or 155 or 156 or 157 or 158)
                 .SelectMany(section => section.Children.Select(control => (section, control)))
                 .Where(x => string.Equals(x.control.Name, controlName, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (matches.Length != 1) throw new ArgumentException("Choose a unique control in an editable section.", nameof(controlName));
@@ -31,6 +31,7 @@ namespace OfficeIMO.Access {
                 null => 0,
                 AccessSection.Detail => 152,
                 AccessSection.GroupHeader => 157,
+                AccessSection.GroupFooter => 158,
                 AccessSection.PageHeader => 155,
                 AccessSection.PageFooter => 156,
                 _ => throw new ArgumentOutOfRangeException(nameof(section))
@@ -39,9 +40,17 @@ namespace OfficeIMO.Access {
             if (root?.NativeKind is not (150 or 151) || root.Properties.Any(p => p.NativeCode is not (150 or 376 or 156 or 17 or 77)))
                 throw new NotSupportedException("Resizing requires a simple form or report.");
             var kinds = root.Children.Select(n => n.NativeKind).ToArray();
-            bool Matches(params ushort[] expected) => kinds.SequenceEqual(expected);
-            if (!Matches(152) && (root.NativeKind != 151 ||
-                !(Matches(159, 157, 152) || Matches(155, 152, 156) || Matches(159, 155, 157, 152, 156))))
+            int index = 0;
+            bool Take(ushort expected) {
+                if (index >= kinds.Length || kinds[index] != expected) return false;
+                index++;
+                return true;
+            }
+            bool grouped = root.NativeKind == 151 && Take(159);
+            bool pages = root.NativeKind == 151 && Take(155);
+            bool footer = grouped && root.Children[0].Properties.Any(p => p.NativeCode == 176);
+            if ((grouped && !Take(157)) || !Take(152) || (footer && !Take(158)) ||
+                (pages && !Take(156)) || index != kinds.Length)
                 throw new NotSupportedException("The section layout is unsupported.");
             if (section.HasValue && !kinds.Contains((ushort)kind))
                 throw new ArgumentException("The designer has no such section.", nameof(section));

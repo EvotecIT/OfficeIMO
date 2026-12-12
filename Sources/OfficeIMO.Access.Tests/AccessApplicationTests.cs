@@ -30,7 +30,9 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentException>(() => grouped.Label("Number", "Duplicate", 20, 20, 900, 260));
             Assert.Throws<ArgumentException>(() => application.Forms.Add("Invalid", grouped));
             Assert.Throws<InvalidOperationException>(() => grouped.GroupBy(field, 240));
+            Assert.Throws<InvalidOperationException>(() => grouped.Label("End", "End", 0, 0, 100, 100, AccessSection.GroupFooter));
             var report = application.Reports.Add("ByItem", grouped);
+            Assert.Throws<ArgumentException>(() => report.SetSectionHeight(AccessSection.GroupFooter, 420));
             Assert.Throws<ArgumentException>(() => application.Forms["Inventory"].SetSectionHeight(AccessSection.GroupHeader, 500));
             Assert.Throws<ArgumentOutOfRangeException>(() => report.SetWidth(919));
             Assert.Throws<ArgumentOutOfRangeException>(() => report.SetSectionHeight(AccessSection.Detail, 899));
@@ -65,6 +67,39 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains(reopened.Dependencies, d => d.Kind == "group-source" && d.TargetObjectId == reopened.Tables["Items"].Columns["Id"].Id);
             Assert.Equal("Id", reopened.Forms["Inventory"].Definition!.Children.Single().Children.Single().ControlSource);
             Assert.Single(reopened.Macros["Review"].Definition!.Actions, AccessMacroAction.StopMacro);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void ReportGroupFooterKeepsItsOwnControlsAndRollsBackEdits(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            model.Tables.Add("Items").Columns.Add("GroupId", AccessDataType.Int32);
+            using var database = model.BuildApplication();
+            var field = database.Tables["Items"].Columns["GroupId"];
+            var design = new AccessDesign("Groups");
+            Assert.Throws<ArgumentOutOfRangeException>(() => design.GroupBy(field, 480, 0));
+            design.GroupBy(field, 480, 320)
+                .Label("Title", "Group", 0, 0, 1000, 400, AccessSection.GroupHeader)
+                .Label("EndNote", "End", 40, 20, 900, 300, AccessSection.GroupFooter);
+            var report = database.Reports.Add("Groups", design);
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetSectionHeight(AccessSection.GroupFooter, 319));
+            using (database.BeginUpdate()) {
+                report.SetSectionHeight(AccessSection.GroupFooter, 600);
+                report.SetCaption("Discard", "EndNote");
+            }
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetControlBounds("EndNote", 40, 21, 900, 300));
+            report.SetSectionHeight(AccessSection.GroupFooter, 400);
+            report.SetControlBounds("EndNote", 40, 60, 900, 310);
+            using var stream = new MemoryStream();
+            database.Save(stream);
+            using var reopened = AccessDocument.Load(stream);
+            var sections = reopened.Reports["Groups"].Definition!.Children;
+            var footer = sections.Single(n => n.Name == "GroupFooter1");
+            Assert.Equal(400, footer.Height);
+            Assert.Equal("End", Assert.Single(footer.Children).Caption);
+            Assert.Equal(60, Assert.Single(footer.Children).Top);
+            Assert.Equal(480, sections.Single(n => n.Name == "GroupHeader0").Height);
         }
 
         [Theory]

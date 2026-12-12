@@ -31,24 +31,26 @@ namespace OfficeIMO.Access {
             if (layout.Source != null) Property(220, 156, 12, 4, unicode.GetBytes(layout.Source.Name));
             Property(221, 17, 12, 4, unicode.GetBytes(layout.Caption));
             bool pages = layout.PageHeaderHeight > 0;
-            int sectionCount = 1 + (pages ? 2 : 0) + (layout.GroupField != null ? 1 : 0);
+            int sectionCount = 1 + (layout.GroupFooterHeight.HasValue ? 1 : 0) + (pages ? 2 : 0) + (layout.GroupField != null ? 1 : 0);
             int childCount = sectionCount + (layout.GroupField != null ? 1 : 0);
             Marker(childCount == 1 ? (byte)254 : (byte)255);
             if (childCount > 1) writer.Write((ushort)childCount);
             if (layout.GroupField != null) {
                 writer.Write((short)159); // Group level
                 Property(1, 175, 1, 1, Array.Empty<byte>());
+                if (layout.GroupFooterHeight.HasValue) Property(2, 176, 1, 1, Array.Empty<byte>());
                 Property(220, 27, 12, 4, unicode.GetBytes(layout.GroupField.Name));
                 Marker(253);
             }
             if (pages) Section(155, "PageHeaderSection", AccessSection.PageHeader, layout.PageHeaderHeight);
-            if (layout.GroupField != null) Section(157, "GroupHeader0", AccessSection.GroupHeader, layout.GroupHeight);
+            if (layout.GroupField != null) Section(157, "GroupHeader0", AccessSection.GroupHeader, layout.GroupHeaderHeight);
             Section(152, "Detail", AccessSection.Detail, layout.DetailHeight);
+            if (layout.GroupFooterHeight is int footerHeight) Section(158, "GroupFooter1", AccessSection.GroupFooter, footerHeight);
             if (pages) Section(156, "PageFooterSection", AccessSection.PageFooter, layout.PageFooterHeight);
 
             void Section(short kind, string name, AccessSection section, int height) {
                 writer.Write(kind);
-                if (section == AccessSection.GroupHeader) Property(0, 75, 1, 1, Array.Empty<byte>());
+                if (section is AccessSection.GroupHeader or AccessSection.GroupFooter) Property(0, 75, 1, 1, Array.Empty<byte>());
                 Property(96, 44, 3, 4, BitConverter.GetBytes(checked((short)height)));
                 Property(223, 20, 10, 4, unicode.GetBytes(name));
                 Property(231, 376, 9, 0, Guid.NewGuid().ToByteArray());
@@ -109,6 +111,7 @@ namespace OfficeIMO.Access {
                 types.Write(Encoding.ASCII.GetBytes(column.Name + "\0\0"));
             }
             if (layout.GroupField != null) SectionType(157, "GroupHeader0");
+            if (layout.GroupFooterHeight.HasValue) SectionType(158, "GroupFooter1");
             if (pages) {
                 SectionType(155, "PageHeaderSection");
                 SectionType(156, "PageFooterSection");
