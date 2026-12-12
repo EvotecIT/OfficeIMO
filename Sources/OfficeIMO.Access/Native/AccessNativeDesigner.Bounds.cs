@@ -6,7 +6,7 @@ namespace OfficeIMO.Access {
             var root = Read(bytes, maximumNodes, cancellation);
             if (root?.NativeKind is not (150 or 151) || root.Width is not int sectionWidth || sectionWidth is < 1 or > 31680)
                 throw new NotSupportedException("The designer requires an explicit width.");
-            var matches = root.Children.Where(s => s.NativeKind is 152 or 155 or 156 or 157 or 158)
+            var matches = root.Children.Where(s => s.NativeKind is 152 or 153 or 154 or 155 or 156 or 157 or 158)
                 .SelectMany(section => section.Children.Select(control => (section, control)))
                 .Where(x => string.Equals(x.control.Name, controlName, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (matches.Length != 1) throw new ArgumentException("Choose a unique control in an editable section.", nameof(controlName));
@@ -30,6 +30,8 @@ namespace OfficeIMO.Access {
             int kind = section switch {
                 null => 0,
                 AccessSection.Detail => 152,
+                AccessSection.FormHeader => 153,
+                AccessSection.FormFooter => 154,
                 AccessSection.GroupHeader => 157,
                 AccessSection.GroupFooter => 158,
                 AccessSection.PageHeader => 155,
@@ -54,10 +56,11 @@ namespace OfficeIMO.Access {
                     throw new NotSupportedException("A sort level cannot contain child controls.");
                 index++;
             }
+            bool formSections = root.NativeKind == 150 && Take(153);
             bool pages = root.NativeKind == 151 && Take(155);
             bool footer = grouped && root.Children[0].Properties.Any(p => p.NativeCode == 176);
             if ((grouped && !Take(157)) || !Take(152) || (footer && !Take(158)) ||
-                (pages && !Take(156)) || index != kinds.Length)
+                (pages && !Take(156)) || (formSections && !Take(154)) || index != kinds.Length)
                 throw new NotSupportedException("The section layout is unsupported.");
             if (section.HasValue && !kinds.Contains((ushort)kind))
                 throw new ArgumentException("The designer has no such section.", nameof(section));

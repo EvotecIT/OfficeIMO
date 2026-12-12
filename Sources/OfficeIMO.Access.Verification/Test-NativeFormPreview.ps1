@@ -30,13 +30,20 @@ try {
             try {
                 $form = $app.Forms.Item('StockList')
                 $detail = $form.Section(0).Height
+                $header = $form.Section(1).Height
+                $footer = $form.Section(2).Height
                 if ($form.DefaultView -ne 1 -or $form.Width -ne (20 * $list.Width) -or
-                    ($detail * $list.Rows) -ne (20 * $list.Height) -or $form.Controls.Item('Available').ControlSource -cne 'InStock') {
+                    $list.Frames.Count -ne 13 -or ($header + $detail * $list.Rows + $footer) -ne (20 * $list.Height) -or $form.Controls.Item('Available').ControlSource -cne 'InStock') {
                     throw "Unexpected continuous view in $extension."
                 }
                 foreach ($frame in $list.Frames) {
-                    $control = $form.Controls.Item($frame.Name)
-                    if ($control.Left -ne (20 * $frame.X) -or ($control.Top + $frame.Row * $detail) -ne (20 * $frame.Y) -or
+                    $control = $form.Section($frame.Section).Controls.Item($frame.Name)
+                    $offset = switch ($frame.Section) {
+                        1 { 0 }
+                        0 { $header + $frame.Row * $detail }
+                        2 { $header + $list.Rows * $detail }
+                    }
+                    if ($control.Left -ne (20 * $frame.X) -or ($control.Top + $offset) -ne (20 * $frame.Y) -or
                         $control.Width -ne (20 * $frame.Width) -or $control.Height -ne (20 * $frame.Height)) {
                         throw "Continuous drawing differs for $($frame.Name) on row $($frame.Row) in $extension."
                     }

@@ -3,7 +3,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessDesigner {
-        /// <summary>Draws a static, unbound Detail section in points. Buttons have no behavior.</summary>
+        /// <summary>Draws a static, unbound form in points. Buttons have no behavior.</summary>
         public OfficeDrawing CreateFormPreview(OfficeFontInfo? font = null, CancellationToken cancellationToken = default) {
             var layout = PreviewLayout(cancellationToken);
             if (layout.Source != null) throw new InvalidOperationException("Supply one record for this bound form.");
@@ -31,7 +31,8 @@ namespace OfficeIMO.Access {
             if (layout.Source == null || !layout.RecordSource!.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Supply rows for the record source bound to this form.", nameof(recordSource));
             int count = rows.Count;
-            if (count is < 1 or > 1000 || count * layout.Controls.Count > 10000)
+            int details = layout.Controls.Count(c => c.Section == AccessSection.Detail);
+            if (count is < 1 or > 1000 || layout.Controls.Count + (count - 1) * details > 10000)
                 throw new ArgumentOutOfRangeException(nameof(rows), "Supply 1 to 1,000 rows and at most 10,000 control instances.");
             var fields = layout.RequiredFields();
             var inputs = new AccessExpressionContext(culture, asOf);
@@ -66,23 +67,30 @@ namespace OfficeIMO.Access {
         private static OfficeDrawing DrawForm(AccessDesign layout, int count, Func<int, AccessExpressionContext?> record, OfficeFontInfo? font,
             CancellationToken cancellation) {
             const double twipsPerPoint = 20;
-            var drawing = new OfficeDrawing(layout.Width / twipsPerPoint, count * layout.DetailHeight / twipsPerPoint);
+            int footerTop = layout.FormHeaderHeight + count * layout.DetailHeight;
+            var drawing = new OfficeDrawing(layout.Width / twipsPerPoint, (footerTop + layout.FormFooterHeight) / twipsPerPoint);
             var paper = OfficeShape.Rectangle(drawing.Width, drawing.Height);
             paper.FillColor = OfficeColor.White;
             drawing.AddShape(paper, 0, 0);
             int remainingText = 1000000;
+            if (layout.FormHeaderHeight > 0)
+                DrawSection(drawing, layout, AccessSection.FormHeader, 0, null, font, ref remainingText, cancellation);
             for (int i = 0; i < count; i++) {
                 cancellation.ThrowIfCancellationRequested();
-                DrawDetail(drawing, layout, i * layout.DetailHeight, record(i), font, ref remainingText, cancellation);
+                DrawSection(drawing, layout, AccessSection.Detail, layout.FormHeaderHeight + i * layout.DetailHeight,
+                    record(i), font, ref remainingText, cancellation);
             }
+            if (layout.FormFooterHeight > 0)
+                DrawSection(drawing, layout, AccessSection.FormFooter, footerTop, null, font, ref remainingText, cancellation);
             return drawing;
         }
 
-        private static void DrawDetail(OfficeDrawing drawing, AccessDesign layout, int offsetTwips,
+        private static void DrawSection(OfficeDrawing drawing, AccessDesign layout, AccessSection section, int offsetTwips,
             AccessExpressionContext? context, OfficeFontInfo? font, ref int remainingText, CancellationToken cancellation) {
             const double twipsPerPoint = 20;
             foreach (var control in layout.Controls) {
                 cancellation.ThrowIfCancellationRequested();
+                if (control.Section != section) continue;
                 double x = control.Left / twipsPerPoint, y = (offsetTwips + control.Top) / twipsPerPoint;
                 double width = Math.Min(control.Width / twipsPerPoint, drawing.Width - x);
                 double height = Math.Min(control.Height / twipsPerPoint, drawing.Height - y);

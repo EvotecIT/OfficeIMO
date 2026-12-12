@@ -34,16 +34,18 @@ namespace OfficeIMO.Access {
                 foreach (var control in section.Children) state.Capture("control:" + control.Name, control);
             }
             var order = new Dictionary<string, int>(StringComparer.Ordinal);
-            int offset = 48; // fixed prefix and Detail entry
-            for (int i = 0; i < layout.Controls.Count; i++) {
+            int offset = 32; // Native header including the TypeInfo identity.
+            int leadingSections = layout.FormHeaderHeight == 0 ? 1 : 3;
+            for (int i = 0; i < leadingSections + layout.Controls.Count; i++) {
                 if (offset > types.Length - 10) throw Unsupported();
                 int start = offset + 8;
                 int end = Array.IndexOf(types, (byte)0, start, Math.Min(65, types.Length - start));
                 if (end <= start || end >= types.Length - 1) throw Unsupported();
+                offset = end + 2;
+                if (i < leadingSections) continue; // Section identities are checked by the full stream comparison.
                 string name = Encoding.ASCII.GetString(types, start, end - start);
                 if (order.ContainsKey(name)) throw Unsupported();
-                order.Add(name, i);
-                offset = end + 2;
+                order.Add(name, i - leadingSections);
             }
             if (layout.Controls.Any(c => !order.ContainsKey(c.Name))) throw Unsupported();
             layout.Controls.Sort((x, y) => order[x.Name].CompareTo(order[y.Name]));

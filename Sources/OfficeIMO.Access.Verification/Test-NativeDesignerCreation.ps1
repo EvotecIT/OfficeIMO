@@ -104,6 +104,13 @@ foreach ($extension in 'mdb','accdb') {
                         if ($obj.Name -cne $name -or $obj.RecordSource -cne 'Batches') { throw "Unexpected source on $name." }
                         if ($kind -eq 2) {
                             if ($NewApplication) {
+                                if ($obj.Section(1).Height -ne 600 -or $obj.Section(2).Height -ne 630 -or
+                                    $obj.Section(1).Controls.Item('FormTitle').Caption -cne 'Inventory' -or
+                                    $obj.Section(1).Controls.Item('FormTitle').Left -ne 180 -or
+                                    $obj.Section(2).Controls.Item('FormDone').Caption -cne 'Close' -or
+                                    $obj.Section(2).Controls.Item('FormDone').OnClick -cne 'StopReview') {
+                                    throw "Unexpected form sections in $phase."
+                                }
                                 if ($obj.DefaultView -ne 0) { throw "Expected a single form in $phase." }
                                 $box = $obj.Controls.Item('Available')
                                 try {

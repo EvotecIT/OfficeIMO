@@ -188,7 +188,7 @@ Use `RemoveGrouping()` or `RemovePageSections()` to remove those sections and al
 
 ## Preview a form
 
-Use `OfficeIMO.Drawing` from the existing Core dependency. The drawing shows one Detail section in points. Supply a record for the bound table or saved SELECT, a culture and a fixed local clock. The preview never fetches a record or invokes a button.
+Use `OfficeIMO.Drawing` from the existing Core dependency. The drawing shows one Detail section in points, along with any form header and footer. Supply a record for the bound table or saved SELECT, a culture and a fixed local clock. The preview never fetches a record or invokes a button.
 
 ```csharp
 var fields = database.Tables["Batches"].Columns;
@@ -211,11 +211,14 @@ For an unbound form with only labels and buttons, use `form.CreateFormPreview()`
 
 Forms default to `AccessFormView.Continuous`. Use `FormView(AccessFormView.Single)` on the design for a single record. For an existing simple form, use `form.EditLayout(d => d.FormView(AccessFormView.Continuous))` to change the view.
 
-The following example uses the `Batches` table above. Each supplied row adds one Detail section. Choose a nonempty window of up to 1,000 rows and 10,000 control instances.
+The following example uses the `Batches` table above. Each supplied row adds one Detail section. The header and footer appear once. Their controls use coordinates relative to their own section. Choose a nonempty window of up to 1,000 rows and 10,000 control instances.
 
 ```csharp
 var list = database.Forms.Add("StockList", new AccessDesign("Items", 4800, 720)
     .FormView(AccessFormView.Continuous)
+    .FormSections(headerHeight: 540, footerHeight: 600)
+    .Label("Heading", "Inventory", 120, 60, 3000, 420, AccessSection.FormHeader)
+    .Button("Done", "Done", 3100, 60, 1300, 480, AccessSection.FormFooter)
     .TextBox("Product", database.Tables["Batches"].Columns["Item"], 120, 120, 2800, 480)
     .TextBox("Quantity", database.Tables["Batches"].Columns["Units"], 3100, 120, 1300, 480));
 var supplied = new[] {

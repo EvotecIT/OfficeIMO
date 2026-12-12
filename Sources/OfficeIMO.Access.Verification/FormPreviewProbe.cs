@@ -21,6 +21,11 @@ namespace OfficeIMO.Access.Verification {
                         .Button("Done", "Done", 5200, 2340, 1700, 540));
                     app.Forms.Add("StockList", new AccessDesign("Items", 7200, 720)
                         .FormView(AccessFormView.Continuous)
+                        .FormSections(600, 660)
+                        .Label("ItemHeading", "Item", 240, 90, 3100, 420, AccessSection.FormHeader)
+                        .Label("UnitHeading", "Units", 3540, 90, 1300, 420, AccessSection.FormHeader)
+                        .Label("PairHeading", "Double", 5040, 90, 1300, 420, AccessSection.FormHeader)
+                        .Button("Done", "Done", 5400, 60, 1500, 480, AccessSection.FormFooter)
                         .TextBox("ItemText", fields["Item"], 240, 120, 3100, 480)
                         .TextBox("QuantityText", fields["Units"], 3540, 120, 1300, 480)
                         .CalculatedTextBox("Doubled", AccessExpression.Parse("=[Units]*2"), 5040, 120, 1300, 480)
@@ -37,12 +42,19 @@ namespace OfficeIMO.Access.Verification {
                 var repeated = list.CreateContinuousFormPreview("Batches", rows, CultureInfo.InvariantCulture,
                     new DateTime(2025, 1, 23), new OfficeFontInfo("Calibri", 11));
                 File.WriteAllText(path + ".list.svg", OfficeDrawingSvgExporter.ToSvg(repeated, 1, OfficeSvgSizeUnit.Point));
-                var text = list.Definition!.Children.Single().Children.Where(c => c.NativeKind == 109).ToArray();
+                var text = new List<(string Name, int Section, int Row)>();
+                foreach (var section in list.Definition!.Children) {
+                    int number = section.Name switch { "FormHeader" => 1, "Detail" => 0, "FormFooter" => 2,
+                        _ => throw new InvalidDataException("Unexpected form section.") };
+                    for (int row = 0; row < (number == 0 ? rows.Length : 1); row++)
+                        foreach (var control in section.Children.Where(c => c.NativeKind != 106))
+                            text.Add((control.Name!, number, row));
+                }
                 var clips = repeated.Elements.OfType<OfficeDrawingGroup>().ToArray();
-                if (clips.Length != rows.Length * text.Length) throw new InvalidDataException("Missing continuous text clip.");
+                if (clips.Length != text.Count) throw new InvalidDataException("Missing continuous text clip.");
                 File.WriteAllText(path + ".list.json", JsonSerializer.Serialize(new {
                     repeated.Width, repeated.Height, Rows = rows.Length,
-                    Frames = clips.Select((f, i) => new { text[i % text.Length].Name, Row = i / text.Length,
+                    Frames = clips.Select((f, i) => new { text[i].Name, text[i].Section, text[i].Row,
                         f.X, f.Y, f.ClipPath.Width, f.ClipPath.Height })
                 }));
                 var form = loaded.Forms["StockCard"];

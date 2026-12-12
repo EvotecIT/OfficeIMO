@@ -43,8 +43,9 @@ namespace OfficeIMO.Access {
                 if (root.Properties.Any(p => p.NativeCode == 147)) rootCodes.Add(147);
             }
             Check(root, rootCodes.ToArray());
-            if (root.NativeKind == 150 && root.Children.Count != 1)
-                throw new NotSupportedException("A form requires a single Detail section.");
+            if (root.NativeKind == 150 && !root.Children.Select(c => c.NativeKind).SequenceEqual(new ushort[] { 152 }) &&
+                !root.Children.Select(c => c.NativeKind).SequenceEqual(new ushort[] { 153, 152, 154 }))
+                throw new NotSupportedException("Use one Detail section with an optional paired form header and footer.");
             if (root.Children.Count > 7) throw new NotSupportedException("Unsupported report section count.");
             var group = root.Children.FirstOrDefault(n => n.GroupSource != null);
             var order = root.Children.FirstOrDefault(n => n.OrderSource != null);
@@ -58,6 +59,8 @@ namespace OfficeIMO.Access {
                 if (node == group || node == order) continue;
                 AccessSection section = node.NativeKind switch {
                     152 => AccessSection.Detail,
+                    153 when root.NativeKind == 150 => AccessSection.FormHeader,
+                    154 when root.NativeKind == 150 => AccessSection.FormFooter,
                     155 => AccessSection.PageHeader,
                     156 => AccessSection.PageFooter,
                     157 => AccessSection.GroupHeader,
@@ -75,6 +78,8 @@ namespace OfficeIMO.Access {
             var layout = new AccessDesign(root.Caption, width, Height(AccessSection.Detail)
                 ?? throw new NotSupportedException("Missing Detail section."));
             if (host.DefaultView is AccessFormView view) layout.FormView(view);
+            if (Height(AccessSection.FormHeader) is int formHeader)
+                layout.FormSections(formHeader, Height(AccessSection.FormFooter)!.Value);
             if (table != null) layout.Bind(table);
             if (query != null) {
                 layout.Bind(query);

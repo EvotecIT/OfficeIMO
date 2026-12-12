@@ -18,7 +18,11 @@ namespace OfficeIMO.Access {
         /// <summary>Appears at the bottom of each report page.</summary>
         PageFooter,
         /// <summary>Follows the records of each report group.</summary>
-        GroupFooter
+        GroupFooter,
+        /// <summary>Appears once above the form records.</summary>
+        FormHeader,
+        /// <summary>Appears once below the form records.</summary>
+        FormFooter
     }
 
     /// <summary>A form or report layout. All measurements are in twips (1,440 per inch).</summary>
@@ -152,6 +156,27 @@ namespace OfficeIMO.Access {
         public AccessDesign Button(string name, string caption, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
             Add(104, name, caption, null, left, top, width, height, section);
 
+        internal int FormHeaderHeight { get; private set; }
+        internal int FormFooterHeight { get; private set; }
+
+        /// <summary>Adds a form header and footer for static labels and buttons. Heights are in twips.</summary>
+        public AccessDesign FormSections(int headerHeight, int footerHeight) {
+            if (headerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(headerHeight));
+            if (footerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(footerHeight));
+            if (FormHeaderHeight != 0) throw new InvalidOperationException("Form sections already exist.");
+            FormHeaderHeight = headerHeight;
+            FormFooterHeight = footerHeight;
+            return this;
+        }
+
+        /// <summary>Removes the form header, footer and their controls.</summary>
+        public AccessDesign RemoveFormSections() {
+            if (FormHeaderHeight == 0) throw new InvalidOperationException("The layout has no form sections.");
+            RemoveSectionControls(AccessSection.FormHeader, AccessSection.FormFooter);
+            FormHeaderHeight = FormFooterHeight = 0;
+            return this;
+        }
+
         internal int PageHeaderHeight { get; private set; }
         internal int PageFooterHeight { get; private set; }
 
@@ -248,6 +273,9 @@ namespace OfficeIMO.Access {
             int left, int top, int width, int height, AccessSection section, AccessExpression? expression = null) {
             int sectionHeight = section switch {
                 AccessSection.Detail => DetailHeight,
+                AccessSection.FormHeader when FormHeaderHeight > 0 => FormHeaderHeight,
+                AccessSection.FormFooter when FormFooterHeight > 0 => FormFooterHeight,
+                AccessSection.FormHeader or AccessSection.FormFooter => throw new InvalidOperationException("Call FormSections before adding form controls."),
                 AccessSection.PageHeader when PageHeaderHeight > 0 => PageHeaderHeight,
                 AccessSection.PageFooter when PageFooterHeight > 0 => PageFooterHeight,
                 AccessSection.PageHeader or AccessSection.PageFooter => throw new InvalidOperationException("Call PageSections before adding page controls."),
@@ -257,6 +285,8 @@ namespace OfficeIMO.Access {
                 AccessSection.GroupHeader => throw new InvalidOperationException("Call GroupBy before adding group header controls."),
                 _ => throw new ArgumentOutOfRangeException(nameof(section))
             };
+            if (section is AccessSection.FormHeader or AccessSection.FormFooter && kind is not (100 or 104))
+                throw new NotSupportedException("Form headers and footers support static labels and buttons.");
             if (section is AccessSection.PageHeader or AccessSection.PageFooter && kind != 100)
                 throw new NotSupportedException("Page sections support static labels.");
             ValidateName(name);
@@ -297,6 +327,8 @@ namespace OfficeIMO.Access {
             bool Reserved(string name) => name.Equals("Detail", StringComparison.OrdinalIgnoreCase)
                 || (GroupFooterHeight.HasValue && name.Equals("GroupFooter1", StringComparison.OrdinalIgnoreCase))
                 || (GroupField != null && name.Equals("GroupHeader0", StringComparison.OrdinalIgnoreCase))
+                || (FormHeaderHeight > 0 && (name.Equals("FormHeader", StringComparison.OrdinalIgnoreCase)
+                    || name.Equals("FormFooter", StringComparison.OrdinalIgnoreCase)))
                 || (PageHeaderHeight > 0 && (name.Equals("PageHeaderSection", StringComparison.OrdinalIgnoreCase)
                     || name.Equals("PageFooterSection", StringComparison.OrdinalIgnoreCase)));
             if (Query != null) {
