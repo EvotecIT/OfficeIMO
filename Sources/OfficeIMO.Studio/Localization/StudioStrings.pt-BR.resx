@@ -7449,4 +7449,58 @@ Opção 2</value>
   <data name="Commands.Provenance.Description" xml:space="preserve">
     <value>Avalie os registros de origem compatíveis e as descobertas Unicode, revise a remoção dos portadores selecionados e exporte um relatório.</value>
   </data>
+  <data name="Commands.Project.Title" xml:space="preserve">
+    <value>Cronogramas do Project</value>
+  </data>
+  <data name="Commands.Project.Description" xml:space="preserve">
+    <value>Confira as datas salvas e renomeie uma tarefa em uma cópia separada.</value>
+  </data>
+  <data name="Project.Open" xml:space="preserve">
+    <value>Abrir cronograma</value>
+  </data>
+  <data name="Project.Summary" xml:space="preserve">
+    <value>Tarefas {0}  ·  Recursos {1}  ·  Atribuições {2}</value>
+  </data>
+  <data name="Project.Task" xml:space="preserve">
+    <value>Tarefa</value>
+  </data>
+  <data name="Project.Start" xml:space="preserve">
+    <value>Início</value>
+  </data>
+  <data name="Project.Finish" xml:space="preserve">
+    <value>Término</value>
+  </data>
+  <data name="Project.Rename" xml:space="preserve">
+    <value>Novo nome da tarefa</value>
+  </data>
+  <data name="Project.Save" xml:space="preserve">
+    <value>Salvar cópia alterada</value>
+  </data>
+  <data name="Project.Saved" xml:space="preserve">
+    <value>{0} foi salvo e verificado.</value>
+  </data>
+  <data name="Project.Protected" xml:space="preserve">
+    <value>Escolha um novo arquivo para proteger o original e os outros documentos abertos.</value>
+  </data>
+  <data name="Project.Invalid" xml:space="preserve">
+    <value>Use o mesmo tipo de arquivo e um nome diferente de Global.mpt.</value>
+  </data>
+  <data name="Project.Empty" xml:space="preserve">
+    <value>Abra um arquivo MPP, MPT, MPX ou XML do Project. As datas e os custos salvos serão mantidos.</value>
+  </data>
+  <data name="Project.Failed" xml:space="preserve">
+    <value>Não foi possível concluir a operação.</value>
+  </data>
+  <data name="Project.Filter" xml:space="preserve">
+    <value>Buscar tarefa por nome ou UID</value>
+  </data>
+  <data name="Project.Copy" xml:space="preserve">
+    <value>cópia</value>
+  </data>
+  <data name="Project.NoMatch" xml:space="preserve">
+    <value>Nenhuma tarefa correspondente.</value>
+  </data>
+  <data name="Project.Uid" xml:space="preserve">
+    <value>UID</value>
+  </data>
 </root>

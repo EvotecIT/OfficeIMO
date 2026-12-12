@@ -7449,4 +7449,58 @@ Opzione 2</value>
   <data name="Commands.Provenance.Description" xml:space="preserve">
     <value>Valuta i record di origine supportati e i risultati Unicode, rivedi la rimozione dei vettori selezionati ed esporta un report.</value>
   </data>
+  <data name="Commands.Project.Title" xml:space="preserve">
+    <value>Pianificazioni di Project</value>
+  </data>
+  <data name="Commands.Project.Description" xml:space="preserve">
+    <value>Controlla le date salvate e rinomina un’attività in una copia separata.</value>
+  </data>
+  <data name="Project.Open" xml:space="preserve">
+    <value>Apri pianificazione</value>
+  </data>
+  <data name="Project.Summary" xml:space="preserve">
+    <value>Attività {0}  ·  Risorse {1}  ·  Assegnazioni {2}</value>
+  </data>
+  <data name="Project.Task" xml:space="preserve">
+    <value>Attività</value>
+  </data>
+  <data name="Project.Start" xml:space="preserve">
+    <value>Inizio</value>
+  </data>
+  <data name="Project.Finish" xml:space="preserve">
+    <value>Fine</value>
+  </data>
+  <data name="Project.Rename" xml:space="preserve">
+    <value>Nuovo nome attività</value>
+  </data>
+  <data name="Project.Save" xml:space="preserve">
+    <value>Salva copia modificata</value>
+  </data>
+  <data name="Project.Saved" xml:space="preserve">
+    <value>{0} salvato e verificato.</value>
+  </data>
+  <data name="Project.Protected" xml:space="preserve">
+    <value>Scegli un nuovo file per proteggere l’originale e gli altri documenti aperti.</value>
+  </data>
+  <data name="Project.Invalid" xml:space="preserve">
+    <value>Usa lo stesso tipo di file e un nome diverso da Global.mpt.</value>
+  </data>
+  <data name="Project.Empty" xml:space="preserve">
+    <value>Apri un file MPP, MPT, MPX o XML di Project. Le date e i costi salvati restano invariati.</value>
+  </data>
+  <data name="Project.Failed" xml:space="preserve">
+    <value>Impossibile completare l’operazione.</value>
+  </data>
+  <data name="Project.Filter" xml:space="preserve">
+    <value>Cerca attività per nome o UID</value>
+  </data>
+  <data name="Project.Copy" xml:space="preserve">
+    <value>copia</value>
+  </data>
+  <data name="Project.NoMatch" xml:space="preserve">
+    <value>Nessuna attività corrispondente.</value>
+  </data>
+  <data name="Project.Uid" xml:space="preserve">
+    <value>UID</value>
+  </data>
 </root>

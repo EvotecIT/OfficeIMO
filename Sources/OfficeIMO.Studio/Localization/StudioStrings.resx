@@ -3657,4 +3657,22 @@ Option 2</value>
   <data name="Commands.PublishBook.Description" xml:space="preserve"><value>Import manuscripts, organize chapters, review and export an EPUB book.</value></data>
   <data name="Commands.Provenance.Title" xml:space="preserve"><value>File origin and text integrity</value></data>
   <data name="Commands.Provenance.Description" xml:space="preserve"><value>Assess supported origin records and Unicode findings, review selected carrier removal, and export a report.</value></data>
+  <data name="Commands.Project.Title" xml:space="preserve"><value>Project schedules</value></data>
+  <data name="Commands.Project.Description" xml:space="preserve"><value>Inspect stored dates and rename a task in a separate copy.</value></data>
+  <data name="Project.Open" xml:space="preserve"><value>Open schedule</value></data>
+  <data name="Project.Summary" xml:space="preserve"><value>Tasks {0}  ·  Resources {1}  ·  Assignments {2}</value></data>
+  <data name="Project.Task" xml:space="preserve"><value>Task</value></data>
+  <data name="Project.Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Project.Finish" xml:space="preserve"><value>Finish</value></data>
+  <data name="Project.Rename" xml:space="preserve"><value>New task name</value></data>
+  <data name="Project.Save" xml:space="preserve"><value>Save renamed copy</value></data>
+  <data name="Project.Saved" xml:space="preserve"><value>Saved and verified {0}.</value></data>
+  <data name="Project.Protected" xml:space="preserve"><value>Choose a new file to protect the source and other open documents.</value></data>
+  <data name="Project.Invalid" xml:space="preserve"><value>Use the same file type and a name other than Global.mpt.</value></data>
+  <data name="Project.Empty" xml:space="preserve"><value>Open an MPP, MPT, MPX or Project XML file. Dates and costs stay as saved.</value></data>
+  <data name="Project.Failed" xml:space="preserve"><value>Could not complete the operation.</value></data>
+  <data name="Project.Filter" xml:space="preserve"><value>Find a task by name or UID</value></data>
+  <data name="Project.Copy" xml:space="preserve"><value>copy</value></data>
+  <data name="Project.NoMatch" xml:space="preserve"><value>No matching tasks.</value></data>
+  <data name="Project.Uid" xml:space="preserve"><value>UID</value></data>
 </root>

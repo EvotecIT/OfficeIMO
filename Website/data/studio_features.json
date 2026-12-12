@@ -472,13 +472,24 @@
           }
         },
         {
+          "id": "project-schedules",
+          "title": "Project schedules",
+          "detail": "Open MPP, MPT, MPX or Project XML, filter tasks and review stored dates and diagnostics",
+          "support": { "windows": "partial", "linux": "partial", "mac": "planned", "ipad": "planned", "iphone": "planned" },
+          "notes": {
+            "windows": "Rename one task at a time in a new copy when a strict save and readback succeed. Dates stay as stored.",
+            "linux": "Rename one task at a time in a new copy when a strict save and readback succeed. Dates stay as stored."
+          },
+          "roadmap": "microsoft-project-document-library"
+        },
+        {
           "id": "conversion-workbench",
           "title": "Conversion workbench",
           "detail": "Queue many files, review what each conversion approximates and preview the result",
           "support": { "windows": "available", "linux": "available", "mac": "partial", "ipad": "partial", "iphone": "partial" },
           "notes": {
-            "windows": "Office, OpenDocument, iWork, web, markup, email, e-book and image formats. Export MPP, MPT and MPX to Project XML, Excel or Gantt reports in PDF, HTML, Word and PowerPoint. Convert representable Project XML to MPP14. Direct schedule editing is unavailable. Retry failed files together.",
-            "linux": "Office, OpenDocument, iWork, web, markup, email, e-book and image formats. Export MPP, MPT and MPX to Project XML, Excel or Gantt reports in PDF, HTML, Word and PowerPoint. Convert representable Project XML to MPP14. Direct schedule editing is unavailable. Retry failed files together.",
+            "windows": "Office, OpenDocument, iWork, web, markup, email, e-book and image formats. Export MPP, MPT and MPX to Project XML, Excel or Gantt reports in PDF, HTML, Word and PowerPoint. Convert representable Project XML to MPP14. Retry failed files together.",
+            "linux": "Office, OpenDocument, iWork, web, markup, email, e-book and image formats. Export MPP, MPT and MPX to Project XML, Excel or Gantt reports in PDF, HTML, Word and PowerPoint. Convert representable Project XML to MPP14. Retry failed files together.",
             "mac": "One file at a time, to or from PDF, without a queue. Shortcuts can repeat it.",
             "ipad": "One file at a time, to or from PDF, without a queue. Shortcuts can repeat it.",
             "iphone": "One file at a time, to or from PDF, without a queue. Shortcuts can repeat it."

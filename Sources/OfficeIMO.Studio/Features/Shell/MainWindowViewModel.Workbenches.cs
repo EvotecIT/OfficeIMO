@@ -19,6 +19,7 @@ public sealed partial class MainWindowViewModel {
         Jobs = owner.Jobs;
         BookWorkbench = owner.BookWorkbench;
         ConversionWorkbench = owner.ConversionWorkbench;
+        ProjectWorkbench = owner.ProjectWorkbench;
         InvoiceWorkbench = owner.InvoiceWorkbench;
         OutputWorkbench = owner.OutputWorkbench;
         ProvenanceWorkbench = owner.ProvenanceWorkbench;
@@ -32,6 +33,7 @@ public sealed partial class MainWindowViewModel {
     private void CancelWorkbenchOperations() {
         if (ConversionWorkbench.CanCancel) ConversionWorkbench.CancelCommand.Execute(null);
         if (ConversionWorkbench.BatchExport.IsBusy) ConversionWorkbench.BatchExport.CancelCommand.Execute(null);
+        if (ProjectWorkbench.IsBusy) ProjectWorkbench.CancelCommand.Execute(null);
         if (InvoiceWorkbench.CanCancel) InvoiceWorkbench.CancelCommand.Execute(null);
         if (BookWorkbench.IsBusy) BookWorkbench.CancelCommand.Execute(null);
         if (OutputWorkbench.CanCancel) OutputWorkbench.CancelCommand.Execute(null);
@@ -44,6 +46,7 @@ public sealed partial class MainWindowViewModel {
     private void DisposeWorkbenches() {
         ConversionWorkbench.PropertyChanged -= OnWorkflowPropertyChanged;
         ConversionWorkbench.BatchExport.PropertyChanged -= OnWorkflowPropertyChanged;
+        ProjectWorkbench.PropertyChanged -= OnWorkflowPropertyChanged;
         InvoiceWorkbench.PropertyChanged -= OnWorkflowPropertyChanged;
         BookWorkbench.PropertyChanged -= OnWorkflowPropertyChanged;
         OutputWorkbench.PropertyChanged -= OnWorkflowPropertyChanged;
@@ -52,6 +55,7 @@ public sealed partial class MainWindowViewModel {
         OcrWorkbench.PropertyChanged -= OnWorkflowPropertyChanged;
         OcrSession.PropertyChanged -= OnWorkflowPropertyChanged;
         ConversionWorkbench.Dispose();
+        ProjectWorkbench.Dispose();
         InvoiceWorkbench.Dispose();
         BookWorkbench.Dispose();
         Jobs.Dispose();

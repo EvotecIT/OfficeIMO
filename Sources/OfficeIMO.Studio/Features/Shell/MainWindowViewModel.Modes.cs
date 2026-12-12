@@ -21,7 +21,8 @@ public enum StudioWorkspaceMode {
     Settings,
     Jobs,
     Invoices,
-    Publishing
+    Publishing,
+    Project
 }
 
 public sealed partial class MainWindowViewModel {
@@ -36,6 +37,7 @@ public sealed partial class MainWindowViewModel {
     [NotifyPropertyChangedFor(nameof(IsProvenanceMode))]
     [NotifyPropertyChangedFor(nameof(IsSettingsMode))]
     [NotifyPropertyChangedFor(nameof(IsJobsMode))]
+    [NotifyPropertyChangedFor(nameof(IsProjectMode))]
     [NotifyPropertyChangedFor(nameof(IsInvoiceMode))]
     [NotifyPropertyChangedFor(nameof(IsPublishingMode))]
     [NotifyPropertyChangedFor(nameof(ShowPdfDocumentControls))]
@@ -52,6 +54,8 @@ public sealed partial class MainWindowViewModel {
 
     public ConversionWorkbenchViewModel ConversionWorkbench { get; private set; } = null!;
 
+    public ProjectWorkbenchViewModel ProjectWorkbench { get; private set; } = null!;
+    public bool IsProjectMode => WorkspaceMode == StudioWorkspaceMode.Project;
     public InvoiceWorkbenchViewModel InvoiceWorkbench { get; private set; } = null!;
     public BookWorkbenchViewModel BookWorkbench { get; private set; } = null!;
     public bool IsPublishingMode => WorkspaceMode == StudioWorkspaceMode.Publishing;
@@ -166,6 +170,9 @@ public sealed partial class MainWindowViewModel {
 
     [RelayCommand]
     private void ShowConversionWorkbench() => WorkspaceMode = StudioWorkspaceMode.Convert;
+
+    [RelayCommand]
+    private void ShowProjectWorkbench() => WorkspaceMode = StudioWorkspaceMode.Project;
 
     [RelayCommand]
     private void ShowInvoiceWorkbench() => WorkspaceMode = StudioWorkspaceMode.Invoices;
