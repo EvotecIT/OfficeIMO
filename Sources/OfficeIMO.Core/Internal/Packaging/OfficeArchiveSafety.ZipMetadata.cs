@@ -50,8 +50,7 @@ internal static partial class OfficeArchiveSafety {
             ReadZipUInt16(header, 12), ReadZipUInt16(header, 14), keepExtra ? extra : null,
             ReadZipUInt16(header, 4), ReadZipUInt32(header, 38), centralOffset, centralLength,
             usesZip64Sizes: zip64Compressed || zip64Uncompressed,
-            usesZip64Offset: ReadZipUInt32(header, 42) == uint.MaxValue,
-            usesPairedZip64Sizes: zip64Compressed && zip64Uncompressed);
+            usesZip64Offset: ReadZipUInt32(header, 42) == uint.MaxValue);
     }
 
     private static bool HasNonAsciiByte(byte[] bytes) {
@@ -212,7 +211,7 @@ internal static partial class OfficeArchiveSafety {
             if (packedSentinel != expandedSentinel || packedSentinel && zip64Length != 16)
                 throw new InvalidDataException("A ZIP64 local size extra must replace both local sizes.");
             // The ordinary member reader treats a local ZIP64 extra as a size declaration when opening a descriptor.
-            if (descriptor && zip64Offset >= 0 && !packedSentinel && !centralZip64)
+            if (descriptor && zip64Offset >= 0 && !packedSentinel)
                 throw new InvalidDataException("ZIP64 descriptor sizing must agree with the member's size fields.");
         }
         if (!descriptor) {

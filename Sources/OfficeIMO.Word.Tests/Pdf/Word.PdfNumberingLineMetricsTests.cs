@@ -45,8 +45,9 @@ public partial class Word {
             NumberingMetricFont(600)));
         if (namedBody) options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Calibri", NumberingMetricFont(300)));
         using var pdf = PdfPigDocument.Open(source.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = options
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = (options).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var marker = pdf.GetPage(1).Letters.Where(letter => letter.Value is "g" or "j").ToArray();
         Assert.Equal("gjgjgj", string.Concat(marker.Select(letter => letter.Value)));
         Assert.Equal(7.5D, marker[1].StartBaseLine.X - marker[0].StartBaseLine.X, 3);
@@ -64,8 +65,9 @@ public partial class Word {
             }
         });
         using var pdf = PdfPigDocument.Open(source.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = NumberingMetricPdfOptions()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = (NumberingMetricPdfOptions()).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var page = pdf.GetPage(1);
         var marker = page.Letters.First(letter => letter.Value == "g");
         var strokes = page.Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle())
@@ -130,8 +132,9 @@ public partial class Word {
         });
         string original = WordPartXml.Document(source).OuterXml;
         using var pdf = PdfPigDocument.Open(source.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = NumberingMetricPdfOptions()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = (NumberingMetricPdfOptions()).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(original, WordPartXml.Document(source).OuterXml);
         var markers = pdf.GetPages().SelectMany(page => page.Letters).Where(letter => letter.Value == "g").ToArray();
         Assert.Equal(3, markers.Length);
@@ -182,8 +185,9 @@ public partial class Word {
     private static UglyToad.PdfPig.Content.Letter[] ReadEmptyNumberingMarkers(WordDocument source, PdfCreateOptions options, int count = 3) {
         string original = WordPartXml.Document(source).OuterXml;
         using var pdf = PdfPigDocument.Open(source.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = options
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = (options).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(original, WordPartXml.Document(source).OuterXml);
         var markers = pdf.GetPages().SelectMany(page => page.Letters).Where(letter => letter.Value == "g").ToArray();
         Assert.Equal(count, markers.Length);
@@ -326,8 +330,9 @@ public partial class Word {
         else options.RegisterNamedFontFamily(marker);
 
         byte[] bytes = source.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = options
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            IncludePageNumbers = false,
+            PdfOptions = (options).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(bytes);
         var letters = pdf.GetPage(1).Letters.Where(letter => letter.Value is "A" or "B" or "C").ToArray();
@@ -361,8 +366,9 @@ public partial class Word {
     private static UglyToad.PdfPig.Content.Letter[] ReadNumberingMetricLetters(WordDocument source) {
         string original = WordPartXml.Document(source).OuterXml;
         using var pdf = PdfPigDocument.Open(source.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = NumberingMetricPdfOptions()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = (NumberingMetricPdfOptions()).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(original, WordPartXml.Document(source).OuterXml);
         var letters = pdf.GetPages().SelectMany(page => page.Letters).Where(letter => letter.Value is "A" or "B" or "C").ToArray();
         Assert.Equal("ABC", string.Concat(letters.Select(letter => letter.Value)));

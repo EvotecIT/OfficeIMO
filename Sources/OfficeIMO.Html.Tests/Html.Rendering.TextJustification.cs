@@ -211,7 +211,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = HtmlConversionDocument.Parse("<p style='text-align: justify; width: 300px;'>" + JustifiedText + "</p>")
             .ToPdf(new HtmlPdfExportOptions {
                 AllowSystemFontFallback = false,
-                ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+                PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
             }).ToBytes();
         string extracted = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText();
 

@@ -19,7 +19,7 @@ public sealed class VisioDrawingPdfFailureEvidenceTests {
         var options = new VisioPdfExportOptions {
             Mode = VisioPdfProjectionMode.DiagramPages,
             SourceName = "source.vdx",
-            DrawingOptions = new VisioDrawingOptions { FailOnLoss = true }
+            LossPolicy = OfficeLossPolicy.Fail
         };
         byte[] sentinel = { 1, 2, 3 };
         string path = Path.Combine(Path.GetTempPath(), "visio-pdf-failure-" + Guid.NewGuid().ToString("N") + ".pdf");

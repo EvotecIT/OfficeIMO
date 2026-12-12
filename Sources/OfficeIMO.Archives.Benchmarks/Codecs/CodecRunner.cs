@@ -18,10 +18,10 @@ internal static class CodecRunner {
         var notes = new SortedSet<string>(StringComparer.Ordinal);
 
         var decodeRows = new StringBuilder()
-            .AppendLine("| Codec | Input | Library | ms | MB/s | Allocated MB |")
+            .AppendLine("| Codec | Input | Library | ms | MiB/s | Allocated MiB |")
             .AppendLine("| --- | --- | --- | ---: | ---: | ---: |");
         var encodeRows = new StringBuilder()
-            .AppendLine("| Codec | Input | Library | Level | ms | MB/s | Allocated MB | Ratio |")
+            .AppendLine("| Codec | Input | Library | Level | ms | MiB/s | Allocated MiB | Ratio |")
             .AppendLine("| --- | --- | --- | --- | ---: | ---: | ---: | ---: |");
 
         foreach (string codec in CodecLanes.Codecs) {

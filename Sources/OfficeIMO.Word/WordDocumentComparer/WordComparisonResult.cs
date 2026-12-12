@@ -64,6 +64,12 @@ namespace OfficeIMO.Word {
     /// Represents one machine-readable difference between two Word documents.
     /// </summary>
     public sealed class WordComparisonFinding {
+        // Index in the original target rows before inserting any deleted copies.
+        internal int? DeletedRowTargetIndex { get; set; }
+
+        // A cell deletion reports its source location. Keep the paired row even when row findings are filtered out.
+        internal int? DeletedCellTargetRow { get; set; }
+
         /// <summary>
         /// Creates a new comparison finding.
         /// </summary>
@@ -186,6 +192,12 @@ namespace OfficeIMO.Word {
             _findings.Add(finding);
             _documentOrders[finding] = documentOrder;
         }
+
+        /// <summary>
+        /// The runs of body paragraphs between two unchanged ones, as source and target index ranges (end exclusive). Each
+        /// holds the changed, inserted and deleted paragraphs of one place.
+        /// </summary>
+        internal List<(int SourceStart, int SourceEnd, int TargetStart, int TargetEnd)> ParagraphGaps { get; } = new();
 
         internal void AddLimitation(WordComparisonLimitation limitation) {
             if (_limitations.Any(existing => string.Equals(existing.Code, limitation.Code, StringComparison.Ordinal))) return;

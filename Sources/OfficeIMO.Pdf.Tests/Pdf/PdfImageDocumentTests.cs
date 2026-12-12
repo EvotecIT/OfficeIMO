@@ -38,12 +38,12 @@ public sealed class PdfImageDocumentTests {
 
     [Theory]
     [InlineData(-1D, 14400D, "Margin")]
-    [InlineData(0D, 0D, "MaximumPageDimension")]
-    [InlineData(0D, -1D, "MaximumPageDimension")]
+    [InlineData(0D, 0D, "MaxPageDimension")]
+    [InlineData(0D, -1D, "MaxPageDimension")]
     public void ImageImportRejectsInvalidPhysicalGeometryBeforeDecoding(double margin, double maximum, string parameter) {
         IEnumerable<PdfImageDocumentSource> images = new[] { new PdfImageDocumentSource(new byte[] { 1 }) };
         var options = new PdfImageImportOptions {
-            Margin = OfficeIMO.OfficeLength.Points(margin), MaximumPageDimension = OfficeIMO.OfficeLength.Points(maximum)
+            Margin = OfficeIMO.OfficeLength.Points(margin), MaxPageDimension = OfficeIMO.OfficeLength.Points(maximum)
         };
         var failure = Assert.Throws<ArgumentOutOfRangeException>(() => images.ToPdf(options));
         Assert.Equal(parameter, failure.ParamName);
@@ -250,11 +250,11 @@ public sealed class PdfImageDocumentTests {
     public void ImageFileSourceAndImageDocumentRejectEncodedInputOverTheConfiguredBudget() {
         byte[] image = PdfPngTestImages.CreateRgbPng(25, 50, 75);
         string path = Path.Combine(Path.GetTempPath(), "officeimo-pdf-image-limit-" + Guid.NewGuid().ToString("N") + ".png");
-        var options = new PdfImageImportOptions { MaximumEncodedImageBytes = image.Length - 1L };
+        var options = new PdfImageImportOptions { MaxEncodedImageBytes = image.Length - 1L };
 
         try {
             File.WriteAllBytes(path, image);
-            Assert.Throws<InvalidDataException>(() => PdfImageDocumentSource.FromFile(path, options.MaximumEncodedImageBytes));
+            Assert.Throws<InvalidDataException>(() => PdfImageDocumentSource.FromFile(path, options.MaxEncodedImageBytes));
             Assert.Throws<InvalidDataException>(() => (new[] { path }).ToPdf(options));
             Assert.Throws<InvalidDataException>(() => (new[] { new PdfImageDocumentSource(image, "in-memory.png") }).ToPdf(
 options));
@@ -283,10 +283,10 @@ options));
             PdfImageDocumentSource source = PdfImageDocumentSource.FromFile(path, image.Length);
 
             Assert.Throws<InvalidDataException>(() => (new[] { source }).ToPdf(
-                new PdfImageImportOptions { MaximumEncodedImageBytes = image.Length - 1L }));
+                new PdfImageImportOptions { MaxEncodedImageBytes = image.Length - 1L }));
 
             PdfDocument document = (new[] { source }).ToPdf(
-                new PdfImageImportOptions { MaximumEncodedImageBytes = image.Length });
+                new PdfImageImportOptions { MaxEncodedImageBytes = image.Length });
             Assert.Single(document.Inspect().Pages);
         } finally {
             File.Delete(path);

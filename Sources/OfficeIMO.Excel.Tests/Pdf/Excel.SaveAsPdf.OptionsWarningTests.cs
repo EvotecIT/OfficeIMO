@@ -17,8 +17,9 @@ public partial class Excel {
 
     [Fact]
     public void SaveAsPdf_ExcelWorkbook_Rejects_Invalid_Options() {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ExcelPdfExportOptions { HeaderRowCount = -1 });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ExcelPdfExportOptions { MaxRowsPerSheet = 0 });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ExcelPdfExportOptions { HeaderRowCount = -1 }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ExcelPdfExportOptions { MaxRowsPerSheet = 0 }.Validate());
+        Assert.Throws<ArgumentException>(() => new ExcelPdfExportOptions { WorksheetRead = ExcelPdfWorksheetRead.Bounded }.Validate());
     }
 
     [Fact]

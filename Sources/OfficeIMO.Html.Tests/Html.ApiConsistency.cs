@@ -87,22 +87,22 @@ public sealed class HtmlApiConsistencyTests {
         var fontFamily = new PdfCore.PdfEmbeddedFontFamily("ContractFont", new byte[] { 1 });
         var shapingProvider = new NullShapingProvider();
         var options = new HtmlPdfExportOptions {
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None,
-            TextShapingMode = PdfCore.PdfTextShapingMode.UnicodeScalar,
-            FontFamily = fontFamily,
             TextShapingProvider = shapingProvider,
             UrlPolicy = HtmlUrlPolicy.CreateOfficeIMOProfile(),
             PdfOptions = new PdfCore.PdfCreateOptions {
                 ObjectSerializationMode = PdfCore.PdfObjectSerializationMode.ForwardOnly
             }.PdfUa(PdfCore.PdfComplianceProfile.PdfUa1, "pl-PL")
-        };
+        }.WithEmbeddedFontFamily(fontFamily);
+        options.PdfOptions.TextFallbacks = PdfCore.PdfTextFallbackFeatures.None;
+        options.PdfOptions.TextShapingMode = PdfCore.PdfTextShapingMode.UnicodeScalar;
 
         var copied = new HtmlPdfExportOptions(options);
         options.PdfOptions.Language = "en-US";
 
-        Assert.Equal(PdfCore.PdfTextFallbackFeatures.None, copied.TextFallbacks);
-        Assert.Equal(PdfCore.PdfTextShapingMode.UnicodeScalar, copied.TextShapingMode);
-        Assert.Same(fontFamily, copied.FontFamily);
+        Assert.Equal(PdfCore.PdfTextFallbackFeatures.None, copied.PdfOptions.TextFallbacks);
+        Assert.Equal(PdfCore.PdfTextShapingMode.UnicodeScalar, copied.PdfOptions.TextShapingMode);
+        Assert.Equal(fontFamily.FamilyName, copied.PdfOptions.FontFamily);
+        Assert.NotSame(options.PdfOptions, copied.PdfOptions);
         Assert.Same(shapingProvider, copied.TextShapingProvider);
         Assert.False(copied.UrlPolicy.RestrictUrlSchemes);
         Assert.Equal(PdfCore.PdfObjectSerializationMode.ForwardOnly, copied.PdfOptions.ObjectSerializationMode);

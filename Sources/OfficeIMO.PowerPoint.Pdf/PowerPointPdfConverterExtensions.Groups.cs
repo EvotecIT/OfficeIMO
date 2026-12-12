@@ -8,7 +8,7 @@ public static partial class PowerPointPdfConverterExtensions {
     private static void RenderGroupShape(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointGroupShape groupShape,
         double groupX, double groupY, double groupWidth, double groupHeight,
         int slideNumber, double pageWidth, double pageHeight, PowerPointPdfExportOptions options, bool warnInvalidBounds, int groupDepth) {
-        if (options.MaxGroupShapeDepth >= 0 && groupDepth >= options.MaxGroupShapeDepth) {
+        if (!options.AllowsGroupDepth(groupDepth)) {
             AddWarning(options, slideNumber, "group-depth-limit", "Skipped nested PowerPoint group shape content because MaxGroupShapeDepth was reached.", lossKind: OfficeConversionLossKind.Omission);
             return;
         }
@@ -32,7 +32,7 @@ public static partial class PowerPointPdfConverterExtensions {
         int slideNumber, double pageWidth, double pageHeight, PowerPointPdfExportOptions options, bool warnInvalidBounds, int groupDepth) {
         IReadOnlyList<PptCore.PowerPointShape> children = groupShape.OwnerSlide!.GetGroupChildren(groupShape);
         foreach (PptCore.PowerPointShape child in children) {
-            if (child.Hidden && !options.IncludeHiddenShapes) {
+            if (child.Hidden && !options.Includes(PowerPointPdfContent.HiddenShapes)) {
                 continue;
             }
 

@@ -101,7 +101,7 @@ public static partial class PdfHtmlConverterExtensions {
     private static string RenderSemanticDocument(PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages, PdfHtmlExportOptions options) {
         StringBuilder builder = CreateOutputBuilder(options);
         AppendDocumentStart(builder, document, options, positioned: false);
-        if (options.EmitDocumentShell) {
+        if (options.DocumentOutput.EmitDocumentShell) {
             AppendBodyStart(builder, options, positioned: false);
         }
 
@@ -130,7 +130,7 @@ public static partial class PdfHtmlConverterExtensions {
             }
         }
 
-        if (options.EmitDocumentShell) {
+        if (options.DocumentOutput.EmitDocumentShell) {
             builder.AppendLine("</body>");
             builder.AppendLine("</html>");
         }
@@ -141,10 +141,10 @@ public static partial class PdfHtmlConverterExtensions {
     private static string RenderPositionedReviewDocument(PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages, PdfHtmlExportOptions options) {
         StringBuilder builder = CreateOutputBuilder(options);
         AppendDocumentStart(builder, document, options, positioned: true);
-        if (options.EmitDocumentShell) {
+        if (options.DocumentOutput.EmitDocumentShell) {
             AppendBodyStart(builder, options, positioned: true);
         } else {
-            AppendPositionedStyles(builder, options.IncludeDefaultStyles);
+            AppendPositionedStyles(builder, options.DocumentOutput.IncludeDefaultStyles);
         }
 
         AppendOutlineNavigation(builder, document, pages, options);
@@ -155,7 +155,7 @@ public static partial class PdfHtmlConverterExtensions {
             AppendPositionedPage(builder, pages, i, options);
         }
 
-        if (options.EmitDocumentShell) {
+        if (options.DocumentOutput.EmitDocumentShell) {
             builder.AppendLine("</body>");
             builder.AppendLine("</html>");
         }
@@ -215,7 +215,7 @@ public static partial class PdfHtmlConverterExtensions {
     }
 
     private static void AppendDocumentStart(StringBuilder builder, PdfCore.PdfDocumentReadResult document, PdfHtmlExportOptions options, bool positioned) {
-        if (!options.EmitDocumentShell) {
+        if (!options.DocumentOutput.EmitDocumentShell) {
             return;
         }
 
@@ -223,7 +223,7 @@ public static partial class PdfHtmlConverterExtensions {
             ? options.DocumentTitleFallback
             : document.Metadata.Title!;
         builder.AppendLine("<!doctype html>");
-        string? language = options.Language ?? document.CatalogLanguage;
+        string? language = options.DocumentOutput.Language ?? document.CatalogLanguage;
         builder.Append("<html");
         if (!string.IsNullOrWhiteSpace(language)) {
             builder.Append(" lang=\"");
@@ -244,9 +244,9 @@ public static partial class PdfHtmlConverterExtensions {
             AppendMeta(builder, "keywords", document.Metadata.Keywords);
         }
 
-        if (options.IncludeDefaultStyles) {
+        if (options.DocumentOutput.IncludeDefaultStyles) {
             builder.AppendLine("<style>");
-            builder.AppendLine(OfficeHtmlDocumentShell.GetThemeCss(options.Theme));
+            builder.AppendLine(OfficeHtmlDocumentShell.GetThemeCss(options.DocumentOutput.Theme));
             if (positioned) {
                 builder.AppendLine(PdfHtmlReviewStyles.GetPositioning());
             }
@@ -278,7 +278,7 @@ public static partial class PdfHtmlConverterExtensions {
         builder.Append("\" data-officeimo-html-profile=\"");
         builder.Append(HtmlAttribute(contract.Id));
         builder.Append("\" data-officeimo-html-theme=\"");
-        builder.Append(HtmlAttribute(options.Theme.ToString()));
+        builder.Append(HtmlAttribute(options.DocumentOutput.Theme.ToString()));
         builder.AppendLine("\">");
     }
 
@@ -607,7 +607,7 @@ public static partial class PdfHtmlConverterExtensions {
             .Select(static item => item.SourceIndex));
         var listOwnedLines = new HashSet<PdfCore.PdfLogicalTextBlock>(projectedLists.SelectMany(index => page.ListItems[index].Lines));
         IReadOnlyDictionary<(PdfCore.PdfLogicalReadingOrderKind Kind, int SourceIndex, int PlacementIndex), int> readingOrder =
-            BuildReadingOrder(projection, options.UseSharedPageReadingOrder);
+            BuildReadingOrder(projection, options.SharedPageReadingOrder);
         int sequence = 0;
         long retainedHtmlCharacters = 0L;
 
@@ -828,7 +828,7 @@ public static partial class PdfHtmlConverterExtensions {
         foreach ((PdfCore.PdfImagePlacementImportAssessment assessment, int placementIndex) in safePlacements) {
             PdfCore.PdfImagePlacement placement = image.Placements[placementIndex];
             int remainingCharacters = int.MaxValue;
-            if (options.MaximumOutputCharacters is { } maximum) {
+            if (options.MaxOutputCharacters is { } maximum) {
                 var markup = new StringBuilder();
                 AppendEmbeddedImageFigure(markup, image, assessment, placement, string.Empty);
                 remainingCharacters = (int)Math.Min(int.MaxValue,
@@ -1069,7 +1069,7 @@ public static partial class PdfHtmlConverterExtensions {
             return false;
         }
 
-        int sourceBudget = options.MaximumOutputCharacters is int maximum
+        int sourceBudget = options.MaxOutputCharacters is int maximum
             ? Math.Min(maximum, remainingItemCharacters) : int.MaxValue;
         if (options.RegisterImageAsset != null) {
             string? source = options.RegisterImageAsset(payload, mimeType);
@@ -1096,7 +1096,7 @@ public static partial class PdfHtmlConverterExtensions {
         }
 
         AddWarning(options, OfficeDiagnosticCodes.ImageDataTooLarge,
-            "An extracted PDF image was omitted because its source does not fit within MaximumOutputCharacters.",
+            "An extracted PDF image was omitted because its source does not fit within MaxOutputCharacters.",
             PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
         return false;
     }

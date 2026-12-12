@@ -124,7 +124,7 @@ public partial class Excel {
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions {
             PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeLength.Points(420), OfficeLength.Points(320)),
             Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeLength.Points(54))
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 
         OfficeIMO.Pdf.PdfImagePlacement image = Assert.Single(OfficeIMO.Pdf.PdfImageExtractor.ExtractImagePlacements(bytes));
         // PDF y grows upwards: the body starts 54 pt below the top of the 320 pt page.

@@ -20,12 +20,11 @@ public static partial class IWorkWorkflow {
         Add("numbers-pdf", (input, output, limits, settings, token) => {
             ExcelPdfExportOptions options = settings?.NumbersPdfOptions ?? new IWorkWorkflowOptions().NumbersPdfOptions;
             if (options.Sheets != null || options.MaxRowsPerSheet.HasValue
-                || options.UseWorksheetPrintAreas || options.RespectWorkbookSheetVisibility
-                || options.RespectWorksheetHiddenRowsAndColumns)
+                || (options.WorksheetFeatures & (ExcelPdfWorksheetFeatures.PrintAreas | ExcelPdfWorksheetFeatures.SheetVisibility | ExcelPdfWorksheetFeatures.HiddenRowsAndColumns)) != ExcelPdfWorksheetFeatures.None)
                 throw new NotSupportedException("Complete Numbers PDF conversion requires every sheet, row, and column without print-area clipping.");
-            if (!options.UseWorksheetImages || !options.UseWorksheetCharts || !options.UseWorksheetHeaderFooterImages
-                || !options.UseWorksheetHeadersAndFooters || !options.UseWorksheetHyperlinks
-                || !options.UseWorksheetCellStyles || !options.UseWorksheetMergedCells)
+            const ExcelPdfWorksheetFeatures requiredContent = ExcelPdfWorksheetFeatures.Images | ExcelPdfWorksheetFeatures.Charts | ExcelPdfWorksheetFeatures.HeaderFooterImages | ExcelPdfWorksheetFeatures.HeadersAndFooters
+                | ExcelPdfWorksheetFeatures.Hyperlinks | ExcelPdfWorksheetFeatures.CellStyles | ExcelPdfWorksheetFeatures.MergedCells;
+            if ((options.WorksheetFeatures & requiredContent) != requiredContent)
                 throw new NotSupportedException("Complete Numbers PDF conversion requires worksheet content, styles, hyperlinks, images, charts, headers and footers to remain enabled.");
             using IWorkSourceDocument source = IWorkSourceDocument.Load(input, IWorkDocumentKind.Numbers,
                 Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token);
@@ -34,16 +33,17 @@ public static partial class IWorkWorkflow {
         Add("keynote-pdf", (input, output, limits, settings, token) => {
             PowerPointPdfExportOptions options = settings?.KeynotePdfOptions ?? new IWorkWorkflowOptions().KeynotePdfOptions;
             bool slidesOnly = options.PageLayout == PowerPointPdfPageLayout.Slides;
-            bool notesPages = options.PageLayout == PowerPointPdfPageLayout.NotesPages && options.IncludeSpeakerNotes;
-            if (!options.IncludeHiddenSlides || !(slidesOnly || notesPages))
+            bool notesPages = options.PageLayout == PowerPointPdfPageLayout.NotesPages && options.Content.HasFlag(PowerPointPdfContent.SpeakerNotes);
+            if (!options.Content.HasFlag(PowerPointPdfContent.HiddenSlides) || !(slidesOnly || notesPages))
                 throw new NotSupportedException("Keynote PDF requires every slide in the slides layout or the notes-page layout with speaker notes enabled.");
-            if (!options.IncludeTextBoxes || !options.IncludePictures || !options.IncludeAutoShapes
-                || !options.IncludeTables || !options.IncludeCharts || !options.IncludeSmartArt || !options.IncludeSlideBackgrounds)
+            const PowerPointPdfContent requiredSlideContent = PowerPointPdfContent.TextBoxes | PowerPointPdfContent.Pictures | PowerPointPdfContent.AutoShapes | PowerPointPdfContent.Tables | PowerPointPdfContent.Charts
+                | PowerPointPdfContent.SmartArt | PowerPointPdfContent.SlideBackgrounds;
+            if ((options.Content & requiredSlideContent) != requiredSlideContent)
                 throw new NotSupportedException("Complete Keynote PDF conversion requires every supported slide content type and background to remain enabled.");
             using KeynoteToPowerPointResult editable = IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToPowerPoint(CompleteEditableOptions(settings?.ConversionOptions ?? conversion), cancellationToken: token);
             editable.Report.RequireCompleteEditableReconstruction();
             return SavePdf(() => editable.Value.ConvertToPdfWithEvidence(options, token), editable.Report, editable.Source, output, token,
-                allowSpeakerNotesOmission: slidesOnly && !options.IncludeSpeakerNotes);
+                allowSpeakerNotesOmission: slidesOnly && !options.Content.HasFlag(PowerPointPdfContent.SpeakerNotes));
         });
 
         void Add(string route, OfficeWorkflowConfiguredConverter<IWorkWorkflowOptions> converter) => registrations.Add(

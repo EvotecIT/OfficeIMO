@@ -1,0 +1,29 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "*"
+  ],
+  "description": "Every PDF export options type derives from `OfficeOutputOptions`, so loss handling, file conflicts and the output size limit work the same way for every format. Font, resource and metadata settings live once on `PdfOptions`, and include switches become flags values.",
+  "pr": 4408,
+  "breaking": [
+    "general/pdf-export-options-share-one-base",
+    "general/pdf-conversions-neutral-styling",
+    "pdf/pdf-save-options",
+    "pdf/pdf-create-options-conversion-settings",
+    "pdf/pdf-limit-renames",
+    "pdf/pdf-to-office-options",
+    "word/word-pdf-options",
+    "excel/excel-pdf-options",
+    "powerpoint/powerpoint-pdf-options",
+    "html/html-pdf-options",
+    "markdown/markdown-pdf-options",
+    "rtf-asciidoc-latex/rtf-pdf-options",
+    "email/email-pdf-options",
+    "other-formats/opendocument-pdf-options",
+    "other-formats/djvu-publisher-xps-invoice-pdf-options",
+    "visio/visio-pdf-options",
+    "reader/reader-pdf-options",
+    "pswriteoffice/pdf-option-cmdlets"
+  ]
+}

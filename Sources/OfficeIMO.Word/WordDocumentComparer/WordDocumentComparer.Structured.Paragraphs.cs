@@ -41,6 +41,7 @@ namespace OfficeIMO.Word {
             WordComparisonResult result,
             WordComparisonOptions options,
             ComparisonWorkBudget comparisonWorkBudget) {
+            if (sourceStart < sourceEnd || targetStart < targetEnd) result.ParagraphGaps.Add((sourceStart, sourceEnd, targetStart, targetEnd));
             int sourceIndex = sourceStart;
             int targetIndex = targetStart;
 

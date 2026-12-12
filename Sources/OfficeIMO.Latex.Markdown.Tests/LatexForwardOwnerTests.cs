@@ -21,7 +21,7 @@ public sealed class LatexForwardOwnerTests {
         Assert.Null(result.FindFrontMatterEntry("date"));
         Assert.Equal("article", result.FindFrontMatterEntry("documentclass")?.Value.AsString());
         Assert.Empty(result.Blocks.OfType<HeadingBlock>());
-        string text = PdfDocument.Load(new System.IO.MemoryStream(LatexDocument.Parse(Wrap("Public") + trailer).Document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
+        string text = PdfDocument.Load(new System.IO.MemoryStream(LatexDocument.Parse(Wrap("Public") + trailer).Document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
         Assert.Contains("Public", text, StringComparison.Ordinal);
         Assert.DoesNotContain("PRIVATE", text, StringComparison.Ordinal);
         Assert.DoesNotContain("INERT", text, StringComparison.Ordinal);

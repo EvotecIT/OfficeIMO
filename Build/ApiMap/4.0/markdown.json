@@ -166,6 +166,24 @@
           "new": "TocAtTop(titleLevel: ...)"
         }
       ]
+    },
+    {
+      "id": "markdown-pdf-options",
+      "title": "Markdown to PDF options",
+      "action": "change",
+      "old": [
+        "MarkdownPdfExportOptions.ShowPageNumbers",
+        "MarkdownPdfExportOptions.ApplyDefaultTheme",
+        "MarkdownPdfExportOptions.UseFrontMatterTheme",
+        "MarkdownPdfExportOptions.UseFrontMatterMetadata",
+        "JupyterPdfExportOptions.Title"
+      ],
+      "new": [
+        "MarkdownPdfExportOptions.ThemeFromFrontMatter",
+        "MarkdownPdfExportOptions.MetadataFromFrontMatter",
+        "PdfCreateOptions.Metadata"
+      ],
+      "replacement": "- `ShowPageNumbers` → `PdfOptions.PageSetup.Footer`; `ApplyDefaultTheme` is removed (set `PdfOptions.Theme`).\n- `UseFrontMatterTheme` → `ThemeFromFrontMatter`, `UseFrontMatterMetadata` → `MetadataFromFrontMatter`, and the first-heading title switch → `TitleFromFirstHeading`.\n- Font, resource, fallback and metadata settings → `PdfOptions`.\n- AsciiDoc, LaTeX, Jupyter and OneNote PDF options use these through `MarkdownOptions`. A notebook still shows `MarkdownOptions.PdfOptions.Metadata.Title` and `Author` above the first cell; `JupyterPdfExportOptions.Title` and `Author` are removed."
     }
   ]
 }

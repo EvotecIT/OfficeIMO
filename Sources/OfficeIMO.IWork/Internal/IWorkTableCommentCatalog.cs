@@ -14,7 +14,18 @@ internal sealed class IWorkTableCommentCatalog(IWorkSourceDocument source, IWork
         budget.AddTextItem();
         Initialize();
         if (!_entries.TryGetValue(key, out var entry)) return null;
-        string path = IWorkTableCatalogIndex.EntryPath(entry.Position) + "/10";
+        string entryPath = IWorkTableCatalogIndex.EntryPath(entry.Position);
+        if (entry.Message.TotalFieldCount != entry.Message.FieldCount(1) + entry.Message.FieldCount(2)
+            + entry.Message.FieldCount(10)) {
+            references.Declarations.Record(_list!, entryPath, 1, IWorkSourceDeclarationIssueKind.UnsupportedField);
+            return null;
+        }
+        if (entry.Message.FieldCount(2) > 1 || entry.Message.HasUnexpectedWireKind(2, IWorkWireKind.Varint)) {
+            references.Declarations.Record(_list!, entryPath + "/2", entry.Message.FieldCount(2),
+                IWorkSourceDeclarationIssueKind.InvalidSelectionMetadata);
+            return null;
+        }
+        string path = entryPath + "/10";
         IWorkArchiveRecord? record = references.ReadOne(_list!, entry.Message, 10, path, static type => type == 3056);
         if (entry.Message.FieldCount(10) != 1 || record?.MessageType != 3056) {
             references.Declarations.Record(_list!, path, entry.Message.FieldCount(10),
@@ -44,12 +55,6 @@ internal sealed class IWorkTableCommentCatalog(IWorkSourceDocument source, IWork
         foreach (var entry in catalog.Entries) {
             source.CancellationToken.ThrowIfCancellationRequested();
             if (!catalog.CanResolveKey(entry.Key)) continue;
-            if (entry.Message.TotalFieldCount != entry.Message.FieldCount(1) + entry.Message.FieldCount(2)
-                + entry.Message.FieldCount(10)) {
-                references.Declarations.Record(_list, IWorkTableCatalogIndex.EntryPath(entry.Position), 1,
-                    IWorkSourceDeclarationIssueKind.UnsupportedField);
-                continue;
-            }
             _entries.Add(entry.Key, (entry.Message, entry.Position));
         }
     }

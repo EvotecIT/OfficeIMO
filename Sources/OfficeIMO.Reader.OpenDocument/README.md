@@ -21,9 +21,13 @@ The handler emits:
 - slide-aligned ODP chunks with tables and optional speaker notes;
 - page-aligned ODG/FODG chunks with shape text, including nested groups in paint order. Drawing warnings identify hidden-layer text inclusion and the bounds of the chunk profile.
 
+ODT cells retain paragraphs, headings, list items, sections and nested tables in document order. Nested cells use tabs and nested rows use line feeds inside the parent cell. The parent table reports truncation at any level. The adapter limits ODT extraction to 32 table levels and 100,000 logical cells across tables, including repeated rows, repeated cells and rectangular padding in outer tables. Each level respects the selected row limit (200 by default) and the 256-column cap.
+
 `ReaderOptions.MaxTableRows` bounds table extraction, and `MaxChars` splits oversized paragraph, table, sheet, and slide text using the shared Reader chunker. The Reader normalizes `MaxChars` to at least 256. Split segments preserve source locations and all extracted text; structured table metadata appears on the first segment and remains bounded separately by the row and column limits. Markdown tables may span segments.
 
 Pass `ReaderOpenDocumentOptions` to `AddOpenDocumentHandler(...)` to select `SheetName`, `A1Range`, `HeadersInFirstRow`, and `IncludeSpeakerNotes`. ODS extraction caps a sheet at 256 columns. Set `ReaderOptions.OpenPassword` to read supported encrypted ODF packages.
+
+`ReaderOpenDocumentOptions.MaxDrawingPages` limits ODG and FODG page extraction after loading the XML. Blank pages count. An over-limit drawing raises `ReaderResourceLimitException` before the first chunk or rich result. The default adds no page limit.
 
 `ReaderOpenDocumentOptions.MaxExtractedCharacters` defaults to 16,000,000 characters across one document, including every logical occurrence of repeated cells. Extraction rejects inputs exceeding that budget before building joined text and Markdown. Raise it explicitly for trusted larger workloads; `MaxXmlCharacters` separately bounds the parsed XML. Integer native admission and extraction failures throw `ReaderResourceLimitException` with the effective maximum. Native compression-ratio and encrypted-package resource failures throw `ReaderAdmissionLimitException`, retaining the structured native cause. Ratio measurements remain exact doubles; encrypted failures leave numeric fields null when the native owner does not expose them. Both exception types remain terminal during lazy enumeration, folder, batch and nested ZIP reads. Malformed files keep their ordinary per-file failure behavior.
 

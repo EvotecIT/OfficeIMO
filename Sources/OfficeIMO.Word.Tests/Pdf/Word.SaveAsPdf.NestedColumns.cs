@@ -27,7 +27,7 @@ public partial class Word {
         ConfigurePartialColumnParagraph(document.AddParagraph("AfterContinuous"));
         string target = Path.Combine(_directoryWithFiles, $"BalancedKeepNext-{format}-{mode}.pdf");
         WordPdfExportOptions options = CellPaginationOptions();
-        options.PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions { MaxGeneratedPages = 4 };
+        options.PdfOptions = (new OfficeIMO.Pdf.PdfCreateOptions { MaxGeneratedPages = 4 }).KeepingResourcesOf(options.PdfOptions);
         using var input = new MemoryStream(document.ToBytes(format));
         using (WordDocument reloaded = WordDocument.Load(input)) reloaded.SaveAsPdf(target, options);
         using var pdf = PdfPigDocument.Open(target);

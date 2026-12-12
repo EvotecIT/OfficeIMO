@@ -142,11 +142,9 @@ public class RtfPdfBarTabTests {
 
     // Built-in Courier keeps the contract proof independent of installed fonts.
     private static RtfPdfExportOptions Options() => new RtfPdfExportOptions {
-        ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
         PdfOptions = new PdfCore.PdfCreateOptions {
             DefaultFont = PdfCore.PdfStandardFont.Courier, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12),
-            CompressContentStreams = false
-        }
+            CompressContentStreams = false, ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
     };
 
     private static string Snapshot(RtfDocument document) => document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;

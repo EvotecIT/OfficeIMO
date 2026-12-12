@@ -32,10 +32,10 @@ public static partial class PdfHtmlConverterExtensions {
                 _ => throw new ArgumentOutOfRangeException(nameof(options.Profile), options.Profile, "Unsupported PDF HTML profile.")
             };
         } catch (Exception exception) when (
-            options.MaximumOutputCharacters.HasValue &&
+            options.MaxOutputCharacters.HasValue &&
             IsOutputBuilderCapacityException(exception)) {
             throw new InvalidOperationException(
-                $"Generated HTML exceeded the configured {options.MaximumOutputCharacters.Value:N0}-character output limit while it was being rendered.",
+                $"Generated HTML exceeded the configured {options.MaxOutputCharacters.Value:N0}-character output limit while it was being rendered.",
                 exception);
         }
         ReportProfileFidelity(document, pages, options);
@@ -246,9 +246,9 @@ public static partial class PdfHtmlConverterExtensions {
         PdfHtmlExportOptions options) {
         // The semantic body section retains all four fields even without a document shell.
         bool hasMetadataSection = options.Profile == PdfHtmlProfile.Semantic && options.IncludeMetadata;
-        bool hasMetadataHead = options.EmitDocumentShell && options.IncludeMetadata;
+        bool hasMetadataHead = options.DocumentOutput.EmitDocumentShell && options.IncludeMetadata;
         int omittedCount = 0;
-        if (!hasMetadataSection && !options.EmitDocumentShell && !string.IsNullOrWhiteSpace(metadata.Title)) omittedCount++;
+        if (!hasMetadataSection && !options.DocumentOutput.EmitDocumentShell && !string.IsNullOrWhiteSpace(metadata.Title)) omittedCount++;
         if (!hasMetadataSection && !hasMetadataHead) {
             if (!string.IsNullOrWhiteSpace(metadata.Author)) omittedCount++;
             if (!string.IsNullOrWhiteSpace(metadata.Subject)) omittedCount++;
@@ -374,9 +374,9 @@ public static partial class PdfHtmlConverterExtensions {
             actionSummary.AnnotationActionCount,
             actionSummary.SelectedAnnotationActionCount,
             options.Report.Warnings.Count,
-            options.EmitDocumentShell,
-            options.EmitDocumentShell && options.IncludeDefaultStyles,
-            options.Theme,
+            options.DocumentOutput.EmitDocumentShell,
+            options.DocumentOutput.EmitDocumentShell && options.DocumentOutput.IncludeDefaultStyles,
+            options.DocumentOutput.Theme,
             options.ImageExportMode,
             contract.FidelityContract,
             contract.UnsupportedScope);
@@ -517,7 +517,7 @@ public static partial class PdfHtmlConverterExtensions {
             for (int linkIndex = first; linkIndex < last; linkIndex++) {
                 if ((comparisonWork & 255L) == 0L) options.CancellationToken.ThrowIfCancellationRequested();
                 comparisonWork++;
-                if (comparisonWork > options.MaximumAnnotationMatchWork)
+                if (comparisonWork > options.MaxAnnotationMatchWork)
                     throw new InvalidOperationException("PDF annotation matching exceeded the configured work limit.");
                 if (representedLinks.Contains(linkIndex)) continue;
                 PdfCore.PdfLogicalLinkAnnotation link = page.Links[linkIndex];

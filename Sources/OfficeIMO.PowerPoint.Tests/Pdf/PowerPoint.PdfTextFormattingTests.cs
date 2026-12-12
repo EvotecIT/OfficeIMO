@@ -422,7 +422,7 @@ public sealed class PowerPointPdfTextFormattingTests {
 
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(
             new PowerPointPdfExportOptions {
-                ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+                PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
             });
 
         // A table font reference overrides the master fallback. Preflight must

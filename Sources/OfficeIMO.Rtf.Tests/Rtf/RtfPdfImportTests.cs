@@ -280,7 +280,7 @@ public class RtfPdfImportTests {
         });
         using var output = new MemoryStream(new byte[] { 1, 2, 3 }, writable: true);
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() =>
-            source.SaveAsRtfAsync(output, new PdfRtfExportOptions { FailOnLoss = true }));
+            source.SaveAsRtfAsync(output, new PdfRtfExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
         Assert.IsType<PdfRtfConversionReport>(error.Report);
         Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.Code == "TABLES_NOT_IMPORTED");
         Assert.Equal(new byte[] { 1, 2, 3 }, output.ToArray());
@@ -337,6 +337,41 @@ public class RtfPdfImportTests {
         Assert.Equal(RtfListKind.Decimal, Item("Add alert").ListKind);
         Assert.Equal(RtfListKind.Bullet, Item("Loose end").ListKind);
         Assert.NotEqual(Item("Rehearse").ListId, Item("Loose end").ListId);
+    }
+
+    [Fact]
+    public void PdfToRtfSaveHonoursFileConflictAndOutputLimit() {
+        PdfCore.PdfDocumentReadResult logical = LoadSemanticPdf(CreateSemanticPdf());
+        string folder = Path.Combine(Path.GetTempPath(), "officeimo-pdf-rtf-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try {
+            string path = Path.Combine(folder, "summary.rtf");
+            logical.SaveAsRtf(path);
+            long written = new FileInfo(path).Length;
+            global::OfficeIMO.OfficeConversionException conflict = Assert.Throws<global::OfficeIMO.OfficeConversionException>(() => logical.SaveAsRtf(path,
+                new PdfRtfExportOptions { FileConflict = global::OfficeIMO.OfficeFileConflictPolicy.Fail }));
+            Assert.IsType<IOException>(conflict.InnerException);
+            Assert.Equal(written, new FileInfo(path).Length);
+            Assert.Throws<InvalidDataException>(() => logical.SaveAsRtf(new MemoryStream(),
+                new PdfRtfExportOptions { MaxOutputBytes = 16 }));
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void RtfToPdfMetadataSetOnPdfOptionsReplacesTheSourceProperties() {
+        RtfDocument document = RtfDocument.Create();
+        document.Properties.Title = "Source title";
+        document.Properties.Author = "Source author";
+        document.AddParagraph("Body");
+        var options = new RtfPdfExportOptions();
+        options.PdfOptions.Metadata.Title = "Configured title";
+
+        PdfCore.PdfDocument pdf = PdfCore.PdfDocument.Load(document.ToPdf(options).ToBytes());
+
+        Assert.Equal("Configured title", pdf.Inspect().Metadata.Title);
+        Assert.Equal("Source author", pdf.Inspect().Metadata.Author);
     }
 
     private static PdfRtfExportOptions CreateImportOptions() => new PdfRtfExportOptions();

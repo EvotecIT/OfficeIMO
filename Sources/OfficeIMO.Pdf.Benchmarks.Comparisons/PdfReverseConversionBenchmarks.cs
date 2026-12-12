@@ -134,7 +134,7 @@ public class PdfReverseConversionBenchmarks {
     public int PdfToOdp() {
         using var input = new MemoryStream(_source, writable: false);
         using PdfCore.PdfDocument source = PdfCore.PdfDocument.Load(input);
-        var document = source.ToOdp(new PdfOdpExportOptions { PdfOptions = PdfPowerPointExportOptions.CreateEditableContent() });
+        var document = source.ToOdp(new PdfOdpExportOptions { PdfPowerPointOptions = PdfPowerPointExportOptions.CreateEditableContent() });
         return document.ToBytes().Length;
     }
 
@@ -206,7 +206,7 @@ public class PdfReverseConversionBenchmarks {
     }
 
     private void ValidateOdp(PdfCore.PdfDocument source) {
-        var odpOutput = source.ToOdp(new PdfOdpExportOptions { PdfOptions = PdfPowerPointExportOptions.CreateEditableContent() });
+        var odpOutput = source.ToOdp(new PdfOdpExportOptions { PdfPowerPointOptions = PdfPowerPointExportOptions.CreateEditableContent() });
         byte[] odp = odpOutput.ToBytes();
         using var odpInput = new MemoryStream(odp, writable: false);
         OdpPresentation odpDocument = OdpPresentation.Load(odpInput);

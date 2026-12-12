@@ -52,8 +52,9 @@ public sealed class WordPdfOmittedFontSizeTests {
         table.ConditionalFormattingFirstRow = true;
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         var letter = pdf.GetPage(1).Letters.First();
         Assert.Equal(11D, letter.PointSize, precision: 3);
@@ -84,8 +85,8 @@ public sealed class WordPdfOmittedFontSizeTests {
         document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         var letters = pdf.GetPages().SelectMany(page => page.Letters).ToArray();
         Assert.Equal("BodyCell", string.Concat(letters.Select(letter => letter.Value)));
@@ -113,7 +114,7 @@ public sealed class WordPdfOmittedFontSizeTests {
                 if (directSize != null) run.RunProperties.Append(new FontSizeComplexScript { Val = directSize });
             });
         }
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.Equal(expectedSize, letter.PointSize, precision: 3));
     }
@@ -125,8 +126,8 @@ public sealed class WordPdfOmittedFontSizeTests {
         document.AddParagraph("Policy test");
         using var stream = new System.IO.MemoryStream();
         var report = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
-            IncludePageNumbers = false
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         }).Save(stream);
         report.RequireSuccess();
         var warning = Assert.Single(report.Warnings, warning =>
@@ -177,8 +178,9 @@ public sealed class WordPdfOmittedFontSizeTests {
         }
         if (disable) cell.EditRun(run => run.RunProperties!.Append(new ComplexScript { Val = false }));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.Equal(disable ? 10D : 14D, letter.PointSize, precision: 3));
     }
 
@@ -200,7 +202,7 @@ public sealed class WordPdfOmittedFontSizeTests {
         using var stream = new System.IO.MemoryStream();
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            ResourcePolicy = trusted ? PdfResourcePolicy.CreateTrustedHost() : PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = trusted ? PdfResourcePolicy.CreateTrustedHost() : PdfResourcePolicy.CreatePortableDeterministic() }
         }).Save(stream);
         result.RequireSuccess();
         var warnings = result.Warnings.Where(w => w.Code == "font-family-substitution" && w.Details["fontFamily"] == family).ToArray();

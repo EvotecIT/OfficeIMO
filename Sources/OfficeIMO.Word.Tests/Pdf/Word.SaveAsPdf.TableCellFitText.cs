@@ -108,7 +108,7 @@ public partial class Word {
             table.Rows[0].Cells[0].Paragraphs[0].Text = "AB";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Q";
             return document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         }
 
         using var control = PdfPigDocument.Open(Render(fitText: false));
@@ -167,6 +167,6 @@ public partial class Word {
         edge.ParagraphAlignment = WordParagraphAlignment.Right;
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(format)));
         return loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
     }
 }

@@ -11,6 +11,7 @@ namespace OfficeIMO.Tests {
         /// back and accepting every revision gives the edited document, block by block and picture by picture.
         /// </summary>
         [Theory]
+        [InlineData("replace_body_ending_in_blank")]
         [InlineData("picture_kept_beside_replaced_text")]
         [InlineData("replaced_paragraph_before_kept_table")]
         [InlineData("replaced_last_paragraph_followed_by_new_one")]
@@ -24,6 +25,18 @@ namespace OfficeIMO.Tests {
             using (WordDocument source = WordDocument.Create(sourcePath))
             using (WordDocument target = WordDocument.Create(targetPath)) {
                 switch (scenario) {
+                    case "replace_body_ending_in_blank":
+                        source.AddParagraph("");
+                        source.AddParagraph("One");
+                        source.AddParagraph("Two");
+                        source.AddParagraph("Three");
+                        source.AddParagraph("");
+                        target.AddParagraph("First replacement");
+                        target.AddParagraph("Second replacement");
+                        target.AddParagraph("Third replacement");
+                        target.AddParagraph("Fourth replacement");
+                        target.AddParagraph("Final replacement");
+                        break;
                     case "picture_kept_beside_replaced_text":
                         source.AddParagraph("aaa").AddImage(logo, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                         source.AddParagraph("tail");
@@ -63,6 +76,11 @@ namespace OfficeIMO.Tests {
 
             string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_roundtrip_{scenario}_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            if (scenario == "replace_body_ending_in_blank") {
+                using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
+                Paragraph first = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First();
+                Assert.Equal("First replacement", first.InnerText);
+            }
             string rejectedPath = Path.Combine(_directoryWithFiles, $"compare_redline_roundtrip_{scenario}_rejected.docx");
             string acceptedPath = Path.Combine(_directoryWithFiles, $"compare_redline_roundtrip_{scenario}_accepted.docx");
             File.Copy(outputPath, rejectedPath, true);
@@ -78,6 +96,321 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(BodyBlocks(sourcePath), BodyBlocks(rejectedPath));
             Assert.Equal(BodyBlocks(targetPath), BodyBlocks(acceptedPath));
+        }
+
+        [Theory]
+        [InlineData("boxes")]
+        [InlineData("retainedBox")]
+        [InlineData("emptyRow")]
+        [InlineData("box")]
+        [InlineData("control")]
+        [InlineData("equation")]
+        [InlineData("rows")]
+        [InlineData("linkedSuffix")]
+        [InlineData("insertBox")]
+        [InlineData("cells")]
+        public void CompareRedlineRestoresTextInDocumentOrder(string scenario) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_text_order_{scenario}");
+            string source = prefix + "_source.docx";
+            string target = prefix + "_target.docx";
+            if (scenario == "emptyRow") {
+                CreateDocumentWithTables(source, CreateComparisonTable(new[] { "" }, new[] { "A" }, new[] { "B" }, new[] { "C" }));
+                CreateDocumentWithTables(target, CreateComparisonTable(new[] { "A" }, new[] { "C" }));
+            } else if (scenario == "rows") {
+                CreateDocumentWithTables(source, CreateComparisonTable(new[] { "East" }, new[] { "West" }, new[] { "North" }, new[] { "Total" }));
+                CreateDocumentWithTables(target, CreateComparisonTable(new[] { "North" }, new[] { "South" }, new[] { "Total" }));
+            } else if (scenario == "cells") {
+                CreateDocumentWithTables(source, CreateComparisonTable(new[] { "Count", "East" }, new[] { "Net", "Year" }));
+                CreateDocumentWithTables(target, CreateComparisonTable(new[] { "Sales total" }, new[] { "Cost" }));
+            } else {
+                using WordDocument original = WordDocument.Create(source);
+                using WordDocument edited = WordDocument.Create(target);
+                if (scenario is "boxes" or "retainedBox") {
+                    WordParagraph holder = original.AddParagraph();
+                    holder.AddTextBox("Alpha old", WordImageTextWrapping.Square);
+                    holder.AddTextBox("Beta old", WordImageTextWrapping.Square);
+                    edited.AddParagraph("Alpha new");
+                    if (scenario == "retainedBox") edited.AddParagraph().AddTextBox("Beta old", WordImageTextWrapping.Square);
+                    else edited.AddParagraph("Beta new");
+                } else if (scenario == "box") {
+                    original.AddTextBox("Caption", WordImageTextWrapping.InFrontOfText);
+                    edited.AddParagraph("Heading");
+                    edited.AddParagraph("Body");
+                } else if (scenario == "insertBox") {
+                    original.AddParagraph();
+                    edited.AddParagraph().AddTextBox("Caption", WordImageTextWrapping.Square);
+                } else if (scenario is "control" or "linkedSuffix") {
+                    original.AddParagraph().Edit(p => p.Append(CreateRunContentControl("Date", "date", "May"), new Run(new Text(" deadline"))));
+                    edited.AddParagraph().Edit(p => {
+                        p.Append(CreateRunContentControl("Date", "date", "June"));
+                        if (scenario == "linkedSuffix") p.Append(new Hyperlink(new Run(new Text(" deadline"))) { Anchor = "due" });
+                    });
+                } else {
+                    original.AddParagraph("Result");
+                    edited.AddParagraph("Result");
+                    edited.AddParagraph().Edit(p => p.Append(new DocumentFormat.OpenXml.Math.OfficeMath(
+                        new DocumentFormat.OpenXml.Math.Run(new DocumentFormat.OpenXml.Math.Text("x+y")))));
+                }
+                original.Save();
+                edited.Save();
+            }
+
+            if (scenario == "insertBox") {
+                // A direct DrawingML run, without an alternate-content wrapper.
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(target, true);
+                var alternate = package.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.AlternateContent>().Single();
+                alternate.InsertBeforeSelf(alternate.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single().CloneNode(true));
+                alternate.Remove();
+            }
+
+            static string ReadText(string path) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.InnerText;
+            }
+
+            string output = prefix + "_output.docx";
+            WordDocumentComparer.Compare(source, target, output);
+            foreach (bool accept in new[] { true, false }) {
+                string resolved = ResolveRedline(output, prefix, accept);
+                Assert.Equal(ReadText(accept ? target : source), ReadText(resolved));
+            }
+        }
+
+        [Fact]
+        public void CompareRedlineRestoresDeletedCellWhenRowChangesAreExcluded() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_cell_only");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "Removed" }, new[] { "Kept" }, new[] { "Anchor", "Old" }));
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "Kept" }, new[] { "Anchor" }));
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                ExcludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.TableRow }
+            });
+            using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            Assert.Equal(new[] { "Kept", "AnchorOld" }, package.MainDocumentPart!.Document.Body!.Descendants<TableRow>().Select(row => row.InnerText));
+        }
+
+        [Fact]
+        public void CompareRedlineHonorsDisabledTextTrackingForEquations() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_untracked_equation");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph("Result");
+                edited.AddParagraph("Result");
+                edited.AddParagraph().Edit(p => p.Append(new DocumentFormat.OpenXml.Math.OfficeMath(
+                    new DocumentFormat.OpenXml.Math.Run(new DocumentFormat.OpenXml.Math.Text("x+y")))));
+                original.Save();
+                edited.Save();
+            }
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions { TrackTextFindings = false });
+            using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            Assert.Equal("Resultx+y", package.MainDocumentPart!.Document.Body!.InnerText);
+        }
+
+        private static string ResolveRedline(string output, string prefix, bool accept) {
+            string resolved = prefix + $"_{accept}.docx";
+            File.Copy(output, resolved, true);
+            using WordDocument document = WordDocument.Load(resolved);
+            if (accept) document.AcceptRevisions();
+            else document.RejectRevisions();
+            document.Save();
+            return resolved;
+        }
+
+        [Theory]
+        [InlineData(true, true)]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        [InlineData(false, false)]
+        [InlineData(true, false, true)]
+        [InlineData(true, false, false, true, true)]
+        [InlineData(false, false, false, true, true)]
+        [InlineData(true, false, false, false)]
+        [InlineData(false, false, false, false)]
+        public void CompareRedlineRoundTripsWholeTableWithNestedContent(bool insert, bool surroundingText, bool customXml = false, bool trackText = true, bool wrappedRow = false) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_nested_table_{insert}_{surroundingText}_{customXml}_{trackText}_{wrappedRow}");
+            string plain = prefix + "_plain.docx";
+            string nested = prefix + "_nested.docx";
+            using (WordDocument document = WordDocument.Create(plain)) {
+                document.AddParagraph("Introduction");
+                document.Save();
+            }
+            CreateDocumentWithCellParagraphAndNestedTable(nested, nestedTableFirst: false);
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(nested, true)) {
+                TableCell outer = package.MainDocumentPart!.Document.Body!.Descendants<TableCell>().First();
+                if (wrappedRow) {
+                    // With only table findings enabled, keep the body text identical.
+                    package.MainDocumentPart.Document.Body.PrependChild(new Paragraph(new Run(new Text("Introduction"))));
+                    var row = (TableRow)outer.Parent!;
+                    var wrapper = row.InsertBeforeSelf(new CustomXmlRow { Element = "data" });
+                    row.Remove();
+                    wrapper.Append(row);
+                }
+                if (customXml) outer.PrependChild(new CustomXmlBlock(new Paragraph()) { Element = "extra" });
+                if (surroundingText) outer.Append(new Paragraph(new Run(new Text("After"))));
+                else {
+                    outer.Elements<Paragraph>().Single().Remove();
+                    outer.Append(new Paragraph());
+                }
+            }
+
+            string output = prefix + "_output.docx";
+            WordDocumentComparer.Compare(insert ? plain : nested, insert ? nested : plain, output,
+                new WordComparisonOptions {
+                    TrackTextFindings = trackText,
+                    IncludedScopes = wrappedRow ? new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Table } : null
+                });
+            foreach (bool accept in new[] { true, false }) {
+                string resolved = ResolveRedline(output, prefix, accept);
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(resolved, false);
+                Body body = package.MainDocumentPart!.Document.Body!;
+                bool expectTarget = accept || !trackText;
+                if (insert == expectTarget) {
+                    TableCell cell = body.Elements<Table>().Single().Descendants<TableCell>().First();
+                    Assert.Equal("Nested value", cell.Elements<Table>().Single().InnerText);
+                    Assert.Equal(surroundingText ? "Cell paragraphNested valueAfter" : "Nested value", cell.InnerText);
+                } else {
+                    Assert.Empty(body.Elements<Table>());
+                    Assert.Equal("Introduction", body.InnerText);
+                }
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineTracksNestedTextWhenOuterTableIsFiltered(bool insert) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_filtered_table_{insert}");
+            string plain = prefix + "_plain.docx", nested = prefix + "_nested.docx", output = prefix + "_output.docx";
+            using (WordDocument document = WordDocument.Create(plain)) {
+                document.AddParagraph();
+                document.Save();
+            }
+            CreateDocumentWithCellParagraphAndNestedTable(nested, nestedTableFirst: false);
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(nested, true)) {
+                package.MainDocumentPart!.Document.Body!.Descendants<Text>().First().Text = "Formatting";
+            }
+            WordDocumentComparer.Compare(insert ? plain : nested, insert ? nested : plain, output, new WordComparisonOptions {
+                IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Table },
+                TrackFormattingFindings = false
+            });
+            foreach (bool accept in new[] { true, false }) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, accept), false);
+                string text = package.MainDocumentPart!.Document.Body!.InnerText;
+                if (insert == accept) Assert.Contains("Nested value", text);
+                else Assert.DoesNotContain("Nested value", text);
+            }
+        }
+
+        [Fact]
+        public void CompareRedlineRejectsOnlyTheInsertedDrawingInASharedRun() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_shared_drawing_run");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph();
+                original.AddParagraph().AddTextBox("Kept", WordImageTextWrapping.Square);
+                WordParagraph holder = edited.AddParagraph();
+                holder.AddTextBox("New", WordImageTextWrapping.Square);
+                holder.AddTextBox("Kept", WordImageTextWrapping.Square);
+                original.Save();
+                edited.Save();
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(target, true)) {
+                var body = package.MainDocumentPart!.Document.Body!;
+                var drawings = body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Select(node => node.CloneNode(true)).ToArray();
+                body.Elements<Paragraph>().Single().RemoveAllChildren();
+                body.Elements<Paragraph>().Single().Append(new Run(drawings));
+            }
+            WordDocumentComparer.Compare(source, target, output);
+            foreach (bool accept in new[] { true, false }) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, accept), false);
+                var text = package.MainDocumentPart!.Document.Body!.Descendants<Text>().Select(node => node.Text);
+                Assert.Equal(accept ? new[] { "New", "Kept" } : new[] { "Kept" }, text);
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineLeavesEquationRowsUntrackedWhenTextTrackingIsDisabled(bool insert) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_equation_row_{insert}");
+            string plain = prefix + "_plain.docx", equation = prefix + "_math.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(plain, CreateComparisonTable(new[] { "A" }, new[] { "B" }));
+            Table table = CreateComparisonTable(new[] { "A" }, new[] { "" }, new[] { "B" });
+            table.Elements<TableRow>().ElementAt(1).Descendants<Paragraph>().Single().Append(
+                new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(new DocumentFormat.OpenXml.Math.Text("x+y"))));
+            CreateDocumentWithTables(equation, table);
+            WordDocumentComparer.Compare(insert ? plain : equation, insert ? equation : plain, output,
+                new WordComparisonOptions { TrackTextFindings = false });
+            using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var rows = package.MainDocumentPart!.Document.Body!.Descendants<TableRow>().Select(row => row.InnerText);
+            Assert.Equal(insert ? new[] { "A", "x+y", "B" } : new[] { "A", "B" }, rows);
+        }
+
+        [Fact]
+        public void CompareRedlinePlacesDeletedRowsAfterFilteredInsertions() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_filtered_insert");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "A" }, new[] { "B" }, new[] { "C" }));
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "Formatting" }, new[] { "A" }, new[] { "C" }));
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions { TrackFormattingFindings = false });
+            using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            Assert.Equal(new[] { "Formatting", "A", "B", "C" }, package.MainDocumentPart!.Document.Body!.Descendants<TableRow>().Select(row => row.InnerText));
+        }
+
+        [Fact]
+        public void CompareRedlinePlacesDeletedTableBeforeTailAcrossAnEmptyDeletedTable() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_empty_table_anchor");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "A";
+                original.AddTable(1, 1);
+                original.AddParagraph("Tail");
+                edited.AddParagraph("Tail");
+                original.Save();
+                edited.Save();
+            }
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Table }
+            });
+            using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            Assert.Equal("ATail", package.MainDocumentPart!.Document.Body!.InnerText);
+        }
+
+        [Theory]
+        [InlineData(true, false, true)]
+        [InlineData(false, false, true)]
+        [InlineData(true, true, true)]
+        [InlineData(false, true, true)]
+        [InlineData(true, true, false)]
+        [InlineData(false, true, false)]
+        public void CompareRedlineChangesOneLogicalRow(bool insert, bool nested, bool rowsOnly) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_logical_row_{insert}_{nested}_{rowsOnly}");
+            string plain = prefix + "_plain.docx", extra = prefix + "_extra.docx", output = prefix + "_output.docx";
+            Table before = CreateComparisonTable(new[] { "A" }, new[] { "C" });
+            Table after = CreateComparisonTable(new[] { "A" }, new[] { nested ? "" : "B" }, new[] { "C" });
+            if (nested) {
+                TableCell middle = after.Elements<TableRow>().ElementAt(1).Elements<TableCell>().Single();
+                middle.PrependChild(CreateComparisonTable(new[] { "B" }));
+            } else {
+                foreach (Table table in new[] { before, after }) {
+                    TableRow first = table.Elements<TableRow>().First();
+                    var wrapper = first.InsertBeforeSelf(new CustomXmlRow { Element = "data" });
+                    first.Remove();
+                    wrapper.Append(first);
+                }
+            }
+            CreateDocumentWithTables(plain, before);
+            CreateDocumentWithTables(extra, after);
+            WordDocumentComparer.Compare(insert ? plain : extra, insert ? extra : plain, output, new WordComparisonOptions {
+                IncludedScopes = rowsOnly ? new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.TableRow } : null
+            });
+            foreach (bool accept in new[] { true, false }) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, accept), false);
+                Assert.Equal(insert == accept ? "ABC" : "AC", package.MainDocumentPart!.Document.Body!.InnerText);
+            }
         }
 
         // Each body paragraph as its text and picture count, and each table as "table".

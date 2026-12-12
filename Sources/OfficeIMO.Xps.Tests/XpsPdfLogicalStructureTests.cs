@@ -13,7 +13,7 @@ public sealed class XpsPdfLogicalStructureTests {
     public void NativeReadingOrderChangesTagsAndSearchTextWithoutChangingPaint(XpsFormat format) {
         var doc = Create(format, new[] { "Alpha", "Beta" }); var ns = doc.StructureNamespace;
         doc.Pages[0].ReplaceStoryFragmentsMarkup(Fragments(doc, null, null, Paragraph(ns, "Beta", "Alpha")));
-        byte[] tagged = doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }), plain = doc.ToPdf(new XpsPdfExportOptions { PreserveLogicalStructure = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] tagged = doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }), plain = doc.ToPdf(new XpsPdfExportOptions { PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions() }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var read = PdfDocument.Load(new System.IO.MemoryStream(tagged));
         Assert.Equal("BetaAlpha", TreeText(read));
         Assert.Contains(read.TaggedContent!.StructureElements, e => e.StructureType == "P");
@@ -31,7 +31,7 @@ public sealed class XpsPdfLogicalStructureTests {
         doc.Pages[0].ReplaceStoryFragmentsMarkup(Fragments(doc, "body", "one", Paragraph(ns, "Alpha")));
         doc.Pages[1].ReplaceStoryFragmentsMarkup(Fragments(doc, "body", "two", Paragraph(ns, "Beta")));
         doc.Documents[0].ReplaceDocumentStructureMarkup(Story(doc, "body", (2, "two"), (1, "one")));
-        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })));
+        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Equal("BetaAlpha", TreeText(read));
         var paragraph = Assert.Single(read.TaggedContent!.StructureElements, e => e.StructureType == "P");
         Assert.Null(paragraph.PageObjectNumber);
@@ -46,7 +46,7 @@ public sealed class XpsPdfLogicalStructureTests {
         doc.Pages[1].ReplaceStoryFragmentsMarkup(Fragments(doc, "beta", null, Paragraph(ns, "Beta")));
         var structure = Story(doc, "beta", (2, null));
         structure.Add(Story(doc, "alpha", (1, null)).Elements()); doc.Documents[0].ReplaceDocumentStructureMarkup(structure);
-        Assert.Equal("BetaAlpha", TreeText(PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })))));
+        Assert.Equal("BetaAlpha", TreeText(PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })))));
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class XpsPdfLogicalStructureTests {
             new XElement(ns + "ListStructure", new XElement(ns + "ListItemStructure", new XAttribute("Marker", "Marker"), Paragraph(ns, "Body"))),
             new XElement(ns + "TableStructure", new XElement(ns + "TableRowGroupStructure", new XElement(ns + "TableRowStructure",
                 new XElement(ns + "TableCellStructure", new XAttribute("RowSpan", "2"), new XAttribute("ColumnSpan", "3"), Paragraph(ns, "Cell")))))));
-        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })));
+        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Equal("MarkerBodyCell", TreeText(read));
         foreach (string role in new[] { "L", "LI", "Lbl", "LBody", "Table", "TBody", "TR", "TD" })
             Assert.Contains(read.TaggedContent!.StructureElements, e => e.StructureType == role);
@@ -76,7 +76,7 @@ public sealed class XpsPdfLogicalStructureTests {
         page.ReplaceMarkup(xml); var ns = doc.StructureNamespace;
         page.ReplaceStoryFragmentsMarkup(Fragments(doc, null, null, new XElement(ns + "FigureStructure",
             new XElement(ns + "NamedElement", new XAttribute("NameReference", effect ? "Group" : "Graphic")))));
-        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })));
+        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         var figure = Assert.Single(read.TaggedContent!.StructureElements, e => e.StructureType == "Figure");
         Assert.Null(figure.AlternateText);
         Assert.NotEmpty(figure.ChildElementObjectNumbers);
@@ -87,9 +87,9 @@ public sealed class XpsPdfLogicalStructureTests {
     public void UnsupportedOrRepeatedSemanticsFailExplicitlyButPaintExportRemainsAvailable() {
         var doc = Create(XpsFormat.OpenXps, new[] { "Alpha" }); var ns = doc.StructureNamespace;
         doc.Pages[0].ReplaceStoryFragmentsMarkup(Fragments(doc, null, null, Paragraph(ns, "Alpha", "Alpha")));
-        Assert.Throws<NotSupportedException>(() => doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })); Assert.NotEmpty(doc.ToPdf(new XpsPdfExportOptions { PreserveLogicalStructure = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        Assert.Throws<NotSupportedException>(() => doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })); Assert.NotEmpty(doc.ToPdf(new XpsPdfExportOptions { PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions() }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         doc.Pages[0].ReplaceStoryFragmentsMarkup(Fragments(doc, null, null, new XElement(XName.Get("Semantic", "urn:extension"))));
-        Assert.Throws<NotSupportedException>(() => doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })); Assert.NotEmpty(doc.ToPdf(new XpsPdfExportOptions { PreserveLogicalStructure = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        Assert.Throws<NotSupportedException>(() => doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })); Assert.NotEmpty(doc.ToPdf(new XpsPdfExportOptions { PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions() }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed class XpsPdfLogicalStructureTests {
         var doc = Create(XpsFormat.Xps, new[] { "Zero", "Alpha", "Extra" }); var page = doc.Pages[0]; var xml = page.GetMarkup();
         xml.Elements().First().SetAttributeValue("FontRenderingEmSize", "0"); page.ReplaceMarkup(xml);
         page.ReplaceStoryFragmentsMarkup(Fragments(doc, null, null, Paragraph(doc.StructureNamespace, "Alpha")));
-        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })));
+        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Equal("AlphaExtra", TreeText(read));
         Assert.DoesNotContain("Zero", read.ExtractText());
         Assert.Contains(read.TaggedContent!.StructureElements, e => e.StructureType == "Div");
@@ -109,7 +109,7 @@ public sealed class XpsPdfLogicalStructureTests {
         doc.Pages[0].ReplaceStoryFragmentsMarkup(Fragments(doc, null, null, new XElement(ns + "TableStructure",
             new XElement(ns + "TableRowGroupStructure", new XElement(ns + "TableRowStructure",
                 new XElement(ns + "TableCellStructure"), new XElement(ns + "TableCellStructure", Paragraph(ns, "Cell")))))));
-        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))); var tags = read.TaggedContent!;
+        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var tags = read.TaggedContent!;
         var row = Assert.Single(tags.StructureElements, e => e.StructureType == "TR");
         Assert.Equal(2, row.ChildElementObjectNumbers.Count);
         var first = tags.StructureElements.Single(e => e.ObjectNumber == row.ChildElementObjectNumbers[0]);
@@ -128,7 +128,7 @@ public sealed class XpsPdfLogicalStructureTests {
         page.ReplaceStoryFragmentsMarkup(Fragments(doc, null, null, new XElement(ns + "FigureStructure",
             new XElement(ns + "NamedElement", new XAttribute("NameReference", "Parent")),
             new XElement(ns + "NamedElement", new XAttribute("NameReference", "Child")))));
-        Assert.IsType<NotSupportedException>(Assert.Throws<OfficeConversionException>(() => doc.ToPdf()).InnerException); Assert.NotEmpty(doc.ToPdf(new XpsPdfExportOptions { PreserveLogicalStructure = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        Assert.IsType<NotSupportedException>(Assert.Throws<OfficeConversionException>(() => doc.ToPdf()).InnerException); Assert.NotEmpty(doc.ToPdf(new XpsPdfExportOptions { PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions() }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class XpsPdfLogicalStructureTests {
         markup.Elements().Single().SetAttributeValue("FragmentType", "Header");
         markup.Add(Fragments(doc, null, null, Paragraph(ns, "Body")).Elements());
         doc.Pages[0].ReplaceStoryFragmentsMarkup(markup);
-        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })), new PdfLoadOptions { IncludeArtifactText = true });
+        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })), new PdfLoadOptions { IncludeArtifactText = true });
         Assert.Equal("Body", TreeText(read));
         var spans = read.Pages[0].GetTextSpans();
         Assert.Equal("Header", string.Concat(spans.Where(s => s.IsArtifactContent).Select(s => s.Text)));
@@ -153,7 +153,7 @@ public sealed class XpsPdfLogicalStructureTests {
             new XElement(ns + "TableRowGroupStructure", new XElement(ns + "TableRowStructure",
                 new XElement(ns + "TableCellStructure", new XAttribute("ColumnSpan", "2"), Paragraph(ns, "Zero")),
                 new XElement(ns + "TableCellStructure", Paragraph(ns, "Visible")))))));
-        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))); var tags = read.TaggedContent!;
+        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var tags = read.TaggedContent!;
         var row = Assert.Single(tags.StructureElements, e => e.StructureType == "TR");
         Assert.Equal(2, row.ChildElementObjectNumbers.Count);
         var first = tags.StructureElements.Single(e => e.ObjectNumber == row.ChildElementObjectNumbers[0]);
@@ -161,7 +161,7 @@ public sealed class XpsPdfLogicalStructureTests {
         Assert.Equal("P", paragraph.StructureType); Assert.Empty(paragraph.MarkedContentReferences);
         Assert.Equal(2D, read.RawStructure().Objects.Single(o => o.ObjectNumber == first.ObjectNumber).Value.Entries["A"].Entries["ColSpan"].Number);
         Assert.Equal("Visible", TreeText(read));
-        Assert.NotEmpty(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        Assert.NotEmpty(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Theory]
@@ -173,7 +173,7 @@ public sealed class XpsPdfLogicalStructureTests {
         XElement Fragment(string kind) => new(ns + "StoryFragment", new XAttribute("FragmentType", kind),
             new XElement(ns + "FigureStructure", new XElement(ns + "NamedElement", new XAttribute("NameReference", "Graphic"))));
         page.ReplaceStoryFragmentsMarkup(new XElement(ns + "StoryFragments", Fragment(firstKind), Fragment(secondKind)));
-        Assert.Throws<NotSupportedException>(() => doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })); Assert.NotEmpty(doc.ToPdf(new XpsPdfExportOptions { PreserveLogicalStructure = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        Assert.Throws<NotSupportedException>(() => doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })); Assert.NotEmpty(doc.ToPdf(new XpsPdfExportOptions { PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions() }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Theory]
@@ -187,7 +187,7 @@ public sealed class XpsPdfLogicalStructureTests {
         XElement Fragment(string kind, string name) => new(ns + "StoryFragment", new XAttribute("FragmentType", kind),
             new XElement(ns + "FigureStructure", new XElement(ns + "NamedElement", new XAttribute("NameReference", name))));
         page.ReplaceStoryFragmentsMarkup(new XElement(ns + "StoryFragments", Fragment("Header", "Parent"), Fragment("Content", "Child")));
-        Assert.IsType<NotSupportedException>(Assert.Throws<OfficeConversionException>(() => doc.ToPdf()).InnerException); Assert.NotEmpty(doc.ToPdf(new XpsPdfExportOptions { PreserveLogicalStructure = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        Assert.IsType<NotSupportedException>(Assert.Throws<OfficeConversionException>(() => doc.ToPdf()).InnerException); Assert.NotEmpty(doc.ToPdf(new XpsPdfExportOptions { PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions() }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Theory]
@@ -201,7 +201,7 @@ public sealed class XpsPdfLogicalStructureTests {
         page.ReplaceMarkup(xml);
         page.ReplaceStoryFragmentsMarkup(Fragments(doc, null, null, new XElement(ns + "ListStructure",
             new XElement(ns + "ListItemStructure", new XAttribute("Marker", "Marker"), Paragraph(ns, "Body")))));
-        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))); var tags = read.TaggedContent!;
+        var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var tags = read.TaggedContent!;
         var item = Assert.Single(tags.StructureElements, e => e.StructureType == "LI");
         Assert.Equal(new[] { "Lbl", "LBody" }, item.ChildElementObjectNumbers.Select(id => tags.StructureElements.Single(e => e.ObjectNumber == id).StructureType));
         var label = Assert.Single(tags.StructureElements, e => e.StructureType == "Lbl");

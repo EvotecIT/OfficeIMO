@@ -87,8 +87,9 @@ internal static partial class OpenDocumentReaderAdapter {
     }
 
     private static IEnumerable<ReaderChunk> ReadDocument(OdfDocument document, string sourceName, ReaderOptions options, ReaderOpenDocumentOptions formatOptions,
-        CancellationToken cancellationToken) {
-        foreach (ReaderChunk source in ReadUnboundedDocument(document, sourceName, options, formatOptions, new ProjectionBudget(formatOptions.MaxExtractedCharacters), cancellationToken)) {
+        CancellationToken cancellationToken, ProjectionBudget? budget = null) {
+        budget ??= new ProjectionBudget(formatOptions.MaxExtractedCharacters);
+        foreach (ReaderChunk source in ReadUnboundedDocument(document, sourceName, options, formatOptions, budget, cancellationToken)) {
             int limit = options.MaxChars > 0 ? options.MaxChars : 8000;
             if (Math.Max(source.Text?.Length ?? 0, source.Markdown?.Length ?? 0) <= limit) {
                 yield return source;
@@ -112,10 +113,30 @@ internal static partial class OpenDocumentReaderAdapter {
     private sealed class ProjectionBudget {
         private readonly long _maximum;
         private long _remaining;
+        private const int MaximumTableCells = 100_000;
+        private int _remainingCells = MaximumTableCells;
+
+        internal void CheckTableCells(int count) {
+            if (count > _remainingCells) throw new ReaderResourceLimitException("OpenDocument.MaxTableCells", MaximumTableCells);
+        }
+
+        internal void ReserveTableCells(int count) {
+            CheckTableCells(count);
+            _remainingCells -= count;
+        }
+
         internal ProjectionBudget(long maximum) {
             if (maximum < 1) throw new ArgumentOutOfRangeException(nameof(ReaderOpenDocumentOptions.MaxExtractedCharacters));
             _remaining = _maximum = maximum;
         }
+
+        internal void LimitRemainingCharacters(long remaining) => _remaining = Math.Min(_remaining, remaining);
+
+        internal string ReadParagraph(OdtParagraph paragraph, ref int remainingInCell) {
+            // The native ceiling counts source characters, including collapsible whitespace.
+            return Read(OdfTextCodec.Read(paragraph.Element, ref remainingInCell));
+        }
+
         internal string Read(string text) {
             if (text.Length > _remaining) throw new ReaderResourceLimitException("OpenDocument.MaxExtractedCharacters", _maximum);
             _remaining -= text.Length;
@@ -138,7 +159,7 @@ internal static partial class OpenDocumentReaderAdapter {
         } else if (document is OdpPresentation presentation) {
             foreach (ReaderChunk chunk in ReadPresentation(presentation, sourceName, options, formatOptions, budget, cancellationToken)) yield return chunk;
         } else if (document is OdgDocument drawing) {
-            foreach (ReaderChunk chunk in ReadDrawing(drawing, sourceName, options, budget, cancellationToken)) yield return chunk;
+            foreach (ReaderChunk chunk in ReadDrawing(drawing, sourceName, options, formatOptions.MaxDrawingPages, budget, cancellationToken)) yield return chunk;
         }
     }
 

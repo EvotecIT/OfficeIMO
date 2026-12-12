@@ -6,7 +6,7 @@ internal static partial class PdfReaderAdapter {
     internal static OfficeDocumentReadResult ReadDocument(PdfInspectionReadResult inspection, string sourceName,
         ReaderOptions readerOptions, ReaderPdfOptions? pdfOptions, CancellationToken token) {
         ReaderPdfOptions effectivePdfOptions = ReaderPdfOptionsCloner.CloneOrDefault(pdfOptions);
-        if (effectivePdfOptions.ReadOptions?.PageSelection is not null)
+        if (effectivePdfOptions.LoadOptions.PageSelection is not null)
             throw new ArgumentException("A loaded PDF inspection preserves its native page selection. Select pages in ReadForInspection.", nameof(pdfOptions));
         string logicalName = NormalizeLogicalSourceName(sourceName, "document.pdf");
         var source = new SourceMetadata { Path = logicalName, SourceId = BuildSourceId(logicalName) };

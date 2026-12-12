@@ -25,7 +25,7 @@ public sealed class PdfProductionSplitOptions : IPdfOperationCancellation {
     object IPdfOperationCancellation.CloneForOperation() => MemberwiseClone();
 
     /// <summary>Optional maximum number of source pages in one part.</summary>
-    public int? MaximumPagesPerPart { get; set; }
+    public int? MaxPagesPerPart { get; set; }
 
     /// <summary>Optional target artifact size in bytes. A single source page may exceed the target.</summary>
     public long? TargetPartSizeBytes { get; set; }
@@ -37,10 +37,10 @@ public sealed class PdfProductionSplitOptions : IPdfOperationCancellation {
     public bool IgnoreBoundaryTextCase { get; set; } = true;
 
     /// <summary>Maximum generated candidate artifacts used while enforcing target size.</summary>
-    public int MaximumArtifactProbes { get; set; } = 100_000;
+    public int MaxArtifactProbes { get; set; } = 100_000;
 
     /// <summary>Maximum cumulative bytes generated across candidate and final artifacts.</summary>
-    public long MaximumCumulativeArtifactBytes { get; set; } = 4L * 1024L * 1024L * 1024L;
+    public long MaxCumulativeArtifactBytes { get; set; } = 4L * 1024L * 1024L * 1024L;
 }
 
 /// <summary>One generated production split artifact.</summary>
@@ -159,7 +159,7 @@ internal static class PdfProductionSplitter {
             }
 
             current.Add(pageNumber);
-            if (options.MaximumPagesPerPart.HasValue && current.Count == options.MaximumPagesPerPart.Value) {
+            if (options.MaxPagesPerPart.HasValue && current.Count == options.MaxPagesPerPart.Value) {
                 result.Add(new PlannedPart(current.ToArray(), PdfProductionSplitReason.PageCount));
                 current.Clear();
             }
@@ -258,10 +258,10 @@ internal static class PdfProductionSplitter {
         ref long cumulativeArtifactBytes) {
         options.CancellationToken.ThrowIfCancellationRequested();
         probeCount = checked(probeCount + 1);
-        if (probeCount > options.MaximumArtifactProbes) {
+        if (probeCount > options.MaxArtifactProbes) {
             throw new InvalidOperationException("Production splitting exceeded the configured artifact-probe budget.");
         }
-        long remainingArtifactBytes = options.MaximumCumulativeArtifactBytes - cumulativeArtifactBytes;
+        long remainingArtifactBytes = options.MaxCumulativeArtifactBytes - cumulativeArtifactBytes;
         if (remainingArtifactBytes <= 0L) {
             throw new InvalidOperationException("Production splitting exceeded the configured cumulative artifact-byte budget.");
         }
@@ -272,7 +272,7 @@ internal static class PdfProductionSplitter {
             throw new InvalidOperationException("Production splitting exceeded the configured cumulative artifact-byte budget.", exception);
         }
         cumulativeArtifactBytes = checked(cumulativeArtifactBytes + artifact.LongLength);
-        if (cumulativeArtifactBytes > options.MaximumCumulativeArtifactBytes) {
+        if (cumulativeArtifactBytes > options.MaxCumulativeArtifactBytes) {
             throw new InvalidOperationException("Production splitting exceeded the configured cumulative artifact-byte budget.");
         }
         return artifact;
@@ -317,15 +317,15 @@ internal static class PdfProductionSplitter {
     }
 
     private static void ValidateOptions(PdfProductionSplitOptions options) {
-        if (options.MaximumPagesPerPart <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Maximum pages per part must be positive.");
+        if (options.MaxPagesPerPart <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Maximum pages per part must be positive.");
         if (options.TargetPartSizeBytes <= 0L) throw new ArgumentOutOfRangeException(nameof(options), "Target part size must be positive.");
         if (options.BoundaryText is not null && options.BoundaryText.Length == 0) throw new ArgumentException("Boundary text cannot be empty.", nameof(options));
         if (options.BoundaryText is not null && options.BoundaryText.Length > 4096) throw new ArgumentException("Boundary text is too long.", nameof(options));
-        if (!options.MaximumPagesPerPart.HasValue && !options.TargetPartSizeBytes.HasValue && options.BoundaryText is null) {
+        if (!options.MaxPagesPerPart.HasValue && !options.TargetPartSizeBytes.HasValue && options.BoundaryText is null) {
             throw new ArgumentException("At least one production split criterion must be configured.", nameof(options));
         }
-        if (options.MaximumArtifactProbes <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Maximum artifact probes must be positive.");
-        if (options.MaximumCumulativeArtifactBytes <= 0L) throw new ArgumentOutOfRangeException(nameof(options), "Maximum cumulative artifact bytes must be positive.");
+        if (options.MaxArtifactProbes <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Maximum artifact probes must be positive.");
+        if (options.MaxCumulativeArtifactBytes <= 0L) throw new ArgumentOutOfRangeException(nameof(options), "Maximum cumulative artifact bytes must be positive.");
     }
 
     private static bool Contains(string source, string value, StringComparison comparison) {

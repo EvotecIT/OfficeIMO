@@ -35,6 +35,7 @@ Use this index to find package guides, cross-package contracts, generated eviden
 - [Excel benchmark notes](officeimo.excel.benchmark-notes.md) — reproducible comparison-suite execution and provenance.
 - [Excel and CSV tabular performance](performance/excel-tabular-data.md) — matched materialized reads, object parsing, native writes, and allocation profiles.
 - [Excel formula calculation performance](performance/excel-formula-calculation.md) — validated lookup reports, calculation-pass shared-string reuse, and before/after measurements.
+- [OfficeIMO 4.0 against 3.6.2](performance/release-comparison-3.6.2.md) — the read and write paths of every engine, the conversions, the Reader and PSWriteOffice workflows against the 3.6.2 packages.
 - [PDF browser-print reading performance](performance/pdf-reading.md) — complete-output checks, column preservation and before/after read measurements.
 - [Image engine benchmarks](../Sources/OfficeIMO.Drawing.Benchmarks/README.md) — validated identification, decode, encode, resize, and placement-optimization workloads, with isolated opt-in library comparisons.
 

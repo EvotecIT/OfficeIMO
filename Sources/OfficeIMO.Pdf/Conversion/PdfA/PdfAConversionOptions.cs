@@ -4,9 +4,15 @@ namespace OfficeIMO.Pdf;
 /// <remarks>
 /// An encrypted source is converted when it was loaded with its owner password in <see cref="PdfLoadOptions.Password"/>:
 /// PDF/A forbids encryption, so the converted file is written without it.
+/// <para>
+/// With <see cref="OfficeOutputOptions.LossPolicy"/> set to <see cref="OfficeLossPolicy.Fail"/>, a conversion whose report
+/// records a loss, such as a removed attachment or action, throws instead of returning the file.
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the converted file. Conversion reports no progress and formats no
+/// culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// </para>
 /// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class PdfAConversionOptions {
+public sealed class PdfAConversionOptions : OfficeOutputOptions {
     private PdfAFontSubstitution _fontSubstitution = PdfAFontSubstitution.InstalledFonts;
 
     /// <summary>
@@ -44,6 +50,37 @@ public sealed class PdfAConversionOptions {
     public PdfAFontSubstitution FontSubstitution {
         get => _fontSubstitution;
         set => _fontSubstitution = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>Creates an independent copy of these settings.</summary>
+    public PdfAConversionOptions Clone() => (PdfAConversionOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new PdfAConversionOptions {
+            Profile = Profile,
+            OutputIntent = OutputIntent?.Clone(),
+            Attachments = Attachments,
+            FontSubstitution = FontSubstitution
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("PDF/A conversion");
+        if (Progress != null) throw new ArgumentException("PDF/A conversion reports no progress, so Progress must stay null.", nameof(Progress));
+        if (Profile == PdfComplianceProfile.PdfA4E) {
+            throw new ArgumentException("PDF/A-4e conversion is not supported: it permits 3D and rich-media content that this converter does not check. Use PdfA4 or PdfA4F.", nameof(Profile));
+        }
+        if (Profile is not (PdfComplianceProfile.PdfA2B or PdfComplianceProfile.PdfA2U or PdfComplianceProfile.PdfA3B
+            or PdfComplianceProfile.PdfA3U or PdfComplianceProfile.PdfA4 or PdfComplianceProfile.PdfA4F)) {
+            throw new ArgumentException("PDF/A conversion supports PdfA2B, PdfA2U, PdfA3B, PdfA3U, PdfA4 and PdfA4F.", nameof(Profile));
+        }
+        if (Attachments is not (PdfAAttachmentPolicy.Remove or PdfAAttachmentPolicy.Refuse)) {
+            throw new ArgumentOutOfRangeException(nameof(Attachments), "The attachment policy is not a defined PdfAAttachmentPolicy value.");
+        }
     }
 }
 

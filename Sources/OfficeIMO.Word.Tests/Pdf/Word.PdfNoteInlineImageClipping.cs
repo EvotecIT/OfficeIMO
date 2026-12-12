@@ -42,7 +42,7 @@ public partial class Word {
         Assert.Empty(document.ValidateDocument());
         string originalBody = WordPartXml.Document(document).OuterXml;
         string originalNotes = ReadNotesXml(document, endnote);
-        byte[] bytes = document.ToPdf(FootnoteDiagnosticOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(FootnoteDiagnosticOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         PdfImagePlacement image = Assert.Single(PdfImageExtractor.ExtractImagePlacements(bytes));
         Assert.Equal(48D, image.Width, 3);
         Assert.Equal(24D, image.Height, 3);

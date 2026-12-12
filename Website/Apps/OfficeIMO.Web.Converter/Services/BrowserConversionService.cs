@@ -127,6 +127,13 @@ public sealed partial class BrowserConversionService {
         return BrowserPdfSupportBundle.Create(source, result, includeDocumentContent);
     }
 
+    private static PdfCreateOptions CreateOfficePdfOptions(BrowserPdfProfile profile) {
+        PdfCreateOptions options = BrowserPortablePdfProfile.CreateOptions(profile);
+        options.FontFamily = BrowserPortablePdfProfile.DefaultFontFamily;
+        options.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
+        return options;
+    }
+
     private static PdfConversionPayload ConvertWordToPdfBytes(SelectedDocument file, BrowserPdfProfile profile) {
         using var stream = new MemoryStream(file.Bytes, writable: false);
         using WordDocument document = WordDocument.Load(stream,
@@ -135,12 +142,10 @@ public sealed partial class BrowserConversionService {
                 PackageSecurity = CreateBrowserPackageSecurity()
             });
         var options = new WordPdfExportOptions {
-            Title = Path.GetFileNameWithoutExtension(file.Name),
             IncludePageNumbers = false,
-            FontFamily = BrowserPortablePdfProfile.DefaultFontFamily,
-            PdfOptions = BrowserPortablePdfProfile.CreateOptions(profile),
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = CreateOfficePdfOptions(profile)
         };
+        options.PdfOptions.Metadata.Title = Path.GetFileNameWithoutExtension(file.Name);
         var conversion = document.ConvertToPdfWithEvidence(options);
         (byte[] bytes, PdfSerializationReport serialization) = SaveWithEvidence(conversion);
         return new PdfConversionPayload(
@@ -164,10 +169,8 @@ public sealed partial class BrowserConversionService {
         ExcelBrowserReadPlan readPlan = CreateExcelBrowserReadPlan(document, limitRowsPerSheet);
         var options = new ExcelPdfExportOptions {
             MaxRowsPerSheet = readPlan.MaxRowsPerSheet,
-            UseBoundedWorksheetRead = readPlan.UsesBoundedRead,
-            FontFamily = BrowserPortablePdfProfile.DefaultFontFamily,
-            PdfOptions = BrowserPortablePdfProfile.CreateOptions(profile),
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            WorksheetRead = readPlan.UsesBoundedRead ? ExcelPdfWorksheetRead.Bounded : ExcelPdfWorksheetRead.Full,
+            PdfOptions = CreateOfficePdfOptions(profile)
         };
         var conversion = document.ConvertToPdfWithEvidence(options);
         if (readPlan.WasAutomaticallyBounded) {
@@ -237,9 +240,7 @@ public sealed partial class BrowserConversionService {
             });
         var options = new PowerPointPdfExportOptions {
             WarnOnPictureAspectRatioDistortion = true,
-            FontFamily = BrowserPortablePdfProfile.DefaultFontFamily,
-            PdfOptions = BrowserPortablePdfProfile.CreateOptions(profile),
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = CreateOfficePdfOptions(profile)
         };
         var conversion = presentation.ConvertToPdfWithEvidence(options);
         (byte[] bytes, PdfSerializationReport serialization) = SaveWithEvidence(conversion);

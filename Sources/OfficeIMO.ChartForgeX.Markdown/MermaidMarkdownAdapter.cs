@@ -55,7 +55,17 @@ public static class MermaidMarkdownAdapter {
         var block = new VisualMarkupBlock(VisualMarkupKind.Mermaid, "mermaid", info, 0, source,
             fenceLine, firstContentLine, contentSpan?.EndLine ?? firstContentLine + source.Split('\n').Length - 1, attributes);
         var result = new VisualMarkupParseResult();
-        new MermaidVisualMarkupBlockParser().Parse(block, result);
+        try {
+            new MermaidVisualMarkupBlockParser().Parse(block, result);
+        } catch (global::ChartForgeX.Topology.TopologyValidationException exception) {
+            diagnostic?.Invoke(new MarkupDiagnostic {
+                Code = "MERMAID_RENDER_FAILED",
+                Line = firstContentLine,
+                Severity = global::ChartForgeX.Diagnostics.VisualDiagnosticSeverity.Error,
+                Message = exception.Message
+            });
+            return null;
+        }
         foreach (var item in result.Diagnostics) diagnostic?.Invoke(item);
         return result.HasErrors || result.Artifacts.Count != 1 ? null : result.Artifacts[0];
     }

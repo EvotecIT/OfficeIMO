@@ -65,7 +65,7 @@ public sealed class PowerPointNativeTextBoundaryTests {
         box.FontSize = global::OfficeIMO.OfficeLength.Points(32);
         box.Paragraphs[0].Runs[0].Underline = rich;
         var result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         });
         var warning = Assert.Single(result.Warnings, warning => warning.Code == "text-box-overflow");
         Assert.Equal(PdfCore.PdfLayoutDiagnosticKind.Overflow, warning.LayoutDiagnostic!.Kind);
@@ -146,7 +146,7 @@ public sealed class PowerPointNativeTextBoundaryTests {
         PowerPointTextBox box = presentation.AddSlide().AddTextBox("VISIBLE alpha beta gamma delta epsilon TAIL",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(90),global::OfficeIMO.OfficeLength.Points(23));
         box.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         box.Paragraphs[0].Runs[0].Underline = rich;
-        var result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() });
+        var result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions { PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() } });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
         string text = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value));
         Assert.Contains("VISIBLE", text);
@@ -190,8 +190,8 @@ public sealed class PowerPointNativeTextBoundaryTests {
         authored.FontFamily = "Courier";
         authored.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         byte[] bytes = presentation.ToPdf(new PowerPointPdfExportOptions {
-            FontFamily = "serif", ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            PdfOptions = { FontFamily = "serif", ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var letters = pdf.GetPage(1).Letters;
         string text = string.Concat(letters.Select(letter => letter.Value));

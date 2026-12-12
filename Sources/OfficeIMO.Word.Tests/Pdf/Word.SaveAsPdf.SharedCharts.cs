@@ -33,7 +33,7 @@ public sealed class WordSharedChartPdfTests {
         object?[] arguments = { chart, null, null };
         Assert.True((bool)factory.Invoke(null, arguments)!);
         Assert.IsType<OfficeChartSnapshot>(arguments[1]);
-        Assert.NotEmpty(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        Assert.NotEmpty(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
     }
 
     [Theory]

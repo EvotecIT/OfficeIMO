@@ -1,6 +1,6 @@
 # Archive codecs and containers design
 
-`OfficeIMO.Archives` reads ZIP, 7z, CAB, MSI, TAR and gzip, writes deterministic ZIP, MSZIP CAB, TAR and gzip, and owns extraction safety, budgets, read plans and verified copies. This page sets the target codec and container set beyond that, where each piece lives, the order it lands in and how it is proved. Open work lives in the [roadmap](ROADMAP.md#archive-containers); delivered behaviour moves to the [archive support matrix](../Sources/OfficeIMO.Archives/SUPPORT.md).
+`OfficeIMO.Archives` reads ZIP, 7z, CAB, MSI, TAR and gzip, writes deterministic ZIP, MSZIP and LZX CAB, TAR and gzip, and owns extraction safety, budgets, read plans and verified copies. This page sets the target codec and container set beyond that, where each piece lives, the order it lands in and how it is proved. Open work lives in the [roadmap](ROADMAP.md#archive-containers); delivered behaviour moves to the [archive support matrix](../Sources/OfficeIMO.Archives/SUPPORT.md).
 
 ## Goals
 
@@ -63,9 +63,9 @@ No new packages. Codecs live in `OfficeIMO.Archives` and `OfficeIMO.Core`:
 | bzip2 | Published format descriptions and reference binaries | [Qualified wire specification](officeimo.bzip2-wire-specification.md) |
 | Deflate64 | APPNOTE names method 9; [independent wire evidence](../Build/Archives/SevenZipDeflate/README.md) | Qualified ZIP method 9 and 7z data folders |
 | PPMd H and I | Only the reference source | Decision |
-| BCJ/branch filters | Named in xz and 7z formats; [independent branch-filter evidence](../Build/Archives/SevenZipBranchFilters/README.md) | x86, ARM and ARM64 qualified for 7z data folders; other profiles need evidence |
+| BCJ/branch filters | Named in xz and 7z formats; [independent branch-filter evidence](../Build/Archives/SevenZipBranchFilters/README.md) | All eight simple filters qualified for 7z data folders and xz blocks |
 | Quantum (CAB) | No Microsoft specification; only independent descriptions of the format | Planned; which description counts as the source is part of the open specification decision |
-| CAB creation | [MS-CAB] for the container and MSZIP; for LZX, the LZX data compression format document from Microsoft's Cabinet SDK ([MS-PATCH] LZX DELTA is a derivative, not the CAB format itself) | MSZIP: written specification. LZX: confirm that document as the source before the encoder starts |
+| CAB creation | [MS-CAB] for the container and MSZIP; for LZX, the LZX data compression format document from Microsoft's Cabinet SDK ([MS-PATCH] LZX DELTA is a derivative, not the CAB format itself) | Written specifications. The CAB LZX writer follows [LZXFMT.DOC](https://am.net/lib/tools/Microsoft/cab-sdk/DOCS/LZXFMT.DOC) for verbatim and uncompressed blocks. |
 | RAR5 container | RARLAB technical note | Written container specification. Compressed payloads need a separate specification. |
 
 ## Decisions needed
@@ -73,8 +73,7 @@ No new packages. Codecs live in `OfficeIMO.Archives` and `OfficeIMO.Core`:
 Package placement is settled above. Open: which sources are acceptable for formats defined only by another project's source code or by informal descriptions.
 
 1. **PPMd:** verify generation-specific models and termination before implementation.
-2. **Additional branch filters:** verify each transform and coder graph with independent fixtures.
-3. **CAB Quantum:** verify the independent descriptions and choose a specification source.
+2. **CAB Quantum:** verify the independent descriptions and choose a specification source.
 
 ## Compressed RAR5
 

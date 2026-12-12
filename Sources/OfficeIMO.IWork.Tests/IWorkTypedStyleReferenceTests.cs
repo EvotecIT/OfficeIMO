@@ -34,6 +34,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(IWorkSourceReferenceIssueKind.UnexpectedTargetType, issue.Kind);
         package.Position = 0;
         IWorkConversionReport report = ConvertUnitReport(package, kind);
+        Assert.True(Assert.Single(report.CellFidelityIssues).HasIncompleteRichTextFormatting);
         Assert.Single(report.SourceReferenceIssues);
         Assert.Empty(report.SourceDeclarationIssues);
         Assert.Equal(OfficeConversionLossKind.Unassessed, Assert.Single(report.Diagnostics,

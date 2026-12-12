@@ -39,15 +39,13 @@ public static partial class HtmlPdfConverterExtensions {
     /// <summary>Writes a PDF file and returns the complete conversion report.</summary>
     public static OfficeConversionReport SaveAsPdf(this HtmlConversionDocument document, string path,
         HtmlPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
-        PdfConversionEvidence.ValidateDestination(path);
         options = Normalize(options);
+        PdfConversionEvidence.ValidateDestination(path, options.FileConflict);
         var timer = Stopwatch.StartNew();
         return HtmlPdfRenderedConverter.Complete(document, options, cancellationToken, (rendered, token) => {
             PdfDocumentConversionResult converted = CreateResult(rendered);
             using PdfDocument model = converted.Value;
-            PdfSaveResult saved = options.LossPolicy == OfficeLossPolicy.Fail
-                ? PdfConversionEvidence.SaveLossless(converted, "Html", path, timer, token)
-                : PdfConversionEvidence.RunOutput(converted, "Html", () => converted.Save(path, token));
+            PdfSaveResult saved = PdfConversionEvidence.SaveToPath(converted, "Html", path, options, timer, token);
             return PdfConversionEvidence.CreateReport("Html", saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
         });
     }
@@ -71,15 +69,13 @@ public static partial class HtmlPdfConverterExtensions {
     /// <summary>Asynchronously writes a PDF file and returns the complete conversion report.</summary>
     public static async Task<OfficeConversionReport> SaveAsPdfAsync(this HtmlConversionDocument document, string path,
         HtmlPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
-        PdfConversionEvidence.ValidateDestination(path);
         options = Normalize(options);
+        PdfConversionEvidence.ValidateDestination(path, options.FileConflict);
         var timer = Stopwatch.StartNew();
         return await HtmlPdfRenderedConverter.CompleteAsync(document, options, cancellationToken, async (rendered, token) => {
             PdfDocumentConversionResult converted = CreateResult(rendered);
             using PdfDocument model = converted.Value;
-            PdfSaveResult saved = options.LossPolicy == OfficeLossPolicy.Fail
-                ? await PdfConversionEvidence.SaveLosslessAsync(converted, "Html", path, timer, token).ConfigureAwait(false)
-                : await PdfConversionEvidence.RunOutputAsync(converted, "Html", () => converted.SaveAsync(path, token)).ConfigureAwait(false);
+            PdfSaveResult saved = await PdfConversionEvidence.SaveToPathAsync(converted, "Html", path, options, timer, token).ConfigureAwait(false);
             return PdfConversionEvidence.CreateReport("Html", saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
         }).ConfigureAwait(false);
     }

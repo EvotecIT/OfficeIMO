@@ -56,8 +56,12 @@ public sealed class WordNativeCompressionAdmissionTests {
         });
         Assert.Empty(document.ValidateDocument());
         string authored = WordPartXml.Document(document).OuterXml;
-        byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(owner == "table" ? 300D : width + 60D),OfficeIMO.OfficeLength.Points(300D)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)), FontFamily = "Helvetica" }).ToBytes();
+        byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
+            IncludePageNumbers = false,
+            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(owner == "table" ? 300D : width + 60D),OfficeIMO.OfficeLength.Points(300D)),
+            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
+            PdfOptions = { FontFamily = "Helvetica" }
+        }).ToBytes();
         Assert.Equal(authored, WordPartXml.Document(document).OuterXml);
         Assert.Empty(document.ValidateDocument());
         string? output = Environment.GetEnvironmentVariable("OFFICEIMO_PDF_ENGINE_PROOF_OUTPUT");

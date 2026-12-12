@@ -49,7 +49,7 @@ internal static partial class PdfTextEditor {
         };
         foreach (string literal in search.LiteralText) {
             AddLines(FindHits(pdf, literal, options, readOptions, budget, includeUnsafeSpans: true, hiddenOptionalContentOnly: true,
-                cancellationToken: search.CancellationToken, maximumHits: search.MaximumCandidates), "literal:" + literal);
+                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates), "literal:" + literal);
         }
         for (int index = 0; index < expressions.Length; index++) {
             Regex expression = expressions[index];
@@ -57,7 +57,7 @@ internal static partial class PdfTextEditor {
                 unit => budget.Matches(expression, unit.Text).Where(static match => match.Length > 0)
                     .Select(static match => new TextSearchRange(match.Index, match.Length, match.Value)),
                 includeUnsafeSpans: true, hiddenOptionalContentOnly: true,
-                cancellationToken: search.CancellationToken, maximumHits: search.MaximumCandidates), "regex:" + search.RegularExpressions[index]);
+                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates), "regex:" + search.RegularExpressions[index]);
         }
         return candidates;
 
@@ -243,19 +243,19 @@ internal static partial class PdfTextEditor {
         for (int index = 0; index < search.LiteralText.Count; index++) {
             string literal = search.LiteralText[index];
             AddHits(FindHits(pdf, literal, options, readOptions, budget, includeUnsafeSpans: true,
-                cancellationToken: search.CancellationToken, maximumHits: search.MaximumCandidates), "literal:" + literal, false);
+                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates), "literal:" + literal, false);
             if (searchHiddenLayers) AddHits(FindHits(pdf, literal, options, readOptions, budget, includeUnsafeSpans: true, hiddenOptionalContentOnly: true,
-                cancellationToken: search.CancellationToken, maximumHits: search.MaximumCandidates), "literal:" + literal, true);
+                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates), "literal:" + literal, true);
         }
         for (int index = 0; index < expressions.Length; index++) {
             Regex expression = expressions[index];
             AddHits(FindHits(pdf, expression.ToString(), options, readOptions, budget,
                 unit => RegexRanges(unit.Text, expression), includeUnsafeSpans: true,
-                cancellationToken: search.CancellationToken, maximumHits: search.MaximumCandidates),
+                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates),
                 "regex:" + search.RegularExpressions[index], false);
             if (searchHiddenLayers) AddHits(FindHits(pdf, expression.ToString(), options, readOptions, budget,
                 unit => RegexRanges(unit.Text, expression), includeUnsafeSpans: true, hiddenOptionalContentOnly: true,
-                cancellationToken: search.CancellationToken, maximumHits: search.MaximumCandidates),
+                cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates),
                 "regex:" + search.RegularExpressions[index], true);
         }
         PdfRedactionArea[] areas = drafts
@@ -334,7 +334,7 @@ internal static partial class PdfTextEditor {
                         previousSpan = span;
                         continue;
                     }
-                    if (drafts.Count >= search.MaximumCandidates) throw new InvalidOperationException("Redaction search exceeded the configured candidate limit.");
+                    if (drafts.Count >= search.MaxCandidates) throw new InvalidOperationException("Redaction search exceeded the configured candidate limit.");
                     var draft = new MatchedGlyphDraft(hit.PageNumber, left, bottom, right, top, label, hiddenOnly);
                     draft.Glyphs.AddRange(coveredGlyphs);
                     drafts.Add(draft);

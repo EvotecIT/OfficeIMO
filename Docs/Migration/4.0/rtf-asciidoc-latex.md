@@ -69,3 +69,7 @@ The `OfficeIMO.Word.Rtf` workflow extensions on `RtfDocument` and `RtfReadResult
 ## `RtfMarkdownExportOptions.InlineReaderOptions`
 
 Removed; RTF to Markdown never parsed Markdown text, so it had no effect.
+
+## RTF to PDF options
+
+The include switches → `Content`, an `RtfPdfContent` flags value (`Default` leaves out hidden text); `IncludeImages` is kept as a flag. `ReadOptions` is removed.

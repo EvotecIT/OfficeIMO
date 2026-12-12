@@ -84,7 +84,7 @@ public partial class Word {
         document.AddParagraph("AFTER text.");
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(WordFileFormat.Docx)));
         using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPage(1).GetWords().Where(word => word.Text.StartsWith("LINE", StringComparison.Ordinal))
             .ToDictionary(word => word.Text, word => word.Letters[0].StartBaseLine.Y);
     }

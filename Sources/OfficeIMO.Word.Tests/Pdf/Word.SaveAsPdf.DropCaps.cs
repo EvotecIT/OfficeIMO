@@ -117,7 +117,7 @@ public partial class Word {
                 IncludePageNumbers = false,
                 PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions { PageSetup = { Footer = { Offset = global::OfficeIMO.OfficeLength.Points(24D) } } }
             };
-            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             return pdf.GetPage(1).Letters.Single(letter => letter.Value == "X").StartBaseLine.Y;
         }
         Assert.Equal(12D, Baseline(raised: true) - Baseline(raised: false), 0.05);
@@ -181,7 +181,7 @@ public partial class Word {
     private static PdfPigDocument RenderDropCapPdf(WordDocument document) {
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(WordFileFormat.Docx)));
         return PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
     }
 
     private static UglyToad.PdfPig.Content.Word FindDropCapWord(PdfPigDocument pdf, string token) =>

@@ -67363,9 +67363,25 @@ and an existing destination is never replaced.</maml:para>
       <command:syntaxItem parameterSetName="__AllParameterSets">
         <maml:name>Compress-OfficeArchive</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CabCompression</maml:name>
+          <maml:description>
+            <maml:para>Compression for CAB files only. MsZip is the default. Lzx uses a 32 KiB window.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveCompression</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">MsZip</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Lzx</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveCompression</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>MsZip</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>CompressionLevel</maml:name>
           <maml:description>
-            <maml:para>Encoder effort.</maml:para>
+            <maml:para>Encoder effort. For CAB this applies only to MsZip.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
           <command:parameterValueGroup>
@@ -67521,9 +67537,25 @@ name.002, ...). Every volume is returned.</maml:para>
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CabCompression</maml:name>
+        <maml:description>
+          <maml:para>Compression for CAB files only. MsZip is the default. Lzx uses a 32 KiB window.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveCompression</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">MsZip</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Lzx</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ArchiveCompression</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>MsZip</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>CompressionLevel</maml:name>
         <maml:description>
-          <maml:para>Encoder effort.</maml:para>
+          <maml:para>Encoder effort. For CAB this applies only to MsZip.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
         <command:parameterValueGroup>
@@ -67677,6 +67709,14 @@ name.002, ...). Every volume is returned.</maml:para>
       <command:example>
         <maml:title>Archive a folder and a file as .tar.gz.</maml:title>
         <dev:code>Compress-OfficeArchive -Path ./reports, ./summary.xlsx -DestinationPath ./reports.tar.gz</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Create an LZX cabinet and extract its files.</maml:title>
+        <dev:code>Compress-OfficeArchive -Path ./reports -DestinationPath ./reports.cab -CabCompression Lzx
+            Expand-OfficeArchive -LiteralPath ./reports.cab -Destination ./restored</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -73993,6 +74033,21 @@ threads can encode them at once. The output depends only on the input, the level
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SeekTable</maml:name>
+          <maml:description>
+            <maml:para>For Zstandard with -PartSize: writes each part as its own frame and appends a seek table (the Zstandard seekable
+format), so a reader can decompress a range by decoding only the frames that hold it. Decoders that don't use the
+table decode the whole stream only if they read every frame of a multi-frame stream; one that stops after the first
+frame returns just the first part.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ThrottleLimit</maml:name>
           <maml:description>
             <maml:para>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</maml:para>
@@ -74106,6 +74161,21 @@ threads can encode them at once. The output depends only on the input, the level
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
             <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>SeekTable</maml:name>
+          <maml:description>
+            <maml:para>For Zstandard with -PartSize: writes each part as its own frame and appends a seek table (the Zstandard seekable
+format), so a reader can decompress a range by decoding only the frames that hold it. Decoders that don't use the
+table decode the whole stream only if they read every frame of a multi-frame stream; one that stops after the first
+frame returns just the first part.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -74253,6 +74323,21 @@ threads can encode them at once. The output depends only on the input, the level
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>SeekTable</maml:name>
+        <maml:description>
+          <maml:para>For Zstandard with -PartSize: writes each part as its own frame and appends a seek table (the Zstandard seekable
+format), so a reader can decompress a range by decoding only the frames that hold it. Decoders that don't use the
+table decode the whole stream only if they read every frame of a multi-frame stream; one that stops after the first
+frame returns just the first part.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ThrottleLimit</maml:name>
         <maml:description>
           <maml:para>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</maml:para>
@@ -74301,6 +74386,13 @@ threads can encode them at once. The output depends only on the input, the level
       <command:example>
         <maml:title>Compress a large file to xz on eight threads, in 16 MB parts.</maml:title>
         <dev:code>ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Compress a log to seekable Zstandard in 1 MB frames, so readers can decompress any range on its own.</maml:title>
+        <dev:code>ConvertTo-OfficeCompressedData -LiteralPath ./app.log -DestinationPath ./app.log.zst -Method Zstandard -PartSize 1MB -SeekTable</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -137210,30 +137302,6 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>RespectWorkbookSheetVisibility</maml:name>
-          <maml:description>
-            <maml:para>Exclude workbook sheets marked hidden.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>RespectWorksheetHiddenRowsAndColumns</maml:name>
-          <maml:description>
-            <maml:para>Exclude hidden worksheet rows and columns.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Sheet</maml:name>
           <maml:description>
@@ -137247,169 +137315,35 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseBoundedWorksheetRead</maml:name>
+          <maml:name>WorksheetFeatures</maml:name>
           <maml:description>
-            <maml:para>Use bounded worksheet reads for large workbooks.</maml:para>
+            <maml:para>Worksheet features honoured in the PDF: sheet visibility, print areas, page setup, print titles, page breaks,
+headers and footers, cell styles, hyperlinks, images, charts, merged cells, column widths, row heights and hidden
+rows and columns. Defaults to All; pass a comma-separated list such as CellStyles, Images to honour only those.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ExcelPdfWorksheetFeatures</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SheetVisibility</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PrintAreas</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PageSetup</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PrintTitleRows</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PrintTitleColumns</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PageBreaks</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HeadersAndFooters</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HeaderFooterImages</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CellStyles</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Hyperlinks</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Images</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Charts</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">MergedCells</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ColumnWidths</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RowHeights</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HiddenRowsAndColumns</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+          </command:parameterValueGroup>
           <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseWorksheetCellStyles</maml:name>
-          <maml:description>
-            <maml:para>Render worksheet cell styles.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseWorksheetCharts</maml:name>
-          <maml:description>
-            <maml:para>Render worksheet charts.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseWorksheetColumnWidths</maml:name>
-          <maml:description>
-            <maml:para>Honor worksheet column widths.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseWorksheetHeaderFooterImages</maml:name>
-          <maml:description>
-            <maml:para>Render images referenced by worksheet headers and footers.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseWorksheetHeadersAndFooters</maml:name>
-          <maml:description>
-            <maml:para>Render worksheet headers and footers.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseWorksheetHyperlinks</maml:name>
-          <maml:description>
-            <maml:para>Render worksheet hyperlinks.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseWorksheetImages</maml:name>
-          <maml:description>
-            <maml:para>Render worksheet images.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseWorksheetMergedCells</maml:name>
-          <maml:description>
-            <maml:para>Render merged worksheet cells.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseWorksheetPageBreaks</maml:name>
-          <maml:description>
-            <maml:para>Honor worksheet page breaks.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseWorksheetPageSetup</maml:name>
-          <maml:description>
-            <maml:para>Honor worksheet page setup.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseWorksheetPrintAreas</maml:name>
-          <maml:description>
-            <maml:para>Honor worksheet print areas.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseWorksheetPrintTitleRows</maml:name>
-          <maml:description>
-            <maml:para>Honor worksheet rows configured to repeat on printed pages.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseWorksheetRowHeights</maml:name>
-          <maml:description>
-            <maml:para>Honor worksheet row heights.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
+            <maml:name>ExcelPdfWorksheetFeatures</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -137426,6 +137360,22 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ExcelPdfWorksheetLayoutMode</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WorksheetRead</maml:name>
+          <maml:description>
+            <maml:para>How much of each worksheet is read. Bounded reads values and direct cell styles only through MaxRowsPerSheet, for large workbooks.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ExcelPdfWorksheetRead</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Full</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Bounded</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ExcelPdfWorksheetRead</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -137629,30 +137579,6 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>RespectWorkbookSheetVisibility</maml:name>
-        <maml:description>
-          <maml:para>Exclude workbook sheets marked hidden.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>RespectWorksheetHiddenRowsAndColumns</maml:name>
-        <maml:description>
-          <maml:para>Exclude hidden worksheet rows and columns.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Sheet</maml:name>
         <maml:description>
@@ -137666,169 +137592,35 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseBoundedWorksheetRead</maml:name>
+        <maml:name>WorksheetFeatures</maml:name>
         <maml:description>
-          <maml:para>Use bounded worksheet reads for large workbooks.</maml:para>
+          <maml:para>Worksheet features honoured in the PDF: sheet visibility, print areas, page setup, print titles, page breaks,
+headers and footers, cell styles, hyperlinks, images, charts, merged cells, column widths, row heights and hidden
+rows and columns. Defaults to All; pass a comma-separated list such as CellStyles, Images to honour only those.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">ExcelPdfWorksheetFeatures</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SheetVisibility</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PrintAreas</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PageSetup</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PrintTitleRows</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PrintTitleColumns</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PageBreaks</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HeadersAndFooters</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HeaderFooterImages</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CellStyles</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Hyperlinks</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Images</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Charts</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">MergedCells</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ColumnWidths</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RowHeights</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HiddenRowsAndColumns</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+        </command:parameterValueGroup>
         <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseWorksheetCellStyles</maml:name>
-        <maml:description>
-          <maml:para>Render worksheet cell styles.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseWorksheetCharts</maml:name>
-        <maml:description>
-          <maml:para>Render worksheet charts.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseWorksheetColumnWidths</maml:name>
-        <maml:description>
-          <maml:para>Honor worksheet column widths.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseWorksheetHeaderFooterImages</maml:name>
-        <maml:description>
-          <maml:para>Render images referenced by worksheet headers and footers.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseWorksheetHeadersAndFooters</maml:name>
-        <maml:description>
-          <maml:para>Render worksheet headers and footers.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseWorksheetHyperlinks</maml:name>
-        <maml:description>
-          <maml:para>Render worksheet hyperlinks.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseWorksheetImages</maml:name>
-        <maml:description>
-          <maml:para>Render worksheet images.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseWorksheetMergedCells</maml:name>
-        <maml:description>
-          <maml:para>Render merged worksheet cells.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseWorksheetPageBreaks</maml:name>
-        <maml:description>
-          <maml:para>Honor worksheet page breaks.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseWorksheetPageSetup</maml:name>
-        <maml:description>
-          <maml:para>Honor worksheet page setup.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseWorksheetPrintAreas</maml:name>
-        <maml:description>
-          <maml:para>Honor worksheet print areas.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseWorksheetPrintTitleRows</maml:name>
-        <maml:description>
-          <maml:para>Honor worksheet rows configured to repeat on printed pages.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseWorksheetRowHeights</maml:name>
-        <maml:description>
-          <maml:para>Honor worksheet row heights.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
+          <maml:name>ExcelPdfWorksheetFeatures</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -137845,6 +137637,22 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>ExcelPdfWorksheetLayoutMode</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>WorksheetRead</maml:name>
+        <maml:description>
+          <maml:para>How much of each worksheet is read. Bounded reads values and direct cell styles only through MaxRowsPerSheet, for large workbooks.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ExcelPdfWorksheetRead</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Full</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Bounded</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ExcelPdfWorksheetRead</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -137872,19 +137680,19 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
     <command:examples>
       <command:example>
         <maml:title>Convert chosen sheets to PDF</maml:title>
-        <dev:code>$pdf = New-OfficeExcelPdfOptions -Sheet Summary, Orders -UseWorksheetPrintAreas
+        <dev:code>$pdf = New-OfficeExcelPdfOptions -Sheet Summary, Orders -WorksheetFeatures PrintAreas, PageSetup, CellStyles, ColumnWidths, RowHeights
             Convert-OfficeDocument -Path .\Reports\Q3-Sales.xlsx -OutputPath .\Reports\Q3-Sales.pdf -Options $pdf</dev:code>
         <dev:remarks>
-          <maml:para>Converts only the Summary and Orders sheets, honouring the print areas set in the workbook.</maml:para>
+          <maml:para>Converts only the Summary and Orders sheets, honouring the print areas, page setup, cell styles and sizes set in the workbook and ignoring the rest.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
         <maml:title>Convert a folder of reports with page setup</maml:title>
-        <dev:code>$pdf = New-OfficeExcelPdfOptions -PageSize A4 -MarginLeft 1.5cm -MarginRight 1.5cm -UseWorksheetPageSetup -UseWorksheetHeadersAndFooters -UseWorksheetPrintTitleRows -RespectWorkbookSheetVisibility
+        <dev:code>$pdf = New-OfficeExcelPdfOptions -PageSize A4 -MarginLeft 1.5cm -MarginRight 1.5cm
             Get-ChildItem -Path .\Reports -Filter *.xlsx |
                 Convert-OfficeDocument -To Pdf -OutputDirectory .\Pdf -Options $pdf</dev:code>
         <dev:remarks>
-          <maml:para>Converts every workbook in the folder to A4 PDFs that use each sheet's page setup, headers and repeated titles.</maml:para>
+          <maml:para>Converts every workbook in the folder to A4 PDFs; every worksheet feature, such as page setup, headers and repeated titles, is honoured by default.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -142926,7 +142734,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoDefaultTheme</maml:name>
           <maml:description>
-            <maml:para>Skip the native default Markdown PDF theme.</maml:para>
+            <maml:para>Clear the visual theme carried by BaseOptions, such as the Word-like theme an export profile selects, so pages stay neutral. Ignored when Theme is supplied.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -143186,7 +142994,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoDefaultTheme</maml:name>
         <maml:description>
-          <maml:para>Skip the native default Markdown PDF theme.</maml:para>
+          <maml:para>Clear the visual theme carried by BaseOptions, such as the Word-like theme an export profile selects, so pages stay neutral. Ignored when Theme is supplied.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -147863,7 +147671,7 @@ $notebook | Close-OfficeNotebook</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxRows</maml:name>
           <maml:description>
-            <maml:para>Maximum body rows imported per detected table; zero means unlimited.</maml:para>
+            <maml:para>Maximum body rows imported per detected table; omit to import all rows.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -147897,57 +147705,9 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoBooleanConversion</maml:name>
-          <maml:description>
-            <maml:para>Keep boolean-looking values as text.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoDateTimeConversion</maml:name>
-          <maml:description>
-            <maml:para>Keep date-looking values as text.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoNumericConversion</maml:name>
-          <maml:description>
-            <maml:para>Keep numeric-looking values as text.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoPageContinuationMerge</maml:name>
           <maml:description>
             <maml:para>Keep table segments on separate worksheets instead of merging across pages.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoPercentageConversion</maml:name>
-          <maml:description>
-            <maml:para>Keep percentage values as text.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -148055,6 +147815,26 @@ $notebook | Close-OfficeNotebook</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TypedColumns</maml:name>
+          <maml:description>
+            <maml:para>Column kinds written as typed cells: Numbers, Booleans, DatesAndTimes, Percentages, All (default) or None to keep every value as text.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PdfExcelTypedColumns</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Numbers</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Booleans</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DatesAndTimes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Percentages</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>PdfExcelTypedColumns</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
@@ -148121,7 +147901,7 @@ $notebook | Close-OfficeNotebook</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxRows</maml:name>
         <maml:description>
-          <maml:para>Maximum body rows imported per detected table; zero means unlimited.</maml:para>
+          <maml:para>Maximum body rows imported per detected table; omit to import all rows.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -148155,57 +147935,9 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoBooleanConversion</maml:name>
-        <maml:description>
-          <maml:para>Keep boolean-looking values as text.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoDateTimeConversion</maml:name>
-        <maml:description>
-          <maml:para>Keep date-looking values as text.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoNumericConversion</maml:name>
-        <maml:description>
-          <maml:para>Keep numeric-looking values as text.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoPageContinuationMerge</maml:name>
         <maml:description>
           <maml:para>Keep table segments on separate worksheets instead of merging across pages.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoPercentageConversion</maml:name>
-        <maml:description>
-          <maml:para>Keep percentage values as text.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -148313,6 +148045,26 @@ $notebook | Close-OfficeNotebook</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TypedColumns</maml:name>
+        <maml:description>
+          <maml:para>Column kinds written as typed cells: Numbers, Booleans, DatesAndTimes, Percentages, All (default) or None to keep every value as text.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PdfExcelTypedColumns</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Numbers</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Booleans</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DatesAndTimes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Percentages</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>PdfExcelTypedColumns</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -148344,7 +148096,7 @@ $notebook | Close-OfficeNotebook</dev:code>
       </command:example>
       <command:example>
         <maml:title>Keep values as text and disable fitted widths.</maml:title>
-        <dev:code>$options = New-OfficePdfExcelOptions -NoNumericConversion -NoDateTimeConversion -NoAutoFit
+        <dev:code>$options = New-OfficePdfExcelOptions -TypedColumns None -NoAutoFit
             Convert-OfficeDocument -Path ./Tables.pdf -To Excel -OutputPath ./Text.xlsx -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -149830,7 +149582,7 @@ $notebook | Close-OfficeNotebook</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster resolution used by visual import.</maml:para>
+            <maml:para>Raster resolution used by visual and hybrid imports, from 72 to 288 DPI; defaults to 144.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -149890,7 +149642,7 @@ $notebook | Close-OfficeNotebook</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxColumnsPerSlide</maml:name>
           <maml:description>
-            <maml:para>Maximum columns written to one slide; zero means unlimited.</maml:para>
+            <maml:para>Maximum columns written to one slide; omit to keep all columns on one slide.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -149915,6 +149667,18 @@ $notebook | Close-OfficeNotebook</dev:code>
           <maml:name>MaximumPixelCountPerPage</maml:name>
           <maml:description>
             <maml:para>Maximum pixels per rendered page.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxOutputBytes</maml:name>
+          <maml:description>
+            <maml:para>Maximum bytes for the rendered page images together and for the saved presentation.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -149950,7 +149714,7 @@ $notebook | Close-OfficeNotebook</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxRows</maml:name>
           <maml:description>
-            <maml:para>Maximum body rows imported per table; zero means unlimited.</maml:para>
+            <maml:para>Maximum body rows imported per table; omit to import all rows.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -149962,23 +149726,11 @@ $notebook | Close-OfficeNotebook</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxRowsPerSlide</maml:name>
           <maml:description>
-            <maml:para>Maximum rows written to one slide; zero means unlimited.</maml:para>
+            <maml:para>Maximum rows written to one slide; omit to keep all rows on one slide.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
             <maml:name>Int32</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>MaxTotalOutputBytes</maml:name>
-          <maml:description>
-            <maml:para>Maximum aggregate encoded output bytes.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
-          <dev:type>
-            <maml:name>Int64</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -150080,7 +149832,7 @@ $notebook | Close-OfficeNotebook</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Dpi</maml:name>
         <maml:description>
-          <maml:para>Raster resolution used by visual import.</maml:para>
+          <maml:para>Raster resolution used by visual and hybrid imports, from 72 to 288 DPI; defaults to 144.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
         <dev:type>
@@ -150140,7 +149892,7 @@ $notebook | Close-OfficeNotebook</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxColumnsPerSlide</maml:name>
         <maml:description>
-          <maml:para>Maximum columns written to one slide; zero means unlimited.</maml:para>
+          <maml:para>Maximum columns written to one slide; omit to keep all columns on one slide.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -150165,6 +149917,18 @@ $notebook | Close-OfficeNotebook</dev:code>
         <maml:name>MaximumPixelCountPerPage</maml:name>
         <maml:description>
           <maml:para>Maximum pixels per rendered page.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+        <dev:type>
+          <maml:name>Int64</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MaxOutputBytes</maml:name>
+        <maml:description>
+          <maml:para>Maximum bytes for the rendered page images together and for the saved presentation.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
         <dev:type>
@@ -150200,7 +149964,7 @@ $notebook | Close-OfficeNotebook</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxRows</maml:name>
         <maml:description>
-          <maml:para>Maximum body rows imported per table; zero means unlimited.</maml:para>
+          <maml:para>Maximum body rows imported per table; omit to import all rows.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -150212,23 +149976,11 @@ $notebook | Close-OfficeNotebook</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxRowsPerSlide</maml:name>
         <maml:description>
-          <maml:para>Maximum rows written to one slide; zero means unlimited.</maml:para>
+          <maml:para>Maximum rows written to one slide; omit to keep all rows on one slide.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
           <maml:name>Int32</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>MaxTotalOutputBytes</maml:name>
-        <maml:description>
-          <maml:para>Maximum aggregate encoded output bytes.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
-        <dev:type>
-          <maml:name>Int64</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -153535,6 +153287,42 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ImageImport</maml:name>
+          <maml:description>
+            <maml:para>How images reach Word: Embedded (default), EmbeddedWithPlaceholders for images that cannot be embedded, Placeholders instead of pixels, or None.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PdfWordImageImport</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Embedded</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EmbeddedWithPlaceholders</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Placeholders</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>PdfWordImageImport</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ImagePlacement</maml:name>
+          <maml:description>
+            <maml:para>Where embedded images sit: Inline at the PDF placement size (default), InlineIntrinsicSize, Positioned or PositionedIntrinsicSize.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PdfWordImagePlacement</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Inline</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">InlineIntrinsicSize</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Positioned</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PositionedIntrinsicSize</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>PdfWordImagePlacement</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>IncludeEmptyPages</maml:name>
           <maml:description>
             <maml:para>Represent empty PDF pages.</maml:para>
@@ -153559,18 +153347,6 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeImagePlaceholders</maml:name>
-          <maml:description>
-            <maml:para>Use paragraphs when an image cannot be embedded.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>IncludeMetadata</maml:name>
           <maml:description>
             <maml:para>Copy PDF metadata into Word properties.</maml:para>
@@ -153585,7 +153361,7 @@ $notebook | Close-OfficeNotebook</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxTableRows</maml:name>
           <maml:description>
-            <maml:para>Maximum body rows imported per table; zero means unlimited.</maml:para>
+            <maml:para>Maximum body rows imported per table; omit to import all rows.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -153598,18 +153374,6 @@ $notebook | Close-OfficeNotebook</dev:code>
           <maml:name>NoHeadings</maml:name>
           <maml:description>
             <maml:para>Exclude detected headings.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoImages</maml:name>
-          <maml:description>
-            <maml:para>Exclude supported embedded images.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -153679,9 +153443,9 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>PreserveImagePlacementSize</maml:name>
+          <maml:name>PreservePageBreaks</maml:name>
           <maml:description>
-            <maml:para>Preserve detected image placement size.</maml:para>
+            <maml:para>Represent source pages with Word page breaks.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -153691,13 +153455,17 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>PreservePageBreaks</maml:name>
+          <maml:name>ReadingOrder</maml:name>
           <maml:description>
-            <maml:para>Represent source pages with Word page breaks.</maml:para>
+            <maml:para>Order of reconstructed content: Logical (default) accounts for crop boxes, rotation and columns; TopToBottom keeps the earlier page sort.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PdfWordReadingOrder</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Logical</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TopToBottom</command:parameterValue>
+          </command:parameterValueGroup>
           <dev:type>
-            <maml:name>SwitchParameter</maml:name>
+            <maml:name>PdfWordReadingOrder</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -153846,18 +153614,6 @@ $notebook | Close-OfficeNotebook</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseSharedPageReadingOrder</maml:name>
-          <maml:description>
-            <maml:para>Use the crop-, rotation-, and column-aware reading order.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
@@ -153922,6 +153678,42 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ImageImport</maml:name>
+        <maml:description>
+          <maml:para>How images reach Word: Embedded (default), EmbeddedWithPlaceholders for images that cannot be embedded, Placeholders instead of pixels, or None.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PdfWordImageImport</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Embedded</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EmbeddedWithPlaceholders</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Placeholders</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>PdfWordImageImport</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ImagePlacement</maml:name>
+        <maml:description>
+          <maml:para>Where embedded images sit: Inline at the PDF placement size (default), InlineIntrinsicSize, Positioned or PositionedIntrinsicSize.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PdfWordImagePlacement</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Inline</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">InlineIntrinsicSize</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Positioned</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PositionedIntrinsicSize</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>PdfWordImagePlacement</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>IncludeEmptyPages</maml:name>
         <maml:description>
           <maml:para>Represent empty PDF pages.</maml:para>
@@ -153946,18 +153738,6 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeImagePlaceholders</maml:name>
-        <maml:description>
-          <maml:para>Use paragraphs when an image cannot be embedded.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>IncludeMetadata</maml:name>
         <maml:description>
           <maml:para>Copy PDF metadata into Word properties.</maml:para>
@@ -153972,7 +153752,7 @@ $notebook | Close-OfficeNotebook</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxTableRows</maml:name>
         <maml:description>
-          <maml:para>Maximum body rows imported per table; zero means unlimited.</maml:para>
+          <maml:para>Maximum body rows imported per table; omit to import all rows.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -153985,18 +153765,6 @@ $notebook | Close-OfficeNotebook</dev:code>
         <maml:name>NoHeadings</maml:name>
         <maml:description>
           <maml:para>Exclude detected headings.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoImages</maml:name>
-        <maml:description>
-          <maml:para>Exclude supported embedded images.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -154066,9 +153834,9 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>PreserveImagePlacementSize</maml:name>
+        <maml:name>PreservePageBreaks</maml:name>
         <maml:description>
-          <maml:para>Preserve detected image placement size.</maml:para>
+          <maml:para>Represent source pages with Word page breaks.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -154078,13 +153846,17 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>PreservePageBreaks</maml:name>
+        <maml:name>ReadingOrder</maml:name>
         <maml:description>
-          <maml:para>Represent source pages with Word page breaks.</maml:para>
+          <maml:para>Order of reconstructed content: Logical (default) accounts for crop boxes, rotation and columns; TopToBottom keeps the earlier page sort.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">PdfWordReadingOrder</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Logical</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TopToBottom</command:parameterValue>
+        </command:parameterValueGroup>
         <dev:type>
-          <maml:name>SwitchParameter</maml:name>
+          <maml:name>PdfWordReadingOrder</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -154233,18 +154005,6 @@ $notebook | Close-OfficeNotebook</dev:code>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseSharedPageReadingOrder</maml:name>
-        <maml:description>
-          <maml:para>Use the crop-, rotation-, and column-aware reading order.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -154268,7 +154028,7 @@ $notebook | Close-OfficeNotebook</dev:code>
     <command:examples>
       <command:example>
         <maml:title>Reconstruct editable Word content while omitting images.</maml:title>
-        <dev:code>$options = New-OfficePdfWordOptions -NoImages
+        <dev:code>$options = New-OfficePdfWordOptions -ImageImport None
             Convert-OfficeDocument -Path ./Source.pdf -To Word -OutputPath ./Rebuilt.docx -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -156500,6 +156260,35 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Content</maml:name>
+          <maml:description>
+            <maml:para>Slide content drawn in the PDF: Pictures, AutoShapes, TextBoxes, SlideBackgrounds, Tables, Charts, SmartArt,
+SpeakerNotes, HiddenSlides and HiddenShapes. Defaults to Default (everything except hidden slides and shapes);
+All adds them.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PowerPointPdfContent</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pictures</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AutoShapes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TextBoxes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SlideBackgrounds</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Tables</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Charts</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SmartArt</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SpeakerNotes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HiddenSlides</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HiddenShapes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>PowerPointPdfContent</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Font</maml:name>
           <maml:description>
             <maml:para>Default font family used when the presentation does not specify one.</maml:para>
@@ -156524,18 +156313,6 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeHiddenSlides</maml:name>
-          <maml:description>
-            <maml:para>Include slides marked hidden.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxGroupShapeDepth</maml:name>
           <maml:description>
             <maml:para>Maximum nested group-shape depth to render.</maml:para>
@@ -156543,102 +156320,6 @@ $notebook | Close-OfficeNotebook</dev:code>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
             <maml:name>Int32</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoAutoShapes</maml:name>
-          <maml:description>
-            <maml:para>Omit automatic shapes.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoCharts</maml:name>
-          <maml:description>
-            <maml:para>Omit charts.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoPictures</maml:name>
-          <maml:description>
-            <maml:para>Omit pictures.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoSlideBackgrounds</maml:name>
-          <maml:description>
-            <maml:para>Omit slide backgrounds.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoSmartArt</maml:name>
-          <maml:description>
-            <maml:para>Omit SmartArt.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoSpeakerNotes</maml:name>
-          <maml:description>
-            <maml:para>Omit speaker notes.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoTables</maml:name>
-          <maml:description>
-            <maml:para>Omit tables.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoTextBoxes</maml:name>
-          <maml:description>
-            <maml:para>Omit text boxes.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -156769,6 +156450,35 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Content</maml:name>
+        <maml:description>
+          <maml:para>Slide content drawn in the PDF: Pictures, AutoShapes, TextBoxes, SlideBackgrounds, Tables, Charts, SmartArt,
+SpeakerNotes, HiddenSlides and HiddenShapes. Defaults to Default (everything except hidden slides and shapes);
+All adds them.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PowerPointPdfContent</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pictures</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AutoShapes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TextBoxes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SlideBackgrounds</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Tables</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Charts</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SmartArt</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SpeakerNotes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HiddenSlides</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HiddenShapes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>PowerPointPdfContent</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Font</maml:name>
         <maml:description>
           <maml:para>Default font family used when the presentation does not specify one.</maml:para>
@@ -156793,18 +156503,6 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeHiddenSlides</maml:name>
-        <maml:description>
-          <maml:para>Include slides marked hidden.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxGroupShapeDepth</maml:name>
         <maml:description>
           <maml:para>Maximum nested group-shape depth to render.</maml:para>
@@ -156812,102 +156510,6 @@ $notebook | Close-OfficeNotebook</dev:code>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
           <maml:name>Int32</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoAutoShapes</maml:name>
-        <maml:description>
-          <maml:para>Omit automatic shapes.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoCharts</maml:name>
-        <maml:description>
-          <maml:para>Omit charts.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoPictures</maml:name>
-        <maml:description>
-          <maml:para>Omit pictures.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoSlideBackgrounds</maml:name>
-        <maml:description>
-          <maml:para>Omit slide backgrounds.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoSmartArt</maml:name>
-        <maml:description>
-          <maml:para>Omit SmartArt.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoSpeakerNotes</maml:name>
-        <maml:description>
-          <maml:para>Omit speaker notes.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoTables</maml:name>
-        <maml:description>
-          <maml:para>Omit tables.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoTextBoxes</maml:name>
-        <maml:description>
-          <maml:para>Omit text boxes.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -156993,7 +156595,7 @@ $notebook | Close-OfficeNotebook</dev:code>
     <command:examples>
       <command:example>
         <maml:title>Create a three-slide handout.</maml:title>
-        <dev:code>$options = New-OfficePowerPointPdfOptions -PageLayout Handouts -HandoutSlidesPerPage 3 -IncludeHiddenSlides
+        <dev:code>$options = New-OfficePowerPointPdfOptions -PageLayout Handouts -HandoutSlidesPerPage 3 -Content Default, HiddenSlides
             Convert-OfficeDocument -Path ./Briefing.pptx -To Pdf -OutputPath ./Briefing.pdf -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -157001,7 +156603,7 @@ $notebook | Close-OfficeNotebook</dev:code>
       </command:example>
       <command:example>
         <maml:title>Omit charts and SmartArt from a review copy.</maml:title>
-        <dev:code>$options = New-OfficePowerPointPdfOptions -NoCharts -NoSmartArt -Font Aptos
+        <dev:code>$options = New-OfficePowerPointPdfOptions -Content Pictures, AutoShapes, TextBoxes, SlideBackgrounds, Tables, SpeakerNotes -Font Aptos
             Convert-OfficeDocument -Path ./Briefing.pptx -To Pdf -OutputPath ./Review.pdf -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -158763,6 +158365,30 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Content</maml:name>
+          <maml:description>
+            <maml:para>Document content drawn in the PDF: Images, Tables, HeaderFooters, Notes, Metadata and HiddenText. Defaults to
+Default (everything except hidden text); All adds hidden text.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">RtfPdfContent</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Images</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Tables</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HeaderFooters</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Notes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Metadata</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HiddenText</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>RtfPdfContent</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>DefaultImageHeight</maml:name>
           <maml:description>
             <maml:para>Fallback image height in PDF points.</maml:para>
@@ -158787,18 +158413,6 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeHiddenText</maml:name>
-          <maml:description>
-            <maml:para>Include text marked hidden.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaximumSystemFontFamilies</maml:name>
           <maml:description>
             <maml:para>Maximum number of system font families to discover.</maml:para>
@@ -158806,66 +158420,6 @@ $notebook | Close-OfficeNotebook</dev:code>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
             <maml:name>Int32</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoHeaderFooters</maml:name>
-          <maml:description>
-            <maml:para>Render headers and footers.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoImages</maml:name>
-          <maml:description>
-            <maml:para>Render images.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoMetadata</maml:name>
-          <maml:description>
-            <maml:para>Copy document metadata into the PDF.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoNotes</maml:name>
-          <maml:description>
-            <maml:para>Render document notes.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoTables</maml:name>
-          <maml:description>
-            <maml:para>Render tables.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -158910,6 +158464,30 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Content</maml:name>
+        <maml:description>
+          <maml:para>Document content drawn in the PDF: Images, Tables, HeaderFooters, Notes, Metadata and HiddenText. Defaults to
+Default (everything except hidden text); All adds hidden text.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">RtfPdfContent</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Images</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Tables</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HeaderFooters</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Notes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Metadata</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HiddenText</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>RtfPdfContent</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>DefaultImageHeight</maml:name>
         <maml:description>
           <maml:para>Fallback image height in PDF points.</maml:para>
@@ -158934,18 +158512,6 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeHiddenText</maml:name>
-        <maml:description>
-          <maml:para>Include text marked hidden.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaximumSystemFontFamilies</maml:name>
         <maml:description>
           <maml:para>Maximum number of system font families to discover.</maml:para>
@@ -158953,66 +158519,6 @@ $notebook | Close-OfficeNotebook</dev:code>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
           <maml:name>Int32</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoHeaderFooters</maml:name>
-        <maml:description>
-          <maml:para>Render headers and footers.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoImages</maml:name>
-        <maml:description>
-          <maml:para>Render images.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoMetadata</maml:name>
-        <maml:description>
-          <maml:para>Copy document metadata into the PDF.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoNotes</maml:name>
-        <maml:description>
-          <maml:para>Render document notes.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoTables</maml:name>
-        <maml:description>
-          <maml:para>Render tables.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -159051,11 +158557,11 @@ $notebook | Close-OfficeNotebook</dev:code>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Include document structure and bound system-font discovery.</maml:title>
+        <maml:title>Render text only, keeping notes and metadata, with bounded system-font discovery.</maml:title>
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>$options = New-OfficeRtfPdfOptions -NoImages -NoTables -NoHeaderFooters -MaximumSystemFontFamilies 32
+        <dev:code>$options = New-OfficeRtfPdfOptions -Content Notes, Metadata -MaximumSystemFontFamilies 32
             Convert-OfficeDocument -To Pdf -Path .\Report.rtf -OutputPath .\Report.pdf -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>

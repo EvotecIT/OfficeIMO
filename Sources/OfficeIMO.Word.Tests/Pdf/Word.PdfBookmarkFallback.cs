@@ -16,7 +16,7 @@ public partial class Word {
         string original = WordPartXml.Document(document).OuterXml;
         var options = FootnoteDiagnosticOptions();
         var callerPdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.TimesRoman };
-        options.PdfOptions = callerPdfOptions;
+        options.PdfOptions = (callerPdfOptions).KeepingResourcesOf(options.PdfOptions);
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
 
         PdfConversionWarning warning = Assert.Single(result.Warnings, item => item.Code == "native-bookmark-target-unprojected");
@@ -60,8 +60,10 @@ public partial class Word {
         string original = WordPartXml.Document(document).OuterXml +
             string.Concat(WordPartXml.Headers(document).Select(part => part.OuterXml));
         var options = FootnoteDiagnosticOptions();
-        options.FontFamily = "Courier";
-        var callerPdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier };
+        var callerPdfOptions = new PdfCreateOptions {
+            DefaultFont = PdfStandardFont.Courier, FontFamily = "Courier",
+            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+        };
         options.PdfOptions = callerPdfOptions;
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
         PdfConversionWarning warning = Assert.Single(result.Warnings, item => item.Code.StartsWith("native-bookmark-target", StringComparison.Ordinal));
@@ -90,7 +92,7 @@ public partial class Word {
         Assert.Equal(2, navigation.LinkAnnotations.Count);
         Assert.Equal(original, WordPartXml.Document(document).OuterXml +
             string.Concat(WordPartXml.Headers(document).Select(part => part.OuterXml)));
-        Assert.Equal("Courier", options.FontFamily);
+        Assert.Equal("Courier", callerPdfOptions.FontFamily);
         Assert.Same(callerPdfOptions, options.PdfOptions);
         Assert.Equal(PdfStandardFont.Courier, callerPdfOptions.DefaultFont);
         Assert.Empty(document.ValidateDocument());

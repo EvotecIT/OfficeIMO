@@ -343,7 +343,7 @@ public sealed partial class SearchablePdfOcrViewModel : ObservableObject, IDispo
                         PageSelection = string.IsNullOrWhiteSpace(Pages) ? null : PdfPageSelection.Parse(Pages)
                     },
                     Dpi = RenderDpi,
-                    MinimumConfidence = MinimumConfidencePercent / 100D
+                    MinConfidence = MinimumConfidencePercent / 100D
                 })) { PublicationGuard = _publicationGuard, InputStream = _storage?.CreateWorkflowInput(input), ReviewCorrectionsAsync = ReviewWordsAsync };
             if (providerOutput) {
                 if (!await _confirmProviderWrite(output).ConfigureAwait(true)) {

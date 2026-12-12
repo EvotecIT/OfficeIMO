@@ -87,7 +87,7 @@ internal static partial class IWorkTableReader {
 
     /// <summary>Assesses selected modern storage without turning declared counts or unselected bytes into identified cells.</summary>
     private static void AssessRowStorageSelection(IWorkWireMessage row, IWorkArchiveRecord tile,
-        int position, int bufferLength, int selectedOffsetCount, IWorkSourceReferenceIssueCollector references,
+        int position, bool hasUnselectedPrefix, int selectedOffsetCount, IWorkSourceReferenceIssueCollector references,
         List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
         bool unassessed = false;
         // Count physical records, including empty cells that need no destination object.
@@ -99,7 +99,7 @@ internal static partial class IWorkTableReader {
                 IWorkSourceDeclarationIssueKind.InvalidValue);
             unassessed = true;
         }
-        if (bufferLength > 0 && selectedOffsetCount == 0) {
+        if (hasUnselectedPrefix) {
             references.Declarations.Record(tile, TileRowPath(position) + "/6", row.FieldCount(6),
                 IWorkSourceDeclarationIssueKind.InvalidValue);
             unassessed = true;
@@ -108,7 +108,7 @@ internal static partial class IWorkTableReader {
         supportsEditableReconstruction = false;
         if (!references.ReportedUnassessedRowStorageTiles.Add(tile.Identifier)) return;
         diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_TABLE_ROW_STORAGE_UNASSESSED",
-            "Selected modern row storage has an invalid or inconsistent cell count, or a non-empty buffer with no selected cell offsets. Recoverable cells remain available; unmaterialized contents cannot be identified.",
+            "Selected modern row storage has an invalid or inconsistent cell count, or bytes before the first selected cell or no selected cell for a non-empty buffer. Recoverable cells remain available; unmaterialized contents cannot be identified.",
             tile.EntryPath, tile.Identifier, global::OfficeIMO.OfficeConversionLossKind.Unassessed));
     }
 

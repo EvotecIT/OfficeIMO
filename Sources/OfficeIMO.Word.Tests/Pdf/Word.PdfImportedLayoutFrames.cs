@@ -114,7 +114,7 @@ public partial class Word {
 
     private static string ConvertImportedFramesText(WordDocument document, int maxParagraphs = WordPdfExportOptions.DefaultMaxParagraphs) {
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, MaxParagraphs = maxParagraphs })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return string.Concat(pdf.GetPages().Select(page => page.Text));
     }
 }

@@ -56,7 +56,7 @@ for non-secret scalar configuration; provider secrets should be referenced throu
             IOcrEngine? ocrEngine = parsed.OcrProviderId is null ? null : catalog.Create(parsed.OcrProviderId, parsed.OcrProviderOptions);
             PdfOcrMergeOptions? ocrOptions = ocrEngine is null ? null : new PdfOcrMergeOptions {
                 Language = parsed.OcrLanguage,
-                MinimumConfidence = parsed.OcrMinimumConfidence ?? 0.5D,
+                MinConfidence = parsed.OcrMinimumConfidence ?? 0.5D,
                 ProviderOptions = new Dictionary<string, string>(parsed.OcrProviderOptions, StringComparer.Ordinal)
             };
             IPdfRedactionWorkflowRunner workflowRunner = runner ?? new OfficeWorkflowRunner();

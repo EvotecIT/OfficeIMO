@@ -1,5 +1,6 @@
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Examples.Word {
     internal static partial class Pdf {
@@ -12,7 +13,7 @@ namespace OfficeIMO.Examples.Word {
                 document.AddParagraph("Hello World");
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                    FontFamily = "Times New Roman"
+                    PdfOptions = new PdfCreateOptions { FontFamily = "Times New Roman" }
                 });
             }
         }

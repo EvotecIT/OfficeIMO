@@ -64,9 +64,7 @@ namespace OfficeIMO.Tests {
                         PdfFontFamilySubstitutionImpact.LayoutSensitive);
                 PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    FontFamily = "Helvetica",
-                    PdfOptions = configured,
-                    ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+                    PdfOptions = (configured).With(configured => { configured.FontFamily = "Helvetica"; configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
                 });
                 byte[] bytes = result.ToBytes();
 
@@ -252,7 +250,7 @@ namespace OfficeIMO.Tests {
                     IncludePageNumbers = false,
                     PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(260)),
                     Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
-                    FontFamily = "Helvetica"
+                    PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
 
@@ -301,7 +299,7 @@ namespace OfficeIMO.Tests {
                     IncludePageNumbers = false,
                     PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(260)),
                     Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
-                    FontFamily = "Helvetica"
+                    PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
 
@@ -424,7 +422,7 @@ namespace OfficeIMO.Tests {
                     IncludePageNumbers = false,
                     PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(240)),
                     Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
-                    FontFamily = "Helvetica"
+                    PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
 
@@ -465,7 +463,7 @@ namespace OfficeIMO.Tests {
                     IncludePageNumbers = false,
                     PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
                     Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)),
-                    FontFamily = "Helvetica"
+                    PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
 
@@ -589,7 +587,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    FontFamily = "Helvetica"
+                    PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
 
@@ -630,7 +628,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    FontFamily = "Helvetica"
+                    PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
 
@@ -671,7 +669,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    FontFamily = "Helvetica"
+                    PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
 
@@ -709,7 +707,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    FontFamily = "Helvetica"
+                    PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
 
@@ -743,7 +741,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    FontFamily = "Helvetica"
+                    PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
 
@@ -818,7 +816,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    FontFamily = "Helvetica"
+                    PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
 
@@ -852,7 +850,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
-                    FontFamily = "Helvetica"
+                    PdfOptions = { FontFamily = "Helvetica" }
                 });
             }
 

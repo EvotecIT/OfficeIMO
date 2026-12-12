@@ -89,8 +89,8 @@ public partial class Word {
         return document;
     }
 
-    private static WordPdfExportOptions RunningDiagnosticScopeOptions() => new() {
+    private static WordPdfExportOptions RunningDiagnosticScopeOptions() => new WordPdfExportOptions {
         IncludePageNumbers = false,
-        ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+        PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
     };
 }

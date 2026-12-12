@@ -72,12 +72,11 @@ internal static class RichWordPdfCorpusGenerator {
             }
 
             document.Save();
-            var pdfOptions = new PdfCreateOptions();
+            var pdfOptions = new PdfCreateOptions { FontFamily = "Carlito" };
             pdfOptions.RegisterFontFamily(
                 PdfStandardFont.Helvetica,
                 new PdfEmbeddedFontFamily("Carlito", PdfBenchmarkAssets.CarlitoRegular));
             OfficeConversionReport saveResult = document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                FontFamily = "Carlito",
                 PdfOptions = pdfOptions,
                 DefaultTableBorders = true
             });

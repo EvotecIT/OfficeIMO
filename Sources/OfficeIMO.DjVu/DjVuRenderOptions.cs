@@ -31,8 +31,11 @@ public sealed class DjVuRenderOptions {
     /// <summary>Creates an independent, validated settings snapshot.</summary>
     public DjVuRenderOptions Clone() => Snapshot();
 
+    // A pure copy for owners that clone without validating; Snapshot adds the checks.
+    internal DjVuRenderOptions Copy() => (DjVuRenderOptions)MemberwiseClone();
+
     internal DjVuRenderOptions Snapshot() {
-        var copy = (DjVuRenderOptions)MemberwiseClone();
+        var copy = Copy();
         if (copy.Dpi.HasValue && (copy.Dpi.Value < 1 || copy.Dpi.Value > 6000)) throw new ArgumentOutOfRangeException(nameof(Dpi));
         if (copy.Gamma < 0.3 || copy.Gamma > 5 || double.IsNaN(copy.Gamma)) throw new ArgumentOutOfRangeException(nameof(Gamma));
         if (copy.MaxPixels <= 0 || copy.MaxPixels > 50_000_000) throw new ArgumentOutOfRangeException(nameof(MaxPixels));

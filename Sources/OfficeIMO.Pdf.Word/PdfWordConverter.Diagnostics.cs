@@ -41,7 +41,7 @@ namespace OfficeIMO.Pdf.Word {
             bool reconstructsEditableContent = source.Pages.Any(page =>
                 (importsText && page.TextBlocks.Count > 0) ||
                 (options.ImportTables && page.Tables.Count > 0) ||
-                ((options.ImportImages || options.IncludeImagePlaceholders) &&
+                (options.ImportsImages &&
                  page.Images.Any(image => PdfCore.PdfImagePlacementImportPolicy.HasVisiblePlacement(page, image)))) ||
                 (options.IncludeFormFieldPlaceholders && source.FormWidgets.Count > 0);
             if (reconstructsEditableContent) {
