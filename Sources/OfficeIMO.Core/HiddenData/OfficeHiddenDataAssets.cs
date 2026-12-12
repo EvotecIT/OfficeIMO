@@ -101,7 +101,9 @@ internal static class OfficeHiddenDataAssets {
     }
 
     private static List<OfficeProvenanceEvidence> InspectImageProvenance(byte[] data, string location) {
-        var options = new OfficeProvenanceOptions { ProcessEmbeddedAssets = false };
+        // The same XMP limit as the metadata step: a declaration or credential missed here would be stripped or broken without a finding.
+        OfficeProvenanceOptions options = ImageXmpLimits();
+        options.ProcessEmbeddedAssets = false;
         try {
             if (data.LongLength > options.MaxAssetBytes || !IsProvenanceImage(OfficeProvenanceInspector.DetectFormat(data, null, options))) {
                 return new List<OfficeProvenanceEvidence>();
@@ -123,7 +125,8 @@ internal static class OfficeHiddenDataAssets {
         options.Limits.MaxAssetBytes = carriers.Limits.MaxAssetBytes;
         options.Limits.MaxManifestBytes = carriers.Limits.MaxManifestBytes;
         options.Limits.MaxCarriers = carriers.Limits.MaxCarriers;
-        options.Limits.MaxContainerEntries = carriers.Limits.MaxContainerEntries;
+        // Anything the inspection above can find must be removable too, or it would be reported as kept.
+        options.Limits.MaxContainerEntries = Math.Max(carriers.Limits.MaxContainerEntries, OfficeJpegExtendedXmp.MaximumXmlNodes);
         options.Limits.MaxExpandedContainerBytes = carriers.Limits.MaxExpandedContainerBytes;
         try {
             OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(data, location, options);
