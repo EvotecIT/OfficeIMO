@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <code>Get-OfficePrintJob -PrinterName 'Office printer' -JobId 'Office_printer-42'</code></example>
 [Cmdlet(VerbsCommon.Get, "OfficePrintJob", DefaultParameterSetName = "Default")]
 #if !FRAMEWORK
-[OutputType(typeof(PdfPrintJobStatus))]
+[OutputType(typeof(PrintJobSnapshot))]
 #endif
 public sealed class GetOfficePrintJobCommand : AsyncPSCmdlet {
     /// <summary>The printer queue name or IPP URI from the receipt.</summary>

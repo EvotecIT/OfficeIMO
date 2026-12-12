@@ -57,7 +57,7 @@ internal sealed class WindowsDirectRoute {
     internal void Forget(string queue) => _routes.Remove(queue);
 
     /// <summary>Whether the request can go to the device: queue-specific tray and media-type identifiers and output files need the driver.</summary>
-    internal static bool Applies(PdfPrintDeliveryOptions options) =>
-        options.Route == PdfPrintRoute.Automatic && options.PaperSourceId is null && options.MediaTypeId is null &&
+    internal static bool Applies(PrintDeliveryOptions options) =>
+        options.Route == PrintRoute.Automatic && options.PaperSourceId is null && options.MediaTypeId is null &&
         (options.OutputFilePath == null || string.IsNullOrWhiteSpace(options.OutputFilePath));
 }

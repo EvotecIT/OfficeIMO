@@ -3,7 +3,7 @@ using OfficeIMO.Internal;
 namespace OfficeIMO.Workflows;
 
 /// <summary>An installed operating-system printer queue.</summary>
-public sealed record PdfPrinterInfo(string Name, bool IsDefault, bool RequiresOutputFile) {
+public sealed record PrinterInfo(string Name, bool IsDefault, bool RequiresOutputFile) {
     /// <inheritdoc />
     public override string ToString() => Name;
 }
@@ -11,13 +11,13 @@ public sealed record PdfPrinterInfo(string Name, bool IsDefault, bool RequiresOu
 /// <summary>A paper source reported by a specific printer queue.</summary>
 /// <param name="Id">Provider identifier, valid only for the queried queue.</param>
 /// <param name="Name">Driver-supplied display name.</param>
-public sealed record PdfPaperSourceInfo(string Id, string Name) {
+public sealed record PrintPaperSourceInfo(string Id, string Name) {
     /// <inheritdoc />
     public override string ToString() => Name;
 }
 
 /// <summary>Driver duplex request.</summary>
-public enum PdfPrintDuplex {
+public enum PrintDuplex {
     /// <summary>Keep the printer's configured duplex default.</summary>
     PrinterDefault,
     /// <summary>Print one side per sheet.</summary>
@@ -29,7 +29,7 @@ public enum PdfPrintDuplex {
 }
 
 /// <summary>How a job reaches a Windows queue's printer.</summary>
-public enum PdfPrintRoute {
+public enum PrintRoute {
     /// <summary>
     /// Send the job as PDF straight to the queue's printer over IPP when it answers there, accepts jobs and lists <c>application/pdf</c>;
     /// otherwise, or when that fails before the printer accepts the job, print through the queue.
@@ -41,7 +41,7 @@ public enum PdfPrintRoute {
 
 /// <summary>Delivery options applied to a composed print job.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed class PdfPrintDeliveryOptions {
+public sealed class PrintDeliveryOptions {
     /// <summary>Installed queue name, or an <c>ipp://</c> or <c>ipps://</c> printer URI.</summary>
     public required string PrinterName { get; set; }
     /// <summary>Spooler document label.</summary>
@@ -49,7 +49,7 @@ public sealed class PdfPrintDeliveryOptions {
     /// <summary>Number of collated copies, from 1 through 100.</summary>
     public int Copies { get; set; } = 1;
     /// <summary>Duplex request, or the driver default.</summary>
-    public PdfPrintDuplex Duplex { get; set; }
+    public PrintDuplex Duplex { get; set; }
     /// <summary>Identifier returned by paper-source discovery, or null to retain the queue default.</summary>
     public string? PaperSourceId { get; set; }
     /// <summary>New local output path for a Windows file printer. Existing paths are rejected before submission.</summary>
@@ -65,38 +65,39 @@ public sealed class PdfPrintDeliveryOptions {
     /// from the preview in light fills and in how colors map to gray. Other printers receive gray raster sheets, CUPS queues printed through <c>lp</c> receive
     /// rasterized PDF, and Windows queues always receive raster sheets.</remarks>
     public bool RasterizeGrayscale { get; set; }
-    /// <summary>Finishing operations, such as stapling, punching or folding. Each must be listed in <see cref="PdfPrinterCapabilities.Finishings"/>.</summary>
+    /// <summary>Finishing operations, such as stapling, punching or folding. Each must be listed in <see cref="PrinterCapabilities.Finishings"/>.</summary>
     /// <remarks>IPP printers and CUPS queues reached over IPP receive them as <c>finishings</c>. Windows queues receive staple positions, saddle stitching and hole punching as print ticket features when the driver's print capabilities list them;
     /// <c>DEVMODE</c> has no finishing fields.</remarks>
-    public IList<PdfPrintFinishing> Finishings { get; set; } = new List<PdfPrintFinishing>();
-    /// <summary>Print quality, or the printer default. IPP printers must list it in <see cref="PdfPrinterCapabilities.Qualities"/>; Windows drivers must accept it.</summary>
-    public PdfPrintQuality Quality { get; set; }
-    /// <summary>Identifier from <see cref="PdfPrinterCapabilities.MediaTypes"/>, such as <c>photographic-glossy</c>, or null to keep the printer default.</summary>
+    public IList<PrintFinishing> Finishings { get; set; } = new List<PrintFinishing>();
+    /// <summary>Print quality, or the printer default. IPP printers must list it in <see cref="PrinterCapabilities.Qualities"/>; Windows drivers must accept it.</summary>
+    public PrintQuality Quality { get; set; }
+    /// <summary>Identifier from <see cref="PrinterCapabilities.MediaTypes"/>, such as <c>photographic-glossy</c>, or null to keep the printer default.</summary>
     public string? MediaTypeId { get; set; }
-    /// <summary>Prints to the edge of the paper with zero margins; requires <see cref="PdfPrinterCapabilities.SupportsBorderless"/>.</summary>
+    /// <summary>Prints to the edge of the paper with zero margins; requires <see cref="PrinterCapabilities.SupportsBorderless"/>.</summary>
     /// <remarks>Sheets keep the layout's own margins; set the layout margins to zero for full-bleed content. IPP printers receive <c>media-col</c> margins of 0, and Windows queues the print ticket's
     /// <c>PageBorderless</c> feature.</remarks>
     public bool Borderless { get; set; }
     /// <summary>How a job for a Windows queue reaches the printer. Other printers ignore it.</summary>
-    /// <remarks>With <see cref="PdfPrintRoute.Automatic"/>, a queue whose printer accepts PDF over IPP receives the job directly, found from the
+    /// <remarks>With <see cref="PrintRoute.Automatic"/>, a queue whose printer accepts PDF over IPP receives the job directly, found from the
     /// queue's IPP port, the WSD device address Windows records as its location, or its Standard TCP/IP host, and asked over <c>ipps://</c>
-    /// only. The receipt then names the printer URI, which <see cref="IPdfPrinterService.GetJobAsync"/> follows, and the job does not appear
+    /// only. The receipt then names the printer URI, which <see cref="IPrintService.GetJobAsync"/> follows, and the job does not appear
     /// in the Windows queue. Jobs that name a paper source or media type, which are the driver's own identifiers, and file printers always
     /// use the queue.</remarks>
-    public PdfPrintRoute Route { get; set; }
+    public PrintRoute Route { get; set; }
 
     /// <summary>Reject an explicit unencrypted IPP URI. Installed queues manage their own transport.</summary>
     public bool RequireEncryptedIpp { get; set; }
+    /// <summary>Refuse settings the destination cannot honor. IPP submissions request attribute fidelity.</summary>
+    public bool RequireExactSettings { get; set; }
 
     internal bool HasMediaOptions => MediaTypeId is not null || Borderless || PaperSourceId is not null;
 
-    internal PdfPrintDeliveryOptions Snapshot() {
+    internal PrintDeliveryOptions Snapshot() {
         if ((PrinterName == null || string.IsNullOrWhiteSpace(PrinterName))) throw new ArgumentException("A non-empty value is required.", nameof(PrinterName));
         if ((DocumentName == null || string.IsNullOrWhiteSpace(DocumentName))) throw new ArgumentException("A non-empty value is required.", nameof(DocumentName));
         if (PdfPrinterAddress.TryGetIppUri(PrinterName, nameof(PrinterName), out Uri? address) && RequireEncryptedIpp && address!.Scheme != "ipps")
             throw new InvalidOperationException("Encrypted delivery requires an ipps:// printer URI.");
         if (PrinterName.IndexOf('\0') >= 0 || DocumentName.IndexOf('\0') >= 0) throw new ArgumentException("Printer and document names cannot contain null characters.");
-        _ = PdfPrinterAddress.TryGetIppUri(PrinterName, nameof(PrinterName), out _);
         if (Copies is < 1 or > 100) throw new ArgumentOutOfRangeException(nameof(Copies));
         if (!OfficeRuntimeCompatibility.IsDefined(Duplex)) throw new ArgumentOutOfRangeException(nameof(Duplex));
         if (!OfficeRuntimeCompatibility.IsFinite(MaximumRasterDpi) || MaximumRasterDpi is < 72 or > 600) throw new ArgumentOutOfRangeException(nameof(MaximumRasterDpi));
@@ -106,20 +107,20 @@ public sealed class PdfPrintDeliveryOptions {
             throw new ArgumentException("The media-type identifier is invalid.", nameof(MediaTypeId));
         if (!OfficeRuntimeCompatibility.IsDefined(Quality)) throw new ArgumentOutOfRangeException(nameof(Quality));
         if (!OfficeRuntimeCompatibility.IsDefined(Route)) throw new ArgumentOutOfRangeException(nameof(Route));
-        PdfPrintFinishing[] finishings = (Finishings ?? new List<PdfPrintFinishing>()).Distinct().ToArray();
+        PrintFinishing[] finishings = (Finishings ?? new List<PrintFinishing>()).Distinct().ToArray();
         if (finishings.Length > 32) throw new ArgumentException("At most 32 finishing operations can be requested.", nameof(Finishings));
-        foreach (PdfPrintFinishing finishing in finishings)
+        foreach (PrintFinishing finishing in finishings)
             if (!OfficeRuntimeCompatibility.IsDefined(finishing)) throw new ArgumentOutOfRangeException(nameof(Finishings));
         return new() { PrinterName = PrinterName, DocumentName = DocumentName, Copies = Copies, Duplex = Duplex, PaperSourceId = PaperSourceId, OutputFilePath = OutputFilePath, MaximumRasterDpi = MaximumRasterDpi,
             RasterizeGrayscale = RasterizeGrayscale, Finishings = finishings.ToList(), Quality = Quality, MediaTypeId = MediaTypeId, Borderless = Borderless,
-            Route = Route, RequireEncryptedIpp = RequireEncryptedIpp };
+            Route = Route, RequireExactSettings = RequireExactSettings, RequireEncryptedIpp = RequireEncryptedIpp };
     }
 }
 
 /// <summary>Receipt proving that a job was accepted by a print queue or IPP printer.</summary>
 /// <remarks>Acceptance does not prove that paper or a virtual-printer file has finished printing. Pass <see cref="PrinterName"/> and <see cref="JobId"/>
-/// to <see cref="IPdfPrinterService.GetJobAsync"/> to follow the job.</remarks>
-public sealed record PdfPrintSubmission(string PrinterName, string JobId, int SheetCount, int Copies, string? OutputFilePath) {
+/// to <see cref="IPrintService.GetJobAsync"/> to follow the job.</remarks>
+public sealed record PrintSubmission(string PrinterName, string JobId, int SheetCount, int Copies, string? OutputFilePath) {
     /// <summary>Local staging cleanup problem after acceptance; the receipt remains valid and the job must not be resubmitted.</summary>
     public string? CleanupWarning { get; init; }
     /// <summary>Requested job attributes, such as <c>sides</c> or <c>media</c>, that the printer ignored, substituted or does not support.</summary>
@@ -127,9 +128,9 @@ public sealed record PdfPrintSubmission(string PrinterName, string JobId, int Sh
 }
 
 /// <summary>A delivery failure after submission began; retrying may print duplicate pages.</summary>
-public sealed class PdfPrintDeliveryException : IOException {
+public sealed class PrintDeliveryException : IOException {
     /// <summary>Creates an uncertain-delivery result for a printer provider after submission started.</summary>
-    public PdfPrintDeliveryException(string? jobId, Exception inner) : base(
+    public PrintDeliveryException(string? jobId, Exception inner) : base(
         "Printer delivery was interrupted after submission began. Check the printer queue before retrying; some pages may already have printed.", inner) => JobId = jobId;
     /// <summary>Known spooler job identifier, or null if the acknowledgement was interrupted.</summary>
     public string? JobId { get; }
@@ -137,32 +138,32 @@ public sealed class PdfPrintDeliveryException : IOException {
 
 /// <summary>Printer discovery, job delivery and job tracking. Transports receive the job content and the delivery options.</summary>
 /// <remarks>Every member that takes a printer name also accepts an <c>ipp://</c> or <c>ipps://</c> printer URI.</remarks>
-public interface IPdfPrinterService {
+public interface IPrintService {
     /// <summary>Lists installed queues without changing printer settings.</summary>
-    Task<IReadOnlyList<PdfPrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default);
     /// <summary>Reports the selected printer's media, trays and features without changing printer settings.</summary>
-    Task<PdfPrinterCapabilities> GetCapabilitiesAsync(string printerName, CancellationToken cancellationToken = default);
+    Task<PrinterCapabilities> GetCapabilitiesAsync(string printerName, CancellationToken cancellationToken = default);
     /// <summary>Submits a composed job and returns an acceptance receipt.</summary>
-    Task<PdfPrintSubmission> SubmitAsync(PdfPrintJob job, PdfPrintDeliveryOptions options, CancellationToken cancellationToken = default);
+    Task<PrintSubmission> SubmitAsync(PrintJob job, PrintDeliveryOptions options, CancellationToken cancellationToken = default);
     /// <summary>Reads the current state of a submitted job.</summary>
-    /// <param name="printerName">The receipt's <see cref="PdfPrintSubmission.PrinterName"/>.</param>
-    /// <param name="jobId">The receipt's <see cref="PdfPrintSubmission.JobId"/>.</param>
+    /// <param name="printerName">The receipt's <see cref="PrintSubmission.PrinterName"/>.</param>
+    /// <param name="jobId">The receipt's <see cref="PrintSubmission.JobId"/>.</param>
     /// <param name="cancellationToken">Cancels the query.</param>
-    Task<PdfPrintJobStatus> GetJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default);
+    Task<PrintJobSnapshot> GetJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default);
     /// <summary>Reads the printer's current state: idle, processing or stopped, with reasons such as <c>media-empty</c> or <c>paused</c>.</summary>
     /// <param name="printerName">Installed queue name, or an <c>ipp://</c> or <c>ipps://</c> printer URI.</param>
     /// <param name="cancellationToken">Cancels the query.</param>
-    Task<PdfPrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken cancellationToken = default);
+    Task<PrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken cancellationToken = default);
     /// <summary>Asks the queue to cancel a job and returns its state afterwards. A job that has already finished is reported unchanged.</summary>
-    /// <param name="printerName">The receipt's <see cref="PdfPrintSubmission.PrinterName"/>.</param>
-    /// <param name="jobId">The receipt's <see cref="PdfPrintSubmission.JobId"/>.</param>
+    /// <param name="printerName">The receipt's <see cref="PrintSubmission.PrinterName"/>.</param>
+    /// <param name="jobId">The receipt's <see cref="PrintSubmission.JobId"/>.</param>
     /// <param name="cancellationToken">Cancels the request; the job may already be canceled.</param>
-    Task<PdfPrintJobStatus> CancelJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default);
+    Task<PrintJobSnapshot> CancelJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Credentials and certificate trust for IPP printers and CUPS schedulers.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed class PdfPrinterServiceOptions {
+public sealed class PrintServiceOptions {
     /// <summary>Credentials for printers that ask for HTTP Digest or Basic authentication, or null to answer none.</summary>
     /// <remarks>A <see cref="NetworkCredential"/> applies to every printer; a <see cref="CredentialCache"/> scopes credentials to printer
     /// addresses (the <c>http://</c> or <c>https://</c> form of the printer URI) and schemes. Basic is answered only over <c>ipps://</c> or to the
@@ -179,24 +180,24 @@ public sealed class PdfPrinterServiceOptions {
 /// <summary>Delivers print jobs to IPP printers by URI, to CUPS queues through the local scheduler, and to Windows queues through GDI.</summary>
 /// <remarks>
 /// IPP printers receive vector PDF when they accept <c>application/pdf</c>, and PWG raster otherwise. Grayscale jobs stay vector PDF only for printers that also
-/// list the <c>monochrome</c> print-color-mode, unless <see cref="PdfPrintDeliveryOptions.RasterizeGrayscale"/> is set. CUPS queues are reached over IPP at the
+/// list the <c>monochrome</c> print-color-mode, unless <see cref="PrintDeliveryOptions.RasterizeGrayscale"/> is set. CUPS queues are reached over IPP at the
 /// local scheduler; when the scheduler is not reachable that way, or the queue is a discovered destination that the scheduler has not created yet,
 /// the CUPS command-line tools deliver the PDF instead. Windows queues receive raster sheets at the device resolution.
 /// </remarks>
-public sealed class PdfPrinterService : IPdfPrinterService {
+public sealed partial class PrintService : IPrintService {
     private readonly CupsScheduler _cups;
     private readonly IppSecurity _security;
     private readonly PrinterCapabilityCache _capabilities = new();
     private readonly WindowsDirectRoute _direct;
 
     /// <summary>Creates a service that uses the local CUPS scheduler where one is installed.</summary>
-    public PdfPrinterService() : this(CupsScheduler.Local) { }
+    public PrintService() : this(CupsScheduler.Local) { }
 
     /// <summary>Creates a service with credentials and trusted certificates for IPP printers.</summary>
     /// <exception cref="ArgumentException">A trusted fingerprint is not 64 hexadecimal digits.</exception>
-    public PdfPrinterService(PdfPrinterServiceOptions options) : this(CupsScheduler.Local, (options ?? throw new ArgumentNullException(nameof(options))).CreateSecurity()) { }
+    public PrintService(PrintServiceOptions options) : this(CupsScheduler.Local, (options ?? throw new ArgumentNullException(nameof(options))).CreateSecurity()) { }
 
-    internal PdfPrinterService(CupsScheduler cups, IppSecurity? security = null, WindowsDirectRoute? direct = null) {
+    internal PrintService(CupsScheduler cups, IppSecurity? security = null, WindowsDirectRoute? direct = null) {
         _security = security ?? IppSecurity.None;
         _cups = cups.WithSecurity(_security);
         _direct = direct ?? new WindowsDirectRoute(FindWindowsDeviceUris);
@@ -206,7 +207,7 @@ public sealed class PdfPrinterService : IPdfPrinterService {
         OfficeRuntimeCompatibility.IsWindows ? WindowsPdfPrinter.FindDeviceUris(queue, token) : [];
 
     /// <inheritdoc />
-    public Task<PdfPrinterCapabilities> GetCapabilitiesAsync(string printerName, CancellationToken cancellationToken = default) {
+    public Task<PrinterCapabilities> GetCapabilitiesAsync(string printerName, CancellationToken cancellationToken = default) {
         ValidatePrinterName(printerName, nameof(printerName));
         cancellationToken.ThrowIfCancellationRequested();
         if (PdfPrinterAddress.TryGetIppUri(printerName, nameof(printerName), out Uri? uri))
@@ -217,7 +218,7 @@ public sealed class PdfPrinterService : IPdfPrinterService {
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<PdfPrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default) =>
         OfficeRuntimeCompatibility.IsWindows
             ? WindowsPdfPrinter.GetPrintersAsync(cancellationToken)
             : CupsPdfPrinter.GetPrintersAsync(_cups, cancellationToken);
@@ -225,16 +226,16 @@ public sealed class PdfPrinterService : IPdfPrinterService {
     /// <inheritdoc />
     /// <remarks>Printer capabilities read by <see cref="GetCapabilitiesAsync"/> or an earlier submission within the last minute are reused.
     /// A failed submission discards them, so the next attempt reads the printer again.</remarks>
-    public Task<PdfPrintSubmission> SubmitAsync(PdfPrintJob job, PdfPrintDeliveryOptions options, CancellationToken cancellationToken = default) {
+    public Task<PrintSubmission> SubmitAsync(PrintJob job, PrintDeliveryOptions options, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(job);
         ArgumentNullException.ThrowIfNull(options);
-        PdfPrintDeliveryOptions snapshot = options.Snapshot();
+        PrintDeliveryOptions snapshot = options.Snapshot();
         cancellationToken.ThrowIfCancellationRequested();
         _ = PdfPrinterAddress.TryGetIppUri(snapshot.PrinterName, nameof(options), out Uri? uri);
         return SubmitAsync(job, snapshot, uri, cancellationToken);
     }
 
-    private async Task<PdfPrintSubmission> SubmitAsync(PdfPrintJob job, PdfPrintDeliveryOptions snapshot, Uri? uri, CancellationToken cancellationToken) {
+    private async Task<PrintSubmission> SubmitAsync(PrintJob job, PrintDeliveryOptions snapshot, Uri? uri, CancellationToken cancellationToken) {
         try {
             if (uri is not null)
                 return await IppPdfPrinter.SubmitAsync(IppPrinterEndpoint.ForUri(snapshot.PrinterName, uri, null, _security), job, snapshot, _capabilities, cancellationToken).ConfigureAwait(false);
@@ -243,7 +244,7 @@ public sealed class PdfPrinterService : IPdfPrinterService {
                 try {
                     return await IppPdfPrinter.SubmitAsync(device, job, snapshot, _capabilities, cancellationToken).ConfigureAwait(false);
                 } catch (Exception error) when (error is IppException or NotSupportedException) {
-                    // Planning, connection or definitive refusal. The IPP client wraps uncertain sends in PdfPrintDeliveryException.
+                    // Planning, connection or definitive refusal. The IPP client wraps uncertain sends in PrintDeliveryException.
                     _direct.Forget(snapshot.PrinterName);
                     _capabilities.Remove(device.PrinterName);
                 }
@@ -258,7 +259,7 @@ public sealed class PdfPrinterService : IPdfPrinterService {
     }
 
     /// <inheritdoc />
-    public Task<PdfPrintJobStatus> GetJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) {
+    public Task<PrintJobSnapshot> GetJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) {
         ValidateJob(printerName, jobId);
         cancellationToken.ThrowIfCancellationRequested();
         if (PdfPrinterAddress.TryGetIppUri(printerName, nameof(printerName), out Uri? uri))
@@ -269,7 +270,7 @@ public sealed class PdfPrinterService : IPdfPrinterService {
     }
 
     /// <inheritdoc />
-    public Task<PdfPrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken cancellationToken = default) {
+    public Task<PrinterStatus> GetPrinterStatusAsync(string printerName, CancellationToken cancellationToken = default) {
         ValidatePrinterName(printerName, nameof(printerName));
         cancellationToken.ThrowIfCancellationRequested();
         if (PdfPrinterAddress.TryGetIppUri(printerName, nameof(printerName), out Uri? uri))
@@ -280,7 +281,7 @@ public sealed class PdfPrinterService : IPdfPrinterService {
     }
 
     /// <inheritdoc />
-    public Task<PdfPrintJobStatus> CancelJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) {
+    public Task<PrintJobSnapshot> CancelJobAsync(string printerName, string jobId, CancellationToken cancellationToken = default) {
         ValidateJob(printerName, jobId);
         cancellationToken.ThrowIfCancellationRequested();
         if (PdfPrinterAddress.TryGetIppUri(printerName, nameof(printerName), out Uri? uri))

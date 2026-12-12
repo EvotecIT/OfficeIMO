@@ -11,12 +11,12 @@ internal static partial class WindowsPrinterSettings {
     /// turned the other way stays on the current device page, rotated as the driver turns landscape (<paramref name="landscapeTurn"/>
     /// degrees counter-clockwise, 90 or 270), so it lands upright on the fed paper. A different paper size starts a new device page.
     /// </summary>
-    internal static (PdfPageSize Device, int QuarterTurns)[] DeviceLayout(IReadOnlyList<PdfPrintSheet?> sheets, bool turnSheets, int landscapeTurn) {
+    internal static (PdfPageSize Device, int QuarterTurns)[] DeviceLayout(IReadOnlyList<PrintSheet?> sheets, bool turnSheets, int landscapeTurn) {
         var layout = new (PdfPageSize, int)[sheets.Count];
         PdfPageSize? device = null;
         int turn = landscapeTurn == 270 ? 3 : 1;
         for (int index = 0; index < sheets.Count; index++) {
-            if (sheets[index] is not PdfPrintSheet sheet) {
+            if (sheets[index] is not PrintSheet sheet) {
                 layout[index] = (device ?? sheets.First(item => item is not null)!.PaperSize, 0);
                 continue;
             }
@@ -51,18 +51,18 @@ internal static partial class WindowsPrinterSettings {
 
     /// <summary>Settings for one run of sheets with the same paper.</summary>
     internal readonly struct DevModeRequest {
-        internal DevModeRequest(PdfPageSize paper, short paperCode, PdfPrintDuplex duplex, string? paperSourceId, short copies,
-            PdfPrintQuality quality = PdfPrintQuality.PrinterDefault, string? mediaTypeId = null) {
+        internal DevModeRequest(PdfPageSize paper, short paperCode, PrintDuplex duplex, string? paperSourceId, short copies,
+            PrintQuality quality = PrintQuality.PrinterDefault, string? mediaTypeId = null) {
             Paper = paper; PaperCode = paperCode; Duplex = duplex; PaperSourceId = paperSourceId; Copies = copies; Quality = quality; MediaTypeId = mediaTypeId;
         }
-        internal PdfPrintQuality Quality { get; }
+        internal PrintQuality Quality { get; }
         /// <summary>A DMMEDIA code from DC_MEDIATYPES, or null for the driver default.</summary>
         internal string? MediaTypeId { get; }
         /// <summary>dmPrintQuality: DMRES_DRAFT (-1), DMRES_MEDIUM (-3) or DMRES_HIGH (-4).</summary>
-        internal short PrintQualityValue => Quality switch { PdfPrintQuality.Draft => -1, PdfPrintQuality.Normal => -3, _ => -4 };
+        internal short PrintQualityValue => Quality switch { PrintQuality.Draft => -1, PrintQuality.Normal => -3, _ => -4 };
         internal PdfPageSize Paper { get; }
         internal short PaperCode { get; }
-        internal PdfPrintDuplex Duplex { get; }
+        internal PrintDuplex Duplex { get; }
         internal string? PaperSourceId { get; }
         /// <summary>Driver-produced collated copies; 1 when software repeats the sheets.</summary>
         internal short Copies { get; }
@@ -92,11 +92,11 @@ internal static partial class WindowsPrinterSettings {
             fields |= FieldDefaultSource;
             WriteInt16(mode, DevModeDefaultSource, unchecked((short)ushort.Parse(request.PaperSourceId, CultureInfo.InvariantCulture)));
         }
-        if (request.Duplex != PdfPrintDuplex.PrinterDefault) {
+        if (request.Duplex != PrintDuplex.PrinterDefault) {
             fields |= FieldDuplex;
             WriteInt16(mode, DevModeDuplex, (short)request.Duplex);
         }
-        if (request.Quality != PdfPrintQuality.PrinterDefault) {
+        if (request.Quality != PrintQuality.PrinterDefault) {
             fields |= FieldPrintQuality;
             WriteInt16(mode, DevModePrintQuality, request.PrintQualityValue);
         }
@@ -116,11 +116,11 @@ internal static partial class WindowsPrinterSettings {
         int fields = ReadInt32(mode, DevModeFields);
         if (ReadInt16(mode, DevModeCopies) != request.Copies || (request.Copies > 1 && (fields & FieldCopies) == 0)) return "copies";
         if (request.Copies > 1 && ((fields & FieldCollate) == 0 || ReadInt16(mode, DevModeCollate) != 1)) return "collation";
-        if (request.Duplex != PdfPrintDuplex.PrinterDefault &&
+        if (request.Duplex != PrintDuplex.PrinterDefault &&
             ((fields & FieldDuplex) == 0 || ReadInt16(mode, DevModeDuplex) != (short)request.Duplex)) return "duplex";
         if (request.PaperSourceId is not null && ((fields & FieldDefaultSource) == 0 ||
             unchecked((ushort)ReadInt16(mode, DevModeDefaultSource)).ToString(CultureInfo.InvariantCulture) != request.PaperSourceId)) return "paper source";
-        if (request.Quality != PdfPrintQuality.PrinterDefault &&
+        if (request.Quality != PrintQuality.PrinterDefault &&
             ((fields & FieldPrintQuality) == 0 || ReadInt16(mode, DevModePrintQuality) != request.PrintQualityValue)) return "print quality";
         if (request.MediaTypeId is not null && ((fields & FieldMediaType) == 0 ||
             unchecked((uint)ReadInt32(mode, DevModeMediaType)).ToString(CultureInfo.InvariantCulture) != request.MediaTypeId)) return "media type";
@@ -131,8 +131,8 @@ internal static partial class WindowsPrinterSettings {
     /// Refuses options the driver does not report before anything is spooled: finishings and borderless printing must be offered by the
     /// queue's PrintCapabilities, a media type must be one the driver lists, and a size the driver does not list must fit its custom-size extents.
     /// </summary>
-    internal static void Validate(PdfPrintDeliveryOptions options, PdfPrinterCapabilities capabilities, IReadOnlyList<PdfPrintSheet> sheets) {
-        foreach (PdfPrintFinishing finishing in options.Finishings) {
+    internal static void Validate(PrintDeliveryOptions options, PrinterCapabilities capabilities, IReadOnlyList<PrintSheet> sheets) {
+        foreach (PrintFinishing finishing in options.Finishings) {
             if (!capabilities.Finishings.Contains(finishing))
                 throw new NotSupportedException($"The printer does not offer the {finishing} finishing." + (capabilities.Finishings.Count == 0
                     ? " It offers none." : " It offers: " + string.Join(", ", capabilities.Finishings) + "."));
@@ -141,7 +141,7 @@ internal static partial class WindowsPrinterSettings {
         if (options.MediaTypeId is not null && !capabilities.MediaTypes.Any(type => type.Id == options.MediaTypeId))
             throw new ArgumentException($"The printer does not offer the media type '{options.MediaTypeId}'.", nameof(options));
         if (capabilities.CustomMediaRanges.Count == 0) return;
-        foreach (PdfPrintSheet sheet in sheets) {
+        foreach (PrintSheet sheet in sheets) {
             // A standard DMPAPER code is encoded for any size, so only the driver's own list counts as support for a size outside its ranges.
             if (PdfPrinterMediaNames.Match(capabilities.Media, null, sheet.PaperSize) is null && !capabilities.CustomMediaRanges.Any(range => range.Contains(sheet.PaperSize)))
                 throw new NotSupportedException("The printer does not list the paper size and it is outside the driver's custom-size range.");
@@ -149,8 +149,8 @@ internal static partial class WindowsPrinterSettings {
     }
 
     /// <summary>Uses the driver's own code for the paper size, then the standard DMPAPER codes, then a custom size.</summary>
-    internal static short ResolvePaperCode(PdfPageSize paper, IReadOnlyList<PdfPrinterMedia> driverPapers) {
-        PdfPrinterMedia? match = PdfPrinterMediaNames.Match(driverPapers, null, paper);
+    internal static short ResolvePaperCode(PdfPageSize paper, IReadOnlyList<PrinterMedia> driverPapers) {
+        PrinterMedia? match = PdfPrinterMediaNames.Match(driverPapers, null, paper);
         if (match is not null && short.TryParse(match.Id, NumberStyles.None, CultureInfo.InvariantCulture, out short code) && code > 0 && code != CustomPaperCode) return code;
         foreach ((short standard, double width, double height) in StandardPapers)
             if (PdfPrinterMediaNames.SameSize(paper, PdfPrinterMediaNames.Portrait(width, height))) return standard;

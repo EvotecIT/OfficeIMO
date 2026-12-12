@@ -85,7 +85,7 @@ Console.WriteLine($"Extracted {extracted.Files.Count} files");
 
 #region Print
 PdfDocument document = PdfDocument.Load("Offer-Northwind.pdf");
-PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest {
+PrintJob job = PrintJob.Create(document, new PrintPlanRequest {
     InputPath = "Offer-Northwind.pdf",
     PagesPerSheet = 2,
     PaperSize = PdfPageSizes.A4
@@ -93,8 +93,8 @@ PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest {
 File.WriteAllBytes("Offer-sheet-1.png", job.RenderSheet(1, dpi: 96).GetPng());
 
 if (args.Length == 1) {
-    var printers = new PdfPrinterService();
-    PdfPrintSubmission submission = await printers.SubmitAsync(job, new PdfPrintDeliveryOptions { PrinterName = args[0] });
+    var printers = new PrintService();
+    PrintSubmission submission = await printers.SubmitAsync(job, new PrintDeliveryOptions { PrinterName = args[0] });
     Console.WriteLine($"Submitted job {submission.JobId}");
 }
 #endregion

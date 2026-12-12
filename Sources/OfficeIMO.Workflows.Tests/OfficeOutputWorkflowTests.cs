@@ -1338,18 +1338,18 @@ public sealed partial class OfficeOutputWorkflowTests {
         using var scope = new TestDirectory();
         string input = CreatePdf(scope.Path, "print.pdf", "First page", "Second page");
 
-        PdfPrintPlan plan = PdfPrintPlanner.Create(new PdfPrintPlanRequest {
+        PrintPlan plan = PrintPlanner.Create(new PrintPlanRequest {
             InputPath = input,
             Pages = "2,1",
             PagesPerSheet = 2,
             PaperSize = PdfPageSizes.A4,
-            Orientation = PdfPrintOrientation.Landscape,
-            ScaleMode = PdfPrintScaleMode.Fit,
+            Orientation = PrintOrientation.Landscape,
+            ScaleMode = PrintScaleMode.Fit,
             Margin = 18D
         });
 
         Assert.Equal([2, 1], plan.SelectedPages);
-        PdfPrintSheet sheet = Assert.Single(plan.Sheets);
+        PrintSheet sheet = Assert.Single(plan.Sheets);
         Assert.True(sheet.PaperSize.Width.ToPoints() > sheet.PaperSize.Height.ToPoints());
         Assert.Equal([2, 1], sheet.Placements.Select(static placement => placement.PageNumber));
         Assert.All(sheet.Placements, placement => {
@@ -1366,16 +1366,16 @@ public sealed partial class OfficeOutputWorkflowTests {
         using var scope = new TestDirectory();
         string input = CreatePdf(scope.Path, "fill-print.pdf", "Wide", "Tall");
 
-        PdfPrintPlan plan = PdfPrintPlanner.Create(new PdfPrintPlanRequest {
+        PrintPlan plan = PrintPlanner.Create(new PrintPlanRequest {
             InputPath = input,
             PagesPerSheet = 2,
             PaperSize = PdfPageSizes.A4,
-            Orientation = PdfPrintOrientation.Portrait,
-            ScaleMode = PdfPrintScaleMode.Fill,
+            Orientation = PrintOrientation.Portrait,
+            ScaleMode = PrintScaleMode.Fill,
             Margin = 18D
         });
 
-        PdfPrintSheet sheet = Assert.Single(plan.Sheets);
+        PrintSheet sheet = Assert.Single(plan.Sheets);
         Assert.All(sheet.Placements, placement => {
             Assert.True(placement.IsClipped);
             Assert.True(placement.SlotWidth > 0D);
@@ -1393,16 +1393,16 @@ public sealed partial class OfficeOutputWorkflowTests {
         string input = CreatePdf(scope.Path, "rotated-print.pdf", "Rotated");
         File.WriteAllBytes(input, PdfDocument.Load(input).Pages.Rotate(90, 1).ToBytes());
 
-        PdfPrintPlan plan = PdfPrintPlanner.Create(new PdfPrintPlanRequest {
+        PrintPlan plan = PrintPlanner.Create(new PrintPlanRequest {
             InputPath = input,
             PaperSize = PdfPageSizes.A4,
-            Orientation = PdfPrintOrientation.Automatic,
-            ScaleMode = PdfPrintScaleMode.Fit,
+            Orientation = PrintOrientation.Automatic,
+            ScaleMode = PrintScaleMode.Fit,
             Margin = 18D
         });
 
-        PdfPrintSheet sheet = Assert.Single(plan.Sheets);
-        PdfPrintPlacement placement = Assert.Single(sheet.Placements);
+        PrintSheet sheet = Assert.Single(plan.Sheets);
+        PrintPlacement placement = Assert.Single(sheet.Placements);
         Assert.True(sheet.PaperSize.Width.ToPoints() > sheet.PaperSize.Height.ToPoints());
         Assert.True(placement.Width > placement.Height);
         Assert.True(placement.X + placement.Width <= sheet.PaperSize.Width.ToPoints() + 0.01D);
@@ -1422,15 +1422,15 @@ public sealed partial class OfficeOutputWorkflowTests {
             "trailer", "<< /Root 1 0 R /Size 5 >>", "%%EOF"
         })));
 
-        PdfPrintPlan plan = PdfPrintPlanner.Create(new PdfPrintPlanRequest {
+        PrintPlan plan = PrintPlanner.Create(new PrintPlanRequest {
             InputPath = input,
             PaperSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(1000D),OfficeIMO.OfficeLength.Points(1000D)),
-            Orientation = PdfPrintOrientation.Portrait,
-            ScaleMode = PdfPrintScaleMode.ActualSize,
+            Orientation = PrintOrientation.Portrait,
+            ScaleMode = PrintScaleMode.ActualSize,
             Margin = 0D
         });
 
-        PdfPrintPlacement placement = Assert.Single(Assert.Single(plan.Sheets).Placements);
+        PrintPlacement placement = Assert.Single(Assert.Single(plan.Sheets).Placements);
         Assert.Equal(600D, placement.Width, 3);
         Assert.Equal(600D, placement.Height, 3);
         Assert.Equal(1D, placement.Scale, 3);
@@ -1450,7 +1450,7 @@ public sealed partial class OfficeOutputWorkflowTests {
                 new PdfCreateOptions().Encryption(encryption))
             .Save(input);
 
-        PdfPrintPlan plan = PdfPrintPlanner.Create(new PdfPrintPlanRequest {
+        PrintPlan plan = PrintPlanner.Create(new PrintPlanRequest {
             InputPath = input,
             PdfPassword = "reader"
         });
@@ -1474,7 +1474,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             .Save(input);
 
         PdfPermissionDeniedException exception = Assert.Throws<PdfPermissionDeniedException>(() =>
-            PdfPrintPlanner.Create(new PdfPrintPlanRequest {
+            PrintPlanner.Create(new PrintPlanRequest {
                 InputPath = input,
                 PdfPassword = "reader"
             }));
@@ -1496,7 +1496,7 @@ public sealed partial class OfficeOutputWorkflowTests {
                 }))
             .Save(input);
 
-        PdfPrintPlan plan = PdfPrintPlanner.Create(new PdfPrintPlanRequest {
+        PrintPlan plan = PrintPlanner.Create(new PrintPlanRequest {
             InputPath = input,
             PdfPassword = "owner"
         });
@@ -1517,7 +1517,7 @@ public sealed partial class OfficeOutputWorkflowTests {
                 }))
             .Save(input);
 
-        PdfPrintPlan plan = PdfPrintPlanner.Create(new PdfPrintPlanRequest {
+        PrintPlan plan = PrintPlanner.Create(new PrintPlanRequest {
             InputPath = input,
             PdfPassword = "reader",
             PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions
@@ -1530,18 +1530,18 @@ public sealed partial class OfficeOutputWorkflowTests {
     public async Task PrintPlannerSnapshotsMutableRequestBeforeLoadingTheDocument() {
         using var scope = new TestDirectory();
         string input = CreatePdf(scope.Path, "snapshot.pdf", "One", "Two", "Three", "Four");
-        var request = new PdfPrintPlanRequest {
+        var request = new PrintPlanRequest {
             InputPath = input,
             PagesPerSheet = 2,
             PaperSize = PdfPageSizes.A4,
-            Orientation = PdfPrintOrientation.Portrait,
-            ScaleMode = PdfPrintScaleMode.Fit,
+            Orientation = PrintOrientation.Portrait,
+            ScaleMode = PrintScaleMode.Fit,
             Margin = 18D
         };
         var loadStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseLoad = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        Task<PdfPrintPlan> pending = PdfPrintPlanner.CreateAsync(
+        Task<PrintPlan> pending = PrintPlanner.CreateAsync(
             request,
             async (path, options, cancellationToken) => {
                 loadStarted.TrySetResult();
@@ -1553,7 +1553,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         request.Margin = double.NaN;
         releaseLoad.TrySetResult();
 
-        PdfPrintPlan plan = await pending;
+        PrintPlan plan = await pending;
 
         Assert.Equal(2, plan.Sheets.Count);
         Assert.All(plan.Sheets, sheet => Assert.Equal(2, sheet.Placements.Count));
@@ -1692,11 +1692,11 @@ public sealed partial class OfficeOutputWorkflowTests {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
-        Assert.Throws<OperationCanceledException>(() => PdfPrintPlanner.Create(
-            new PdfPrintPlanRequest { InputPath = input },
+        Assert.Throws<OperationCanceledException>(() => PrintPlanner.Create(
+            new PrintPlanRequest { InputPath = input },
             cancellation.Token));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => PdfPrintPlanner.CreateAsync(
-            new PdfPrintPlanRequest { InputPath = input },
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => PrintPlanner.CreateAsync(
+            new PrintPlanRequest { InputPath = input },
             cancellation.Token));
     }
 

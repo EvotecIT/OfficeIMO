@@ -4,7 +4,7 @@ using OfficeIMO.Internal;
 namespace OfficeIMO.Workflows;
 
 /// <summary>Page orientation used by a print-preview plan.</summary>
-public enum PdfPrintOrientation {
+public enum PrintOrientation {
     /// <summary>
     /// Choose, for each sheet, the paper orientation that places its source pages largest in the sheet's grid, as print
     /// dialogs turn two-up and six-up sheets of portrait pages to landscape. Ties follow the sheet's first source page.
@@ -17,7 +17,7 @@ public enum PdfPrintOrientation {
 }
 
 /// <summary>Scaling used while placing source pages on preview sheets.</summary>
-public enum PdfPrintScaleMode {
+public enum PrintScaleMode {
     /// <summary>Show the whole source page without cropping.</summary>
     Fit,
     /// <summary>Use the source page's physical point size, reducing only when necessary.</summary>
@@ -30,7 +30,7 @@ public enum PdfPrintScaleMode {
 
 /// <summary>Request for a deterministic print-preview sheet plan.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed class PdfPrintPlanRequest {
+public sealed class PrintPlanRequest {
     /// <summary>Source PDF.</summary>
     public required string InputPath { get; set; }
 
@@ -41,7 +41,7 @@ public sealed class PdfPrintPlanRequest {
     public PdfPageSize PaperSize { get; set; } = PdfPageSizes.A4;
 
     /// <summary>Paper orientation.</summary>
-    public PdfPrintOrientation Orientation { get; set; } = PdfPrintOrientation.Automatic;
+    public PrintOrientation Orientation { get; set; } = PrintOrientation.Automatic;
 
     /// <summary>Source pages placed on each paper sheet: 1, 2, 4, 6, or 9, in row-major order.</summary>
     public int PagesPerSheet { get; set; } = 1;
@@ -59,16 +59,16 @@ public sealed class PdfPrintPlanRequest {
     public double? MarginBottom { get; set; }
 
     /// <summary>Source-page scaling behavior.</summary>
-    public PdfPrintScaleMode ScaleMode { get; set; } = PdfPrintScaleMode.Fit;
+    public PrintScaleMode ScaleMode { get; set; } = PrintScaleMode.Fit;
 
-    /// <summary>Source-size percentage, from 1 to 1000, used only by <see cref="PdfPrintScaleMode.Custom"/>. Overflow is clipped to the slot.</summary>
+    /// <summary>Source-size percentage, from 1 to 1000, used only by <see cref="PrintScaleMode.Custom"/>. Overflow is clipped to the slot.</summary>
     public double CustomScalePercent { get; set; } = 100D;
     /// <summary>Source-page alignment inside each sheet slot.</summary>
-    public PdfPrintAlignment Alignment { get; set; } = PdfPrintAlignment.Center;
+    public PrintAlignment Alignment { get; set; } = PrintAlignment.Center;
     /// <summary>Filter by original document page number after resolving <see cref="Pages"/>, preserving selection order.</summary>
-    public PdfPrintPageSubset PageSubset { get; set; }
+    public PrintPageSubset PageSubset { get; set; }
     /// <summary>Color treatment applied to the prepared sheets used by preview and delivery.</summary>
-    public PdfPrintColorMode ColorMode { get; set; }
+    public PrintColorMode ColorMode { get; set; }
 
     /// <summary>Optional source password.</summary>
     public string? PdfPassword { get; set; }
@@ -78,8 +78,8 @@ public sealed class PdfPrintPlanRequest {
 }
 
 /// <summary>One source-page placement on a print-preview sheet.</summary>
-public sealed class PdfPrintPlacement {
-    internal PdfPrintPlacement(
+public sealed class PrintPlacement {
+    internal PrintPlacement(
         int pageNumber,
         double x,
         double y,
@@ -129,8 +129,8 @@ public sealed class PdfPrintPlacement {
 }
 
 /// <summary>One paper sheet in a print-preview plan.</summary>
-public sealed class PdfPrintSheet {
-    internal PdfPrintSheet(int sheetNumber, PdfPageSize paperSize, IReadOnlyList<PdfPrintPlacement> placements) {
+public sealed class PrintSheet {
+    internal PrintSheet(int sheetNumber, PdfPageSize paperSize, IReadOnlyList<PrintPlacement> placements) {
         SheetNumber = sheetNumber;
         PaperSize = paperSize;
         Placements = placements.ToArray();
@@ -141,13 +141,13 @@ public sealed class PdfPrintSheet {
     /// <summary>Resolved paper size.</summary>
     public PdfPageSize PaperSize { get; }
     /// <summary>Source pages on this sheet.</summary>
-    public IReadOnlyList<PdfPrintPlacement> Placements { get; }
+    public IReadOnlyList<PrintPlacement> Placements { get; }
 }
 
 /// <summary>Deterministic print-preview plan over a source PDF.</summary>
-public sealed class PdfPrintPlan {
-    internal PdfPrintPlan(int sourcePageCount, IReadOnlyList<int> selectedPages, IReadOnlyList<PdfPrintSheet> sheets,
-        PdfPrintColorMode colorMode = PdfPrintColorMode.Color) {
+public sealed class PrintPlan {
+    internal PrintPlan(int sourcePageCount, IReadOnlyList<int> selectedPages, IReadOnlyList<PrintSheet> sheets,
+        PrintColorMode colorMode = PrintColorMode.Color) {
         SourcePageCount = sourcePageCount;
         SelectedPages = selectedPages.ToArray();
         Sheets = sheets.ToArray();
@@ -159,30 +159,30 @@ public sealed class PdfPrintPlan {
     /// <summary>Selected one-based source pages in print order.</summary>
     public IReadOnlyList<int> SelectedPages { get; }
     /// <summary>Preview sheets.</summary>
-    public IReadOnlyList<PdfPrintSheet> Sheets { get; }
+    public IReadOnlyList<PrintSheet> Sheets { get; }
     /// <summary>Color treatment for the exact prepared preview and delivery pixels.</summary>
-    public PdfPrintColorMode ColorMode { get; }
+    public PrintColorMode ColorMode { get; }
 }
 
 /// <summary>Creates print-preview sheet geometry without depending on a platform print driver.</summary>
-public static class PdfPrintPlanner {
+public static class PrintPlanner {
     /// <summary>Plans sheets from an already opened document without reading the input location again.</summary>
     /// <remarks>The document's authenticated permission policy governs printing. The request input path identifies
     /// the original source and may be a provider URI; its password and permission policy do not reopen the document.</remarks>
-    public static PdfPrintPlan Create(PdfDocument document, PdfPrintPlanRequest request, CancellationToken cancellationToken = default) {
+    public static PrintPlan Create(PdfDocument document, PrintPlanRequest request, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         return CreateAsync(request, (_, _, _) => Task.FromResult(document), cancellationToken).GetAwaiter().GetResult();
     }
 
     /// <summary>Creates a validated print-preview plan.</summary>
-    public static PdfPrintPlan Create(
-        PdfPrintPlanRequest request,
+    public static PrintPlan Create(
+        PrintPlanRequest request,
         CancellationToken cancellationToken = default) =>
         CreateAsync(request, cancellationToken).GetAwaiter().GetResult();
 
     /// <summary>Asynchronously creates a validated print-preview plan.</summary>
-    public static async Task<PdfPrintPlan> CreateAsync(
-        PdfPrintPlanRequest request,
+    public static async Task<PrintPlan> CreateAsync(
+        PrintPlanRequest request,
         CancellationToken cancellationToken = default) {
         return await CreateAsync(
             request,
@@ -191,8 +191,8 @@ public static class PdfPrintPlanner {
             cancellationToken).ConfigureAwait(false);
     }
 
-    internal static async Task<PdfPrintPlan> CreateAsync(
-        PdfPrintPlanRequest request,
+    internal static async Task<PrintPlan> CreateAsync(
+        PrintPlanRequest request,
         Func<string, PdfLoadOptions, CancellationToken, Task<PdfDocument>> loadDocument,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
@@ -244,14 +244,14 @@ public static class PdfPrintPlanner {
                 .SelectMany(static range => Enumerable.Range(range.FirstPage, range.PageCount))
                 .ToArray();
         cancellationToken.ThrowIfCancellationRequested();
-        if (validated.PageSubset != PdfPrintPageSubset.All) {
-            int parity = validated.PageSubset == PdfPrintPageSubset.Odd ? 1 : 0;
+        if (validated.PageSubset != PrintPageSubset.All) {
+            int parity = validated.PageSubset == PrintPageSubset.Odd ? 1 : 0;
             pages = pages.Where(page => page % 2 == parity).ToArray();
         }
         cancellationToken.ThrowIfCancellationRequested();
         if (pages.Length == 0) throw new ArgumentException("The page selection and odd/even filter contain no pages.", nameof(request));
 
-        var sheets = new List<PdfPrintSheet>((pages.Length + validated.PagesPerSheet - 1) / validated.PagesPerSheet);
+        var sheets = new List<PrintSheet>((pages.Length + validated.PagesPerSheet - 1) / validated.PagesPerSheet);
         for (int offset = 0; offset < pages.Length; offset += validated.PagesPerSheet) {
             cancellationToken.ThrowIfCancellationRequested();
             int count = Math.Min(validated.PagesPerSheet, pages.Length - offset);
@@ -259,7 +259,7 @@ public static class PdfPrintPlanner {
             if (!HasPrintableArea(validated, paper)) {
                 throw new ArgumentException("Print margins leave no printable paper area.", nameof(request));
             }
-            IReadOnlyList<PdfPrintPlacement> placements = CreatePlacements(
+            IReadOnlyList<PrintPlacement> placements = CreatePlacements(
                 validated,
                 pageLayouts,
                 pages,
@@ -267,15 +267,15 @@ public static class PdfPrintPlanner {
                 count,
                 paper,
                 cancellationToken);
-            sheets.Add(new PdfPrintSheet(sheets.Count + 1, paper, placements));
+            sheets.Add(new PrintSheet(sheets.Count + 1, paper, placements));
         }
-        return new PdfPrintPlan(pageLayouts.Count, pages, sheets, validated.ColorMode);
+        return new PrintPlan(pageLayouts.Count, pages, sheets, validated.ColorMode);
     }
 
     private static PdfPageSize ResolvePaper(ValidatedPrintPlanRequest request, IReadOnlyList<PdfPageLayoutInfo> pageLayouts,
         IReadOnlyList<int> pages, int offset, int count) {
-        if (request.Orientation == PdfPrintOrientation.Portrait) return request.PaperSize.Portrait();
-        if (request.Orientation == PdfPrintOrientation.Landscape) return request.PaperSize.Landscape();
+        if (request.Orientation == PrintOrientation.Portrait) return request.PaperSize.Portrait();
+        if (request.Orientation == PrintOrientation.Landscape) return request.PaperSize.Landscape();
         PdfPageSize portrait = request.PaperSize.Portrait(), landscape = request.PaperSize.Landscape();
         double portraitScale = GridFitScale(request, pageLayouts, pages, offset, count, portrait);
         double landscapeScale = GridFitScale(request, pageLayouts, pages, offset, count, landscape);
@@ -312,7 +312,7 @@ public static class PdfPrintPlanner {
         return (columns, rows, printableWidth / columns, printableHeight / rows);
     }
 
-    private static IReadOnlyList<PdfPrintPlacement> CreatePlacements(
+    private static IReadOnlyList<PrintPlacement> CreatePlacements(
         ValidatedPrintPlanRequest request,
         IReadOnlyList<PdfPageLayoutInfo> pageLayouts,
         IReadOnlyList<int> pages,
@@ -321,7 +321,7 @@ public static class PdfPrintPlanner {
         PdfPageSize paper,
         CancellationToken cancellationToken) {
         (int columns, _, double slotWidth, double slotHeight) = Grid(request, paper);
-        var placements = new List<PdfPrintPlacement>(count);
+        var placements = new List<PrintPlacement>(count);
 
         for (int index = 0; index < count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -333,9 +333,9 @@ public static class PdfPrintPlanner {
             double fitScale = Math.Min(slotWidth / sourceWidth, slotHeight / sourceHeight);
             double fillScale = Math.Max(slotWidth / sourceWidth, slotHeight / sourceHeight);
             double scale = request.ScaleMode switch {
-                PdfPrintScaleMode.ActualSize => Math.Min(1D, fitScale),
-                PdfPrintScaleMode.Fill => fillScale,
-                PdfPrintScaleMode.Custom => request.CustomScalePercent / 100D,
+                PrintScaleMode.ActualSize => Math.Min(1D, fitScale),
+                PrintScaleMode.Fill => fillScale,
+                PrintScaleMode.Custom => request.CustomScalePercent / 100D,
                 _ => fitScale
             };
             double width = sourceWidth * scale;
@@ -343,7 +343,7 @@ public static class PdfPrintPlanner {
             double slotX = request.MarginLeft + column * slotWidth;
             double slotY = request.MarginTop + row * slotHeight;
             (double horizontal, double vertical) = AlignmentFactors(request.Alignment);
-            placements.Add(new PdfPrintPlacement(
+            placements.Add(new PrintPlacement(
                 pageNumber,
                 slotX + (slotWidth - width) * horizontal,
                 slotY + (slotHeight - height) * vertical,
@@ -366,10 +366,10 @@ public static class PdfPrintPlanner {
         if (!OfficeRuntimeCompatibility.IsFinite(value) || value < 0D) throw new ArgumentOutOfRangeException(name);
     }
 
-    private static (double Horizontal, double Vertical) AlignmentFactors(PdfPrintAlignment alignment) => alignment switch {
-        PdfPrintAlignment.TopLeft => (0, 0), PdfPrintAlignment.Top => (0.5, 0), PdfPrintAlignment.TopRight => (1, 0),
-        PdfPrintAlignment.Left => (0, 0.5), PdfPrintAlignment.Right => (1, 0.5),
-        PdfPrintAlignment.BottomLeft => (0, 1), PdfPrintAlignment.Bottom => (0.5, 1), PdfPrintAlignment.BottomRight => (1, 1),
+    private static (double Horizontal, double Vertical) AlignmentFactors(PrintAlignment alignment) => alignment switch {
+        PrintAlignment.TopLeft => (0, 0), PrintAlignment.Top => (0.5, 0), PrintAlignment.TopRight => (1, 0),
+        PrintAlignment.Left => (0, 0.5), PrintAlignment.Right => (1, 0.5),
+        PrintAlignment.BottomLeft => (0, 1), PrintAlignment.Bottom => (0.5, 1), PrintAlignment.BottomRight => (1, 1),
         _ => (0.5, 0.5)
     };
 
@@ -377,11 +377,11 @@ public static class PdfPrintPlanner {
         string InputPath,
         string? Pages,
         PdfPageSize PaperSize,
-        PdfPrintOrientation Orientation,
+        PrintOrientation Orientation,
         int PagesPerSheet,
         double MarginLeft, double MarginTop, double MarginRight, double MarginBottom,
-        PdfPrintScaleMode ScaleMode,
-        double CustomScalePercent, PdfPrintAlignment Alignment, PdfPrintPageSubset PageSubset, PdfPrintColorMode ColorMode,
+        PrintScaleMode ScaleMode,
+        double CustomScalePercent, PrintAlignment Alignment, PrintPageSubset PageSubset, PrintColorMode ColorMode,
         string? PdfPassword,
         PdfPermissionPolicy PermissionPolicy);
 }

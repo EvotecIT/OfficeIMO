@@ -194,7 +194,7 @@ try {
         throw new InvalidOperationException("The PDF authoring structure did not survive NativeAOT.");
     }
 
-    PdfPrintPlan printPlan = PdfPrintPlanner.Create(new PdfPrintPlanRequest {
+    PrintPlan printPlan = PrintPlanner.Create(new PrintPlanRequest {
         InputPath = sourcePdf,
         PagesPerSheet = 1
     });

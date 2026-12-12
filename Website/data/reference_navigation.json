@@ -1050,16 +1050,16 @@
             "Get-OfficePrinter"
           ],
           "dotnet": [
-            "OfficeIMO.Workflows.PdfPrinterService.GetPrintersAsync"
+            "OfficeIMO.Workflows.PrintService.GetPrintersAsync"
           ]
         },
         {
-          "does": "Plan and preview the sheets",
+          "does": "Check the print settings",
           "powershell": [
-            "Send-OfficePrinter"
+            "Test-OfficePrintJob"
           ],
           "dotnet": [
-            "OfficeIMO.Workflows.PdfPrintJob.Create"
+            "OfficeIMO.Workflows.PrintJob.Create"
           ]
         },
         {
@@ -1068,7 +1068,7 @@
             "Send-OfficePrinter"
           ],
           "dotnet": [
-            "OfficeIMO.Workflows.PdfPrinterService.SubmitAsync"
+            "OfficeIMO.Workflows.PrintService.SubmitAsync"
           ]
         },
         {
@@ -1078,8 +1078,8 @@
             "Stop-OfficePrintJob"
           ],
           "dotnet": [
-            "OfficeIMO.Workflows.PdfPrinterService.GetJobAsync",
-            "OfficeIMO.Workflows.PdfPrinterService.CancelJobAsync"
+            "OfficeIMO.Workflows.PrintService.GetJobAsync",
+            "OfficeIMO.Workflows.PrintService.CancelJobAsync"
           ]
         }
       ],
@@ -1335,8 +1335,8 @@
       "entryTypes": [
         "OfficeIMO.Pdf.PdfDocument",
         "OfficeIMO.Pdf.PdfDocumentBuilder",
-        "OfficeIMO.Workflows.PdfPrintJob",
-        "OfficeIMO.Workflows.PdfPrinterService"
+        "OfficeIMO.Workflows.PrintJob",
+        "OfficeIMO.Workflows.PrintService"
       ]
     },
     {

@@ -5,7 +5,7 @@ namespace OfficeIMO.Workflows;
 /// </summary>
 /// <remarks>
 /// When <see cref="StatusCode"/> is set, the printer answered with that IPP status and did not accept the request.
-/// A failure after a Print-Job document started streaming is reported as <see cref="PdfPrintDeliveryException"/> instead.
+/// A failure after a Print-Job document started streaming is reported as <see cref="PrintDeliveryException"/> instead.
 /// </remarks>
 public sealed class IppException : IOException {
     /// <summary>Creates an IPP failure.</summary>

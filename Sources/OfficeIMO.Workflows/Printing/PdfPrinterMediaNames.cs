@@ -40,10 +40,10 @@ internal static class PdfPrinterMediaNames {
     }
 
     /// <summary>Finds the media whose size matches the paper within two points, preferring the default and plain keywords.</summary>
-    internal static PdfPrinterMedia? Match(IReadOnlyList<PdfPrinterMedia> media, PdfPrinterMedia? preferred, PdfPageSize paper) {
+    internal static PrinterMedia? Match(IReadOnlyList<PrinterMedia> media, PrinterMedia? preferred, PdfPageSize paper) {
         if (preferred?.Size is { } preferredSize && SameSize(preferredSize, paper)) return preferred;
-        PdfPrinterMedia? variant = null;
-        foreach (PdfPrinterMedia item in media) {
+        PrinterMedia? variant = null;
+        foreach (PrinterMedia item in media) {
             if (item.Size is not { } size || !SameSize(size, paper)) continue;
             if (item.Id.IndexOf('.') < 0) return item;
             variant ??= item;

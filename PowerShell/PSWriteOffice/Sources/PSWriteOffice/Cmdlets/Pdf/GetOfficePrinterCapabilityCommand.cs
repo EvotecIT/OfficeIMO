@@ -13,7 +13,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// Get-OfficePrinterCapability -Name 'ipp://printer.local/ipp/print'</code></example>
 [Cmdlet(VerbsCommon.Get, "OfficePrinterCapability", DefaultParameterSetName = "Default")]
 #if !FRAMEWORK
-[OutputType(typeof(PdfPrinterCapabilities))]
+[OutputType(typeof(PrinterCapabilities))]
 #endif
 public sealed class GetOfficePrinterCapabilityCommand : AsyncPSCmdlet {
     /// <summary>Printer queue name or IPP printer URI.</summary>

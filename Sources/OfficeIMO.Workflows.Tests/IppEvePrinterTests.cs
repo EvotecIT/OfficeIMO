@@ -80,23 +80,23 @@ public sealed class IppEvePrinterTests {
     public async Task ServiceTracksAndCancelsAJobThatIsStillProcessing() {
         // Without a print command the reference printer simulates several seconds of processing per job.
         using var printer = EvePrinter.Start("-f", "application/pdf");
-        var service = new PdfPrinterService();
+        var service = new PrintService();
         string uri = printer.Uri.AbsoluteUri;
 
-        PdfPrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Color), new PdfPrintDeliveryOptions { PrinterName = uri, DocumentName = "ipp-cancel" });
-        PdfPrintJobStatus running = await service.GetJobAsync(uri, receipt.JobId);
+        PrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PrintColorMode.Color), new PrintDeliveryOptions { PrinterName = uri, DocumentName = "ipp-cancel" });
+        PrintJobSnapshot running = await service.GetJobAsync(uri, receipt.JobId);
         Assert.False(running.IsTerminal);
         Assert.Equal(receipt.JobId, running.JobId);
         await Assert.ThrowsAsync<TimeoutException>(() => service.WaitForJobAsync(uri, receipt.JobId, TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(100)));
 
-        PdfPrintJobStatus canceled = await service.CancelJobAsync(uri, receipt.JobId);
+        PrintJobSnapshot canceled = await service.CancelJobAsync(uri, receipt.JobId);
         canceled = canceled.IsTerminal ? canceled : await service.WaitForJobAsync(uri, receipt.JobId, JobTimeout, TimeSpan.FromMilliseconds(100));
-        Assert.Equal(PdfPrintJobState.Canceled, canceled.State);
+        Assert.Equal(PrintJobState.Canceled, canceled.State);
         Assert.Contains("job-canceled-by-user", canceled.StateReasons);
         // Canceling a finished job reports it instead of failing, and unknown jobs are reported as removed.
-        Assert.Equal(PdfPrintJobState.Canceled, (await service.CancelJobAsync(uri, receipt.JobId)).State);
-        Assert.Equal(PdfPrintJobState.Removed, (await service.GetJobAsync(uri, "999")).State);
-        Assert.Equal(PdfPrintJobState.Removed, (await service.CancelJobAsync(uri, "999")).State);
+        Assert.Equal(PrintJobState.Canceled, (await service.CancelJobAsync(uri, receipt.JobId)).State);
+        Assert.Equal(PrintJobState.Removed, (await service.GetJobAsync(uri, "999")).State);
+        Assert.Equal(PrintJobState.Removed, (await service.CancelJobAsync(uri, "999")).State);
         await Assert.ThrowsAsync<ArgumentException>(() => service.GetJobAsync(uri, "printer-12"));
     }
 
@@ -117,10 +117,10 @@ public sealed class IppEvePrinterTests {
     [ExternalToolFact(IppEvePrinterPath)]
     public async Task ServiceReadsCapabilitiesAndSendsVectorPdfToAPrinterThatAcceptsIt() {
         using var printer = EvePrinter.Start("-2", "-s", "10,10", "-f", "application/pdf,image/pwg-raster", "-c", "/usr/bin/true");
-        var service = new PdfPrinterService();
+        var service = new PrintService();
         string uri = printer.Uri.AbsoluteUri;
 
-        PdfPrinterCapabilities capabilities = await service.GetCapabilitiesAsync(uri);
+        PrinterCapabilities capabilities = await service.GetCapabilitiesAsync(uri);
         Assert.Equal(uri, capabilities.PrinterName);
         Assert.Contains(capabilities.Media, media => media.Id == "iso_a4_210x297mm");
         Assert.NotNull(capabilities.DefaultMedia?.Size);
@@ -128,14 +128,14 @@ public sealed class IppEvePrinterTests {
         Assert.True(capabilities.SupportsColor);
         Assert.Contains(capabilities.PaperSources, source => source.Id == "main");
 
-        PdfPrintJob job = TwoPageJob(PdfPrintColorMode.Color);
-        PdfPrintSubmission receipt = await service.SubmitAsync(job, new PdfPrintDeliveryOptions {
-            PrinterName = uri, DocumentName = "service-pdf", Duplex = PdfPrintDuplex.LongEdge, Copies = 2, PaperSourceId = "main"
+        PrintJob job = TwoPageJob(PrintColorMode.Color);
+        PrintSubmission receipt = await service.SubmitAsync(job, new PrintDeliveryOptions {
+            PrinterName = uri, DocumentName = "service-pdf", Duplex = PrintDuplex.LongEdge, Copies = 2, PaperSourceId = "main"
         });
 
         Assert.Equal(uri, receipt.PrinterName);
         Assert.Empty(receipt.IgnoredAttributes);
-        Assert.Equal(PdfPrintJobState.Completed, (await WaitAsync(service, receipt)).State);
+        Assert.Equal(PrintJobState.Completed, (await WaitAsync(service, receipt)).State);
         using var content = new MemoryStream();
         using (Stream source = job.OpenContent()) source.CopyTo(content);
         Assert.Equal(content.ToArray(), File.ReadAllBytes(printer.SpooledDocument(Number(receipt), ".pdf")));
@@ -161,15 +161,15 @@ public sealed class IppEvePrinterTests {
             using var rasterOnly = EvePrinter.Start("-a", rasterConf, "-c", pcl);
             using var colorOnly = EvePrinter.Start("-a", colorConf, "-c", pcl);
             using var monochrome = EvePrinter.Start("-f", "application/pdf,image/pwg-raster", "-c", pcl);
-            var service = new PdfPrinterService();
-            foreach ((EvePrinter printer, PdfPrintColorMode color, bool rasterize) in new[] {
-                (rasterOnly, PdfPrintColorMode.Color, false), (colorOnly, PdfPrintColorMode.Grayscale, false), (monochrome, PdfPrintColorMode.Grayscale, true)
+            var service = new PrintService();
+            foreach ((EvePrinter printer, PrintColorMode color, bool rasterize) in new[] {
+                (rasterOnly, PrintColorMode.Color, false), (colorOnly, PrintColorMode.Grayscale, false), (monochrome, PrintColorMode.Grayscale, true)
             }) {
-                PdfPrintSubmission receipt = await service.SubmitAsync(TwoPageJob(color), new PdfPrintDeliveryOptions {
-                    PrinterName = printer.Uri.AbsoluteUri, DocumentName = "service-raster", Duplex = PdfPrintDuplex.LongEdge, MaximumRasterDpi = 150,
+                PrintSubmission receipt = await service.SubmitAsync(TwoPageJob(color), new PrintDeliveryOptions {
+                    PrinterName = printer.Uri.AbsoluteUri, DocumentName = "service-raster", Duplex = PrintDuplex.LongEdge, MaximumRasterDpi = 150,
                     RasterizeGrayscale = rasterize
                 });
-                Assert.Equal(PdfPrintJobState.Completed, (await WaitAsync(service, receipt)).State);
+                Assert.Equal(PrintJobState.Completed, (await WaitAsync(service, receipt)).State);
                 byte[] spooled = File.ReadAllBytes(printer.SpooledDocument(Number(receipt), ".pwg"));
                 Assert.Equal("RaS2", Encoding.ASCII.GetString(spooled, 0, 4));
             }
@@ -182,13 +182,13 @@ public sealed class IppEvePrinterTests {
     [ExternalToolFact(IppEvePrinterPath, "/bin/sh")]
     public async Task ServiceSendsGrayscaleJobsAsVectorPdfToAColorPrinterThatPrintsMonochrome() {
         using var printer = EvePrinter.StartRecordingColorMode("-s", "10,10", "-f", "application/pdf,image/pwg-raster");
-        var service = new PdfPrinterService();
-        PdfPrintJob job = TwoPageJob(PdfPrintColorMode.Grayscale);
+        var service = new PrintService();
+        PrintJob job = TwoPageJob(PrintColorMode.Grayscale);
 
-        PdfPrintSubmission receipt = await service.SubmitAsync(job, new PdfPrintDeliveryOptions { PrinterName = printer.Uri.AbsoluteUri, DocumentName = "service-gray" });
+        PrintSubmission receipt = await service.SubmitAsync(job, new PrintDeliveryOptions { PrinterName = printer.Uri.AbsoluteUri, DocumentName = "service-gray" });
 
         Assert.True((await service.GetCapabilitiesAsync(printer.Uri.AbsoluteUri)).SupportsColor);
-        Assert.Equal(PdfPrintJobState.Completed, (await WaitAsync(service, receipt)).State);
+        Assert.Equal(PrintJobState.Completed, (await WaitAsync(service, receipt)).State);
         using var content = new MemoryStream();
         using (Stream source = job.OpenContent()) source.CopyTo(content);
         Assert.Equal(content.ToArray(), File.ReadAllBytes(printer.SpooledDocument(Number(receipt), ".pdf")));
@@ -200,13 +200,13 @@ public sealed class IppEvePrinterTests {
         // With image/urf in its formats the reference printer advertises urf-supported; ippevepcl parses every URF page.
         // It drops pclm-* attributes from attribute files, so PCLm delivery is covered by the plan tests and the PCLm writer tests.
         using var urf = EvePrinter.Start("-f", "image/urf", "-c", ExternalTool.Path(ExternalTool.IppEvePcl));
-        var service = new PdfPrinterService();
+        var service = new PrintService();
 
         Assert.Contains("image/urf", (await service.GetCapabilitiesAsync(urf.Uri.AbsoluteUri)).DocumentFormats);
-        PdfPrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Color), new PdfPrintDeliveryOptions {
-            PrinterName = urf.Uri.AbsoluteUri, DocumentName = "service-urf", Duplex = PdfPrintDuplex.LongEdge, MaximumRasterDpi = 150
+        PrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PrintColorMode.Color), new PrintDeliveryOptions {
+            PrinterName = urf.Uri.AbsoluteUri, DocumentName = "service-urf", Duplex = PrintDuplex.LongEdge, MaximumRasterDpi = 150
         });
-        Assert.Equal(PdfPrintJobState.Completed, (await WaitAsync(service, receipt)).State);
+        Assert.Equal(PrintJobState.Completed, (await WaitAsync(service, receipt)).State);
         Assert.Equal("UNIRAST\0", Encoding.ASCII.GetString(File.ReadAllBytes(urf.SpooledDocument(Number(receipt), ".urf")), 0, 8));
     }
 
@@ -228,22 +228,22 @@ public sealed class IppEvePrinterTests {
             "ATTR collection media-size-supported { MEMBER integer x-dimension 21000 MEMBER integer y-dimension 29700 }\n");
         try {
             using var printer = EvePrinter.StartRecordingColorMode("-a", conf);
-            var service = new PdfPrinterService();
+            var service = new PrintService();
             string uri = printer.Uri.AbsoluteUri;
 
-            PdfPrinterCapabilities capabilities = await service.GetCapabilitiesAsync(uri);
-            Assert.Equal(new[] { PdfPrintFinishing.Staple, PdfPrintFinishing.StapleTopLeft, PdfPrintFinishing.FoldHalf }, capabilities.Finishings);
-            Assert.Equal(new[] { PdfPrintQuality.Draft, PdfPrintQuality.Normal, PdfPrintQuality.High }, capabilities.Qualities);
+            PrinterCapabilities capabilities = await service.GetCapabilitiesAsync(uri);
+            Assert.Equal(new[] { PrintFinishing.Staple, PrintFinishing.StapleTopLeft, PrintFinishing.FoldHalf }, capabilities.Finishings);
+            Assert.Equal(new[] { PrintQuality.Draft, PrintQuality.Normal, PrintQuality.High }, capabilities.Qualities);
             Assert.Equal(new[] { "stationery", "photographic-glossy" }, capabilities.MediaTypes.Select(type => type.Id));
             Assert.True(capabilities.SupportsBorderless);
 
-            var options = new PdfPrintDeliveryOptions {
-                PrinterName = uri, DocumentName = "service-options", Finishings = { PdfPrintFinishing.StapleTopLeft }, Quality = PdfPrintQuality.High,
+            var options = new PrintDeliveryOptions {
+                PrinterName = uri, DocumentName = "service-options", Finishings = { PrintFinishing.StapleTopLeft }, Quality = PrintQuality.High,
                 MediaTypeId = "photographic-glossy", PaperSourceId = "manual", Borderless = true
             };
-            PdfPrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Color), options);
+            PrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PrintColorMode.Color), options);
             Assert.Empty(receipt.IgnoredAttributes);
-            Assert.Equal(PdfPrintJobState.Completed, (await WaitAsync(service, receipt)).State);
+            Assert.Equal(PrintJobState.Completed, (await WaitAsync(service, receipt)).State);
             IReadOnlyDictionary<string, string> job = printer.RecordedAttributes(Number(receipt));
             Assert.Equal("staple-top-left", job["IPP_FINISHINGS"]);
             Assert.Equal("high", job["IPP_PRINT_QUALITY"]);
@@ -252,11 +252,11 @@ public sealed class IppEvePrinterTests {
             Assert.Contains("media-top-margin=0", job["IPP_MEDIA_COL"]);
 
             // Options the printer does not list are refused before anything is sent.
-            NotSupportedException punch = await Assert.ThrowsAsync<NotSupportedException>(() => service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Color),
-                new PdfPrintDeliveryOptions { PrinterName = uri, Finishings = { PdfPrintFinishing.Punch } }));
+            NotSupportedException punch = await Assert.ThrowsAsync<NotSupportedException>(() => service.SubmitAsync(TwoPageJob(PrintColorMode.Color),
+                new PrintDeliveryOptions { PrinterName = uri, Finishings = { PrintFinishing.Punch } }));
             Assert.Contains("Staple", punch.Message);
-            await Assert.ThrowsAsync<ArgumentException>(() => service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Color),
-                new PdfPrintDeliveryOptions { PrinterName = uri, MediaTypeId = "labels" }));
+            await Assert.ThrowsAsync<ArgumentException>(() => service.SubmitAsync(TwoPageJob(PrintColorMode.Color),
+                new PrintDeliveryOptions { PrinterName = uri, MediaTypeId = "labels" }));
         } finally {
             File.Delete(conf);
         }
@@ -266,23 +266,23 @@ public sealed class IppEvePrinterTests {
     public async Task ReportsAndWatchesPrinterAndJobStatus() {
         // Without a print command each job spends a few seconds processing, so the printer and job states change while watched.
         using var printer = EvePrinter.Start("-f", "application/pdf");
-        var service = new PdfPrinterService();
+        var service = new PrintService();
         string uri = printer.Uri.AbsoluteUri;
 
-        PdfPrinterStatus idle = await service.GetPrinterStatusAsync(uri);
-        Assert.Equal((PdfPrinterState.Idle, true), (idle.State, idle.IsAcceptingJobs));
+        PrinterStatus idle = await service.GetPrinterStatusAsync(uri);
+        Assert.Equal((PrinterState.Idle, true), (idle.State, idle.IsAcceptingJobs));
 
-        PdfPrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Color), new PdfPrintDeliveryOptions { PrinterName = uri });
-        var jobs = new List<PdfPrintJobStatus>();
-        await foreach (PdfPrintJobStatus status in service.WatchJobAsync(uri, receipt.JobId, JobTimeout, TimeSpan.FromMilliseconds(100))) jobs.Add(status);
-        Assert.Equal(PdfPrintJobState.Completed, jobs[^1].State);
-        Assert.Contains(jobs, status => status.Printer?.State == PdfPrinterState.Processing);
+        PrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PrintColorMode.Color), new PrintDeliveryOptions { PrinterName = uri });
+        var jobs = new List<PrintJobSnapshot>();
+        await foreach (PrintJobSnapshot status in service.WatchJobAsync(uri, receipt.JobId, JobTimeout, TimeSpan.FromMilliseconds(100))) jobs.Add(status);
+        Assert.Equal(PrintJobState.Completed, jobs[^1].State);
+        Assert.Contains(jobs, status => status.Printer?.State == PrinterState.Processing);
         // Each yielded status differs from the one before it.
         Assert.All(jobs.Zip(jobs.Skip(1)), pair => Assert.NotEqual((pair.First.State, pair.First.Printer?.State), (pair.Second.State, pair.Second.Printer?.State)));
 
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        await foreach (PdfPrinterStatus status in service.WatchPrinterAsync(uri, TimeSpan.FromMilliseconds(100), stop.Token)) {
-            Assert.Equal(PdfPrinterState.Idle, status.State);
+        await foreach (PrinterStatus status in service.WatchPrinterAsync(uri, TimeSpan.FromMilliseconds(100), stop.Token)) {
+            Assert.Equal(PrinterState.Idle, status.State);
             break;
         }
     }
@@ -292,13 +292,13 @@ public sealed class IppEvePrinterTests {
         using var printer = EvePrinter.Start("-f", "application/pdf");
         string secure = printer.SecureUri.AbsoluteUri;
 
-        IppException refused = await Assert.ThrowsAsync<IppException>(() => new PdfPrinterService().GetCapabilitiesAsync(secure));
+        IppException refused = await Assert.ThrowsAsync<IppException>(() => new PrintService().GetCapabilitiesAsync(secure));
         Match fingerprint = Regex.Match(refused.Message, "([0-9A-F]{2}:){31}[0-9A-F]{2}");
         Assert.True(fingerprint.Success, refused.Message);
 
-        var pinned = new PdfPrinterService(new PdfPrinterServiceOptions { TrustedCertificateFingerprints = { fingerprint.Value } });
+        var pinned = new PrintService(new PrintServiceOptions { TrustedCertificateFingerprints = { fingerprint.Value } });
         Assert.Contains("application/pdf", (await pinned.GetCapabilitiesAsync(secure)).DocumentFormats);
-        Assert.Equal(PdfPrinterState.Idle, (await pinned.GetPrinterStatusAsync(secure)).State);
+        Assert.Equal(PrinterState.Idle, (await pinned.GetPrinterStatusAsync(secure)).State);
     }
 
     [ExternalToolFact(IppEvePrinterPath)]
@@ -310,13 +310,13 @@ public sealed class IppEvePrinterTests {
         CupsPdfPrinter.IppQueueRoute route = await CupsPdfPrinter.ResolveIppQueueAsync(scheduler, "officeimo-test", default)
             ?? throw new InvalidOperationException("The queue did not resolve over IPP.");
         using (route.Client) Assert.Contains("application/pdf", route.Printer.DocumentFormats);
-        PdfPrintSubmission receipt = await CupsPdfPrinter.SubmitAsync(scheduler, TwoPageJob(PdfPrintColorMode.Color),
-            new PdfPrintDeliveryOptions { PrinterName = "officeimo-test", DocumentName = "cups-route" }, new PrinterCapabilityCache(), default);
+        PrintSubmission receipt = await CupsPdfPrinter.SubmitAsync(scheduler, TwoPageJob(PrintColorMode.Color),
+            new PrintDeliveryOptions { PrinterName = "officeimo-test", DocumentName = "cups-route" }, new PrinterCapabilityCache(), default);
 
         Assert.Equal("officeimo-test", receipt.PrinterName);
         Assert.Matches(@"^officeimo-test-\d+$", receipt.JobId);
-        var tracked = new PdfPrinterService(scheduler);
-        Assert.Equal(PdfPrintJobState.Completed, (await WaitAsync(tracked, receipt)).State);
+        var tracked = new PrintService(scheduler);
+        Assert.Equal(PrintJobState.Completed, (await WaitAsync(tracked, receipt)).State);
         Assert.True(File.Exists(printer.SpooledDocument(Number(receipt), ".pdf")));
     }
 
@@ -336,30 +336,30 @@ public sealed class IppEvePrinterTests {
         RunCups("lpadmin", "-p", stopped, "-v", printer.Uri.AbsoluteUri, "-m", "everywhere");
         try {
             RunCups("lpadmin", "-p", queue, "-E", "-v", printer.Uri.AbsoluteUri, "-m", "everywhere");
-            var service = new PdfPrinterService();
-            PdfPrinterStatus paused = await service.GetPrinterStatusAsync(stopped);
-            Assert.Equal((PdfPrinterState.Stopped, false), (paused.State, paused.IsAcceptingJobs));
-            await Assert.ThrowsAnyAsync<Exception>(() => service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Color), new PdfPrintDeliveryOptions { PrinterName = stopped }));
+            var service = new PrintService();
+            PrinterStatus paused = await service.GetPrinterStatusAsync(stopped);
+            Assert.Equal((PrinterState.Stopped, false), (paused.State, paused.IsAcceptingJobs));
+            await Assert.ThrowsAnyAsync<Exception>(() => service.SubmitAsync(TwoPageJob(PrintColorMode.Color), new PrintDeliveryOptions { PrinterName = stopped }));
 
-            PdfPrinterCapabilities capabilities = await service.GetCapabilitiesAsync(queue);
+            PrinterCapabilities capabilities = await service.GetCapabilitiesAsync(queue);
             Assert.True(capabilities.SupportsDuplex);
             Assert.Contains(capabilities.Media, media => media.Id == "iso_a4_210x297mm");
-            PdfPrinterStatus idle = await service.GetPrinterStatusAsync(queue);
-            Assert.Equal((PdfPrinterState.Idle, true), (idle.State, idle.IsAcceptingJobs));
+            PrinterStatus idle = await service.GetPrinterStatusAsync(queue);
+            Assert.Equal((PrinterState.Idle, true), (idle.State, idle.IsAcceptingJobs));
 
-            PdfPrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Color), new PdfPrintDeliveryOptions {
-                PrinterName = queue, DocumentName = "cups-qualification", Duplex = PdfPrintDuplex.LongEdge
+            PrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PrintColorMode.Color), new PrintDeliveryOptions {
+                PrinterName = queue, DocumentName = "cups-qualification", Duplex = PrintDuplex.LongEdge
             });
             Assert.Matches("^" + queue + @"-\d+$", receipt.JobId);
-            var statuses = new List<PdfPrintJobStatus>();
-            await foreach (PdfPrintJobStatus status in service.WatchJobAsync(queue, receipt.JobId, JobTimeout, TimeSpan.FromMilliseconds(200))) statuses.Add(status);
-            Assert.Equal(PdfPrintJobState.Completed, statuses[^1].State);
-            Assert.Contains(statuses, status => status.Printer?.State == PdfPrinterState.Processing);
+            var statuses = new List<PrintJobSnapshot>();
+            await foreach (PrintJobSnapshot status in service.WatchJobAsync(queue, receipt.JobId, JobTimeout, TimeSpan.FromMilliseconds(200))) statuses.Add(status);
+            Assert.Equal(PrintJobState.Completed, statuses[^1].State);
+            Assert.Contains(statuses, status => status.Printer?.State == PrinterState.Processing);
 
-            PdfPrintSubmission canceledReceipt = await service.SubmitAsync(TwoPageJob(PdfPrintColorMode.Grayscale), new PdfPrintDeliveryOptions { PrinterName = queue });
-            PdfPrintJobStatus canceled = await service.CancelJobAsync(queue, canceledReceipt.JobId);
+            PrintSubmission canceledReceipt = await service.SubmitAsync(TwoPageJob(PrintColorMode.Grayscale), new PrintDeliveryOptions { PrinterName = queue });
+            PrintJobSnapshot canceled = await service.CancelJobAsync(queue, canceledReceipt.JobId);
             canceled = canceled.IsTerminal ? canceled : await service.WaitForJobAsync(queue, canceledReceipt.JobId, JobTimeout, TimeSpan.FromMilliseconds(200));
-            Assert.Equal(PdfPrintJobState.Canceled, canceled.State);
+            Assert.Equal(PrintJobState.Canceled, canceled.State);
         } finally {
             RunCups("lpadmin", "-x", stopped);
             if (Array.Exists(QueueNames(), name => name == queue)) RunCups("lpadmin", "-x", queue);
@@ -464,46 +464,46 @@ public sealed class IppEvePrinterTests {
                 document.Save();
             }
             OfficeIMO.Pdf.PdfDocument.Create(builder => builder.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A4))).Save(pdf);
-            var service = new PdfPrinterService();
+            var service = new PrintService();
 
-            OfficePrintResult word = await service.PrintAsync(new OfficePrintRequest {
-                Layout = new PdfPrintPlanRequest { InputPath = docx, PagesPerSheet = 2 }, UsePrinterPaper = true,
-                Delivery = new PdfPrintDeliveryOptions { PrinterName = printer.Uri.AbsoluteUri, DocumentName = "Letter.docx" }
+            PrintResult word = await service.PrintAsync(new PrintRequest {
+                Layout = new PrintPlanRequest { InputPath = docx, PagesPerSheet = 2 }, UsePrinterPaper = true,
+                Delivery = new PrintDeliveryOptions { PrinterName = printer.Uri.AbsoluteUri, DocumentName = "Letter.docx" }
             });
-            OfficePrintResult direct = await service.PrintAsync(new OfficePrintRequest {
-                Layout = new PdfPrintPlanRequest { InputPath = pdf },
-                Delivery = new PdfPrintDeliveryOptions { PrinterName = printer.Uri.AbsoluteUri, DocumentName = "Letter.pdf" }
+            PrintResult direct = await service.PrintAsync(new PrintRequest {
+                Layout = new PrintPlanRequest { InputPath = pdf },
+                Delivery = new PrintDeliveryOptions { PrinterName = printer.Uri.AbsoluteUri, DocumentName = "Letter.pdf" }
             });
 
             Assert.NotNull(word.Conversion);
-            Assert.Equal(PdfPrintContentKind.Vector, word.ContentKind);
+            Assert.Equal(PrintContentKind.Vector, word.ContentKind);
             Assert.Null(direct.Conversion);
-            foreach (OfficePrintResult result in new[] { word, direct }) {
-                Assert.Equal(PdfPrintJobState.Completed, (await WaitAsync(service, result.Submission)).State);
+            foreach (PrintResult result in new[] { word, direct }) {
+                Assert.Equal(PrintJobState.Completed, (await WaitAsync(service, result.Submission)).State);
                 Assert.StartsWith("%PDF", Encoding.ASCII.GetString(File.ReadAllBytes(printer.SpooledDocument(Number(result.Submission), ".pdf")), 0, 4));
             }
             // The printer's default media is US Letter, so the converted document was laid out on it.
             OfficeIMO.Pdf.PdfPageLayoutInfo sheet = OfficeIMO.Pdf.PdfDocument.Load(printer.SpooledDocument(Number(word.Submission), ".pdf")).GetPrintablePageLayouts()[0];
             Assert.Equal((612, 792), (Math.Round(Math.Min(sheet.Width, sheet.Height)), Math.Round(Math.Max(sheet.Width, sheet.Height))));
-            await Assert.ThrowsAsync<ArgumentException>(() => service.PrintAsync(new OfficePrintRequest {
-                Layout = new PdfPrintPlanRequest { InputPath = docx, PdfPassword = "secret" },
-                Delivery = new PdfPrintDeliveryOptions { PrinterName = printer.Uri.AbsoluteUri }
+            await Assert.ThrowsAsync<ArgumentException>(() => service.PrintAsync(new PrintRequest {
+                Layout = new PrintPlanRequest { InputPath = docx, PdfPassword = "secret" },
+                Delivery = new PrintDeliveryOptions { PrinterName = printer.Uri.AbsoluteUri }
             }));
         } finally {
             Directory.Delete(directory, recursive: true);
         }
     }
 
-    private static PdfPrintJob TwoPageJob(PdfPrintColorMode color) =>
-        PdfPrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => {
+    private static PrintJob TwoPageJob(PrintColorMode color) =>
+        PrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => {
             document.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A4).Background(OfficeIMO.OfficeColor.Red));
             document.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A4).Background(OfficeIMO.OfficeColor.Blue));
-        }), new PdfPrintPlanRequest { InputPath = "snapshot.pdf", PaperSize = OfficeIMO.Pdf.PdfPageSizes.A4, ColorMode = color });
+        }), new PrintPlanRequest { InputPath = "snapshot.pdf", PaperSize = OfficeIMO.Pdf.PdfPageSizes.A4, ColorMode = color });
 
-    private static Task<PdfPrintJobStatus> WaitAsync(IPdfPrinterService service, PdfPrintSubmission receipt) =>
+    private static Task<PrintJobSnapshot> WaitAsync(IPrintService service, PrintSubmission receipt) =>
         service.WaitForJobAsync(receipt.PrinterName, receipt.JobId, JobTimeout, TimeSpan.FromMilliseconds(100));
 
-    private static int Number(PdfPrintSubmission receipt) => int.Parse(receipt.JobId.Substring(receipt.JobId.LastIndexOf('-') + 1));
+    private static int Number(PrintSubmission receipt) => int.Parse(receipt.JobId.Substring(receipt.JobId.LastIndexOf('-') + 1));
 
     private sealed class EvePrinter : IDisposable {
         private readonly Process _process;

@@ -50,11 +50,11 @@ The [Workflows guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/off
 ```csharp
 using OfficeIMO.Workflows;
 
-var printers = new PdfPrinterService();
-OfficePrintResult printed = await printers.PrintAsync(new OfficePrintRequest {
-    Layout = new PdfPrintPlanRequest { InputPath = "proposal.docx", PagesPerSheet = 2 },
+var printers = new PrintService();
+PrintResult printed = await printers.PrintAsync(new PrintRequest {
+    Layout = new PrintPlanRequest { InputPath = "proposal.docx", PagesPerSheet = 2 },
     UsePrinterPaper = true,
-    Delivery = new PdfPrintDeliveryOptions { PrinterName = "ipp://printer.local/ipp/print", Duplex = PdfPrintDuplex.LongEdge }
+    Delivery = new PrintDeliveryOptions { PrinterName = "ipp://printer.local/ipp/print", Duplex = PrintDuplex.LongEdge }
 });
 ```
 

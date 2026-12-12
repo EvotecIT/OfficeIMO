@@ -18,12 +18,12 @@ public sealed partial class PrintPreviewViewModel {
     public bool HasPaperSourceError => !string.IsNullOrEmpty(PaperSourceError);
     internal Task PaperSourceDiscovery { get; private set; } = Task.CompletedTask;
 
-    partial void OnSelectedPrinterChanged(PdfPrinterInfo? oldValue, PdfPrinterInfo? newValue) {
+    partial void OnSelectedPrinterChanged(PrinterInfo? oldValue, PrinterInfo? newValue) {
         if (oldValue?.Name != newValue?.Name) PrintOutputPath = string.Empty;
         PaperSourceDiscovery = RefreshPaperSourcesAsync(newValue);
     }
 
-    private async Task RefreshPaperSourcesAsync(PdfPrinterInfo? printer) {
+    private async Task RefreshPaperSourcesAsync(PrinterInfo? printer) {
         _paperSourceCancellation?.Cancel();
         using var operation = new CancellationTokenSource();
         _paperSourceCancellation = operation;

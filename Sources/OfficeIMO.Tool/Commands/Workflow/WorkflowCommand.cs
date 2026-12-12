@@ -42,6 +42,7 @@ Usage:
   officeimo workflow print <document> --printer <queue|ipp://uri> [print-plan options; --paper defaults to the printer's media]
              [--copies 1..100] [--duplex default|off|long|short] [--paper-source <id>] [--dpi 72..600] [--raster-grayscale]
              [--finishing <name>[,<name>...]] [--quality default|draft|normal|high] [--media-type <id>] [--borderless] [--use-queue]
+             [--preflight] [--require-exact] [--require-encrypted-ipp]
              [--output-file <new-local-path>] [--format json|text]
   officeimo workflow print-job status|wait|cancel --printer <queue|ipp://uri> --job <id> [--timeout <seconds>] [--format json|text]
 
@@ -71,8 +72,8 @@ Passwords are read only from the environment variables named by --source-passwor
         TextWriter standardError,
         CancellationToken cancellationToken = default,
         IOfficeOutputWorkflowRunner? runner = null,
-        Func<PdfPrintPlanRequest, CancellationToken, Task<PdfPrintPlan>>? printPlanner = null,
-        IPdfPrinterService? printerService = null) {
+        Func<PrintPlanRequest, CancellationToken, Task<PrintPlan>>? printPlanner = null,
+        IPrintService? printerService = null) {
         WorkflowCommandKind activeCommand = WorkflowCommandKind.Help;
         try {
             if (args.FirstOrDefault() == "compare")
@@ -97,7 +98,7 @@ Passwords are read only from the environment variables named by --source-passwor
                 WorkflowCommandKind.PrintPlan => await PrintPlanAsync(
                     parsed,
                     standardOutput,
-                    printPlanner ?? PdfPrintPlanner.CreateAsync,
+                    printPlanner ?? PrintPlanner.CreateAsync,
                     cancellationToken).ConfigureAwait(false),
                 _ => (int)OfficeImoToolExitCode.Usage
             };
@@ -172,10 +173,10 @@ Passwords are read only from the environment variables named by --source-passwor
     private static async Task<int> PrintPlanAsync(
         WorkflowArguments parsed,
         TextWriter output,
-        Func<PdfPrintPlanRequest, CancellationToken, Task<PdfPrintPlan>> printPlanner,
+        Func<PrintPlanRequest, CancellationToken, Task<PrintPlan>> printPlanner,
         CancellationToken cancellationToken) {
-        PdfPrintPlanRequest request = parsed.CreatePrintRequest();
-        PdfPrintPlan plan = await printPlanner(request, cancellationToken).ConfigureAwait(false);
+        PrintPlanRequest request = parsed.CreatePrintRequest();
+        PrintPlan plan = await printPlanner(request, cancellationToken).ConfigureAwait(false);
         await WorkflowOutput.WritePrintPlanAsync(output, plan, request.InputPath, parsed.Json).ConfigureAwait(false);
         return (int)OfficeImoToolExitCode.Success;
     }

@@ -110,7 +110,7 @@ public sealed class IppAuthenticationTests {
 
         IppException error = await Assert.ThrowsAsync<IppException>(() => client.ValidateJobAsync("application/pdf", new IppJobOptions()));
 
-        Assert.Contains("PdfPrinterServiceOptions.Credentials", error.Message);
+        Assert.Contains("PrintServiceOptions.Credentials", error.Message);
     }
 
     [Fact]

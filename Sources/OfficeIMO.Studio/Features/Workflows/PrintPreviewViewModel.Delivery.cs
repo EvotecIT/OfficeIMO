@@ -5,14 +5,14 @@ using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Studio.Features.Workflows;
 
-public sealed record PrintDuplexChoice(PdfPrintDuplex Value, string Label) {
+public sealed record PrintDuplexChoice(PrintDuplex Value, string Label) {
     public override string ToString() => Label;
 }
 
 public sealed partial class PrintPreviewViewModel {
     private CancellationTokenSource? _discoveryCancellation;
-    [ObservableProperty] private IReadOnlyList<PdfPrinterInfo> _printerChoices = [];
-    [ObservableProperty] private PdfPrinterInfo? _selectedPrinter;
+    [ObservableProperty] private IReadOnlyList<PrinterInfo> _printerChoices = [];
+    [ObservableProperty] private PrinterInfo? _selectedPrinter;
     [ObservableProperty] private bool _isDiscoveringPrinters;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPrinterDiscoveryError))]
@@ -24,10 +24,10 @@ public sealed partial class PrintPreviewViewModel {
     private IReadOnlyList<PrintDuplexChoice>? _duplexChoices;
     public IReadOnlyList<int> PrintDpiChoices { get; } = [150, 300];
     public IReadOnlyList<PrintDuplexChoice> DuplexChoices => _duplexChoices ??= [
-        new(PdfPrintDuplex.PrinterDefault, T("Duplex.Default")),
-        new(PdfPrintDuplex.SingleSided, T("Duplex.Single")),
-        new(PdfPrintDuplex.LongEdge, T("Duplex.Long")),
-        new(PdfPrintDuplex.ShortEdge, T("Duplex.Short"))
+        new(PrintDuplex.PrinterDefault, T("Duplex.Default")),
+        new(PrintDuplex.SingleSided, T("Duplex.Single")),
+        new(PrintDuplex.LongEdge, T("Duplex.Long")),
+        new(PrintDuplex.ShortEdge, T("Duplex.Short"))
     ];
     public bool RequiresPrintOutput => SelectedPrinter?.RequiresOutputFile == true;
     public bool HasPrinterDiscoveryError => !string.IsNullOrWhiteSpace(PrinterDiscoveryError);
@@ -42,7 +42,7 @@ public sealed partial class PrintPreviewViewModel {
             or nameof(CustomScalePercent) or nameof(SelectedAlignment) or nameof(SelectedPageSubset) or nameof(SelectedColor)
             or nameof(MarginLeft) or nameof(MarginTop) or nameof(MarginRight) or nameof(MarginBottom)) InvalidatePreparedSheets();
         // Raster content is composed at the print resolution; vector content applies it only at delivery.
-        if (e.PropertyName == nameof(PrintDpi) && _preparedPrint?.ContentKind == PdfPrintContentKind.Raster) InvalidatePreparedSheets();
+        if (e.PropertyName == nameof(PrintDpi) && _preparedPrint?.ContentKind == PrintContentKind.Raster) InvalidatePreparedSheets();
         if (e.PropertyName is nameof(IsBusy) or nameof(SelectedPrinter) or nameof(PrintOutputPath) or nameof(HasPreview) or nameof(IsDiscoveringPaperSources) or nameof(IsDiscoveringPrinters)) {
             OnPropertyChanged(nameof(CanChangePrintSettings));
             OnPropertyChanged(nameof(CanPrint));
@@ -105,9 +105,9 @@ public sealed partial class PrintPreviewViewModel {
         IsBusy = true;
         StudioJobRecord? job = null;
         try {
-            var options = new PdfPrintDeliveryOptions {
+            var options = new PrintDeliveryOptions {
                 PrinterName = printer.Name, DocumentName = InputName, Copies = Copies,
-                Duplex = SelectedDuplex?.Value ?? PdfPrintDuplex.PrinterDefault,
+                Duplex = SelectedDuplex?.Value ?? PrintDuplex.PrinterDefault,
                 PaperSourceId = SelectedPaperSource?.Id,
                 OutputFilePath = printer.RequiresOutputFile ? PrintOutputPath : null,
                 MaximumRasterDpi = PrintDpi
@@ -115,14 +115,14 @@ public sealed partial class PrintPreviewViewModel {
             job = _jobHistory?.Start(T("JobTitle"), InputName, printer.Name, operation.Cancel);
             using IDisposable? permit = _jobHistory is null ? null : await _jobHistory.EnterAsync(operation.Token).ConfigureAwait(true);
             Status = T("Sending");
-            PdfPrintSubmission receipt = await _printers.SubmitAsync(prepared, options, operation.Token).ConfigureAwait(true);
+            PrintSubmission receipt = await _printers.SubmitAsync(prepared, options, operation.Token).ConfigureAwait(true);
             Status = _localizer.Format("PrintPreview.Accepted",
                 receipt.JobId, receipt.SheetCount, receipt.Copies);
             if (receipt.IgnoredAttributes.Count > 0)
                 Status += " " + _localizer.Format("PrintPreview.Ignored", string.Join(", ", receipt.IgnoredAttributes));
             if (!string.IsNullOrWhiteSpace(receipt.CleanupWarning)) Status += " " + receipt.CleanupWarning;
             job?.PrinterAccepted(Status, receipt.IgnoredAttributes.Count > 0 || !string.IsNullOrWhiteSpace(receipt.CleanupWarning));
-        } catch (PdfPrintDeliveryException error) {
+        } catch (PrintDeliveryException error) {
             Status = Infrastructure.StudioMessages.Describe(error);
             job?.Complete(OfficeWorkflowStatus.Unconfirmed, null, Status);
         } catch (OperationCanceledException) when (operation.IsCancellationRequested) {

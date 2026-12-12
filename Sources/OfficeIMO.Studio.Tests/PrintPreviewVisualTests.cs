@@ -45,11 +45,11 @@ public sealed class PrintPreviewVisualTests {
                 window.UpdateLayout();
                 ComboBox Choice(object choices) => window.GetVisualDescendants().OfType<ComboBox>()
                     .Single(control => ReferenceEquals(control.ItemsSource, choices));
-                Choice(print.PageSubsetChoices).SelectedItem = print.PageSubsetChoices.Single(c => c.Value == PdfPrintPageSubset.Odd);
+                Choice(print.PageSubsetChoices).SelectedItem = print.PageSubsetChoices.Single(c => c.Value == PrintPageSubset.Odd);
                 Choice(print.PagesPerSheetChoices).SelectedItem = print.PagesPerSheetChoices.Single(c => c.Value == nUp);
-                Choice(print.ScaleChoices).SelectedItem = print.ScaleChoices.Single(c => c.Value == PdfPrintScaleMode.Custom);
-                Choice(print.AlignmentChoices).SelectedItem = print.AlignmentChoices.Single(c => c.Value == PdfPrintAlignment.BottomRight);
-                Choice(print.ColorChoices).SelectedItem = print.ColorChoices.Single(c => c.Value == PdfPrintColorMode.Grayscale);
+                Choice(print.ScaleChoices).SelectedItem = print.ScaleChoices.Single(c => c.Value == PrintScaleMode.Custom);
+                Choice(print.AlignmentChoices).SelectedItem = print.AlignmentChoices.Single(c => c.Value == PrintAlignment.BottomRight);
+                Choice(print.ColorChoices).SelectedItem = print.ColorChoices.Single(c => c.Value == PrintColorMode.Grayscale);
                 var margins = window.GetVisualDescendants().OfType<Expander>().Single(control => Equals(control.Header, "Margins (points)"));
                 margins.IsExpanded = true;
                 window.UpdateLayout();
@@ -113,7 +113,7 @@ public sealed class PrintPreviewVisualTests {
                 var print = model.OutputWorkbench.PrintPreview;
                 print.SelectedPaper = print.PaperChoices.Single(choice => choice.Name == "A3");
                 print.PrintDpi = 300;
-                print.SelectedOrientation = print.OrientationChoices.Single(choice => choice.Value == PdfPrintOrientation.Landscape);
+                print.SelectedOrientation = print.OrientationChoices.Single(choice => choice.Value == PrintOrientation.Landscape);
                 print.SelectedPagesPerSheet = print.PagesPerSheetChoices.Single(choice => choice.Value == 2);
                 await print.BuildPreviewCommand.ExecuteAsync(null);
                 Assert.True(print.HasPreview, print.Status);

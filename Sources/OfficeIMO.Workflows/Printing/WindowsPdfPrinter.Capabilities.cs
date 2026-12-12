@@ -19,12 +19,12 @@ internal static partial class WindowsPdfPrinter {
     // its count between calls, so list buffers reserve the entire identifier space.
     private const int MaximumListEntries = 65536, MaximumResolutions = 4096;
 
-    internal static Task<PdfPrinterCapabilities> GetCapabilitiesAsync(string printerName, PrinterCapabilityCache cache, CancellationToken token) =>
+    internal static Task<PrinterCapabilities> GetCapabilitiesAsync(string printerName, PrinterCapabilityCache cache, CancellationToken token) =>
         Task.Run(() => GetCapabilities(printerName, cache, token), token);
 
-    private static PdfPrinterCapabilities GetCapabilities(string printerName, PrinterCapabilityCache cache, CancellationToken token) {
+    private static PrinterCapabilities GetCapabilities(string printerName, PrinterCapabilityCache cache, CancellationToken token) {
         PrinterDetails printer = FindPrinter(printerName, token);
-        PdfPrinterCapabilities capabilities = WindowsPrinterSettings.BuildCapabilities(printer.Info.Name, ReadDriverCapabilities(printer, token));
+        PrinterCapabilities capabilities = WindowsPrinterSettings.BuildCapabilities(printer.Info.Name, ReadDriverCapabilities(printer, token));
         cache.Set(printerName, capabilities);
         return capabilities;
     }
@@ -44,7 +44,7 @@ internal static partial class WindowsPdfPrinter {
         string[] binNames = ReadStrings(name, port, DcBinNames, 24);
         // A driver can answer the bin list but not the names; those sources are then labelled by their identifiers.
         if (binNames.Length > 0 && bins.Length != binNames.Length) throw new InvalidOperationException("The printer's paper-source list changed during discovery. Refresh the printer list.");
-        var sources = new List<PdfPaperSourceInfo>(bins.Length);
+        var sources = new List<PrintPaperSourceInfo>(bins.Length);
         for (int index = 0; index < bins.Length; index++) {
             string id = bins[index].ToString(CultureInfo.InvariantCulture);
             string label = binNames.Length > 0 ? binNames[index].Trim() : string.Empty;
@@ -52,7 +52,7 @@ internal static partial class WindowsPdfPrinter {
         }
         uint[] mediaTypes = ReadDoubleWords(name, port, DcMediaTypes);
         string[] mediaTypeNames = ReadStrings(name, port, DcMediaTypeNames, 64);
-        var types = new List<PdfPrinterMediaType>(mediaTypes.Length);
+        var types = new List<PrinterMediaType>(mediaTypes.Length);
         for (int index = 0; index < mediaTypes.Length; index++) {
             string id = mediaTypes[index].ToString(CultureInfo.InvariantCulture);
             string label = mediaTypeNames.Length == mediaTypes.Length ? mediaTypeNames[index].Trim() : string.Empty;

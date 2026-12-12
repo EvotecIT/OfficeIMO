@@ -100,7 +100,7 @@ internal sealed class IppPrintClient : IDisposable {
     /// <param name="cancellationToken">Cancels the submission.</param>
     /// <returns>The accepted job. Acceptance is not completion.</returns>
     /// <exception cref="IppException">The printer was unreachable or rejected the job before accepting any of it.</exception>
-    /// <exception cref="PdfPrintDeliveryException">The connection failed, timed out or was canceled after the document started streaming, or the acknowledgement was unusable; the job may print. Check the printer's jobs before retrying.</exception>
+    /// <exception cref="PrintDeliveryException">The connection failed, timed out or was canceled after the document started streaming, or the acknowledgement was unusable; the job may print. Check the printer's jobs before retrying.</exception>
     public Task<IppSubmission> PrintAsync(Stream document, string documentFormat, IppJobOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         if (!document.CanRead) throw new ArgumentException("The document stream must be readable.", nameof(document));
@@ -126,11 +126,11 @@ internal sealed class IppPrintClient : IDisposable {
         try {
             response = await SendAsync(request, document, started, cancellationToken).ConfigureAwait(false);
         } catch (Exception error) when (started.BodyStarted && error is not IppException { IsDefinitiveRejection: true }) {
-            throw new PdfPrintDeliveryException(null, error);
+            throw new PrintDeliveryException(null, error);
         }
         IppAttributeGroup? job = response.FirstGroup(IppGroupTag.Job);
         if (job?["job-id"]?.First is not { Tag: IppValueTag.Integer } id) {
-            throw new PdfPrintDeliveryException(null, IppCodec.Malformed("the printer accepted the job without returning a job-id."));
+            throw new PrintDeliveryException(null, IppCodec.Malformed("the printer accepted the job without returning a job-id."));
         }
         return new IppSubmission(IppAttributeMapper.Job(job, id.Integer), IppAttributeMapper.UnsupportedNames(response));
     }
@@ -262,7 +262,7 @@ internal sealed class IppPrintClient : IDisposable {
             } catch (IppException error) when (error.AuthenticationRequired) {
                 // A 401 refuses the request before it is applied, so nothing streamed so far can print.
                 if (state is not null) state.BodyStarted = false;
-                string refusal = " Supply credentials through PdfPrinterServiceOptions.Credentials.";
+                string refusal = " Supply credentials through PrintServiceOptions.Credentials.";
                 if (authenticator is not null && replayable && authenticationAttempts < 3 && authenticator.Accept(error.Challenges, _transport.HttpUri, answered, out refusal)) {
                     authenticationAttempts++;
                     document?.Rewind();

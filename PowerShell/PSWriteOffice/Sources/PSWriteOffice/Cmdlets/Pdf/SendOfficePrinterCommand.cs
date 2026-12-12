@@ -24,9 +24,35 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <code>Send-OfficePrinter -Path .\Report.pdf -PrinterName 'Office printer' -PageSubset Odd -PagesPerSheet 4 -Grayscale</code></example>
 [Cmdlet(VerbsCommunications.Send, "OfficePrinter", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
 #if !FRAMEWORK
-[OutputType(typeof(PdfPrintSubmission))]
+[OutputType(typeof(PrintSubmission))]
 #endif
-public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
+public sealed class SendOfficePrinterCommand : OfficePrintCommandBase {
+    /// <inheritdoc />
+    protected override bool ValidateOnly => false;
+}
+
+/// <summary>Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.</summary>
+/// <example><summary>Check duplex support for a document.</summary><prefix>PS&gt; </prefix>
+/// <code>Test-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Duplex LongEdge</code></example>
+[Cmdlet(VerbsDiagnostic.Test, "OfficePrintJob", DefaultParameterSetName = "Path")]
+#if !FRAMEWORK
+[OutputType(typeof(PrintPreflight))]
+#endif
+public sealed class TestOfficePrintJobCommand : OfficePrintCommandBase {
+    /// <inheritdoc />
+    protected override bool ValidateOnly => true;
+}
+
+/// <summary>Common input and print settings for preflight and delivery.</summary>
+public abstract class OfficePrintCommandBase : AsyncPSCmdlet {
+    /// <summary>When true the command may only query settings.</summary>
+    protected abstract bool ValidateOnly { get; }
+
+    /// <summary>Reject unsupported settings instead of accepting substitutions.</summary>
+    [Parameter] public SwitchParameter RequireExactSettings { get; set; }
+    /// <summary>Reject explicit unencrypted IPP addresses.</summary>
+    [Parameter] public SwitchParameter RequireEncryptedIpp { get; set; }
+
     /// <summary>Local document to print: PDF or any format OfficeIMO converts to PDF.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path"), SupportsWildcards]
     public string[] Path { get; set; } = Array.Empty<string>();
@@ -113,35 +139,41 @@ public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
             throw new PSArgumentException("Password applies only to PDF documents.", nameof(Password));
         var work = new System.Collections.Generic.List<string>();
         foreach (string input in inputs)
-            if (ShouldProcess(PrinterName, "Submit " + input + " as a print job")) work.Add(input);
+            if (ValidateOnly || ShouldProcess(PrinterName, "Submit " + input + " as a print job")) work.Add(input);
         string? password = Password.ToPlainText();
         var service = PdfPrinterServices.Create(Credential, TrustedCertificateFingerprint);
         foreach (string input in work) {
-            OfficePrintResult result = await service.PrintAsync(new OfficePrintRequest {
-                Layout = new PdfPrintPlanRequest {
+            var request = new PrintRequest {
+                Layout = new PrintPlanRequest {
                     InputPath = input, Pages = Page?.ToString(), PagesPerSheet = PagesPerSheet, Margin = Margin.ToPoints(),
-                    Orientation = Orientation.HasValue ? Orientation.Value == OfficePageOrientation.Landscape ? PdfPrintOrientation.Landscape : PdfPrintOrientation.Portrait : PdfPrintOrientation.Automatic,
-                    ScaleMode = (PdfPrintScaleMode)Enum.Parse(typeof(PdfPrintScaleMode), ScaleMode, true),
-                    PageSubset = (PdfPrintPageSubset)Enum.Parse(typeof(PdfPrintPageSubset), PageSubset, true),
-                    ColorMode = Grayscale ? PdfPrintColorMode.Grayscale : PdfPrintColorMode.Color,
+                    Orientation = Orientation.HasValue ? Orientation.Value == OfficePageOrientation.Landscape ? PrintOrientation.Landscape : PrintOrientation.Portrait : PrintOrientation.Automatic,
+                    ScaleMode = (PrintScaleMode)Enum.Parse(typeof(PrintScaleMode), ScaleMode, true),
+                    PageSubset = (PrintPageSubset)Enum.Parse(typeof(PrintPageSubset), PageSubset, true),
+                    ColorMode = Grayscale ? PrintColorMode.Grayscale : PrintColorMode.Color,
                     PaperSize = new PdfPageSize(PaperSize.Width, PaperSize.Height),
                     PdfPassword = password
                 },
                 UsePrinterPaper = !MyInvocation.BoundParameters.ContainsKey(nameof(PaperSize)),
-                Delivery = new PdfPrintDeliveryOptions {
+                Delivery = new PrintDeliveryOptions {
                     PrinterName = PrinterName, DocumentName = System.IO.Path.GetFileName(input), Copies = Copies,
-                    Duplex = (PdfPrintDuplex)Enum.Parse(typeof(PdfPrintDuplex), Duplex, true), PaperSourceId = PaperSourceId, OutputFilePath = output,
+                    Duplex = (PrintDuplex)Enum.Parse(typeof(PrintDuplex), Duplex, true), PaperSourceId = PaperSourceId, OutputFilePath = output,
                     MaximumRasterDpi = Dpi, RasterizeGrayscale = RasterizeGrayscale,
-                    Finishings = Finishing.Select(item => (PdfPrintFinishing)Enum.Parse(typeof(PdfPrintFinishing), item, true)).ToList(),
-                    Quality = (PdfPrintQuality)Enum.Parse(typeof(PdfPrintQuality), Quality, true), MediaTypeId = MediaTypeId, Borderless = Borderless,
-                    Route = UsePrintQueue ? PdfPrintRoute.Queue : PdfPrintRoute.Automatic
+                    Finishings = Finishing.Select(item => (PrintFinishing)Enum.Parse(typeof(PrintFinishing), item, true)).ToList(),
+                    Quality = (PrintQuality)Enum.Parse(typeof(PrintQuality), Quality, true), MediaTypeId = MediaTypeId, Borderless = Borderless,
+                    RequireExactSettings = RequireExactSettings, RequireEncryptedIpp = RequireEncryptedIpp,
+                    Route = UsePrintQueue ? PrintRoute.Queue : PrintRoute.Automatic
                 }
-            }, CancelToken);
+            };
+            if (ValidateOnly) {
+                WriteObject(await service.PreflightAsync(request, CancelToken));
+                continue;
+            }
+            PrintResult result = await service.PrintAsync(request, CancelToken);
             if (result.Conversion is { } conversion)
                 foreach (OfficeDiagnostic diagnostic in conversion.Diagnostics)
                     if (diagnostic.Severity != OfficeDiagnosticSeverity.Information) WriteWarning(diagnostic.Message);
             foreach (string diagnostic in result.Diagnostics) WriteWarning(diagnostic);
-            PdfPrintSubmission receipt = result.Submission;
+            PrintSubmission receipt = result.Submission;
             if (receipt.IgnoredAttributes.Count > 0) WriteWarning("The printer ignored: " + string.Join(", ", receipt.IgnoredAttributes) + ".");
             if (receipt.CleanupWarning != null) WriteWarning(receipt.CleanupWarning);
             WriteObject(receipt);

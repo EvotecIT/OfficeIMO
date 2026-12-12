@@ -91,7 +91,7 @@ internal sealed class IppHttpTransport : IDisposable {
             }
             if (_certificates?.RefusedFingerprint is { } fingerprint) {
                 throw new IppException($"The printer at {HttpUri} presented a certificate this system does not trust (SHA-256 {fingerprint}). "
-                    + "If it is the printer's own certificate, add that fingerprint to PdfPrinterServiceOptions.TrustedCertificateFingerprints.", null, error);
+                    + "If it is the printer's own certificate, add that fingerprint to PrintServiceOptions.TrustedCertificateFingerprints.", null, error);
             }
             throw new IppException($"Could not communicate with the printer at {HttpUri}: {error.Message}", null, error);
         }

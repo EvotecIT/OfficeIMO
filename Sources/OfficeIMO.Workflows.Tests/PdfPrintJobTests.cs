@@ -5,19 +5,19 @@ namespace OfficeIMO.Workflows.Tests;
 
 public sealed class PdfPrintJobTests {
     [Theory]
-    [InlineData(PdfPrintAlignment.TopLeft, false)]
-    [InlineData(PdfPrintAlignment.TopRight, true)]
-    public void CustomScaleCropsTheChosenSourceEdgeAndKeepsPaperMarginsWhite(PdfPrintAlignment alignment, bool showsRightStripe) {
+    [InlineData(PrintAlignment.TopLeft, false)]
+    [InlineData(PrintAlignment.TopRight, true)]
+    public void CustomScaleCropsTheChosenSourceEdgeAndKeepsPaperMarginsWhite(PrintAlignment alignment, bool showsRightStripe) {
         OfficeShape background = OfficeShape.Rectangle(100, 100), stripe = OfficeShape.Rectangle(20, 100);
         background.FillColor = OfficeColor.Red; background.StrokeWidth = 0;
         stripe.FillColor = OfficeColor.Blue; stripe.StrokeWidth = 0;
         PdfDocument document = Square(100).Canvas(canvas => canvas.Shape(background, OfficeLength.Points(0), OfficeLength.Points(0))
             .Shape(stripe, OfficeLength.Points(80), OfficeLength.Points(0)));
-        PdfPrintJob job = PdfPrintJob.Create(document, new() {
+        PrintJob job = PrintJob.Create(document, new() {
             InputPath = "snapshot.pdf", PaperSize = Paper(150, 180), Margin = 10,
-            ScaleMode = PdfPrintScaleMode.Custom, CustomScalePercent = 250, Alignment = alignment
+            ScaleMode = PrintScaleMode.Custom, CustomScalePercent = 250, Alignment = alignment
         });
-        Assert.Equal(PdfPrintContentKind.Vector, job.ContentKind);
+        Assert.Equal(PrintContentKind.Vector, job.ContentKind);
         Assert.True(Assert.Single(Assert.Single(job.Plan.Sheets).Placements).IsClipped);
         OfficeRasterImage raster = Decode(job.RenderSheet(1, 72));
         Assert.Equal(showsRightStripe ? OfficeColor.Blue : OfficeColor.Red, raster.GetPixel(120, 60));
@@ -34,15 +34,15 @@ public sealed class PdfPrintJobTests {
         marker.StrokeWidth = 0;
         PdfDocument document = Square(100).Canvas(canvas => canvas.Shape(marker, OfficeLength.Points(0), OfficeLength.Points(0)));
         byte[] source = document.ToBytes();
-        var request = new PdfPrintPlanRequest {
+        var request = new PrintPlanRequest {
             InputPath = "snapshot.pdf", PaperSize = Paper(200, 200), Margin = 10,
-            ScaleMode = PdfPrintScaleMode.Custom, CustomScalePercent = 50, Alignment = PdfPrintAlignment.BottomRight
+            ScaleMode = PrintScaleMode.Custom, CustomScalePercent = 50, Alignment = PrintAlignment.BottomRight
         };
-        OfficeRasterImage color = Decode(PdfPrintJob.Create(document, request).RenderSheet(1, 72));
+        OfficeRasterImage color = Decode(PrintJob.Create(document, request).RenderSheet(1, 72));
         Assert.Equal(OfficeColor.Red, color.GetPixel(145, 145));
         Assert.Equal(OfficeColor.White, color.GetPixel(15, 15));
-        request.ColorMode = PdfPrintColorMode.Grayscale;
-        PdfPrintJob job = PdfPrintJob.Create(document, request);
+        request.ColorMode = PrintColorMode.Grayscale;
+        PrintJob job = PrintJob.Create(document, request);
         OfficeRasterImage gray = Decode(job.RenderSheet(1, 72));
         Assert.Equal(OfficeColorTransforms.Grayscale(OfficeColor.Red), gray.GetPixel(145, 145));
         for (int y = 0; y < gray.Height; y++) for (int x = 0; x < gray.Width; x++) {
@@ -61,10 +61,10 @@ public sealed class PdfPrintJobTests {
                     content.Item(item => item.Paragraph(text => text.AddText("Source page " + number)))));
             }
         });
-        PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest {
-            InputPath = "snapshot.pdf", PaperSize = PdfPageSizes.A4, PagesPerSheet = 4, PageSubset = PdfPrintPageSubset.All
+        PrintJob job = PrintJob.Create(document, new PrintPlanRequest {
+            InputPath = "snapshot.pdf", PaperSize = PdfPageSizes.A4, PagesPerSheet = 4, PageSubset = PrintPageSubset.All
         });
-        Assert.Equal(PdfPrintContentKind.Vector, job.ContentKind);
+        Assert.Equal(PrintContentKind.Vector, job.ContentKind);
         byte[] content = ReadContent(job);
         PdfReadDocument read = PdfReadDocument.Open(content);
         Assert.Equal(2, read.Pages.Count);
@@ -78,8 +78,8 @@ public sealed class PdfPrintJobTests {
             PageSetup = { Size = Paper(320, 220), Margins = { Left = OfficeLength.Points(36), Right = OfficeLength.Points(36), Top = OfficeLength.Points(36), Bottom = OfficeLength.Points(36) } }
         }).TextField("Customer", width: OfficeLength.Points(160), height: OfficeLength.Points(20), value: "Filled value").ToBytes();
         PdfDocument document = PdfDocument.Load(form);
-        PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest { InputPath = "form.pdf", PaperSize = PdfPageSizes.A4 });
-        Assert.Equal(PdfPrintContentKind.Vector, job.ContentKind);
+        PrintJob job = PrintJob.Create(document, new PrintPlanRequest { InputPath = "form.pdf", PaperSize = PdfPageSizes.A4 });
+        Assert.Equal(PrintContentKind.Vector, job.ContentKind);
         // Imported pages carry content streams only, so the widget appearance must already be part of the page.
         PdfReadDocument read = PdfReadDocument.Open(ReadContent(job));
         Assert.Contains("Filled value", read.ExtractText());
@@ -98,10 +98,10 @@ public sealed class PdfPrintJobTests {
         }).Bytes));
         byte[] source = document.ToBytes();
 
-        PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest { InputPath = "annotated.pdf", PaperSize = Paper(200, 200), Margin = 0, ScaleMode = PdfPrintScaleMode.ActualSize });
+        PrintJob job = PrintJob.Create(document, new PrintPlanRequest { InputPath = "annotated.pdf", PaperSize = Paper(200, 200), Margin = 0, ScaleMode = PrintScaleMode.ActualSize });
 
         // Flattening would paint both squares, so the page is rendered for printing instead.
-        Assert.Equal(PdfPrintContentKind.Raster, job.ContentKind);
+        Assert.Equal(PrintContentKind.Raster, job.ContentKind);
         OfficeRasterImage sheet = Decode(job.RenderSheet(1, 72));
         var printed = sheet.GetPixel(50, 150);
         var screenOnly = sheet.GetPixel(150, 50);
@@ -117,9 +117,9 @@ public sealed class PdfPrintJobTests {
             .Create(new PdfFormFieldCreateOptions { Name = "Printed", X = 20, Y = 140, Width = 200, Height = 24, Value = "Printed value" })
             .Create(new PdfFormFieldCreateOptions { Name = "ScreenOnly", X = 20, Y = 40, Width = 200, Height = 24, Value = "Screen only", WidgetFlags = 0 })).ToBytes());
 
-        PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest { InputPath = "form.pdf", PaperSize = Paper(300, 200), Margin = 0, ScaleMode = PdfPrintScaleMode.ActualSize });
+        PrintJob job = PrintJob.Create(document, new PrintPlanRequest { InputPath = "form.pdf", PaperSize = Paper(300, 200), Margin = 0, ScaleMode = PrintScaleMode.ActualSize });
 
-        Assert.Equal(PdfPrintContentKind.Raster, job.ContentKind);
+        Assert.Equal(PrintContentKind.Raster, job.ContentKind);
         OfficeRasterImage sheet = Decode(job.RenderSheet(1, 72));
         // Raster rows run top-down: the printed field covers rows 36-60 and the screen-only field rows 136-160.
         Assert.True(InkedPixels(sheet, 20, 36, 200, 24) > 0, "The printing field is on the sheet.");
@@ -142,7 +142,7 @@ public sealed class PdfPrintJobTests {
             builder.Page(page => page.Size(OfficeLength.Points(200), OfficeLength.Points(300)));
             builder.Page(page => page.Size(OfficeLength.Points(300), OfficeLength.Points(200)));
         });
-        PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest { InputPath = "snapshot.pdf", PaperSize = PdfPageSizes.A4 });
+        PrintJob job = PrintJob.Create(document, new PrintPlanRequest { InputPath = "snapshot.pdf", PaperSize = PdfPageSizes.A4 });
         using Stream stream = job.OpenContent();
         IReadOnlyList<PdfPageInfo> pages = PdfInspector.Inspect(stream).Pages;
         Assert.Equal(2, pages.Count);
@@ -152,15 +152,15 @@ public sealed class PdfPrintJobTests {
     }
 
     [Theory]
-    [InlineData(PdfPrintScaleMode.Fit)]
-    [InlineData(PdfPrintScaleMode.Fill)]
-    public void EnlargedVectorDetailIsRasterizedAtTheSheetResolution(PdfPrintScaleMode mode) {
+    [InlineData(PrintScaleMode.Fit)]
+    [InlineData(PrintScaleMode.Fill)]
+    public void EnlargedVectorDetailIsRasterizedAtTheSheetResolution(PrintScaleMode mode) {
         OfficeShape stripe = OfficeShape.Rectangle(0.2, 72);
         stripe.FillColor = OfficeColor.Black;
         stripe.StrokeWidth = 0;
         PdfDocument document = Square(72).Canvas(canvas => canvas.Shape(stripe, OfficeLength.Points(30), OfficeLength.Points(0)));
-        PdfPrintJob job = PdfPrintJob.Create(document,
-            new PdfPrintPlanRequest { InputPath = "snapshot.pdf", PaperSize = Paper(720, 720), Margin = 0, ScaleMode = mode });
+        PrintJob job = PrintJob.Create(document,
+            new PrintPlanRequest { InputPath = "snapshot.pdf", PaperSize = Paper(720, 720), Margin = 0, ScaleMode = mode });
         OfficeRasterImage raster = Decode(job.RenderSheet(1, 72));
         int darkPixels = Enumerable.Range(0, raster.Width).Count(x => raster.GetPixel(x, raster.Height / 2).R < 128);
         Assert.InRange(darkPixels, 1, 3); // The 0.2-point vector becomes two pixels, not an enlarged source pixel.
@@ -174,16 +174,16 @@ public sealed class PdfPrintJobTests {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions().Encryption(encryption))
             .Paragraph(p => p.AddText("Printable without extraction permission")).ToBytes();
         var document = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "print-user" });
-        PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest {
+        PrintJob job = PrintJob.Create(document, new PrintPlanRequest {
             InputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pdf"),
-            PaperSize = PdfPageSizes.A4, Pages = "1", Orientation = PdfPrintOrientation.Landscape
-        }, new PdfPrintJobOptions { RasterContentDpi = 150 });
-        Assert.Equal(PdfPrintContentKind.Raster, job.ContentKind);
+            PaperSize = PdfPageSizes.A4, Pages = "1", Orientation = PrintOrientation.Landscape
+        }, new PrintJobOptions { RasterContentDpi = 150 });
+        Assert.Equal(PrintContentKind.Raster, job.ContentKind);
         Assert.Contains(job.Diagnostics, diagnostic => diagnostic.StartsWith("print.raster-content:", StringComparison.Ordinal));
         PdfReadDocument read = PdfReadDocument.Open(ReadContent(job));
         Assert.Single(read.Pages);
         Assert.DoesNotContain("Printable", read.ExtractText());
-        PdfPrintSheetImage sheet = job.RenderSheet(1, 72);
+        PrintSheetImage sheet = job.RenderSheet(1, 72);
         Assert.True(sheet.Width > sheet.Height);
         Assert.Equal(bytes, document.ToBytes());
         Assert.Throws<PdfPermissionDeniedException>(() => document.Reader.Text());
@@ -197,15 +197,15 @@ public sealed class PdfPrintJobTests {
         PdfDocument document = PdfDocument.Create(c => {
             c.Page(p => p.Size(OfficeLength.Points(200), OfficeLength.Points(300))); c.Page(p => p.Size(OfficeLength.Points(200), OfficeLength.Points(300)));
         });
-        var limits = new PdfPrintJobOptions();
+        var limits = new PrintJobOptions();
         if (budget == 0) limits.MaximumSheets = 1;
         if (budget == 1) limits.MaximumContentBytes = 64;
         if (budget == 2) limits.MaximumPixelsPerImage = 1;
-        Action compose = () => PdfPrintJob.Create(document, new PdfPrintPlanRequest { InputPath = "snapshot.pdf" }, limits);
+        Action compose = () => PrintJob.Create(document, new PrintPlanRequest { InputPath = "snapshot.pdf" }, limits);
         if (budget == 1) Assert.Throws<InvalidDataException>(compose);
         else if (budget == 0) Assert.Throws<InvalidOperationException>(compose);
         else {
-            PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest { InputPath = "snapshot.pdf" }, limits);
+            PrintJob job = PrintJob.Create(document, new PrintPlanRequest { InputPath = "snapshot.pdf" }, limits);
             Assert.Throws<OfficeImageExportLimitException>(() => job.RenderSheet(1, 72));
         }
     }
@@ -213,13 +213,13 @@ public sealed class PdfPrintJobTests {
     [Fact]
     public void RasterDeliveryKeepsTheCompositionContentLimit() {
         PdfDocument document = Square(72).Canvas(canvas => canvas.Shape(OfficeShape.Rectangle(36, 36), OfficeLength.Points(10), OfficeLength.Points(10)));
-        var request = new PdfPrintPlanRequest { InputPath = "snapshot.pdf", PaperSize = PdfPageSizes.A4 };
-        PdfPrintJob unlimited = PdfPrintJob.Create(document, request);
+        var request = new PrintPlanRequest { InputPath = "snapshot.pdf", PaperSize = PdfPageSizes.A4 };
+        PrintJob unlimited = PrintJob.Create(document, request);
         long rasterBytes = unlimited.RasterizeToPdf(150, default).LongLength;
         // A limit that admits the vector content but not its 150 DPI raster also bounds raster delivery.
-        var limits = new PdfPrintJobOptions { MaximumContentBytes = rasterBytes - 1 };
+        var limits = new PrintJobOptions { MaximumContentBytes = rasterBytes - 1 };
         Assert.True(unlimited.ContentLength < limits.MaximumContentBytes);
-        PdfPrintJob limited = PdfPrintJob.Create(document, request, limits);
+        PrintJob limited = PrintJob.Create(document, request, limits);
         Assert.Throws<InvalidOperationException>(() => limited.RasterizeToPdf(150, default));
     }
 
@@ -228,9 +228,9 @@ public sealed class PdfPrintJobTests {
         PdfDocument document = PdfDocument.Create(c => c.Page(p => p.Size(OfficeLength.Points(200), OfficeLength.Points(300))));
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        Assert.ThrowsAny<OperationCanceledException>(() => PdfPrintJob.Create(document,
-            new PdfPrintPlanRequest { InputPath = "snapshot.pdf" }, cancellationToken: cancellation.Token));
-        PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest { InputPath = "snapshot.pdf" });
+        Assert.ThrowsAny<OperationCanceledException>(() => PrintJob.Create(document,
+            new PrintPlanRequest { InputPath = "snapshot.pdf" }, cancellationToken: cancellation.Token));
+        PrintJob job = PrintJob.Create(document, new PrintPlanRequest { InputPath = "snapshot.pdf" });
         Assert.ThrowsAny<OperationCanceledException>(() => job.RenderSheet(1, 72, cancellation.Token));
     }
 
@@ -243,12 +243,12 @@ public sealed class PdfPrintJobTests {
 
     private static PdfPageSize Paper(double width, double height) => new(OfficeLength.Points(width), OfficeLength.Points(height));
 
-    internal static OfficeRasterImage Decode(PdfPrintSheetImage image) {
+    internal static OfficeRasterImage Decode(PrintSheetImage image) {
         Assert.True(OfficeRasterImageDecoder.TryDecode(image.GetPng(), new OfficeRasterDecodeOptions(), out OfficeRasterImage? raster, out _));
         return raster!;
     }
 
-    private static byte[] ReadContent(PdfPrintJob job) {
+    private static byte[] ReadContent(PrintJob job) {
         using Stream stream = job.OpenContent();
         using var copy = new MemoryStream();
         stream.CopyTo(copy);

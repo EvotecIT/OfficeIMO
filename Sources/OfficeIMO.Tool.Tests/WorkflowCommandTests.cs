@@ -147,7 +147,7 @@ public sealed class WorkflowCommandTests {
     public async Task ExtendedPrintPlanOptionsReachTheCanonicalPlanner() {
         var output = new StringWriter();
         var error = new StringWriter();
-        PdfPrintPlanRequest? captured = null;
+        PrintPlanRequest? captured = null;
         int exit = await WorkflowCommand.RunAsync([
             "print-plan", "source.pdf", "--pages", "9,8,7,6,5,4,3,2,1", "--pages-per-sheet", "6",
             "--scale", "custom", "--custom-scale", "25", "--alignment", "bottom-right", "--page-subset", "odd",
@@ -156,13 +156,13 @@ public sealed class WorkflowCommandTests {
         ], output, error, CancellationToken.None, printPlanner: (request, token) => {
             captured = request;
             PdfDocument document = PdfDocument.Create(c => { for (int i = 0; i < 9; i++) c.Page(p => p.Size(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(120)).Margin(global::OfficeIMO.OfficeLength.Points(0))); });
-            return Task.FromResult(PdfPrintPlanner.Create(document, request, token));
+            return Task.FromResult(PrintPlanner.Create(document, request, token));
         });
         Assert.Equal((int)OfficeImoToolExitCode.Success, exit);
         Assert.NotNull(captured);
-        Assert.Equal(PdfPrintScaleMode.Custom, captured.ScaleMode);
+        Assert.Equal(PrintScaleMode.Custom, captured.ScaleMode);
         Assert.Equal(25, captured.CustomScalePercent);
-        Assert.Equal(PdfPrintAlignment.BottomRight, captured.Alignment);
+        Assert.Equal(PrintAlignment.BottomRight, captured.Alignment);
         Assert.Equal(20, captured.MarginLeft); Assert.Equal(30, captured.MarginTop);
         Assert.Equal(40, captured.MarginRight); Assert.Equal(50, captured.MarginBottom);
         Assert.Contains("Selected pages: 9,7,5,3,1", output.ToString());
@@ -203,7 +203,7 @@ public sealed class WorkflowCommandTests {
             ["print-plan", "source.pdf"],
             output,
             error,
-            printPlanner: static (_, _) => Task.FromException<PdfPrintPlan>(
+            printPlanner: static (_, _) => Task.FromException<PrintPlan>(
                 new UnauthorizedAccessException("Input denied.")));
 
         Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, exitCode);
@@ -214,7 +214,7 @@ public sealed class WorkflowCommandTests {
             ["print-plan", "source.pdf"],
             output,
             error,
-            printPlanner: static (_, _) => Task.FromException<PdfPrintPlan>(
+            printPlanner: static (_, _) => Task.FromException<PrintPlan>(
                 new IOException("Input read failed.")));
 
         Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, exitCode);

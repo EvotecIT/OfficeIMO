@@ -82,16 +82,16 @@ internal static class WorkflowOutput {
         }).ConfigureAwait(false);
     }
 
-    internal static async Task WritePrintersAsync(TextWriter output, IReadOnlyList<PdfPrinterInfo> printers, bool json) {
+    internal static async Task WritePrintersAsync(TextWriter output, IReadOnlyList<PrinterInfo> printers, bool json) {
         if (!json) {
-            foreach (PdfPrinterInfo queue in printers)
+            foreach (PrinterInfo queue in printers)
                 await output.WriteLineAsync(queue.Name + (queue.IsDefault ? " (default)" : "") + (queue.RequiresOutputFile ? " (file printer)" : "")).ConfigureAwait(false);
             return;
         }
         await WriteJsonAsync(output, writer => {
             writer.WriteString("schema", PrintersSchema);
             writer.WriteStartArray("printers");
-            foreach (PdfPrinterInfo queue in printers) {
+            foreach (PrinterInfo queue in printers) {
                 writer.WriteStartObject();
                 writer.WriteString("name", queue.Name);
                 writer.WriteBoolean("isDefault", queue.IsDefault);
@@ -102,9 +102,9 @@ internal static class WorkflowOutput {
         }).ConfigureAwait(false);
     }
 
-    internal static async Task WritePaperSourcesAsync(TextWriter output, string printer, IReadOnlyList<PdfPaperSourceInfo> sources, bool json) {
+    internal static async Task WritePaperSourcesAsync(TextWriter output, string printer, IReadOnlyList<PrintPaperSourceInfo> sources, bool json) {
         if (!json) {
-            foreach (PdfPaperSourceInfo source in sources)
+            foreach (PrintPaperSourceInfo source in sources)
                 await output.WriteLineAsync(source.Id + ": " + source.Name).ConfigureAwait(false);
             return;
         }
@@ -112,7 +112,7 @@ internal static class WorkflowOutput {
             writer.WriteString("schema", PaperSourcesSchema);
             writer.WriteString("printer", printer);
             writer.WriteStartArray("paperSources");
-            foreach (PdfPaperSourceInfo source in sources) {
+            foreach (PrintPaperSourceInfo source in sources) {
                 writer.WriteStartObject();
                 writer.WriteString("id", source.Id);
                 writer.WriteString("name", source.Name);
@@ -122,18 +122,18 @@ internal static class WorkflowOutput {
         }).ConfigureAwait(false);
     }
 
-    internal static async Task WritePrinterCapabilitiesAsync(TextWriter output, PdfPrinterCapabilities capabilities, bool json) {
+    internal static async Task WritePrinterCapabilitiesAsync(TextWriter output, PrinterCapabilities capabilities, bool json) {
         if (!json) {
             static string State(bool? value) => value switch { true => "yes", false => "no", _ => "unknown" };
             await output.WriteLineAsync("Printer: " + capabilities.PrinterName).ConfigureAwait(false);
             await output.WriteLineAsync("Default media: " + (capabilities.DefaultMedia?.Name ?? "unknown")).ConfigureAwait(false);
-            foreach (PdfPrinterMedia media in capabilities.Media) {
+            foreach (PrinterMedia media in capabilities.Media) {
                 string size = media.Size is { } paper
                     ? " (" + paper.Width.ToPoints().ToString("0.##", CultureInfo.InvariantCulture) + " x " + paper.Height.ToPoints().ToString("0.##", CultureInfo.InvariantCulture) + " pt)"
                     : string.Empty;
                 await output.WriteLineAsync("Media: " + media.Id + ": " + media.Name + size).ConfigureAwait(false);
             }
-            foreach (PdfPaperSourceInfo source in capabilities.PaperSources)
+            foreach (PrintPaperSourceInfo source in capabilities.PaperSources)
                 await output.WriteLineAsync("Paper source: " + source.Id + ": " + source.Name).ConfigureAwait(false);
             await output.WriteLineAsync("Duplex: " + State(capabilities.SupportsDuplex)).ConfigureAwait(false);
             await output.WriteLineAsync("Color: " + State(capabilities.SupportsColor)).ConfigureAwait(false);
@@ -145,16 +145,16 @@ internal static class WorkflowOutput {
                 await output.WriteLineAsync("Finishings: " + string.Join(", ", capabilities.Finishings.Select(Kebab))).ConfigureAwait(false);
             if (capabilities.Qualities.Count > 0)
                 await output.WriteLineAsync("Quality: " + string.Join(", ", capabilities.Qualities.Select(Kebab))).ConfigureAwait(false);
-            foreach (PdfPrinterMediaType type in capabilities.MediaTypes)
+            foreach (PrinterMediaType type in capabilities.MediaTypes)
                 await output.WriteLineAsync("Media type: " + type.Id + ": " + type.Name).ConfigureAwait(false);
-            foreach (PdfPrinterCustomMediaRange range in capabilities.CustomMediaRanges)
+            foreach (PrinterCustomMediaRange range in capabilities.CustomMediaRanges)
                 await output.WriteLineAsync((range.IsRoll ? "Roll media: " : "Custom size: ") + Points(range.Minimum) + " to " + Points(range.Maximum)).ConfigureAwait(false);
             await output.WriteLineAsync("Borderless: " + State(capabilities.SupportsBorderless)).ConfigureAwait(false);
             if (capabilities.DocumentFormats.Count > 0)
                 await output.WriteLineAsync("Document formats: " + string.Join(", ", capabilities.DocumentFormats)).ConfigureAwait(false);
             return;
         }
-        static void Media(Utf8JsonWriter writer, PdfPrinterMedia media) {
+        static void Media(Utf8JsonWriter writer, PrinterMedia media) {
             writer.WriteString("id", media.Id);
             writer.WriteString("name", media.Name);
             if (media.Size is { } paper) {
@@ -177,14 +177,14 @@ internal static class WorkflowOutput {
                 writer.WriteNull("defaultMedia");
             }
             writer.WriteStartArray("media");
-            foreach (PdfPrinterMedia media in capabilities.Media) {
+            foreach (PrinterMedia media in capabilities.Media) {
                 writer.WriteStartObject();
                 Media(writer, media);
                 writer.WriteEndObject();
             }
             writer.WriteEndArray();
             writer.WriteStartArray("paperSources");
-            foreach (PdfPaperSourceInfo source in capabilities.PaperSources) {
+            foreach (PrintPaperSourceInfo source in capabilities.PaperSources) {
                 writer.WriteStartObject();
                 writer.WriteString("id", source.Id);
                 writer.WriteString("name", source.Name);
@@ -197,7 +197,7 @@ internal static class WorkflowOutput {
             if (capabilities.MaximumCopies is int copies) writer.WriteNumber("maximumCopies", copies);
             else writer.WriteNull("maximumCopies");
             writer.WriteStartArray("resolutions");
-            foreach (PdfPrinterResolution resolution in capabilities.Resolutions) {
+            foreach (PrinterDpi resolution in capabilities.Resolutions) {
                 writer.WriteStartObject();
                 writer.WriteNumber("horizontalDpi", resolution.HorizontalDpi);
                 writer.WriteNumber("verticalDpi", resolution.VerticalDpi);
@@ -205,13 +205,13 @@ internal static class WorkflowOutput {
             }
             writer.WriteEndArray();
             writer.WriteStartArray("finishings");
-            foreach (PdfPrintFinishing finishing in capabilities.Finishings) writer.WriteStringValue(Kebab(finishing));
+            foreach (PrintFinishing finishing in capabilities.Finishings) writer.WriteStringValue(Kebab(finishing));
             writer.WriteEndArray();
             writer.WriteStartArray("qualities");
-            foreach (PdfPrintQuality quality in capabilities.Qualities) writer.WriteStringValue(Kebab(quality));
+            foreach (PrintQuality quality in capabilities.Qualities) writer.WriteStringValue(Kebab(quality));
             writer.WriteEndArray();
             writer.WriteStartArray("mediaTypes");
-            foreach (PdfPrinterMediaType type in capabilities.MediaTypes) {
+            foreach (PrinterMediaType type in capabilities.MediaTypes) {
                 writer.WriteStartObject();
                 writer.WriteString("id", type.Id);
                 writer.WriteString("name", type.Name);
@@ -219,7 +219,7 @@ internal static class WorkflowOutput {
             }
             writer.WriteEndArray();
             writer.WriteStartArray("customMediaRanges");
-            foreach (PdfPrinterCustomMediaRange range in capabilities.CustomMediaRanges) {
+            foreach (PrinterCustomMediaRange range in capabilities.CustomMediaRanges) {
                 writer.WriteStartObject();
                 writer.WriteNumber("minimumWidthPoints", Math.Round(range.Minimum.Width.ToPoints(), 2));
                 writer.WriteNumber("minimumHeightPoints", Math.Round(range.Minimum.Height.ToPoints(), 2));
@@ -236,7 +236,7 @@ internal static class WorkflowOutput {
         }).ConfigureAwait(false);
     }
 
-    internal static async Task WritePrinterStatusAsync(TextWriter output, PdfPrinterStatus status, bool json) {
+    internal static async Task WritePrinterStatusAsync(TextWriter output, PrinterStatus status, bool json) {
         if (!json) {
             await output.WriteLineAsync(status.PrinterName + ": " + status.State
                 + (status.StateReasons.Count > 0 ? " (" + string.Join(", ", status.StateReasons) + ")" : "")
@@ -271,7 +271,7 @@ internal static class WorkflowOutput {
     private static string Points(OfficeIMO.Pdf.PdfPageSize size) =>
         size.Width.ToPoints().ToString("0.##", CultureInfo.InvariantCulture) + " x " + size.Height.ToPoints().ToString("0.##", CultureInfo.InvariantCulture) + " pt";
 
-    internal static async Task WritePrintJobAsync(TextWriter output, PdfPrintJobStatus status, bool json) {
+    internal static async Task WritePrintJobAsync(TextWriter output, PrintJobSnapshot status, bool json) {
         if (!json) {
             await output.WriteLineAsync("Job " + status.JobId + " on " + status.PrinterName + ": " + status.State
                 + (status.StateReasons.Count > 0 ? " (" + string.Join(", ", status.StateReasons) + ")" : "")
@@ -291,7 +291,37 @@ internal static class WorkflowOutput {
         }).ConfigureAwait(false);
     }
 
-    internal static async Task WritePrintAsync(TextWriter output, PdfPrintSubmission receipt, string inputPath, bool json) {
+    internal static async Task WritePreflightAsync(TextWriter output, PrintPreflight check, bool json) {
+        if (!json) {
+            await output.WriteLineAsync($"{check.Destination} ({check.Validation}), can submit: {check.CanSubmit}, sheets: {check.TotalPhysicalSheets?.ToString(CultureInfo.InvariantCulture) ?? "unknown"}").ConfigureAwait(false);
+            foreach (var setting in check.Settings)
+                await output.WriteLineAsync($"{setting.Attribute}: {setting.Requested} -> {setting.Effective ?? "unknown"}{(setting.Ignored ? " (ignored)" : "")}").ConfigureAwait(false);
+            return;
+        }
+        await WriteJsonAsync(output, writer => {
+            writer.WriteString("schema", "officeimo.workflow.print-preflight.v1");
+            writer.WriteString("destination", check.Destination);
+            writer.WriteString("validation", check.Validation.ToString());
+            writer.WriteBoolean("canSubmit", check.CanSubmit);
+            writer.WriteNumber("selectedPages", check.SelectedPages);
+            writer.WriteNumber("printedSides", check.PrintedSides);
+            writer.WriteNumber("copies", check.Copies);
+            if (check.TotalPhysicalSheets is long count) writer.WriteNumber("totalPhysicalSheets", count);
+            else writer.WriteNull("totalPhysicalSheets");
+            writer.WriteStartArray("settings");
+            foreach (var setting in check.Settings) {
+                writer.WriteStartObject();
+                writer.WriteString("attribute", setting.Attribute);
+                writer.WriteString("requested", setting.Requested);
+                writer.WriteString("effective", setting.Effective);
+                writer.WriteBoolean("ignored", setting.Ignored);
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
+        }).ConfigureAwait(false);
+    }
+
+    internal static async Task WritePrintAsync(TextWriter output, PrintSubmission receipt, string inputPath, bool json) {
         if (!json) {
             await output.WriteLineAsync("Queue accepted: " + receipt.PrinterName + "; job " + (receipt.JobId ?? "unknown") + ". Physical delivery is unconfirmed.").ConfigureAwait(false);
             return;
@@ -358,13 +388,13 @@ internal static class WorkflowOutput {
         }).ConfigureAwait(false);
     }
 
-    internal static async Task WritePrintPlanAsync(TextWriter output, PdfPrintPlan plan, string inputPath, bool json) {
+    internal static async Task WritePrintPlanAsync(TextWriter output, PrintPlan plan, string inputPath, bool json) {
         if (!json) {
             await output.WriteLineAsync("Source pages: " + Count(plan.SourcePageCount)).ConfigureAwait(false);
             await output.WriteLineAsync("Selected pages: " + string.Join(',', plan.SelectedPages)).ConfigureAwait(false);
             await output.WriteLineAsync("Sheets: " + Count(plan.Sheets.Count)).ConfigureAwait(false);
             await output.WriteLineAsync("Color: " + plan.ColorMode).ConfigureAwait(false);
-            foreach (PdfPrintSheet sheet in plan.Sheets) {
+            foreach (PrintSheet sheet in plan.Sheets) {
                 await output.WriteLineAsync(
                     "Sheet " + Count(sheet.SheetNumber) + ": " +
                     sheet.PaperSize.Width.ToPoints().ToString("0.##", CultureInfo.InvariantCulture) + " x " +
@@ -383,13 +413,13 @@ internal static class WorkflowOutput {
             writer.WriteNumber("sheetCount", plan.Sheets.Count);
             writer.WriteString("colorMode", plan.ColorMode.ToString().ToLowerInvariant());
             writer.WriteStartArray("sheets");
-            foreach (PdfPrintSheet sheet in plan.Sheets) {
+            foreach (PrintSheet sheet in plan.Sheets) {
                 writer.WriteStartObject();
                 writer.WriteNumber("sheetNumber", sheet.SheetNumber);
                 writer.WriteNumber("paperWidth", Points(sheet.PaperSize.Width.ToPoints()));
                 writer.WriteNumber("paperHeight", Points(sheet.PaperSize.Height.ToPoints()));
                 writer.WriteStartArray("placements");
-                foreach (PdfPrintPlacement placement in sheet.Placements) {
+                foreach (PrintPlacement placement in sheet.Placements) {
                     writer.WriteStartObject();
                     writer.WriteNumber("pageNumber", placement.PageNumber);
                     writer.WriteNumber("x", Points(placement.X));

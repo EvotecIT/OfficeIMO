@@ -11,14 +11,14 @@ using OfficeIMO.Workflows;
 namespace OfficeIMO.Studio.Features.Workflows;
 
 public sealed record PrintPaperChoice(string Name, PdfPageSize Size);
-public sealed record PrintOrientationChoice(PdfPrintOrientation Value, string Label);
-public sealed record PrintScaleChoice(PdfPrintScaleMode Value, string Label, string Description);
+public sealed record PrintOrientationChoice(PrintOrientation Value, string Label);
+public sealed record PrintScaleChoice(PrintScaleMode Value, string Label, string Description);
 public sealed record PrintPagesPerSheetChoice(int Value, string Label);
 
 public sealed class PrintPreviewSheetViewModel : IDisposable {
     internal const double MaximumPreviewWidth = 350D;
 
-    public PrintPreviewSheetViewModel(PdfPrintSheet sheet, PdfPrintSheetImage image, string label) {
+    public PrintPreviewSheetViewModel(PrintSheet sheet, PrintSheetImage image, string label) {
         double scale = MaximumPreviewWidth / sheet.PaperSize.Width.ToPoints();
         SheetNumber = sheet.SheetNumber;
         Label = label;
@@ -32,7 +32,7 @@ public sealed class PrintPreviewSheetViewModel : IDisposable {
     public int SheetNumber { get; }
     public double Width { get; }
     public double Height { get; }
-    public IReadOnlyList<PdfPrintPlacement> Placements { get; }
+    public IReadOnlyList<PrintPlacement> Placements { get; }
     public Bitmap Image { get; }
     public string Label { get; }
 
@@ -48,9 +48,9 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
     private readonly StudioStorageAccess _storage;
     private readonly Func<string, CancellationToken, Task<PdfDocument>> _readSnapshot;
     private readonly Func<CancellationToken, Task<string?>> _pickPrintFile;
-    private readonly IPdfPrinterService _printers;
+    private readonly IPrintService _printers;
     private readonly StudioJobHistory? _jobHistory;
-    private PdfPrintJob? _preparedPrint;
+    private PrintJob? _preparedPrint;
     private bool _disposed;
     private bool _delivering;
     private CancellationTokenSource? _cancellation;
@@ -58,7 +58,7 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
     public PrintPreviewViewModel(Func<CancellationToken, Task<string?>> pickPdf) : this(pickPdf, null) { }
 
     internal PrintPreviewViewModel(Func<CancellationToken, Task<string?>> pickPdf, IStudioLocalizer? localizer, StudioStorageAccess? storage = null,
-        Func<string, CancellationToken, Task<PdfDocument>>? readSnapshot = null, IPdfPrinterService? printers = null,
+        Func<string, CancellationToken, Task<PdfDocument>>? readSnapshot = null, IPrintService? printers = null,
         Func<CancellationToken, Task<string?>>? pickPrintFile = null, StudioJobHistory? jobHistory = null) {
         _pickPdf = pickPdf;
         _localizer = localizer ?? StudioLocalization.Current;
@@ -74,15 +74,15 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
             new("A3", PdfPageSizes.A3)
         ];
         OrientationChoices = [
-            Orientation(PdfPrintOrientation.Automatic),
-            Orientation(PdfPrintOrientation.Portrait),
-            Orientation(PdfPrintOrientation.Landscape)
+            Orientation(PrintOrientation.Automatic),
+            Orientation(PrintOrientation.Portrait),
+            Orientation(PrintOrientation.Landscape)
         ];
         ScaleChoices = [
-            Scale(PdfPrintScaleMode.Fit),
-            Scale(PdfPrintScaleMode.ActualSize),
-            Scale(PdfPrintScaleMode.Fill),
-            Scale(PdfPrintScaleMode.Custom)
+            Scale(PrintScaleMode.Fit),
+            Scale(PrintScaleMode.ActualSize),
+            Scale(PrintScaleMode.Fill),
+            Scale(PrintScaleMode.Custom)
         ];
         PagesPerSheetChoices = [
             new(1, T("PagesPerSheet.One")),
@@ -178,7 +178,7 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
         ClearPreview();
 
         try {
-            PdfPrintPlanRequest request = new() {
+            PrintPlanRequest request = new() {
                 InputPath = InputPath,
                 Pages = string.IsNullOrWhiteSpace(Pages) ? null : Pages,
                 PaperSize = SelectedPaper.Size,
@@ -196,8 +196,8 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
             Status = T("Status.Rendering");
             using IDisposable? permit = _jobHistory is null ? null : await _jobHistory.EnterAsync(operation.Token).ConfigureAwait(true);
             // Sources that cannot print as vector content are rasterized at the selected print resolution.
-            var jobOptions = new PdfPrintJobOptions { RasterContentDpi = PrintDpi };
-            PdfPrintJob job = await Task.Run(() => PdfPrintJob.Create(document, request, jobOptions, operation.Token), operation.Token).ConfigureAwait(true);
+            var jobOptions = new PrintJobOptions { RasterContentDpi = PrintDpi };
+            PrintJob job = await Task.Run(() => PrintJob.Create(document, request, jobOptions, operation.Token), operation.Token).ConfigureAwait(true);
             // Thumbnails render the job content that delivery sends, at roughly twice the display width.
             var rendered = await Task.Run(() => job.Plan.Sheets.Take(MaximumPreviewPages).Select(sheet => {
                 double dpi = Math.Clamp(PrintPreviewSheetViewModel.MaximumPreviewWidth * 2 * 72 / sheet.PaperSize.Width.ToPoints(), 36D, 300D);
@@ -205,8 +205,8 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
             }).ToArray(), operation.Token).ConfigureAwait(true);
             operation.Token.ThrowIfCancellationRequested();
             if (_disposed) return;
-            PdfPrintPlan plan = job.Plan;
-            foreach ((PdfPrintSheet sheet, PdfPrintSheetImage image) in rendered) {
+            PrintPlan plan = job.Plan;
+            foreach ((PrintSheet sheet, PrintSheetImage image) in rendered) {
                 Sheets.Add(new PrintPreviewSheetViewModel(sheet, image,
                     _localizer.Format("PrintPreview.Sheet.Label", sheet.SheetNumber)));
             }
@@ -253,10 +253,10 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
         ClearPreview();
     }
 
-    private PrintOrientationChoice Orientation(PdfPrintOrientation value) =>
+    private PrintOrientationChoice Orientation(PrintOrientation value) =>
         new(value, T($"Orientation.{value}"));
 
-    private PrintScaleChoice Scale(PdfPrintScaleMode value) =>
+    private PrintScaleChoice Scale(PrintScaleMode value) =>
         new(value, T($"Scale.{value}.Label"), T($"Scale.{value}.Description"));
 
     private string T(string suffix) =>

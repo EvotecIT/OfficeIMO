@@ -8,27 +8,27 @@ internal static partial class CupsPdfPrinter {
     private const long TypeBlackAndWhite = 0x4, TypeColor = 0x8, TypeDuplex = 0x10, TypeCollate = 0x80;
 
     /// <summary>Builds capabilities from <c>lpoptions -p queue -l</c> choices and the <c>lpoptions -p queue</c> destination attributes.</summary>
-    internal static PdfPrinterCapabilities ParseCapabilities(string printerName, string choices, string destination) {
+    internal static PrinterCapabilities ParseCapabilities(string printerName, string choices, string destination) {
         Dictionary<string, (IReadOnlyList<string> Values, string? Default)> options = ParseChoices(choices);
         long? type = null;
         Match typeMatch = Regex.Match(destination, @"(?:^|\s)printer-type=(\d+)", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         if (typeMatch.Success && long.TryParse(typeMatch.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out long parsedType)) type = parsedType;
 
-        var media = new List<PdfPrinterMedia>();
-        PdfPrinterMedia? defaultMedia = null;
+        var media = new List<PrinterMedia>();
+        PrinterMedia? defaultMedia = null;
         if (TryGetOption(options, out var sizes, "PageSize", "media")) {
             foreach (string value in sizes.Values) {
                 if (value.StartsWith("Custom.", StringComparison.OrdinalIgnoreCase)) continue;
-                var item = new PdfPrinterMedia(value, value, PdfPrinterMediaNames.TryGetSize(value));
+                var item = new PrinterMedia(value, value, PdfPrinterMediaNames.TryGetSize(value));
                 media.Add(item);
                 if (value == sizes.Default) defaultMedia = item;
             }
         }
 
-        IReadOnlyList<PdfPaperSourceInfo> sources = [];
+        IReadOnlyList<PrintPaperSourceInfo> sources = [];
         foreach (string key in new[] { "InputSlot", "media-source" }) {
             if (!options.TryGetValue(key, out var slots)) continue;
-            sources = slots.Values.Select(value => new PdfPaperSourceInfo(key + "=" + value, value)).ToArray();
+            sources = slots.Values.Select(value => new PrintPaperSourceInfo(key + "=" + value, value)).ToArray();
             break;
         }
 
@@ -43,7 +43,7 @@ internal static partial class CupsPdfPrinter {
             color = colorChoices.Values.Any(value => value.IndexOf("RGB", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 value.IndexOf("CMY", StringComparison.OrdinalIgnoreCase) >= 0 || value.Equals("color", StringComparison.OrdinalIgnoreCase));
 
-        var resolutions = new List<PdfPrinterResolution>();
+        var resolutions = new List<PrinterDpi>();
         if (TryGetOption(options, out var resolutionChoices, "Resolution", "printer-resolution")) {
             foreach (string value in resolutionChoices.Values) {
                 Match match = Regex.Match(value, @"^(\d{2,5})(?:x(\d{2,5}))?dpi$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
@@ -54,7 +54,7 @@ internal static partial class CupsPdfPrinter {
             }
         }
 
-        return new PdfPrinterCapabilities {
+        return new PrinterCapabilities {
             PrinterName = printerName,
             Media = media,
             DefaultMedia = defaultMedia,

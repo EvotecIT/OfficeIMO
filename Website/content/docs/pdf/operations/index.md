@@ -83,11 +83,11 @@ The same conversion is available as `OfficeWorkflow.ConvertToPdfA` in `OfficeIMO
 using OfficeIMO.Pdf;
 using OfficeIMO.Workflows;
 
-var printers = new PdfPrinterService();
-PdfPrinterCapabilities capabilities = await printers.GetCapabilitiesAsync("Office printer");
+var printers = new PrintService();
+PrinterCapabilities capabilities = await printers.GetCapabilitiesAsync("Office printer");
 
 PdfDocument document = await PdfDocument.LoadAsync("report.pdf");
-PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest {
+PrintJob job = PrintJob.Create(document, new PrintPlanRequest {
     InputPath = "report.pdf",
     Pages = "1-8",
     PagesPerSheet = 2,
@@ -95,20 +95,20 @@ PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest {
 });
 File.WriteAllBytes("sheet-1.png", job.RenderSheet(1, dpi: 96).GetPng());
 
-PdfPrintSubmission receipt = await printers.SubmitAsync(job, new PdfPrintDeliveryOptions {
+PrintSubmission receipt = await printers.SubmitAsync(job, new PrintDeliveryOptions {
     PrinterName = "Office printer",
     Copies = 2,
-    Duplex = PdfPrintDuplex.LongEdge
+    Duplex = PrintDuplex.LongEdge
 });
-PdfPrintJobStatus status = await printers.WaitForJobAsync(receipt.PrinterName, receipt.JobId, TimeSpan.FromMinutes(5));
+PrintJobSnapshot status = await printers.WaitForJobAsync(receipt.PrinterName, receipt.JobId, TimeSpan.FromMinutes(5));
 ```
 
-To print a Word, Excel, PowerPoint or other document, call `printers.PrintAsync(new OfficePrintRequest { ... })`: it converts in memory, composes the job and submits it in one step.
+To print a Word, Excel, PowerPoint or other document, call `printers.PrintAsync(new PrintRequest { ... })`: it converts in memory, composes the job and submits it in one step.
 
 - **Layout:** 1, 2, 4, 6 or 9 pages per sheet, odd or even pages, fit, actual size, fill or a custom percentage, per-edge margins, alignment, and grayscale.
 - **Printer:** list queues with `GetPrintersAsync`, read media, trays, duplex, color and resolutions with `GetCapabilitiesAsync`, then choose copies, duplex and paper source.
 - **Permissions and limits:** PDF print restrictions are enforced, and sheet, content and pixel budgets bound the work. Pages that can't be placed as vector content, such as print-only documents, are rasterized and the job reports why.
-- **Receipt:** the job identifier confirms that the queue accepted the job, not that paper came out. Follow it with `GetJobAsync`, `WaitForJobAsync` or `CancelJobAsync`. A `PdfPrintDeliveryException` means submission began, so check the queue before retrying.
+- **Receipt:** the job identifier confirms that the queue accepted the job, not that paper came out. Follow it with `GetJobAsync`, `WaitForJobAsync` or `CancelJobAsync`. A `PrintDeliveryException` means submission began, so check the queue before retrying.
 
 From the command line, use `officeimo workflow printers`, `officeimo workflow print report.pdf --printer "Office printer"` and `officeimo workflow print-job status --printer "Office printer" --job <id>`. In PowerShell, use `Send-OfficePrinter`, `Get-OfficePrinterCapability`, `Get-OfficePrintJob` and `Stop-OfficePrintJob`.
 

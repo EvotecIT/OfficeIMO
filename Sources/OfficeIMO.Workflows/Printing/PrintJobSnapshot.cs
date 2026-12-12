@@ -1,7 +1,7 @@
 namespace OfficeIMO.Workflows;
 
 /// <summary>State of a submitted print job, reported the same way by every transport.</summary>
-public enum PdfPrintJobState {
+public enum PrintJobState {
     /// <summary>Waiting to be processed.</summary>
     Pending,
     /// <summary>Held or paused, and not yet eligible for processing.</summary>
@@ -26,30 +26,30 @@ public enum PdfPrintJobState {
 /// <param name="PrinterName">The printer name or URI the job was submitted to.</param>
 /// <param name="JobId">The receipt's job identifier.</param>
 /// <param name="State">Current state.</param>
-public sealed record PdfPrintJobStatus(string PrinterName, string JobId, PdfPrintJobState State) {
+public sealed record PrintJobSnapshot(string PrinterName, string JobId, PrintJobState State) {
     /// <summary>Machine-readable reasons, such as <c>job-printing</c>, <c>media-empty</c> or <c>paused</c>.</summary>
     public IReadOnlyList<string> StateReasons { get; init; } = [];
     /// <summary>Human-readable status text from the printer or spooler.</summary>
     public string? StateMessage { get; init; }
     /// <summary>The printer's own state when the job was read, such as <c>media-empty</c> while the job waits; set by
-    /// <see cref="PdfPrinterServiceExtensions.WatchJobAsync"/>, otherwise null.</summary>
-    public PdfPrinterStatus? Printer { get; init; }
+    /// <see cref="PrintServiceExtensions.WatchJobAsync"/>, otherwise null.</summary>
+    public PrinterStatus? Printer { get; init; }
     /// <summary>True for canceled, aborted, completed and removed jobs, whose state no longer changes.</summary>
-    public bool IsTerminal => State is PdfPrintJobState.Canceled or PdfPrintJobState.Aborted or PdfPrintJobState.Completed or PdfPrintJobState.Removed;
+    public bool IsTerminal => State is PrintJobState.Canceled or PrintJobState.Aborted or PrintJobState.Completed or PrintJobState.Removed;
 }
 
-/// <summary>Operations composed from the <see cref="IPdfPrinterService"/> members.</summary>
-public static partial class PdfPrinterServiceExtensions {
+/// <summary>Operations composed from the <see cref="IPrintService"/> members.</summary>
+public static partial class PrintServiceExtensions {
     /// <summary>Polls a submitted job until it reaches a terminal state.</summary>
     /// <param name="printers">Printer service the job was submitted through.</param>
-    /// <param name="printerName">The receipt's <see cref="PdfPrintSubmission.PrinterName"/>.</param>
-    /// <param name="jobId">The receipt's <see cref="PdfPrintSubmission.JobId"/>.</param>
+    /// <param name="printerName">The receipt's <see cref="PrintSubmission.PrinterName"/>.</param>
+    /// <param name="jobId">The receipt's <see cref="PrintSubmission.JobId"/>.</param>
     /// <param name="timeout">Longest wait, or <see cref="Timeout.InfiniteTimeSpan"/>.</param>
     /// <param name="pollInterval">Delay between queries; defaults to one second.</param>
     /// <param name="cancellationToken">Stops waiting; the job is not canceled.</param>
     /// <returns>The job in its terminal state.</returns>
     /// <exception cref="TimeoutException">The job was not terminal when the timeout elapsed.</exception>
-    public static async Task<PdfPrintJobStatus> WaitForJobAsync(this IPdfPrinterService printers, string printerName, string jobId, TimeSpan timeout,
+    public static async Task<PrintJobSnapshot> WaitForJobAsync(this IPrintService printers, string printerName, string jobId, TimeSpan timeout,
         TimeSpan? pollInterval = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(printers);
         TimeSpan interval = PrintJobPolling.Interval(timeout, pollInterval);
@@ -60,22 +60,22 @@ public static partial class PdfPrinterServiceExtensions {
     /// <summary>
     /// Follows a submitted job: yields its first status, then each change of the job or of the printer it waits on, and ends after the
     /// terminal status. It polls like <see cref="WaitForJobAsync"/> and reads the printer's state with each poll, so a job held up by
-    /// <c>media-empty</c> or a paused queue shows why in <see cref="PdfPrintJobStatus.Printer"/>.
+    /// <c>media-empty</c> or a paused queue shows why in <see cref="PrintJobSnapshot.Printer"/>.
     /// </summary>
     /// <param name="printers">Printer service the job was submitted through.</param>
-    /// <param name="printerName">The receipt's <see cref="PdfPrintSubmission.PrinterName"/>.</param>
-    /// <param name="jobId">The receipt's <see cref="PdfPrintSubmission.JobId"/>.</param>
+    /// <param name="printerName">The receipt's <see cref="PrintSubmission.PrinterName"/>.</param>
+    /// <param name="jobId">The receipt's <see cref="PrintSubmission.JobId"/>.</param>
     /// <param name="timeout">Longest wait for the terminal status, or <see cref="Timeout.InfiniteTimeSpan"/>.</param>
     /// <param name="pollInterval">Delay between queries; defaults to one second.</param>
     /// <param name="cancellationToken">Stops following; the job is not canceled.</param>
     /// <exception cref="TimeoutException">The job was not terminal when the timeout elapsed.</exception>
-    public static IAsyncEnumerable<PdfPrintJobStatus> WatchJobAsync(this IPdfPrinterService printers, string printerName, string jobId, TimeSpan timeout,
+    public static IAsyncEnumerable<PrintJobSnapshot> WatchJobAsync(this IPrintService printers, string printerName, string jobId, TimeSpan timeout,
         TimeSpan? pollInterval = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(printers);
         TimeSpan interval = PrintJobPolling.Interval(timeout, pollInterval);
         var printerQueries = new PrinterStatusReader(printers, printerName);
         return PrintJobPolling.WatchAsync(async token => {
-                PdfPrintJobStatus job = await printers.GetJobAsync(printerName, jobId, token).ConfigureAwait(false);
+                PrintJobSnapshot job = await printers.GetJobAsync(printerName, jobId, token).ConfigureAwait(false);
                 return job with { Printer = await printerQueries.ReadAsync(token).ConfigureAwait(false) };
             }, status => status.IsTerminal, status => status.State.ToString(), PrintStatusComparer.Instance, jobId, timeout, interval, cancellationToken);
     }
@@ -85,7 +85,7 @@ public static partial class PdfPrinterServiceExtensions {
     /// <param name="printerName">Installed queue name, or an <c>ipp://</c> or <c>ipps://</c> printer URI.</param>
     /// <param name="pollInterval">Delay between queries; defaults to five seconds.</param>
     /// <param name="cancellationToken">Ends the stream.</param>
-    public static IAsyncEnumerable<PdfPrinterStatus> WatchPrinterAsync(this IPdfPrinterService printers, string printerName, TimeSpan? pollInterval = null,
+    public static IAsyncEnumerable<PrinterStatus> WatchPrinterAsync(this IPrintService printers, string printerName, TimeSpan? pollInterval = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(printers);
         TimeSpan interval = PrintJobPolling.Interval(Timeout.InfiniteTimeSpan, pollInterval ?? TimeSpan.FromSeconds(5));
@@ -95,16 +95,16 @@ public static partial class PdfPrinterServiceExtensions {
 
     /// <summary>Reads the printer's state alongside a job, and stops asking once the printer cannot report it.</summary>
     private sealed class PrinterStatusReader {
-        private readonly IPdfPrinterService _printers;
+        private readonly IPrintService _printers;
         private readonly string _printerName;
         private bool _unavailable;
 
-        public PrinterStatusReader(IPdfPrinterService printers, string printerName) {
+        public PrinterStatusReader(IPrintService printers, string printerName) {
             _printers = printers;
             _printerName = printerName;
         }
 
-        public async Task<PdfPrinterStatus?> ReadAsync(CancellationToken token) {
+        public async Task<PrinterStatus?> ReadAsync(CancellationToken token) {
             if (_unavailable) return null;
             try {
                 return await _printers.GetPrinterStatusAsync(_printerName, token).ConfigureAwait(false);
@@ -118,17 +118,17 @@ public static partial class PdfPrinterServiceExtensions {
 }
 
 /// <summary>Compares statuses by what a watcher sees: state, reasons, message and the printer's state.</summary>
-internal sealed class PrintStatusComparer : IEqualityComparer<PdfPrintJobStatus>, IEqualityComparer<PdfPrinterStatus> {
+internal sealed class PrintStatusComparer : IEqualityComparer<PrintJobSnapshot>, IEqualityComparer<PrinterStatus> {
     internal static PrintStatusComparer Instance { get; } = new();
 
-    public bool Equals(PdfPrintJobStatus? x, PdfPrintJobStatus? y) => x is null || y is null ? ReferenceEquals(x, y)
+    public bool Equals(PrintJobSnapshot? x, PrintJobSnapshot? y) => x is null || y is null ? ReferenceEquals(x, y)
         : x.State == y.State && x.StateReasons.SequenceEqual(y.StateReasons) && x.StateMessage == y.StateMessage && Equals(x.Printer, y.Printer);
 
-    public bool Equals(PdfPrinterStatus? x, PdfPrinterStatus? y) => x is null || y is null ? ReferenceEquals(x, y)
+    public bool Equals(PrinterStatus? x, PrinterStatus? y) => x is null || y is null ? ReferenceEquals(x, y)
         : x.State == y.State && x.StateReasons.SequenceEqual(y.StateReasons) && x.StateMessage == y.StateMessage && x.IsAcceptingJobs == y.IsAcceptingJobs;
 
-    public int GetHashCode(PdfPrintJobStatus status) => (int)status.State;
-    public int GetHashCode(PdfPrinterStatus status) => (int)status.State;
+    public int GetHashCode(PrintJobSnapshot status) => (int)status.State;
+    public int GetHashCode(PrinterStatus status) => (int)status.State;
 }
 
 /// <summary>Polls a job query until it reports a terminal state, bounding every query by the remaining wait.</summary>
