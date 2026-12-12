@@ -54,6 +54,8 @@ namespace OfficeIMO.Access {
                 bool updateOnly = pending.Values.All(edit => edit.Kind == AccessRowEdit.Operation.Update);
                 bool scalarUpdate = AccessNativeWriter.SupportsUserScalarUpdateProfile(Inspection) && updateOnly &&
                     (Profile != AccessFormatProfile.Ace12 ||
+                        native.Indexes.Any(index => index.Descending.Any(descending => descending) ||
+                            index.Columns.Any(c => c.Type == 10 && (c.SortOrder != 1033 || c.SortVersion != 0))) ||
                         table.Columns.Any(column => column.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText))) &&
                     !pending.Values.Any(edit => edit.Values!.Keys.Any(name => {
                         AccessColumn field = table.Columns[name];
