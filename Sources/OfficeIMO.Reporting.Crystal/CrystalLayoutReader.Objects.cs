@@ -135,6 +135,7 @@ internal sealed partial class CrystalLayoutReader {
             bool xiFooterNumber = IsXiPageFooterNumber(field, bandType);
             bool isPageNumber = field is ("Page Number", 3, 17) || xiFooterNumber;
             formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: isPageNumber, dataRefresh: dataRefresh,
+                allowHtmlHeader: field.Pool == 1 && bandType == 0x0091,
                 allowLegacyClipping: xiFooterNumber || (UsesLegacyPositionedLayout && (fieldType == CrystalSavedFieldType.Number || isPageNumber)));
             clipOverflow = formatting.ClipOverflow;
             _usesNumericClipping |= clipOverflow && visibility is not { Suppressed: true, Condition: null };
@@ -158,6 +159,10 @@ internal sealed partial class CrystalLayoutReader {
                     _requiresDataRefresh = true;
                 }
             }
+            Require(!formatting.InlineHtml || (!canGrow
+                && expression is CrystalStaticExpression or CrystalDeclarativeFormula { RequiresPrintPass: false }
+                && visibility is { Suppressed: false, Condition: null, DisplayString: null }
+                && conditions is null && height >= 2 * font.Size), "HTML formula field presentation");
             Require(!formatting.SuppressZero || !expression.DependsOnPage, "Numeric zero layout on a page counter");
             expressions.Add(formatting.RequiresNonNegativeInteger ? new CrystalNonNegativeIntegerExpression(expression) : expression);
             bool fixedSpecialField = field is ("Print Date", 3, 0) || IsGroupNameField(field, bandType);
@@ -166,6 +171,7 @@ internal sealed partial class CrystalLayoutReader {
                 clipOverflow = height < 2 * font.Size;
                 truncateWrappedLines = !clipOverflow;
             }
+            if (formatting.InlineHtml) truncateWrappedLines = true;
             hasFixedScalarClipping = formatting.ClipOverflow || (fixedSpecialField && clipOverflow);
             isFixedRightAlignedTitle = _isVersionFourteen && !_subreport && bandType == 0x008d && field.Pool == 1 && !canGrow
                 && alignment == ReportTextAlignment.Right && height < 2 * font.Size && border == default
@@ -201,6 +207,7 @@ internal sealed partial class CrystalLayoutReader {
                 IsFixedRightAlignedTitle = isFixedRightAlignedTitle,
                 GregorianDate = formatting.GregorianDate,
                 AppendTwelveHourClock = formatting.AppendTwelveHourClock,
+                InterpretInlineHtml = formatting.InlineHtml,
                 SuppressZeroDisplay = formatting.SuppressZero,
                 DisplayText = visibility.DisplayString?.Formula,
                 ToolTip = visibility.ToolTip,

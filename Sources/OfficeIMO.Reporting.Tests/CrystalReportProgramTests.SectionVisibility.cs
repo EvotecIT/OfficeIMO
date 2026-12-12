@@ -185,7 +185,8 @@ public sealed partial class CrystalReportProgramTests {
         (byte[] Tail, byte[]? DetailReferences)? legacySectionData = null, string detailFont = "Arial", bool growDetail = false,
         byte[]? pageRecords = null, bool legacyClippedFields = false, string? pageHeaderSectionName = null,
         int? pageHeaderVisibility = null, bool emptyPageHeader = false, byte[]? pageFooterObject = null, int pageFooterHeight = 400,
-        byte[][]? reportFooterObjects = null, bool bottomFooterArea = false, bool hiddenFooterArea = false, byte[]? footerConditions = null) {
+        byte[][]? reportFooterObjects = null, bool bottomFooterArea = false, bool hiddenFooterArea = false, byte[]? footerConditions = null,
+        byte headerInterpretation = 0, int? headerHeight = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -232,7 +233,7 @@ public sealed partial class CrystalReportProgramTests {
         }
         byte[] Text(string field, byte pool, int ordinal, bool numeric = false, (string Group, string Decimal)? separators = null,
             byte[]? conditions = null, (int Color, byte[] Sides)? border = null, bool grows = false, int? height = null,
-            string fontName = "Arial") => [
+            string fontName = "Arial", byte interpretation = 0) => [
             .. Record(0x009f, Record(0x009e, Dword(5000), Dword(height ?? (conditions is null ? 250 : 400)), new byte[8], Name(string.Empty), Dword(-1),
                 Record(0x0151), Record(0x0165), Name(string.Empty)), Reference(field, pool, ordinal), new byte[6], Word(ordinal), [pool]),
             .. Record(0x00be, Word(0), Word(0)),
@@ -250,7 +251,7 @@ public sealed partial class CrystalReportProgramTests {
                 Name(string.Empty), Word(legacyClippedFields ? 1 : 0), new byte[4], Name("<Default Format>"),
                 legacyClippedFields ? [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] : []), Unset(14)) : Record(0x00f9)),
             .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
-            .. Record(0x00fb, Record(0x00fa, [1], new byte[16], Dword(65536), Dword(0), [0]), Unset(7)),
+            .. Record(0x00fb, Record(0x00fa, [1], new byte[14], [interpretation, 0], Dword(65536), Dword(0), [0]), Unset(7)),
             .. Record(0x00eb), .. Record(0x00a0)
         ];
         return [
@@ -286,8 +287,9 @@ public sealed partial class CrystalReportProgramTests {
                     printAtBottom: printReportFooterAtBottom, sectionBreak: reportFooterSectionBreak) : Area(2)),
             .. Record(0x0083),
             .. Record(0x0084), .. Record(0x009b, [1], Word(0)),
-            .. (emptyPageHeader ? Area(1, 0x0091, 0, []) : includePageHeader ? Area(1, 0x0091, 400,
-                pageHeaderObject ?? Text(headerName, headerPool, headerIndex, numericFurniture, headerSeparators),
+            .. (emptyPageHeader ? Area(1, 0x0091, 0, []) : includePageHeader ? Area(1, 0x0091, headerHeight ?? 400,
+                pageHeaderObject ?? Text(headerName, headerPool, headerIndex, numericFurniture, headerSeparators,
+                    height: headerHeight, interpretation: headerInterpretation),
                 conditional: pageHeaderVisibility.HasValue ||
                     (conditionalPageHeader && !numericFurniture && pageHeaderBackground is null && pageHeaderObject is null),
                 background: pageHeaderBackground, sectionName: pageHeaderSectionName,

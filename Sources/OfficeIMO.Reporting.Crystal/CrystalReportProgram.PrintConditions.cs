@@ -69,7 +69,11 @@ internal sealed partial class CrystalReportProgram {
                         || ((property == CrystalPrintProperty.SectionVisibility || (isVersionFourteen && references.Length == 1
                             && references[0].Pool == 1)) && IsAttributes(1, 15)))),
                     "Conditional object visibility attributes");
-                condition = condition with { AllowsPageNumber = allowsPageNumber, UsesGroupName = groupName, UsesFooterCount = scopedVisibility };
+                condition = condition with {
+                    AllowsPageNumber = allowsPageNumber, UsesGroupName = groupName, UsesFooterCount = scopedVisibility,
+                    AllowsReportTotal = isVersionFourteen && property == CrystalPrintProperty.ObjectVisibility
+                        && references.Length == 1 && references[0].Pool == 1 && IsAttributes(1, 3)
+                };
                 break;
             case CrystalPrintProperty.DisplayString:
                 bool stringField = IsAttributes(1, 9);

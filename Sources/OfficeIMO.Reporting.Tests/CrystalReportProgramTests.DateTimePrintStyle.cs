@@ -18,9 +18,11 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("de-DE", "06.03.2026", "dd\".\"mm\".\"yyyy", false)]
     [InlineData("en-US", "3/6/2026  5:18:19 PM", "m\"/\"d\"/\"yyyy  h:mm:ss AM/PM", true)]
     [InlineData("de-DE", "06.03.2026  5:18:19 PM", "dd\".\"mm\".\"yyyy  h:mm:ss AM/PM", true)]
+    [InlineData("en-US", "3/6/2026", "m\"/\"d\"/\"yyyy", false, true)]
     public void NativeDateTimeSystemShortDateUsesRunCultureWithoutChangingTheScalar(
-        string cultureName, string renderedDate, string excelFormat, bool includeClock) {
-        using var source = DateTimeShortStyleReport(dateTimeOrder: includeClock ? (byte)0 : (byte)2, storeClockOptions: true);
+        string cultureName, string renderedDate, string excelFormat, bool includeClock, bool hiddenClock = false) {
+        using var source = DateTimeShortStyleReport(dateTimeOrder: includeClock || hiddenClock ? (byte)0 : (byte)2,
+            storeClockOptions: true, hiddenSeconds: hiddenClock ? (byte)2 : null);
         var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
@@ -102,13 +104,23 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
     }
 
-    private static MemoryStream DateTimeShortStyleReport(byte dateTimeOrder, bool storeClockOptions = false) {
+    [Fact]
+    public void NativeDateTimeWithVisibleSecondsCannotBeReducedToDateOnly() {
+        using var source = DateTimeShortStyleReport(0, hiddenSeconds: 0);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+        Assert.Contains("Combined date and time clock style", failure.Message);
+    }
+
+    private static MemoryStream DateTimeShortStyleReport(byte dateTimeOrder, bool storeClockOptions = false, byte? hiddenSeconds = null) {
         byte[] style = [2, 1, 0, 0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0, 0, 0, 0, 2, 47, 0,
             0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0];
         byte[] date = Calculated("ActualDate", "{Items.RecordDate}", CrystalSavedFieldType.DateTime, hasFormula: false, hasField: true,
             [Reference("Items.RecordDate", 0, 2)]);
         byte[]? clock = storeClockOptions ? [0, 1, 1, 0, 0, .. Name("AM"), .. Name("PM"), .. Name(":"), .. Name(":")] : null;
-        byte[] content = [.. DeclarativeDefinition(extraFormulas: date, extraFields: Field("RecordDate", CrystalSavedFieldType.DateTime)),
+        if (hiddenSeconds is { } seconds) clock = [1, 1, 2, 2, seconds, .. Name(""), .. Name(""), .. Name(":"), .. Name(":")];
+        byte[] content = [.. (hiddenSeconds.HasValue ? Record(0x0064, Word(14), new byte[3]) : Array.Empty<byte>()),
+            .. DeclarativeDefinition(extraFormulas: date, extraFields: Field("RecordDate", CrystalSavedFieldType.DateTime)),
             .. ConditionalDetailLayout(-1, -1, colorRef: 0, displayedField: ("@ActualDate", 1, 7), dateStyle: style, dateTimeOrder: dateTimeOrder,
                 timeStyle: clock)];
         return new MemoryStream(OfficeCompoundFileWriter.Write([

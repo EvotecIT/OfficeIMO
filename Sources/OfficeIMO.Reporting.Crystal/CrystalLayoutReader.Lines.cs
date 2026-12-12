@@ -76,7 +76,9 @@ internal sealed partial class CrystalLayoutReader {
             ToRgb(color & 0xffffff), dashStyle) {
             // The outer edge of the nested subtotal stroke extends a quarter point into the preceding band.
             AllowedTopOverlap = HasNestedBands && bandType == 0x0099 && top == .5 && stroke == 30 && edges[2] == 1 ? .25
-                : sharedBandBoundary && top == 0 && edges[2] == 1 && stroke == 20 ? .5 : 0
+                : sharedBandBoundary && top == 0 && edges[2] == 1 && stroke == 20 ? .5
+                : _isVersionFourteen && bandType == 0x008f && bandIndex > 0 && printAtPageBottom
+                    && top == .4 && edges[2] == 1 && stroke == 20 ? .1 : 0
         };
     }
 

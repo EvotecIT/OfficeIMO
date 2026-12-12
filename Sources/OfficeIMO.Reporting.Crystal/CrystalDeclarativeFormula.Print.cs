@@ -45,7 +45,8 @@ internal sealed partial class CrystalDeclarativeFormula {
                 Require(!condition.DisplaysCurrentNumber || UsesCurrentField, "The display formula must read the current number.");
             }
             bool usesPageNumber = condition.AllowsPageNumber && result.PrintUsage == PrintFields.PageNumber;
-            Require(_current.Kind == TokenKind.End && !_usesCurrentDate && (result.PrintUsage == PrintFields.None || usesPageNumber),
+            bool usesTotal = condition.AllowsReportTotal && result.PrintUsage == PrintFields.ReportSummary && !result.RequiresDetailRows;
+            Require(_current.Kind == TokenKind.End && !_usesCurrentDate && (result.PrintUsage == PrintFields.None || usesPageNumber || usesTotal),
                 "The condition contains unsupported syntax or print dependencies.");
             Require(result.Depth <= MaximumEvaluationDepth, "The condition exceeds the evaluation depth limit.");
             return result;

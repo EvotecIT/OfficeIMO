@@ -88,7 +88,7 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _runFormats is not null || GregorianDate || SuppressZeroDisplay || _decoration != default
         || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || HasTextConditions
         || CurrencyHighlights is not null || _clipOverflow || TruncateWrappedLines || DisplayText is not null || ToolTip is not null
-        || Hyperlink is not null || IsRepositorySnapshot;
+        || Hyperlink is not null || IsRepositorySnapshot || InterpretInlineHtml;
 
     internal ReportTextRunFormat FormatForRun(int index) =>
         _runFormats?[index] ?? new ReportTextRunFormat(_numberFormat, NumberCulture, GregorianDate, AppendTwelveHourClock);
@@ -145,6 +145,11 @@ internal sealed partial class ReportTextItem : ReportItem {
             }
         }
         string value = string.Concat(pieces);
+        IReadOnlyList<PlacedReportTextRun>? inlineRuns = null;
+        if (InterpretInlineHtml) {
+            (value, inlineRuns) = InterpretField(value, appearance.TextRgb, scope, cancellationToken);
+            scalarValue = value;
+        }
         var (height, wrappedText) = Grows ? UsesSingleLineRichLayout
             ? (MeasureSingleLineRichText(pieces, scope, cancellationToken), null)
             : MeasureGrowingText(value, scope, cancellationToken) : (Rectangle.Height, null);
@@ -170,10 +175,10 @@ internal sealed partial class ReportTextItem : ReportItem {
             new[] { new PlacedReportText(rectangle, value, _fontSize, alignment, _bold, _decoration, _isFieldHeading) {
                 Appearance = appearance,
                 UsesInlineTabs = UsesInlineTabs,
-                StyledRuns = _runFormats?.Any(format => format.Bold.HasValue || format.TextRgb.HasValue) == true
+                StyledRuns = inlineRuns ?? (_runFormats?.Any(format => format.Bold.HasValue || format.TextRgb.HasValue) == true
                     ? pieces.Select((piece, index) => new PlacedReportTextRun(piece, _runFormats[index].Bold ?? _bold,
                         _runFormats[index].TextRgb ?? appearance.TextRgb)).ToArray()
-                    : null,
+                    : null),
                 RepeatOnHorizontalPages = RepeatOnHorizontalPages,
                 ClipOverflow = _clipOverflow,
                 IsFixedRightAlignedTitle = IsFixedRightAlignedTitle,

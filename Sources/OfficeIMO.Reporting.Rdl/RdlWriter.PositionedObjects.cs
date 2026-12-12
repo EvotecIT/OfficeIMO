@@ -55,6 +55,10 @@ internal sealed partial class RdlWriter {
     private XElement WritePositionedText(ReportTextItem text, ReportRectangle rectangle, PositionedBinding binding,
         PositionedScope scope, bool allowGrowth, List<string>? blankObjects) {
         string name = AnonymousName("Textbox");
+        if (text.InterpretInlineHtml) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_HTML_FIELD", name,
+                "The calculated HTML field requires run interpretation at execution time.");
+        }
         if (text.IsRepositorySnapshot) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_REPOSITORY_TEXT", OfficeDiagnosticSeverity.Warning,
                 "The editable textbox contains the saved literal. RDL cannot refresh it from the Crystal repository.",

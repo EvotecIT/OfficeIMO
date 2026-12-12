@@ -17,6 +17,7 @@ internal sealed record CrystalPrintCondition(string Name, CrystalPrintProperty P
     internal CrystalDeclarativeFormula? Formula { get; init; }
     internal bool IsEmpty { get; init; }
     internal bool SuppressesZero { get; init; }
+    internal bool AllowsReportTotal { get; init; }
     internal bool AllowsPageNumber { get; init; }
     internal bool UsesFooterCount { get; init; }
     internal bool UsesGroupName { get; init; }

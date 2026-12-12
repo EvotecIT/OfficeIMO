@@ -83,6 +83,35 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("42", program.ComputedFields[7].Expression!.Evaluate(scope.WithRecord(row), default));
     }
 
+    [Theory]
+    [InlineData(-5, false)]
+    [InlineData(0, true)]
+    public void FooterVisibilityUsesTheCalculatedTotalOverAllRecords(int last, bool visible) {
+        byte[] number = [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8];
+        byte[] source = [.. Record(0x0064, Word(14), new byte[3]),
+            .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFormulas: [
+                .. Formula("Raw", 0, "Sum({Items.Code})", number, flags: [0, 0, 1, 0, 1, .. new byte[14]]),
+                .. PrintCondition("Object_Visibility", 22, "{@Raw} = 0", [Reference("@Raw", 1, 7)], 1, 3)
+            ])];
+        var limits = new OfficeLegacyImportLimits();
+        var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
+        var compiled = CrystalReportProgram.Read(source, fields, 16, limits, default);
+        var layout = RecordScopedPageLayout(includePageHeader: false, pageHeight: 4200,
+            footerName: "@Raw", footerIndex: 7, numericFurniture: true,
+            footerConditions: [.. Reference("@Object_Visibility", 1, 8), .. UnsetTextReferences(13)]);
+        var definition = CrystalLayoutReader.Read(layout, fields, compiled, null!, 200, limits, default);
+        using var rows = new DataTable();
+        foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
+        rows.Rows.Add(5d, "A");
+        rows.Rows.Add((double)last, "B");
+        var options = new ReportRunOptions { Culture = CultureInfo.InvariantCulture };
+        options.SetData("Records", rows);
+        options.Parameters.Set("LanguageCode", 11d);
+        var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        var items = Assert.Single(output.Pages).Items.OfType<PlacedReportText>();
+        Assert.Equal(visible ? new[] { "A", "B", "5.00" } : new[] { "A", "B" }, items.Select(item => item.Value));
+    }
+
     private static CrystalCompiledDefinition ReadTotalSlots(byte[] formulas) {
         byte[] data = [.. Record(0x0064, Word(14), new byte[3]),
             .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFormulas: formulas)];

@@ -195,14 +195,14 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private readonly record struct FieldPrintFormat(string? Pattern, CultureInfo? Culture, bool GregorianDate,
-        bool RequiresNonNegativeInteger, bool SuppressZero, bool AppendTwelveHourClock = false, bool ClipOverflow = false);
+        bool RequiresNonNegativeInteger, bool SuppressZero, bool AppendTwelveHourClock = false, bool ClipOverflow = false, bool InlineHtml = false);
 
     private enum EmbeddedFieldKind { None, SpecialField, Database, Calculated }
     private enum DataRefreshField { None, Date, Time }
 
     private FieldPrintFormat ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,
         EmbeddedFieldKind embedded = EmbeddedFieldKind.None, bool isPageNumber = false, DataRefreshField dataRefresh = DataRefreshField.None,
-        bool allowLegacyClipping = false) {
+        bool allowLegacyClipping = false, bool allowHtmlHeader = false) {
         bool requiresNonNegativeInteger = false;
         bool suppressZero = false;
         bool clipOverflow = false;
@@ -274,33 +274,41 @@ internal sealed partial class CrystalLayoutReader {
             appendTwelveHourClock = systemShortDate && dataRefresh == DataRefreshField.None && time.Remaining > 0 && storedOrder == 0;
             Require((appendTwelveHourClock || storedOrder == order) && combined.Matches([0, 0, 0, 3, 32, 32, 0]),
                 "Combined date and time");
-            if (appendTwelveHourClock) ReadTwelveHourClock(time);
+            if (appendTwelveHourClock) appendTwelveHourClock = ReadCombinedClock(time);
             ReadUnsetReferences(dateTime, 2);
             Require(dateTime.Remaining == 0, "Additional date or time options");
         }
+        bool inlineHtml = false;
         var stringWrapper = records.ReadRecord(0x00fb, Schema);
         if (type == CrystalSavedFieldType.String) {
             var format = stringWrapper.ReadRecord(0x00fa, Schema);
             Require(format.ReadNarrow() == 1 && format.ReadInt32() == 0 && format.ReadInt32() == 0 && format.ReadInt32() == 0
-                && format.ReadUInt16() == 0 && format.ReadNarrow() == 0 && format.ReadNarrow() == 0
-                && format.ReadInt32() == 65536 && format.ReadInt32() == 0 && format.ReadNarrow() == 0, "Styled string fields");
+                && format.ReadUInt16() == 0, "Styled string fields");
+            int interpretation = format.ReadNarrow();
+            inlineHtml = interpretation == 2 && allowHtmlHeader && _isVersionFourteen && !_subreport && !strictEmbedded;
+            Require((interpretation == 0 || inlineHtml) && format.ReadNarrow() == 0 && format.ReadInt32() == 65536 && format.ReadInt32() == 0 && format.ReadNarrow() == 0, "Styled string fields");
             ReadUnsetReferences(stringWrapper, 7);
-            Require(!strictEmbedded || (format.Remaining == 0 && stringWrapper.Remaining == 0),
+            Require(!(strictEmbedded || inlineHtml) || (format.Remaining == 0 && stringWrapper.Remaining == 0),
                 "Additional embedded text options");
         }
         var end = records.ReadRecord(0x00eb, Schema);
-        Require(!(strictEmbedded || dataRefresh != DataRefreshField.None) || end.Remaining == 0, "Field format boundary");
+        Require(!(strictEmbedded || inlineHtml || dataRefresh != DataRefreshField.None) || end.Remaining == 0, "Field format boundary");
         return new FieldPrintFormat(explicitFormat ?? numberFormat, numberCulture, gregorianDate, requiresNonNegativeInteger,
-            suppressZero, appendTwelveHourClock, clipOverflow);
+            suppressZero, appendTwelveHourClock, clipOverflow, inlineHtml);
     }
 
-    private void ReadTwelveHourClock(CrystalRecordReader wrapper) {
+    private bool ReadCombinedClock(CrystalRecordReader wrapper) {
         var format = wrapper.ReadRecord(0x00f6, Schema);
-        Require(format.Consume([0, 1, 1, 0, 0]) && ReadString(format) == "AM" && ReadString(format) == "PM"
+        // All three components carry the no-hour, no-minute and no-second selectors.
+        int style = format.ReadNarrow();
+        bool hidden = _isVersionFourteen && style == 1;
+        Require((hidden ? format.Consume([1, 2, 2, 2]) : style == 0 && format.Consume([1, 1, 0, 0]))
+            && ReadString(format) == (hidden ? "" : "AM") && ReadString(format) == (hidden ? "" : "PM")
             && ReadString(format) == ":" && ReadString(format) == ":" && format.Remaining == 0,
             "Combined date and time clock style");
         ReadUnsetReferences(wrapper, 9);
         Require(wrapper.Remaining == 0, "Additional combined clock options");
+        return !hidden;
     }
 
     private string ReadDataTimeFormat(CrystalRecordReader wrapper, out bool compact) {
