@@ -102,6 +102,11 @@ foreach ($extension in 'mdb','accdb') {
                     }
                     try {
                         if ($NewApplication) {
+                            if ($kind -eq 3 -and ($obj.Controls.Item('ReportNote').Caption -cne 'Inventory detail' -or
+                                $obj.Controls.Item('Heading').OnClick -cne '[Event Procedure]' -or
+                                (Get-Content -LiteralPath $export -Raw) -notmatch 'Private Sub Heading_Click\(\)')) {
+                                throw "Report class or added control was lost in $phase."
+                            }
                             $inputEvents = @('OnKeyDown','OnKeyUp','OnKeyPress','OnMouseDown','OnMouseUp','OnMouseMove')
                             $events = $inputEvents + @('OnLoad','OnClose','OnCurrent','OnActivate','OnDeactivate','OnResize','OnError')
                             if ($kind -eq 2) { $events += 'BeforeInsert','OnDelete' }
@@ -118,6 +123,7 @@ foreach ($extension in 'mdb','accdb') {
                                 if ($obj.Properties.Item($eventName).Value -cne 'StopReview') { throw "Unexpected $eventName on $name in $phase." }
                             }
                             if ($kind -eq 2) {
+                                if ($obj.Controls.Item('ClassNote').Caption -cne 'Inventory record') { throw "Missing code-behind layout change in $phase." }
                                 if ($obj.BeforeUpdate -cne 'StopReview' -or $obj.AfterUpdate -cne 'StopReview' -or
                                     $obj.Controls.Item('Title').OnDblClick -cne 'StopReview' -or
                                     $obj.Controls.Item('Available').BeforeUpdate -cne 'StopReview' -or

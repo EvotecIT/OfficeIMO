@@ -283,6 +283,11 @@ if (args.Length == 2 && args[0] is "--verify-created-designers" or "--verify-new
         !report.EventBindings.Any(x => x.Name == "Open" && x.Expression == "StopReview") ||
         form.RecordSource != "Batches" || report.RecordSource != "Batches" ||
         (args[0] == "--verify-new-application" && (!report.Children.Any(n => n.GroupSource == "GroupId") ||
+            controls.Single(c => c.Name == "ClassNote").Caption != "Inventory record" ||
+            !document.GetVbaProject().GetModule("Report_DirectoryReport").Source.Contains("Private Sub Heading_Click()") ||
+            !report.Children.Single(n => n.Name == "Detail").Children.Any(c => c.Name == "ReportNote" && c.Caption == "Inventory detail") ||
+            !report.Children.Single(n => n.Name == "Detail").Children.Single(c => c.Name == "Heading").EventBindings.Any(e =>
+                e.Kind == AccessEventKind.Click && e.Expression == "[Event Procedure]") ||
             controls.Single(c => c.Name == "UnitPair").ControlSource != "=[Units]*2" ||
             report.Children.Single(n => n.Name == "GroupFooter1").Children.Single(c => c.Name == "GroupTotal").ControlSource != "=Sum([Units])" ||
             report.Children.Single(n => n.Name == "GroupFooter1").Children.Single(c => c.Name == "Weighted").ControlSource != "=Sum([Units]*[GroupId])" ||
@@ -356,6 +361,12 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
     }
     form.CodeBehind("Private Sub Title_Click()\r\n    ' Inert fixture\r\nEnd Sub\r\n");
     form.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Title");
+    if (args[0] == "--new-application") {
+        summary.CodeBehind("Private Sub Heading_Click()\r\n    ' Inert report fixture\r\nEnd Sub\r\n");
+        summary.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Heading");
+        form.EditLayout(d => d.Label("ClassNote", "Inventory record", 120, 690, 1300, 360));
+        summary.EditLayout(d => d.Label("ReportNote", "Inventory detail", 200, 820, 1800, 360));
+    }
     form.SetCaption("Complete", "Done");
     form.SetControlBounds("ItemText", 1500, 170, 2600, 380);
     form.SetSectionHeight(AccessSection.Detail, 1320);

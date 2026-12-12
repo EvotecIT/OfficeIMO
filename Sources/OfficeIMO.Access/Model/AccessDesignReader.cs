@@ -5,13 +5,13 @@ namespace OfficeIMO.Access {
         internal static AccessDesign ReadForPreview(AccessDesigner host) =>
             Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Form);
 
-        internal static AccessDesign ReadForEditing(AccessDesigner host) =>
-            Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Edit);
+        internal static AccessDesign ReadForEditing(AccessDesigner host, HashSet<string>? handlers) =>
+            Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Edit, handlers);
 
         internal static AccessDesign ReadForEvaluation(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections) =>
             Read(host, sections, Purpose.Report);
 
-        private static AccessDesign Read(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections, Purpose purpose) {
+        private static AccessDesign Read(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections, Purpose purpose, HashSet<string>? handlers = null) {
             var root = host.Definition;
             if (root == null || root.NativeKind != (host.Document.Reports.Contains(host) ? 151 : 150) || root.Width is not int width || root.Caption == null)
                 throw new NotSupportedException("The designer requires a decoded layout with explicit width and caption.");
@@ -22,15 +22,19 @@ namespace OfficeIMO.Access {
                         throw new NotSupportedException("Designer events can change the layout.");
                     foreach (var binding in events) {
                         if (binding.NativeId != AccessNativeDesigner.PropertyId(node.NativeKind, binding.NativeCode) ||
-                            binding.NativeType != 12 || binding.NativeDefaultWidth != 4 || binding.Value is not string name ||
-                            !host.Document.Macros.Any(m => m.HasDefinition && m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                            binding.NativeType != 12 || binding.NativeDefaultWidth != 4 || binding.Value is not string name)
+                            throw new NotSupportedException("Unqualified designer event property.");
+                        if (handlers != null && binding.NativeCode == 126 && node.Name != null &&
+                            name.Equals("[Event Procedure]", StringComparison.OrdinalIgnoreCase) && handlers.Remove(node.Name))
+                            continue;
+                        if (!host.Document.Macros.Any(m => m.HasDefinition && m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                             throw new NotSupportedException("Layout edits require a resolved, inert named macro for every event.");
                         AccessDesign.ValidateName(name);
                     }
                 }
                 CheckProperties(node, codes);
             }
-            ValidateStorage(host);
+            ValidateStorage(host, handlers != null);
             var table = host.Document.Tables.SingleOrDefault(t => t.Name.Equals(root.RecordSource, StringComparison.OrdinalIgnoreCase));
             var query = host.Document.Queries.SingleOrDefault(q => q.Name.Equals(root.RecordSource, StringComparison.OrdinalIgnoreCase));
             if (table?.IsLinked == true || (table != null && query != null) ||
@@ -165,16 +169,17 @@ namespace OfficeIMO.Access {
             _ => false
         };
 
-        private static void ValidateStorage(AccessDesigner host) {
+        private static void ValidateStorage(AccessDesigner host, bool hasClass) {
             var path = host.StoragePath;
             if (path == null || host.Streams.Count != 4) throw new NotSupportedException("Unqualified designer storage.");
             var properties = AccessNativeDesigner.EmptyProperties();
+            if (hasClass) properties[AccessNativeDatabase.HostModuleValueOffset(properties)] = 1;
             foreach (var stream in host.Streams) {
                 if (stream.Path == path + "Blob" || stream.Path == path + "TypeInfo") continue;
                 if (stream.Path == path + "BlobDelta" && stream.Payload.Length == 0) continue;
                 if (stream.Path == path + "PropData" && stream.Payload.Length == properties.Length &&
                     stream.Payload.GetBytes().SequenceEqual(properties)) continue;
-                throw new NotSupportedException("Designer deltas, class modules and custom property sets are unsupported.");
+                throw new NotSupportedException("Designer deltas, unqualified class bindings and custom property sets are unsupported.");
             }
         }
     }

@@ -43,6 +43,12 @@ namespace OfficeIMO.Access {
     public sealed class AccessDesign {
         internal readonly List<(short Kind, string Name, string? Caption, AccessColumn? Field, int Left, int Top, int Width, int Height, AccessSection Section, AccessExpression? Expression)> Controls = new();
         internal readonly HashSet<string> Removed = new(StringComparer.OrdinalIgnoreCase);
+        // The layout callback can append controls without altering the host class or its existing members.
+        internal object CaptureStructure() => new {
+            Source, Query, View, ReportHeaderHeight, ReportFooterHeight, FormHeaderHeight, FormFooterHeight,
+            PageHeaderHeight, PageFooterHeight, OrderField, GroupField, GroupHeaderHeight, GroupFooterHeight, KeepTogether
+        };
+
         internal AccessTable? Source { get; private set; }
         internal AccessQueryDefinition? Query { get; private set; }
         internal string? RecordSource => Query?.Name ?? Source?.Name;

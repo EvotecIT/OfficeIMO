@@ -5,6 +5,51 @@ namespace OfficeIMO.Access.Tests {
         private static byte[] Save(AccessDocument document) { using MemoryStream bytes = new MemoryStream(); document.Save(bytes); return bytes.ToArray(); }
         private static IEnumerable<AccessDesignerNode> Nodes(AccessDesignerNode node) => new[] { node }.Concat(node.Children.SelectMany(Nodes));
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void AddControlsWithBoundClickStubsPreservesClassesAndRejectsUnresolvedCode(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            schema.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText);
+            using var app = schema.BuildApplication();
+            var form = app.Forms.Add("Inventory", new AccessDesign("Items")
+                .Button("Done", "Close", 100, 100, 1200, 360)
+                .Label("Title", "Products", 1500, 100, 1200, 360));
+            var report = app.Reports.Add("Summary", new AccessDesign("Summary")
+                .Label("Header", "Products", 100, 100, 1200, 360));
+            form.CodeBehind("Private Sub Done_Click()\r\n    ' Retain me\r\nEnd Sub\r\n");
+            report.CodeBehind("Private Sub Header_Click()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Done");
+            void AddNote(AccessDesign design) => design.Label("Note", "Status", 100, 650, 1400, 320);
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(AddNote));
+            report.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Header");
+            var before = Save(app);
+            using (app.BeginUpdate()) {
+                form.EditLayout(AddNote);
+                Assert.Contains(Nodes(form.Definition!), n => n.Name == "Note");
+            }
+            Assert.Equal(before, Save(app));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.RemoveControl("Title")));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.FormSections(360, 360)));
+            Assert.Equal(before, Save(app));
+            var original = app.GetVbaProject();
+            form.EditLayout(AddNote);
+            report.EditLayout(AddNote);
+            using var reopened = AccessDocument.Load(new MemoryStream(Save(app)));
+            foreach (var module in original.Modules)
+                Assert.Equal(module.Source, reopened.GetVbaProject().GetModule(module.Name).Source);
+            foreach (var host in new[] { reopened.Forms["Inventory"], reopened.Reports["Summary"] }) {
+                Assert.Equal("Status", Nodes(host.Definition!).Single(n => n.Name == "Note").Caption);
+                var binding = Assert.Single(Nodes(host.Definition!).SelectMany(n => n.EventBindings));
+                Assert.Equal(AccessEventKind.Click, binding.Kind);
+                Assert.Equal("[Event Procedure]", binding.Expression);
+            }
+            report.CodeBehind("Private Sub Header_Click()\r\n    Dim localValue As Long\r\nEnd Sub\r\n");
+            var unchanged = Save(app);
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.Label("More", "Next", 100, 1000, 1200, 320)));
+            Assert.Equal(unchanged, Save(app));
+        }
+
         [Fact]
         public void EventCapabilityRequiresMutableDecodedAceApplication() {
             const string operation = "application.events.write";
