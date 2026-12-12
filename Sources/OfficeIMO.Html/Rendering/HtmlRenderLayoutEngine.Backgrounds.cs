@@ -129,7 +129,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Outer shadows and outlines can expand a zero-layout box. Its own
         // background still has no paint area, for ordinary and generated boxes.
         if (width <= 0.0001D || height <= 0.0001D) return;
-        List<HtmlRenderVisual>? color = style.BackgroundColorClip == "border-area" ? new() : null;
+        List<HtmlRenderVisual>? color = style.BackgroundColorClip == "border-area" && !ReferenceEquals(style, _surfaceRootStyle) ? new() : null;
         AddSolidBoxBackground(color ?? visuals, style, x, y, width, height, borderInsets, radii, visualSourceDescription);
         if (color != null) AddBorderAreaPaint(visuals, color, x, y, width, height, borderInsets, radii, visualSourceDescription);
 
@@ -182,7 +182,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         for (int layerIndex = style.BackgroundImageLayers.Count - 1; layerIndex >= 0; layerIndex--) {
-            List<HtmlRenderVisual>? paint = style.BackgroundImageLayers[layerIndex].Clip == "border-area" ? new() : null;
+            List<HtmlRenderVisual>? paint = style.BackgroundImageLayers[layerIndex].Clip == "border-area" && !ReferenceEquals(style, _surfaceRootStyle) ? new() : null;
             AddBackgroundImageLayer(
                 paint ?? visuals,
                 style,

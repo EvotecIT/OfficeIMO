@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Html"
   ],
-  "description": "HTML backgrounds with background-clip set to border-area paint within solid border widths, including transparent borders, and leave the padding and content clear."
+  "description": "HTML backgrounds with background-clip set to border-area paint within solid border widths, including transparent borders, and leave the padding and content clear.",
+  "pr": 4451
 }

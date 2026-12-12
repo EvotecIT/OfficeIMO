@@ -18,4 +18,26 @@ public sealed class HtmlBorderAreaTests {
         Assert.Equal(255, raster.GetPixel(40, 20).R);
         Assert.Equal(0, raster.GetPixel(90, 20).R);
     }
+
+    [Theory]
+    [InlineData("html", "blue")]
+    [InlineData("body", "linear-gradient(blue,blue)")]
+    public void PropagatedBackgroundStillCoversTheCanvas(string element, string paint) {
+        var rendered = HtmlRenderTestDriver.Render(
+            $"<style>{element}{{background:{paint};background-clip:border-area}}</style><div style='height:40px'></div>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 120, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(0, raster.GetPixel(10, 10).R);
+    }
+
+    [Fact]
+    public void InvalidOriginDoesNotReplaceTheContentBox() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<div style='padding:10px;width:40px;height:20px;background-image:linear-gradient(blue,blue);" +
+            "background-repeat:no-repeat;background-origin:content-box;background-origin:border-area'></div>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 120, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(255, raster.GetPixel(5, 5).R);
+        Assert.Equal(0, raster.GetPixel(15, 15).R);
+    }
 }
