@@ -60,7 +60,10 @@ namespace OfficeIMO.Access {
                 int position = 0;
                 foreach (var column in join.Columns)
                     yield return Row(6, ++position, join.Alias(column), AccessJoin.Field(column), 0);
-                yield return Row(7, name: join.LeftKey.Table.Name, alias: join.RightKey.Table.Name, expression: join.Condition, flag: (short)join.Kind);
+                position = 0;
+                foreach (string condition in join.Conditions)
+                    yield return Row(7, ++position, name: join.LeftKey.Table.Name, alias: join.RightKey.Table.Name,
+                        expression: condition, flag: (short)join.Kind);
                 if (join.Predicate is string predicate) yield return Row(8, expression: predicate);
                 foreach (var row in Ordering(join.Order)) yield return row;
                 joinExtra = null;

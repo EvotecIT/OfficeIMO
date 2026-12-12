@@ -140,6 +140,50 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void CompositeJoinPreservesIndependentKeysAcrossReplacement(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var left = schema.Tables.Add("Parents").Columns;
+            var right = schema.Tables.Add("Children").Columns;
+            var a = left.Add("Id", AccessDataType.Int32);
+            var b = right.Add("ParentId", AccessDataType.Int32);
+            var title = left.Add("Title", AccessDataType.ShortText, 50);
+            var basic = AccessJoin.Inner(a, b, title);
+            var composite = basic.As(title, "DisplayName").WhereEqual(a, "PickId").OrderBy(title);
+            for (int i = 1; i <= 10; i++) {
+                var x = left.Add("Part" + i, AccessDataType.Int32);
+                var y = right.Add("Part" + i, AccessDataType.Int32);
+                Assert.Throws<ArgumentException>(() => basic.AndOn(y, x));
+                Assert.Throws<ArgumentException>(() => basic.AndOn(title, y));
+                Assert.Throws<ArgumentException>(() => basic.AndOn(a, y));
+                if (i == 10) Assert.Throws<InvalidOperationException>(() => composite.AndOn(x, y));
+                else composite = composite.AndOn(x, y);
+            }
+            schema.Queries.Add("Simple", basic);
+            schema.Queries.Add("Listing", composite);
+            using var input = new MemoryStream();
+            schema.Save(input);
+            input.Position = 0;
+            using var app = AccessDocument.Load(input);
+            Assert.Single(app.Queries["Simple"].NativeRecords, r => r.Attribute == 7);
+            var query = app.Queries["Listing"];
+            Assert.Equal(10, query.NativeRecords.Count(r => r.Attribute == 7));
+            Assert.Contains(" AND [Parents].[Part9] = [Children].[Part9]", query.Sql);
+            Assert.Contains("WHERE [Parents].[Id] = [PickId]", query.Sql);
+            var p = app.Tables["Parents"].Columns;
+            var c = app.Tables["Children"].Columns;
+            query.Replace(AccessJoin.Left(p["Id"], c["ParentId"], p["Title"]).AndOn(p["Part6"], c["Part2"]));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            Assert.Equal(new[] { "[Parents].[Id] = [Children].[ParentId]", "[Parents].[Part6] = [Children].[Part2]" },
+                copy.Queries["Listing"].NativeRecords.Where(r => r.Attribute == 7).Select(r => r.Expression));
+            Assert.Empty(copy.Queries["Listing"].Parameters);
+        }
+
+        [Theory]
         [InlineData(AccessFileFormat.Mdb, true)]
         [InlineData(AccessFileFormat.Mdb, false)]
         [InlineData(AccessFileFormat.Accdb, true)]
@@ -149,8 +193,12 @@ namespace OfficeIMO.Access.Tests {
             var parents = schema.Tables.Add("Parents").Columns;
             var id = parents.Add("Id", AccessDataType.AutoNumber);
             var name = parents.Add("DisplayName", AccessDataType.ShortText, 50);
-            var child = schema.Tables.Add("Children").Columns.Add("ParentId", AccessDataType.Int32);
-            var join = keepLeft ? AccessJoin.Left(id, child, name, child) : AccessJoin.Right(child, id, name, child);
+            var office = parents.Add("OfficeId", AccessDataType.Int32);
+            var children = schema.Tables.Add("Children").Columns;
+            var child = children.Add("ParentId", AccessDataType.Int32);
+            var branch = children.Add("BranchId", AccessDataType.Int32);
+            var join = keepLeft ? AccessJoin.Left(id, child, name, child).AndOn(office, branch)
+                : AccessJoin.Right(child, id, name, child).AndOn(branch, office);
             schema.Queries.Add("Listing", join.As(child, "MatchedId"));
             using var app = schema.BuildApplication();
             AccessDesign Layout() => new AccessDesign("Example", 5000, 450).Bind(app.Queries["Listing"])
@@ -166,6 +214,8 @@ namespace OfficeIMO.Access.Tests {
             output.Position = 0;
             using var copy = AccessDocument.Load(output);
             Assert.Contains(keepLeft ? "LEFT JOIN" : "RIGHT JOIN", copy.Queries["Listing"].Sql);
+            Assert.Contains(keepLeft ? " AND [Parents].[OfficeId] = [Children].[BranchId]"
+                : " AND [Children].[BranchId] = [Parents].[OfficeId]", copy.Queries["Listing"].Sql);
             var unmatched = new AccessRowValues { ["DisplayName"] = "Lee", ["MatchedId"] = null };
             var matched = new AccessRowValues { ["DisplayName"] = "Alex", ["MatchedId"] = 4 };
             var clock = new DateTime(2026, 1, 1);

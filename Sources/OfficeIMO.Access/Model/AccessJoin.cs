@@ -1,8 +1,10 @@
 namespace OfficeIMO.Access {
     /// <summary>A saved equality join between two local tables. The document never executes the query.</summary>
     public sealed class AccessJoin : AccessQuery {
-        internal AccessColumn LeftKey { get; }
-        internal AccessColumn RightKey { get; }
+        internal const int MaximumKeys = 10;
+        private readonly (AccessColumn Left, AccessColumn Right)[] _keys;
+        internal AccessColumn LeftKey => _keys[0].Left;
+        internal AccessColumn RightKey => _keys[0].Right;
         internal AccessColumn[] Columns { get; }
         private readonly Dictionary<AccessColumn, string> _aliases;
         private readonly (AccessColumn Column, AccessQueryParameter Parameter)[] _filters =
@@ -26,8 +28,9 @@ namespace OfficeIMO.Access {
 
         private AccessJoin(JoinKind kind, AccessColumn left, AccessColumn right, AccessColumn[] columns) {
             Kind = kind;
-            LeftKey = left ?? throw new ArgumentNullException(nameof(left));
-            RightKey = right ?? throw new ArgumentNullException(nameof(right));
+            if (left == null) throw new ArgumentNullException(nameof(left));
+            if (right == null) throw new ArgumentNullException(nameof(right));
+            _keys = new[] { (left, right) };
             if (left.Table == right.Table || left.Document != right.Document)
                 throw new ArgumentException("Choose two separate local tables in one document.");
             if (columns == null || columns.Length is < 1 or > 255 || columns.Distinct().Count() != columns.Length ||
@@ -39,14 +42,28 @@ namespace OfficeIMO.Access {
         }
 
         private AccessJoin(AccessJoin source, Dictionary<AccessColumn, string>? aliases = null,
-            (AccessColumn, AccessQueryParameter)[]? filters = null, AccessQueryOrder? order = null) {
+            (AccessColumn, AccessQueryParameter)[]? filters = null, AccessQueryOrder? order = null,
+            (AccessColumn Left, AccessColumn Right)[]? keys = null) {
             Kind = source.Kind;
-            LeftKey = source.LeftKey;
-            RightKey = source.RightKey;
+            _keys = keys ?? source._keys;
             Columns = source.Columns;
             _aliases = aliases ?? source._aliases;
             _filters = filters ?? source._filters;
             Order = order ?? source.Order;
+        }
+
+        /// <summary>Adds an equality to the join condition. Supply up to ten distinct key pairs in the original table order.</summary>
+        public AccessJoin AndOn(AccessColumn left, AccessColumn right) {
+            if (left == null) throw new ArgumentNullException(nameof(left));
+            if (right == null) throw new ArgumentNullException(nameof(right));
+            if (left.Table != LeftKey.Table || right.Table != RightKey.Table)
+                throw new ArgumentException("Supply join fields in the original left and right table order.");
+            if (_keys.Any(k => k.Left == left || k.Right == right))
+                throw new ArgumentException("Choose a new key field on each side of the join.");
+            if (_keys.Length >= MaximumKeys) throw new InvalidOperationException("A join supports up to ten key pairs.");
+            var result = new AccessJoin(this, keys: _keys.Concat(new[] { (left, right) }).ToArray());
+            result.CheckSources(LeftKey.Document);
+            return result;
         }
 
         /// <summary>Returns a new projection with a distinct result name for one selected field.</summary>
@@ -94,7 +111,11 @@ namespace OfficeIMO.Access {
             .Any(c => StringComparer.OrdinalIgnoreCase.Equals(c.Name, alias));
 
         private void CheckSources(AccessDocument document) {
-            foreach (var key in new[] { LeftKey, RightKey }) {
+            foreach (var pair in _keys) {
+                CheckKey(pair.Left);
+                CheckKey(pair.Right);
+            }
+            void CheckKey(AccessColumn key) {
                 key.EnsureAttached();
                 if (key.Document != document || !document.Tables.Contains(key.Table) || key.Table.IsLinked || key.Table.IsSystem ||
                     key.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber))
@@ -126,7 +147,8 @@ namespace OfficeIMO.Access {
         }
 
         internal override bool References(AccessTable table) => table == LeftKey.Table || table == RightKey.Table;
-        internal override bool References(AccessColumn field) => field == LeftKey || field == RightKey || Columns.Contains(field) ||
+        internal override bool References(AccessColumn field) => Columns.Contains(field) ||
+            _keys.Any(k => k.Left == field || k.Right == field) ||
             _filters.Any(f => f.Column == field) || Order.Keys.Any(k => k.Field == field);
         internal override bool Shadows(AccessTable table, string name) =>
             References(table) && (HasParameter(name) || _aliases.Values.Contains(name, StringComparer.OrdinalIgnoreCase));
@@ -135,7 +157,8 @@ namespace OfficeIMO.Access {
             _filters.Select(f => $"{Field(f.Column)} = [{f.Parameter.Name}]"));
         internal string? Alias(AccessColumn column) => _aliases.TryGetValue(column, out var alias) ? alias : null;
         internal static string Field(AccessColumn column) => $"[{column.Table.Name}].[{column.Name}]";
-        internal string Condition => $"{Field(LeftKey)} = {Field(RightKey)}";
+        internal IEnumerable<string> Conditions => _keys.Select(k => $"{Field(k.Left)} = {Field(k.Right)}");
+        private string Condition => string.Join(" AND ", Conditions);
         internal override string Sql => AccessQueryParameter.Declare(Parameters) + SelectSql;
         internal string SelectSql => "SELECT " + string.Join(", ", Columns.Select(c =>
             Alias(c) is string name ? $"{Field(c)} AS [{name}]" : Field(c))) +

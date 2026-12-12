@@ -118,7 +118,7 @@ The pass-through definition stores SQL with an unconfigured ODBC connection. Kee
 
 ## Join two local tables
 
-Use `AccessJoin.Inner` for matches only, `AccessJoin.Left` to keep every row from the first table or `AccessJoin.Right` to keep every row from the second. Join on Int32 or AutoNumber keys. Choose the output fields in order. When both tables have a `Title` field, give one of them a distinct output name with `As`.
+Use `AccessJoin.Inner` for matches only, `AccessJoin.Left` to keep every row from the first table or `AccessJoin.Right` to keep every row from the second. Join on Int32 or AutoNumber keys. For a composite key, append `.AndOn(groups["OfficeId"], items["OfficeId"])` when both tables have an `OfficeId` field. Keep the original table order and use each key field only once. Up to ten pairs can participate. `AndOn` determines matches before an outer join supplies missing values. `WhereEqual` filters the joined rows. Choose the output fields in order. When both tables have a `Title` field, give one of them a distinct output name with `As`.
 
 ```csharp
 using OfficeIMO.Access;
