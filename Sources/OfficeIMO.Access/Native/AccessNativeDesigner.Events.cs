@@ -82,9 +82,22 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Use an unambiguous control name for an event procedure.");
             string signature = binding.Event switch {
                 AccessEventKind.Click or AccessEventKind.Load or AccessEventKind.Close or AccessEventKind.Current
-                    or AccessEventKind.AfterUpdate or AccessEventKind.Change => binding.Event + "()",
-                AccessEventKind.Open or AccessEventKind.BeforeUpdate => binding.Event + "(Cancel As Integer)",
+                    or AccessEventKind.AfterUpdate or AccessEventKind.Change or AccessEventKind.Activate
+                    or AccessEventKind.Deactivate or AccessEventKind.Resize or AccessEventKind.AfterInsert
+                    or AccessEventKind.Enter or AccessEventKind.GotFocus or AccessEventKind.LostFocus
+                    or AccessEventKind.Page => binding.Event + "()",
+                AccessEventKind.Open or AccessEventKind.BeforeUpdate or AccessEventKind.BeforeInsert
+                    or AccessEventKind.Delete or AccessEventKind.Unload or AccessEventKind.Exit
+                    or AccessEventKind.Dirty or AccessEventKind.Undo or AccessEventKind.NoData
+                    => binding.Event + "(Cancel As Integer)",
                 AccessEventKind.DoubleClick => "DblClick(Cancel As Integer)",
+                AccessEventKind.Error => "Error(DataErr As Integer, Response As Integer)",
+                AccessEventKind.Filter => "Filter(Cancel As Integer, FilterType As Integer)",
+                AccessEventKind.ApplyFilter => "ApplyFilter(Cancel As Integer, ApplyType As Integer)",
+                AccessEventKind.KeyDown or AccessEventKind.KeyUp => binding.Event + "(KeyCode As Integer, Shift As Integer)",
+                AccessEventKind.KeyPress => "KeyPress(KeyAscii As Integer)",
+                AccessEventKind.MouseDown or AccessEventKind.MouseMove or AccessEventKind.MouseUp
+                    => binding.Event + "(Button As Integer, Shift As Integer, X As Single, Y As Single)",
                 _ => throw new NotSupportedException("Unsupported event procedure signature for layout editing.")
             };
             return receiver + "_" + signature;

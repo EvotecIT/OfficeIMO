@@ -78,6 +78,43 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void LayoutEditsRetainInputEventsAndRejectMismatchedParametersAtomically(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            model.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText);
+            using var app = model.BuildApplication();
+            var form = app.Forms.Add("Inventory", new AccessDesign("Items")
+                .Button("Done", "Close", 100, 100, 1200, 360));
+            const string key = "Private Sub Form_KeyDown(KeyCode As Integer, Shift As Integer)\r\nEnd Sub\r\n";
+            const string mouse = "Private Sub Done_MouseUp(Button As Integer, Shift As Integer, X As Single, Y As Single)\r\nEnd Sub\r\n";
+            form.CodeBehind(key + mouse);
+            form.SetEventBinding(AccessEventKind.KeyDown, "[Event Procedure]");
+            form.SetEventBinding(AccessEventKind.MouseUp, "[Event Procedure]", "Done");
+            void AddStatus(AccessDesign design) => design.Label("Status", "Ready", 100, 650, 1400, 320);
+            foreach (var invalid in new[] {
+                key.Replace("KeyCode", "KeyAscii") + mouse,
+                key + mouse.Replace("X As Single", "X As Double"),
+                key + mouse.Replace("Button As Integer, Shift As Integer", "Shift As Integer, Button As Integer")
+            }) {
+                form.CodeBehind(invalid);
+                var before = Save(app);
+                Assert.Throws<NotSupportedException>(() => form.EditLayout(AddStatus));
+                Assert.Equal(before, Save(app));
+            }
+            form.CodeBehind(key + mouse);
+            var original = app.GetVbaProject().GetModule("Form_Inventory").Source;
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.RemoveControl("Done")));
+            form.EditLayout(AddStatus);
+            using var copy = AccessDocument.Load(new MemoryStream(Save(app)));
+            Assert.Equal(original, copy.GetVbaProject().GetModule("Form_Inventory").Source);
+            var root = copy.Forms["Inventory"].Definition!;
+            Assert.Equal(AccessEventKind.KeyDown, Assert.Single(root.EventBindings).Kind);
+            Assert.Equal(AccessEventKind.MouseUp, Assert.Single(Nodes(root).Single(n => n.Name == "Done").EventBindings).Kind);
+            Assert.Contains(Nodes(root), n => n.Name == "Status");
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void LayoutEditsRequireExactHostAndControlEventSignatures(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             schema.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText);

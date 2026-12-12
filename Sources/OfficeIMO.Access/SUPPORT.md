@@ -200,13 +200,28 @@ Run `Test-ReportPdfComparison.ps1` from the Access verification project with `-R
 
 A class can mix supported named macro bindings and private event procedures. Each procedure needs exactly one binding and each procedure binding needs a matching declaration. Use `Form` or `Report` as the host prefix, or the control name for a control event. Control prefixes must start with a letter and cannot be `Form` or `Report`. The match ignores case and requires the declared argument list.
 
-| Target | Supported procedure signatures |
+| Target | Procedure suffix after the receiver and underscore |
 | --- | --- |
-| Form or report | `Form_Open(Cancel As Integer)`, `Form_Load()`, `Form_Current()`, `Form_Close()` and their `Report_` counterparts |
-| Form or supported update control | `Form_BeforeUpdate(Cancel As Integer)`, `Form_AfterUpdate()` or the corresponding control procedures |
-| Supported control | `Title_Click()`, `Title_DblClick(Cancel As Integer)`, `ItemName_Change()` for a text box |
+| Form or report | `Open(Cancel As Integer)`, `Load()`, `Current()`, `Close()`, `Activate()`, `Deactivate()`, `Resize()`, `Error(DataErr As Integer, Response As Integer)` |
+| Form or report, expanded | `Unload(Cancel As Integer)`, `Filter(Cancel As Integer, FilterType As Integer)`, `ApplyFilter(Cancel As Integer, ApplyType As Integer)` |
+| Form | `BeforeInsert(Cancel As Integer)`, `Delete(Cancel As Integer)` and, on expanded layouts, `AfterInsert()` |
+| Report, expanded | `NoData(Cancel As Integer)`, `Page()` |
+| Form or text box, expanded | `Dirty(Cancel As Integer)`, `Undo(Cancel As Integer)` |
+| Button, check box or text box | `Enter()`, `Exit(Cancel As Integer)`, `GotFocus()`, `LostFocus()` |
+| Form, report, button, check box or text box | `KeyDown(KeyCode As Integer, Shift As Integer)`, `KeyUp(KeyCode As Integer, Shift As Integer)`, `KeyPress(KeyAscii As Integer)` |
+| Same targets and labels | `MouseDown`, `MouseMove` and `MouseUp` each take `(Button As Integer, Shift As Integer, X As Single, Y As Single)` |
+| Form or supported update control | `BeforeUpdate(Cancel As Integer)`, `AfterUpdate()` |
+| Supported control | `Click()`, `DblClick(Cancel As Integer)` and, for text boxes, `Change()` |
 
-Use the event targets supported by the native designer. For example, `Private Sub ItemName_DblClick(Cancel As Integer)` corresponds to `AccessEventKind.DoubleClick`. Layout editing accepts only blank lines and apostrophe comments inside these procedures. An unbound procedure, a mismatched parameter or a statement blocks the edit. The desktop probe inspects the exported classes and bindings in design view without invoking a handler.
+Use the event targets supported by the native designer. For example, `Private Sub ItemName_DblClick(Cancel As Integer)` corresponds to `AccessEventKind.DoubleClick`. Layout editing accepts only blank lines and apostrophe comments inside these procedures. An unbound procedure, a mismatched parameter or a statement blocks the edit. The desktop probe inspects a subset of exported classes and bindings in design view without invoking a handler.
+
+On Windows, the following check reads declarations directly from the installed Access type library without registration or starting Access. It creates synthetic classes with empty procedures, adds controls and checks the class source and event targets after saving and reopening with OfficeIMO.
+
+```powershell
+dotnet run --project Sources/OfficeIMO.Access.Verification -c Release -- --verify-event-metadata "$env:ProgramFiles/Microsoft Office/root/Office16/MSACC.OLB" <new-directory>
+```
+
+The Access 16 metadata check covers 78 bindings across 25 event kinds in compact Jet 4 and 91 across 33 kinds in expanded ACE 12. The output includes both databases and an `events.json` manifest with the library hash and declarations. The check establishes signature agreement and managed persistence. Desktop design saves of the full event set remain unverified.
 
 Run `OfficeIMO.Access.Verification/Test-NativeDesignerCreation.ps1 -NewApplication` with fresh output and build directories to check template-free creation. DAO checks related tables and the saved parameter query before and after the Access saves. Access exports the standalone macro, bound form with inert code-behind and grouped report, saves both designers twice and verifies the edits on reopen. The check uses design view with automation security set to force-disable.
 

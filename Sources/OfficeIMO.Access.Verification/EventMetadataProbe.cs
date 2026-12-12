@@ -1,0 +1,148 @@
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Com = System.Runtime.InteropServices.ComTypes;
+
+namespace OfficeIMO.Access.Verification;
+
+// Read the installed type library without registering it or starting Access.
+// Only the known parameter declarations are copied into empty synthetic handlers.
+[SupportedOSPlatform("windows")]
+internal static class EventMetadataProbe {
+    private const string Procedure = "[Event Procedure]";
+    private sealed record Target(string Receiver, string Interface, string Events);
+    private sealed record Binding(string Receiver, AccessEventKind Kind, string Declaration);
+
+    internal static void Verify(string library, string output) {
+        if (Directory.Exists(output)) throw new IOException("Use a fresh event verification directory.");
+        var metadata = Read(Path.GetFullPath(library));
+        Directory.CreateDirectory(output);
+        var results = new List<object>();
+        foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
+            bool expanded = format == AccessFileFormat.Accdb;
+            string file = Path.Combine(output, expanded ? "events.accdb" : "events.mdb");
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var fields = model.Tables.Add("Items").Columns;
+            fields.Add("Item", AccessDataType.ShortText, 40);
+            fields.Add("Active", AccessDataType.Boolean);
+            using var app = model.BuildApplication();
+            var columns = app.Tables["Items"].Columns;
+            var form = app.Forms.Add("Inventory", new AccessDesign("Items", 7200, 1440)
+                .Label("Title", "Item", 60, 60, 1200, 360)
+                .TextBox("Product", columns["Item"], 1400, 60, 1800, 360)
+                .CheckBox("Available", columns["Active"], 3400, 60, 360, 360)
+                .Button("Done", "Close", 4000, 60, 1200, 360));
+            var report = app.Reports.Add("Listing", new AccessDesign("List", 7200, 1440)
+                .Label("Heading", "Items", 60, 60, 1200, 360));
+            const string mouse = " MouseDown MouseMove MouseUp";
+            const string input = mouse + " KeyDown KeyUp KeyPress";
+            const string controls = "Click DoubleClick Enter Exit GotFocus LostFocus" + input;
+            const string edit = controls + " BeforeUpdate AfterUpdate";
+            string host = "Open Load Close Activate Deactivate Current Resize Error" + input +
+                (expanded ? " Unload Filter ApplyFilter" : "");
+            var formBindings = Resolve(metadata,
+                new("Form", "_FormEvents2", host + " BeforeInsert BeforeUpdate AfterUpdate Delete" +
+                    (expanded ? " AfterInsert Dirty Undo" : "")),
+                new("Title", "_LabelEvents", "Click DoubleClick" + mouse),
+                new("Done", "_CommandButtonEvents", controls),
+                new("Available", "_CheckBoxEvents", edit),
+                new("Product", "_TextBoxEvents", edit + " Change" + (expanded ? " Dirty Undo" : "")));
+            var reportBindings = Resolve(metadata, new Target("Report", "_ReportEvents2", host + (expanded ? " NoData Page" : "")));
+            Bind(form, formBindings);
+            Bind(report, reportBindings);
+            var project = app.GetVbaProject();
+            var sources = new[] { "Form_Inventory", "Report_Listing" }.ToDictionary(name => name, name => project.GetModule(name).Source);
+            form.EditLayout(d => d.Label("Note", "Status", 60, 600, 1400, 320));
+            report.EditLayout(d => d.Label("Note", "Summary", 60, 600, 1400, 320));
+            app.Save(file);
+            using var loaded = AccessDocument.Load(file);
+            var reopened = loaded.GetVbaProject();
+            foreach (var source in sources)
+                if (source.Value != reopened.GetModule(source.Key).Source)
+                    throw new InvalidDataException($"Changed procedure source in {source.Key}.");
+            Check(loaded.Forms["Inventory"], formBindings);
+            Check(loaded.Reports["Listing"], reportBindings);
+            var kinds = formBindings.Concat(reportBindings).Select(e => e.Kind).Distinct().OrderBy(k => k).ToArray();
+            if (expanded && !kinds.SequenceEqual(Enum.GetValues<AccessEventKind>()))
+                throw new InvalidDataException("Incomplete event kind coverage.");
+            results.Add(new { format = format.ToString(), kinds = kinds.Select(k => k.ToString()), formBindings, reportBindings });
+        }
+        File.WriteAllText(Path.Combine(output, "events.json"), JsonSerializer.Serialize(new {
+            librarySha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(library))), results
+        }, new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    private static Binding[] Resolve(string[] metadata, params Target[] targets) =>
+        (from target in targets
+         from name in target.Events.Split(' ')
+         let method = name == "DoubleClick" ? "DblClick" : name
+         let prefix = target.Interface + "."
+         let entry = metadata.Single(x => x.StartsWith(prefix + method + "(", StringComparison.Ordinal))
+         let declaration = entry.Substring(prefix.Length).Replace("VT_I2", "Integer").Replace("VT_R4", "Single")
+         select new Binding(target.Receiver, Enum.Parse<AccessEventKind>(name), target.Receiver + "_" + declaration)).ToArray();
+
+    private static void Bind(AccessDesigner host, Binding[] events) {
+        host.CodeBehind(string.Concat(events.Select(e => $"Private Sub {e.Declaration}\r\nEnd Sub\r\n")));
+        foreach (var e in events)
+            host.SetEventBinding(e.Kind, Procedure, e.Receiver is "Form" or "Report" ? null : e.Receiver);
+    }
+
+    private static void Check(AccessDesigner host, Binding[] events) {
+        var root = host.Definition!;
+        var controls = root.Children.SelectMany(section => section.Children).ToArray();
+        if (!controls.Any(c => c.Name == "Note") ||
+            root.EventBindings.Count + controls.Sum(c => c.EventBindings.Count) != events.Length)
+            throw new InvalidDataException("Edited layout or event count differs.");
+        foreach (var e in events) {
+            var node = e.Receiver is "Form" or "Report" ? root : controls.Single(c => c.Name == e.Receiver);
+            if (node.EventBindings.Single(b => b.Kind == e.Kind).Expression != Procedure)
+                throw new InvalidDataException($"Unexpected binding for {e.Declaration}.");
+        }
+    }
+
+    [DllImport("oleaut32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+    private static extern void LoadTypeLibEx(string file, int registration, out Com.ITypeLib library);
+
+    private static string[] Read(string file) {
+        Com.ITypeLib library;
+        LoadTypeLibEx(file, 2, out library); // REGKIND_NONE
+        var results = new List<string>();
+        try {
+            for (int i = 0; i < library.GetTypeInfoCount(); i++) {
+                string name, doc, help;
+                int context;
+                library.GetDocumentation(i, out name, out doc, out context, out help);
+                if (name is not ("_FormEvents2" or "_ReportEvents2" or "_CommandButtonEvents" or "_LabelEvents" or "_TextBoxEvents" or "_CheckBoxEvents")) continue;
+                Com.ITypeInfo info;
+                library.GetTypeInfo(i, out info);
+                try {
+                    IntPtr p;
+                    info.GetTypeAttr(out p);
+                    Com.TYPEATTR attr;
+                    try { attr = Marshal.PtrToStructure<Com.TYPEATTR>(p); }
+                    finally { info.ReleaseTypeAttr(p); }
+                    for (int j = 0; j < attr.cFuncs; j++) {
+                        info.GetFuncDesc(j, out p);
+                        try {
+                            var func = Marshal.PtrToStructure<Com.FUNCDESC>(p);
+                            var names = new string[func.cParams + 1];
+                            info.GetNames(func.memid, names, names.Length, out int count);
+                            if (count != names.Length) throw new InvalidDataException($"Missing event parameter names in {name}.");
+                            var args = new List<string>();
+                            for (int k = 0; k < func.cParams; k++) {
+                                var address = IntPtr.Add(func.lprgelemdescParam, k * Marshal.SizeOf<Com.ELEMDESC>());
+                                var type = Marshal.PtrToStructure<Com.ELEMDESC>(address).tdesc;
+                                if ((VarEnum)type.vt == VarEnum.VT_PTR)
+                                    type = Marshal.PtrToStructure<Com.TYPEDESC>(type.lpValue);
+                                args.Add(names[k + 1] + " As " + (VarEnum)type.vt);
+                            }
+                            results.Add($"{name}.{names[0]}({string.Join(", ", args)})");
+                        } finally { info.ReleaseFuncDesc(p); }
+                    }
+                } finally { Marshal.ReleaseComObject(info); }
+            }
+        } finally { Marshal.ReleaseComObject(library); }
+        return results.ToArray();
+    }
+}
