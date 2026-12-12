@@ -16,13 +16,44 @@ public sealed partial class PdfTextRun {
     /// <summary>Strikethrough pattern rendered by the PDF writer.</summary>
     public OfficeIMO.Drawing.OfficeTextDecorationStyle StrikeStyle { get; private set; }
     /// <summary>Optional underline and strikethrough color. Null uses the run foreground color.</summary>
-    public global::OfficeIMO.OfficeColor? DecorationColor { get; }
+    public global::OfficeIMO.OfficeColor? DecorationColor => _colors?.Decoration;
     /// <summary>True when italic style is applied.</summary>
     public bool Italic { get; private set; }
     /// <summary>Run foreground color (if any).</summary>
-    public global::OfficeIMO.OfficeColor? Color { get; private set; }
+    public global::OfficeIMO.OfficeColor? Color {
+        get => _colors?.Foreground;
+        private set => _colors = RunColors.Create(value, BackgroundColor, DecorationColor);
+    }
     /// <summary>Optional run background color, useful for highlights.</summary>
-    public global::OfficeIMO.OfficeColor? BackgroundColor { get; private set; }
+    public global::OfficeIMO.OfficeColor? BackgroundColor {
+        get => _colors?.Background;
+        private set => _colors = RunColors.Create(Color, value, DecorationColor);
+    }
+
+    // Most runs carry no color, and a nullable color is large, so the three colors live in one holder that exists
+    // only when a run has at least one of them.
+    private RunColors? _colors;
+
+    private sealed class RunColors {
+        private RunColors(global::OfficeIMO.OfficeColor? foreground, global::OfficeIMO.OfficeColor? background, global::OfficeIMO.OfficeColor? decoration) {
+            Foreground = foreground; Background = background; Decoration = decoration;
+        }
+        internal global::OfficeIMO.OfficeColor? Foreground { get; }
+        internal global::OfficeIMO.OfficeColor? Background { get; }
+        internal global::OfficeIMO.OfficeColor? Decoration { get; }
+
+        // Runs written in a row usually share their colors (a converted sheet colors every cell), and a holder never
+        // changes, so the last one made on this thread is reused when the colors are equal.
+        [ThreadStatic] private static RunColors? _last;
+
+        internal static RunColors? Create(global::OfficeIMO.OfficeColor? foreground, global::OfficeIMO.OfficeColor? background, global::OfficeIMO.OfficeColor? decoration) {
+            if (!foreground.HasValue && !background.HasValue && !decoration.HasValue) return null;
+            RunColors? last = _last;
+            if (last != null && Nullable.Equals(last.Foreground, foreground) && Nullable.Equals(last.Background, background)
+                && Nullable.Equals(last.Decoration, decoration)) return last;
+            return _last = new RunColors(foreground, background, decoration);
+        }
+    }
     /// <summary>Optional font size for this run. When null, the paragraph font size is used.</summary>
     public global::OfficeIMO.OfficeLength? FontSize { get; private set; }
     /// <summary>Optional standard PDF font for this run. When null, the paragraph/document font is used.</summary>
@@ -101,9 +132,7 @@ public sealed partial class PdfTextRun {
         StrikeStyle = strikeStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None
             ? strikeStyle
             : strike ? OfficeIMO.Drawing.OfficeTextDecorationStyle.Single : OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
-        DecorationColor = decorationColor;
-        Color = color;
-        BackgroundColor = backgroundColor;
+        _colors = RunColors.Create(color, backgroundColor, decorationColor);
         FontSize = fontSize;
         StandardFont = standardFont;
         FontFamily = fontFamily?.Trim();
