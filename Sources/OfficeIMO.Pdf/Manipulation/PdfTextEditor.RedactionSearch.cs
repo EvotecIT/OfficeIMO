@@ -285,7 +285,15 @@ internal static partial class PdfTextEditor {
                 MatchedGlyphDraft first = group.First();
                 // A rectangle shared with a visible match still needs its mark.
                 bool hiddenOnly = group.All(static draft => draft.IsHiddenOnly);
-                return new PdfRedactionArea(first.Page, first.Left, first.Bottom, first.Right - first.Left, first.Top - first.Bottom, first.Label,
+                string label = first.Label;
+                if (search.EntitySearch is { } entities) {
+                    var evidence = group.SelectMany(draft => draft.Labels)
+                        .SelectMany(entities.Resolve)
+                        .GroupBy(item => (item.Scheme, item.Confidence))
+                        .Select(items => items.First()).ToArray();
+                    if (evidence.Length > 0) label = entities.Register(evidence);
+                }
+                return new PdfRedactionArea(first.Page, first.Left, first.Bottom, first.Right - first.Left, first.Top - first.Bottom, label,
                     hiddenOnly ? PdfRedactionContentScope.TextOnly : search.ContentScope)
                     .WithGlyphSelection(new PdfRedactionGlyphSelection(group.SelectMany(static draft => draft.Glyphs), hiddenOnly));
             }).ToArray();
@@ -340,6 +348,7 @@ internal static partial class PdfTextEditor {
                     if (draftKeys.TryGetValue(key, out MatchedGlyphDraft? existing)) {
                         // Coincident glyphs share one rectangle, and each of them still has to go.
                         existing.Glyphs.AddRange(coveredGlyphs);
+                        if (search.EntitySearch?.Resolve(label).Count > 0) existing.AddLabel(label);
                         continue;
                     }
                     // A phrase may cross adjacent native text shows (including explicit spaces).
@@ -390,6 +399,10 @@ internal static partial class PdfTextEditor {
         internal double Right { get; private set; }
         internal double Top { get; private set; }
         internal string Label { get; }
+        private HashSet<string>? _labels;
+        internal IEnumerable<string> Labels => _labels ?? (IEnumerable<string>)new[] { Label };
+        internal void AddLabel(string label) => (_labels ??= new HashSet<string>(StringComparer.Ordinal) { Label }).Add(label);
+
         internal List<PdfRedactionSelectedGlyph> Glyphs { get; } = new();
 
         internal bool CanJoin(int page, double left, double bottom, double right, double top, double tolerance) =>

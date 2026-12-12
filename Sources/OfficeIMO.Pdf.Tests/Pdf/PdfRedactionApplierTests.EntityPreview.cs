@@ -29,6 +29,21 @@ public partial class PdfRedactionApplierTests {
         Assert.Contains(Assert.Single(plan.Areas).Entities, item => item.Scheme == "EMAIL");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CoincidentPreciseSearchesKeepEntityEvidence(bool regex) {
+        const string address = "person@example.org";
+        var document = PdfDocument.Create().Paragraph(p => p.AddText(address));
+        var search = new PdfRedactionSearchOptions { TextSelection = PdfRedactionTextSelection.MatchedGlyphs };
+        if (regex) search.AddRegex(System.Text.RegularExpressions.Regex.Escape(address));
+        else search.AddLiteral(address);
+        var plan = document.Redactions.Search(search.AddEntity("Email"));
+        var area = Assert.Single(plan.Areas);
+        Assert.Equal("EMAIL", Assert.Single(area.Entities).Scheme);
+        Assert.DoesNotContain(address, area.Label ?? string.Empty);
+    }
+
     private static PdfRedactionPlan EntityPreview(string field, bool precise = false) {
         byte[] source = BuildPdf(new[] {
             "1 0 obj\n<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R] >> >>\nendobj",
