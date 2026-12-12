@@ -53,6 +53,36 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData("Application/objects-jet4.mdb")]
         [InlineData("Application/objects-ace12.accdb")]
+        public void MacroCreationTracksIdentityThroughRollbackAndSave(string file) {
+            using var document = AccessDocument.Load(Fixture(file));
+            var original = document.Macros["FixtureMacro"];
+            var count = document.Catalog.Count;
+            Assert.Throws<ArgumentException>(() => document.Macros.Add("AutoExec", AccessMacroAction.Beep));
+            Assert.Throws<ArgumentException>(() => document.Macros.Add("fixturemacro", AccessMacroAction.StopMacro));
+            AccessApplicationObject discarded;
+            using (document.BeginUpdate()) {
+                discarded = document.Macros.Add("Review", AccessMacroAction.StopAllMacros);
+                Assert.Same(discarded, document.Macros["Review"]);
+                Assert.Contains(discarded.CatalogEntry, document.Catalog);
+                discarded.SetActions(AccessMacroAction.Beep);
+            }
+            Assert.Equal(count, document.Catalog.Count);
+            Assert.Same(original, Assert.Single(document.Macros));
+            Assert.Throws<InvalidOperationException>(() => discarded.SetActions(AccessMacroAction.StopMacro));
+            var created = document.Macros.Add("Review", AccessMacroAction.StopAllMacros);
+            document.Macros.Add("Another", AccessMacroAction.Beep);
+            Assert.Same(created, document.Macros["Review"]);
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            using var reopened = AccessDocument.Load(stream);
+            Assert.Single(reopened.Macros["Review"].ActionMacro!.Actions, AccessMacroAction.StopAllMacros);
+            Assert.Single(reopened.Macros["Another"].ActionMacro!.Actions, AccessMacroAction.Beep);
+            Assert.Single(reopened.Macros["FixtureMacro"].ActionMacro!.Actions, AccessMacroAction.StopMacro);
+        }
+
+        [Theory]
+        [InlineData("Application/objects-jet4.mdb")]
+        [InlineData("Application/objects-ace12.accdb")]
         public void StandaloneActionsPreserveVbaAndRollBackInOrder(string file) {
             using var document = AccessDocument.Load(Fixture(file));
             var macro = document.Macros["FixtureMacro"];

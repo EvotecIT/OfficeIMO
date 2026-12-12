@@ -133,7 +133,8 @@ if (args.Length == 3 && args[0] == "--edit-rows") {
 
 if (args.Length == 3 && args[0] == "--edit-macro") {
     using var document = AccessDocument.Load(args[1]);
-    document.Macros["FixtureMacro"].SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+    document.Macros.Add("NewMacro", AccessMacroAction.StopAllMacros);
+    if (document.Macros.Count > 1) document.Macros["FixtureMacro"].SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
     document.Save(args[2]);
     return;
 }

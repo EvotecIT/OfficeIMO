@@ -89,7 +89,12 @@
     {
       "operation": "application.objects.write",
       "supported": false,
-      "boundary": "Form/report object creation, general designer changes and macro creation are unqualified. Code-behind uses vba.edit; selected inert event edits use application.events.write."
+      "boundary": "Form/report object creation and general designer changes are unqualified. Code-behind uses vba.edit; selected inert event edits use application.events.write."
+    },
+    {
+      "operation": "application.macro.create",
+      "supported": true,
+      "boundary": "Add a standalone non-automatic macro in a loaded Jet 4 or ACE 12 application with a qualified directory and permission profile."
     },
     {
       "operation": "application.macro.edit",

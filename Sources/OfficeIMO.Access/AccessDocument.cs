@@ -23,7 +23,7 @@ namespace OfficeIMO.Access {
             Relationships = new AccessRelationshipCollection(this);
             Forms = new AccessObjectCollection<AccessApplicationObject>(this);
             Reports = new AccessObjectCollection<AccessApplicationObject>(this);
-            Macros = new AccessObjectCollection<AccessApplicationObject>(this);
+            Macros = new AccessMacroCollection(this);
             SystemTables = new AccessObjectCollection<AccessTable>(this);
             Catalog = new AccessObjectCollection<AccessCatalogEntry>(this);
             VbaProject = new AccessVbaProjectInfo(CatalogStatus);
@@ -76,7 +76,7 @@ namespace OfficeIMO.Access {
         /// <summary>Report metadata boundary. Check CatalogStatus before interpreting absence.</summary>
         public AccessObjectCollection<AccessApplicationObject> Reports { get; }
         /// <summary>Action macro metadata boundary, separate from VBA.</summary>
-        public AccessObjectCollection<AccessApplicationObject> Macros { get; }
+        public AccessMacroCollection Macros { get; }
         /// <summary>Inert VBA inventory availability.</summary>
         public AccessVbaProjectInfo VbaProject { get; internal set; }
         /// <summary>Inert application storage streams with native paths, including unknown and compiled content.</summary>
@@ -116,7 +116,7 @@ namespace OfficeIMO.Access {
                         && Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12;
                     if (operation.Operation == "native.preserve") enabled &= Inspection != null && !IsModified && !HasActiveUpdate && AccessMode == DocumentAccessMode.ReadWrite;
                     if (operation.Operation == "application.objects.read") enabled &= Forms.CatalogStatus == AccessCatalogStatus.Decoded;
-                    if (operation.Operation == "application.macro.edit") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
+                    if (operation.Operation is "application.macro.edit" or "application.macro.create") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && Macros.CatalogStatus == AccessCatalogStatus.Decoded
                         && (Profile == AccessFormatProfile.Jet4 || Profile == AccessFormatProfile.Ace12);
                     if (operation.Operation == "application.designer.edit") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite

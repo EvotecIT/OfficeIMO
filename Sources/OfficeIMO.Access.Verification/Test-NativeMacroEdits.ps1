@@ -17,20 +17,34 @@ try {
     $app = New-Object -ComObject Access.Application
     $app.AutomationSecurity = 3
     if ([int]$app.AutomationSecurity -ne 3) { throw 'Access did not disable active content.' }
-    $results = foreach ($name in 'objects-jet4.mdb','objects-ace12.accdb') {
+    $results = foreach ($name in 'objects-jet4.mdb','objects-ace12.accdb','empty-application-jet4.mdb','empty-application-ace12.accdb') {
         $path = Join-Path $root $name
-        $fixture = Join-Path $PSScriptRoot "../OfficeIMO.Access.Tests/Fixtures/Application/$name"
+        $folder = if ($name.StartsWith('empty-')) { 'CodeBehind' } else { 'Application' }
+        $fixture = Join-Path $PSScriptRoot "../OfficeIMO.Access.Tests/Fixtures/$folder/$name"
         dotnet $probe --edit-macro $fixture $path
         if ($LASTEXITCODE) { throw "Macro editing failed for $name." }
         $hash = (Get-FileHash -LiteralPath $path).Hash
         $app.OpenCurrentDatabase($path, $true)
         try {
-            $export = Join-Path $root "$name.txt"
-            $app.SaveAsText(4,'FixtureMacro',$export)
-            $definitions = Get-Content -LiteralPath $export -Raw
-            $actions = [regex]::Matches($definitions, 'Action ="([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
-            if (($actions -join ',') -cne 'Beep,StopMacro') { throw "Unexpected actions for $name." }
-            [ordered]@{ name = $name; sha256 = $hash; actions = $actions }
+            $added = Join-Path $root "$name-added.txt"
+            $app.SaveAsText(4,'NewMacro',$added)
+            if ((Get-Content -LiteralPath $added -Raw) -notmatch 'Action ="StopAllMacros"') { throw "New macro missing for $name." }
+            $app.DoCmd.Rename('RenamedMacro',4,'NewMacro')
+        } finally { $app.CloseCurrentDatabase() }
+        $app.OpenCurrentDatabase($path, $true)
+        try {
+            $renamed = Join-Path $root "$name-renamed.txt"
+            $app.SaveAsText(4,'RenamedMacro',$renamed)
+            if ((Get-Content -LiteralPath $renamed -Raw) -notmatch 'Action ="StopAllMacros"') { throw "Renamed macro missing for $name." }
+            $actions = @()
+            if ($folder -eq 'Application') {
+                $export = Join-Path $root "$name.txt"
+                $app.SaveAsText(4,'FixtureMacro',$export)
+                $definitions = Get-Content -LiteralPath $export -Raw
+                $actions = [regex]::Matches($definitions, 'Action ="([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
+                if (($actions -join ',') -cne 'Beep,StopMacro') { throw "Unexpected actions for $name." }
+            }
+            [ordered]@{ name = $name; sha256 = $hash; renamedAction = "StopAllMacros"; editedActions = $actions }
         } finally { $app.CloseCurrentDatabase() }
     }
     [ordered]@{

@@ -70,7 +70,7 @@ namespace OfficeIMO.Access {
                     SetNativeField(catalog, row, "DateCreate", _document.CreatedAt.ToOADate()); SetNativeField(catalog, row, "DateUpdate", _document.CreatedAt.ToOADate());
                     SetNativeField(catalog, row, "Owner", owner); SetNativeField(catalog, row, "Flags", 0); additions.Add(row);
                 }
-                replacements["Modules/\u0003DirData"] = WriteModuleDirectory(slots);
+                replacements["Modules/\u0003DirData"] = WriteObjectDirectory(slots);
             }
             if (_applicationStreams.TryGetValue("VBA/AcessVBAData", out AccessStorageStream? accessData)) {
                 byte[] metadata = accessData.Payload.GetBytes();
@@ -98,7 +98,7 @@ namespace OfficeIMO.Access {
             if (hostStreams != null) foreach (var stream in hostStreams) replacements.Add(stream.Key, stream.Value);
             AccessNativeWriter writer = BuildApplicationStreamReplacement(replacements, maximumBytes, cancellation, removals);
             writer.MutateApplicationRows(this, catalog, additions, catalogRemovals, catalogRenames);
-            if (additions.Count != 0 || deletedIds.Count != 0) MutateModulePermissions(writer, namespaceId, original.Values.Select(x => x.Id).ToArray(), additions, deletedIds, cancellation);
+            if (additions.Count != 0 || deletedIds.Count != 0) MutateApplicationPermissions(writer, namespaceId, original.Values.Select(x => x.Id).ToArray(), additions, deletedIds, cancellation);
             return writer;
         }
 
@@ -108,7 +108,7 @@ namespace OfficeIMO.Access {
             row[ordinal] = value;
         }
 
-        internal static byte[] WriteModuleDirectory(IReadOnlyDictionary<string, int> slots) {
+        internal static byte[] WriteObjectDirectory(IReadOnlyDictionary<string, int> slots) {
             using MemoryStream output = new MemoryStream(); using BinaryWriter writer = new BinaryWriter(output, Encoding.Unicode, true);
             writer.Write(0);
             foreach (var pair in slots.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase)) {

@@ -94,12 +94,13 @@ document.Reports["BoundReport"].SetCaption("Customer summary");
 document.Save("directory.accdb");
 ```
 
-## Edit a standalone macro
+## Create or edit a standalone macro
 
 On an existing Jet 4 or ACE 12 database, replace a supported non-startup macro with one or two argument-free actions. `ActionMacro.Actions` exposes the same `AccessMacroAction` values in storage order. Saving never runs them.
 
 ```csharp
 using var document = AccessDocument.Load("objects-jet4.mdb");
+document.Macros.Add("StopReview", AccessMacroAction.StopMacro);
 document.Macros["FixtureMacro"].SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
 document.Save("edited.mdb");
 ```
