@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Rejecting a Word comparison restores text boxes together on their original paragraph when ordinary text replaces a page of drawings. Paragraphs inside each text box stay in the box."
+}
