@@ -54,7 +54,7 @@ public partial class Word {
         Assert.Throws<NotSupportedException>(() => document.Save(strict));
         Assert.Equal(sentinel, strict.ToArray());
         using var allowed = new MemoryStream();
-        document.Save(allowed, new WordSaveOptions { AllowLoss = true });
+        document.Save(allowed, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         allowed.Position = 0;
         using WordDocument reopened = WordDocument.Load(allowed);
         Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == expectedText);
@@ -103,7 +103,7 @@ public partial class Word {
         using var output = new MemoryStream();
         Assert.Throws<NotSupportedException>(() => document.Save(output));
         Assert.Equal(0, output.Length);
-        document.Save(output, new WordSaveOptions { AllowLoss = true });
+        document.Save(output, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);

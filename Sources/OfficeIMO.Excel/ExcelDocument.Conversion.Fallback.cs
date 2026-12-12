@@ -193,7 +193,7 @@ public partial class ExcelDocument {
         byte[] bytes = fallback.ToBytes(
             target,
             new ExcelSaveOptions {
-                LossPolicy = OfficeConversionLossPolicy.Allow,
+                LossPolicy = OfficeLossPolicy.Report,
                 XlsbUseSharedStrings = options.SaveOptions?.XlsbUseSharedStrings
             });
         if (!plan.EmbedSource) return bytes;

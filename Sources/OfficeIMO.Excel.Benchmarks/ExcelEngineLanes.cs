@@ -240,8 +240,8 @@ internal static class ExcelEngineLanes {
             AutoFit = true,
             BoldHeaders = true,
             FreezeHeader = true,
-            UseSharedStrings = false,
-            UseCellValueNumberFormats = true
+            SharedStrings = false,
+            CellValueNumberFormats = true
         };
         using (var writer = ExcelDocument.CreateWriter(stream, options, leaveOpen: true)) {
             var rows = writer.BeginTable("Data");

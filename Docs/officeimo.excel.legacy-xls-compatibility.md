@@ -16,7 +16,7 @@ Console.WriteLine(workbook.SourceFormat); // ExcelFileFormat.Xls
 
 workbook.Save("output.xlsx");
 workbook.Save("copy.xls", new ExcelSaveOptions {
-    AllowLoss = true
+    LossPolicy = OfficeLossPolicy.Report
 });
 
 byte[] xlsx = workbook.ToBytes();
@@ -50,7 +50,7 @@ The defaults are conservative:
 - output is staged and atomically committed;
 - cross-family OLE input, such as DOC passed to Excel, is rejected clearly.
 
-Set `AllowLoss = true` only for reviewed, intentional loss. The same policy exists on conversion and save options.
+Set `LossPolicy = OfficeLossPolicy.Report` only for reviewed, intentional loss. The same policy exists on conversion and save options.
 
 ## XLS import capability
 

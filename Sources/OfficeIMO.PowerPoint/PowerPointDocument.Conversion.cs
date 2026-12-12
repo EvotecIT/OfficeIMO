@@ -434,7 +434,7 @@ public sealed partial class PowerPointDocument {
     // Copies every caller save setting (password, signature policy, legacy encryption) and applies the conversion loss decision.
     private static PowerPointSaveOptions CreateConversionSaveOptions(PowerPointSaveOptions? source, bool allowsLoss) {
         PowerPointSaveOptions options = source?.Clone() ?? new PowerPointSaveOptions();
-        options.LossPolicy = allowsLoss ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block;
+        options.ConversionLossPolicy = allowsLoss ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block;
         return options;
     }
 

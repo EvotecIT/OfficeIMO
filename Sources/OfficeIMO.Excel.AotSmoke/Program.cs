@@ -46,7 +46,7 @@ try
         {
             using var dataReader = sales.CreateDataReader();
             using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter(dataReaderPackage,
-                new ExcelWriterOptions { CreateTable = true, IncludeCellReferences = false, UseSharedStrings = false }, leaveOpen: true))
+                new ExcelWriterOptions { CreateTable = true, IncludeCellReferences = false, SharedStrings = false }, leaveOpen: true))
             {
                 writer.WriteTable("AotDataReader", dataReader);
             }

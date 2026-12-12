@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<InvalidOperationException>(() => sheet.InsertColumns(1));
                 Assert.Equal(3, row.Index);
                 Assert.Equal(16384, column.Index);
-                document.Save(new ExcelSaveOptions { DisableFastPackageWriter = true });
+                document.Save(new ExcelSaveOptions { FastPackageWriter = false });
                 Assert.Equal(3, row.Index);
                 Assert.Equal(16384, column.Index);
             }

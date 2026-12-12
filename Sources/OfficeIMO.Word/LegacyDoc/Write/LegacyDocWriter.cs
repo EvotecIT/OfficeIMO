@@ -119,7 +119,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 || (document.LegacyDocUnsupportedFeatures.Count == 0
                     && document.LegacyDocPreservedFeatures.Count == 0
                     && document.LegacyDocCompoundFeatures.Count == 0)
-                || options?.LossPolicy == OfficeConversionLossPolicy.Allow) {
+                || options?.AcceptsLoss == true) {
                 return;
             }
 

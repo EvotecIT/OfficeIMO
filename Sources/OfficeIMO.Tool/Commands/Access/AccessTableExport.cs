@@ -38,7 +38,7 @@ internal static class AccessTableExport {
                     NoClobber = true
                 }, token);
             } else {
-                using var workbook = ExcelDocument.CreateWriter(destination, new ExcelWriterOptions { NoClobber = true });
+                using var workbook = ExcelDocument.CreateWriter(destination, new ExcelWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail });
                 workbook.WriteTable("Data", ReadRows(reader), columns, WriteExcelRow, token);
             }
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {

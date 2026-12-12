@@ -51,7 +51,7 @@ public partial class Excel {
         Assert.False(document.CustomProperties.ContainsKey("Malformed"));
         document["Data"].Cell(1, 1).Value("After");
         document.SetCustomDocumentProperty("Added", true);
-        var options = new ExcelSaveOptions { DisableFastPackageWriter = standardWriter };
+        var options = new ExcelSaveOptions { FastPackageWriter = !standardWriter };
         using var first = new MemoryStream();
         document.Save(first, options);
         if (!standardWriter) Assert.Empty(document.DeferredPackageOpenings);

@@ -54,6 +54,11 @@ public sealed partial class PowerPointDocument {
     /// <summary>Encodes the native presentation using one save options bag.</summary>
     /// <remarks>A read-only Open XML presentation is captured through an independent native copy. Saving the read-only document remains forbidden.</remarks>
     public byte[] ToBytes(PowerPointSaveOptions? options = null) {
+        options?.Validate();
+        return CheckOutputLimit(EncodeNativeBytes(options), options);
+    }
+
+    private byte[] EncodeNativeBytes(PowerPointSaveOptions? options) {
         if (AccessMode == DocumentAccessMode.ReadOnly && _legacyPptPackage == null)
             return CaptureReadOnlyPackage(options);
         PowerPointFileFormat format = options?.Format ?? PowerPointFileFormat.Pptx;
@@ -67,6 +72,23 @@ public sealed partial class PowerPointDocument {
         }
         return ResolveSavePassword(options) is string password ? ToEncryptedBytes(password, format, options) : EncodeBytes(format, options);
     }
+    // MaxOutputBytes bounds every encoded presentation before it reaches a stream or file; FileConflict applies to paths.
+    private static byte[] CheckOutputLimit(byte[] bytes, PowerPointSaveOptions? options) {
+        OfficeBoundedDocumentSave.EnsureWithinLimit(bytes.LongLength, options ?? DefaultSaveOptions);
+        return bytes;
+    }
+
+    private static readonly PowerPointSaveOptions DefaultSaveOptions = new();
+
+    private static void CommitSavedBytes(string path, byte[] bytes, PowerPointSaveOptions? options) =>
+        OfficeFileCommit.WriteAllBytes(path, CheckOutputLimit(bytes, options), SaveConflictPolicy(options));
+
+    private static Task CommitSavedBytesAsync(string path, byte[] bytes, PowerPointSaveOptions? options, CancellationToken cancellationToken) =>
+        OfficeFileCommit.WriteAllBytesAsync(path, CheckOutputLimit(bytes, options), SaveConflictPolicy(options), cancellationToken);
+
+    private static OfficeFileCommit.ConflictPolicy SaveConflictPolicy(PowerPointSaveOptions? options) =>
+        OfficeFileCommit.ForSave(options?.FileConflict ?? OfficeFileConflictPolicy.Replace, nameof(PowerPointSaveOptions.FileConflict));
+
     private void EnsureWritableForSave() {
         ThrowIfDisposed();
         if (AccessMode == DocumentAccessMode.ReadOnly)
@@ -125,6 +147,7 @@ public sealed partial class PowerPointDocument {
 
     /// <summary>Saves the native presentation to a caller-owned stream.</summary>
     public void Save(Stream destination, PowerPointSaveOptions? options = null) {
+        options?.Validate();
         EnsureWritableForSave();
         OfficeStreamWriter.WriteAllBytes(destination, ToBytes(options));
         RecordSavedSecurity(options, IsLegacyBinaryFormat(options?.Format ?? PowerPointFileFormat.Pptx));

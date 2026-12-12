@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.WriteData(table);
             sheet.ColumnStyleByHeader("Amount").NumberFormat("0.0000");
-            byte[] bytes = document.ToBytes(format, new ExcelSaveOptions { DisableFastPackageWriter = standardWriter });
+            byte[] bytes = document.ToBytes(format, new ExcelSaveOptions { FastPackageWriter = !standardWriter });
             using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(bytes);
             Assert.Equal(3, reader.FieldCount);
             Assert.True(reader.Read());
@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests {
             } else {
                 document.AddSheet("Data").WriteData(table, includeHeaders: false);
             }
-            byte[] bytes = document.ToBytes(format, new ExcelSaveOptions { DisableFastPackageWriter = standardWriter });
+            byte[] bytes = document.ToBytes(format, new ExcelSaveOptions { FastPackageWriter = !standardWriter });
             using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(bytes, new ExcelReaderOptions { HasHeaderRow = false });
             Assert.Equal(3, reader.FieldCount);
             for (int row = 0; row < 65; row++) {
@@ -197,7 +197,7 @@ namespace OfficeIMO.Tests {
             table.Rows.Add(DBNull.Value, DBNull.Value, DBNull.Value);
             sheet.WriteData(table, includeHeaders: false, mode: ExcelExecutionMode.Parallel);
             sheet.Range("A1:C1").Clear(ExcelClearOptions.Values);
-            byte[] missing = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls,  DisableFastPackageWriter = true });
+            byte[] missing = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls,  FastPackageWriter = false });
             using (ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(missing, new ExcelReaderOptions { HasHeaderRow = false })) {
                 Assert.Equal(3, reader.FieldCount);
                 Assert.True(reader.Read());
@@ -205,7 +205,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(reader.Read());
             }
             sheet.Range("A1:C1").Clear(ExcelClearOptions.All);
-            byte[] cleared = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls,  DisableFastPackageWriter = true });
+            byte[] cleared = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls,  FastPackageWriter = false });
             using ExcelWorkbookDataReader empty = ExcelDocument.OpenReader(cleared, new ExcelReaderOptions { HasHeaderRow = false });
             Assert.Equal(0, empty.FieldCount);
             Assert.False(empty.Read());

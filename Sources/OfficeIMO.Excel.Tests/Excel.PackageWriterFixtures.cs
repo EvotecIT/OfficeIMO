@@ -26,7 +26,7 @@ public sealed class ExcelModernPackageWriterTests {
         byte[] themeBytes = document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.Theme).ReadAllBytes();
         string theme = new DocumentFormat.OpenXml.Drawing.Theme(
             System.Text.Encoding.UTF8.GetString(themeBytes).TrimStart('\uFEFF')).OuterXml;
-        var options = new ExcelSaveOptions { Validate = true };
+        var options = new ExcelSaveOptions { ValidatePackage = true };
         if (asynchronous) await document.SaveAsync(stream, options: options);
         else document.Save(stream, options);
 

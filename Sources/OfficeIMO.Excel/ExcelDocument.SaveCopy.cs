@@ -7,6 +7,7 @@ namespace OfficeIMO.Excel {
         /// <param name="options">Optional save policy settings.</param>
         public void SaveCopy(string filePath, ExcelSaveOptions? options = null) {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+            options?.Validate();
 
             EnsureEarlyBiffOutputPath(filePath);
             ExcelFileFormat format = GetSaveCopyFormat(filePath);
@@ -14,7 +15,7 @@ namespace OfficeIMO.Excel {
             EnsureDestinationFileWritable(filePath);
             EnsureDirectoryWritable(filePath);
             byte[] bytes = PrepareSaveCopyBytes(filePath, format, options);
-            OfficeFileCommit.WriteAllBytes(filePath, bytes);
+            CommitPreparedPackageToFile(filePath, bytes, options);
         }
 
         /// <summary>Asynchronously saves an independent copy without changing this workbook's associated destination.</summary>
@@ -23,14 +24,14 @@ namespace OfficeIMO.Excel {
             ExcelSaveOptions? options = null,
             CancellationToken cancellationToken = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+            options?.Validate();
             EnsureEarlyBiffOutputPath(filePath);
             ExcelFileFormat format = GetSaveCopyFormat(filePath);
             EnsureDestinationFileWritable(filePath);
             EnsureDirectoryWritable(filePath);
             cancellationToken.ThrowIfCancellationRequested();
             byte[] bytes = PrepareSaveCopyBytes(filePath, format, options);
-            await OfficeFileCommit.WriteAllBytesAsync(filePath, bytes, cancellationToken: cancellationToken)
-                .ConfigureAwait(false);
+            await CommitPreparedPackageToFileAsync(filePath, bytes, options, cancellationToken).ConfigureAwait(false);
         }
 
         private static ExcelFileFormat GetSaveCopyFormat(string filePath) {
@@ -65,7 +66,7 @@ namespace OfficeIMO.Excel {
             if (copyOptions != null) {
                 copyOptions.Format = format;
                 // Validation reads the completed copy and does not participate in preparing its content.
-                copyOptions.Validate = false;
+                copyOptions.ValidatePackage = false;
             }
             if (SourceFormat == ExcelFileFormat.Xlsx && ResolveSavePassword(copyOptions) == null
                 && TryPrepareDeferredSave(copyOptions, filePath, CancellationToken.None, out byte[] bytes, out _, copy: true)) {

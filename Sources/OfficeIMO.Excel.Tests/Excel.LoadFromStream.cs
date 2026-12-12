@@ -472,7 +472,7 @@ namespace OfficeIMO.Tests
                 document.AddSheet("Initial");
 
                 using var export = new MemoryStream();
-                document.Save(export, new ExcelSaveOptions { Validate = true });
+                document.Save(export, new ExcelSaveOptions { ValidatePackage = true });
 
                 document.AddSheet("AfterExplicitSave");
             }

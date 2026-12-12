@@ -10,7 +10,6 @@ public sealed class OfficeExcelSaveOptionsTransformationAttribute : ArgumentTran
     private static readonly Dictionary<string, string> Names = new(StringComparer.OrdinalIgnoreCase) {
         ["Preflight"] = nameof(ExcelSaveOptions.SafePreflight),
         ["RepairDefinedNames"] = nameof(ExcelSaveOptions.SafeRepairDefinedNames),
-        ["NoFastPackageWriter"] = nameof(ExcelSaveOptions.DisableFastPackageWriter),
         ["EvaluateFormulas"] = nameof(ExcelSaveOptions.EvaluateFormulasBeforeSave),
         ["ClearCachedFormulaResults"] = nameof(ExcelSaveOptions.ClearCachedFormulaResultsBeforeSave),
         ["MarkFormulasDirty"] = nameof(ExcelSaveOptions.MarkFormulasDirtyBeforeSave),
@@ -25,8 +24,14 @@ public sealed class OfficeExcelSaveOptionsTransformationAttribute : ArgumentTran
             foreach (DictionaryEntry entry in dictionary) {
                 if (entry.Key is not string key) throw OfficeArgumentValue.Invalid("Save option names must be strings.");
                 string name = Names.TryGetValue(key, out string? native) ? native : key;
+                object? optionValue = entry.Value;
+                // The factory's NoFastPackageWriter switch is the inverse of the engine's FastPackageWriter setting.
+                if (string.Equals(key, "NoFastPackageWriter", StringComparison.OrdinalIgnoreCase)) {
+                    name = nameof(ExcelSaveOptions.FastPackageWriter);
+                    optionValue = !LanguagePrimitives.IsTrue(OfficeArgumentValue.Unwrap(optionValue));
+                }
                 if (normalized.ContainsKey(name)) throw OfficeArgumentValue.Invalid($"Specify the save option '{name}' only once.");
-                normalized.Add(name, entry.Value);
+                normalized.Add(name, optionValue);
             }
             value = normalized;
         }

@@ -122,7 +122,7 @@ public class StreamingAutoFitTests {
         using var output = new MemoryStream();
         var rows = new OnePassRows();
         using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions {
-            AutoFit = true, RequireStreaming = true, UseSharedStrings = false, CreateTable = true
+            AutoFit = true, RequireStreaming = true, SharedStrings = false, CreateTable = true
         }, leaveOpen: true)) {
             var result = writer.WriteTable("Data", rows, new[] { "Label", "Value" },
                 (row, value) => row.Write(value).Write(12345.67m));
@@ -154,7 +154,7 @@ public class StreamingAutoFitTests {
     public void Writer_AutoFitUsesCanonicalFormatsFontsAndTableHeaders(ExcelDateSystem dateSystem, bool filter) {
         using var output = new MemoryStream();
         var options = new ExcelWriterOptions {
-            AutoFit = true, UseSharedStrings = false, CreateTable = true, DateSystem = dateSystem, IncludeAutoFilter = filter,
+            AutoFit = true, SharedStrings = false, CreateTable = true, DateSystem = dateSystem, IncludeAutoFilter = filter,
             DefaultRowStyle = "NormalBody",
             Styles = new Dictionary<string, ExcelStyleDefinition> {
                 ["NormalBody"] = new(),
@@ -212,7 +212,7 @@ public class StreamingAutoFitTests {
         int enumerations = 0;
         bool disposed = false;
         using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions {
-            AutoFit = true, UseSharedStrings = false, IncludeHeaders = headers, CreateTable = headers,
+            AutoFit = true, SharedStrings = false, IncludeHeaders = headers, CreateTable = headers,
             IncludeCellReferences = false, RequireStreaming = true
         }, leaveOpen: true)) {
             var result = await writer.WriteTable("Async", Rows(), new[] { "Number", "Text" }, (row, value) => row.Write(value[0]).Write(value[1]));
@@ -262,7 +262,7 @@ public class StreamingAutoFitTests {
         bool disposed = false;
         using var cancellation = new CancellationTokenSource();
         try {
-            using (var writer = ExcelDocument.CreateWriter(destination, new ExcelWriterOptions { AutoFit = true, UseSharedStrings = false })) {
+            using (var writer = ExcelDocument.CreateWriter(destination, new ExcelWriterOptions { AutoFit = true, SharedStrings = false })) {
                 void Write() => writer.WriteTable("Atomic", Rows(), new[] { "Text" }, (row, value) => {
                     row.Write(value);
                     if (cancel) cancellation.Cancel();
@@ -291,7 +291,7 @@ public class StreamingAutoFitTests {
         File.WriteAllText(destination, "original destination");
         var before = new HashSet<string>(Directory.GetFiles(Path.GetTempPath(), "OfficeIMO-Excel-AutoFit-*.xml"));
         try {
-            using (var writer = ExcelDocument.CreateWriter(destination, new ExcelWriterOptions { AutoFit = true, UseSharedStrings = false })) {
+            using (var writer = ExcelDocument.CreateWriter(destination, new ExcelWriterOptions { AutoFit = true, SharedStrings = false })) {
                 writer.WriteTable("Data", new[] { "fits" }, new[] { "Text" }, (row, value) => row.Write(value));
                 Assert.Equal("original destination", File.ReadAllText(destination));
                 Assert.DoesNotContain(Directory.GetFiles(Path.GetTempPath(), "OfficeIMO-Excel-AutoFit-*.xml"), path => !before.Contains(path));
@@ -306,7 +306,7 @@ public class StreamingAutoFitTests {
     public void Writer_AutoFitClampsStyledWidths() {
         using var output = new MemoryStream();
         using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions {
-            AutoFit = true, UseSharedStrings = false, CreateTable = false,
+            AutoFit = true, SharedStrings = false, CreateTable = false,
             Styles = new Dictionary<string, ExcelStyleDefinition> { ["Large"] = new() { FontSize = OfficeIMO.OfficeLength.Points(28) } },
             DefaultRowStyle = "Large"
         }, leaveOpen: true)) {
@@ -321,7 +321,7 @@ public class StreamingAutoFitTests {
     public void Writer_AutoFitOutputFailureRemovesSpool() {
         using var output = new OfficeIMO.Tests.TestStreams.ThrowAfterBytesWriteStream(0);
         var before = new HashSet<string>(Directory.GetFiles(Path.GetTempPath(), "OfficeIMO-Excel-AutoFit-*.xml"));
-        var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { AutoFit = true, UseSharedStrings = false }, leaveOpen: true);
+        var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { AutoFit = true, SharedStrings = false }, leaveOpen: true);
         try {
             Assert.ThrowsAny<IOException>(() => writer.WriteTable("Fail", new[] { "value" }, new[] { "Text" }, (row, value) => row.Write(value)));
             Assert.DoesNotContain(Directory.GetFiles(Path.GetTempPath(), "OfficeIMO-Excel-AutoFit-*.xml"), path => !before.Contains(path));

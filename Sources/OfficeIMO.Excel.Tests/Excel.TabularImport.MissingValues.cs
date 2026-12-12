@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             document.InsertDataSet(dataSet, createTables: false, includeAutoFilter: false);
 
-            byte[] package = document.ToBytes(format, new ExcelSaveOptions { DisableFastPackageWriter = standardWriter });
+            byte[] package = document.ToBytes(format, new ExcelSaveOptions { FastPackageWriter = !standardWriter });
 
             using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(package);
             Assert.Equal(new[] { "Id", "Missing", "Empty", "Date" }, Enumerable.Range(0, reader.FieldCount).Select(reader.GetName));
@@ -105,7 +105,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.WriteData(new[] { 1, 2, 3 }, ("Id", (Func<int, object?>)(id => id)), ("Text", id => id == 1 ? null : id == 2 ? DBNull.Value : string.Empty));
 
-            byte[] package = document.ToBytes(format, new ExcelSaveOptions { DisableFastPackageWriter = standardWriter });
+            byte[] package = document.ToBytes(format, new ExcelSaveOptions { FastPackageWriter = !standardWriter });
 
             if (format == ExcelFileFormat.Xlsx && standardWriter) AssertMissingTabularDefaultStyles(package, "B2", "B3");
             using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(package);
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
             table.Rows.Add(DBNull.Value, DBNull.Value, string.Empty);
 
             sheet.WriteData(table, includeHeaders: false, mode: mode);
-            byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx,  DisableFastPackageWriter = true });
+            byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx,  FastPackageWriter = false });
 
             AssertMissingTabularDefaultStyles(package, "A1", "B1");
             using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(package, new ExcelReaderOptions { HasHeaderRow = false });
@@ -225,7 +225,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             document.InsertDataSet(dataSet, createTables: false, includeHeaders: false, includeAutoFilter: false);
 
-            byte[] package = document.ToBytes(format, new ExcelSaveOptions { DisableFastPackageWriter = standardWriter });
+            byte[] package = document.ToBytes(format, new ExcelSaveOptions { FastPackageWriter = !standardWriter });
 
             using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(package, new ExcelReaderOptions { HasHeaderRow = false });
             Assert.Equal(2, reader.FieldCount);
@@ -245,7 +245,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(row, 1).Value(row == 2 ? DBNull.Value : row == 3 ? null : (object)"Value");
             }
 
-            byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx,  DisableFastPackageWriter = true });
+            byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx,  FastPackageWriter = false });
 
             using var spreadsheet = SpreadsheetDocument.Open(new MemoryStream(package, writable: false), false);
             var cells = spreadsheet.WorkbookPart!.WorksheetParts.First().Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
@@ -268,7 +268,7 @@ namespace OfficeIMO.Tests {
                 sheet.WriteData(table);
                 sheet.Cell(1, 2).Formula("ISBLANK(A2)");
                 sheet.Cell(1, 3).Formula("ISTEXT(A3)");
-                document.Save(path, new ExcelSaveOptions { XlsbUseSharedStrings = true, DisableFastPackageWriter = true });
+                document.Save(path, new ExcelSaveOptions { XlsbUseSharedStrings = true, FastPackageWriter = false });
 
                 AssertWorkbookOpensViaExcelComWhenAvailable(path,
                     "Desktop Excel must distinguish a missing imported cell from explicit empty text.",

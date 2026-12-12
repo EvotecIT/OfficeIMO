@@ -973,7 +973,7 @@ namespace OfficeIMO.Tests {
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             LegacyPptDocument saved = LegacyPptDocument.Load(
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     }));
             Assert.Equal(new[] { "Second", "Third", "First" }, saved.Slides.Select(slide =>
                 slide.Shapes.Single(shape => shape.Kind == LegacyPptShapeKind.TextBox).Text));
@@ -1007,7 +1007,7 @@ namespace OfficeIMO.Tests {
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             LegacyPptDocument saved = LegacyPptDocument.Load(
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     }));
             Assert.Equal(new[] { "Keep first", "Keep last" }, saved.Slides.Select(slide =>
                 slide.Shapes.Single(shape => shape.Kind == LegacyPptShapeKind.TextBox).Text));
@@ -1033,7 +1033,7 @@ namespace OfficeIMO.Tests {
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             LegacyPptDocument saved = LegacyPptDocument.Load(
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     }));
 
             Assert.Equal(2, saved.Slides.Count);
@@ -1079,7 +1079,7 @@ namespace OfficeIMO.Tests {
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             LegacyPptDocument saved = LegacyPptDocument.Load(
                 presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     }));
 
             Assert.Equal(selectedMaster.MasterId, saved.Slides[1].MasterId);
@@ -1095,7 +1095,7 @@ namespace OfficeIMO.Tests {
             Assert.True(preflight.HasConversionLoss);
             Assert.Throws<NotSupportedException>(() => presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
 
-            byte[] bytes = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,  LossPolicy = OfficeConversionLossPolicy.Allow });
+            byte[] bytes = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,  LossPolicy = OfficeLossPolicy.Report });
             Assert.NotEmpty(bytes);
             Assert.Single(LegacyPptDocument.Load(bytes).Slides);
         }
@@ -1127,7 +1127,7 @@ namespace OfficeIMO.Tests {
                 presentation.Slides[0].AddTextBox("Saved back as binary");
                 Assert.Throws<NotSupportedException>(() => presentation.Save());
                 presentation.Save(stream, presentation.SourceFormat,
-                    new PowerPointSaveOptions { LossPolicy = OfficeConversionLossPolicy.Allow });
+                    new PowerPointSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             }
 
             LegacyPptDocument legacy = LegacyPptDocument.Load(stream.ToArray());

@@ -16,7 +16,7 @@ public partial class ExcelDocument {
 
         internal BinaryStreamingWorkbook(ExcelFileFormat format, ExcelPackageArchive? archive, ExcelWriterOptions options, BinaryStreamingStyles styles) {
             _format = format; _archive = archive; _options = options; _styles = styles;
-            if (format == ExcelFileFormat.Xls) _legacy = new LegacyXlsWriter.StreamingWorkbook(options.DateSystem, styles.Xls, options.UseSharedStrings);
+            if (format == ExcelFileFormat.Xls) _legacy = new LegacyXlsWriter.StreamingWorkbook(options.DateSystem, styles.Xls, options.SharedStrings);
         }
 
         internal async Task<int> WriteTable<T>(string name, string[] headers, IAsyncEnumerable<T> rows,
@@ -40,7 +40,7 @@ public partial class ExcelDocument {
                     sink.EndRow();
                 }
                 var writer = ExcelTabularRowWriter.Create(sink, headers.Length, _options.IncludeHeaders,
-                    _options.UseCellValueNumberFormats, _options.DateSystem, GetDateTimeOffsetWriteStrategy(_options));
+                    _options.CellValueNumberFormats, _options.DateSystem, GetDateTimeOffsetWriteStrategy(_options));
                 int maximumRows = (_format == ExcelFileFormat.Xls ? 65_536 : ExcelA1.MaxRows) - (_options.IncludeHeaders ? 1 : 0);
                 int count = await WriteStreamingRowCallbacks(rows, writer, writeRow, maximumRows, ct).ConfigureAwait(false);
                 sink.Complete();

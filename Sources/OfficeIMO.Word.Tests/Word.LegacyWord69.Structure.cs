@@ -54,7 +54,7 @@ public partial class Word {
         using var output = new MemoryStream();
         Assert.Throws<NotSupportedException>(() => imported.Save(output));
         Assert.Equal(0, output.Length);
-        imported.Save(output, new WordSaveOptions { AllowLoss = true });
+        imported.Save(output, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         output.Position = 0;
         using var package = new ZipArchive(output, ZipArchiveMode.Read);
         using Stream headerStream = package.GetEntry("word/header1.xml")!.Open();
@@ -128,7 +128,7 @@ public partial class Word {
         using var output = new MemoryStream();
         Assert.Throws<NotSupportedException>(() => imported.Save(output));
         Assert.Equal(0, output.Length);
-        imported.Save(output, new WordSaveOptions { AllowLoss = true });
+        imported.Save(output, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         output.Position = 0;
         using var package = new ZipArchive(output, ZipArchiveMode.Read);
         using Stream headerStream = package.GetEntry("word/header1.xml")!.Open();

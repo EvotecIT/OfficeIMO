@@ -434,7 +434,7 @@ namespace OfficeIMO.Tests {
 
             using var output = new MemoryStream();
             result.Document.Save(output, new ExcelSaveOptions {
-                LossPolicy = OfficeConversionLossPolicy.Allow
+                LossPolicy = OfficeLossPolicy.Report
             });
             using SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(new MemoryStream(output.ToArray()), false);
             WorksheetPart worksheetPart = spreadsheet.WorkbookPart!.WorksheetParts.Single();

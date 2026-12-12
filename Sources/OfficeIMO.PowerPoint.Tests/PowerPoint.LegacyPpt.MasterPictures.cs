@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<NotSupportedException>(() => presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
 
             byte[] bytes = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                    LossPolicy = OfficeConversionLossPolicy.Allow
+                    LossPolicy = OfficeLossPolicy.Report
                 });
             LegacyPptDocument binary = LegacyPptDocument.Load(bytes);
             Assert.Contains(Assert.Single(binary.Masters).Shapes,

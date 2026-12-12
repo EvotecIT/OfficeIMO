@@ -474,7 +474,7 @@ namespace OfficeIMO.Tests {
             Assert.False(File.Exists(blockedPath));
 
             document.Save(allowedPath, new WordSaveOptions {
-                LossPolicy = OfficeConversionLossPolicy.Allow
+                LossPolicy = OfficeLossPolicy.Report
             });
 
             using WordDocument saved = WordDocument.Load(allowedPath);

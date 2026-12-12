@@ -20,8 +20,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(WordFileFormat.Doc, imported.SourceFormat);
                 Assert.Equal(source, imported.SourcePath);
                 Assert.Null(imported.FilePath);
-                Assert.False(imported.AssessLegacyDocWrite(new WordSaveOptions { AllowLoss = true }).IsSupported);
-                Assert.Throws<NotSupportedException>(() => imported.Save(source, new WordSaveOptions { AllowLoss = true }));
+                Assert.False(imported.AssessLegacyDocWrite(new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report }).IsSupported);
+                Assert.Throws<NotSupportedException>(() => imported.Save(source, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
                 Assert.Equal(original, File.ReadAllBytes(source));
 
                 imported.AddParagraph("Editable output");
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
             File.WriteAllBytes(source, original);
 
             using WordDocument imported = WordDocument.Load(source);
-            var options = new WordSaveOptions { AllowLoss = true };
+            var options = new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report };
             Assert.Throws<NotSupportedException>(() => imported.Save(source, options));
             Assert.Throws<NotSupportedException>(() => imported.SaveCopy(source, options));
             await Assert.ThrowsAsync<NotSupportedException>(() => imported.SaveAsync(source, options));
@@ -114,7 +114,7 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(CreateWord69Fixture(101, revisionOperation: (byte)operation));
             using WordDocument imported = WordDocument.Load(input);
             using var output = new MemoryStream();
-            imported.Save(output, new WordSaveOptions { AllowLoss = true });
+            imported.Save(output, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             output.Position = 0;
             using var package = new ZipArchive(output, ZipArchiveMode.Read, leaveOpen: true);
             using Stream content = package.GetEntry("word/document.xml")!.Open();

@@ -440,6 +440,64 @@
         "before": "new ExcelPdfExportOptions { UseWorksheetPrintAreas = false, UseWorksheetImages = false }",
         "after": "new ExcelPdfExportOptions { WorksheetFeatures = ExcelPdfWorksheetFeatures.All & ~(ExcelPdfWorksheetFeatures.PrintAreas | ExcelPdfWorksheetFeatures.Images) }"
       }
+    },
+    {
+      "id": "excel-save-options-base",
+      "title": "`ExcelSaveOptions`",
+      "action": "change",
+      "old": [
+        "ExcelSaveOptions.AllowLoss",
+        "ExcelSaveOptions.Validate",
+        "ExcelSaveOptions.DisableFastPackageWriter",
+        "ExcelSaveOptions.Default"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "ExcelSaveOptions.ValidatePackage",
+        "ExcelSaveOptions.FastPackageWriter",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes"
+      ],
+      "replacement": "- `ExcelSaveOptions` derives from `OfficeOutputOptions` and defaults to `LossPolicy = Fail`: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`.\n- The `Validate` switch is `ValidatePackage`, because `Validate()` is now the method that checks the options.\n- `DisableFastPackageWriter = true` → `FastPackageWriter = false`.\n- `ExcelSaveOptions.Default` is gone; pass `null` or `new ExcelSaveOptions()`.\n- Path saves and `SaveCopy` honour `FileConflict`, and every save checks `MaxOutputBytes` next to the existing `MaxInMemoryPackageBytes` and `MaxTemporaryPackageBytes` limits. `Culture` and `Progress` are rejected.",
+      "example": {
+        "language": "csharp",
+        "before": "workbook.Save(path, new ExcelSaveOptions { AllowLoss = true, Validate = true, DisableFastPackageWriter = true });",
+        "after": "workbook.Save(path, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report, ValidatePackage = true, FastPackageWriter = false });"
+      }
+    },
+    {
+      "id": "excel-writer-options-base",
+      "title": "`ExcelWriterOptions`",
+      "action": "change",
+      "old": [
+        "ExcelWriterOptions.NoClobber",
+        "ExcelWriterOptions.UseSharedStrings",
+        "ExcelWriterOptions.UseCellValueNumberFormats"
+      ],
+      "new": [
+        "OfficeOutputOptions.FileConflict",
+        "ExcelWriterOptions.SharedStrings",
+        "ExcelWriterOptions.CellValueNumberFormats",
+        "OfficeOutputOptions.MaxOutputBytes"
+      ],
+      "replacement": "- `ExcelWriterOptions` derives from `OfficeOutputOptions` and has a public `Clone()`.\n- `NoClobber = true` → `FileConflict = OfficeFileConflictPolicy.Fail`. A stream destination no longer rejects it; there is no file to keep.\n- `UseSharedStrings` → `SharedStrings`, `UseCellValueNumberFormats` → `CellValueNumberFormats`.\n- `SaveOptions` is never null. The default policy writes rows straight to the destination as `null` did; a policy that needs a save pass (validation, encryption, formula evaluation, a binary format and the like) still runs after the rows are written.\n- Row writers stop once the package passes `MaxOutputBytes`.",
+      "example": {
+        "language": "csharp",
+        "before": "ExcelDocument.CreateWriter(path, new ExcelWriterOptions { NoClobber = true, UseSharedStrings = false });",
+        "after": "ExcelDocument.CreateWriter(path, new ExcelWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail, SharedStrings = false });"
+      }
+    },
+    {
+      "id": "google-sheets-save-options-base",
+      "title": "`GoogleSheetsSaveOptions`",
+      "action": "change",
+      "old": [
+        "GoogleSheetsSaveOptions"
+      ],
+      "new": [
+        "OfficeOutputOptions"
+      ],
+      "replacement": "`GoogleSheetsSaveOptions` derives from `OfficeOutputOptions`. `Location` and `Replace` still pick the target, `FidelityPolicy` still decides what happens to unsupported content and `Execution.Progress` still reports progress, so the export rejects a non-default `FileConflict`, `MaxOutputBytes`, `LossPolicy`, `Culture` or `Progress`. Exports work on a validated copy of the options."
     }
   ]
 }

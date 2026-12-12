@@ -83,7 +83,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             if (!TryReadPictureCatalog(view, presentation,
                     CreateFontCatalogForWrite(), pictureBullets,
-                    convertUnsupportedTables: options?.LossPolicy
+                    convertUnsupportedTables: options?.ConversionLossPolicy
                         == OfficeConversionLossPolicy.Allow,
                     out LegacyPptWriterPictureCatalog pictureCatalog,
                     out _, out string? pictureReason)) {

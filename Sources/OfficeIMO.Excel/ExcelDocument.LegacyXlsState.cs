@@ -277,12 +277,12 @@ namespace OfficeIMO.Excel {
             bool includeProjectedChartSheets = false,
             bool preserveLinkedVbaProject = false,
             bool preserveNativeRecords = false) {
-            if (EarlyBiffImportReport?.HasLoss == true && options?.LossPolicy != OfficeConversionLossPolicy.Allow) {
-                throw new NotSupportedException("Saving the early BIFF projection would omit source features. Review the load report and set ExcelSaveOptions.AllowLoss to true to accept that loss.");
+            if (EarlyBiffImportReport?.HasLoss == true && options?.ConversionLossPolicy != OfficeConversionLossPolicy.Allow) {
+                throw new NotSupportedException("Saving the early BIFF projection would omit source features. Review the load report and set ExcelSaveOptions.LossPolicy to Report to accept that loss.");
             }
             if (SourceFormat != ExcelFileFormat.Xls
                 || !HasLossyLegacyXlsImportState(includeProjectedChartSheets, preserveLinkedVbaProject)
-                || options?.LossPolicy == OfficeConversionLossPolicy.Allow
+                || options?.ConversionLossPolicy == OfficeConversionLossPolicy.Allow
                 || preserveNativeRecords && CanPreserveNativeLegacyXls(options)) {
                 return;
             }
@@ -301,7 +301,7 @@ namespace OfficeIMO.Excel {
                 .Distinct(StringComparer.Ordinal)
                 .Take(8));
             string details = string.IsNullOrWhiteSpace(codes) ? string.Empty : $" Findings: {codes}.";
-            throw new NotSupportedException($"Saving is blocked because this workbook was loaded from {source} with unsupported, preserve-only, or non-projected legacy content.{details} Review LegacyXlsUnsupportedFeatures, LegacyXlsPreservedFeatures, LegacyXlsUnsupportedSheets, and LegacyXlsCompoundFeatures, or set ExcelSaveOptions.AllowLoss to true when that loss is intentional.");
+            throw new NotSupportedException($"Saving is blocked because this workbook was loaded from {source} with unsupported, preserve-only, or non-projected legacy content.{details} Review LegacyXlsUnsupportedFeatures, LegacyXlsPreservedFeatures, LegacyXlsUnsupportedSheets, and LegacyXlsCompoundFeatures, or set ExcelSaveOptions.LossPolicy to Report when that loss is intentional.");
         }
 
         private bool TrySaveNativeLegacyXlsToFile(string path, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
@@ -322,7 +322,7 @@ namespace OfficeIMO.Excel {
             }
 
             try {
-                CommitPreparedPackageToFile(path, xlsBytes);
+                CommitPreparedPackageToFile(path, xlsBytes, options);
             } catch {
                 RestorePackageAfterFailedNativeLegacyXlsFileCommit(workingPackageBytes);
                 throw;
@@ -362,7 +362,7 @@ namespace OfficeIMO.Excel {
             }
 
             try {
-                await CommitPreparedPackageToFileAsync(path, xlsBytes, cancellationToken).ConfigureAwait(false);
+                await CommitPreparedPackageToFileAsync(path, xlsBytes, options, cancellationToken).ConfigureAwait(false);
             } catch {
                 RestorePackageAfterFailedNativeLegacyXlsFileCommit(workingPackageBytes);
                 throw;
@@ -470,7 +470,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (options?.DisableFastPackageWriter == true
+            if (options?.FastPackageWriter == false
                 || options?.SafePreflight == true
                 || options?.SafeRepairDefinedNames == true
                 || HasCalculationSaveWork(options)) {

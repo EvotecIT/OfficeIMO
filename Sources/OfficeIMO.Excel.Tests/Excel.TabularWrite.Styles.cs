@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
         private static readonly string[] Headers = { "Name", "Amount", "When", "Blank" };
 
         private static ExcelWriterOptions Options(bool sharedStrings = false, bool references = true) => new() {
-            RequireStreaming = true, UseSharedStrings = sharedStrings, IncludeCellReferences = references,
+            RequireStreaming = true, SharedStrings = sharedStrings, IncludeCellReferences = references,
             DateSystem = ExcelDateSystem.NineteenFour,
             Styles = new Dictionary<string, ExcelStyleDefinition> {
                 ["Emphasis"] = new() { Bold = true, FontFamily = "Arial", FontSize = global::OfficeIMO.OfficeLength.Points(14),
@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
             var destination1 = sync;
 
             var writeOptions1 = options ?? new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 CreateTable = false
             };
 
@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
             var destination2 = asyncOutput;
 
             var writeOptions2 = options ?? new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 CreateTable = false
             };
 
@@ -164,12 +164,12 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void TemporalVariantsRetainVisualStyleAndHonorCellValueFormats(bool cellValueFormats) {
             var options = Options();
-            options.UseCellValueNumberFormats = cellValueFormats;
+            options.CellValueNumberFormats = cellValueFormats;
             using var output = new MemoryStream();
             var destination3 = output;
 
             var writeOptions3 = options ?? new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 CreateTable = false
             };
 
@@ -208,7 +208,7 @@ namespace OfficeIMO.Tests {
             var destination4 = output;
 
             var writeOptions4 = options ?? new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 CreateTable = false
             };
 
@@ -241,7 +241,7 @@ namespace OfficeIMO.Tests {
             var destination6 = output;
 
             var writeOptions6 = options ?? new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 CreateTable = false
             };
 
@@ -272,7 +272,7 @@ namespace OfficeIMO.Tests {
             await Assert.ThrowsAsync<ArgumentException>(async () => {
                 var destination7 = output;
                 var writeOptions7 = options ?? new ExcelWriterOptions {
-                    UseSharedStrings = false,
+                    SharedStrings = false,
                     CreateTable = false
                 };
                 using (var workbookWriter7 = ExcelDocument.CreateWriter(destination7, writeOptions7, leaveOpen: true)) {
@@ -285,7 +285,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentException>(() => {
                 var destination8 = output;
                 var writeOptions8 = options ?? new ExcelWriterOptions {
-                    UseSharedStrings = false,
+                    SharedStrings = false,
                     CreateTable = false
                 };
                 using (var workbookWriter8 = ExcelDocument.CreateWriter(destination8, writeOptions8, leaveOpen: true)) {
@@ -335,7 +335,7 @@ namespace OfficeIMO.Tests {
             Assert.ThrowsAny<ArgumentException>(() => {
                 var destination9 = output;
                 var writeOptions9 = options ?? new ExcelWriterOptions {
-                    UseSharedStrings = false,
+                    SharedStrings = false,
                     CreateTable = false
                 };
                 using (var workbookWriter9 = ExcelDocument.CreateWriter(destination9, writeOptions9, leaveOpen: true)) {
@@ -351,7 +351,7 @@ namespace OfficeIMO.Tests {
             var destination10 = output;
 
             var writeOptions10 = Options() ?? new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 CreateTable = false
             };
 
@@ -385,7 +385,7 @@ namespace OfficeIMO.Tests {
             if (asynchronous) await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => {
                 var destination11 = output;
                 var writeOptions11 = SingleColumnOptions() ?? new ExcelWriterOptions {
-                    UseSharedStrings = false,
+                    SharedStrings = false,
                     CreateTable = false
                 };
                 using (var workbookWriter11 = ExcelDocument.CreateWriter(destination11, writeOptions11, leaveOpen: true)) {
@@ -395,7 +395,7 @@ namespace OfficeIMO.Tests {
             else Assert.ThrowsAny<OperationCanceledException>(() => {
                 var destination12 = output;
                 var writeOptions12 = SingleColumnOptions() ?? new ExcelWriterOptions {
-                    UseSharedStrings = false,
+                    SharedStrings = false,
                     CreateTable = false
                 };
                 using (var workbookWriter12 = ExcelDocument.CreateWriter(destination12, writeOptions12, leaveOpen: true)) {
@@ -407,7 +407,7 @@ namespace OfficeIMO.Tests {
             var destination13 = output;
 
             var writeOptions13 = SingleColumnOptions() ?? new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 CreateTable = false
             };
 
@@ -427,7 +427,7 @@ namespace OfficeIMO.Tests {
             Assert.ThrowsAny<OperationCanceledException>(() => {
                 var destination14 = cancelled;
                 var writeOptions14 = SingleColumnOptions() ?? new ExcelWriterOptions {
-                    UseSharedStrings = false,
+                    SharedStrings = false,
                     CreateTable = false
                 };
                 using (var workbookWriter14 = ExcelDocument.CreateWriter(destination14, writeOptions14, leaveOpen: true)) {
@@ -441,7 +441,7 @@ namespace OfficeIMO.Tests {
             var destination15 = output;
 
             var writeOptions15 = options ?? new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 CreateTable = false
             };
 
@@ -465,7 +465,7 @@ namespace OfficeIMO.Tests {
             var destination16 = output;
 
             var writeOptions16 = SingleColumnOptions(shared) ?? new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 CreateTable = false
             };
 

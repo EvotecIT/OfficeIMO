@@ -36,7 +36,7 @@ public class ExcelUsedRangeDiscoveryBenchmarks {
 
                 var writeOptions1 = new ExcelWriterOptions {
                     IncludeCellReferences = true,
-                    UseSharedStrings = false
+                    SharedStrings = false
                 };
 
                 using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1, leaveOpen: true)) {

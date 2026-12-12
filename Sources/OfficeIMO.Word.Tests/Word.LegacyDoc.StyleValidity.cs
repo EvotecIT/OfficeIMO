@@ -33,7 +33,7 @@ public partial class Word {
         using var output = new MemoryStream();
         Assert.Throws<NotSupportedException>(() => document.Save(output));
         Assert.Equal(0, output.Length);
-        document.Save(output, new WordSaveOptions { AllowLoss = true });
+        document.Save(output, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);
         Assert.Equal("direct off", Assert.Single(reopened.Paragraphs).Text);

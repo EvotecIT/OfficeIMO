@@ -1,11 +1,41 @@
 namespace OfficeIMO.PowerPoint {
     /// <summary>Controls PowerPoint save and conversion behavior.</summary>
+    /// <remarks>
+    /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>: a save that cannot carry known
+    /// content throws, and <see cref="OfficeLossPolicy.Report"/> writes it anyway. <see cref="OfficeOutputOptions.FileConflict"/>
+    /// applies to saves with a path and <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the written presentation.
+    /// PowerPoint saves report no progress and format no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/>
+    /// and <see cref="OfficeOutputOptions.Culture"/> must stay null.
+    /// </remarks>
     [PowerForge.Fluent.Fluent]
-    public sealed class PowerPointSaveOptions {
-        internal PowerPointSaveOptions Clone() => (PowerPointSaveOptions)MemberwiseClone();
-        /// <summary>Gets or sets how known conversion loss is handled.</summary>
-        public bool AllowLoss { get; set; }
-        internal OfficeConversionLossPolicy LossPolicy { get => AllowLoss ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block; set => AllowLoss = value == OfficeConversionLossPolicy.Allow; }
+    public sealed class PowerPointSaveOptions : OfficeOutputOptions {
+        /// <summary>Creates save options that refuse loss.</summary>
+        public PowerPointSaveOptions() {
+            LossPolicy = OfficeLossPolicy.Fail;
+        }
+
+        /// <summary>Creates an independent copy, preserving which password and legacy encryption settings were explicitly assigned.</summary>
+        public PowerPointSaveOptions Clone() => (PowerPointSaveOptions)CloneCore();
+
+        /// <inheritdoc />
+        protected override OfficeOutputOptions CloneCore() {
+            var copy = (PowerPointSaveOptions)MemberwiseClone();
+            CopyOutputOptionsTo(copy);
+            return copy;
+        }
+
+        /// <inheritdoc />
+        protected override void ValidateCore() {
+            RejectCulture("PowerPoint");
+            if (Progress != null) throw new ArgumentException("PowerPoint saves report no progress, so Progress must stay null.", nameof(Progress));
+            if (!Enum.IsDefined(typeof(PowerPointFileFormat), Format)) throw new ArgumentOutOfRangeException(nameof(Format));
+            if (!Enum.IsDefined(typeof(OfficeSignatureMutationPolicy), SignatureMutationPolicy)) throw new ArgumentOutOfRangeException(nameof(SignatureMutationPolicy));
+        }
+
+        internal OfficeConversionLossPolicy ConversionLossPolicy {
+            get => LossPolicy == OfficeLossPolicy.Report ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block;
+            set => LossPolicy = value == OfficeConversionLossPolicy.Allow ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        }
         /// <summary>Physical output format for streams and byte encoding.</summary>
         public PowerPointFileFormat Format { get; set; } = PowerPointFileFormat.Pptx;
 

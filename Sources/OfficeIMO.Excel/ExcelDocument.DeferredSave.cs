@@ -247,8 +247,8 @@ namespace OfficeIMO.Excel {
             _deferredWorkbook != null
             && (!_customDocumentPropertiesDirty || SourceFormat == ExcelFileFormat.Xlsx)
             && !HasCalculationSaveWork(options)
-            && (options == null || !options.Validate && !options.SafeRepairDefinedNames && !options.SafePreflight
-                && !options.DisableFastPackageWriter && options.Format == ExcelFileFormat.Xlsx);
+            && (options == null || !options.ValidatePackage && !options.SafeRepairDefinedNames && !options.SafePreflight
+                && options.FastPackageWriter && options.Format == ExcelFileFormat.Xlsx);
 
         /// <summary>
         /// Builds the saved package under the workbook gate. A regular save adopts the result before writing to the
@@ -386,7 +386,7 @@ namespace OfficeIMO.Excel {
             if (!TryPrepareDeferredSave(options, path, cancellationToken, out byte[] bytes, out int save)) return false;
             try {
                 cancellationToken.ThrowIfCancellationRequested();
-                CommitPreparedPackageToFile(path, bytes);
+                CommitPreparedPackageToFile(path, bytes, options);
             } catch {
                 MarkPackageDirty();
                 throw;

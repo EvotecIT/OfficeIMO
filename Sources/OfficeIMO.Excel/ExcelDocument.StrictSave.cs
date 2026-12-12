@@ -83,7 +83,7 @@ namespace OfficeIMO.Excel {
             EnsureDirectoryWritable(path);
             AlignSpreadsheetDocumentTypeWithFilePath(path);
             byte[] package = CreateStrictPackage(options, path, out string? password);
-            OfficeFileCommit.WriteAllBytes(path, package);
+            CommitPreparedPackageToFile(path, package, options);
             FilePath = path;
             _strictSavedFilePath = Path.GetFullPath(path);
             if (password != null) {

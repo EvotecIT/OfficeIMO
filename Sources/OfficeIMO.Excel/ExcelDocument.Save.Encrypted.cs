@@ -44,7 +44,7 @@ public partial class ExcelDocument {
         if (format == null) return false;
         EnsureDestinationFileWritable(path); EnsureDirectoryWritable(path);
         var prepared = BuildEncryptedBinaryWorkbook(format.Value, password, options);
-        CommitPreparedPackageToFile(path, prepared.Bytes);
+        CommitPreparedPackageToFile(path, prepared.Bytes, options);
         FilePath = path;
         DisableImplicitPersistenceAfterEncryptedSave();
         AdoptEncryptedBinaryState(prepared);

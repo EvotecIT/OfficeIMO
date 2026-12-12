@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
                 document.Save(new ExcelSaveOptions {
                     MaxInMemoryPackageBytes = 1,
                     MaxTemporaryPackageBytes = null,
-                    Validate = true
+                    ValidatePackage = true
                 });
                 Assert.True(document.UsesFileBackedPackage);
             }
@@ -109,12 +109,12 @@ namespace OfficeIMO.Tests {
                 cells["C1"].ValueType = ExcelCellValueType.String;
                 cells["C1"].ValueText = value;
                 sheet.MarkRequiresSavePreparation();
-                created.Save(path, new ExcelSaveOptions { DisableFastPackageWriter = true });
+                created.Save(path, new ExcelSaveOptions { FastPackageWriter = false });
             }
 
             using (ExcelDocument document = ExcelDocument.OpenFileBacked(path)) {
                 document.Sheets[0].Cell(2, 1).Value("edited");
-                document.Save(new ExcelSaveOptions { Validate = true });
+                document.Save(new ExcelSaveOptions { ValidatePackage = true });
             }
 
             using (var package = SpreadsheetDocument.Open(path, false)) {

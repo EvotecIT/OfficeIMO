@@ -8,7 +8,7 @@ public partial class Excel {
     /// <summary>Checks saved shared strings across sequential, overlapping and aborted writer lifetimes.</summary>
     [Fact]
     public void WorkbookWriter_XlsKeepsSharedStringsIsolatedAcrossWorkbookLifetimes() {
-        var sharedStrings = new ExcelWriterOptions { UseSharedStrings = true };
+        var sharedStrings = new ExcelWriterOptions { SharedStrings = true };
         string[] warm = { "warm one", "warm two", "warm three", "warm four" };
         AssertStrings(WriteStrings(warm), warm);
 
@@ -40,7 +40,7 @@ public partial class Excel {
 
         static byte[] WriteStrings(string[] values) {
             using var output = new MemoryStream();
-            using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xls, output, new ExcelWriterOptions { UseSharedStrings = true }, leaveOpen: true)) {
+            using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xls, output, new ExcelWriterOptions { SharedStrings = true }, leaveOpen: true)) {
                 writer.WriteTable("Data", values, new[] { "Name" }, static (row, value) => row.Write(value));
             }
             return output.ToArray();

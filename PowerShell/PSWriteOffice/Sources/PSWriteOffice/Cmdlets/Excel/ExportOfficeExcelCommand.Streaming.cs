@@ -58,9 +58,9 @@ public sealed partial class ExportOfficeExcelCommand {
             ShowFirstColumn = ShowFirstColumn, ShowLastColumn = ShowLastColumn,
             ShowColumnStripes = ShowColumnStripes, ShowRowStripes = !NoRowStripes,
             ColumnFormat = _streamFormats, IgnoreMissingColumnFormat = IgnoreMissingColumnFormat || dataSet,
-            DocumentProperties = properties, SaveOptions = SaveOptions,
-            DateSystem = DateSystem ?? ExcelDateSystem.NineteenHundred, DateTimeOffsetWriteMode = DateTimeOffsetMode, NoClobber = NoClobber,
-            UseSharedStrings = false, UseCellValueNumberFormats = true
+            DocumentProperties = properties, SaveOptions = SaveOptions ?? new ExcelSaveOptions(),
+            DateSystem = DateSystem ?? ExcelDateSystem.NineteenHundred, DateTimeOffsetWriteMode = DateTimeOffsetMode, FileConflict = NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace,
+            SharedStrings = false, CellValueNumberFormats = true
         };
         _streamWriter = ExcelDocument.CreateWriter(_streamPath!, options, Theme?.Resolve(OfficeTheme.FromDocument));
     }

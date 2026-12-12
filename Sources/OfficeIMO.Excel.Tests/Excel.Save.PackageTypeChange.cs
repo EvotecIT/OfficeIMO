@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             replacement.AddModule("Replacement", "' Replacement project\r\n");
 
             document.VbaProject(replacement);
-            document.Save(path, new ExcelSaveOptions { DisableFastPackageWriter = true });
+            document.Save(path, new ExcelSaveOptions { FastPackageWriter = false });
 
             Assert.Throws<InvalidOperationException>(stale.Remove);
             using var reopened = ExcelDocument.Load(path);
@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("Report");
                 ExcelSheet alias = document.Sheets[0];
                 sheet.Cell(1, 1).Value("Before format change");
-                var options = new ExcelSaveOptions { DisableFastPackageWriter = standardWriter };
+                var options = new ExcelSaveOptions { FastPackageWriter = !standardWriter };
                 if (previouslySaved) {
                     using var initial = new MemoryStream();
                     document.Save(initial, options);

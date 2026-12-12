@@ -359,3 +359,21 @@ static OfficeIMO.Word.WordSettingsFluent.DoNotHyphenateCaps(this OfficeIMO.Word.
 static OfficeIMO.Word.WordSettingsFluent.HyphenationZone(this OfficeIMO.Word.WordSettings! wordSettings, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordSettings!
 static OfficeIMO.Word.WordSettingsFluent.LinkStyles(this OfficeIMO.Word.WordSettings! wordSettings, bool value = true) -> OfficeIMO.Word.WordSettings!
 static OfficeIMO.Word.WordTextBoxFluent.TextWarp(this OfficeIMO.Word.WordTextBox! wordTextBox, OfficeIMO.Word.WordTextWarp value) -> OfficeIMO.Word.WordTextBox!
+*REMOVED*OfficeIMO.Word.WordWriterOptions.NoClobber.set -> void
+*REMOVED*static OfficeIMO.Word.WordSaveOptions.Default.get -> OfficeIMO.Word.WordSaveOptions!
+*REMOVED*OfficeIMO.Word.WordWriterOptions.NoClobber.get -> bool
+*REMOVED*static OfficeIMO.Word.WordSaveOptionsFluent.AllowLoss(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, bool value = true) -> OfficeIMO.Word.WordSaveOptions!
+*REMOVED*OfficeIMO.Word.WordSaveOptions.AllowLoss.set -> void
+*REMOVED*OfficeIMO.Word.WordWriterOptions.MaximumResources.get -> int
+*REMOVED*OfficeIMO.Word.WordSaveOptions.AllowLoss.get -> bool
+*REMOVED*OfficeIMO.Word.WordWriterOptions.MaximumResources.set -> void
+static OfficeIMO.Word.WordSaveOptionsFluent.Culture(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Word.WordSaveOptions!
+OfficeIMO.Word.WordWriterOptions.MaxResources.set -> void
+static OfficeIMO.Word.WordSaveOptionsFluent.FileConflict(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.WordSaveOptions!
+static OfficeIMO.Word.WordSaveOptionsFluent.Culture(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Word.WordSaveOptions!
+static OfficeIMO.Word.WordSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, long value) -> OfficeIMO.Word.WordSaveOptions!
+OfficeIMO.Word.WordSaveOptions.Clone() -> OfficeIMO.Word.WordSaveOptions!
+OfficeIMO.Word.WordWriterOptions.MaxResources.get -> int
+OfficeIMO.Word.WordWriterOptions.Clone() -> OfficeIMO.Word.WordWriterOptions!
+static OfficeIMO.Word.WordSaveOptionsFluent.Progress(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.WordSaveOptions!
+static OfficeIMO.Word.WordSaveOptionsFluent.LossPolicy(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.WordSaveOptions!

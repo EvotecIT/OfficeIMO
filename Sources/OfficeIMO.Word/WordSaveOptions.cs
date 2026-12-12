@@ -2,19 +2,26 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Optional behaviors applied during Word document save operations.
     /// </summary>
+    /// <remarks>
+    /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>: a save of a document projected
+    /// from a legacy DOC file that cannot carry its legacy-only content throws, and <see cref="OfficeLossPolicy.Report"/> writes it anyway.
+    /// <see cref="OfficeOutputOptions.FileConflict"/> applies to saves with a path and <see cref="OfficeOutputOptions.MaxOutputBytes"/>
+    /// limits the written document. Word saves report no progress and format no culture-dependent values, so
+    /// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
+    /// </remarks>
     [PowerForge.Fluent.Fluent]
-    public sealed class WordSaveOptions {
-        internal WordSaveOptions Clone() => (WordSaveOptions)MemberwiseClone();
-        /// <summary>
-        /// Controls saves of documents projected from legacy DOC files when known legacy-only
-        /// content cannot be represented by the selected output format. The default blocks the save.
-        /// </summary>
-        public bool AllowLoss { get; set; }
-
-        internal OfficeConversionLossPolicy LossPolicy {
-            get => AllowLoss ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block;
-            set => AllowLoss = value == OfficeConversionLossPolicy.Allow;
+    public sealed class WordSaveOptions : OfficeOutputOptions {
+        /// <summary>Creates save options that refuse loss.</summary>
+        public WordSaveOptions() {
+            LossPolicy = OfficeLossPolicy.Fail;
         }
+
+        internal OfficeConversionLossPolicy ConversionLossPolicy {
+            get => LossPolicy == OfficeLossPolicy.Report ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block;
+            set => LossPolicy = value == OfficeConversionLossPolicy.Allow ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        }
+
+        internal bool AcceptsLoss => LossPolicy == OfficeLossPolicy.Report;
 
         /// <summary>Physical DOCX or DOC format for streams and byte output. Paths select their native format by extension.</summary>
         public WordFileFormat Format { get; set; } = WordFileFormat.Docx;
@@ -34,19 +41,40 @@ namespace OfficeIMO.Word {
         /// </summary>
         public OfficeSignatureMutationPolicy SignatureMutationPolicy { get; set; } = OfficeSignatureMutationPolicy.BlockSave;
 
-        /// <summary>
-        /// Returns an options instance with default save behavior.
-        /// </summary>
-        public static WordSaveOptions Default => new();
+        /// <summary>Creates an independent copy, preserving whether an output password was explicitly assigned.</summary>
+        public WordSaveOptions Clone() => (WordSaveOptions)CloneCore();
 
-        internal WordSaveOptions WithLossPolicy(OfficeConversionLossPolicy lossPolicy) {
-            return new WordSaveOptions {
-                LossPolicy = lossPolicy,
-                SignatureMutationPolicy = SignatureMutationPolicy,
+        /// <inheritdoc />
+        protected override OfficeOutputOptions CloneCore() {
+            var copy = new WordSaveOptions {
                 Format = Format,
+                SignatureMutationPolicy = SignatureMutationPolicy,
                 _password = _password,
                 _passwordSpecified = _passwordSpecified
             };
+            CopyOutputOptionsTo(copy);
+            return copy;
+        }
+
+        /// <inheritdoc />
+        protected override void ValidateCore() {
+            RejectCulture("Word");
+            if (Progress != null) throw new ArgumentException("Word saves report no progress, so Progress must stay null.", nameof(Progress));
+            if (!Enum.IsDefined(typeof(WordFileFormat), Format)) throw new ArgumentOutOfRangeException(nameof(Format));
+            if (!Enum.IsDefined(typeof(OfficeSignatureMutationPolicy), SignatureMutationPolicy)) throw new ArgumentOutOfRangeException(nameof(SignatureMutationPolicy));
+        }
+
+        /// <summary>The validated copy one save works on.</summary>
+        internal static WordSaveOptions CreateEffective(WordSaveOptions? options) {
+            WordSaveOptions effective = options?.Clone() ?? new WordSaveOptions();
+            effective.Validate();
+            return effective;
+        }
+
+        internal WordSaveOptions WithLossPolicy(OfficeConversionLossPolicy lossPolicy) {
+            WordSaveOptions copy = Clone();
+            copy.ConversionLossPolicy = lossPolicy;
+            return copy;
         }
     }
 

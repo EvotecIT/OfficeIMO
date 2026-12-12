@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
                 var originalDate = new DateTime(2022, 8, 1, 12, 0, 0, DateTimeKind.Utc);
                 document.Properties.Modified = originalDate;
                 sheet.Cell(2, 1).Value("Pending for copy");
-                document.SaveCopy(path, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, Validate = validate });
+                document.SaveCopy(path, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, ValidatePackage = validate });
                 sheet.Cell(2, 2).Value("Later edit");
 
                 Assert.Equal(originalDate, document.Properties.Modified);
@@ -386,7 +386,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Load(new MemoryStream(CreateWorkbook()));
             document.Sheets[0].Cell(2, 1).Value("Changed");
             using var output = new MemoryStream();
-            document.Save(output, new ExcelSaveOptions { DisableFastPackageWriter = true });
+            document.Save(output, new ExcelSaveOptions { FastPackageWriter = false });
 
             Assert.Single(document.DeferredPackageOpenings);
         }
@@ -514,7 +514,7 @@ namespace OfficeIMO.Tests {
             const string editFormat = "0.00000";
             using var input = new MemoryStream();
             using (var writer = ExcelDocument.CreateWriter(input, new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 DocumentProperties = new Dictionary<string, object?> {
                     ["Modified"] = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
                 },

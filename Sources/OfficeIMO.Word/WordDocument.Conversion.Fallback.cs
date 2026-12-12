@@ -112,7 +112,7 @@ public partial class WordDocument {
     }
 
     private static WordSaveOptions CreateLegacyWriterProbeOptions(WordSaveOptions? source) => new() {
-        LossPolicy = OfficeConversionLossPolicy.Allow,
+        LossPolicy = OfficeLossPolicy.Report,
         SignatureMutationPolicy = source?.SignatureMutationPolicy ?? OfficeSignatureMutationPolicy.BlockSave
     };
 
@@ -160,7 +160,7 @@ public partial class WordDocument {
 
         byte[] bytes = LegacyDocWriter.WriteDocument(
             fallback,
-            new WordSaveOptions { LossPolicy = OfficeConversionLossPolicy.Allow },
+            new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report },
             isTemplate: destinationFormat.DocumentKind == OfficeDocumentKind.Template);
         if (!plan.EmbedSource) return bytes;
         if (sourceBytes == null) throw new InvalidOperationException("Embedded-source fallback requires source bytes.");

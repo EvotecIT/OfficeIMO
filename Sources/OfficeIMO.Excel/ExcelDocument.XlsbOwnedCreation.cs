@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
             CancellationToken cancellationToken, out ArraySegment<byte> package) {
             package = default;
             if (destination.GetType() != typeof(MemoryStream) || destination.Length != 0 || destination.Position != 0
-                || !IsPackageDeferred || !_deferredCreated || options?.DisableFastPackageWriter == true) return false;
+                || !IsPackageDeferred || !_deferredCreated || options?.FastPackageWriter == false) return false;
 
             ArraySegment<byte> output = WithDeferredOpenGate(() => {
                 if (_deferredWorkbook is not { Sheets.Count: 1 } workbook || !_deferredCreated

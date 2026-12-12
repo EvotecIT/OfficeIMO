@@ -24,7 +24,7 @@ public partial class Word {
             diagnostic => diagnostic.Code == "word-doc-color-approximated" &&
                 diagnostic.LossKind == OfficeConversionLossKind.Approximation);
 
-        byte[] bytes = source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc, AllowLoss = true });
+        byte[] bytes = source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc, LossPolicy = OfficeLossPolicy.Report });
         using WordDocument restored = WordDocument.Load(new MemoryStream(bytes));
         WordTable native = Assert.Single(restored.Tables);
         Assert.Equal(3, native.Rows.Count);
@@ -65,7 +65,7 @@ public partial class Word {
         Assert.Contains("#336699", finding.Message);
         Assert.Contains("#008080", finding.Message);
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(
-            new WordSaveOptions { Format = WordFileFormat.Doc, AllowLoss = true })));
+            new WordSaveOptions { Format = WordFileFormat.Doc, LossPolicy = OfficeLossPolicy.Report })));
         WordParagraph nativeParagraph = restored.Paragraphs.First(item => item.Text == "Paint");
         WordTableCell nativeCell = Assert.Single(restored.Tables).Rows[0].Cells[0];
         string? actual = kind switch {

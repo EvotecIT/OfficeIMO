@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.LoadLegacyXls(new MemoryStream(compound));
             using var output = new MemoryStream();
             document.Save(output, new ExcelSaveOptions {
-                LossPolicy = OfficeConversionLossPolicy.Allow
+                LossPolicy = OfficeLossPolicy.Report
             });
             using SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(new MemoryStream(output.ToArray()), false);
 
@@ -168,7 +168,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Throws<NotSupportedException>(() => document.ToBytes(ExcelFileFormat.Xls));
             byte[] permittedLoss = document.ToBytes(ExcelFileFormat.Xls, new ExcelSaveOptions {
-                LossPolicy = OfficeConversionLossPolicy.Allow
+                LossPolicy = OfficeLossPolicy.Report
             });
             LegacyXlsWorkbook saved = LegacyXlsWorkbook.Load(permittedLoss);
             Assert.DoesNotContain(saved.ExternalReferences, reference =>
@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument document = ExcelDocument.LoadLegacyXls(new MemoryStream(compound));
             using var output = new MemoryStream();
-            document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeConversionLossPolicy.Allow });
+            document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             using SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(new MemoryStream(output.ToArray()), false);
 
             Cell[] cells = spreadsheet.WorkbookPart!.WorksheetParts.Single().Worksheet.Descendants<Cell>()
@@ -206,7 +206,7 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument document = ExcelDocument.LoadLegacyXls(new MemoryStream(compound));
             using var output = new MemoryStream();
-            document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeConversionLossPolicy.Allow });
+            document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             using SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(new MemoryStream(output.ToArray()), false);
 
             Cell[] cells = spreadsheet.WorkbookPart!.WorksheetParts.Single().Worksheet.Descendants<Cell>()
@@ -223,7 +223,7 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument document = ExcelDocument.LoadLegacyXls(new MemoryStream(compound));
             using var output = new MemoryStream();
-            document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeConversionLossPolicy.Allow });
+            document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             using SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(new MemoryStream(output.ToArray()), false);
 
             WorksheetPart worksheetPart = spreadsheet.WorkbookPart!.WorksheetParts.Single();
@@ -283,7 +283,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.LoadLegacyXls(new MemoryStream(compound));
             using var output = new MemoryStream();
             document.Save(output, new ExcelSaveOptions {
-                LossPolicy = OfficeConversionLossPolicy.Allow
+                LossPolicy = OfficeLossPolicy.Report
             });
             using SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(new MemoryStream(output.ToArray()), false);
 

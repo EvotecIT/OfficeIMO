@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
 
             ct.ThrowIfCancellationRequested();
 
-            if (options?.DisableFastPackageWriter == true) {
+            if (options?.FastPackageWriter == false) {
                 skipReason = "Fast package writer was disabled by save options.";
                 return false;
             }
@@ -60,7 +60,7 @@ namespace OfficeIMO.Excel {
 
             ct.ThrowIfCancellationRequested();
             using Stream? boundedOrStagedPackage = CreateBoundedPackageWriteStream(
-                destination, options, forceStaging: options?.Validate == true);
+                destination, options, forceStaging: options?.ValidatePackage == true);
             Stream writeTarget = boundedOrStagedPackage ?? destination;
             PrepareDestinationStreamForWrite(writeTarget);
             FastWorkbookPackageWriter.Write(writeTarget, model, ct);
@@ -95,7 +95,7 @@ namespace OfficeIMO.Excel {
 
             ct.ThrowIfCancellationRequested();
 
-            if (options?.DisableFastPackageWriter == true) {
+            if (options?.FastPackageWriter == false) {
                 skipReason = "Fast package writer was disabled by save options.";
                 return false;
             }
@@ -178,7 +178,7 @@ namespace OfficeIMO.Excel {
             using Stream? boundedOrStagedPackage = CreateBoundedPackageWriteStream(
                 destination,
                 options,
-                forceStaging: !destination.CanSeek || destinationBacksOpenPackage || options?.Validate == true);
+                forceStaging: !destination.CanSeek || destinationBacksOpenPackage || options?.ValidatePackage == true);
             Stream writeTarget = boundedOrStagedPackage ?? destination;
 
             PrepareDestinationStreamForWrite(writeTarget);
@@ -226,7 +226,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Validates the encoded package before any caller destination or clean-state marker changes.</summary>
         private static void ValidateStagedFastPackage(Stream stagedPackage, ExcelSaveOptions? options, CancellationToken ct) {
-            if (options?.Validate != true) return;
+            if (options?.ValidatePackage != true) return;
             var file = (FileStream)stagedPackage;
             ThrowIfPackageMaterializationExceedsLimit(file.Length, options);
             file.Position = 0;

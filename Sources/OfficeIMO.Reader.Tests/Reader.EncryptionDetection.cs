@@ -132,8 +132,8 @@ public sealed class ReaderEncryptionDetectionTests {
         byte[] plainWorkbook;
         using (ExcelDocument document = ExcelDocument.Create()) {
             document.AddSheet("Data").Cell(1, 1).Value("Legacy");
-            workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, Password = "legacy-secret", LossPolicy = OfficeConversionLossPolicy.Allow });
-            plainWorkbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeConversionLossPolicy.Allow });
+            workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, Password = "legacy-secret", LossPolicy = OfficeLossPolicy.Report });
+            plainWorkbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report });
         }
 
         // No writer produces encrypted .doc files, so set the FIB fEncrypted bit on a real Word 97 document.

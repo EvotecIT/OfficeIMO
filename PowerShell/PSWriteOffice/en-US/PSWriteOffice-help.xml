@@ -185761,7 +185761,7 @@ Structure in their IntegrityChecks. Check DecodingError as well as each member's
     <command:examples>
       <command:example>
         <maml:title>Save pending edits and then close the workbook.</maml:title>
-        <dev:code>Save-OfficeExcel -Document $workbook -Path ./Reviewed.xlsx -SaveOptions @{ Preflight = $true; Validate = $true } -PassThru
+        <dev:code>Save-OfficeExcel -Document $workbook -Path ./Reviewed.xlsx -SaveOptions @{ Preflight = $true; ValidatePackage = $true } -PassThru
             Close-OfficeExcel -Document $workbook</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -185783,7 +185783,7 @@ Structure in their IntegrityChecks. Check DecodingError as well as each member's
                 ExcelTable (Import-OfficeCsv -Path .\Data\Changes-Week43.csv)
             }
             $book |
-                Save-OfficeExcel -Path .\Reports\Changes-Week43.xlsx -SaveOptions @{ Validate = $true } -PassThru
+                Save-OfficeExcel -Path .\Reports\Changes-Week43.xlsx -SaveOptions @{ ValidatePackage = $true } -PassThru
             Close-OfficeExcel -Document $book</dev:code>
         <dev:remarks>
           <maml:para>Writes this week's change log to a new file with Open XML validation, returns the saved file, and closes the live workbook explicitly.</maml:para>

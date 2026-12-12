@@ -21,7 +21,7 @@ public sealed partial class EarlyBiffImportTests {
 
         document.Sheets[3].CellValue(40, 1, "edited");
         using var output = new MemoryStream();
-        document.Save(output, new ExcelSaveOptions { AllowLoss = true });
+        document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         XDocument worksheet = ReadArrayWorksheet(output, 4);
         XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         var cells = worksheet.Descendants(ns + "c").ToDictionary(cell => (string)cell.Attribute("r")!);
@@ -112,7 +112,7 @@ public sealed partial class EarlyBiffImportTests {
             : new[] { "'Sheet1'!A1", "'Sheet1'!B1", "'Sheet1'!A2" },
             report.Diagnostics.Where(finding => finding.Code == "early-biff-formula-unsupported").Select(finding => finding.Location));
         using var output = new MemoryStream();
-        document.Save(output, new ExcelSaveOptions { AllowLoss = true });
+        document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         XDocument worksheet = ReadArrayWorksheet(output, 1);
         XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         var cells = worksheet.Descendants(ns + "c").ToDictionary(cell => (string)cell.Attribute("r")!);

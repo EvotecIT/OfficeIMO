@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
                 var inspected = Assert.Single(sheet.InspectFormulas().Formulas);
                 Assert.True(inspected.Array?.IsDynamic);
                 Assert.Equal("G1:G1", inspected.Array.Range);
-                document.Save(new ExcelSaveOptions { Validate = true });
+                document.Save(new ExcelSaveOptions { ValidatePackage = true });
                 Assert.Empty(document.ValidateDocument());
             }
             AssertWorkbookOpensViaExcelComWhenAvailable(path,
@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(sheet.TryGetCellText(4, 8, out _));
                 Assert.False(sheet.TryGetCellText(2, 8, out _));
                 Assert.Equal("G1:H1", Assert.Single(sheet.InspectFormulas().Formulas, f => f.Array?.IsDynamic == true).Array!.Range);
-                document.Save(new ExcelSaveOptions { Validate = true });
+                document.Save(new ExcelSaveOptions { ValidatePackage = true });
                 Assert.Empty(document.ValidateDocument());
             }
             using (var reopened = ExcelDocument.Load(path)) {
@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
             Assert.True(sheet.TryGetCellText(2, 8, out var recovered));
             Assert.Equal("4", recovered);
             Assert.Equal("G1:H2", Assert.Single(sheet.InspectFormulas().Formulas, f => f.Array?.IsDynamic == true).Array!.Range);
-            document.Save(new ExcelSaveOptions { Validate = true });
+            document.Save(new ExcelSaveOptions { ValidatePackage = true });
             Assert.Empty(document.ValidateDocument());
         }
 
@@ -114,7 +114,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(expected, actual);
                 }
                 Assert.False(document["Shrunk"].TryGetCellText(2, 8, out _));
-                document.Save(new ExcelSaveOptions { Validate = true });
+                document.Save(new ExcelSaveOptions { ValidatePackage = true });
                 Assert.Empty(document.ValidateDocument());
             }
             using (var reopened = ExcelDocument.Load(path)) {
@@ -227,7 +227,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("#SPILL!", error);
                 Assert.True(sheet.TryGetCellText(2, 8, out var retained));
                 Assert.Equal("99", retained);
-                document.Save(new ExcelSaveOptions { Validate = true });
+                document.Save(new ExcelSaveOptions { ValidatePackage = true });
                 Assert.Empty(document.ValidateDocument());
             }
             AssertWorkbookOpensViaExcelComWhenAvailable(path,
@@ -274,7 +274,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("1", anchor);
                 Assert.False(sheet.TryGetCellText(2, 8, out _));
                 Assert.Equal("G1:H1", Assert.Single(sheet.InspectFormulas().Formulas).Array!.Range);
-                document.Save(new ExcelSaveOptions { Validate = true });
+                document.Save(new ExcelSaveOptions { ValidatePackage = true });
                 Assert.Empty(document.ValidateDocument());
             }
             AssertWorkbookOpensViaExcelComWhenAvailable(path,
@@ -353,7 +353,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(sheet.TryGetCellText(1, 8, out var value));
                 Assert.Equal("2", value);
                 Assert.False(sheet.TryGetCellText(2, 8, out _));
-                document.Save(new ExcelSaveOptions { Validate = true });
+                document.Save(new ExcelSaveOptions { ValidatePackage = true });
                 Assert.Empty(document.ValidateDocument());
             }
         }
@@ -382,7 +382,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("2", value);
                     Assert.False(sheet.TryGetCellText(row + 1, 8, out _));
                 }
-                document.Save(new ExcelSaveOptions { Validate = true });
+                document.Save(new ExcelSaveOptions { ValidatePackage = true });
                 Assert.Empty(document.ValidateDocument());
             }
         }
@@ -401,7 +401,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(sheet.TryGetCellText(1, 8, out var retained));
                 Assert.Equal("2", retained);
                 Assert.False(sheet.TryGetCellText(2, 8, out _));
-                document.Save(new ExcelSaveOptions { Validate = true });
+                document.Save(new ExcelSaveOptions { ValidatePackage = true });
                 Assert.Empty(document.ValidateDocument());
             }
             AssertWorkbookOpensViaExcelComWhenAvailable(path,
@@ -465,7 +465,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("beta", first);
                 Assert.True(sheet.TryGetCellText(2, 7, out var second));
                 Assert.Equal("gamma", second);
-                document.Save(new ExcelSaveOptions { Validate = true });
+                document.Save(new ExcelSaveOptions { ValidatePackage = true });
                 Assert.Empty(document.ValidateDocument());
             }
         }
@@ -573,7 +573,7 @@ namespace OfficeIMO.Tests {
                 sheet.SetDynamicArrayFormula("G1", "SEQUENCE(2,2)");
                 sheet.Cell(1, 9).Formula("G1");
                 document.RecalculateSupportedFormulas();
-                document.Save(new ExcelSaveOptions { Validate = true });
+                document.Save(new ExcelSaveOptions { ValidatePackage = true });
                 Assert.Empty(document.ValidateDocument());
             }
             AssertWorkbookOpensViaExcelComWhenAvailable(path,
@@ -586,7 +586,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(sheet.TryGetCellText(1, 7, out var text));
                 Assert.Equal("7", text);
                 Assert.DoesNotContain(sheet.InspectFormulas().Formulas, f => f.Array?.IsDynamic == true);
-                reopened.Save(new ExcelSaveOptions { Validate = true });
+                reopened.Save(new ExcelSaveOptions { ValidatePackage = true });
             }
         }
 

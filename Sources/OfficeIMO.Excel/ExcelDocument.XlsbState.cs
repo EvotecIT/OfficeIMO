@@ -88,7 +88,7 @@ namespace OfficeIMO.Excel {
 
         private static bool HasXlsbTransformSaveWork(ExcelSaveOptions? options) {
             return options?.SafeRepairDefinedNames == true
-                || options?.Validate == true
+                || options?.ValidatePackage == true
                 || options?.SafePreflight == true;
         }
 
@@ -110,7 +110,7 @@ namespace OfficeIMO.Excel {
                 ? ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options))
                 : GenerateNativeXlsb(options, CancellationToken.None, out directWrite, out generatedWorkbook);
             bool adopt = ownedEdit == null && (!unchanged || !IsPackageDeferred);
-            CommitPreparedPackageToFile(path, bytes);
+            CommitPreparedPackageToFile(path, bytes, options);
             FilePath = path;
             _xlsbSourcePath = path;
             if (adopt) AdoptNativeXlsbAfterWrite(bytes, path, generatedWorkbook);
@@ -142,7 +142,7 @@ namespace OfficeIMO.Excel {
                 ? ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options))
                 : GenerateNativeXlsb(options, cancellationToken, out directWrite, out generatedWorkbook);
             bool adopt = ownedEdit == null && (!unchanged || !IsPackageDeferred);
-            await CommitPreparedPackageToFileAsync(path, bytes, cancellationToken).ConfigureAwait(false);
+            await CommitPreparedPackageToFileAsync(path, bytes, options, cancellationToken).ConfigureAwait(false);
             FilePath = path;
             _xlsbSourcePath = path;
             if (adopt) AdoptNativeXlsbAfterWrite(bytes, path, generatedWorkbook);

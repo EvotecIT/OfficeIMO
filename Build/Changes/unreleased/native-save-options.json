@@ -1,0 +1,22 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.GoogleDocs",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.GoogleSheets",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.GoogleSlides"
+  ],
+  "description": "Word, Excel and PowerPoint save and writer options, and the Google Docs, Sheets and Slides export options, derive from `OfficeOutputOptions`. Saves take `LossPolicy` instead of `AllowLoss`, path saves honour `FileConflict`, and saves and row writers stop at `MaxOutputBytes`. `ExcelSaveOptions.Validate` is `ValidatePackage`, `DisableFastPackageWriter` is `FastPackageWriter`, and the writer options use `FileConflict`, `MaxResources`, `SharedStrings` and `CellValueNumberFormats`.",
+  "breaking": [
+    "word/word-save-options-base",
+    "word/google-docs-save-options-base",
+    "excel/excel-save-options-base",
+    "excel/excel-writer-options-base",
+    "excel/google-sheets-save-options-base",
+    "powerpoint/powerpoint-save-options-base",
+    "powerpoint/google-slides-save-options-base"
+  ]
+}

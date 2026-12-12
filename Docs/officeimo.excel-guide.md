@@ -147,7 +147,7 @@ using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, "Events.xls
 }
 ```
 
-Use `ExcelFileFormat.Xls` for BIFF8 output, within its limit of 65,536 rows (including headers) and 256 columns. XLS stages native records in memory, so `RequireStreaming=true` rejects that format. With `UseSharedStrings=false` (the binary default) text up to 255 characters is written as inline BIFF8 labels; longer text, or `UseSharedStrings=true`, uses the shared-string table. Binary row writers create plain worksheets and reject tables, AutoFit, freeze panes and declared styles. Existing `CreateWriter(path)` and `CreateWriter(stream)` calls select XLSX. `WriteData` retains its selector and buffering behavior.
+Use `ExcelFileFormat.Xls` for BIFF8 output, within its limit of 65,536 rows (including headers) and 256 columns. XLS stages native records in memory, so `RequireStreaming=true` rejects that format. With `SharedStrings=false` (the binary default) text up to 255 characters is written as inline BIFF8 labels; longer text, or `UseSharedStrings=true`, uses the shared-string table. Binary row writers create plain worksheets and reject tables, AutoFit, freeze panes and declared styles. Existing `CreateWriter(path)` and `CreateWriter(stream)` calls select XLSX. `WriteData` retains its selector and buffering behavior.
 
 In an editable workbook, `WriteData` with typed columns writes the same plain cells as `(header, selector)` columns, but keeps `int`, `long`, `double`, `DateTime` and `bool` values (and their nullable forms) unboxed until the workbook is saved. `decimal`, `float`, `ulong`, `char` and other values go through the same object path as a selector:
 
@@ -539,7 +539,7 @@ Automatic date and duration formatting uses the current named-style definition, 
 
 Header lookups and text searches share their cache state across wrappers for the same worksheet, including when `SheetCachingEnabled` is false. Header names follow the current number format and date-reading options; custom value converters run for each requested header read.
 
-`SetWrapText` on cells and ranges and automatic wrapping for multiline values preserve existing alignment and other formatting. Styled hyperlinks preserve the cell's alignment, protection and other font details while applying blue text and an underline. For XLSX output, `ExcelSaveOptions.Validate` validates the encoded package before writing the destination, including when a fast package writer is used. XLS output isn't checked, and native XLSB output rejects the option before writing. Fast writers favor write throughput over ZIP size; set `DisableFastPackageWriter = true` when the standard packaging path is preferred.
+`SetWrapText` on cells and ranges and automatic wrapping for multiline values preserve existing alignment and other formatting. Styled hyperlinks preserve the cell's alignment, protection and other font details while applying blue text and an underline. For XLSX output, `ExcelSaveOptions.Validate` validates the encoded package before writing the destination, including when a fast package writer is used. XLS output isn't checked, and native XLSB output rejects the option before writing. Fast writers favor write throughput over ZIP size; set `FastPackageWriter = false` when the standard packaging path is preferred.
 
 OfficeIMO.Excel is optimized for fast tabular reads and writes, but it is not
 only a streaming data pipe. The same first-party model authors and edits styles,
@@ -609,7 +609,7 @@ OfficeIMO throws a preflight error with the unsupported feature name so the
 caller can save as `.xlsx`, remove the feature, or choose a different workflow.
 `OfficeIMO.OfficeConverter.Convert(...)` uses those same load and save paths and blocks
 legacy sources with unsupported or preserve-only content by default. Set
-`AllowLoss = true` on `ExcelSaveOptions`
+`LossPolicy = OfficeLossPolicy.Report` on `ExcelSaveOptions`
 only after reviewing that loss. See
 [XLS and XLSX compatibility](../Docs/officeimo.excel.legacy-xls-compatibility.md) for
 the current capability matrix and safety contract. Use the
@@ -625,7 +625,7 @@ XF and FONT records retain font family, size, colour and face flags, horizontal 
 
 BIFF4 workbook import reads the named, embedded worksheets in source order. Chart sheets, embedded charts, Excel 4 macro sheets, executable objects, external workbook paths and unprojected records carry loss diagnostics. The importer keeps those records inert. Defined names and workbook links remain outside the supported editable profile.
 
-The importer bounds source bytes, cells, records, and text. Truncated or inconsistent workbook boundaries fail before a result is returned. When the early BIFF byte ceiling is stricter than `PackageSecurity.MaxPackageBytes`, a load retains its native `InvalidDataException`; a binding package ceiling, including a tie, retains `OfficePackageSecurityException` with the `PackageSize` rule. Save to a separate XLSX path or a separate stream using the XLSX format. Set `ExcelSaveOptions.AllowLoss = true` only after reviewing any reported loss. Password-encrypted XLSX uses the same destination and loss rules. The source stays detached and `SaveOnDispose` is unavailable.
+The importer bounds source bytes, cells, records, and text. Truncated or inconsistent workbook boundaries fail before a result is returned. When the early BIFF byte ceiling is stricter than `PackageSecurity.MaxPackageBytes`, a load retains its native `InvalidDataException`; a binding package ceiling, including a tie, retains `OfficePackageSecurityException` with the `PackageSize` rule. Save to a separate XLSX path or a separate stream using the XLSX format. Set `ExcelSaveOptions.LossPolicy = OfficeLossPolicy.Report` only after reviewing any reported loss. Password-encrypted XLSX uses the same destination and loss rules. The source stays detached and `SaveOnDispose` is unavailable.
 
 ### XML Spreadsheet 2003 data interchange
 
@@ -2235,7 +2235,7 @@ preserved as input evidence rather than treated as a numeric cycle solution.
 
 For bounded row-memory XLSX exports, set `RequireStreaming = true` in
 `ExcelWriterOptions`. With `WriteDataReader`, also set
-`UseSharedStrings = false` and `AutoFit = false`; tables require headers.
+`SharedStrings = false` and `AutoFit = false`; tables require headers.
 With `WriteRows`, turn off tables and automatic sizing. Incompatible options
 are rejected before source rows are consumed or destination bytes are written.
 

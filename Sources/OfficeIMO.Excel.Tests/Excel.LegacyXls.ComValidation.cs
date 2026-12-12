@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
                 string outputName = $"{workbookIndex++:D3}-{boundedSourceName}.imported.xlsx";
                 string importedPath = Path.Combine(outputDirectory, outputName);
                 result.Document.Save(importedPath, new ExcelSaveOptions {
-                    LossPolicy = OfficeConversionLossPolicy.Allow
+                    LossPolicy = OfficeLossPolicy.Report
                 });
                 importedPaths.Add(importedPath);
             }

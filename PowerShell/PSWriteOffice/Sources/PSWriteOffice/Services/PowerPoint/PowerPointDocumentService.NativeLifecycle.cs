@@ -8,7 +8,7 @@ namespace PSWriteOffice.Services.PowerPoint;
 public static partial class PowerPointDocumentService {
     /// <summary>Creates native save policy without resetting loaded encryption when Password was omitted.</summary>
     internal static PowerPointSaveOptions NativeSaveOptions(bool allowLoss, SecureString? password, bool passwordBound) {
-        var options = new PowerPointSaveOptions { AllowLoss = allowLoss };
+        var options = new PowerPointSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail };
         if (passwordBound) options.Password = password.ToPlainText();
         return options;
     }

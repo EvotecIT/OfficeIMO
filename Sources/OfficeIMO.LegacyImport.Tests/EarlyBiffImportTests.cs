@@ -25,7 +25,7 @@ public sealed partial class EarlyBiffImportTests {
         }
         using ExcelDocument document = ExcelDocument.Load(source);
         using var output = new MemoryStream();
-        document.Save(output, new ExcelSaveOptions { AllowLoss = true });
+        document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         output.Position = 0;
         using var zip = new System.IO.Compression.ZipArchive(output, System.IO.Compression.ZipArchiveMode.Read);
         using Stream part = zip.GetEntry("xl/worksheets/sheet1.xml")!.Open();
@@ -76,7 +76,7 @@ public sealed partial class EarlyBiffImportTests {
         using ExcelDocument document = ExcelDocument.Load(source);
         document.Sheets[0].CellValue(3, 1, "new");
         using var output = new MemoryStream();
-        document.Save(output, new ExcelSaveOptions { AllowLoss = true });
+        document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         output.Position = 0;
         using var zip = new System.IO.Compression.ZipArchive(output, System.IO.Compression.ZipArchiveMode.Read);
         using Stream part = zip.GetEntry("xl/worksheets/sheet1.xml")!.Open();
@@ -183,7 +183,7 @@ public sealed partial class EarlyBiffImportTests {
         using ExcelDocument document = ExcelDocument.Load(source, null, out OfficeConversionReport report);
         Assert.DoesNotContain(report.Diagnostics, finding => finding.Code == "early-biff-formula-cache");
         using var output = new MemoryStream();
-        document.Save(output, new ExcelSaveOptions { AllowLoss = true });
+        document.Save(output, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         output.Position = 0;
         using var zip = new System.IO.Compression.ZipArchive(output, System.IO.Compression.ZipArchiveMode.Read);
         using Stream part = zip.GetEntry("xl/worksheets/sheet1.xml")!.Open();
@@ -210,7 +210,7 @@ public sealed partial class EarlyBiffImportTests {
         Assert.Equal(ExcelFileFormat.Xls, imported.SourceFormat);
         Assert.DoesNotContain(report.Diagnostics, item => item.Code == "early-biff-formula-cache");
         using var xlsx = new MemoryStream();
-        imported.Save(xlsx, new ExcelSaveOptions { LossPolicy = OfficeConversionLossPolicy.Allow });
+        imported.Save(xlsx, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         xlsx.Position = 0;
         using ExcelDocument reopened = ExcelDocument.Load(xlsx);
         var cells = Assert.Single(reopened.Inspect().Worksheets).Cells;
@@ -384,8 +384,8 @@ public sealed partial class EarlyBiffImportTests {
         try {
             File.WriteAllBytes(original, raw);
             using ExcelDocument fromFile = ExcelDocument.Load(original);
-            var allow = new ExcelSaveOptions { AllowLoss = true };
-            var encrypted = new ExcelSaveOptions { Password = "validation", AllowLoss = true };
+            var allow = new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report };
+            var encrypted = new ExcelSaveOptions { Password = "validation", LossPolicy = OfficeLossPolicy.Report };
             string alias = Path.Combine(Path.GetDirectoryName(original)!, ".", Path.GetFileName(original));
             Assert.Throws<NotSupportedException>(() => fromFile.SaveCopy(alias, allow));
             Assert.Throws<NotSupportedException>(() => fromFile.Save(alias, encrypted));
@@ -400,9 +400,9 @@ public sealed partial class EarlyBiffImportTests {
 
             using var destination = new MemoryStream();
             NotSupportedException refusal = Assert.Throws<NotSupportedException>(() => fromFile.Save(destination));
-            Assert.Contains(nameof(ExcelSaveOptions.AllowLoss), refusal.Message);
+            Assert.Contains(nameof(ExcelSaveOptions.LossPolicy), refusal.Message);
             Assert.Throws<NotSupportedException>(() => fromFile.Save(destination,
-                new ExcelSaveOptions { Password = "validation", Format = ExcelFileFormat.Xls, LossPolicy = OfficeConversionLossPolicy.Allow }));
+                new ExcelSaveOptions { Password = "validation", Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report }));
             Assert.Equal(0, destination.Length);
         } finally {
             File.Delete(original);
@@ -480,7 +480,7 @@ public sealed partial class EarlyBiffImportTests {
         using ExcelDocument workbook = ExcelDocument.Load(source, ExcelLoadOptions.UntrustedDefaults, out OfficeConversionReport report);
         Assert.Contains(report.Diagnostics, finding => finding.Code == "early-biff-embedded-chart");
         using var result = new MemoryStream();
-        workbook.Save(result, new ExcelSaveOptions { LossPolicy = OfficeConversionLossPolicy.Allow });
+        workbook.Save(result, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         result.Position = 0;
         using var package = new System.IO.Compression.ZipArchive(result, System.IO.Compression.ZipArchiveMode.Read);
         using Stream sheet = package.GetEntry("xl/worksheets/sheet1.xml")!.Open();

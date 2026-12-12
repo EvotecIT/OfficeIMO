@@ -104,14 +104,14 @@ namespace OfficeIMO.Word {
         private void EnsureLegacyDocSaveDoesNotDropImportedContent(WordSaveOptions? options) {
             if (SourceFormat != WordFileFormat.Doc
                 || !HasLossyLegacyDocImportState()
-                || options?.LossPolicy == OfficeConversionLossPolicy.Allow) {
+                || options?.AcceptsLoss == true) {
                 return;
             }
 
             string source = string.IsNullOrWhiteSpace(_legacyDocSourcePath)
                 ? "a legacy binary DOC source"
                 : $"legacy binary DOC source '{_legacyDocSourcePath}'";
-            throw new NotSupportedException($"Saving is blocked because this document was loaded from {source} with unsupported or preserve-only content. Review the load report, LegacyDocUnsupportedFeatures, LegacyDocPreservedFeatures, and LegacyDocCompoundFeatures. Set WordSaveOptions.AllowLoss to true only when that loss is intentional.");
+            throw new NotSupportedException($"Saving is blocked because this document was loaded from {source} with unsupported or preserve-only content. Review the load report, LegacyDocUnsupportedFeatures, LegacyDocPreservedFeatures, and LegacyDocCompoundFeatures. Set WordSaveOptions.LossPolicy to Report only when that loss is intentional.");
         }
     }
 }

@@ -140,7 +140,7 @@ public sealed class OpenOfficeExcelCommand : AsyncPSCmdlet {
             ExcelSaveOptions options = ExcelDocumentService.NativeSaveOptions(SaveOptions,
                 MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss)) ? AllowLoss.IsPresent : (bool?)null,
                 password: null, passwordBound: false);
-            FileInfo result = OfficeContentLifecycle.Run(source, isNew: false, refuseExisting: false, options.AllowLoss,
+            FileInfo result = OfficeContentLifecycle.Run(source, isNew: false, refuseExisting: false, options.LossPolicy == OfficeLossPolicy.Report,
                 path => ApplyExecution(ExcelDocumentService.LoadDocument(path, readOnly: false, autoSave: false, password)),
                 document => { using (ExcelDslContext.Enter(document)) Content!.InvokeReturnAsIs(); },
                 (document, path, _) => { document.Save(path, options); return null; }, CancelToken,
