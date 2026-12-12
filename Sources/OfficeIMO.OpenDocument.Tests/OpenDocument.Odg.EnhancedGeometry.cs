@@ -6,6 +6,30 @@ namespace OfficeIMO.OpenDocument.Tests;
 
 public sealed class OpenDocumentOdgEnhancedGeometryTests {
     [Theory]
+    [InlineData("M0 0 X100 50 0 100 N", true)]
+    [InlineData("M0 0 Y100 50 0 100 N", false)]
+    [InlineData("U50 0 50 50 90 180 X100 50 0 100 N", true)]
+    public void QuadrantsAlternateTangentsFromTheCurrentPoint(string data, bool horizontal) {
+        var document = OdgDocument.Create();
+        var shape = Custom(document.AddPage(), data, new OdfViewBox(0, 0, 100, 100));
+        shape.Bounds = new OdfRect(P(0), P(0), P(100), P(100));
+        foreach (var read in RoundTrips(document)) {
+            var drawing = read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+            var commands = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands;
+            var first = commands[commands.Count - 2];
+            var second = commands.Last();
+            Assert.Equal(OfficePathCommandKind.CubicBezierTo, first.Kind);
+            Assert.Equal(OfficePathCommandKind.CubicBezierTo, second.Kind);
+            Assert.Equal(new OfficePoint(100, 50), first.Point);
+            Assert.Equal(new OfficePoint(0, 100), second.Point);
+            Assert.Equal(horizontal ? 55.228475 : 0, first.ControlPoint1.X, 6);
+            Assert.Equal(horizontal ? 0 : 27.614237, first.ControlPoint1.Y, 6);
+            Assert.Equal(horizontal ? 100 : 44.771525, second.ControlPoint1.X, 6);
+            Assert.Equal(horizontal ? 77.614237 : 50, second.ControlPoint1.Y, 6);
+        }
+    }
+
+    [Theory]
     [InlineData("U0 50 100 50 270 360 N", 0, 0, 100, 50)]
     [InlineData("M0 0 T100 0 100 50 90 180 N", 100, 50, 0, 0)]
     public void QuarterEllipseFitsItsOwnCanvas(string path, double x, double y, double endX, double endY) {
@@ -170,6 +194,9 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
     }
 
     [Theory]
+    [InlineData("M0 0 X100 N")]
+    [InlineData("M0 0 Y100 0 N")]
+    [InlineData("M0 0 X101 50 N")]
     [InlineData("M0 0L?f0 100Z N")]
     [InlineData("M0 0L$0 100Z N")]
     [InlineData("M0 0L100 100 F N")]

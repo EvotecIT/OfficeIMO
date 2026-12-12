@@ -20,10 +20,12 @@ internal static class OdfEnhancedGeometry {
         IReadOnlyList<Token> tokens = ReadTokens(data);
         if (tokens.Count == 0 || tokens[tokens.Count - 1].Command != 'N' || tokens.Count(token => token.Command == 'N') != 1)
             throw new NotSupportedException("Enhanced projection requires one paint set terminated by N; multiple independent paint sets are preserved but are not projected.");
-        if (tokens.Any(token => token.Command != '\0' && token.Command is not ('M' or 'L' or 'C' or 'Q' or 'Z' or 'N' or 'T' or 'U')))
-            throw new NotSupportedException("Enhanced projection supports literal M, L, C, Q, T, U and Z commands.");
+        if (tokens.Any(token => token.Command != '\0' && token.Command is not ('M' or 'L' or 'C' or 'Q' or 'Z' or 'N' or 'T' or 'U' or 'X' or 'Y')))
+            throw new NotSupportedException("Enhanced projection supports literal M, L, C, Q, T, U, X, Y and Z commands.");
         var dataBuilder = new System.Text.StringBuilder();
-        foreach (var token in ExpandArcs(tokens)) {
+        var expanded = ExpandArcs(tokens);
+        if (tokens.Any(token => token.Command is 'X' or 'Y')) expanded = ExpandQuadrants(expanded);
+        foreach (var token in expanded) {
             if (dataBuilder.Length != 0) dataBuilder.Append(' ');
             dataBuilder.Append(token.ToString());
             if (dataBuilder.Length > MaximumTextLength)
@@ -61,6 +63,54 @@ internal static class OdfEnhancedGeometry {
                 i += 6;
             } while (tokens[i].Command == '\0');
         }
+    }
+
+    // After angle expansion every operand is a coordinate pair. Track the pen
+    // and subpath origin here, leaving command arity and order to the path parser.
+    private static IEnumerable<Token> ExpandQuadrants(IEnumerable<Token> source) {
+        char command = '\0';
+        OfficePoint current = default, origin = default;
+        bool needsEndpoint = false;
+        using var tokens = source.GetEnumerator();
+        while (tokens.MoveNext()) {
+            Token token = tokens.Current;
+            if (token.Command != '\0') {
+                if (needsEndpoint) throw new FormatException("A quadrant needs an endpoint.");
+                command = token.Command;
+                if (command is 'X' or 'Y') {
+                    needsEndpoint = true;
+                    continue;
+                }
+                if (command == 'Z') current = origin;
+                yield return token;
+                continue;
+            }
+            if (!tokens.MoveNext() || tokens.Current.Command != '\0')
+                throw new FormatException("Incomplete enhanced path coordinate pair.");
+            var end = new OfficePoint(token.Number, tokens.Current.Number);
+            if (command is 'X' or 'Y') {
+                if (current.X == end.X || current.Y == end.Y)
+                    throw new NotSupportedException("A quarter ellipse needs two nonzero radii.");
+                // A quarter turn uses a cubic tangent length of 4/3 tan(pi/8).
+                const double k = 0.5522847498307936;
+                double dx = (end.X - current.X) * k, dy = (end.Y - current.Y) * k;
+                bool horizontal = command == 'X';
+                yield return new Token('C', 0);
+                yield return new Token('\0', horizontal ? current.X + dx : current.X);
+                yield return new Token('\0', horizontal ? current.Y : current.Y + dy);
+                yield return new Token('\0', horizontal ? end.X : end.X - dx);
+                yield return new Token('\0', horizontal ? end.Y - dy : end.Y);
+                command = horizontal ? 'Y' : 'X';
+                needsEndpoint = false;
+            } else if (command == 'M') {
+                origin = end;
+                command = 'L';
+            }
+            yield return token;
+            yield return tokens.Current;
+            current = end;
+        }
+        if (needsEndpoint) throw new FormatException("A quadrant needs an endpoint.");
     }
 
     private static IEnumerable<Token> Arc(IReadOnlyList<Token> tokens, int i, bool move) {
