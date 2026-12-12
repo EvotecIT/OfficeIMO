@@ -15,12 +15,17 @@ internal static class ReportRunningSum {
                 if (ReportScope.Field(row, valueField) is not decimal value) {
                     throw new ReportException("REPORT_RUNNING_SUM_VALUE", valueField, "A running sum requires a non-null currency value when its key changes.");
                 }
-                previous = key;
-                try {
-                    return total + value;
-                } catch (OverflowException exception) {
-                    throw new ReportException("REPORT_RUNNING_SUM_RANGE", name, "The running sum exceeds the decimal range.", exception);
+                // Validate the contribution before adding it. A later offset must not
+                // hide an invalid amount or an out-of-range intermediate total.
+                if (!ReportNumericSum.IsCurrency(value)) {
+                    throw new ReportException("REPORT_RUNNING_SUM_RANGE", name, "The amount exceeds the four-place Currency range.");
                 }
+                decimal next = total + value;
+                if (!ReportNumericSum.IsCurrency(next)) {
+                    throw new ReportException("REPORT_RUNNING_SUM_RANGE", name, "The running sum exceeds the four-place Currency range.");
+                }
+                previous = key;
+                return next;
             };
         });
 

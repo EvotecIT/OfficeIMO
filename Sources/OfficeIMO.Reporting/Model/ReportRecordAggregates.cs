@@ -19,8 +19,7 @@ internal static class ReportRecordAggregates {
         foreach (var row in rows) {
             token.ThrowIfCancellationRequested();
             if (ReportScope.Field(row, summary.Field) is not { } value) continue;
-            if (value is not decimal amount || amount is < -922337203685477.5808m or > 922337203685477.5807m
-                || decimal.Round(amount, 4) != amount) {
+            if (value is not decimal amount || !ReportNumericSum.IsCurrency(amount)) {
                 throw new ReportException("REPORT_SUMMARY_TYPE", summary.Field, "The summary requires four-place Currency amounts.");
             }
             total += amount;

@@ -5,8 +5,7 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDeclarativeFormula {
     internal static decimal RequireCurrency(object value, string name) {
-        if (value is not decimal money || money is < -922337203685477.5808m or > 922337203685477.5807m ||
-            decimal.Round(money, 4) != money)
+        if (value is not decimal money || !ReportNumericSum.IsCurrency(money))
             throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "Expected a four-place currency amount in range.");
         return decimal.Round(money, 4);
     }
@@ -35,7 +34,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                         // Keep every intermediate within the signed 64-bit, four-place currency range.
                         // A decimal operation beyond that range can silently round before it overflows.
                         result = product ? result * amount : subtract ? result - amount : result + amount;
-                        if (result is < -922337203685477.5808m or > 922337203685477.5807m)
+                        if (!ReportNumericSum.IsCurrency(result))
                             throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The result exceeds four-place currency range.");
                     }
                     return result;

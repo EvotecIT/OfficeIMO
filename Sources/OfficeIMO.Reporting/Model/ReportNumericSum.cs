@@ -4,6 +4,9 @@ namespace OfficeIMO.Reporting.Model;
 
 /// <summary>Accumulates exact and floating-point report summaries without converting between their numeric profiles.</summary>
 internal struct ReportNumericSum {
+    internal static bool IsCurrency(decimal amount) =>
+        amount is >= -922337203685477.5808m and <= 922337203685477.5807m && decimal.Round(amount, 4) == amount;
+
     private decimal _exact;
     private double _floating;
 
@@ -35,11 +38,11 @@ internal struct ReportNumericSum {
             if (value is not decimal amount) {
                 throw new ReportException("REPORT_SUM_TYPE", name, "The Currency summary requires a decimal amount.");
             }
-            if (amount is < -922337203685477.5808m or > 922337203685477.5807m || decimal.Round(amount, 4) != amount) {
+            if (!IsCurrency(amount)) {
                 throw new ReportException("REPORT_SUM_RANGE", name, "The amount exceeds the four-place Currency range.");
             }
             sum += amount;
-            if (sum is < -922337203685477.5808m or > 922337203685477.5807m) {
+            if (!IsCurrency(sum)) {
                 throw new ReportException("REPORT_SUM_RANGE", name, "The summary exceeds the four-place Currency range.");
             }
         }
