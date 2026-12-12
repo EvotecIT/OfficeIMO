@@ -505,18 +505,33 @@ if (args.Length == 3 && args[0] == "--add-select") {
     return;
 }
 
-if (args.Length == 2 && args[0] == "--verify-local-queries") {
+if (args.Length == 3 && args[0] == "--verify-local-queries") {
     using var document = AccessDocument.Load(args[1]);
     if (document.Queries.Count != 5 ||
         !document.Queries["ChangeById"].Sql.Contains("SET [Last Name] = [NewName]", StringComparison.Ordinal) ||
         !document.Queries["RemoveById"].Sql.Contains("DELETE FROM [Customers]", StringComparison.Ordinal) ||
         !document.Queries["ByName"].Sql.Contains("GROUP BY [Last Name]\nPIVOT [CustomerId]", StringComparison.Ordinal))
         throw new InvalidDataException("Local definitions changed on design save.");
-    if (document.Queries["ChangeById"].NativeRecords.Any(r => r.Attribute == 8 && r.Extra != null)) {
-        if (document.Capabilities.Single(c => c.Operation == "native.query.edit").IsSupported)
-            throw new InvalidDataException("Unexpected support for additional predicate metadata.");
-        ExpectUnsupported(() => document.Queries["ChangeById"].Rename("Rejected"));
+    var update = document.Queries["ChangeById"];
+    var delete = document.Queries["RemoveById"];
+    var fields = document.Tables["Customers"].Columns;
+    var id = fields["CustomerId"];
+    var name = fields["Last Name"];
+    if (update.NativeRecords.Any(r => r.Attribute == 8 && r.Extra != null)) {
+        ExpectUnsupported(() => update.Replace(AccessAction.UpdateWhereEqual(id, "Different", name, "NewName")));
         if (document.ChangeJournal.Count != 0) throw new InvalidDataException("Unsupported query edit changed the catalog.");
+    }
+    var retained = update.NativeRecords.Where(r => r.Attribute != 6 && !(r.Attribute == 2 && r.Name1 == "NewName"))
+        .Concat(delete.NativeRecords.Where(r => r.Attribute == 3)).ToArray();
+    update.Replace(AccessAction.UpdateWhereEqual(id, "MatchId", name, "RevisedName"));
+    update.Replace(AccessAction.UpdateWhereEqual(id, "MatchId", fields["Price"], "NewPrice"));
+    delete.Replace(AccessAction.DeleteWhereEqual(id, "RemoveId"));
+    document.Save(args[2]);
+    using var copy = AccessDocument.Load(args[2]);
+    foreach (var record in retained) {
+        var query = copy.Queries[record.Attribute == 3 ? "RemoveById" : "ChangeById"];
+        if (!query.NativeRecords.Any(r => r.NativeBytes.GetBytes().SequenceEqual(record.NativeBytes.GetBytes())))
+            throw new InvalidDataException("An untouched native action record changed.");
     }
     return;
 }

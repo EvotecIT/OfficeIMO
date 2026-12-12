@@ -74,7 +74,7 @@ namespace OfficeIMO.Access {
             definition.Validate(this);
             var table = LocalQuerySource(definition);
             int id = Catalog.Single(e => e.NativeType == 5 && e.Name == query.Name).NativeId;
-            EditSavedQuery(null, (writer, source) => writer.ReplaceQueryRows(source, id, definition, query.NativeRecords.Count),
+            EditSavedQuery(null, (writer, source) => writer.ReplaceQueryRows(source, id, definition, query.NativeRecords.Count, query),
                 (candidate, writer) => ApplyReplacement(query, table, definition, candidate, writer));
         }
 
@@ -108,8 +108,16 @@ namespace OfficeIMO.Access {
 
         private void ApplyReplacement(AccessQueryDefinition query, AccessTable table, AccessQuery definition, AccessDocument candidate, AccessNativeWriter writer) {
             var result = candidate.Queries[query.Name];
-            if (result.NativeFlags != definition.Flags || result.Sql != definition.Sql || candidate.Queries.Count != Queries.Count)
+            if (result.NativeFlags != definition.Flags || !result.HasSql || candidate.Queries.Count != Queries.Count)
                 throw new InvalidDataException("The saved query failed native verification.");
+            AccessNativeWriter.VerifyRecords(result, definition);
+            if (definition is AccessAction) {
+                foreach (var record in query.NativeRecords.Where(r => r.Attribute == 3 || (r.Attribute == 8 && r.Extra != null))) {
+                    var retained = result.NativeRecords.Single(r => r.Attribute == record.Attribute);
+                    if (!record.NativeBytes.GetBytes().SequenceEqual(retained.NativeBytes.GetBytes()))
+                        throw new InvalidDataException("The saved action query lost native metadata.");
+                }
+            }
             var dependencies = Dependencies;
             var updated = Array.AsReadOnly(dependencies.Select(d => d.SourceObjectId == query.Id && d.Kind == "query-table"
                 ? new AccessDependency(query.Id, d.Kind, table.Name, table.Id) : d).ToArray());

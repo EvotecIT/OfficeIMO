@@ -80,7 +80,7 @@ loaded.Queries.Add("ChangeName", AccessAction.UpdateWhereEqual(
 loaded.Save("Updated.accdb");
 ```
 
-The example stores the UPDATE definition without changing customer records. Loaded files also accept `AccessAction.DeleteWhereEqual` and `AccessCrosstab`. Use `Replace` with the same query kind. An Access design save can add native records that prevent further edits. See the [supported query layouts](SUPPORT.md).
+The example stores the UPDATE definition without changing customer records. Loaded files also accept `AccessAction.DeleteWhereEqual` and `AccessCrosstab`. Use `Replace` with the same query kind. When Access stores extra metadata on the UPDATE filter, keep the match field and key parameter unchanged. You can still change the assigned field and its value parameter. See the [supported query layouts](SUPPORT.md).
 
 Use `loaded.Queries.Add("AllCustomers", new AccessSelect(fields["CustomerId"], fields["LastName"]))` to add another SELECT to the same database. To remove a saved query, call `loaded.Queries.Remove("CustomerLookup")` before saving. Removal also deletes that query's permission records and default navigation entry. Renaming keeps the query's identity. Custom navigation links block both operations.
 

@@ -95,6 +95,7 @@ namespace OfficeIMO.Access {
         }
 
         /// <summary>Replaces a modeled definition or a qualified native local query of the same kind, preserving the query name and identity.</summary>
+        /// <remarks>When Access has saved additional UPDATE predicate metadata, keep the match field and key parameter unchanged.</remarks>
         public void Replace(AccessQuery definition) {
             EnsureAttached();
             if (definition == null) throw new ArgumentNullException(nameof(definition));

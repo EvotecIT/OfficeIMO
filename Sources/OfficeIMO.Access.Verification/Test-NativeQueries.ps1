@@ -15,7 +15,7 @@ $probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.A
 dotnet $probe --create-queries $root
 if ($LASTEXITCODE) { throw 'Synthetic query creation failed.' }
 
-function Test-QueryDefinitions($Database, [switch]$LocalEdits) {
+function Test-QueryDefinitions($Database, [switch]$LocalEdits, [switch]$Revised) {
     foreach ($item in $Database.QueryDefs) {
         if ($item.Name -in 'InitialLookup','Obsolete') { throw "Stale query $($item.Name)." }
     }
@@ -27,6 +27,10 @@ function Test-QueryDefinitions($Database, [switch]$LocalEdits) {
     }
     if ($LocalEdits) {
         $definitions.Remove('RemoteQuery')
+        if ($Revised) {
+            $definitions.ChangeById[1] = $definitions.ChangeById[1].Replace('[Last Name] = [NewName]', 'Price = [NewPrice]')
+            $definitions.RemoveById[1] = $definitions.RemoveById[1].Replace('[MatchId]', '[RemoveId]')
+        }
         if ($Database.QueryDefs.Count -ne 5) { throw 'Unexpected local catalog size.' }
     }
     foreach ($key in $definitions.Keys) {
@@ -38,8 +42,8 @@ function Test-QueryDefinitions($Database, [switch]$LocalEdits) {
             }
             if ($LocalEdits) {
                 $expected = switch ($key) {
-                    'ChangeById' { 'MatchId=4,NewName=10' }
-                    'RemoveById' { 'MatchId=4' }
+                    'ChangeById' { if ($Revised) { 'MatchId=4,NewPrice=5' } else { 'MatchId=4,NewName=10' } }
+                    'RemoveById' { if ($Revised) { 'RemoveId=4' } else { 'MatchId=4' } }
                     'ByName' { '' }
                 }
                 $parameters = foreach ($parameter in $definition.Parameters) { "$($parameter.Name)=$($parameter.Type)" }
@@ -195,9 +199,17 @@ try {
         try { $resaved = Test-QueryDefinitions $db -LocalEdits } finally { $db.Close() }
         if (($initial -join [char]0) -cne ($siblings -join [char]0) -or
             ($resaved -join [char]0) -cne ($siblings -join [char]0)) { throw 'A sibling SELECT changed.' }
-        dotnet $probe --verify-local-queries $local
-        if ($LASTEXITCODE) { throw 'Reading Access-resaved local queries failed.' }
+        $revised = Join-Path $root ($name.Replace('queries.', 'revised.'))
+        dotnet $probe --verify-local-queries $local $revised
+        if ($LASTEXITCODE) { throw 'Editing Access-resaved local queries failed.' }
+        foreach ($phase in 'initial','reopened') {
+            if ($phase -eq 'reopened') { Save-AccessQueryDesign $app $revised @('ChangeById','RemoveById') }
+            $db = $dao.OpenDatabase($revised, $false, $true)
+            try { $afterEdit = Test-QueryDefinitions $db -LocalEdits -Revised } finally { $db.Close() }
+            if (($afterEdit -join [char]0) -cne ($siblings -join [char]0)) { throw "Sibling SELECT changed in $phase." }
+        }
         [ordered]@{
+            revised = (Get-FileHash -LiteralPath $revised).Hash
             localEdits = (Get-FileHash -LiteralPath $local).Hash
             added = (Get-FileHash -LiteralPath $added).Hash
             catalog = (Get-FileHash -LiteralPath $catalog).Hash

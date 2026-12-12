@@ -208,6 +208,53 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Theory]
+        [InlineData("LocalQueries.mdb.gz")]
+        [InlineData("LocalQueries.accdb.gz")]
+        public void AccessSavedActionEditsPreservePredicateOptionsAndSiblingQueries(string fixture) {
+            using var input = new MemoryStream();
+            using (var file = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "DesktopOracle", fixture)))
+            using (var compressed = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress))
+                compressed.CopyTo(input);
+            input.Position = 0;
+            using var document = AccessDocument.Load(input);
+            var fields = document.Tables["Customers"].Columns;
+            var id = fields["CustomerId"];
+            var update = document.Queries["ChangeById"];
+            var delete = document.Queries["RemoveById"];
+            var predicate = update.NativeRecords.Single(r => r.Attribute == 8);
+            var options = delete.NativeRecords.Single(r => r.Attribute == 3);
+            Assert.True(predicate.Extra > 0);
+            Assert.Equal((short)1, options.Flag);
+            Assert.True(document.Capabilities.Single(c => c.Operation == "native.query.edit").IsSupported);
+            Assert.Throws<NotSupportedException>(() => update.Replace(
+                AccessAction.UpdateWhereEqual(id, "AnotherKey", fields["Price"], "NewPrice")));
+            Assert.Empty(document.ChangeJournal);
+            using (document.BeginUpdate()) {
+                update.Replace(AccessAction.UpdateWhereEqual(id, "MatchId", fields["Last Name"], "UpdatedName"));
+                Assert.Contains("[UpdatedName] Text(255)", update.Sql);
+                delete.Rename("RemoveCustomer");
+            }
+            Assert.Same(delete, document.Queries["RemoveById"]);
+            Assert.Contains("[NewName] Text(255)", update.Sql);
+            update.Replace(AccessAction.UpdateWhereEqual(id, "MatchId", fields["Price"], "NewPrice"));
+            delete.Replace(AccessAction.DeleteWhereEqual(id, "RemoveId"));
+            using var output = new MemoryStream();
+            document.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var changed = copy.Queries["ChangeById"];
+            Assert.Contains("SET [Price] = [NewPrice]", changed.Sql);
+            Assert.Equal(AccessDataType.Currency, changed.Parameters[1].DataType);
+            Assert.Equal(predicate.NativeBytes.GetBytes(), changed.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.GetBytes());
+            var removed = copy.Queries["RemoveById"];
+            Assert.Equal("RemoveId", Assert.Single(removed.Parameters).Name);
+            Assert.Equal(options.NativeBytes.GetBytes(), removed.NativeRecords.Single(r => r.Attribute == 3).NativeBytes.GetBytes());
+            foreach (string sibling in new[] { "LookupItem", "AddedLookup", "ByName" })
+                Assert.Equal(document.Queries[sibling].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray(),
+                    copy.Queries[sibling].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray());
+        }
+
+        [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
         public void ChangeLocalQueryDefinitionsWithoutRunningThem(AccessFileFormat format) {

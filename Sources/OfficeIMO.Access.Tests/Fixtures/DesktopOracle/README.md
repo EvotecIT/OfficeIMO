@@ -12,3 +12,18 @@ Run `Build/Project/New-AccessProjectOracle.ps1 -Product Access -OutputDirectory
 tests check native row reading, saved query reconstruction and exact
 same-profile preservation. Cross-generation Access conversion remains outside
 this evidence.
+
+## Saved action queries
+
+`LocalQueries.mdb.gz` and `LocalQueries.accdb.gz` contain synthetic Jet 4 and
+ACE 12 files after a Microsoft Access 16.0 design save. OfficeIMO creates
+the tables and query definitions. Access saves the definitions with active
+content disabled. DAO inspects the SQL and parameter types without running
+the queries. The portable tests exercise replacement and rollback, including
+the extra UPDATE predicate argument and the DELETE options record.
+
+Run `Sources/OfficeIMO.Access.Verification/Test-NativeQueries.ps1` with fresh
+`-OutputDirectory` and `-ArtifactsDirectory` paths in Windows PowerShell.
+Compress the resulting `local.mdb` and `local.accdb` individually with gzip.
+Use the files whose hashes match `localEdits` in the generated `queries.json`.
+Native timestamps and predicate arguments can differ between runs.

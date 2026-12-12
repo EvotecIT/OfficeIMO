@@ -63,10 +63,12 @@ namespace OfficeIMO.Access {
             VerifyRecords(query, model);
         }
 
-        private static void VerifyRecords(AccessQueryDefinition query, AccessQuery model) {
+        internal static void VerifyRecords(AccessQueryDefinition query, AccessQuery model) {
             NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' has unqualified native attributes.");
             var records = query.NativeRecords;
-            var expected = QueryRows(0, model).OrderBy(r => (byte)r[1]!).ToArray();
+            bool desktopDelete = model is AccessAction { Target: null } && records.Any(r => r.Attribute == 3);
+            bool desktopUpdate = model is AccessAction { Target: not null } && records.Any(r => r.Attribute == 8 && r.Extra != null);
+            var expected = QueryRows(0, model, desktopDelete).OrderBy(r => (byte)r[1]!).ToArray();
             // Access 16 adds Text(255) and explicit zero extras on design save.
             // Compare each native argument below, including the complete predicate.
             if (expected.Length != records.Count) throw Unsupported();
@@ -77,6 +79,20 @@ namespace OfficeIMO.Access {
                     !order.SequenceEqual((byte[])row[2]!) || record.Name1 != (string?)row[3] ||
                     record.Name2 != (string?)row[4] || record.Expression != (string?)row[5] ||
                     record.Flag != (short?)row[6]) throw Unsupported();
+                if (desktopUpdate) {
+                    // Access 16 stores a producer-specific value on the predicate. It is never synthesized.
+                    if (record.Attribute == 8) {
+                        if (record.Extra is not > 0) throw Unsupported();
+                    } else {
+                        int? extra = record.Attribute switch {
+                            1 or 5 or 6 => 0,
+                            2 when record.Flag == 10 => 255,
+                            _ => null
+                        };
+                        if (record.Extra != extra) throw Unsupported();
+                    }
+                    continue;
+                }
                 if (record.Extra != null && model is not AccessSelect) throw Unsupported();
                 if (record.Extra != null && !(record.Extra == 0 && record.Attribute is 2 or 5 or 6 or 8 or 11) &&
                     !(record.Extra == 255 && record.Attribute == 2 && record.Flag == 10)) throw Unsupported();
@@ -105,18 +121,43 @@ namespace OfficeIMO.Access {
             ReplaceQueryRows(database, id, definition, 0);
         }
 
-        internal void ReplaceQueryRows(AccessNativeDatabase database, int id, AccessQuery? definition, int expectedCount) {
+        internal void ReplaceQueryRows(AccessNativeDatabase database, int id, AccessQuery? definition, int expectedCount, AccessQueryDefinition? previous = null) {
             var table = database.Definition(4, "MSysQueries", default);
             if (!table.Columns.Select(c => c.Name).SequenceEqual(new[] {
                 "ObjectId", "Attribute", "Order", "Name1", "Name2", "Expression", "Flag", "LvExtra" }) ||
                 !table.Columns.Select(c => (int)c.Type).SequenceEqual(new[] { 4, 2, 9, 10, 10, 12, 3, 4 }))
                 throw new NotSupportedException("Unqualified MSysQueries layout.");
+            bool desktopDelete = previous?.NativeFlags == 0x20 && previous.NativeRecords.Any(r => r.Attribute == 3);
+            bool desktopUpdate = previous?.NativeFlags == 0x30 && previous.NativeRecords.Any(r => r.Attribute == 8 && r.Extra != null);
+            if (desktopUpdate && definition is AccessAction update &&
+                previous!.NativeRecords.Single(r => r.Attribute == 8).Expression != update.Condition)
+                throw new NotSupportedException("Keep the Access-saved UPDATE predicate unchanged.");
+
+            // Edit only the assignment and its parameter on an Access-saved UPDATE.
+            // Retain the native predicate and the DELETE options in their original rows.
+            bool Replace(byte attribute, byte[] order) => desktopUpdate
+                ? attribute == 6 || (attribute == 2 && order[3] == 2)
+                : !desktopDelete || attribute != 3;
             var removals = new HashSet<uint>();
-            using (var rows = new AccessNativeRowCursor(table, default, rowLimit: database.MaxCatalogObjects))
-                while (rows.Read(default))
-                    if (rows.GetValue(0, default) is int owner && owner == id) removals.Add(rows.CurrentPointer);
-            if (removals.Count != expectedCount) throw new InvalidDataException("Saved query rows changed.");
-            MutateApplicationRows(database, table, definition == null ? Array.Empty<object?[]>() : QueryRows(id, definition).ToArray(), removals);
+            int count = 0;
+            using (var rows = new AccessNativeRowCursor(table, default, rowLimit: database.MaxCatalogObjects)) {
+                while (rows.Read(default)) {
+                    if (rows.GetValue(0, default) is not int owner || owner != id) continue;
+                    count++;
+                    if (Replace((byte)rows.GetValue(1, default)!, (byte[])rows.GetValue(2, default)!))
+                        removals.Add(rows.CurrentPointer);
+                }
+            }
+            if (count != expectedCount) throw new InvalidDataException("Saved query rows changed.");
+            var additions = definition == null ? Array.Empty<object?[]>() :
+                QueryRows(id, definition).Where(row => Replace((byte)row[1]!, (byte[])row[2]!)).ToArray();
+            if (desktopUpdate) {
+                foreach (var row in additions) {
+                    if ((byte)row[1]! == 6) row[7] = 0;
+                    else if ((short?)row[6] == 10) row[7] = 255;
+                }
+            }
+            MutateApplicationRows(database, table, additions, removals);
         }
     }
 }
