@@ -22,7 +22,11 @@ namespace OfficeIMO.Access {
         /// <summary>Appears once above the form records.</summary>
         FormHeader,
         /// <summary>Appears once below the form records.</summary>
-        FormFooter
+        FormFooter,
+        /// <summary>Appears once at the beginning of a report.</summary>
+        ReportHeader,
+        /// <summary>Appears once at the end of a report.</summary>
+        ReportFooter
     }
 
     /// <summary>A form or report layout. All measurements are in twips (1,440 per inch).</summary>
@@ -115,7 +119,7 @@ namespace OfficeIMO.Access {
             return this;
         }
 
-        /// <summary>Adds a calculated text box in Detail, a form header or footer, or a report group footer. References resolve against the record source.</summary>
+        /// <summary>Adds a calculated text box in Detail, a form header or footer, or a group or report footer. References resolve against the record source.</summary>
         public AccessDesign CalculatedTextBox(string name, AccessExpression expression, int left, int top, int width, int height,
             AccessSection section = AccessSection.Detail) {
             ValidateCalculation(expression, section);
@@ -124,11 +128,13 @@ namespace OfficeIMO.Access {
 
         internal static void ValidateCalculation(AccessExpression expression, AccessSection section) {
             if (expression == null) throw new ArgumentNullException(nameof(expression));
-            if (section is not (AccessSection.FormHeader or AccessSection.FormFooter) &&
-                (section != AccessSection.Detail && section != AccessSection.GroupFooter ||
-                expression.HasAggregate != (section == AccessSection.GroupFooter) ||
-                section == AccessSection.GroupFooter && expression.Fields.Count != 0))
-                throw new NotSupportedException("Use row expressions in Detail and aggregate expressions in the group footer.");
+            bool valid = section switch {
+                AccessSection.Detail => !expression.HasAggregate,
+                AccessSection.FormHeader or AccessSection.FormFooter => true,
+                AccessSection.GroupFooter or AccessSection.ReportFooter => expression.HasAggregate && expression.Fields.Count == 0,
+                _ => false
+            };
+            if (!valid) throw new NotSupportedException("Use row expressions in Detail, row or aggregate expressions in form sections, and totals in group or report footers.");
             if (!expression.Source.StartsWith("=", StringComparison.Ordinal) || expression.Source.Any(char.IsControl))
                 throw new ArgumentException("Use a single-line expression beginning with '='.", nameof(expression));
         }
@@ -156,6 +162,27 @@ namespace OfficeIMO.Access {
         /// <summary>Add a command button without an event handler.</summary>
         public AccessDesign Button(string name, string caption, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
             Add(104, name, caption, null, left, top, width, height, section);
+
+        internal int ReportHeaderHeight { get; private set; }
+        internal int ReportFooterHeight { get; private set; }
+
+        /// <summary>Adds a report header and footer for labels and report totals. Heights are in twips.</summary>
+        public AccessDesign ReportSections(int headerHeight, int footerHeight) {
+            if (headerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(headerHeight));
+            if (footerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(footerHeight));
+            if (ReportHeaderHeight != 0) throw new InvalidOperationException("Report sections already exist.");
+            ReportHeaderHeight = headerHeight;
+            ReportFooterHeight = footerHeight;
+            return this;
+        }
+
+        /// <summary>Removes the report header, footer and their controls.</summary>
+        public AccessDesign RemoveReportSections() {
+            if (ReportHeaderHeight == 0) throw new InvalidOperationException("The layout has no report sections.");
+            RemoveSectionControls(AccessSection.ReportHeader, AccessSection.ReportFooter);
+            ReportHeaderHeight = ReportFooterHeight = 0;
+            return this;
+        }
 
         internal int FormHeaderHeight { get; private set; }
         internal int FormFooterHeight { get; private set; }
@@ -274,6 +301,9 @@ namespace OfficeIMO.Access {
             int left, int top, int width, int height, AccessSection section, AccessExpression? expression = null) {
             int sectionHeight = section switch {
                 AccessSection.Detail => DetailHeight,
+                AccessSection.ReportHeader when ReportHeaderHeight > 0 => ReportHeaderHeight,
+                AccessSection.ReportFooter when ReportFooterHeight > 0 => ReportFooterHeight,
+                AccessSection.ReportHeader or AccessSection.ReportFooter => throw new InvalidOperationException("Call ReportSections before adding report controls."),
                 AccessSection.FormHeader when FormHeaderHeight > 0 => FormHeaderHeight,
                 AccessSection.FormFooter when FormFooterHeight > 0 => FormFooterHeight,
                 AccessSection.FormHeader or AccessSection.FormFooter => throw new InvalidOperationException("Call FormSections before adding form controls."),
@@ -286,6 +316,9 @@ namespace OfficeIMO.Access {
                 AccessSection.GroupHeader => throw new InvalidOperationException("Call GroupBy before adding group header controls."),
                 _ => throw new ArgumentOutOfRangeException(nameof(section))
             };
+            if (section == AccessSection.ReportHeader && kind != 100 ||
+                section == AccessSection.ReportFooter && kind != 100 && expression == null)
+                throw new NotSupportedException("Use labels in report sections and aggregate text boxes in the report footer.");
             if (section is AccessSection.PageHeader or AccessSection.PageFooter && kind != 100)
                 throw new NotSupportedException("Page sections support static labels.");
             ValidateName(name);
@@ -326,6 +359,8 @@ namespace OfficeIMO.Access {
             bool Reserved(string name) => name.Equals("Detail", StringComparison.OrdinalIgnoreCase)
                 || (GroupFooterHeight.HasValue && name.Equals("GroupFooter1", StringComparison.OrdinalIgnoreCase))
                 || (GroupField != null && name.Equals("GroupHeader0", StringComparison.OrdinalIgnoreCase))
+                || (ReportHeaderHeight > 0 && (name.Equals("ReportHeader", StringComparison.OrdinalIgnoreCase)
+                    || name.Equals("ReportFooter", StringComparison.OrdinalIgnoreCase)))
                 || (FormHeaderHeight > 0 && (name.Equals("FormHeader", StringComparison.OrdinalIgnoreCase)
                     || name.Equals("FormFooter", StringComparison.OrdinalIgnoreCase)))
                 || (PageHeaderHeight > 0 && (name.Equals("PageHeaderSection", StringComparison.OrdinalIgnoreCase)

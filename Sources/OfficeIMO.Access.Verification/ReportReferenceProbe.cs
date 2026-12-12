@@ -5,7 +5,7 @@ namespace OfficeIMO.Access.Verification {
     internal static class ReportReferenceProbe {
         internal static void Create(string directory) {
             foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
-                foreach (int count in new[] { 6, 8, 72 }) {
+                foreach (int count in new[] { 6, 8, 72, 73 }) {
                     string extension = format == AccessFileFormat.Mdb ? "mdb" : "accdb";
                     string path = Path.Combine(directory, $"inventory-{count}.{extension}");
                     var rows = Enumerable.Range(1, count).Select(i => new AccessRowValues {
@@ -62,6 +62,11 @@ namespace OfficeIMO.Access.Verification {
                 .CalculatedTextBox("BatchTotal", AccessExpression.Parse("=Sum([Units]*[Price])"),
                     5700, 60, 2400, 390, AccessSection.GroupFooter);
             if (rows.Length == 8) layout.RemoveGrouping();
+            if (rows.Length == 73) layout.ReportSections(600, 540)
+                .Label("Cover", "Stocktake", 120, 60, 3000, 420, AccessSection.ReportHeader)
+                .Label("GrandLabel", "Grand", 120, 60, 1800, 390, AccessSection.ReportFooter)
+                .CalculatedTextBox("GrandTotal", AccessExpression.Parse("=Sum([Units]*[Price])"),
+                    5700, 60, 2400, 390, AccessSection.ReportFooter);
             app.Reports.Add("Inventory", layout);
             app.Save(path);
         }

@@ -21,7 +21,7 @@ namespace OfficeIMO.Access {
         /// <summary>Ascending detail key within each group, or null for unspecified detail order.</summary>
         public string? OrderField { get; }
 
-        /// <summary>Streams group headers, details and group footers in caller order. Supply ascending group and detail keys with nulls first.</summary>
+        /// <summary>Streams report and group sections around the supplied details in caller order. Supply ascending group and detail keys with nulls first.</summary>
         public IEnumerable<AccessReportSection> Evaluate(string recordSource, IEnumerable<IReadOnlyDictionary<string, object?>> rows,
             CultureInfo culture, DateTime asOf, CancellationToken cancellationToken = default) {
             if (!RecordSource.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
@@ -35,8 +35,14 @@ namespace OfficeIMO.Access {
         private IEnumerable<AccessReportSection> Read(IEnumerable<IReadOnlyDictionary<string, object?>> rows,
             AccessExpressionContext inputs, CancellationToken cancellation) {
             cancellation.ThrowIfCancellationRequested();
-            bool footer = _sections.ContainsKey(AccessSection.GroupFooter);
-            var totals = footer ? new AccessAggregateScope.Group(_expressions.Values, cancellation) : null;
+            AccessAggregateScope.Group? Totals(AccessSection section) =>
+                _sections.TryGetValue(section, out var band)
+                    ? new AccessAggregateScope.Group(band.Children.Where(c => _expressions.ContainsKey(c.Name!))
+                        .Select(c => _expressions[c.Name!]), cancellation)
+                    : null;
+            var totals = Totals(AccessSection.GroupFooter);
+            var grand = Totals(AccessSection.ReportFooter);
+            if (grand != null) yield return EvaluateSection(AccessSection.ReportHeader, inputs, null, null, cancellation);
             AccessExpressionContext? previous = null;
             int? key = null, lastOrder = null;
             int count = 0;
@@ -46,6 +52,7 @@ namespace OfficeIMO.Access {
                 if (values == null) throw new ArgumentException($"Missing row {count}.", nameof(rows));
                 var row = new AccessExpressionContext(inputs, values);
                 row.ValidateRow(RequiredFields, count, nameof(rows));
+                grand?.Add(row);
                 int? current = GroupField == null ? null : (int?)row.Resolve(GroupField);
                 if (OrderField != null) {
                     int? order = (int?)row.Resolve(OrderField);
@@ -71,6 +78,8 @@ namespace OfficeIMO.Access {
             cancellation.ThrowIfCancellationRequested();
             if (previous != null && totals != null)
                 yield return EvaluateSection(AccessSection.GroupFooter, previous, key, totals.Finish(), cancellation);
+            if (grand != null)
+                yield return EvaluateSection(AccessSection.ReportFooter, inputs, null, grand.Finish(), cancellation);
         }
 
         private AccessReportSection EvaluateSection(AccessSection section, AccessExpressionContext row, int? key,

@@ -35,7 +35,7 @@ namespace OfficeIMO.Access {
             }
             var order = new Dictionary<string, int>(StringComparer.Ordinal);
             int offset = 32; // Native header including the TypeInfo identity.
-            int leadingSections = layout.FormHeaderHeight == 0 ? 1 : 3;
+            int leadingSections = layout.FormHeaderHeight == 0 && layout.ReportHeaderHeight == 0 ? 1 : 3;
             for (int i = 0; i < leadingSections + layout.Controls.Count; i++) {
                 if (offset > types.Length - 10) throw Unsupported();
                 int start = offset + 8;

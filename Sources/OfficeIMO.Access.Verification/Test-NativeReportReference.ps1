@@ -23,7 +23,7 @@ try {
     $version = $app.Version
     $security = $app.AutomationSecurity
     $files = foreach ($extension in 'mdb','accdb') {
-        foreach ($count in 6,8,72) {
+        foreach ($count in 6,8,72,73) {
             $path = Join-Path $root "inventory-$count.$extension"
             $pdf = "$path.pdf"
             $hash = (Get-FileHash -LiteralPath $path).Hash
@@ -42,6 +42,10 @@ try {
                 $app.DoCmd.OpenReport('Inventory',1)
                 try {
                     $report = $app.Reports.Item('Inventory')
+                    if ($count -eq 73 -and ($report.Section(1).Controls.Item('Cover').Caption -cne 'Stocktake' -or
+                        $report.Section(2).Controls.Item('GrandTotal').ControlSource -cne '=Sum([Units]*[Price])')) {
+                        throw "Report sections changed in $copy."
+                    }
                     $level = if ($count -eq 8) { 0 } else { 1 }
                     if ($report.GroupLevel($level).ControlSource -cne 'Units' -or
                         $report.GroupLevel($level).SortOrder -or $report.GroupLevel($level).GroupHeader -or
@@ -73,25 +77,42 @@ function Test-InventoryPages([string] $Path, [int] $Count) {
     if ($LASTEXITCODE) { throw "PDF rasterization failed for $Path." }
     [xml] $xml = Get-Content -LiteralPath "$Path.xml" -Raw -Encoding UTF8
     $pages = @($xml.GetElementsByTagName('page'))
-    if (!$pages.Count -or ($Count -eq 72 -and $pages.Count -lt 2)) { throw "Missing pages for $Path." }
+    if (!$pages.Count -or ($Count -ge 72 -and $pages.Count -lt 2)) { throw "Missing pages for $Path." }
     $sectionIndex = 0
     $number = 0
     $details = 0
+    $continued = 0.0
     $observations = foreach ($page in $pages) {
         $number++
         $words = @($page.GetElementsByTagName('word'))
-        if ($words.Count -le 2 -or $words[0].InnerText -cne 'Inventory' -or $words[-1].InnerText -cne 'Warehouse') {
+        $heading = 0
+        if ($number -eq 1 -and $Count -eq 73) {
+            $cover = $expected.sections[$sectionIndex++]
+            $label = $cover.controls[0]
+            if ($cover.section -ne 'ReportHeader' -or $words[0].InnerText -cne $label.value -or
+                [Math]::Abs([double]$words[0].xMin - [double]$words[1].xMin - ($label.Left - 120) / 20) -gt 0.5 -or
+                [Math]::Abs([double]$words[1].yMin - [double]$words[0].yMin - ($cover.Height + 60 - $label.Top) / 20) -gt 0.5 -or
+                ([double]$words[0].xMax - [double]$words[0].xMin) -gt ($label.Width / 20 + 0.5) -or
+                ([double]$words[0].yMax - [double]$words[0].yMin) -gt ($label.Height / 20 + 0.5)) {
+                throw "Unexpected report header in $Path."
+            }
+            $heading = 1
+        }
+        if ($words.Count -le (2 + $heading) -or $words[$heading].InnerText -cne 'Inventory' -or $words[-1].InnerText -cne 'Warehouse') {
             throw "Unexpected page header or footer on page $number of $Path."
         }
-        $first = $sectionIndex
-        $x = [double]$words[0].xMin - 120 / 20
-        $y = [double]$words[0].yMin - 60 / 20 + $expected.headerHeight / 20
+        $first = $sectionIndex - $heading
+        $x = [double]$words[$heading].xMin - 120 / 20
+        $y = [double]$words[$heading].yMin - 60 / 20 + $expected.headerHeight / 20 + $continued
         $footerTop = [double]$words[-1].yMin - 30 / 20
-        $word = 1
+        $word = 1 + $heading
         $maxDelta = 0.0
         while ($word -lt $words.Count - 1) {
             if ($sectionIndex -ge $expected.sections.Count) { throw "Extra PDF text on page $number of $Path." }
             $section = $expected.sections[$sectionIndex++]
+            if ($section.section -eq 'ReportFooter' -and $number -ne $pages.Count) {
+                throw "Report footer precedes the final page in $Path."
+            }
             if ($section.section -eq 'Detail') { $details++ }
             foreach ($control in $section.controls) {
                 $actual = $words[$word++]
@@ -110,7 +131,15 @@ function Test-InventoryPages([string] $Path, [int] $Count) {
             }
             $y += $section.Height / 20
         }
-        if ($word -ne $words.Count - 1 -or $y -gt ($footerTop + 0.5)) { throw "Section overlaps footer on page $number of $Path." }
+        # Access can carry the blank tail of a detail section onto the next page.
+        # Derive it from the stored height and page footer, independently of next-page text.
+        $continued = [Math]::Max(0.0, $y - $footerTop)
+        $bottom = ($section.controls | ForEach-Object { $_.Top + $_.Height } | Measure-Object -Maximum).Maximum
+        if ($word -ne $words.Count - 1 -or ($continued -gt 0.5 -and
+            ($section.section -ne 'Detail' -or $number -eq $pages.Count -or
+             $continued -gt (($section.Height - $bottom) / 20 + 0.5)))) {
+            throw "Section overlaps footer on page $number of $Path."
+        }
         $raster = "$Path-page-$number.png"
         if (!(Test-Path -LiteralPath $raster)) { throw "Missing page image for $Path page $number." }
         [ordered]@{
@@ -120,6 +149,7 @@ function Test-InventoryPages([string] $Path, [int] $Count) {
             heightPoints = [double]$page.height
             firstSection = $first
             sectionCount = $sectionIndex - $first
+            continuedPoints = $continued
             words = $words.Count
             maximumVerticalDeltaPoints = $maxDelta
         }
@@ -136,7 +166,7 @@ $results = foreach ($file in $files) {
         pages = $observations
     }
 }
-foreach ($count in 6,8,72) {
+foreach ($count in 6,8,72,73) {
     $jet = $results | Where-Object { $_.database -eq "inventory-$count.mdb" }
     $ace = $results | Where-Object { $_.database -eq "inventory-$count.accdb" }
     if (($jet.pages.rasterSha256 -join ',') -cne ($ace.pages.rasterSha256 -join ',')) {

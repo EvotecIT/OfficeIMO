@@ -8,6 +8,48 @@ namespace OfficeIMO.Access.Tests {
         private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
         private static readonly DateTime Clock = new(2025, 1, 23);
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void ReportTotalsSpanGroupsAndRemainIndependentOfPageSections(AccessFileFormat format) {
+            using var app = Create(format);
+            var report = app.Reports["Summary"];
+            report.EditLayout(d => d.ReportSections(480, 540)
+                .Label("Cover", "Stock", 0, 0, 1200, 360, AccessSection.ReportHeader)
+                .CalculatedTextBox("Overall", AccessExpression.Parse("=Count(*)"), 0, 0, 1200, 360, AccessSection.ReportFooter));
+            report.SetTextBoxExpression("Overall", AccessExpression.Parse("=Sum([Units]*2)"));
+            report.SetSectionHeight(AccessSection.ReportFooter, 600);
+            Assert.Throws<NotSupportedException>(() => report.BindTextBox("Overall", app.Tables["Items"].Columns["Units"]));
+            Assert.Throws<ArgumentException>(() => report.SetSectionHeight(AccessSection.FormFooter, 620));
+            Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("Overall", AccessExpression.Parse("=[Units]")));
+            using var buffer = new MemoryStream();
+            app.Save(buffer);
+            buffer.Position = 0;
+            using var loaded = AccessDocument.Load(buffer);
+            var saved = loaded.Reports["Summary"];
+            var plan = saved.PrepareReport();
+            var rows = new[] {
+                new AccessRowValues { ["Batch"] = 1, ["Units"] = 3, ["Item"] = "One" },
+                new AccessRowValues { ["Batch"] = 2, ["Units"] = 5, ["Item"] = "Two" }
+            };
+            var result = plan.Evaluate("Items", rows, Culture, Clock).ToArray();
+            Assert.Equal(8, result.Length);
+            Assert.Equal(AccessSection.ReportHeader, result[0].Section);
+            Assert.Equal("Stock", result[0].Values["Cover"]);
+            Assert.Equal(3d, result[3].Values["Total"]);
+            Assert.Equal(5d, result[6].Values["Total"]);
+            Assert.Equal(AccessSection.ReportFooter, result[7].Section);
+            Assert.Equal(600, result[7].Layout.Height);
+            Assert.Equal(16d, result[7].Values["Overall"]);
+            var empty = plan.Evaluate("Items", Array.Empty<AccessRowValues>(), Culture, Clock).ToArray();
+            Assert.Equal(2, empty.Length);
+            Assert.Null(empty[1].Values["Overall"]);
+            saved.EditLayout(d => d.RemoveReportSections());
+            var trimmed = saved.PrepareReport();
+            Assert.NotNull(trimmed.PageHeader);
+            Assert.Equal(6, trimmed.Evaluate("Items", rows, Culture, Clock).Count());
+        }
+
         private static AccessDocument Create(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var items = schema.Tables.Add("Items");

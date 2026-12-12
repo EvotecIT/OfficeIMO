@@ -46,7 +46,7 @@ namespace OfficeIMO.Access {
             if (root.NativeKind == 150 && !root.Children.Select(c => c.NativeKind).SequenceEqual(new ushort[] { 152 }) &&
                 !root.Children.Select(c => c.NativeKind).SequenceEqual(new ushort[] { 153, 152, 154 }))
                 throw new NotSupportedException("Use one Detail section with an optional paired form header and footer.");
-            if (root.Children.Count > 7) throw new NotSupportedException("Unsupported report section count.");
+            if (root.Children.Count > 9) throw new NotSupportedException("Unsupported report section count.");
             var group = root.Children.FirstOrDefault(n => n.GroupSource != null);
             var order = root.Children.FirstOrDefault(n => n.OrderSource != null);
             if (order != null) {
@@ -61,6 +61,8 @@ namespace OfficeIMO.Access {
                     152 => AccessSection.Detail,
                     153 when root.NativeKind == 150 => AccessSection.FormHeader,
                     154 when root.NativeKind == 150 => AccessSection.FormFooter,
+                    153 when root.NativeKind == 151 => AccessSection.ReportHeader,
+                    154 when root.NativeKind == 151 => AccessSection.ReportFooter,
                     155 => AccessSection.PageHeader,
                     156 => AccessSection.PageFooter,
                     157 => AccessSection.GroupHeader,
@@ -78,6 +80,10 @@ namespace OfficeIMO.Access {
             var layout = new AccessDesign(root.Caption, width, Height(AccessSection.Detail)
                 ?? throw new NotSupportedException("Missing Detail section."));
             if (host.DefaultView is AccessFormView view) layout.FormView(view);
+            if (Height(AccessSection.ReportHeader).HasValue != Height(AccessSection.ReportFooter).HasValue)
+                throw new NotSupportedException("Use paired report sections.");
+            if (Height(AccessSection.ReportHeader) is int reportHeader)
+                layout.ReportSections(reportHeader, Height(AccessSection.ReportFooter)!.Value);
             if (Height(AccessSection.FormHeader) is int formHeader)
                 layout.FormSections(formHeader, Height(AccessSection.FormFooter)!.Value);
             if (table != null) layout.Bind(table);

@@ -42,8 +42,8 @@ namespace OfficeIMO.Access {
             var objects = report ? Reports : Forms;
             if (objects.Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("Choose a unique object name.", nameof(name));
-            if (!report && (layout.OrderField != null || layout.GroupField != null || layout.PageHeaderHeight > 0))
-                throw new ArgumentException("Ordering, grouping and page sections require a report.", nameof(layout));
+            if (!report && (layout.ReportHeaderHeight > 0 || layout.OrderField != null || layout.GroupField != null || layout.PageHeaderHeight > 0))
+                throw new ArgumentException("Ordering, grouping, page sections and report sections require a report.", nameof(layout));
             layout.Validate(this);
             if (objects.CatalogStatus != AccessCatalogStatus.Decoded || Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                 throw new NotSupportedException("Load a Jet 4 or ACE 12 application with a decoded catalog.");
@@ -96,8 +96,9 @@ namespace OfficeIMO.Access {
                 152 => AccessSection.Detail,
                 153 when Forms.Contains(host) => AccessSection.FormHeader,
                 154 when Forms.Contains(host) => AccessSection.FormFooter,
+                154 when Reports.Contains(host) => AccessSection.ReportFooter,
                 158 when Reports.Contains(host) && root.Children.Count(c => c.GroupSource != null) == 1 => AccessSection.GroupFooter,
-                _ => throw new NotSupportedException("Choose Detail, a form header or footer, or a single report group footer.")
+                _ => throw new NotSupportedException("Choose Detail, a form header or footer, a single group footer or a report footer.")
             };
             AccessDesign.ValidateCalculation(expression, role);
             AccessDesign.ValidateCalculationFields(expression, fields, controlName);
@@ -119,6 +120,9 @@ namespace OfficeIMO.Access {
             AccessDesign.ValidateCaption(text);
             if (field != null) {
                 field.EnsureAttached();
+                if (Reports.Contains(host) && host.Definition?.Children.Any(section => section.NativeKind == 154 &&
+                    section.Children.Any(c => string.Equals(c.Name, controlName, StringComparison.OrdinalIgnoreCase))) == true)
+                    throw new NotSupportedException("Use an aggregate expression in the report footer.");
                 if (field.Document != this || !Tables.Contains(field.Table) || field.Table.IsLinked ||
                     !AccessDesign.ResolveFields(this, host.Definition?.RecordSource).Contains(field) ||
                     field.Name.StartsWith("=", StringComparison.Ordinal) ||

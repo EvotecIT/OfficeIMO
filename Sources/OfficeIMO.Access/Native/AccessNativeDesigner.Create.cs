@@ -43,6 +43,7 @@ namespace OfficeIMO.Access {
             writer.Write((short)(compact ? 19 : 20));
             writer.Write(0);
             writer.Write((short)(report ? 151 : 150));
+            bool reportSections = layout.ReportHeaderHeight > 0;
             bool formSections = layout.FormHeaderHeight > 0;
             if (report && (layout.View != null || formSections)) throw new ArgumentException("Form views and sections cannot be applied to reports.", nameof(layout));
             if (layout.View == AccessFormView.Single) Property(48, 147, 2, 1, new byte[] { 0 });
@@ -52,7 +53,7 @@ namespace OfficeIMO.Access {
             Property(221, 17, 12, 4, unicode.GetBytes(layout.Caption));
             Events("$root");
             bool pages = layout.PageHeaderHeight > 0;
-            int sectionCount = 1 + (formSections ? 2 : 0) + (layout.GroupFooterHeight.HasValue ? 1 : 0) + (pages ? 2 : 0) + (layout.GroupField != null ? 1 : 0);
+            int sectionCount = 1 + (formSections || reportSections ? 2 : 0) + (layout.GroupFooterHeight.HasValue ? 1 : 0) + (pages ? 2 : 0) + (layout.GroupField != null ? 1 : 0);
             int childCount = sectionCount + (layout.GroupField != null ? 1 : 0) + (layout.OrderField != null ? 1 : 0);
             Marker(childCount == 1 ? (byte)254 : (byte)255);
             if (childCount > 1) writer.Write((ushort)childCount);
@@ -68,6 +69,7 @@ namespace OfficeIMO.Access {
                 Property(220, 27, 12, 4, unicode.GetBytes(layout.OrderField.Name));
                 Marker(253);
             }
+            if (reportSections) Section(153, "ReportHeader", AccessSection.ReportHeader, layout.ReportHeaderHeight);
             if (pages) Section(155, "PageHeaderSection", AccessSection.PageHeader, layout.PageHeaderHeight);
             if (layout.GroupField != null) Section(157, "GroupHeader0", AccessSection.GroupHeader, layout.GroupHeaderHeight);
             if (formSections) Section(153, "FormHeader", AccessSection.FormHeader, layout.FormHeaderHeight);
@@ -75,6 +77,8 @@ namespace OfficeIMO.Access {
             if (formSections) Section(154, "FormFooter", AccessSection.FormFooter, layout.FormFooterHeight);
             if (layout.GroupFooterHeight is int footerHeight) Section(158, "GroupFooter1", AccessSection.GroupFooter, footerHeight);
             if (pages) Section(156, "PageFooterSection", AccessSection.PageFooter, layout.PageFooterHeight);
+
+            if (reportSections) Section(154, "ReportFooter", AccessSection.ReportFooter, layout.ReportFooterHeight);
 
             void Section(short kind, string name, AccessSection section, int height) {
                 writer.Write(kind);
@@ -121,8 +125,10 @@ namespace OfficeIMO.Access {
             types.Write(Identity("$types"));
             int ordinal = -1;
             if (formSections) SectionType(153, "FormHeader");
+            if (reportSections) SectionType(153, "ReportHeader");
             SectionType(152, "Detail");
             if (formSections) SectionType(154, "FormFooter");
+            if (reportSections) SectionType(154, "ReportFooter");
             foreach (var control in layout.Controls) {
                 types.Write((byte)control.Kind);
                 types.Write((byte)(report ? 27 : control.Kind switch { 100 => 13, 104 => 11, 106 => 6, 109 => 18, _ => throw new InvalidDataException() }));

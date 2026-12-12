@@ -134,6 +134,10 @@ For a table with Int32 `GroupId` and `Units` columns, display the group number i
 ```csharp
 var group = database.Tables["Batches"].Columns["GroupId"];
 var grouped = new AccessDesign("Items by group")
+    .ReportSections(headerHeight: 480, footerHeight: 420)
+    .Label("Cover", "Stock by batch", 100, 20, 2400, 400, AccessSection.ReportHeader)
+    .CalculatedTextBox("GrandTotal", AccessExpression.Parse("=Sum([Units])"),
+        2800, 20, 2400, 360, AccessSection.ReportFooter)
     .PageSections(headerHeight: 480, footerHeight: 360)
     .Label("PageTitle", "Inventory", 100, 20, 2000, 400, AccessSection.PageHeader)
     .Label("PageNote", "Internal", 100, 20, 1800, 300, AccessSection.PageFooter)
@@ -184,7 +188,7 @@ database.Reports["GroupedItems"].EditLayout(layout => layout
     .CalculatedTextBox("UnitPair", AccessExpression.Parse("=[Units]*2"), 3200, 20, 2400, 360));
 ```
 
-Use `RemoveGrouping()` or `RemovePageSections()` to remove those sections and all their controls. The Detail section and record source remain. Check the [layout editing requirements](SUPPORT.md#native-vba-persistence) before editing a database from another producer.
+Use `RemoveGrouping()`, `RemoveReportSections()` or `RemovePageSections()` to remove those sections and all their controls. The Detail section and record source remain. Check the [layout editing requirements](SUPPORT.md#native-vba-persistence) before editing a database from another producer.
 
 ## Preview a form
 
@@ -263,12 +267,15 @@ For the grouped report above, supply rows ordered by `GroupId`, then `Units`, wi
 var plan = database.Reports["GroupedItems"].PrepareReport();
 var records = new[] {
     new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Apple", ["Units"] = 4 },
-    new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Pear", ["Units"] = 12 }
+    new AccessRowValues { ["GroupId"] = 1, ["Item"] = "Pear", ["Units"] = 12 },
+    new AccessRowValues { ["GroupId"] = 2, ["Item"] = "Plum", ["Units"] = 7 }
 };
 foreach (var section in plan.Evaluate("Batches", records,
     System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23))) {
     if (section.Section == AccessSection.GroupFooter)
-        Console.WriteLine(section.Values["GroupTotal"]); // 16
+        Console.WriteLine(section.Values["GroupTotal"]); // 16, then 7
+    if (section.Section == AccessSection.ReportFooter)
+        Console.WriteLine(section.Values["GrandTotal"]); // 23
 }
 ```
 

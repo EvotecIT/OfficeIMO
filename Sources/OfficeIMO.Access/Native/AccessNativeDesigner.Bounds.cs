@@ -30,8 +30,8 @@ namespace OfficeIMO.Access {
             int kind = section switch {
                 null => 0,
                 AccessSection.Detail => 152,
-                AccessSection.FormHeader => 153,
-                AccessSection.FormFooter => 154,
+                AccessSection.FormHeader or AccessSection.ReportHeader => 153,
+                AccessSection.FormFooter or AccessSection.ReportFooter => 154,
                 AccessSection.GroupHeader => 157,
                 AccessSection.GroupFooter => 158,
                 AccessSection.PageHeader => 155,
@@ -56,11 +56,14 @@ namespace OfficeIMO.Access {
                     throw new NotSupportedException("A sort level cannot contain child controls.");
                 index++;
             }
-            bool formSections = root.NativeKind == 150 && Take(153);
+            if (section is AccessSection.ReportHeader or AccessSection.ReportFooter && root.NativeKind != 151 ||
+                section is AccessSection.FormHeader or AccessSection.FormFooter && root.NativeKind != 150)
+                throw new ArgumentException("Choose a section belonging to this designer.", nameof(section));
+            bool outerSections = Take(153);
             bool pages = root.NativeKind == 151 && Take(155);
             bool footer = grouped && root.Children[0].Properties.Any(p => p.NativeCode == 176);
             if ((grouped && !Take(157)) || !Take(152) || (footer && !Take(158)) ||
-                (pages && !Take(156)) || (formSections && !Take(154)) || index != kinds.Length)
+                (pages && !Take(156)) || (outerSections && !Take(154)) || index != kinds.Length)
                 throw new NotSupportedException("The section layout is unsupported.");
             if (section.HasValue && !kinds.Contains((ushort)kind))
                 throw new ArgumentException("The designer has no such section.", nameof(section));
