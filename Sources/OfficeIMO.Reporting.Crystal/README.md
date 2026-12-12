@@ -32,6 +32,8 @@ For a page header linked only to report parameters, preparation makes one reques
 
 A version 14 detail link can pass an integer parent key to a numeric child parameter. For the supported shared total, the report header resets a shared number to zero. Each child selects matching rows and adds one numeric field per row. The parent footer prints the final value. Return finite, non-null amounts for matching rows. A child with no matches leaves the total unchanged. Reusing the prepared report reuses the same child rows and running values.
 
+An on-demand child stays inactive. For the supported version 14 integer detail link, compile the parent for tabular output to export its selected rows. A request to print the drill-down link returns `CRYSTAL_PRINT_UNSUPPORTED`.
+
 ## Inspect parameters, formulas and stored data
 
 `ReadParameters` returns the declared root inputs in order, including their CLR value types and support for optional, multiple or range values. Use the declared name for binding even when the prompt caption adds a space. Check `RestrictsToChoices` before treating suggested values as the only valid inputs. The inventory can inspect a report with unsupported formulas. It does not read saved parameter values or validate the selection logic. An unsupported declaration fails the inventory.

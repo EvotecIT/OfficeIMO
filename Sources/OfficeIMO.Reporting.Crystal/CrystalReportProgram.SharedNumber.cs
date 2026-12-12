@@ -58,7 +58,7 @@ internal sealed partial class CrystalReportProgram {
 
     private void ValidateSharedNumber(Dictionary<int, CrystalSubreportInvocation>? invocations) {
         bool selectionLink = _parameterLinks?.Values.Any(link => link.SelectionField.HasValue) == true
-            || invocations?.Values.Any(child => child.Links.Any(link => link.SelectionField.HasValue)) == true;
+            || invocations?.Values.Any(child => !child.IsOnDemand && child.Links.Any(link => link.SelectionField.HasValue)) == true;
         if (_sharedNumber is null && !selectionLink) return;
         const string feature = "Shared number detail link";
         Require(_sharedNumber is not null && selectionLink && _group is null && _sums.Count == 0 && _runningSumSources.Count == 0

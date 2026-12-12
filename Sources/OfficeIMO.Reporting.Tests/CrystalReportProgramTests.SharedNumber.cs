@@ -60,6 +60,7 @@ public sealed partial class CrystalReportProgramTests {
     [Theory]
     [InlineData("Alias")]
     [InlineData("Hidden")]
+    [InlineData("OnDemandTarget")]
     [InlineData("Variable")]
     [InlineData("Selection")]
     [InlineData("Link")]
@@ -70,7 +71,7 @@ public sealed partial class CrystalReportProgramTests {
         using var source = SharedNumberReport(change);
         var failure = Assert.Throws<ReportException>(() =>
             CrystalReportImport.LoadReport(source, [], useSavedData: false, 240).Definition.Compile(ReportOutputs.Pdf));
-        Assert.Equal(change is "Scope" or "Link" or "Alias" ? "CRYSTAL_DATA_UNSUPPORTED" : "CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+        Assert.Equal(change is "Scope" or "Link" or "Alias" or "OnDemandTarget" ? "CRYSTAL_DATA_UNSUPPORTED" : "CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
     }
 
     [Fact]
@@ -87,6 +88,27 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
     }
 
+    [Fact]
+    public void OnDemandDetailLinkFiltersTheParentWithoutRunningTheChild() {
+        using var source = SharedNumberReport("OnDemand");
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 240);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add(11, "Omit", "A");
+        rows.Rows.Add(10, "Keep", "B");
+        var options = new ReportRunOptions {
+            SubreportResolver = (_, _) => throw new InvalidOperationException("The child is on demand.")
+        };
+        options.SetData("Records", rows);
+        var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        using var data = result.CopyData("Records");
+        Assert.Equal("Keep", Assert.Single(data.Rows.Cast<DataRow>())["Items.Label"]);
+        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
+        Assert.Contains("on-demand subreport", error.Message);
+        source.Position = 0;
+        Assert.Throws<ReportException>(() => CrystalReportImport.ReadLinkedDataPlan(source, []));
+    }
+
     private static MemoryStream SharedNumberReport(string? change = null) {
         var (root, child) = SharedNumberDefinitions(change);
         return new MemoryStream(OfficeCompoundFileWriter.Write([
@@ -97,6 +119,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static (byte[] Root, byte[] Child) SharedNumberDefinitions(string? change) {
+        bool onDemand = change is "OnDemand" or "OnDemandTarget";
         const string prefix = "WhilePrintingRecords; Shared NumberVar ";
         string variable = change == "Variable" ? "Other" : "Balance";
         byte[] reset = Shared("Reset", prefix + "Balance := 0; ''", reset: true);
@@ -104,18 +127,22 @@ public sealed partial class CrystalReportProgramTests {
         byte[] add = Shared("Running", prefix + $"{variable}; {variable} := {variable} {(change == "Operation" ? "-" : "+")} {{Lines.Amount}}; {variable}",
             dependency: Reference("Lines.Amount", 0, 0));
         byte[] link = LinkedObject("Orders", 1, 0, Reference(change == "Qualifier" ? "Other.Id" : "Items.Id", 0, 0), true, placement: (5500, 0),
-            left: 2700, selectionField: change == "Link" ? 0 : 1);
+            left: 2700, selectionField: change is "Link" or "OnDemandTarget" ? 0 : 1, onDemand: onDemand);
         byte[] root = [
             .. Record(0x0064, Word(14), new byte[5]), .. Record(0x016d, new byte[32]),
             .. Field("Id", CrystalSavedFieldType.Int32), .. Field("Label", CrystalSavedFieldType.String),
             .. Field("Note", CrystalSavedFieldType.String),
-            .. (change == "Qualifier" ? Field("Id", CrystalSavedFieldType.Int32) : []), .. reset, .. total,
+            .. (change == "Qualifier" ? Field("Id", CrystalSavedFieldType.Int32) : []), .. (onDemand ? [] : reset), .. (onDemand ? [] : total),
             .. (change == "Alias" ? Calculated("Early", "{@Result}", CrystalSavedFieldType.Number, false, true,
                 [Reference("@Result", 1, 1)]) : []),
             .. Formula("Record Selection", 1, "{Items.Id} <= 10", dependency: Reference("Items.Id", 0, 0), flags: [0, 0, 1, .. new byte[16]]),
+            .. (onDemand ? Calculated("NoteValue", "{Items.Note}", CrystalSavedFieldType.String, false, true,
+                [Reference("Items.Note", 0, 2)]) : []),
             .. Settings("Balance"),
-            .. RecordScopedPageLayout(headerName: "@Reset", headerIndex: 0, includeReportHeader: change != "Reset",
-                includePageHeader: false, footerName: "@Result", footerIndex: 1, pageHeight: 2200, selectedChild: link)];
+            .. (onDemand ? RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false,
+                linkedDetail: (LinkedDetailAreaFormat(), SelectedDetailPlacement([], [], link)))
+                : RecordScopedPageLayout(headerName: "@Reset", headerIndex: 0, includeReportHeader: change != "Reset",
+                includePageHeader: false, footerName: "@Result", footerIndex: 1, pageHeight: 2200, selectedChild: link))];
         byte[] parameter = Record(0x007a, Record(0x0071, Name("ParentId"), [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
             Word(0), Name("Parent ID"), Word(1), Reference(string.Empty, 0, 0xffff), [6], Word(0), Word(0),
             [71, 239, 255, 255, 224, 0, 0, 0, 199, 239, 255, 255, 224, 0, 0, 0], [0, 0, 0, 1, 0],
@@ -141,7 +168,9 @@ public sealed partial class CrystalReportProgramTests {
             .. Formula("Group Selection", 2),
             .. Record(0x0160, [0, 1, 2, .. new byte[6], 0, 2, .. new byte[5], 1, .. new byte[7], 1, 0, 1, .. new byte[9], 1, 0, 1, .. new byte[6]]),
             .. Formula("Saved Data Selection", 23),
-            .. Record(0x0116, Word(1)), .. Record(0x0118, Name(symbol), [1, change == "Scope" ? (byte)1 : (byte)0]), .. Record(0x0117)];
+            .. (onDemand ? [] : Record(0x0116, Word(1))),
+            .. (onDemand ? [] : Record(0x0118, Name(symbol), [1, change == "Scope" ? (byte)1 : (byte)0])),
+            .. (onDemand ? [] : Record(0x0117))];
 
         static byte[] Shared(string name, string expression, bool reset = false, byte[]? dependency = null) {
             byte[] data = Formula(name, 0, expression, reset ? [11, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2] : [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8],
@@ -154,8 +183,11 @@ public sealed partial class CrystalReportProgramTests {
 
     private static byte[] SelectedDetailSection(byte[] first, byte[] second, byte[] child) => [
         .. Record(0x008a, Dword(0), Word(1)), .. Record(0x009c), .. LinkedDetailAreaFormat(),
-        .. Record(0x0095, Record(0x008c, Dword(760), Word(0), Word(3), Name("Detail"))),
+        .. SelectedDetailPlacement(first, second, child), .. Record(0x008b)];
+
+    private static byte[] SelectedDetailPlacement(byte[] first, byte[] second, byte[] child) => [
+        .. Record(0x0095, Record(0x008c, Dword(760), Word(0), Word(first.Length == 0 ? 1 : 3), Name("Detail"))),
         .. Record(0x009d), .. Record(0x00ff, Record(0x00fe, [4, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, .. new byte[8],
             255, 255, 255, 255, 0, 1, .. new byte[9], 1, .. new byte[14]]), FooterUnsetReferences(14)),
-        .. first, .. second, .. child, .. Record(0x0096), .. Record(0x008b)];
+        .. first, .. second, .. child, .. Record(0x0096)];
 }

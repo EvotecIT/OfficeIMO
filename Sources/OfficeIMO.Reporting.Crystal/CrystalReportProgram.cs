@@ -43,6 +43,7 @@ internal sealed partial class CrystalReportProgram {
     private Func<DataRow, ReportScope, CancellationToken, bool>? _include;
     private ReportRecordSelection? _selection;
     private bool _recordSelectionUsesParameters;
+    private bool _modernIntegerSelection;
     private int _remainingCharacters;
     private int _remainingParameterItems;
 
@@ -295,6 +296,13 @@ internal sealed partial class CrystalReportProgram {
                     && item.Field == _group.Field) && _chartGrids.Count == 0 && _crossTabAxes.Count == 0 && !tabularOnlyOptions,
                 "Hierarchy record operations");
         }
+        bool onDemandLink = rootInvocations?.Values.Any(item => item.IsOnDemand && item.Links.Count != 0) == true;
+        if (onDemandLink) {
+            Require(isVersionFourteen && rootInvocations!.Count == 1 && _sharedNumber is null && _modernIntegerSelection
+                && _parameters.Count == 0 && _group is null && _selection is ReportRecordSelection.RowPredicate predicate
+                && predicate.Field == rootInvocations.Values.Single().Links[0].SourceReference, "On-demand detail link scope");
+        }
+        Require(!_modernIntegerSelection || onDemandLink || _sharedNumber is not null, "Integer selection without a qualified link");
         ValidateSharedNumber(rootInvocations);
         ValidateVariableDirectory();
         BindPrintConditions(token);
@@ -553,7 +561,7 @@ internal sealed partial class CrystalReportProgram {
         bool selectsPresentDate = isVersionFourteen && kind == 1 && references == 1 && dependencies[0].Pool == 0
             && Resolve(dependencies[0]) is { Type: CrystalSavedFieldType.Date } date
             && SelectionMatches(source, @"not\s+IsNull\s*\(\s*" + Regex.Escape("{" + date.Name + "}") + @"\s*\)");
-        bool integerSelection = (isVersionEleven || (isVersionFourteen && _sharedNumber is not null)) && !_isChild && kind == 1 && references == 1 && dependencies[0].Pool == 0
+        bool integerSelection = (isVersionEleven || isVersionFourteen) && !_isChild && kind == 1 && references == 1 && dependencies[0].Pool == 0
             && Resolve(dependencies[0]).Type == CrystalSavedFieldType.Int32 && selectionFlag == 0;
         Require((integerSelection || selectionFlag == expectedSelectionFlag || (kind == 1 && references == 2 && selectionFlag == 0)
                 || (selectsPresentDate && selectionFlag == 0))
@@ -570,6 +578,7 @@ internal sealed partial class CrystalReportProgram {
         }
         if (kind == 1 && isVersionEleven && !_isChild && references is 1 or 2 && dependencies.All(item => item.Pool == 0)
             && Resolve(dependencies[0]).Type == CrystalSavedFieldType.String && TryReadTextSet(source, dependencies)) return;
+        _modernIntegerSelection |= integerSelection && isVersionFourteen;
         if (integerSelection || (kind == 1 && isVersionFourteen && dependencies.Length >= 2 && dependencies.All(reference => reference.Pool == 0))) {
             ReadFieldSelection(source, dependencies, isVersionFourteen);
             return;
