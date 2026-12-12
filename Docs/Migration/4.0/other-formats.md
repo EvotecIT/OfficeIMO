@@ -34,7 +34,7 @@ Use `document.Tables[tableName].EditRows(edits)` followed by `document.Save(dest
 
 ## Access associated saves
 
-Use `AccessSaveOptions.FileConflict` with `OfficeFileConflictPolicy`. A created document uses `Fail` by default on its first save, then replaces its own file on `Save()`. A loaded document writes changes back on `Save()` and leaves an unchanged file alone. Use `Save(path)` for a copy. Handle `IOException` if another writer changed the file. If an external replacement is detected during publication, the writer restores that file. A reader can briefly see the new file before rollback.
+Use `AccessSaveOptions.FileConflict` with `OfficeFileConflictPolicy`. A created document uses `Fail` by default on its first save, then replaces its own file on `Save()`. A loaded document writes changes back on `Save()` and leaves an unchanged file alone. Use `Save(path)` for a copy. Handle `IOException` if another writer changed the file. If the destination changes during publication, the writer attempts to restore the displaced file. If restoration fails, the IOException identifies the backup path. Close active writers, inspect both files and recover the intended copy before retrying.
 
 ## OpenDocument `Set...` methods
 

@@ -223,6 +223,8 @@ public sealed class AccessCommandTests {
         string cli = files.PathFor("cli.accdb");
         var saved = await RunAsync("edit", source, "--changes", changes, "--output", cli);
         Assert.True(saved.ExitCode == 0, saved.Error);
+        var duplicate = await RunAsync("edit", source, "--changes", changes, "--output", cli);
+        Assert.Equal((int)OfficeImoToolExitCode.OutputFailed, duplicate.ExitCode);
         using var output = AccessDocument.Load(cli);
         Assert.Equal(2, output.Tables["Items"].RowCount);
     }

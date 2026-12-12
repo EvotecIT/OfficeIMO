@@ -54,7 +54,7 @@ namespace OfficeIMO.Access {
                 byte[] descriptor = column.Type == 11 ? LongValue(payloadColumn, value, external: true) : value;
                 ReplaceDataRow(table, checked((int)(physical >> 8)), (int)(physical & 255), initialize
                     ? source.EditScalarPayload(column, descriptor, present: true)
-                    : source.ReplacePayload(column, descriptor));
+                    : source.ReplacePayload(column, descriptor), root: replacement.Key);
             }
             if (column.Type == 11) {
                 _mutationLongPages.Add(column, payloadColumn.LongPages);
@@ -91,7 +91,7 @@ namespace OfficeIMO.Access {
             ReplaceDefinitionPointer(database, table.DefinitionPage, column.LongMapDefinitionOffset + 4, checked(((uint)page << 8) | 1));
         }
 
-        private void ReplaceDataRow(AccessNativeTable table, int number, int slot, byte[] replacement, bool allowOverflow = true) {
+        private void ReplaceDataRow(AccessNativeTable table, int number, int slot, byte[] replacement, bool allowOverflow = true, uint? root = null) {
             byte[] original = _pages[number]; int count = AccessNativeBinary.U16(original, 12);
             if (count > 255 || slot >= count) throw new InvalidDataException("Native replacement row is outside its page directory.");
             List<byte[]> rows = new List<byte[]>(); List<int> flags = new List<int>();
@@ -106,8 +106,12 @@ namespace OfficeIMO.Access {
             }
             if (occupied > PageSize) {
                 if (!allowOverflow) throw new NotSupportedException("The edited native row does not fit on its original page.");
-                if (replacement.Length > PageSize - 16 || rows[slot].Length < 4)
+                if (replacement.Length > PageSize - 16 || occupied - replacement.Length + 4 > PageSize)
                     throw new NotSupportedException("The edited native row exceeds its qualified overflow page capacity.");
+                uint address = root ?? checked((uint)number << 8 | (uint)slot);
+                table.Database.Row((int)(address >> 8), (int)(address & 255), true, _cancellation, out _, out int chainLength);
+                if (chainLength >= table.Database.MaxChainLength)
+                    throw new InvalidDataException("A forwarding row would exceed MaxChainLength.");
                 int overflow = Allocate(); _pages[overflow] = DataPage(table.DefinitionPage, new[] { replacement });
                 U16(_pages[overflow], 14, (ushort)(AccessNativeBinary.U16(_pages[overflow], 14) | 0x8000));
                 if (!_mutationRowPages.TryGetValue(table, out List<int>? pages)) _mutationRowPages.Add(table, pages = new List<int>());
@@ -115,7 +119,7 @@ namespace OfficeIMO.Access {
                 // Keep the indexed root/slot identity. Overflow bodies are hidden from
                 // ordinary traversal and reached only through the original row pointer.
                 byte[] pointer = new byte[4]; U32(pointer, 0, checked((uint)overflow << 8));
-                ReplaceDataRow(table, number, slot, pointer);
+                ReplaceDataRow(table, number, slot, pointer, allowOverflow: false);
                 U16(_pages[number], 14 + slot * 2, (ushort)(AccessNativeBinary.U16(_pages[number], 14 + slot * 2) | 0x4000));
                 return;
             }

@@ -18,7 +18,7 @@ namespace OfficeIMO.Access {
             Column[] columns = MutationColumns(table);
             var live = new HashSet<uint>();
             var updated = new Dictionary<uint, object?[]>();
-            var replacements = new List<(int Page, int Slot, byte[] Bytes, int Growth)>();
+            var replacements = new List<(int Page, int Slot, byte[] Bytes, int Growth, uint Root)>();
             using (var cursor = new AccessNativeRowCursor(table, _cancellation, rowLimit: limit))
                 while (cursor.Read(_cancellation)) {
                     uint pointer = cursor.CurrentPointer;
@@ -38,7 +38,7 @@ namespace OfficeIMO.Access {
                     database.Row(checked((int)(cursor.CurrentPointer >> 8)), (int)(cursor.CurrentPointer & 255), true, _cancellation, out uint physical);
                     if (I32(database.Page(checked((int)(physical >> 8)), 1), 4) != table.DefinitionPage)
                         throw new InvalidDataException("A native renamed row overflows outside its table.");
-                    ReplaceDataRow(table, checked((int)(physical >> 8)), (int)(physical & 255), cursor.Current.ReplacePayload(column, AccessNativeBinary.Unicode.GetBytes(name)));
+                    ReplaceDataRow(table, checked((int)(physical >> 8)), (int)(physical & 255), cursor.Current.ReplacePayload(column, AccessNativeBinary.Unicode.GetBytes(name)), root: pointer);
                 }
             if (renamedRows != null && (updated.Count != renamedRows.Count || renamedRows.Keys.Any(removals.Contains)))
                 throw new InvalidDataException("Native renamed application rows are missing or conflict with deletion.");
@@ -47,7 +47,7 @@ namespace OfficeIMO.Access {
             // Shrinking records first lets an expanding neighbour on the same page use the released space.
             foreach (var replacement in replacements.OrderBy(row => row.Growth)) {
                 _cancellation.ThrowIfCancellationRequested();
-                ReplaceDataRow(table, replacement.Page, replacement.Slot, replacement.Bytes);
+                ReplaceDataRow(table, replacement.Page, replacement.Slot, replacement.Bytes, root: replacement.Root);
             }
             if (removals.Any(x => !live.Contains(x))) throw new InvalidDataException("A removed native row is not live in its table.");
             foreach (uint id in removals) {

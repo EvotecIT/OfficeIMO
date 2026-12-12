@@ -31,9 +31,8 @@ namespace OfficeIMO.Access {
             var permissions = database.Definition(3, "MSysACEs", _cancellation);
             var records = new List<object?[]>();
             var grants = new List<object?[]>();
-            byte[] mask = SidMask(_pages[0]);
+            byte[] mask = SidMask(_pages[0], out double timestamp);
             byte[] Principal(int sid) => new[] { (byte)(mask[0] ^ (byte)sid), (byte)(mask[1] ^ (byte)(sid >> 8)) };
-            double timestamp = DateTime.Now.ToOADate();
             foreach (var entry in entries) {
                 records.Add(CatalogValues(objects, new Dictionary<string, object?> {
                     ["Id"] = entry.Id, ["Name"] = entry.Name, ["ParentId"] = relationship ? 0x0f000003 : 0x0f000001,

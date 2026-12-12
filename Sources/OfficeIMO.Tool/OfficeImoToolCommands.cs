@@ -233,11 +233,12 @@ internal static class OfficeImoToolCommands {
         new() {
             Id = "access",
             Title = "Access",
-            Summary = "Inspect and convert native Access databases, export selected tables or attachments, and compare database contents.",
+            Summary = "Inspect, edit and convert native Access databases, export selected tables or attachments, and compare database contents.",
             Synopsis = "<command> [options]",
             Run = static (args, _, output, error, token) => AccessCommand.RunAsync(args, output, error, token),
             Help = [AccessCommand.Usage],
             Subcommands = new Dictionary<string, string> {
+                ["edit"] = "Preview keyed row edits or write them to a new Access database.",
                 ["inspect"] = "Inventory a native Access database as JSON.",
                 ["convert"] = "Assess or convert table databases between Jet 4 MDB and ACE 12 ACCDB.",
                 ["export-table"] = "Export one scalar table to CSV or XLSX.",
@@ -245,10 +246,11 @@ internal static class OfficeImoToolCommands {
                 ["compare"] = "Compare two native Access databases, with an optional table-level row comparison."
             },
             KeyOptions = [
+                new("--changes", "Read a JSON batch of keyed row edits."),
                 new("--table", "Select one local table for export or a primary-key row comparison."),
                 new("--column", "Select one attachment column for export."),
                 new("--output", "Create a new database, CSV, XLSX or attachment directory."),
-                new("--dry-run", "Assess conversion without writing a database."),
+                new("--dry-run", "Validate edits or conversion without creating output."),
                 new("--allow-loss", "Accept reported field caption and description omissions."),
                 new("--max-rows", "Limit each selected table scan."),
                 new("--max-attachment-bytes", "Limit total decoded attachment bytes."),

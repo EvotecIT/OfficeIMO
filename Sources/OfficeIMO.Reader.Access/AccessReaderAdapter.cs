@@ -14,8 +14,8 @@ internal static class AccessReaderAdapter {
             AccessMode = DocumentAccessMode.ReadOnly,
             TableNames = tablesOnly ? options.TableNames : null,
             DecodeApplicationObjects = !tablesOnly,
-            MaxRows = options.MaxRows,
-            MaxValueBytes = Math.Min(32 * 1024 * 1024, Math.Max(4096, options.MaxCharacters))
+            // Permit one lookahead so the aggregate reader guard owns the reported limit.
+            MaxRows = (long)options.MaxRows + 1
         };
         using var buffer = new MemoryStream(input.Bytes, writable: false);
         using var document = AccessDocument.Load(buffer, load, token);

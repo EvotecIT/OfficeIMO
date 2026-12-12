@@ -854,6 +854,10 @@ public static partial class OfficeConversionCapabilityCatalog {
             return (OfficeConversionTextFormattingKind.SyntaxSubset,
                 "Preserves only emphasis, strike, script, and inline styling represented by the supported source and destination syntax profiles; arbitrary family, size, color, casing metadata, and underline variants are not portable.");
         }
+        if (source is "MDB" or "ACCDB" && target is "MDB" or "ACCDB") {
+            return (OfficeConversionTextFormattingKind.DataOnly,
+                "Preserves qualified database fields and stored text values. Form and report typography is outside table-only conversion.");
+        }
         if (source == "DBF/xBase") {
             return (OfficeConversionTextFormattingKind.DataOnly,
                 "DBF carries typed table values, not document typography or layout; binary values become Base64, and DBF indexes, deletion flags and native schema metadata are not exported.");

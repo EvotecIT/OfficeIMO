@@ -102,7 +102,8 @@ namespace OfficeIMO.Access {
                     if (operation.Operation is "native.convert" or "native.tables.edit") enabled &= AccessMode == DocumentAccessMode.ReadWrite
                         && Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12
                         && (CatalogStatus == AccessCatalogStatus.Modeled ||
-                            (CatalogStatus == AccessCatalogStatus.Decoded && NativeDatabase is { SelectedTables: null, DecodeApplicationObjects: true }))
+                            (CatalogStatus == AccessCatalogStatus.Decoded && NativeDatabase is { SelectedTables: null, DecodeApplicationObjects: true }
+                                && CodePage == 1252 && SortOrder == 1033 && !Tables.Any(t => t.IsLinked)))
                         && Queries.Count == 0 && Forms.Count == 0 && Reports.Count == 0 && Macros.Count == 0
                         && VbaProject.Modules.Count == 0 && ApplicationStreams.Count == 0 && DataMacros.Count == 0;
                     if (operation.Operation == "native.tables.edit") enabled &= CatalogStatus == AccessCatalogStatus.Decoded;

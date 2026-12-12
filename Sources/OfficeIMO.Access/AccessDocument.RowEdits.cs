@@ -53,7 +53,7 @@ namespace OfficeIMO.Access {
                 var pending = batch.Value;
                 bool updateOnly = pending.Values.All(edit => edit.Kind == AccessRowEdit.Operation.Update);
                 bool scalarUpdate = AccessNativeWriter.SupportsUserScalarUpdateProfile(Inspection) && updateOnly &&
-                    (Profile != AccessFormatProfile.Ace12 || native.Indexes.Count != 1 ||
+                    (Profile != AccessFormatProfile.Ace12 ||
                         table.Columns.Any(column => column.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText))) &&
                     !pending.Values.Any(edit => edit.Values!.Keys.Any(name => {
                         AccessColumn field = table.Columns[name];
@@ -202,7 +202,7 @@ namespace OfficeIMO.Access {
                 var values = new object?[native.Columns.Count];
                 for (int ordinal = 0; ordinal < values.Length; ordinal++)
                     if (!edit.Values!.ContainsKey(native.Columns[ordinal].Name))
-                        values[ordinal] = reader.Current.ValueForRewrite(ordinal, cancellationToken);
+                        values[ordinal] = reader.Current.ValueForUpdate(ordinal, cancellationToken);
                 if (edit.NewKey is int replacement) values[keyOrdinal] = replacement;
                 ApplyRowEditValues(table, keyOrdinal, edit, values);
                 updates.Add(reader.CurrentPointer, values);
@@ -236,7 +236,7 @@ namespace OfficeIMO.Access {
                 AccessColumn column = table.Columns.Items[ordinal];
                 if (edit.Kind == AccessRowEdit.Operation.Insert && column.DataType == AccessDataType.Boolean && !changes.ContainsKey(column.Name))
                     values[ordinal] = false;
-                if (edit.Kind != AccessRowEdit.Operation.Insert && !changes.ContainsKey(column.Name) && values[ordinal] is "")
+                if (edit.Kind != AccessRowEdit.Operation.Insert && !changes.ContainsKey(column.Name) && values[ordinal] is ("" or AccessNativeRow.StoredLongValue))
                     continue; // An unchanged stored empty string can predate the current rule.
                 ValidateEditedValue(column, values[ordinal]);
             }

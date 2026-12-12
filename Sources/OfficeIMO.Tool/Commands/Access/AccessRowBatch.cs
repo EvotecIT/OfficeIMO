@@ -35,7 +35,7 @@ internal static class AccessRowBatch {
         if (!Path.GetExtension(destination).Equals(ext, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Use the original database format for the edited copy.");
         if (File.Exists(destination) || Directory.Exists(destination))
-            throw new IOException("The edit destination already exists.");
+            throw new AccessDestinationExistsException();
         if (string.IsNullOrWhiteSpace(json) || Encoding.UTF8.GetByteCount(json) > MaximumBytes)
             throw new InvalidDataException("Supply an Access edit array of at most 1 MiB.");
         int inserts = 0, updates = 0, deletes = 0;
@@ -135,3 +135,5 @@ internal static class AccessRowBatch {
         return row;
     }
 }
+
+internal sealed class AccessDestinationExistsException() : IOException("The edit destination already exists.");

@@ -18,11 +18,11 @@ namespace OfficeIMO.Access {
             return (_mutation?.ReadProjection ?? NativeDatabase!).Definition(page, table.Name, cancellation);
         }
 
-        private void CheckRecoveryBudget(long maximumBytes) {
+        private void CheckRecoveryBudget(long maximumBytes, long candidateBytes = 0) {
             long recovery = (NativeDatabase ?? throw new NotSupportedException("Native application mutation requires a decoded source.")).Snapshot().Length;
             foreach (NativeMutation state in _undoSnapshots.Concat(_mutation != null ? new[] { _mutation } : Array.Empty<NativeMutation>()))
                 recovery = checked(recovery + state.Plan.Length * 2 + (state.ProjectBytes?.Length ?? 0));
-            if (recovery > maximumBytes) throw new InvalidDataException("Native Access recovery snapshots exceed MaximumRecoveryBytes.");
+            if (checked(recovery + candidateBytes) > maximumBytes) throw new InvalidDataException("Native Access recovery snapshots exceed MaximumRecoveryBytes.");
         }
 
         internal void AddNativeColumn(AccessColumn field) {
@@ -50,8 +50,8 @@ namespace OfficeIMO.Access {
             int position = remove ? items.IndexOf(index) : items.Count;
             if (!remove && items.Any(i => StringComparer.OrdinalIgnoreCase.Equals(i.Name, index.Name)))
                 throw new ArgumentException("An index with this name already exists.", nameof(index));
-            if (remove && (index.IsForeignKey || Relationships.Any(r => r.Fields.Any(f =>
-                index.Columns.Contains(f.Parent) || index.Columns.Contains(f.Child)))))
+            // The native directory also rejects a shared physical tree.
+            if (remove && index.IsForeignKey)
                 throw new NotSupportedException("Remove the dependent relationship before dropping its index.");
             void SetPresent(bool present) {
                 if (present) items.Insert(position, index);
@@ -79,6 +79,7 @@ namespace OfficeIMO.Access {
             using var allowance = source.PreserveMutationMetadataAllowance();
             AccessNativeWriter writer = AccessNativeWriter.StartTableEdit(source, maximumBytes, default);
             edit(writer, ResolveNativeReadTable(table)!);
+            CheckRecoveryBudget(maximumBytes, checked(2 * writer.Length + (_mutation?.ProjectBytes?.Length ?? 0)));
             using var candidate = OpenCandidate(writer, maximumBytes, default);
             AccessTable result = candidate.Tables[table.Name];
             if (result.RowCount != table.RowCount || !validate(result))
@@ -96,6 +97,7 @@ namespace OfficeIMO.Access {
             AccessNativeWriter.RequireTableCatalog(this, source, default);
             var writer = AccessNativeWriter.StartTableEdit(source, maximumBytes, default);
             edit(writer, source);
+            CheckRecoveryBudget(maximumBytes, checked(2 * writer.Length + (_mutation?.ProjectBytes?.Length ?? 0)));
             using var candidate = OpenCandidate(writer, maximumBytes, default);
             AccessNativeWriter.RequireTableCatalog(candidate, candidate.NativeDatabase!, default);
             InstallSchema(candidate, writer, id, operation, () => apply(candidate), undo);
