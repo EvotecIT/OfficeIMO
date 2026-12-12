@@ -14,13 +14,15 @@ Run these checks outside the normal solution on a Windows machine with a trusted
    ./Build/Reporting/Test-ReportingPackages.ps1 -WorkPath D:/Scratch/report-packages -Native -ReferenceDirectory D:/Scratch/report-oracle
    ```
 
-3. Install Python 3.10 or later and put Poppler's `pdfinfo` and `pdftotext` on PATH. The base comparison checks the original PDF and both XLSX profiles. The suite checks SHA-256 against the producer manifest, PDF page counts, first-page dimensions, per-page text and nonempty workbook values in sheet order. It reports maximum word position differences for matching pages. The script returns a nonzero exit code when a comparison fails, including the two known long-group cases. A text match alone does not establish visual equivalence.
+3. Install Python 3.10 or later and put Poppler's `pdfinfo` and `pdftotext` on PATH. The base comparison checks the original PDF and both XLSX profiles. The suite checks SHA-256 against the producer manifest, PDF page counts, dimensions on every page, per-page text and nonempty workbook values in sheet order. It reports maximum word position differences for matching pages. The script returns a nonzero exit code when a comparison fails, including the two known long-group cases. A text match alone does not establish visual equivalence.
 
    ```powershell
    $run = 'D:/Scratch/report-packages'
    python -B Build/Reporting/compare_outputs.py D:/Scratch/report-oracle "$run/net10" "$run/net472" "$run/win-x64"
    python -B Build/Reporting/compare_scenarios.py D:/Scratch/report-oracle "$run/scenarios/net10" "$run/scenarios/net472" "$run/scenarios/win-x64"
    ```
+
+   Add `--appearance` to the second command to compare pages with Poppler's `pdftoppm` at 72 dpi. The denominator counts pixels where either page has a nonwhite pixel. A change exceeds 16 out of 255 in any RGB channel. The output includes the changed fraction and stderr line counts for each render. Inspect the renderer's font availability when diagnostics appear. These measurements help locate differences and do not affect the exit code. A dimension mismatch skips the pixel comparison and fails the suite.
 
 4. With Word and Excel closed, run the native check in Windows PowerShell. Use only the synthetic output directory. It opens the files read-only, checks the heading and exports them to PDF. Inspect `office.json` and the exported pages for application-specific formatting, page breaks and missing content.
 
