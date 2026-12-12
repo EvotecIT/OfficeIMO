@@ -1327,6 +1327,66 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void DataMacroFieldReferencesRejectCalculatedValuesBeforeWriting() {
+            using var source = AccessDocument.Load(Fixture("DataMacros/flags.accdb"));
+            var table = source.Tables["Calculated"];
+            var note = AccessDataMacroStatement.Comment("Review");
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                AccessDataMacroStatement.SetLocalVariableFromField("CurrentValue", "Value")));
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeDelete,
+                AccessDataMacroStatement.IfNull("TextValue", note)));
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                AccessDataMacroStatement.IfFields("Id", AccessComparison.Equal, "Value", note)));
+            Assert.False(source.IsModified);
+            Assert.Empty(source.DataMacros);
+        }
+
+        [Theory]
+        [InlineData("StartAt", "EndAt")]
+        [InlineData("Cost", "Budget")]
+        [InlineData("Reading", "TargetReading")]
+        [InlineData("Distance", "MaxDistance")]
+        [InlineData("LevelCode", "Quantity")]
+        [InlineData("Quantity", "Id")]
+        public void DataMacroRangeChecksRetainFieldAssignmentsAndRejectMixedOperands(string lower, string upper) {
+            using var source = AccessDocument.Load(Fixture("DataMacros/flags.accdb"));
+            var table = source.Tables["Groups"];
+            var error = AccessDataMacroStatement.RaiseError(5107, "Invalid range");
+            var assignment = AccessDataMacroStatement.SetLocalVariableFromField("StoredValue", lower);
+            var range = AccessDataMacroStatement.IfFields(lower, AccessComparison.GreaterThan, upper, error);
+            var check = AccessDataMacroStatement.IfNull(lower, error).Else(range.Else(assignment));
+            var wrong = lower == "StartAt" ? "Budget" : "StartAt";
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                range.Else(AccessDataMacroStatement.IfFields(lower, AccessComparison.Equal, wrong, error))));
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.AfterInsert, assignment));
+            Assert.False(source.IsModified);
+            using (source.BeginUpdate()) {
+                table.SetDataMacro(AccessDataMacroEvent.BeforeChange, check);
+                Assert.Contains(source.DataMacros, m => m.EventKind == AccessDataMacroEvent.BeforeChange);
+            }
+            Assert.False(source.IsModified);
+            table.SetDataMacro(AccessDataMacroEvent.BeforeDelete, check);
+            table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                AccessDataMacroStatement.If("LevelCode", AccessComparison.LessThan, 2, error),
+                AccessDataMacroStatement.If("Quantity", AccessComparison.GreaterThan, 500, error));
+            using var buffer = new MemoryStream();
+            source.Save(buffer);
+            buffer.Position = 0;
+            using var copy = AccessDocument.Load(buffer);
+            var body = copy.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeDelete).Body!;
+            var missing = Assert.IsType<AccessDataMacroNullCheck>(Assert.Single(body));
+            Assert.Equal(lower, missing.FieldName);
+            var comparison = Assert.IsType<AccessDataMacroFieldComparison>(Assert.Single(missing.ElseStatements));
+            Assert.Equal(upper, comparison.OtherFieldName);
+            Assert.Equal(AccessComparison.GreaterThan, comparison.Comparison);
+            var retained = Assert.IsType<AccessDataMacroFieldAssignment>(Assert.Single(comparison.ElseStatements));
+            Assert.Equal(lower, retained.FieldName);
+            Assert.Equal("StoredValue", retained.VariableName);
+            copy.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeDelete, assignment);
+            Assert.Equal(2, copy.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange).Body!.Count);
+        }
+
+        [Fact]
         public void DataMacroEqualityBindsBothFieldsAndPreservesNestedTypes() {
             using var source = AccessDocument.Load(Fixture("DataMacros/flags.accdb"));
             var table = source.Tables["Groups"];

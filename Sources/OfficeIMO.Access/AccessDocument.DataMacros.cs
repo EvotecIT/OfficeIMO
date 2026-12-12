@@ -24,25 +24,29 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Choose compatible local fields for all data macro conditions and assignments.", nameof(statements));
 
             AccessDataType? FieldType(string name) =>
-                table.Columns.SingleOrDefault(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.DataType;
-            static bool IntegerField(AccessDataType? type) => type is AccessDataType.Int32 or AccessDataType.AutoNumber;
+                table.Columns.SingleOrDefault(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && !c.IsCalculated)?.DataType;
+            static bool IntegerField(AccessDataType? type) =>
+                type is AccessDataType.Byte or AccessDataType.Int16 or AccessDataType.Int32 or AccessDataType.AutoNumber;
+            static bool OrderedField(AccessDataType? type) => IntegerField(type) ||
+                type is AccessDataType.Currency or AccessDataType.Single or AccessDataType.Double or AccessDataType.DateTime;
             bool Compatible(IEnumerable<AccessDataMacroStatement> body) {
                 foreach (var assignment in body.OfType<AccessDataMacroFieldAssignment>()) {
                     var sourceType = FieldType(assignment.FieldName);
-                    if (!IntegerField(sourceType) && sourceType is not (AccessDataType.Boolean or AccessDataType.ShortText))
+                    if (!OrderedField(sourceType) && sourceType is not (AccessDataType.Boolean or AccessDataType.ShortText))
                         return false;
                 }
                 foreach (var condition in body.OfType<AccessDataMacroCondition>()) {
                     var type = FieldType(condition.FieldName);
                     bool compatible = condition switch {
                         AccessDataMacroFieldComparison pair when IntegerField(type) => IntegerField(FieldType(pair.OtherFieldName)),
+                        AccessDataMacroFieldComparison pair when OrderedField(type) => FieldType(pair.OtherFieldName) == type,
                         AccessDataMacroFieldComparison pair => type is AccessDataType.Boolean or AccessDataType.ShortText &&
                             pair.Comparison is AccessComparison.Equal or AccessComparison.NotEqual &&
                             FieldType(pair.OtherFieldName) == type,
                         AccessDataMacroComparison<int> => IntegerField(type),
                         AccessDataMacroComparison<bool> => type == AccessDataType.Boolean,
                         AccessDataMacroComparison<string> => type == AccessDataType.ShortText,
-                        AccessDataMacroNullCheck => type is AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText,
+                        AccessDataMacroNullCheck => OrderedField(type) || type == AccessDataType.ShortText,
                         _ => false
                     };
                     if (!compatible || !Compatible(condition.Statements) || !Compatible(condition.ElseStatements))

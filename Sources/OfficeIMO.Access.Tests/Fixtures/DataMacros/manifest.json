@@ -8,9 +8,9 @@
   "files": [
     {
       "path": "flags.accdb",
-      "sha256": "7e2d98033afeefa7c652f60dfeaf15253c54f3f53851ffda51d3cab29a2259e1",
+      "sha256": "c1f72672ff556c06430b10b3b764e19a16a86566ecdcc92227c4c317d033263a",
       "length": 196608,
-      "daoObservation": "Empty Groups table with Long Id, Yes/No Active and Approved, and Short Text DisplayName and ExpectedName. No data macros authored or executed."
+      "daoObservation": "Empty Groups table with Long Id, Yes/No Active and Approved, Short Text DisplayName and ExpectedName, Date/Time StartAt and EndAt, Currency Cost and Budget, Single Reading and TargetReading, Double Distance and MaxDistance, Byte LevelCode and Integer Quantity. No data macros authored or executed."
     }
   ]
 }

@@ -80,7 +80,7 @@ namespace OfficeIMO.Access {
                 AccessDataMacroCondition.Branch(statements));
         }
 
-        /// <summary>Compare two local Int32 or AutoNumber fields, or test two Yes/No or two Short Text fields for equality or inequality.</summary>
+        /// <summary>Compare local integer fields, matching Date/Time, Currency, Single or Double fields, or test matching Yes/No or Short Text fields for equality or inequality.</summary>
         public static AccessDataMacroFieldComparison IfFields(string fieldName, AccessComparison comparison,
             string otherFieldName, params AccessDataMacroStatement[] statements) {
             AccessDesign.ValidateName(fieldName);
