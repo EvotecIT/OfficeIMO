@@ -52,6 +52,17 @@ namespace OfficeIMO.Access.Tests {
         [InlineData(@"=Weekday(DateSerial(2024,1,7))", 1)]
         [InlineData(@"=Weekday(DateSerial(2024,1,7),2)", 7)]
         [InlineData(@"=Weekday(Null)", null)]
+        [InlineData(@"=DatePart(""ww"",Null,2,2)", null)]
+        [InlineData(@"=DatePart(""ww"",DateSerial(2012,12,31),2,1)", 54)]
+        [InlineData(@"=DatePart(""ww"",DateSerial(2012,12,31),2,2)", 1)]
+        [InlineData(@"=DatePart(""ww"",DateSerial(2012,12,31),2,3)", 53)]
+        [InlineData(@"=DatePart(""ww"",DateSerial(2021,1,1),2,2)", 53)]
+        [InlineData(@"=DatePart(""ww"",DateSerial(2021,1,1),2,3)", 52)]
+        [InlineData(@"=DatePart(""ww"",DateSerial(9999,12,31),7,2)", 52)]
+        [InlineData(@"=DatePart(""y"",DateSerial(2024,12,31))", 366)]
+        [InlineData(@"=DatePart(""q"",DateSerial(2024,9,30))", 3)]
+        [InlineData(@"=DatePart(""w"",DateSerial(2024,1,7),2)", 7)]
+        [InlineData(@"=DateDiff(""ww"",DateSerial(2012,12,31),DateSerial(2013,1,1),2,2)", 0)]
         [InlineData(@"=DateDiff(""w"",DateSerial(2024,1,1),DateSerial(2023,12,26))", 0)]
         [InlineData(@"=DateDiff(""w"",DateSerial(2024,1,8),DateSerial(2023,12,31))", -1)]
         [InlineData(@"=DateDiff(""ww"",DateSerial(2024,1,7),DateSerial(2024,1,8))", 0)]
@@ -72,7 +83,8 @@ namespace OfficeIMO.Access.Tests {
         public void UnsupportedDateCoercionsAndFormatMasksAreRejected() {
             foreach (var input in new[] { "=DateSerial(24,1,1)", "=TimeSerial(-1,0,0)",
                 @"=DateAdd(""week"",1,Date())", "=Weekday(Date(),0)", "=Weekday(Date(),8)",
-                @"=DateDiff(""ww"",Date(),Date(),Null)", @"=DateDiff(""m"",1,Date())", @"=Format(Date(),""Long Date"")" })
+                @"=DatePart(""ww"",Date(),2,0)", @"=DatePart(""ww"",Date(),2,4)", @"=DatePart(""q"",1)",
+                @"=DateDiff(""ww"",Date(),Date(),1,4)", @"=DateDiff(""ww"",Date(),Date(),Null)", @"=DateDiff(""m"",1,Date())", @"=Format(Date(),""Long Date"")" })
                 Assert.Throws<NotSupportedException>(() => AccessExpression.Parse(input).Evaluate(Context));
             Assert.Throws<OverflowException>(() => AccessExpression.Parse(@"=DateDiff(""s"",DateSerial(1900,1,1),Date())").Evaluate(Context));
         }

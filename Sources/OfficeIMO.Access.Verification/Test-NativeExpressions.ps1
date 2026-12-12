@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][string] $OutputDirectory,
     [Parameter(Mandatory)][string] $ArtifactsDirectory,
-    [switch] $AggregatesOnly
+    [Alias('AggregatesOnly')][switch] $DaoOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,7 +14,7 @@ $build = [IO.Path]::GetFullPath($ArtifactsDirectory)
 dotnet build (Join-Path $PSScriptRoot 'OfficeIMO.Access.Verification.csproj') -c Release --artifacts-path $build
 if ($LASTEXITCODE) { throw 'The verification consumer build failed.' }
 $probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.Access.Verification.dll'
-if (!$AggregatesOnly) {
+if (!$DaoOnly) {
     $values = Join-Path $root 'managed.json'
     dotnet $probe --expression-values $values
     if ($LASTEXITCODE) { throw 'Explicit expression evaluation failed.' }
@@ -89,7 +89,7 @@ if (!$AggregatesOnly) {
     }
 }
 
-# Only this fixed, read-only aggregate projection runs against freshly generated synthetic tables.
+# Only fixed, read-only projections run against freshly generated synthetic tables.
 dotnet $probe --aggregate-values $root
 if ($LASTEXITCODE) { throw 'Aggregate evaluation failed.' }
 $expected = Get-Content -LiteralPath (Join-Path $root 'aggregates.json') -Raw | ConvertFrom-Json
@@ -127,6 +127,49 @@ try {
         } finally { $database.Close() }
     }
     $observations | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'dao.json') -Encoding utf8
+
+    # Build every SQL expression locally. The managed probe supplies only expected integers.
+    $columns = @(
+        'Weekday([RecordedAt])', 'DatePart("ww",[RecordedAt])',
+        'DateDiff("w",[RecordedAt],[Baseline])', 'DateDiff("w",[Baseline],[RecordedAt])',
+        'Day(DateAdd("w",1,[RecordedAt]))', 'Day(DateAdd("ww",-1,[RecordedAt]))'
+        foreach ($part in 'yyyy','q','m','y','d','h','n','s') { 'DatePart("{0}",[RecordedAt])' -f $part }
+        foreach ($day in 1..7) {
+            'Weekday([RecordedAt],{0})' -f $day
+            'DatePart("w",[RecordedAt],{0})' -f $day
+            'DateDiff("ww",[RecordedAt],[Baseline],{0})' -f $day
+            foreach ($rule in 1..3) {
+                'DateDiff("ww",[Baseline],[RecordedAt],{0},{1})' -f $day,$rule
+                'DatePart("ww",[RecordedAt],{0},{1})' -f $day,$rule
+            }
+        }
+    )
+    $calendar = Get-Content -LiteralPath (Join-Path $root 'calendar.json') -Raw | ConvertFrom-Json
+    $checks = foreach ($name in 'calendar.mdb','calendar.accdb') {
+        $database = Open-AccessFixture $dao (Join-Path $root $name)
+        try {
+            $cursor = $database.OpenRecordset("SELECT $($columns -join ',') FROM CalendarSamples ORDER BY RecordedAt", 4)
+            try {
+                $index = 0
+                while (!$cursor.EOF) {
+                    if ($calendar[$index].Count -ne $columns.Count -or $cursor.Fields.Count -ne $columns.Count) {
+                        throw 'Missing calendar values.'
+                    }
+                    for ($i = 0; $i -lt $columns.Count; $i++) {
+                        $observed = $cursor.Fields.Item($i).Value
+                        if ($observed -is [DBNull] -or $observed -ne $calendar[$index][$i]) {
+                            throw "$name row $index $($columns[$i]) returned $observed, expected $($calendar[$index][$i])."
+                        }
+                    }
+                    $index++
+                    $cursor.MoveNext()
+                }
+                if (!$index -or $index -ne $calendar.Count) { throw 'Incomplete calendar comparison.' }
+                [ordered]@{ file = $name; rows = $index; expressions = $columns; values = $index * $columns.Count }
+            } finally { $cursor.Close() }
+        } finally { $database.Close() }
+    }
+    $checks | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'calendar-dao.json') -Encoding utf8
 
     # Compare detail IDs and group boundaries (zero markers) with fixed DAO projections.
     $orders = foreach ($name in 'order.mdb','order.accdb') {

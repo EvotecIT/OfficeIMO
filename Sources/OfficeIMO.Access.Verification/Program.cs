@@ -58,6 +58,7 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         model.Save(Path.Combine(args[1], format == AccessFileFormat.Mdb ? "samples.mdb" : "samples.accdb"));
     }
     OfficeIMO.Access.Verification.ReportOrderingProbe.Create(args[1]);
+    OfficeIMO.Access.Verification.CalendarProbe.Create(args[1]);
     var expressions = new[] {
         "=Count(*)", "=Count([Units])", "=Sum([Units])", "=Min([Units])", "=Max([Units])", "=Avg([Units])",
         "=Count([Units]*[GroupId])", "=Sum([Units]*[GroupId])", "=Min([Units]+[GroupId])",

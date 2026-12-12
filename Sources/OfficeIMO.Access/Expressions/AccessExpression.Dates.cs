@@ -42,6 +42,9 @@ namespace OfficeIMO.Access {
             ? day - 1
             : throw new NotSupportedException("Choose a first day from 1 (Sunday) to 7 (Saturday).");
 
+        private static int FirstWeek(object? value) => value is int rule && rule is >= 1 and <= 3 ? rule :
+            throw new NotSupportedException("Choose the week containing January 1, the first four-day week or the first full week.");
+
         private static int WeekOffset(DateTime date, int firstDay) => ((int)date.DayOfWeek + 7 - firstDay) % 7;
 
         private static int? Weekday(object? value, object? firstDay) {
@@ -50,13 +53,48 @@ namespace OfficeIMO.Access {
             return WeekOffset(RequireDate(date), FirstDay(firstDay)) + 1;
         }
 
-        private static int? DateDiff(object? interval, object? start, object? end, object? firstDay) {
+        private static int? DatePart(object? interval, object? value, object? firstDay, object? firstWeek) {
+            if (value == null) return null;
+            if (value is not DateTime date) throw new NotSupportedException("DatePart requires a date.");
+            RequireDate(date);
+            int day = FirstDay(firstDay);
+            int rule = FirstWeek(firstWeek);
+            return (interval as string)?.ToLowerInvariant() switch {
+                "yyyy" => date.Year,
+                "q" => (date.Month - 1) / 3 + 1,
+                "m" => date.Month,
+                "y" => date.DayOfYear,
+                "d" => date.Day,
+                "w" => WeekOffset(date, day) + 1,
+                "ww" => WeekNumber(date, day, rule),
+                "h" => date.Hour,
+                "n" => date.Minute,
+                "s" => date.Second,
+                _ => throw new NotSupportedException("Unsupported DatePart interval.")
+            };
+        }
+
+        private static int WeekNumber(DateTime date, int day, int rule) {
+            // January 1 always starts week one under rule 1, even in a partial week.
+            if (rule == 1) return 1 + (date.DayOfYear - 1 + WeekOffset(new DateTime(date.Year, 1, 1), day)) / 7;
+
+            // A week belongs to the year of its fourth day (rule 2) or first
+            // day (rule 3). Use ordinals to avoid stepping beyond December 9999.
+            int ordinal = date.DayOfYear - WeekOffset(date, day) + (rule == 2 ? 3 : 0);
+            if (ordinal <= 0) ordinal += DateTime.IsLeapYear(date.Year - 1) ? 366 : 365;
+            else if (ordinal > (DateTime.IsLeapYear(date.Year) ? 366 : 365)) return 1;
+            return 1 + (ordinal - 1) / 7;
+        }
+
+        private static int? DateDiff(object? interval, object? start, object? end, object? firstDay, object? firstWeek) {
             if (start == null || end == null) return null;
             if (start is not DateTime first || end is not DateTime last)
                 throw new NotSupportedException("DateDiff requires two dates.");
             RequireDate(first);
             RequireDate(last);
             int day = FirstDay(firstDay);
+            // The first-week rule affects week numbers, never the number of boundaries.
+            FirstWeek(firstWeek);
             // "w" counts whole seven-day spans between dates. "ww" counts
             // boundaries at the chosen weekday, even across a change of year.
             if (string.Equals(interval as string, "w", StringComparison.OrdinalIgnoreCase))

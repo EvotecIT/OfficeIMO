@@ -138,7 +138,10 @@ namespace OfficeIMO.Access {
                 case ("DATESERIAL", 3): return c => DateSerial(args[0](c), args[1](c), args[2](c));
                 case ("TIMESERIAL", 3): return c => TimeSerial(args[0](c), args[1](c), args[2](c));
                 case ("DATEADD", 3): return c => DateAdd(args[0](c), args[1](c), args[2](c));
-                case ("DATEDIFF", 3 or 4): return c => DateDiff(args[0](c), args[1](c), args[2](c), args.Count == 4 ? args[3](c) : 1);
+                case ("DATEDIFF", 3 or 4 or 5): return c => DateDiff(args[0](c), args[1](c), args[2](c),
+                    args.Count >= 4 ? args[3](c) : 1, args.Count == 5 ? args[4](c) : 1);
+                case ("DATEPART", 2 or 3 or 4): return c => DatePart(args[0](c), args[1](c),
+                    args.Count >= 3 ? args[2](c) : 1, args.Count == 4 ? args[3](c) : 1);
                 case ("WEEKDAY", 1 or 2): return c => Weekday(args[0](c), args.Count == 2 ? args[1](c) : 1);
                 case ("HOUR", 1): return c => Unary(args[0](c), (DateTime date) => date.Hour);
                 case ("MINUTE", 1): return c => Unary(args[0](c), (DateTime date) => date.Minute);

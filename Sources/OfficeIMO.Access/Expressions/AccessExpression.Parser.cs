@@ -122,7 +122,7 @@ namespace OfficeIMO.Access {
                 var args = new List<EvaluateNode>();
                 if (!Take(')')) {
                     do {
-                        if (args.Count == 4) throw Invalid();
+                        if (args.Count == 5) throw Invalid();
                         args.Add(Expression(1, depth + 1));
                     } while (Take(','));
                     Require(')');
