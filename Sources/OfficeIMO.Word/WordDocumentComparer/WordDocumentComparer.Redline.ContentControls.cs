@@ -8,7 +8,8 @@ namespace OfficeIMO.Word {
         /// comparison numbered, and a deleted control already copied with its paragraph isn't inserted again.
         /// </summary>
         private static void ApplyContentControlFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options,
-            HashSet<OfficeXmlNode> targetOwnControls, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
+            HashSet<OfficeXmlNode> targetOwnControls, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
+            List<(OfficeXmlNode Row, Action Insert)> rowControls) {
             List<RedlineContentControlEntry> sourceControls = GetRedlineContentControlEntries(sourceDocument);
             List<RedlineContentControlEntry> targetControls = GetRedlineContentControlEntries(targetDocument, targetOwnControls);
             List<OfficeXmlNode> copiedControls = GetRedlineContentControlEntries(targetDocument)
@@ -21,7 +22,7 @@ namespace OfficeIMO.Word {
             HashSet<OfficeXmlNode> insertedTables = GetInsertedRedlineTables(GetRedlineTableEntries(targetDocument), result);
 
             foreach (WordComparisonFinding finding in result.Findings) {
-                if (TryApplyDeletedContentControlFinding(finding, options, sourceControls, targetControls, deletedSourceIndexes, targetDocument, copiedControls, targetForSourceParagraph)) {
+                if (TryApplyDeletedContentControlFinding(finding, options, sourceControls, targetControls, deletedSourceIndexes, targetDocument, copiedControls, targetForSourceParagraph, rowControls)) {
                     continue;
                 }
 
@@ -105,7 +106,8 @@ namespace OfficeIMO.Word {
             ISet<int> deletedSourceIndexes,
             WordPackageView targetDocument,
             List<OfficeXmlNode> copiedControls,
-            Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
+            Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
+            List<(OfficeXmlNode Row, Action Insert)> rowControls) {
             if (!ShouldTrackFinding(finding, options) ||
                 finding.Scope != WordComparisonScope.ContentControl ||
                 finding.ChangeKind != WordComparisonChangeKind.Deleted ||
@@ -142,12 +144,20 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            OfficeXmlNode placed = InsertDeletedContentControl(targetDocument, sourceControls, targetControls, sourceIndex, deletedControl, deletedKind, targetForSourceParagraph);
-            OfficeXmlNode sourceContent = sourceControls[sourceIndex].ContentControl.Child(W, "sdtContent");
-            if (deletedKind == SdtKind.Block && placed.Is(W, "sdt") && sourceContent.Exists && RedlineStories.Active is { } stories) {
-                stories.DeferDeletedBlockControl(placed.Child(W, "sdtContent"), sourceContent, sourceControls[sourceIndex].LocationKind == WordFieldLocationKind.Body);
-            }
+            // A deleted row or table can bring its controls back with their original
+            // cells. Wait for placement before adding a separate copy of the control.
+            OfficeXmlNode row = AncestorW(sourceControls[sourceIndex].ContentControl, "tr");
+            if (row.Exists && deletedKind != SdtKind.Block) rowControls.Add((row, Insert));
+            else Insert();
             return true;
+
+            void Insert() {
+                OfficeXmlNode placed = InsertDeletedContentControl(targetDocument, sourceControls, targetControls, sourceIndex, deletedControl, deletedKind, targetForSourceParagraph);
+                OfficeXmlNode sourceContent = sourceControls[sourceIndex].ContentControl.Child(W, "sdtContent");
+                if (deletedKind == SdtKind.Block && placed.Is(W, "sdt") && sourceContent.Exists && RedlineStories.Active is { } stories) {
+                    stories.DeferDeletedBlockControl(placed.Child(W, "sdtContent"), sourceContent, sourceControls[sourceIndex].LocationKind == WordFieldLocationKind.Body);
+                }
+            }
         }
 
         private static bool IsCopyOfContentControl(OfficeXmlNode copy, OfficeXmlNode source) {
