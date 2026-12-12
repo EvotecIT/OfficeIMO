@@ -30,7 +30,15 @@ namespace OfficeIMO.Access {
             return select;
         }
 
-        internal static void RequireLocalQuery(AccessDocument document, AccessQueryDefinition query) {
+        internal static void RequireEditableQuery(AccessDocument document, AccessQueryDefinition query) {
+            if (query.NativeFlags == 0x70 && query.HasSql) {
+                VerifyRecords(query, new AccessPassThrough(query.Sql));
+                return;
+            }
+            if (query.NativeFlags == 0x80) {
+                RequireCanonicalUnion(document, query);
+                return;
+            }
             if (query.NativeFlags == 0) {
                 RequireCanonicalSelect(document, query);
                 return;

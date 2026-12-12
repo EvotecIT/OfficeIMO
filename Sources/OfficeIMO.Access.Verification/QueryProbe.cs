@@ -1,0 +1,265 @@
+namespace OfficeIMO.Access.Verification {
+    internal static class QueryProbe {
+        internal static bool TryRun(string[] args) {
+            if (args.Length == 0) return false;
+            switch ((args[0], args.Length)) {
+                case ("--add-select", 3): AddSelect(args[1], args[2]); return true;
+                case ("--add-pass-through", 3): AddPassThrough(args[1], args[2]); return true;
+                case ("--revise-pass-through", 3): RevisePassThrough(args[1], args[2]); return true;
+                case ("--verify-pass-through", 2): VerifyPassThrough(args[1]); return true;
+                case ("--add-union", 3): AddUnion(args[1], args[2]); return true;
+                case ("--revise-union", 3): ReviseUnion(args[1], args[2]); return true;
+                case ("--verify-union", 2): VerifyUnion(args[1]); return true;
+                case ("--verify-local-queries", 3): VerifyLocalQueries(args[1], args[2]); return true;
+                case ("--edit-local-queries", 3): EditLocalQueries(args[1], args[2]); return true;
+                case ("--change-query-catalog", 3): ChangeQueryCatalog(args[1], args[2]); return true;
+                case ("--replace-resaved-select", 3): ReplaceResavedSelect(args[1], args[2]); return true;
+                case ("--check-queries", 2): CheckQueries(args[1]); return true;
+                case ("--create-queries", 2): CreateQueries(args[1]); return true;
+                default: return false;
+            }
+        }
+
+        private static void ExpectUnsupported(Action action) {
+            try { action(); }
+            catch (NotSupportedException) { return; }
+            throw new InvalidDataException("A saved query edit with unresolved dependencies unexpectedly succeeded.");
+        }
+
+        private static void AddSelect(string inputPath, string outputPath) {
+            using var document = AccessDocument.Load(inputPath);
+            var fields = document.Tables["Customers"].Columns;
+            var added = document.Queries.Add("AddedLookup", new AccessSelect(fields["CustomerId"], fields["Last Name"])
+                .WhereEqual(fields["CustomerId"], "CustomerKey").OrderBy(fields["Last Name"]));
+            int id = document.Catalog[added.Name].NativeId;
+            document.Save(outputPath);
+            using var copy = AccessDocument.Load(outputPath);
+            if (copy.Queries.Count != 2 || copy.Queries[added.Name].Sql != added.Sql || copy.Catalog[added.Name].NativeId != id ||
+                copy.Queries["LookupItem"].Sql != document.Queries["LookupItem"].Sql)
+                throw new InvalidDataException("A saved SELECT changed on reopen.");
+            using (var grants = copy.SystemTables["MSysACEs"].OpenDataReader()) {
+                int count = 0;
+                while (grants.Read()) {
+                    if ((int)grants.GetValue(0)! != id) continue;
+                    if ((int)grants.GetValue(2)! != 1048319 || (bool)grants.GetValue(3)!)
+                        throw new InvalidDataException("Unexpected grant on the new desktop query.");
+                    count++;
+                }
+                if (count != 2) throw new InvalidDataException("Missing desktop query grants.");
+            }
+            foreach (string table in new[] { "MSysNavPaneObjectIDs", "MSysNavPaneGroupToObjects" }) {
+                using var rows = copy.SystemTables[table].OpenDataReader();
+                int seen = 0;
+                while (rows.Read()) {
+                    if ((int)rows.GetValue(table == "MSysNavPaneGroupToObjects" ? 1 : 0)! != id) continue;
+                    if (table == "MSysNavPaneObjectIDs" ? (string?)rows.GetValue(1) != added.Name : (int)rows.GetValue(2)! != 3)
+                        throw new InvalidDataException("Invalid query navigation entry.");
+                    seen++;
+                }
+                if (seen != 1) throw new InvalidDataException($"Missing or duplicate entry in {table}.");
+            }
+        }
+
+        private static void AddPassThrough(string inputPath, string outputPath) {
+            using var document = AccessDocument.Load(inputPath);
+            document.Queries.Add("RemoteQuery", new AccessPassThrough("SELECT 1 AS Example"));
+            document.Save(outputPath);
+        }
+
+        private static void RevisePassThrough(string inputPath, string outputPath) {
+            using var document = AccessDocument.Load(inputPath);
+            ExpectUnsupported(() => document.Queries.Remove("UniqueIds"));
+            var query = document.Queries["RemoteQuery"];
+            query.Replace(new AccessPassThrough("SELECT 2 AS Example"));
+            query.Rename("RevisedRemote");
+            document.Save(outputPath);
+        }
+
+        private static void VerifyPassThrough(string inputPath) {
+            using var document = AccessDocument.Load(inputPath);
+            var query = document.Queries["RevisedRemote"];
+            if (query.Sql != "SELECT 2 AS Example" || document.Dependencies.Any(d => d.SourceObjectId == query.Id))
+                throw new InvalidDataException("Pass-through SQL or dependencies changed on design save.");
+            document.Queries.Remove(query.Name);
+            document.Queries["UniqueIds"].Rename("RenamedUnion");
+        }
+
+        private static void AddUnion(string inputPath, string outputPath) {
+            using var document = AccessDocument.Load(inputPath);
+            var left = new AccessSelect(document.Tables["Customers"].Columns["CustomerId"]);
+            var right = new AccessSelect(document.Tables["Other"].Columns["ItemId"]);
+            document.Queries.Add("Combined", new AccessUnion(left, right, all: true));
+            document.Save(outputPath);
+        }
+
+        private static void ReviseUnion(string inputPath, string outputPath) {
+            using var document = AccessDocument.Load(inputPath);
+            var query = document.Queries["Combined"];
+            var left = new AccessSelect(document.Tables["Other"].Columns["ItemId"]);
+            var right = new AccessSelect(document.Tables["Customers"].Columns["CustomerId"]);
+            query.Replace(new AccessUnion(left, right));
+            query.Rename("UniqueIds");
+            document.Save(outputPath);
+        }
+
+        private static void VerifyUnion(string inputPath) {
+            using var document = AccessDocument.Load(inputPath);
+            var query = document.Queries["UniqueIds"];
+            var sources = document.Dependencies.Where(d => d.SourceObjectId == query.Id && d.Kind == "query-table");
+            if (!sources.Select(d => d.TargetObjectId).SequenceEqual(new Guid?[] { document.Tables["Other"].Id, document.Tables["Customers"].Id }))
+                throw new InvalidDataException("UNION dependencies changed on design save.");
+            document.Queries.Remove(query.Name);
+            if (document.Queries.Count != 2 || document.Dependencies.Any(d => d.SourceObjectId == query.Id))
+                throw new InvalidDataException("Stale UNION dependencies.");
+        }
+
+        private static void VerifyLocalQueries(string inputPath, string outputPath) {
+            using var document = AccessDocument.Load(inputPath);
+            if (document.Queries.Count != 5 ||
+                !document.Queries["ChangeById"].Sql.Contains("SET [Last Name] = [NewName]", StringComparison.Ordinal) ||
+                !document.Queries["RemoveById"].Sql.Contains("DELETE FROM [Customers]", StringComparison.Ordinal) ||
+                !document.Queries["ByName"].Sql.Contains("GROUP BY [Last Name]\nPIVOT [CustomerId]", StringComparison.Ordinal))
+                throw new InvalidDataException("Local definitions changed on design save.");
+            var update = document.Queries["ChangeById"];
+            var delete = document.Queries["RemoveById"];
+            var fields = document.Tables["Customers"].Columns;
+            var id = fields["CustomerId"];
+            var name = fields["Last Name"];
+            if (update.NativeRecords.Any(r => r.Attribute == 8 && r.Extra != null)) {
+                ExpectUnsupported(() => update.Replace(AccessAction.UpdateWhereEqual(id, "Different", name, "NewName")));
+                if (document.ChangeJournal.Count != 0) throw new InvalidDataException("Unsupported query edit changed the catalog.");
+            }
+            var retained = update.NativeRecords.Where(r => r.Attribute != 6 && !(r.Attribute == 2 && r.Name1 == "NewName"))
+                .Concat(delete.NativeRecords.Where(r => r.Attribute == 3)).ToArray();
+            update.Replace(AccessAction.UpdateWhereEqual(id, "MatchId", name, "RevisedName"));
+            update.Replace(AccessAction.UpdateWhereEqual(id, "MatchId", fields["Price"], "NewPrice"));
+            delete.Replace(AccessAction.DeleteWhereEqual(id, "RemoveId"));
+            document.Save(outputPath);
+            using var copy = AccessDocument.Load(outputPath);
+            foreach (var record in retained) {
+                var query = copy.Queries[record.Attribute == 3 ? "RemoveById" : "ChangeById"];
+                if (!query.NativeRecords.Any(r => r.NativeBytes.GetBytes().SequenceEqual(record.NativeBytes.GetBytes())))
+                    throw new InvalidDataException("An untouched native action record changed.");
+            }
+        }
+
+        private static void EditLocalQueries(string inputPath, string outputPath) {
+            using var document = AccessDocument.Load(inputPath);
+            var fields = document.Tables["Customers"].Columns;
+            var id = fields["CustomerId"];
+            var name = fields["Last Name"];
+            var update = document.Queries.Add("OldName", AccessAction.UpdateWhereEqual(id, "OldKey", name, "OldValue"));
+            var delete = document.Queries.Add("RemoveById", AccessAction.DeleteWhereEqual(id, "OldKey"));
+            var pivot = document.Queries.Add("ByName", new AccessCrosstab(name, id, name));
+            document.Queries.Add("Discard", AccessAction.DeleteWhereEqual(id, "OldKey"));
+            document.Queries.Remove("Discard");
+            update.Rename("ChangeById");
+            update.Replace(AccessAction.UpdateWhereEqual(id, "MatchId", name, "NewName"));
+            delete.Replace(AccessAction.DeleteWhereEqual(id, "MatchId"));
+            pivot.Replace(new AccessCrosstab(name, id, id));
+            document.Save(outputPath);
+        }
+
+        private static void ChangeQueryCatalog(string inputPath, string outputPath) {
+            using var document = AccessDocument.Load(inputPath);
+            var query = document.Queries["MatchCustomer"];
+            int kept = document.Catalog[query.Name].NativeId;
+            int removed = document.Catalog["AllCustomers"].NativeId;
+            query.Rename("LookupItem");
+            document.Queries.Remove("AllCustomers");
+            document.Save(outputPath);
+            using var copy = AccessDocument.Load(outputPath);
+            if (copy.Queries.Single().Name != "LookupItem" || copy.Queries["LookupItem"].Sql != query.Sql ||
+                copy.Catalog["LookupItem"].NativeId != kept || copy.Catalog.Any(e => e.NativeId == removed))
+                throw new InvalidDataException("Unexpected query catalog after rename and removal.");
+            foreach (string table in new[] { "MSysNavPaneObjectIDs", "MSysNavPaneGroupToObjects", "MSysACEs", "MSysQueries" }) {
+                using var rows = copy.SystemTables[table].OpenDataReader();
+                int seen = 0;
+                while (rows.Read()) {
+                    int id = (int)rows.GetValue(table == "MSysNavPaneGroupToObjects" ? 1 : 0)!;
+                    if (id == removed) throw new InvalidDataException($"Orphaned query in {table}.");
+                    if (id != kept) continue;
+                    if (table == "MSysNavPaneObjectIDs" && (string?)rows.GetValue(1) != "LookupItem")
+                        throw new InvalidDataException("The navigation pane lost the renamed query.");
+                    seen++;
+                }
+                if (seen != (table == "MSysACEs" ? 2 : table == "MSysQueries" ? query.NativeRecords.Count : 1))
+                    throw new InvalidDataException($"Unexpected retained references in {table}.");
+            }
+        }
+
+        private static void ReplaceResavedSelect(string inputPath, string outputPath) {
+            using var document = AccessDocument.Load(inputPath);
+            var query = document.Queries["MatchCustomer"];
+            if (document.ApplicationStreams.Count == 0 || !query.Sql.Contains("[FilterName] Text(255)", StringComparison.Ordinal))
+                throw new InvalidDataException("The input does not contain the Access-resaved query.");
+            var field = document.Tables["Other"].Columns["ItemId"];
+            query.Replace(new AccessSelect(field).WhereEqual(field, "LookupId"));
+            document.Save(outputPath);
+            using var reopened = AccessDocument.Load(outputPath);
+            if (reopened.Queries[query.Name].Sql != query.Sql ||
+                reopened.ApplicationStreams.Count != document.ApplicationStreams.Count ||
+                document.ApplicationStreams.Any(stream => !stream.Payload.GetBytes().SequenceEqual(
+                    reopened.ApplicationStreams.Single(other => other.Path == stream.Path).Payload.GetBytes())))
+                throw new InvalidDataException("Edited query or retained streams differ on reopen.");
+        }
+
+        private static void CheckQueries(string inputPath) {
+            using var document = AccessDocument.Load(inputPath);
+            var query = document.Queries["MatchCustomer"];
+            if (!document.Queries["ChangeById"].Sql.Contains("SET [Last Name] = [NewName]", StringComparison.Ordinal) ||
+                !document.Queries["RemoveById"].Sql.Contains("DELETE FROM [Customers]", StringComparison.Ordinal) ||
+                !document.Queries["ByName"].Sql.Contains("GROUP BY [Last Name]\nPIVOT [CustomerId]", StringComparison.Ordinal) ||
+                document.Queries["RemoteQuery"].Sql != "SELECT 1 AS Example" ||
+                !document.Queries["Combined"].Sql.Contains("\nUNION ALL\n", StringComparison.Ordinal) ||
+                !document.Queries["UniqueIds"].Sql.Contains("\nUNION\n", StringComparison.Ordinal) ||
+                !query.Sql.EndsWith("ORDER BY [Customers].[Last Name] DESC;", StringComparison.Ordinal) ||
+                !query.Sql.Contains("[FilterName] Text(255)", StringComparison.Ordinal) ||
+                !query.Parameters.Select(p => p.NativeType).SequenceEqual(new[] { 4, 10, 8, 5 }) ||
+                !document.Queries["AllCustomers"].Sql.EndsWith("ORDER BY [Customers].[CustomerId];", StringComparison.Ordinal))
+                throw new InvalidDataException("Access resave changed the saved query.");
+        }
+
+        private static void CreateQueries(string directory) {
+            foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
+                using var document = AccessDocument.Create(new AccessCreateOptions { Format = format });
+                var table = document.Tables.Add("Clients");
+                var id = table.Columns.Add("CustomerId", AccessDataType.Int32);
+                var name = table.Columns.Add("Surname", AccessDataType.ShortText);
+                var date = table.Columns.Add("CreatedOn", AccessDataType.DateTime);
+                var price = table.Columns.Add("Price", AccessDataType.Currency);
+                var select = new AccessSelect(name, id);
+                var match = document.Queries.Add("InitialLookup", new AccessSelect(id));
+                document.Queries.Add("Obsolete", select);
+                document.Queries.Remove("Obsolete");
+                match.Rename("MatchCustomer");
+                var filtered = select.WhereEqual(id, "FilterId").WhereEqual(name, "FilterName")
+                    .WhereEqual(date, "FilterDate").WhereEqual(price, "FilterPrice").OrderBy(name, descending: true);
+                document.Queries.Add("AllCustomers", select.OrderBy(id));
+                var other = document.Tables.Add("Other").Columns.Add("ItemId", AccessDataType.Int32);
+                name.Rename("Last Name");
+                table.Rename("Customers");
+                var extension = format == AccessFileFormat.Mdb ? "mdb" : "accdb";
+                using (var original = new MemoryStream()) {
+                    match.Replace(new AccessSelect(other));
+                    document.Save(original);
+                    using var loaded = AccessDocument.Load(original);
+                    var fields = loaded.Tables["Customers"].Columns;
+                    loaded.Queries["MatchCustomer"].Replace(new AccessSelect(fields["Last Name"], fields["CustomerId"])
+                        .WhereEqual(fields["CustomerId"], "FilterId").WhereEqual(fields["Last Name"], "FilterName")
+                        .WhereEqual(fields["CreatedOn"], "FilterDate").WhereEqual(fields["Price"], "FilterPrice")
+                        .OrderBy(fields["Last Name"], descending: true));
+                    loaded.Save(Path.Combine(directory, "replaced." + extension));
+                }
+                match.Replace(filtered);
+                document.Queries.Add("Combined", new AccessUnion(new AccessSelect(id), new AccessSelect(other), all: true));
+                document.Queries.Add("UniqueIds", new AccessUnion(new AccessSelect(id), new AccessSelect(other)));
+                document.Queries.Add("RemoveById", AccessAction.DeleteWhereEqual(id, "MatchId"));
+                document.Queries.Add("ChangeById", AccessAction.UpdateWhereEqual(id, "MatchId", name, "NewName"));
+                document.Queries.Add("ByName", new AccessCrosstab(name, id, id));
+                document.Queries.Add("RemoteQuery", new AccessPassThrough("SELECT 1 AS Example"));
+                document.Save(Path.Combine(directory, format == AccessFileFormat.Mdb ? "queries.mdb" : "queries.accdb"));
+            }
+        }
+    }
+}

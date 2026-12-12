@@ -14,17 +14,17 @@ namespace OfficeIMO.Access {
             Tables.AddItem(table, table);
         }
 
-        private bool SupportsCatalogEdit(bool allowLocalQueries) =>
+        private bool SupportsCatalogEdit(bool allowSavedQueries) =>
             Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12 &&
             CatalogStatus == AccessCatalogStatus.Decoded &&
             (_mutation?.ReadProjection ?? NativeDatabase) is { SelectedTables: null, DecodeApplicationObjects: true } &&
-            (allowLocalQueries || Queries.Count == 0) && Forms.Count == 0 && Reports.Count == 0 && Macros.Count == 0 &&
+            (allowSavedQueries || Queries.Count == 0) && Forms.Count == 0 && Reports.Count == 0 && Macros.Count == 0 &&
             VbaProject.Modules.Count == 0 && DataMacros.Count == 0 &&
-            (ApplicationStreams.Count == 0 || (allowLocalQueries && HasBlankDesktopProject())) &&
+            (ApplicationStreams.Count == 0 || (allowSavedQueries && HasBlankDesktopProject())) &&
             CodePage == 1252 && SortOrder == 1033 && Tables.All(t => !t.IsLinked);
 
-        private AccessNativeDatabase RequireCatalogEdit(bool allowLocalQueries = false) {
-            if (!SupportsCatalogEdit(allowLocalQueries))
+        private AccessNativeDatabase RequireCatalogEdit(bool allowSavedQueries = false) {
+            if (!SupportsCatalogEdit(allowSavedQueries))
                 throw new NotSupportedException("This operation requires a fully loaded local Jet 4 or ACE 12 table catalog.");
             return _mutation?.ReadProjection ?? NativeDatabase!;
         }

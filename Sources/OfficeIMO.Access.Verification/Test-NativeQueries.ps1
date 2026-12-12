@@ -190,6 +190,71 @@ try {
         $db = $dao.OpenDatabase($added, $false, $true)
         try { $siblings = foreach ($key in 'LookupItem','AddedLookup') { $db.QueryDefs.Item($key).SQL } }
         finally { $db.Close() }
+        $combined = Join-Path $root ($name.Replace('queries.', 'combined.'))
+        $unique = Join-Path $root ($name.Replace('queries.', 'unique.'))
+        dotnet $probe --add-union $added $combined
+        if ($LASTEXITCODE) { throw 'Adding a UNION failed.' }
+        foreach ($key in 'Combined','UniqueIds') {
+            if ($key -eq 'Combined') {
+                $unionPath = $combined
+                $expected = 'SELECT [Customers].[CustomerId] FROM [Customers] UNION ALL SELECT [Other].[ItemId] FROM [Other];'
+            } else {
+                dotnet $probe --revise-union $combined $unique
+                if ($LASTEXITCODE) { throw 'Revising an Access-saved UNION failed.' }
+                $unionPath = $unique
+                $expected = 'SELECT [Other].[ItemId] FROM [Other] UNION SELECT [Customers].[CustomerId] FROM [Customers];'
+            }
+            foreach ($phase in 'initial','reopened') {
+                if ($phase -eq 'reopened') { Save-AccessQueryDesign $app $unionPath @($key) }
+                $db = $dao.OpenDatabase($unionPath, $false, $true)
+                try {
+                    $query = $db.QueryDefs.Item($key)
+                    try {
+                        if ($db.QueryDefs.Count -ne 3 -or $query.Type -ne 128 -or
+                            ($query.SQL -replace '\s+', ' ').Trim() -cne $expected) {
+                            throw "Unexpected $key UNION in $phase."
+                        }
+                    } finally { $query.Close() }
+                    if ($db.QueryDefs.Item('LookupItem').SQL -cne $siblings[0] -or
+                        $db.QueryDefs.Item('AddedLookup').SQL -cne $siblings[1]) { throw "Sibling SELECT changed in $phase." }
+                } finally { $db.Close() }
+            }
+        }
+        dotnet $probe --verify-union $unique
+        if ($LASTEXITCODE) { throw 'Checking the revised UNION failed.' }
+        $remote = Join-Path $root ($name.Replace('queries.', 'remote.'))
+        $changed = Join-Path $root ($name.Replace('queries.', 'changed.'))
+        dotnet $probe --add-pass-through $unique $remote
+        if ($LASTEXITCODE) { throw 'Adding a pass-through definition failed.' }
+        foreach ($key in 'RemoteQuery','RevisedRemote') {
+            if ($key -eq 'RemoteQuery') {
+                $remotePath = $remote
+                $remoteSql = 'SELECT 1 AS Example'
+            } else {
+                dotnet $probe --revise-pass-through $remote $changed
+                if ($LASTEXITCODE) { throw 'Revising an Access-saved pass-through definition failed.' }
+                $remotePath = $changed
+                $remoteSql = 'SELECT 2 AS Example'
+            }
+            foreach ($phase in 'initial','reopened') {
+                if ($phase -eq 'reopened') { Save-AccessQueryDesign $app $remotePath @($key) }
+                $db = $dao.OpenDatabase($remotePath, $false, $true)
+                try {
+                    $query = $db.QueryDefs.Item($key)
+                    try {
+                        if ($db.QueryDefs.Count -ne 4 -or $query.Type -ne 112 -or $query.Connect -cne 'ODBC;' -or
+                            !$query.ReturnsRecords -or $query.SQL.Trim() -cne $remoteSql) {
+                            throw "Unexpected pass-through definition for $key in $phase."
+                        }
+                    } finally { $query.Close() }
+                    if (($db.QueryDefs.Item('UniqueIds').SQL -replace '\s+', ' ').Trim() -cne $expected) {
+                        throw "Sibling UNION changed in $phase."
+                    }
+                } finally { $db.Close() }
+            }
+        }
+        dotnet $probe --verify-pass-through $changed
+        if ($LASTEXITCODE) { throw 'Checking the revised pass-through definition failed.' }
         dotnet $probe --edit-local-queries $added $local
         if ($LASTEXITCODE) { throw 'Editing local query definitions failed.' }
         $db = $dao.OpenDatabase($local, $false, $true)
@@ -209,6 +274,10 @@ try {
             if (($afterEdit -join [char]0) -cne ($siblings -join [char]0)) { throw "Sibling SELECT changed in $phase." }
         }
         [ordered]@{
+            remote = (Get-FileHash -LiteralPath $remote).Hash
+            changed = (Get-FileHash -LiteralPath $changed).Hash
+            combined = (Get-FileHash -LiteralPath $combined).Hash
+            unique = (Get-FileHash -LiteralPath $unique).Hash
             revised = (Get-FileHash -LiteralPath $revised).Hash
             localEdits = (Get-FileHash -LiteralPath $local).Hash
             added = (Get-FileHash -LiteralPath $added).Hash

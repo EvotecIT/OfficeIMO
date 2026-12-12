@@ -7,8 +7,18 @@ namespace OfficeIMO.Access {
                 AccessNamedObject[] matches = (targets ?? rowSources).Where(x => StringComparer.OrdinalIgnoreCase.Equals(x.Name, reference)).ToArray();
                 dependencies.Add(new AccessDependency(source, kind, reference, matches.Length == 1 ? matches[0].Id : (Guid?)null));
             }
-            foreach (AccessQueryDefinition query in _document.Queries) foreach (AccessQueryRecord? reference in query.NativeRecords.Where(x => x.Attribute == 5 && x.Name1 != null))
-                Add(query.Id, "query-table", reference.Name1!);
+            foreach (var query in _document.Queries) {
+                foreach (var reference in query.NativeRecords.Where(x => x.Attribute == 5 && x.Name1 != null))
+                    Add(query.Id, "query-table", reference.Name1!);
+                if (query.NativeFlags != 0x80) continue;
+                try {
+                    var union = AccessNativeWriter.RequireCanonicalUnion(_document, query);
+                    Add(query.Id, "query-table", union.Left.Source.Name);
+                    if (union.Left.Source != union.Right.Source) Add(query.Id, "query-table", union.Right.Source.Name);
+                } catch (Exception ex) when (ex is NotSupportedException or ArgumentException or InvalidOperationException) {
+                    // SQL outside the typed grammar cannot establish table dependencies.
+                }
+            }
             var projections = new Dictionary<string, AccessNamedObject[]>(StringComparer.OrdinalIgnoreCase);
             AccessNamedObject[] Fields(string name) {
                 if (projections.TryGetValue(name, out var cached)) return cached;

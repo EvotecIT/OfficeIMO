@@ -37,6 +37,49 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void LoadedUnionTracksDistinctSourcesAndRestoresBranchOrderOnRollback(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            foreach (var name in new[] { "East West", "North", "South" }) {
+                var table = model.Tables.Add(name);
+                table.Columns.Add("Id", AccessDataType.Int32);
+                table.Columns.Add("Name, full", AccessDataType.ShortText);
+            }
+            using var input = new MemoryStream();
+            model.Save(input);
+            using var document = AccessDocument.Load(input);
+            AccessSelect Select(string name) {
+                var fields = document.Tables[name].Columns;
+                return new AccessSelect(fields["Id"], fields["Name, full"]);
+            }
+            static Guid?[] Sources(AccessDocument db) =>
+                db.Dependencies.Where(d => d.Kind == "query-table").Select(d => d.TargetObjectId).ToArray();
+            var query = document.Queries.Add("Both", new AccessUnion(Select("East West"), Select("North")));
+            int id = document.Catalog["Both"].NativeId;
+            var original = query.Sql;
+            using (document.BeginUpdate()) {
+                query.Replace(new AccessUnion(Select("North"), Select("North"), all: true));
+                Assert.Equal(document.Tables["North"].Id, Assert.Single(Sources(document)));
+                query.Rename("Temporary");
+            }
+            Assert.Equal(original, query.Sql);
+            Assert.Equal(new Guid?[] { document.Tables["East West"].Id, document.Tables["North"].Id }, Sources(document));
+            query.Replace(new AccessUnion(Select("South"), Select("East West"), all: true));
+            query.Rename("AllRegions");
+            using var output = new MemoryStream();
+            document.Save(output);
+            output.Position = 0;
+            using var reopened = AccessDocument.Load(output);
+            var saved = reopened.Queries["AllRegions"];
+            Assert.Equal(id, reopened.Catalog[saved.Name].NativeId);
+            Assert.Contains("FROM [South]\nUNION ALL\nSELECT [East West].[Id], [East West].[Name, full]", saved.Sql);
+            Assert.Equal(new Guid?[] { reopened.Tables["South"].Id, reopened.Tables["East West"].Id }, Sources(reopened));
+            reopened.Queries.Remove(saved.Name);
+            Assert.Empty(Sources(reopened));
+        }
+
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public void UnionKeepsBothSourcesAndDuplicatePolicy(bool all) {
@@ -324,7 +367,15 @@ namespace OfficeIMO.Access.Tests {
             Assert.Empty(document.Dependencies);
             Assert.Throws<InvalidOperationException>(() => discarded.Rename("Detached"));
             Assert.Throws<NotSupportedException>(() => document.Queries.Add("Raw", "SELECT 1"));
-            Assert.Throws<NotSupportedException>(() => document.Queries.Add("Combined", new AccessUnion(new AccessSelect(id), new AccessSelect(id))));
+            using (document.BeginUpdate()) {
+                var remote = document.Queries.Add("Remote", new AccessPassThrough("SELECT 1 AS Example"));
+                Assert.Empty(document.Dependencies);
+                Assert.Throws<NotSupportedException>(() => document.Queries.Add("Another", select));
+                remote.Replace(new AccessPassThrough("SELECT 2 AS Example"));
+                remote.Rename("RemoteRevised");
+                Assert.Equal("SELECT 2 AS Example", document.Queries["RemoteRevised"].Sql);
+            }
+            Assert.Empty(document.Queries);
             var first = document.Queries.Add("FirstLookup", select);
             var second = document.Queries.Add("SecondLookup", new AccessSelect(id));
             Assert.NotEqual(document.Catalog[first.Name].NativeId, document.Catalog[second.Name].NativeId);
@@ -357,6 +408,17 @@ namespace OfficeIMO.Access.Tests {
             using var copy = new MemoryStream();
             database.Save(copy);
             Assert.Equal(input.ToArray(), copy.ToArray());
+            var remote = database.Queries["Remote"];
+            remote.Replace(new AccessPassThrough("SELECT 2 AS Example"));
+            remote.Rename("RemoteRevised");
+            using var savedRemote = new MemoryStream();
+            database.Save(savedRemote);
+            savedRemote.Position = 0;
+            using var reopened = AccessDocument.Load(savedRemote);
+            Assert.Equal("SELECT 2 AS Example", reopened.Queries["RemoteRevised"].Sql);
+            reopened.Queries.Remove("RemoteRevised");
+            reopened.Queries["Listing"].Rename("Renamed");
+            Assert.Equal("Renamed", Assert.Single(reopened.Queries).Name);
         }
 
         [Fact]

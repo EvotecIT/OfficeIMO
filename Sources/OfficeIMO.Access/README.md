@@ -66,7 +66,7 @@ database.Queries.Add("ById", projection.WhereEqual(id, "MatchId").OrderBy(name))
 database.Save("Customers.accdb");
 ```
 
-While the database is still a new model, use `database.Queries["ById"].Replace(projection.OrderBy(id))` to change the query and its parameters. Call `Rename("CustomerList")` on the same query or `database.Queries.Remove("ById")` to discard the original. A `BeginUpdate()` scope rolls back all three operations if disposed without committing. For a local Jet 4 or ACE 12 database containing only tables, relationships and supported single-table queries, use fields from the reopened document to replace a query.
+While the database is still a new model, use `database.Queries["ById"].Replace(projection.OrderBy(id))` to change the query and its parameters. Call `Rename("CustomerList")` on the same query or `database.Queries.Remove("ById")` to discard the original. A `BeginUpdate()` scope rolls back all three operations if disposed without committing. For a local Jet 4 or ACE 12 database containing only tables, relationships and supported local queries, use fields from the reopened document to replace a query.
 
 ```csharp
 using var loaded = AccessDocument.Load("Customers.accdb");
@@ -84,9 +84,9 @@ The example stores the UPDATE definition without changing customer records. Load
 
 Use `loaded.Queries.Add("AllCustomers", new AccessSelect(fields["CustomerId"], fields["LastName"]))` to add another SELECT to the same database. To remove a saved query, call `loaded.Queries.Remove("CustomerLookup")` before saving. Removal also deletes that query's permission records and default navigation entry. Renaming keeps the query's identity. Custom navigation links block both operations.
 
-All saved queries must match the [supported SELECT record layout](SUPPORT.md). An Access 16 design save can leave an empty VBA project and navigation tables. The writer accepts the qualified empty project, checks its streams and retained permission rows byte for byte, and rejects modules, forms, reports, macros and unrecognized records. No query runs during editing or saving.
+All saved queries must match the [supported query record layouts](SUPPORT.md). An Access 16 design save can leave an empty VBA project and navigation tables. The writer accepts the qualified empty project, checks its streams and retained permission rows byte for byte, and rejects modules, forms, reports, macros and unrecognized records. No query runs during editing or saving.
 
-Use `new AccessUnion(first, second, all: true)` to combine two unordered projections and retain duplicate rows. Both projections must have matching scalar types and no parameters. Omit `all` for distinct rows.
+Use `new AccessUnion(first, second, all: true)` to combine two unordered projections and retain duplicate rows. Both projections must have matching scalar types and no parameters. Omit `all` for distinct rows. On a loaded database, `Replace` can swap the two branches or change duplicate handling. `Dependencies` lists each distinct source table once.
 
 Use these definitions with the same table to save actions and a count crosstab. Saving an action leaves the records untouched.
 
@@ -98,7 +98,7 @@ database.Queries.Add("RemoteExample", new AccessPassThrough("SELECT 1 AS Example
 database.Save("CustomersWithQueries.accdb");
 ```
 
-The pass-through definition stores SQL with an unconfigured ODBC connection. Keep credentials out of query text.
+The pass-through definition stores SQL with an unconfigured ODBC connection. Keep credentials out of query text. On a loaded database you can edit the pass-through itself. Its SQL is opaque, so remove it before editing sibling queries.
 
 ## Application objects
 

@@ -110,7 +110,7 @@ namespace OfficeIMO.Access {
                         && Queries.Count == 0 && Forms.Count == 0 && Reports.Count == 0 && Macros.Count == 0
                         && VbaProject.Modules.Count == 0 && ApplicationStreams.Count == 0 && DataMacros.Count == 0;
                     if (operation.Operation == "native.query.edit") enabled &= AccessMode == DocumentAccessMode.ReadWrite &&
-                        SupportsLocalQueryEdits();
+                        SupportsSavedQueryEdits();
                     if (operation.Operation == "native.tables.edit") enabled &= CatalogStatus == AccessCatalogStatus.Decoded;
                     if (operation.Operation == "native.rows.edit") enabled &= AccessMode == DocumentAccessMode.ReadWrite && CatalogStatus == AccessCatalogStatus.Decoded
                         && NativeDatabase?.SelectedTables == null
