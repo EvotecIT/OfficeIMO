@@ -150,6 +150,7 @@ namespace OfficeIMO.Word {
                         // The word diff or the unchanged paragraph pass may already have
                         // placed the source anchors inside the shape about to be rejected.
                         CommentStateFor(target.Main)?.ReleaseCarriedMarkers(match.Paragraph);
+                        ReleaseBoxBookmarks(entry.Paragraph, match.Paragraph);
                         moves.Add((entry, OutsideTextBoxesOf(match.Paragraph, default)));
                     }
                 }
@@ -160,12 +161,14 @@ namespace OfficeIMO.Word {
                         !targetParagraphs.Any(candidate => candidate.Paragraph == holder);
                     var section = last.Paragraph.Child(W, "pPr").Child(W, "sectPr");
                     bool separateSection = reuseMark && section.Exists && HasFollowingParagraph(holder);
-                    if (separateSection) {
-                        TrackParagraphMark(holder, "ins", options);
-                        // The deleted paragraph carries the original pictures. Track the
-                        // holder's pictures too, even if an unchanged logo matched by position.
+                    // An empty holder replaces the whole group. Its pictures belong to
+                    // the edited side, even when a logo kept its original position.
+                    if (reuseMark) {
                         WrapUntrackedRuns(holder, "ins", options, options.RevisionDate ?? DateTime.Now,
                             run => run.Parent == holder && HasPicture(run));
+                    }
+                    if (separateSection) {
+                        TrackParagraphMark(holder, "ins", options);
                     } else if (reuseMark && section.Exists && !holder.Child(W, "pPr").Child(W, "sectPr").Exists) {
                         // A final mark has no next paragraph to join. Keep the break on
                         // that mark so accepting its deletion removes just the break.
@@ -178,9 +181,8 @@ namespace OfficeIMO.Word {
                     // paragraphs must precede it, even when the next match is inside the box.
                     foreach (var (entry, _) in group) {
                         if (reuseMark && !separateSection && entry == last) {
-                            // Only restore text here. The image pass distinguishes removed
-                            // pictures from those that are still present on the anchor.
                             RestoreTextBoxAnchor(entry.Paragraph, holder, options);
+                            deletedParagraphCopies[entry.Paragraph] = holder;
                         } else {
                             deletedParagraphCopies[entry.Paragraph] = InsertDeletedParagraph(target, targetParagraphs, entry,
                                 paragraphPlaces.Find(last), GetParagraphText(entry.Paragraph), options,

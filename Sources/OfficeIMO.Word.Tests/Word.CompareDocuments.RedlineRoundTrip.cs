@@ -810,13 +810,15 @@ namespace OfficeIMO.Tests {
         [InlineData("final_section")]
         [InlineData("section_logo")]
         [InlineData("section_removed_logo")]
+        [InlineData("first_logo")]
         public void CompareRedlineRestoresBodyParagraphsMovedIntoTextBox(string scenario) {
             string prefix = Path.Combine(_directoryWithFiles, $"compare_box_move_{scenario}");
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
-            bool retained = scenario is "retained" or "section_logo";
+            bool retained = scenario is "retained" or "section_logo" or "first_logo";
             bool hasSection = scenario is "section" or "final_section" or "section_logo" or "section_removed_logo";
             string[] lines = scenario switch {
                 "several" => new[] { "One", "Two", "Three" },
+                "first_logo" => new[] { "One", "Two" },
                 "gap" => new[] { "One", "Removed", "Three" },
                 "blank" => new[] { "One", "", "Two" },
                 "section" or "section_logo" or "section_removed_logo" => new[] { "Address", "Tail" },
@@ -826,8 +828,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
                 foreach (string line in lines) {
-                    var paragraph = original.AddParagraph(retained && line != "Tail" ? "" : line);
-                    if (retained && line != "Tail") {
+                    var paragraph = original.AddParagraph(retained && line == lines[0] ? "" : line);
+                    if (retained && line == lines[0]) {
                         paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                         paragraph.AddText(line);
                     }
@@ -895,6 +897,54 @@ namespace OfficeIMO.Tests {
             Assert.Empty(editedBody.Elements<Paragraph>().SelectMany(p => p.Descendants<SectionProperties>()));
             if (retained) Assert.Single(editedBody.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
             else Assert.Empty(editedBody.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineKeepsOneBookmarkWhenTextMovesIntoBox(bool retained) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_box_bookmark_{retained}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            string editedText = retained ? "Address" : "Address extra";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph("Address");
+                edited.AddParagraph().AddTextBox(editedText, WordImageTextWrapping.Square);
+                original.Save();
+                edited.Save();
+            }
+            static void Mark(Paragraph paragraph, string id) {
+                paragraph.InsertBefore(new BookmarkStart { Name = "Destination", Id = id }, paragraph.Elements<Run>().First());
+                paragraph.Append(new BookmarkEnd { Id = id });
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(source, true)) {
+                Mark(package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Single(), "1");
+            }
+            if (retained) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(target, true);
+                Mark(package.MainDocumentPart!.Document.Descendants<TextBoxContent>().Single().Elements<Paragraph>().First(), "8");
+            }
+            WordDocumentComparer.Compare(source, target, output);
+
+            static Body ReadBody(string path, string? expectedText = null) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
+                var body = package.MainDocumentPart!.Document.Body!;
+                var start = Assert.Single(body.Descendants<BookmarkStart>());
+                Assert.Equal("Destination", start.Name!.Value);
+                var end = Assert.Single(body.Descendants<BookmarkEnd>());
+                Assert.Equal(start.Id!.Value, end.Id!.Value);
+                if (expectedText != null) {
+                    var range = body.Descendants().SkipWhile(node => node != start).TakeWhile(node => node != end);
+                    Assert.Equal(expectedText, string.Concat(range.OfType<Text>().Select(text => text.Text)));
+                }
+                return body;
+            }
+            ReadBody(output);
+            var rejected = ReadBody(ResolveRedline(output, prefix, false), "Address");
+            Assert.Empty(rejected.Descendants<TextBoxContent>());
+            Assert.Equal("Address", Assert.Single(rejected.Descendants<BookmarkStart>()).Parent!.InnerText);
+            var accepted = ReadBody(ResolveRedline(output, prefix, true), editedText);
+            Assert.Equal(editedText, Assert.Single(accepted.Descendants<TextBoxContent>()).InnerText);
         }
 
         [Fact]

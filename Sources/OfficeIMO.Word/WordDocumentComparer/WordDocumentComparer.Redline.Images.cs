@@ -103,7 +103,18 @@ namespace OfficeIMO.Word {
         }
 
         private static void RestoreTextBoxAnchor(OfficeXmlNode source, OfficeXmlNode holder, WordComparisonOptions options) {
-            foreach (var child in CreateDeletedContent(source, holder, options, options.RevisionDate ?? DateTime.Now)) holder.Append(child);
+            var content = CreateDeletedContent(source, holder, options, options.RevisionDate ?? DateTime.Now, keepPictures: HasPictures(source));
+            // A leading bookmark spans both alternatives. Starting it after the inserted
+            // drawing would leave an empty range when the deleted text goes away.
+            var shape = holder.Children(W, "ins").ToList().FirstOrDefault(run => HasDescendant(run, W, "txbxContent"));
+            foreach (var child in content) {
+                if (shape.Exists && child.Is(W, "bookmarkStart")) {
+                    holder.InsertBefore(child, shape);
+                } else {
+                    holder.Append(child);
+                    if (child.Is(W, "del")) shape = default;
+                }
+            }
             if (!options.TrackFormattingFindings) return;
             if (!SameParagraphProperties(source, holder, options)) ApplyParagraphFormattingFinding(source, holder, options);
             if (options.CompareEffectiveFormatting && !SameProperties(MarkProperties(source), MarkProperties(holder))) {

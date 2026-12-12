@@ -34,6 +34,27 @@ namespace OfficeIMO.Word {
             return true;
         }
 
+        // A bookmark inside an inserted shape would disappear on rejection. Let
+        // the restored paragraph write its markers once, using the existing id.
+        private static void ReleaseBoxBookmarks(OfficeXmlNode source, OfficeXmlNode boxParagraph) {
+            if (!source.Child(W, "bookmarkStart").Exists || !boxParagraph.Child(W, "bookmarkStart").Exists ||
+                WordPackageView.OwnedPartContaining(source) is not { } sourcePart ||
+                WordPackageView.OwnedPartContaining(boxParagraph) is not { } targetPart ||
+                targetPart.Root.Tree is not { } tree) return;
+
+            var state = CarriedBookmarkState.GetValue(tree, _ => new CarriedBookmarks(targetPart.Root));
+            foreach (var start in boxParagraph.Children(W, "bookmarkStart").ToList()) {
+                if (start.Attribute(W, "name") is not { } name || start.Attribute(W, "id") is not { } id) continue;
+                var original = ChildrenW(source, "bookmarkStart").FirstOrDefault(marker => marker.Attribute(W, "name") == name);
+                var end = ChildrenW(boxParagraph, "bookmarkEnd").FirstOrDefault(marker => marker.Attribute(W, "id") == id);
+                if (!end.Exists || original.Attribute(W, "id") is not { } sourceId) continue;
+                state.Ids[sourcePart.PartName + "\u001f" + sourceId] = id;
+                state.Carried[id] = (sourcePart, sourceId, name);
+                start.RemoveKeepingLeadingMarkup();
+                end.RemoveKeepingLeadingMarkup();
+            }
+        }
+
         private static string? SourceBookmarkName(WordPartView sourcePart, string sourceId) =>
             sourcePart.Root.DescendantElements(excludeUnknownContent: false)
                 .FirstOrDefault(element => element.Is(W, "bookmarkStart") && element.Attribute(W, "id") == sourceId)
