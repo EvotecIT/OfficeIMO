@@ -17,6 +17,7 @@ public static class PdfFormOcrExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         var snapshot = PdfDocument.Load(document.SerializeBytes(cancellationToken), document.ReadOptions);
         var effective = options?.Clone() ?? new PdfOcrMergeOptions();
+        effective.Validate();
         effective.AwaitProviderSettlement = true;
         var info = snapshot.Inspect(snapshot.ReadOptions, cancellationToken);
         PdfOcrExtensions.NormalizeReviewPageSelection(effective, info.PageCount);

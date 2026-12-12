@@ -11,5 +11,5 @@ public sealed class PagesWordExportOptions {
     public bool FailOnLoss { get; set; }
 
     /// <summary>Creates a copy of these settings; the projection settings are shared.</summary>
-    public PagesWordExportOptions Clone() => new PagesWordExportOptions { ConversionOptions = ConversionOptions, FailOnLoss = FailOnLoss };
+    public PagesWordExportOptions Clone() => new PagesWordExportOptions { ConversionOptions = ConversionOptions?.Clone(), FailOnLoss = FailOnLoss };
 }

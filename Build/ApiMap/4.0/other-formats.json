@@ -438,6 +438,15 @@
       "replacement": "- DjVu: `MaxPages` and `MaxPdfBytes` are removed; the 512-page limit is gone and the output limit is the shared 1 GiB `MaxOutputBytes`.\n- XPS: `PreserveLogicalStructure` → `PdfOptions.TaggedStructureMode`. The default `PdfOptions` maps the structure (`CatalogMarkers`); a `PdfCreateOptions` you assign starts at `None`, so set the mode on it to keep the structure; `MaximumSvgCharacters` and `MaximumPathCommands` → `MaxSvgCharacters` and `MaxPathCommands`.\n- Invoices: `InvoicePdfLayoutOptions.MaxGeneratedPages` and `MaxOutputBytes` are removed; set `PdfCreateOptions.MaxGeneratedPages` and `MaxGeneratedOutputBytes`, which default to 100 pages and 32 MiB for invoices. Rendering no longer forces multilingual font fallbacks.\n- `PdfEpubOptions`: `OcrLanguage` and `OcrDpi` → `OcrOptions` (`PdfOcrMergeOptions`); `MaximumPages` → `MaxPages`."
     },
     {
+      "id": "djvu-render-options-clone",
+      "title": "Copying DjVu render options",
+      "action": "behavior",
+      "old": [
+        "DjVuRenderOptions.Clone"
+      ],
+      "replacement": "`Clone()` copies the settings without checking them. Out-of-range values throw when `DjVuPage.Render` starts, as before."
+    },
+    {
       "id": "opendocument-save-options-base",
       "title": "`OdfSaveOptions`",
       "action": "change",

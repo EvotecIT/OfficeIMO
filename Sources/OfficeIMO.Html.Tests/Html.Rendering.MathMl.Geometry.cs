@@ -64,7 +64,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions {
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(2D), global::OfficeIMO.OfficeLength.Inches(1D)), HonorCssPageRules = false,
             Margins = HtmlRenderMargins.All(0D), BackgroundColor = OfficeColor.Transparent,
-            AllowSystemFontFallback = false
+            SystemFontFallback = false
         };
         options.Fonts.Add("ScopedMath", ManagedTextShapingTestAssets.CreateFont('x', '2'));
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
@@ -91,7 +91,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions {
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(2D), global::OfficeIMO.OfficeLength.Inches(2D)), HonorCssPageRules = false,
             Margins = HtmlRenderMargins.All(0D), BackgroundColor = OfficeColor.Transparent,
-            AllowSystemFontFallback = false
+            SystemFontFallback = false
         };
         options.Fonts.Add("ScopedMath", ManagedTextShapingTestAssets.CreateFont('x', '2'));
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
@@ -124,7 +124,7 @@ public sealed partial class HtmlRenderingTests {
         var pdfOptions = new HtmlPdfExportOptions {
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(4D), global::OfficeIMO.OfficeLength.Inches(4D)), HonorCssPageRules = false,
             Margins = HtmlRenderMargins.All(0D), BackgroundColor = OfficeColor.Transparent,
-            AllowSystemFontFallback = false
+            SystemFontFallback = false
         };
         pdfOptions.Fonts.Add("ScopedMath", ManagedTextShapingTestAssets.CreateFont('x', '2'));
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(pdfOptions)).ToBytes();
@@ -150,7 +150,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Continuous,
             ViewportWidth = 360D, ViewportHeight = 160D, Margins = HtmlRenderMargins.All(0D),
-            AllowSystemFontFallback = false
+            SystemFontFallback = false
         };
         options.Fonts.Add("ScopedMath", ManagedTextShapingTestAssets.CreateFont('x', '2'));
         return options;

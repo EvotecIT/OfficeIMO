@@ -193,7 +193,7 @@ public sealed partial class OfficeWorkflowRunner {
         if (request.InputPdfLoadOptions is not null &&
             (request.Operation != OfficeWorkflowOperation.Convert || route?.SourceExtensions.Contains(".pdf", StringComparer.OrdinalIgnoreCase) != true))
             throw new ArgumentException("Primary PDF read settings require a PDF conversion input.", nameof(request));
-        OfficeIMO.Pdf.PdfLoadOptions inputPdfLoadOptions = request.InputPdfLoadOptions?.Clone()
+        OfficeIMO.Pdf.PdfLoadOptions inputPdfLoadOptions = request.InputPdfLoadOptions?.Snapshot(null, null, includeInput: true)
             ?? CreatePdfLoadOptions(securityOutput ? request.PdfOwnerPassword ?? request.PdfPassword : request.PdfPassword, limits.MaximumInputBytes);
         if (request.InputPdfLoadOptions is not null && request.PdfPassword is not null)
             throw new ArgumentException("Specify the PDF password in either the primary read settings or PdfPassword.", nameof(request));
