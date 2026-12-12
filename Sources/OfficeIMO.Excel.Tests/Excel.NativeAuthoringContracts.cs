@@ -120,8 +120,8 @@ public sealed class ExcelNativeAuthoringContracts {
         sheet.AddChart(OfficeChartType.Scatter, scatter);
         sheet.SetValues(new[] { (1, 1, (object)1d), (2, 1, (object)3d),
             (1, 2, (object)20d), (2, 2, (object)40d), (1, 3, (object)4d), (2, 3, (object)8d) });
-        sheet.AddScatterChartFromRanges(new[] { new ExcelChartSeriesRange("XY", "A1:A2", "B1:B2") }, 20, 1);
-        sheet.AddBubbleChartFromRanges(new[] { new ExcelChartSeriesRange("Sized", "A1:A2", "B1:B2", "C1:C2") }, 40, 1);
+        sheet.AddChart(OfficeChartType.Scatter, new[] { new ExcelChartSeriesRange("XY", "A1:A2", "B1:B2") }, new ExcelChartOptions { Row = 20 });
+        sheet.AddChart(OfficeChartType.Bubble, new[] { new ExcelChartSeriesRange("Sized", "A1:A2", "B1:B2", "C1:C2") }, new ExcelChartOptions { Row = 40 });
         using var output = Save(workbook);
         using var package = SpreadsheetDocument.Open(output, false);
         ChartPart[] parts = ChartSheet(package).DrawingsPart!.ChartParts.ToArray();

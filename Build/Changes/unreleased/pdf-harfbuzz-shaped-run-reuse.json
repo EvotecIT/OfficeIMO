@@ -1,0 +1,10 @@
+{
+  "$schema": "../changes.schema.json",
+  "pr": 4475,
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Drawing.HarfBuzz"
+  ],
+  "description": "PDFs written with the HarfBuzz shaping provider can reuse repeated text runs instead of shaping them every time they are measured or drawn, which uses less memory and is faster."
+}

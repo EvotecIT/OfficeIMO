@@ -17,7 +17,7 @@ public class ChartTests {
         };
 
         document.AddParagraph("This is a bar chart");
-        var barChart1 = document.AddChart();
+        var barChart1 = document.AddEmptyChart();
         barChart1.AddCategories(categories);
         barChart1.AddBar("Brazil", new List<int> { 10, 35, 18, 23 }, Color.Brown);
         barChart1.AddBar("Poland", new List<int> { 13, 20, 230, 150 }, Color.Green);
@@ -26,13 +26,13 @@ public class ChartTests {
         barChart1.BarDirection = WordChartBarDirection.Column;
 
         document.AddParagraph("This is a bar chart");
-        var barChart2 = document.AddChart();
+        var barChart2 = document.AddEmptyChart();
         barChart2.AddCategories(categories);
         barChart2.AddBar("USA", new[] { 15 }, Color.Aqua);
         barChart2.RoundedCorners = true;
 
         document.AddParagraph("This is a pie chart");
-        var pieChart = document.AddChart();
+        var pieChart = document.AddEmptyChart();
         //pieChart.AddCategories(categories);
         pieChart.AddPie("Poland", 15);
         pieChart.AddPie("USA", 25);
@@ -40,7 +40,7 @@ public class ChartTests {
 
         document.AddParagraph("Adding a line chart as required 1");
 
-        var lineChart = document.AddChart();
+        var lineChart = document.AddEmptyChart();
         lineChart.AddCategories(categories);
         lineChart.AddLine("USA", new List<int> { 10, 35, 18, 23 }, Color.AliceBlue);
         lineChart.AddLine("Brazil", new List<int> { 10, 35, 300, 18 }, Color.Brown);
@@ -48,19 +48,19 @@ public class ChartTests {
 
         document.AddParagraph("Adding a line chart as required 2");
 
-        var lineChart2 = document.AddChart();
+        var lineChart2 = document.AddEmptyChart();
         lineChart2.AddCategories(categories);
         lineChart2.AddLine("USA", new List<int> { 10, 35, 18, 23 }, Color.AliceBlue);
         lineChart2.AddLine("Brazil", new List<int> { 10, 35, 300, 18 }, Color.Brown);
         lineChart2.AddLine("Poland", new List<int> { 13, 20, 230, 150 }, Color.Green);
 
         document.AddParagraph("Adding a 3-D line chart");
-        var line3d = document.AddChart();
+        var line3d = document.AddEmptyChart();
         line3d.AddCategories(categories);
         line3d.AddLine3D("USA", new List<int> { 5, 2, 3, 4 }, Color.Purple);
 
         document.AddParagraph("Adding a 3-D area chart");
-        var area3d = document.AddChart();
+        var area3d = document.AddEmptyChart();
         area3d.AddCategories(categories);
         area3d.AddArea3D("USA", new List<int> { 5, 2, 3, 4 }, Color.DarkBlue);
 

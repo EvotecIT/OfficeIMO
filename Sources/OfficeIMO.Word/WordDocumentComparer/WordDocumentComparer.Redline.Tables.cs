@@ -181,7 +181,7 @@ namespace OfficeIMO.Word {
 
         private static bool CanRebuildDeletedRow(OfficeXmlNode row) =>
             row.Children().ToList().All(child => child.NamespaceId == W && child.LocalName is "tblPrEx" or "trPr" or "tc" or "customXml" or "sdt" or "bookmarkStart" or "bookmarkEnd") &&
-            RowCells(row).All(cell => cell.Children().ToList().All(content => (content.NamespaceId == W && content.LocalName is "tcPr" or "p") ||
+            RowCells(row).All(cell => cell.Children().ToList().All(content => (content.NamespaceId == W && content.LocalName is "tcPr" or "p" or "bookmarkStart" or "bookmarkEnd") ||
                 (content.Is(W, "tbl") && CanRebuildDeletedRows(content))));
 
         /// <summary>
@@ -201,6 +201,14 @@ namespace OfficeIMO.Word {
                     }
                     if (cellIndex < sourceCells.Count) {
                         foreach (OfficeXmlNode block in sourceCells[cellIndex].Children()) {
+                            if (block.Is(W, "bookmarkStart") || block.Is(W, "bookmarkEnd")) {
+                                // A bookmark can enclose a whole cell paragraph, including a field and its stored result.
+                                OfficeXmlNode marker = ImportWordDiffElement(cell, block);
+                                if (CarryDeletedBookmark(marker, WordPackageView.OwnedPartContaining(block), WordPackageView.OwnedPartContaining(cell))) {
+                                    cell.Append(marker);
+                                }
+                                continue;
+                            }
                             if (block.Is(W, "tbl")) {
                                 OfficeXmlNode nested = InsertRedlineCopy(cell, block.Clone(preserveMarkup: true));
                                 RebuildDeletedRows(targetDocument, TableRows(nested), TableRows(block), options);

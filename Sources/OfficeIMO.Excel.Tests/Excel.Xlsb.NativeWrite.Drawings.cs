@@ -197,8 +197,9 @@ public sealed class ExcelXlsbDrawingTests {
     [Fact]
     public void ChartEx_charts_are_refused_by_the_native_xlsb_writer() {
         using ExcelDocument document = ExcelDocument.Create();
-        document.AddSheet("Funnel").AddModernChart(new ExcelChartData(new[] { "Leads", "Deals" },
-            new[] { new ExcelChartSeries("Count", new[] { 100D, 10D }) }), 2, 2, ExcelModernChartType.Funnel);
+        document.AddSheet("Funnel").AddChart(ExcelModernChartType.Funnel, new ExcelChartData(new[] { "Leads", "Deals" },
+            new[] { new ExcelChartSeries("Count", new[] { 100D, 10D }) }),
+            new ExcelChartOptions { Row = 2, Column = 2 });
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("chartEx", exception.Message, StringComparison.Ordinal);

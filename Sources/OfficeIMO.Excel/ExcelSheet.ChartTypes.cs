@@ -9,7 +9,11 @@ public partial class ExcelSheet {
 
     private static void ValidateGeneralChartType(OfficeChartType type) {
         if (type == OfficeChartType.Bubble)
-            throw new NotSupportedException("Bubble charts require explicit X/Y/size ranges. Use AddBubbleChartFromRanges.");
+            throw new NotSupportedException("Bubble charts need worksheet ranges for X, Y and sizes. Pass ExcelChartSeriesRange series with bubble-size ranges to AddChart.");
+        if (IsCalculatedChartType(type))
+            throw new NotSupportedException($"{type} charts are calculated from in-memory data, so they need OfficeChartData, ExcelChartData or typed items and cannot be mixed with other chart types.");
+        if (type is OfficeChartType.BoxWhisker or OfficeChartType.Treemap or OfficeChartType.Sunburst)
+            throw new NotSupportedException($"{type} charts exist only in the Excel 2016 chart format. Pass ExcelModernChartType.{type} to AddChart.");
         bool supported = type is
             OfficeChartType.ColumnClustered or
             OfficeChartType.ColumnStacked or

@@ -315,10 +315,10 @@ namespace OfficeIMO.Tests
         private static string CreateDesktopExcelModernChartWorkbook(string filePath) {
             using var document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            sheet.AddHistogramChart(new[] { 1d, 2d, 2d, 3d, 5d, 8d }, row: 1, column: 1, binCount: 3);
-            sheet.AddParetoChart(new[] { "Returns", "Delays", "Damage" }, new[] { 8d, 13d, 3d }, row: 1, column: 10);
-            sheet.AddFunnelChart(new[] { "Leads", "Qualified", "Won" }, new[] { 120d, 70d, 25d }, row: 20, column: 1);
-            sheet.AddWaterfallChart(new[] { "Opening", "Growth", "Cost" }, new[] { 100d, 35d, -20d }, row: 20, column: 10);
+            sheet.AddChart(OfficeChartType.Histogram, new OfficeChartData(new[] { "Values" }, new[] { new OfficeSeries("Value", new[] { 1d, 2d, 2d, 3d, 5d, 8d }) }), new ExcelChartOptions { Histogram = { BinCount = 3 } });
+            sheet.AddChart(OfficeChartType.Pareto, new OfficeChartData(new[] { "Returns", "Delays", "Damage" }, new[] { new OfficeSeries("Value", new[] { 8d, 13d, 3d }) }), new ExcelChartOptions { Column = 10 });
+            sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(new[] { "Leads", "Qualified", "Won" }, new[] { new OfficeSeries("Value", new[] { 120d, 70d, 25d }) }), new ExcelChartOptions { Row = 20 });
+            sheet.AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "Opening", "Growth", "Cost" }, new[] { new OfficeSeries("Value", new[] { 100d, 35d, -20d }) }), new ExcelChartOptions { Row = 20, Column = 10 });
             document.Save();
             return filePath;
         }

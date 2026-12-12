@@ -79,6 +79,8 @@ OfficeIMO.Word.WordCustomXmlPart.StoreItemId.get -> string?
 OfficeIMO.Word.WordCustomXmlPart.Xml.get -> string!
 OfficeIMO.Word.WordCustomXmlPart.Xml.set -> void
 OfficeIMO.Word.WordDocument.AddCaption(OfficeIMO.Word.WordElement! target, OfficeIMO.Word.WordCaptionOptions? options = null) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*OfficeIMO.Word.WordDocument.AddChart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordDocument.AddComboChart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordChart!
 OfficeIMO.Word.WordDocument.AddCustomXmlPart(string! xml) -> OfficeIMO.Word.WordCustomXmlPart!
 OfficeIMO.Word.WordDocument.BuildingBlocks.get -> OfficeIMO.Word.WordBuildingBlocks!
 OfficeIMO.Word.WordDocument.CommentAuthors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCommentAuthor!>!
@@ -236,9 +238,12 @@ OfficeIMO.Word.WordPageSetup.IsFooterLinkedToPrevious(OfficeIMO.Word.WordHeaderF
 OfficeIMO.Word.WordPageSetup.IsHeaderLinkedToPrevious(OfficeIMO.Word.WordHeaderFooterType type) -> bool
 OfficeIMO.Word.WordPageSetup.LinkFooterToPrevious(OfficeIMO.Word.WordHeaderFooterType type, bool linked = true) -> void
 OfficeIMO.Word.WordPageSetup.LinkHeaderToPrevious(OfficeIMO.Word.WordHeaderFooterType type, bool linked = true) -> void
+*REMOVED*OfficeIMO.Word.WordParagraph.AddChart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordParagraph.AddComboChart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordChart!
 OfficeIMO.Word.WordParagraph.AddFormField(OfficeIMO.Word.WordFormFieldType type, string! name) -> OfficeIMO.Word.WordFormField!
 OfficeIMO.Word.WordParagraph.AddWordArt(string! text, OfficeIMO.Word.WordArtOptions? options = null) -> OfficeIMO.Word.WordTextBox!
 OfficeIMO.Word.WordParagraph.EffectiveFormatting.get -> OfficeIMO.Word.WordEffectiveFormatting!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.Chart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordRange.AddEditableRegion(string? editor = null) -> OfficeIMO.Word.WordEditableRegion!
 *REMOVED*OfficeIMO.Word.WordReviewInfo
 *REMOVED*OfficeIMO.Word.WordReviewInfo.CommentCount.get -> int

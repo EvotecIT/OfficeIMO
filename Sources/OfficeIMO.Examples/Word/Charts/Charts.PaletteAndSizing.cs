@@ -23,34 +23,33 @@ namespace OfficeIMO.Examples.Word
             };
             // 1) Pie chart with semantic categories
             doc.AddParagraph("Pie (Professional palette, semantic outcomes)").Style(WordParagraphStyles.Heading2);
-            var pie = doc.AddChart("Rules outcome",false,OfficeIMO.OfficeLength.Pixels(600),OfficeIMO.OfficeLength.Pixels(320));
-            pie.AddPie("Passed", 42);
-            pie.AddPie("Failed", 30);
-            pie.AddPie("Skipped", 5);
+            var pie = doc.AddChart(OfficeChartType.Pie,
+                new OfficeChartData(new[] { "Passed", "Failed", "Skipped" }, new[] { new OfficeSeries("Values", new double[] { 42, 30, 5 }) }),
+                new OfficeChartOptions { Title = "Rules outcome", Width = OfficeIMO.OfficeLength.Pixels(600), Height = OfficeIMO.OfficeLength.Pixels(320) });
             pie.AddLegend(OfficeChartLegendPosition.Right);
             pie.ApplyPalette(WordChart.WordChartPalette.Professional, semanticOutcomes: true, applyToPies: true, applyToSeries: false).WidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));
             // 2) Bar chart (ColorBlindSafe palette)
             doc.AddParagraph("Bar (ColorBlindSafe palette)").Style(WordParagraphStyles.Heading2);
-            var bar = doc.AddChart("Quarterly revenue",false,OfficeIMO.OfficeLength.Pixels(600),OfficeIMO.OfficeLength.Pixels(320));
-            bar.AddCategories(categories);
-            bar.AddBar("EMEA", new List<int> { 10, 13, 16, 18 }, OfficeIMO.OfficeColor.Black); // initial color is overridden by palette
-            bar.AddBar("APAC", new List<int> { 9, 12, 14, 20 }, OfficeIMO.OfficeColor.Black);
-            bar.AddBar("AMER", new List<int> { 8, 15, 17, 19 }, OfficeIMO.OfficeColor.Black);
+            var bar = doc.AddChart(OfficeChartType.Bar, new OfficeChartData(categories, new[] {
+                new OfficeSeries("EMEA", new double[] { 10, 13, 16, 18 }, null, OfficeIMO.OfficeColor.Black), // initial color is overridden by palette
+                new OfficeSeries("APAC", new double[] { 9, 12, 14, 20 }, null, OfficeIMO.OfficeColor.Black),
+                new OfficeSeries("AMER", new double[] { 8, 15, 17, 19 }, null, OfficeIMO.OfficeColor.Black)
+            }), new OfficeChartOptions { Title = "Quarterly revenue", Width = OfficeIMO.OfficeLength.Pixels(600), Height = OfficeIMO.OfficeLength.Pixels(320) });
             bar.ApplyPalette(WordChart.WordChartPalette.ColorBlindSafe).WidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));
             // 3) Line chart (Monochrome palette), then override 1 series
             doc.AddParagraph("Line (MonochromeGray palette) with one override").Style(WordParagraphStyles.Heading2);
-            var line = doc.AddChart("KPIs",false,OfficeIMO.OfficeLength.Pixels(600),OfficeIMO.OfficeLength.Pixels(320));
-            line.AddCategories(categories);
-            line.AddLine("Throughput", new List<int> { 100, 140, 180, 220 }, OfficeIMO.OfficeColor.Black);
-            line.AddLine("Latency", new List<int> { 80, 60, 70, 50 }, OfficeIMO.OfficeColor.Black);
+            var line = doc.AddChart(OfficeChartType.Line, new OfficeChartData(categories, new[] {
+                new OfficeSeries("Throughput", new double[] { 100, 140, 180, 220 }, null, OfficeIMO.OfficeColor.Black),
+                new OfficeSeries("Latency", new double[] { 80, 60, 70, 50 }, null, OfficeIMO.OfficeColor.Black)
+            }), new OfficeChartOptions { Title = "KPIs", Width = OfficeIMO.OfficeLength.Pixels(600), Height = OfficeIMO.OfficeLength.Pixels(320) });
             line.ApplyPalette(WordChart.WordChartPalette.MonochromeGray).SetSeriesColor(1, OfficeIMO.OfficeColor.Parse("#d63939")) // emphasize Latency (series index 1)
             .WidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));
             // 4) Soft palette with no semantics
             doc.AddParagraph("Area (Soft palette, no semantics)").Style(WordParagraphStyles.Heading2);
-            var area = doc.AddChart("Utilization",false,OfficeIMO.OfficeLength.Pixels(600),OfficeIMO.OfficeLength.Pixels(320));
-            area.AddCategories(categories);
-            area.AddArea("CPU", new List<int> { 30, 45, 55, 35 }, OfficeIMO.OfficeColor.Black);
-            area.AddArea("Memory", new List<int> { 40, 50, 60, 70 }, OfficeIMO.OfficeColor.Black);
+            var area = doc.AddChart(OfficeChartType.Area, new OfficeChartData(categories, new[] {
+                new OfficeSeries("CPU", new double[] { 30, 45, 55, 35 }, null, OfficeIMO.OfficeColor.Black),
+                new OfficeSeries("Memory", new double[] { 40, 50, 60, 70 }, null, OfficeIMO.OfficeColor.Black)
+            }), new OfficeChartOptions { Title = "Utilization", Width = OfficeIMO.OfficeLength.Pixels(600), Height = OfficeIMO.OfficeLength.Pixels(320) });
             area.ApplyPalette(WordChart.WordChartPalette.Soft, semanticOutcomes: false).WidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));
             // Save/Open
             try

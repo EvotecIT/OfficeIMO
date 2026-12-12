@@ -1274,7 +1274,8 @@ Native axes retain their referenced identity, and compatible repeated layers
 retain separate formatting when they share an axis pair. Repeated layers of
 the same family and axis group with different axis pairs reject shared updates.
 The shared writer supports column and bar grouping variants, line and area grouping variants,
-pie, doughnut, radar, scatter, and bubble charts. Supported category combinations use each
+pie, doughnut, radar, scatter, and bubble charts, and the 3-D column, bar, line, area and pie
+kinds. A 3-D kind cannot be mixed with other kinds or use the secondary axis. Supported category combinations use each
 series' `RenderKind` and `AxisGroup`; scatter, bubble, horizontal bars, pie, doughnut, and radar
 have the combination restrictions enforced by the shared chart contract.
 For scatter and bubble charts, a series' `RenderKind` must match the chart kind
@@ -1371,15 +1372,21 @@ Rotation is clockwise from the top (0–360 degrees); hole size is 10–90 perce
 
 ## Native doughnut charts
 
-`WordChart.AddDoughnut(category, value)` creates an editable native doughnut chart with a
-50-percent hole. It accepts finite, nonnegative `int`, `double`, or `float` values and can
-append slices after reopening a chart authored with literal data, preserving gaps and disabled
-labels. Numeric category literals accept finite invariant numeric category strings. Linked worksheet caches
+`AddChart(OfficeChartType.Doughnut, data, options)` creates an editable native doughnut chart
+with a 50-percent hole and its values in an embedded workbook. Replace the slices later with
+`chart.Data(OfficeChartType.Doughnut, data)`.
+
+`WordChart.AddDoughnut(category, value)` appends a slice to a chart that stores literal data
+instead of a workbook, including after reopening it, and preserves gaps and disabled labels. It
+accepts finite, nonnegative `int`, `double`, or `float` values. Numeric category literals accept finite invariant numeric category strings. Linked worksheet caches
 and multi-ring imported doughnuts use the existing cached-data mutation APIs instead.
 
 ```csharp
-WordChart chart = document.AddChart("Status", roundedCorners: false, width: OfficeLength.Pixels(360), height: OfficeLength.Pixels(180));
-chart.AddDoughnut("Pass", 8).AddDoughnut("Could not evaluate", 2).AddDoughnut("Fail", 1);
+var data = new OfficeChartData(new[] { "Pass", "Could not evaluate", "Fail" },
+    new[] { new OfficeSeries("Checks", new[] { 8d, 2d, 1d }) });
+WordChart chart = document.AddChart(OfficeChartType.Doughnut, data, new WordChartOptions {
+    Title = "Status", Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(180)
+});
 chart.SetDataPointStyle(0, 1,
     new OfficeIMO.Drawing.OfficeChartPointStyle(noFill: true,
         outlineColor: OfficeIMO.OfficeColor.Black, outlineWidth: 2));

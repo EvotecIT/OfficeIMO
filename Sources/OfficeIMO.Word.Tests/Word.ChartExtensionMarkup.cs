@@ -31,7 +31,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
             "<c:extLst><c:ext uri=\"" + ExtensionUri + "\"><c:axId val=\"4000000000\" /></c:ext></c:extLst></c:chart>"));
 
         using var document = WordDocument.Load(path);
-        WordChart added = document.AddChart("Added");
+        WordChart added = document.AddEmptyChart("Added");
         added.AddCategories(new[] { "A", "B" });
         added.AddBar("Values", new[] { 1, 2 }, OfficeColor.Black);
         document.Save();
@@ -308,7 +308,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
     public void WrappedThreeDimensionalGroupHasAFlatSnapshot() {
         string path = Path.Combine(_directory, "alternate-3d.docx");
         using (var document = WordDocument.Create(path)) {
-            WordChart created = document.AddChart("Sales");
+            WordChart created = document.AddEmptyChart("Sales");
             created.AddCategories(new[] { "North", "South" });
             created.AddBar3D("2025", new List<int> { 1, 2 }, OfficeColor.Parse("#1F4E79"));
             document.Save();
@@ -434,7 +434,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
     public void MissingPieLabelsAreSavedAsBlankCategories() {
         string path = Path.Combine(_directory, "blank-label.docx");
         using (var document = WordDocument.Create(path)) {
-            document.AddChart("Share").AddPie(null!, 1).AddPie("B", 2);
+            document.AddEmptyChart("Share").AddPie(null!, 1).AddPie("B", 2);
             document.Save();
         }
 
@@ -480,7 +480,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
     public void SeriesTitleValuesInsideVendorMarkupDoNotPickTheOutcomeColor() {
         string path = Path.Combine(_directory, "vendor-series-title.docx");
         using (var document = WordDocument.Create(path)) {
-            WordChart chart = document.AddChart("Results");
+            WordChart chart = document.AddEmptyChart("Results");
             chart.AddCategories(new[] { "Mon", "Tue" });
             chart.AddBar("Passed", new[] { 1, 2 }, OfficeColor.Black);
             document.Save();
@@ -503,7 +503,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
     public void PieSliceColorGoesBeforeTheSliceOutline() {
         string path = Path.Combine(_directory, "slice-outline.docx");
         using (var document = WordDocument.Create(path)) {
-            WordChart chart = document.AddChart("Share");
+            WordChart chart = document.AddEmptyChart("Share");
             chart.AddPie("A", 1).AddPie("B", 2);
             chart.SetPieSliceColor(0, OfficeColor.Parse("#FF0000"));
             document.Save();
@@ -530,7 +530,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
     private string CreateBarChart(string name) {
         string path = Path.Combine(_directory, name);
         using var document = WordDocument.Create(path);
-        WordChart chart = document.AddChart("Sales");
+        WordChart chart = document.AddEmptyChart("Sales");
         chart.AddCategories(new[] { "North", "South" });
         chart.AddBar("2025", new[] { 1, 2 }, OfficeColor.Parse("#1F4E79"));
         document.Save();
