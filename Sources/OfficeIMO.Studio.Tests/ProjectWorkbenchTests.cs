@@ -100,6 +100,13 @@ public sealed class ProjectWorkbenchTests {
                 model.Selected = model.Rows.Last();
                 int uid = model.Selected.Uid;
                 model.NewName = "Quality review – Łódź";
+                model.Filter = "Design";
+                Assert.Equal("Design", Assert.Single(model.Rows).Name);
+                Assert.False(model.SaveCopyCommand.CanExecute(null));
+                model.Filter = "Missing task";
+                await model.OpenCommand.ExecuteAsync(null);
+                Assert.True(model.ConfirmOpen);
+                model.KeepEditingCommand.Execute(null);
                 model.Filter = "Rev";
                 model.Filter = "Review";
                 Assert.Equal(uid, model.Selected!.Uid);

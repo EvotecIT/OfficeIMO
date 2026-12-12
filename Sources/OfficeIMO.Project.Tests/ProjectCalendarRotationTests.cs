@@ -2,6 +2,34 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectCalendarRotationTests {
     [Theory]
+    [InlineData(ProjectFileFormat.Mpp12)]
+    [InlineData(ProjectFileFormat.Mpp14)]
+    public void FullNativeDateRangeDoesNotTurnAWeeklyClosureIntoAShift(ProjectFileFormat format) {
+        using var project = ProjectDocument.Create();
+        project.Calendar = project.Calendars.AddStandardWorkingWeek();
+        var closure = project.Calendar.Exceptions.Add();
+        var start = new DateTime(1983, 12, 31);
+        project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        closure.FromDate = start;
+        closure.ToDate = start.AddDays(65536).AddMinutes(-1);
+        closure.Name = "Closure";
+        closure.IsWorking = false;
+        closure.SetRecurrence(new ProjectRecurrenceRule {
+            Start = start, Count = 65536, Interval = 1, Frequency = ProjectRecurrenceFrequency.Weekly,
+            DaysOfWeek = { DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+                DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday }
+        });
+        using var output = new MemoryStream();
+        project.Save(output, new ProjectSaveOptions { Format = format });
+        output.Position = 0;
+        using var loaded = ProjectDocument.Load(output);
+        var actual = Assert.Single(loaded.Calendar!.Exceptions);
+        Assert.False(actual.IsWorking);
+        Assert.Empty(actual.WorkingTimes);
+        Assert.Equal(65536, actual.GetRecurrence()!.Count);
+    }
+
+    [Theory]
     [InlineData("MonthItem")]
     [InlineData("DaysOfWeek")]
     public void WeeklyEditCannotEraseAnUndecodedSelector(string selector) {

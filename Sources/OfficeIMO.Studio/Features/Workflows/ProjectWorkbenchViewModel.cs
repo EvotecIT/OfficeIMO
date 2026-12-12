@@ -25,6 +25,8 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
     private bool _disposed;
 
     private ScheduleTaskRow[] _allRows = [];
+    private readonly Dictionary<int, string> _drafts = [];
+    private int? _filteredDraft;
 
     internal ProjectWorkbenchViewModel(Func<IStudioFileDialogs> dialogs, StudioStorageAccess storage,
         IOfficePublicationGuard? guard, IStudioLocalizer localizer) {
@@ -53,32 +55,38 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
     public bool NoMatches => Loaded && Rows.Count == 0;
     private bool CanSave => CanEdit && Selected != null && StudioProjectSnapshot.ValidName(NewName) && NewName.Trim() != Selected.Name;
 
-    partial void OnNewNameChanged(string value) => ConfirmOpen = false;
+    partial void OnNewNameChanged(string value) {
+        ConfirmOpen = false;
+        if (Selected == null) return;
+        if (value == Selected.Name) _drafts.Remove(Selected.Uid);
+        else _drafts[Selected.Uid] = value;
+    }
 
     partial void OnSelectedChanged(ScheduleTaskRow? value) {
         ConfirmOpen = false;
-        NewName = value?.Name ?? "";
+        NewName = value == null ? "" : _drafts.GetValueOrDefault(value.Uid, value.Name);
         SaveCopyCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnFilterChanged(string value) => RefreshRows();
     private void RefreshRows() {
         var previous = Selected;
-        string pendingName = NewName;
+
         string filter = Filter.Trim();
         Rows = _source == null ? [] : filter.Length == 0 ? _allRows :
             _allRows.Where(t => t.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
                 t.Uid.ToString(_text.Culture) == filter).ToArray();
-        if (previous != null && Rows.Contains(previous)) {
-            Selected = previous;
-            NewName = pendingName;
-        } else Selected = Rows.FirstOrDefault();
+        if (previous != null && !Rows.Contains(previous) && _drafts.ContainsKey(previous.Uid))
+            _filteredDraft = previous.Uid;
+        var restored = _filteredDraft.HasValue ? Rows.FirstOrDefault(t => t.Uid == _filteredDraft) : null;
+        if (restored != null) _filteredDraft = null;
+        Selected = restored ?? (previous != null && Rows.Contains(previous) ? previous : Rows.FirstOrDefault());
         OnPropertyChanged(nameof(NoMatches));
     }
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private Task OpenAsync() {
-        if (Selected != null && NewName != Selected.Name) {
+        if (_drafts.Count != 0) {
             ConfirmOpen = true;
             return Task.CompletedTask;
         }
@@ -105,10 +113,12 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
         var name = _storage.Describe(path).Name;
         var loaded = await Task.Run(() => StudioProjectSnapshot.Inspect(input.Bytes, name, token), token);
         token.ThrowIfCancellationRequested();
+        _drafts.Clear();
         Install(path, loaded);
     });
 
     private void Install(string location, StudioProjectSnapshot source) {
+        _filteredDraft = null;
         Selected = null;
         _source = source;
         _allRows = source.Tasks.Select(t => new ScheduleTaskRow(t.Uid, t.Name, t.StoredStart, t.StoredFinish, t.Summary, _text.Culture)).ToArray();
@@ -149,6 +159,7 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
         }
         await Authorize(token);
         await StudioLocalPublication.WriteVerifiedAsync(destination, copy.Bytes, null, Authorize, token, _text);
+        _drafts.Remove(uid);
         Install(destination, copy with { FileName = file });
         Selected = Rows.Single(t => t.Uid == uid);
         Status = _text.Format("Project.Saved", file);
