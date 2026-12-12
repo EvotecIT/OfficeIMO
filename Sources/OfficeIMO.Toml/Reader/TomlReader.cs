@@ -47,7 +47,6 @@ public sealed partial class TomlReader : IDisposable {
     // to the buffer, whose first character is at absolute offset _base. Until the input ends, the visible text stops
     // after the last line feed read, so only skipping blank lines and comments and multi-line strings reach its end.
     private readonly TomlCharSource? _source;
-    private readonly long _maxInput = long.MaxValue;
     private char[]? _buffer;
     private int _length;
     private int _visible;
@@ -122,7 +121,7 @@ public sealed partial class TomlReader : IDisposable {
         _options = options ?? new TomlReaderOptions();
         _cancellationToken = cancellationToken;
         _source = source;
-        _maxInput = _options.MaxInputBytes ?? long.MaxValue;
+        source.MaxInput = _options.MaxInputBytes ?? long.MaxValue;
         _buffer = ArrayPool<char>.Shared.Rent(Math.Max(2, bufferSize));
         _final = false;
     }
@@ -532,6 +531,9 @@ public sealed partial class TomlReader : IDisposable {
                 }
             }
             int read = _source!.Read(buffer, _length, buffer.Length - _length);
+            if (_source.Consumed > _source.MaxInput) {
+                throw new TomlLimitExceededException(nameof(TomlReaderOptions.MaxInputBytes), _source.MaxInput, new OfficeTextPosition(_source.MaxInput, 0, 0));
+            }
             if (read < 0) throw EncodingError();
             if (read == 0) {
                 _final = true;
@@ -539,9 +541,6 @@ public sealed partial class TomlReader : IDisposable {
                 return shift;
             }
             _length += read;
-            if (_source.Consumed > _maxInput) {
-                throw new TomlLimitExceededException(nameof(TomlReaderOptions.MaxInputBytes), _maxInput, new OfficeTextPosition(_maxInput, 0, 0));
-            }
             if ((long)_base + _length >= int.MaxValue - 1) {
                 throw new TomlLimitExceededException("MaxInputLength", int.MaxValue - 1, Position(_pos));
             }

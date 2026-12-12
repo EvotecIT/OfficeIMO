@@ -13,7 +13,6 @@ internal sealed class YamlScanContext {
     public int Length;
     public int Base;
     public bool IsFinal = true;
-    public long MaxInput = long.MaxValue;
 
     // Position of the next unscanned character, relative to the current text span.
     public int Pos;
@@ -122,7 +121,7 @@ internal sealed class YamlScanContext {
         Buffer = ArrayPool<char>.Shared.Rent(InitialBufferSize);
         Length = 0;
         IsFinal = false;
-        MaxInput = maxInput;
+        source.MaxInput = maxInput;
     }
 
     /// <summary>Appends more input, growing the buffer when it is full. Never moves retained text, so positions stay valid.</summary>
@@ -142,14 +141,14 @@ internal sealed class YamlScanContext {
         }
         Cancellation.ThrowIfCancellationRequested();
         int read = Source!.Read(buffer, Length, buffer.Length - Length);
+        if (Source.Consumed > Source.MaxInput) {
+            throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxInputBytes), Source.MaxInput, new OfficeTextPosition((long)Base + Length, Line + 1, Column + 1));
+        }
         if (read <= 0) {
             IsFinal = true;
             return false;
         }
         Length += read;
-        if (Source.Consumed > MaxInput) {
-            throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxInputBytes), MaxInput, new OfficeTextPosition((long)Base + Length, Line + 1, Column + 1));
-        }
         if ((long)Base + Length >= int.MaxValue - 1) {
             throw new YamlLimitExceededException("MaxInputLength", int.MaxValue - 1, new OfficeTextPosition((long)Base + Length, Line + 1, Column + 1));
         }

@@ -4,6 +4,26 @@ using Xunit;
 namespace OfficeIMO.Toml.Tests;
 
 public class TomlBoundedInputTests {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void PullReaderBoundsEncodingProbeAndRefills(int limit) {
+        var options = new TomlReaderOptions { MaxInputBytes = limit };
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes("\uFEFF\U0001F600 = 1"));
+        Assert.Throws<TomlLimitExceededException>(() => {
+            using var reader = new TomlReader(stream, options);
+            while (reader.Read()) { }
+        });
+        Assert.Equal(limit + 1L, stream.Position);
+
+        using var text = new StringReader("   # trailing");
+        Assert.Throws<TomlLimitExceededException>(() => {
+            using var reader = new TomlReader(text, options);
+            while (reader.Read()) { }
+        });
+        Assert.Equal("   # trailing".Substring(limit + 1), text.ReadToEnd());
+    }
+
     [Fact]
     public void SerializerStopsAtFirstExcessCharacter() {
         using var reader = new StringReader("a = 1  # trailing");

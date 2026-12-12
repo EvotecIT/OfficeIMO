@@ -4,6 +4,26 @@ using Xunit;
 namespace OfficeIMO.Yaml.Tests;
 
 public class YamlBoundedInputTests {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void PullReaderBoundsEncodingProbeAndRefills(int limit) {
+        var options = new YamlReaderOptions { MaxInputBytes = limit };
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes("\uFEFF\U0001F600 = 1"));
+        Assert.Throws<YamlLimitExceededException>(() => {
+            using var reader = new YamlReader(stream, options);
+            while (reader.Read()) { }
+        });
+        Assert.Equal(limit + 1L, stream.Position);
+
+        using var text = new StringReader("   # trailing");
+        Assert.Throws<YamlLimitExceededException>(() => {
+            using var reader = new YamlReader(text, options);
+            while (reader.Read()) { }
+        });
+        Assert.Equal("   # trailing".Substring(limit + 1), text.ReadToEnd());
+    }
+
     [Fact]
     public void EarlyWalkAndLateDocumentEditPreserveSiblingContentAndPaths() {
         using var document = YamlDocument.Parse("---\n[a, b, c]\n---\nname: old # keep\n");
