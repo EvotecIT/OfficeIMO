@@ -39,11 +39,13 @@ public class TomlUtf8Benchmarks {
     }
 
     [Benchmark]
-    public void OfficeIMOTomlBytes() {
+    public long OfficeIMOTomlBytesWithValues() {
+        long count = 0;
         foreach (var bytes in _inputs) {
             using var stream = new MemoryStream(bytes, writable: false);
             using var document = TomlDocument.Load(stream);
-            GC.KeepAlive(document);
+            count += TomlLibraries.CountOfficeIMO(document.Root);
         }
+        return count;
     }
 }
