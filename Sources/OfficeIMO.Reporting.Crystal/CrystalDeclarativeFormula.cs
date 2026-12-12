@@ -42,8 +42,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     internal static CrystalDeclarativeFormula Compile(string name, string source, CrystalSavedFieldType type,
         Func<string, ReferenceKind, Operand> resolve, bool declaresCurrentDate = false,
         Action<PrintNumberCapture>? bindNumberCapture = null, bool basicSyntax = false,
-        Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null) =>
-        new(source, new Parser(name, source, resolve, bindNumberCapture: bindNumberCapture, basicSyntax: basicSyntax, resolveSummary: resolveSummary)
+        Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null, bool allowTextFunctions = false) =>
+        new(source, new Parser(name, source, resolve, bindNumberCapture: bindNumberCapture, basicSyntax: basicSyntax,
+            resolveSummary: resolveSummary, allowTextFunctions: allowTextFunctions)
             .Compile(type, declaresCurrentDate));
 
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
@@ -87,6 +88,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         private readonly Action<PrintNumberCapture>? _bindNumberCapture;
         private readonly Func<ReportSummaryOperation, string, string?, Operand>? _resolveSummary;
         private readonly bool _basicSyntax;
+        private readonly bool _allowTextFunctions;
         private readonly List<Token> _lookahead = new();
         private int _tokenIndex;
         private bool _expectsNumber;
@@ -94,7 +96,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         internal Parser(string name, string source, Func<string, ReferenceKind, Operand> resolve, CrystalPrintProperty? printProperty = null,
             CrystalSavedFieldType? currentFieldType = null, Action<PrintNumberCapture>? bindNumberCapture = null, bool basicSyntax = false,
-            Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null) {
+            Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null, bool allowTextFunctions = false) {
+            _allowTextFunctions = allowTextFunctions;
             _name = name;
             _tokens = new CrystalFormulaTokens(source, name, basicSyntax);
             _resolve = resolve;
@@ -108,7 +111,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         internal Operand Compile(CrystalSavedFieldType type, bool declaresCurrentDate) {
             _expectsNumber = type == CrystalSavedFieldType.Number && !_basicSyntax && _printProperty is null;
-            var value = _basicSyntax ? ReadBasicFormula(type) : type == CrystalSavedFieldType.Boolean ? ReadBoolean() : ReadValue(0);
+            var value = _basicSyntax ? ReadBasicFormula(type)
+                : _allowTextFunctions && type == CrystalSavedFieldType.String && Take(TokenKind.Word, "Local") ? ReadLocalText()
+                : type == CrystalSavedFieldType.Boolean ? ReadBoolean() : ReadValue(0);
             if (_expectsNumber && value.Type == CrystalSavedFieldType.Currency) value = CurrencyNumber(value);
             if (!_basicSyntax && _printProperty is null && TokenAt(0).Text.Equals("ToText", StringComparison.OrdinalIgnoreCase))
                 Take(TokenKind.Symbol, ";");
@@ -189,6 +194,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         }
 
         private Operand ReadPrimary(int depth) {
+            if (_allowTextFunctions && _current.Kind == TokenKind.Word
+                && CrystalFormulaTokens.IsTextFunction(_current.Text)) return ReadTextFunction(depth);
             if (Take(TokenKind.Word, "True")) return Constant(CrystalSavedFieldType.Boolean, true);
             if (Take(TokenKind.Word, "False")) return Constant(CrystalSavedFieldType.Boolean, false);
             if (Take(TokenKind.Word, "IsNull")) return ReadNullCheck();

@@ -18,6 +18,12 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
         "PreviousIsNull", "NextIsNull", "PageNumber", "TotalPageCount", "RecordNumber", "Sum", "Count", "Color",
         "BeforeReadingRecords", "WhileReadingRecords", "WhilePrintingRecords", "EvaluateAfter"
     };
+    private static readonly HashSet<string> TextFunctions = new(StringComparer.OrdinalIgnoreCase) {
+        "UpperCase", "LowerCase", "Trim", "Space", "Left", "Right", "Mid", "Replace", "InStr", "Join",
+        "DayOfWeek", "WeekdayName", "ReplicateString"
+    };
+    internal static bool IsTextFunction(string name) => TextFunctions.Contains(name);
+
     private int _position;
     private int _count;
     private bool _statementStart = true;
@@ -69,7 +75,9 @@ internal sealed class CrystalFormulaTokens(string source, string name, bool basi
     internal ReportException Unsupported(int offset, string message) =>
         new("CRYSTAL_DATA_UNSUPPORTED", $"{name} at character {offset + 1}", message);
 
-    internal static bool IsReservedVariableWord(string value) => ReservedVariableWords.Contains(value);
+    internal static bool IsReservedVariableWord(string value) =>
+        ReservedVariableWords.Contains(value) || IsTextFunction(value)
+        || value.Equals("Split", StringComparison.OrdinalIgnoreCase) || value.Equals("Array", StringComparison.OrdinalIgnoreCase);
 
     private Token ReadNumber(char first, int start) {
         while (AtDigit()) _position++;

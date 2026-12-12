@@ -47,7 +47,9 @@ internal sealed partial class CrystalReportProgram {
                 references, null, false, false, input.Text));
             return true;
         }
-        bool declarativeValue = false;
+        bool declarativeValue = isVersionFourteen && first.Kind == TokenKind.Word &&
+            (CrystalFormulaTokens.IsTextFunction(first.Text)
+                || (IsWord(first, "Local") && metadata.Remaining == 12 && metadata.PeekByte(0) == (byte)CrystalSavedFieldType.String));
         if (first.Kind == TokenKind.String && references.Length == 0) {
             var next = tokens.Read();
             if (next.Kind == TokenKind.End) {
@@ -280,7 +282,7 @@ internal sealed partial class CrystalReportProgram {
     private static bool IsWord(Token token, string word) =>
         token.Kind == TokenKind.Word && string.Equals(token.Text, word, StringComparison.OrdinalIgnoreCase);
 
-    private IReadOnlyList<CrystalRunningSum> BindDeclarativeFormulas(CancellationToken token) {
+    private IReadOnlyList<CrystalRunningSum> BindDeclarativeFormulas(CancellationToken token, bool isVersionFourteen) {
         int gridCount = _chartGridSources.Count + _mapAxes.Count;
         Require(gridCount == _chartGridNames.Count && gridCount == _chartGridOrder.Count,
             "Unmatched detail value grid declarations");
@@ -496,7 +498,8 @@ internal sealed partial class CrystalReportProgram {
                 }
                 operands.Add(symbol, operand);
                 return operand;
-            }, pending.UsesCurrentDate, pending.CapturesPrintNumber ? BindNumberCapture : null, basicSyntax: pending.IsBasicSyntax);
+            }, pending.UsesCurrentDate, pending.CapturesPrintNumber ? BindNumberCapture : null, basicSyntax: pending.IsBasicSyntax,
+                allowTextFunctions: isVersionFourteen && !pending.IsBasicSyntax);
             // A constant expression can retain the original database binding. Validate the
             // serialized name and slot even though the expression reads no field at runtime.
             if (references.Count == 1 && operands.Count == 0 && !expression.RequiresDetailRows

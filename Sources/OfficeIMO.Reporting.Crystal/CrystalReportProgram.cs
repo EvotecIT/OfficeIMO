@@ -243,7 +243,7 @@ internal sealed partial class CrystalReportProgram {
         Require(_numericGroupSource == _numericGroupOrderSource, "Unmatched calculated group direction operand");
         BindNamedGroupOrder();
         BindTopGroups();
-        var runningSums = BindDeclarativeFormulas(token);
+        var runningSums = BindDeclarativeFormulas(token, isVersionFourteen);
         BindCurrencySelection(xiSelectionOptions);
         Require(!tabularOnlyOptions || (((_include is null && _selection is null) || (_compactSelectionGroup && _selection is ReportRecordSelection.TextSet))
             && _topGroupCount == 0
