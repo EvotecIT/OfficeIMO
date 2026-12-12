@@ -7,6 +7,7 @@ public sealed class ArchiveCompressionOptions {
     private ArchiveCompressionLevel _compressionLevel;
     private int? _partSize;
     private int _maxDegreeOfParallelism = 1;
+    private bool _zstandardSeekTable;
 
     /// <summary>Encoder effort. Defaults to <see cref="ArchiveCompressionLevel.Default"/>.</summary>
     public ArchiveCompressionLevel CompressionLevel {
@@ -41,8 +42,30 @@ public sealed class ArchiveCompressionOptions {
         set => _maxDegreeOfParallelism = ArchivePartEncoding.ValidateParallelism(value);
     }
 
+    /// <summary>Zstandard only: writes each part as its own frame and appends a seek table, as the Zstandard seekable
+    /// format describes, so a reader can decompress a range by decoding only the frames that hold it. Requires
+    /// <see cref="PartSize"/>. Off by default.</summary>
+    /// <remarks>The seek table sits in a skippable frame, so decoders that don't use it and read every frame still decode
+    /// the whole stream (one that stops after the first frame returns only the first part), while readers that do skip the frames before a range and decode each frame it touches in full. Each
+    /// entry records the frame's compressed and decompressed sizes and the low 32 bits of the XXH64 of its content.
+    /// A frame header and checksum per part add about 13 bytes each, and the table 12 bytes per part plus 17.
+    /// <see cref="ArchiveReader.OpenRead"/> uses the table to return a seekable stream for a single compressed file.</remarks>
+    public bool ZstandardSeekTable {
+        get => _zstandardSeekTable;
+        set => _zstandardSeekTable = value;
+    }
+
     /// <summary>Receives the uncompressed byte count as input is read.</summary>
     public IProgress<ArchiveProgress>? Progress { get; set; }
 
-    internal ArchivePartEncoding Parts => new(_partSize, _maxDegreeOfParallelism);
+    internal ArchivePartEncoding Parts => new(_partSize, _maxDegreeOfParallelism, _zstandardSeekTable);
+
+    /// <summary>Rejects settings that the selected method can't honour.</summary>
+    internal void Check(ArchiveCompression method) {
+        if (!_zstandardSeekTable) return;
+        if (method != ArchiveCompression.Zstandard)
+            throw new ArgumentException("A seek table applies to Zstandard output only.", "options");
+        if (_partSize == null)
+            throw new ArgumentException("A Zstandard seek table needs PartSize, which sets the bytes per frame.", "options");
+    }
 }

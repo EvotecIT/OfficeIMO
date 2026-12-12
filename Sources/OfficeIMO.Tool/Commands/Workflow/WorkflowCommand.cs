@@ -31,7 +31,7 @@ Usage:
              [--allow-legacy-loss] [--pages <selection>]
              [--profile faithful|lightweight|printready|textonly] [--maximum-files <count>]
              [--maximum-input-bytes <bytes>] [--maximum-output-bytes <bytes>]
-             [--maximum-xml-characters-in-part <characters>] [--diagram-layers screen|print] [--require-no-loss]
+             [--maximum-xml-characters-in-part <characters>] [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss]
              [--source-password-env <name>] [--pdf-password-env <name>] [--allow-empty] [--verbose]
              [--format json|ndjson] [--save-job <new-job.json>]
   officeimo workflow job plan <job.json>
