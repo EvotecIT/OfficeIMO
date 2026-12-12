@@ -338,17 +338,18 @@ namespace OfficeIMO.Word {
             ComparisonWorkBudget comparisonWorkBudget) {
             int sourceIndex = sourceStart;
             int targetIndex = targetStart;
+            int firstDetail = -1;
             // A merged heading followed by a wider detail row can survive the removal of
-            // introductory rows. Keep that pair together even if the next detail row is blank.
-            int alignedThrough = -1;
+            // introductory rows. Let the usual text matching choose between similar sections.
             if (sourceEnd - sourceStart > targetEnd - targetStart && targetStart + 1 < targetEnd &&
-                HasDescendant(targetRows[targetStart], W, "gridSpan")) {
+                HasDescendant(targetRows[targetStart], W, "gridSpan") &&
+                GetWordOnlySimilarity(sourceRowComparisonTexts[sourceStart], targetRowComparisonTexts[targetStart]) == 0) {
                 int columns = RowCells(targetRows[targetStart + 1]).Count;
                 if (columns > RowCells(targetRows[targetStart]).Count) {
                     for (int row = sourceStart; row + 1 < sourceEnd; row++) {
                         if (RowCells(sourceRows[row + 1]).Count != columns) continue;
-                        if (RowCells(sourceRows[row]).Count == 1 && HasDescendant(sourceRows[row], W, "gridSpan")) {
-                            alignedThrough = row + 1;
+                        if (row > sourceStart && RowCells(sourceRows[row]).Count == 1 && HasDescendant(sourceRows[row], W, "gridSpan")) {
+                            firstDetail = row + 1;
                             while (sourceIndex < row) {
                                 AddDeletedTableRowFinding(sourceRows, tableIndex, tableDocumentOrder, sourceIndex, targetIndex, result);
                                 sourceIndex++;
@@ -361,9 +362,8 @@ namespace OfficeIMO.Word {
 
             while (sourceIndex < sourceEnd && targetIndex < targetEnd) {
                 // Keep parallel edits together when rows retain an unchanged cell.
-                bool aligned = sourceIndex <= alignedThrough ||
-                    (sourceEnd - sourceIndex == targetEnd - targetIndex &&
-                     ShareCellAtSamePosition(sourceRows[sourceIndex], targetRows[targetIndex], options));
+                bool aligned = sourceEnd - sourceIndex == targetEnd - targetIndex &&
+                    ShareCellAtSamePosition(sourceRows[sourceIndex], targetRows[targetIndex], options);
                 int betterTargetIndex = aligned ? targetIndex : FindBetterTargetRowAlignmentIndex(
                     sourceRows[sourceIndex],
                     sourceRowComparisonTexts[sourceIndex],
@@ -389,7 +389,8 @@ namespace OfficeIMO.Word {
                     targetRows[targetIndex],
                     targetRowComparisonTexts[targetIndex],
                     comparisonWorkBudget);
-                if (betterSourceIndex > sourceIndex) {
+                if (betterSourceIndex > sourceIndex &&
+                    (sourceIndex != firstDetail || !IsBlankRowText(sourceRowComparisonTexts[betterSourceIndex]))) {
                     while (sourceIndex < betterSourceIndex) {
                         AddDeletedTableRowFinding(sourceRows, tableIndex, tableDocumentOrder, sourceIndex, targetIndex, result);
                         sourceIndex++;
@@ -467,6 +468,8 @@ namespace OfficeIMO.Word {
                 ? bestIndex : targetStart;
         }
 
+        private static bool IsBlankRowText(string text) => text.All(c => c == '|' || char.IsWhiteSpace(c));
+
         private static int FindBetterSourceRowAlignmentIndex(
             IReadOnlyList<OfficeXmlNode> sourceRows,
             IReadOnlyList<string> sourceComparisonTexts,
@@ -486,7 +489,7 @@ namespace OfficeIMO.Word {
                 comparisonWorkBudget)) {
                 // Empty cells share separators with every row. Do not shift populated data onto them.
                 if (currentSimilarity < MinimumTableAlignmentSimilarity &&
-                    sourceComparisonTexts[index].All(c => c == '|' || char.IsWhiteSpace(c)) &&
+                    IsBlankRowText(sourceComparisonTexts[index]) &&
                     targetComparisonText.Any(char.IsLetterOrDigit)) continue;
                 double similarity = GetRowSimilarity(sourceRows[index], sourceComparisonTexts[index], targetRow, targetComparisonText, comparisonWorkBudget);
                 if (similarity > bestSimilarity) {
@@ -620,7 +623,7 @@ namespace OfficeIMO.Word {
                         targetIndex,
                         sourceText,
                         targetText,
-                        AreComparisonTextEqual(sourceText, targetText, options) ? "Table cell structure changed." : "Table cell text changed."),
+                        AreComparisonTextEqual(sourceText, targetText, options) ? "Table cell structure changed." : "Table cell text changed.") { ModifiedCellSourceRow = sourceRowIndex },
                         GetTableChildDocumentOrder(tableDocumentOrder, targetCells[targetIndex]));
                 } else {
                     AnalyzeCellFormatting(sourceCells[sourceIndex], targetCells[targetIndex], sourcePart, targetPart, tableIndex, tableDocumentOrder, targetRowIndex, sourceIndex, targetIndex, result, options);

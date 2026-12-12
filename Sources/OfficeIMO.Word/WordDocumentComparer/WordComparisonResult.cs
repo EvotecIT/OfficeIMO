@@ -67,6 +67,9 @@ namespace OfficeIMO.Word {
         // Index in the original target rows before inserting any deleted copies.
         internal int? DeletedRowTargetIndex { get; set; }
 
+        // A modified cell reports its target location. Its source row may precede or follow that location.
+        internal int? ModifiedCellSourceRow { get; set; }
+
         // A cell deletion reports its source location. Keep the paired row even when row findings are filtered out.
         internal int? DeletedCellTargetRow { get; set; }
 

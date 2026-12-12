@@ -286,6 +286,12 @@ namespace OfficeIMO.Word {
 
                         if (cellIndex >= 0 && cellIndex < cells.Count) {
                             RewriteCellWithTrackedText(cells[cellIndex], finding.SourceText, finding.TargetText, options);
+                            if (finding.ModifiedCellSourceRow is int sourceRow && finding.SourceIndex is int sourceCell &&
+                                finding.SourceText != null && finding.SourceText.Contains(CellParagraphSeparator) &&
+                                !string.IsNullOrEmpty(finding.TargetText) && !finding.TargetText!.Contains(CellParagraphSeparator)) {
+                                KeepDeletedCellParagraphs(sourceTables, targetTables[tableIndex], sourceRow, sourceCell,
+                                    finding.SourceText, cells[cellIndex], targetDocument, options);
+                            }
                             RemoveEmptyWordColorAttributes(targetTables[tableIndex].Table);
                             rewrittenCells.Add(cellKey);
                         }
@@ -294,7 +300,7 @@ namespace OfficeIMO.Word {
                     case WordComparisonChangeKind.Deleted:
                         if (!string.IsNullOrEmpty(finding.SourceText)) {
                             RedlineTableEntry targetTable = targetTables[tableIndex];
-                            RedlineTableEntry? sourceTable = FindSourceTableForDeletedCell(sourceTables, targetTable, rowIndex, cellIndex, finding.SourceText);
+                            RedlineTableEntry? sourceTable = FindSourceTableForCell(sourceTables, targetTable, rowIndex, cellIndex, finding.SourceText);
                             if (sourceTable == null) {
                                 break;
                             }
@@ -334,7 +340,33 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static RedlineTableEntry? FindSourceTableForDeletedCell(
+        // A cell reduced to one paragraph keeps its final mark. The preceding marks belong
+        // to the removed paragraphs, including their spacing and numbering.
+        private static void KeepDeletedCellParagraphs(IReadOnlyList<RedlineTableEntry> sources, RedlineTableEntry target,
+            int rowIndex, int cellIndex, string sourceText, OfficeXmlNode cell, WordPackageView document, WordComparisonOptions options) {
+            RedlineTableEntry? source = FindSourceTableForCell(sources, target, rowIndex, cellIndex, sourceText);
+            if (source == null) return;
+            var rows = TableRows(source.Table);
+            if (rowIndex < 0 || rowIndex >= rows.Count) return;
+            var cells = RowCells(rows[rowIndex]);
+            if (cellIndex < 0 || cellIndex >= cells.Count || GetCellText(cells[cellIndex]) != sourceText) return;
+            var original = ChildrenW(cells[cellIndex], "p");
+            var edited = ChildrenW(cell, "p");
+            if (original.Count < 2 || original.Count != edited.Count) return;
+            OfficeXmlNode inserted = edited[0].Child(W, "ins");
+            if (inserted.IsNone) return;
+            inserted.Remove();
+            // Leave closing bookmarks and comment references after the replacement.
+            OfficeXmlNode last = edited[edited.Count - 1];
+            OfficeXmlNode deleted = last.Child(W, "del");
+            last.InsertBefore(inserted, deleted.Exists ? deleted.NextSibling : last.FirstChild);
+            for (int i = 0; i < original.Count - 1; i++) {
+                TrackParagraphMark(edited[i], "del", options);
+                CopyDeletedParagraphProperties(document, edited[i], original[i]);
+            }
+        }
+
+        private static RedlineTableEntry? FindSourceTableForCell(
             IReadOnlyList<RedlineTableEntry> sourceTables,
             RedlineTableEntry targetTable,
             int rowIndex,

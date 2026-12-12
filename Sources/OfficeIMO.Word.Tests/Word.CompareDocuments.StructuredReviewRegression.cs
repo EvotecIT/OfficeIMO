@@ -10,6 +10,55 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
+        public void CompareStructureKeepsTheClosestMergedSectionWhenAnEarlierSectionIsRemoved() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_removed_merged_section");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx";
+            Table original = CreateComparisonTable(new[] { "Inventory" }, new[] { "Stock", "Unit", "Warehouse" },
+                new[] { "Budget old" }, new[] { "Travel old", "Rate old", "Total old" });
+            Table edited = CreateComparisonTable(new[] { "Budget revised" }, new[] { "Travel revised", "Rate revised", "Total revised" });
+            foreach (var row in original.Elements<TableRow>().Concat(edited.Elements<TableRow>())) {
+                if (row.Elements<TableCell>().Skip(1).Any()) continue;
+                row.GetFirstChild<TableCell>()!.PrependChild(new TableCellProperties(new GridSpan { Val = 3 }));
+            }
+            CreateDocumentWithTables(source, original);
+            CreateDocumentWithTables(target, edited);
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target);
+            Assert.Contains(result.Findings, f => f.Scope == WordComparisonScope.TableCell &&
+                f.SourceText == "Budget old" && f.TargetText == "Budget revised");
+            Assert.Contains(result.Findings, f => f.Scope == WordComparisonScope.TableCell &&
+                f.SourceText == "Travel old" && f.TargetText == "Travel revised");
+        }
+
+        [Fact]
+        public void CompareStructureRestoresParagraphsWhenACellIsCondensedAfterARowDeletion() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_condensed_cell");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            Table original = CreateComparisonTable(new[] { "Obsolete", "Introduction" }, new[] { "Standard commercial terms and conditions", "Initial fee" });
+            TableCell details = original.Descendants<TableCell>().Last();
+            details.GetFirstChild<Paragraph>()!.PrependChild(new ParagraphProperties(new SpacingBetweenLines { After = "180" }));
+            details.Append(new Paragraph(new Run(new Text("Payment schedule"))), new Paragraph(new Run(new Text("Due date"))));
+            CreateDocumentWithTables(source, original);
+            Table replacement = CreateComparisonTable(new[] { "Standard commercial terms and conditions", "See contract" });
+            Paragraph summary = replacement.Descendants<Paragraph>().Last();
+            summary.PrependChild(new BookmarkStart { Name = "Terms", Id = "37" });
+            summary.Append(new BookmarkEnd { Id = "37" });
+            CreateDocumentWithTables(target, replacement);
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var accepted = WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            var revised = accepted.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last();
+            Assert.Equal(new[] { "See contract" }, revised.Elements<Paragraph>().Select(p => p.InnerText));
+            var content = revised.Descendants().Where(e => e is BookmarkStart or Text or BookmarkEnd);
+            Assert.Collection(content, e => Assert.IsType<BookmarkStart>(e),
+                e => Assert.Equal("See contract", e.InnerText), e => Assert.IsType<BookmarkEnd>(e));
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var restored = rejected.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last();
+            Assert.Equal(new[] { "Initial fee", "Payment schedule", "Due date" }, restored.Elements<Paragraph>().Select(p => p.InnerText));
+            Assert.Equal("180", restored.GetFirstChild<Paragraph>()!.ParagraphProperties?.SpacingBetweenLines?.After?.Value);
+        }
+
+        [Fact]
         public void CompareStructureAlignsInsertedTablesBeforeModifiedTables() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_inserted_table_before_modified.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {

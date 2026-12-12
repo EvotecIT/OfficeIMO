@@ -19,6 +19,7 @@ namespace OfficeIMO.Tests {
         [InlineData("end_with_control")]
         [InlineData("combine_heading")]
         [InlineData("shared_heading")]
+        [InlineData("heading_across_table")]
         [InlineData("heading_section")]
         [InlineData("replace_text_before_table")]
         [InlineData("replace_text_with_controls")]
@@ -83,9 +84,11 @@ namespace OfficeIMO.Tests {
                         target.AddParagraph().Edit(p => p.Append(new Run(new Text("From ")),
                             CreateRunContentControl("Date", "date", "June"), new Run(new Text(" onwards"))));
                         break;
+                    case "heading_across_table":
                     case "shared_heading":
                         source.AddParagraph("Report 2025");
                         source.AddParagraph("The report covers expenses");
+                        if (scenario == "heading_across_table") source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text("Preserved");
                         source.AddParagraph("1. Annual Operating Budget");
                         source.AddParagraph("Retired item");
                         source.AddParagraph("The report covers the following activities.");
@@ -93,6 +96,7 @@ namespace OfficeIMO.Tests {
                         source.AddParagraph("Approved projects");
                         target.AddParagraph("Report 2025");
                         target.AddParagraph("Revised Operating Budget Summary");
+                        if (scenario == "heading_across_table") target.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text("Preserved");
                         target.AddParagraph("The report covers the following expenses.");
                         target.AddParagraph("New requests and plans");
                         break;

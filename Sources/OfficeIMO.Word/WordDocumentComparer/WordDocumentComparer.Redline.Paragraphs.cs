@@ -689,7 +689,8 @@ namespace OfficeIMO.Word {
                     if (start < first && start > 0 && insertions.TryGetValue(start, out WordComparisonFinding? heading) &&
                         !HasPicture(targetParagraphs[start].Paragraph) &&
                         !targetParagraphs[start].Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists &&
-                        FindHeadingSource(heading, deletions) is int index && !HasPicture(sourceParagraphs[index].Paragraph) &&
+                        FindHeadingSource(heading, deletions) is int index &&
+                        places.SameTableGap(sourceParagraphs[index], targetParagraphs[start]) && !HasPicture(sourceParagraphs[index].Paragraph) &&
                         !sourceParagraphs[index].Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists) {
                         pairedInsertions.Add(start, sourceParagraphs[index]);
                         pairedDeletions.Add(index);
@@ -701,6 +702,7 @@ namespace OfficeIMO.Word {
                 if (partKey == BodyPartKey && first > 0 && first + 1 == gap.Key.Gap && deletions.Count > 1 &&
                     places.IsMatched(targetParagraphs[first - 1]) &&
                     FindSharedHeadingPhrase(insertions[first], deletions) is int source &&
+                    places.SameTableGap(sourceParagraphs[source], targetParagraphs[first]) &&
                     !HasPicture(sourceParagraphs[source].Paragraph) && !HasPicture(targetParagraphs[first].Paragraph) &&
                     !sourceParagraphs[source].Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists &&
                     !targetParagraphs[first].Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists) {
@@ -1420,6 +1422,10 @@ namespace OfficeIMO.Word {
                 }
             }
 
+            internal bool SameTableGap(RedlineParagraphEntry source, RedlineParagraphEntry target) =>
+                source.PartKey == target.PartKey && _parts.TryGetValue(source.PartKey, out PartPlaces? part) &&
+                part.SameTableGap(source.LocalIndex, target.LocalIndex);
+
             internal int Find(RedlineParagraphEntry sourceEntry) =>
                 _parts.TryGetValue(sourceEntry.PartKey, out PartPlaces? part) ? part.Find(sourceEntry.LocalIndex) : Math.Max(0, sourceEntry.LocalIndex);
 
@@ -1600,6 +1606,9 @@ namespace OfficeIMO.Word {
                     }
                     return -1;
                 }
+
+                internal bool SameTableGap(int sourceIndex, int targetIndex) =>
+                    _tables.All(table => (table.Source <= sourceIndex) == (table.Target <= targetIndex));
 
                 internal OfficeXmlNode FindTable(int sourceIndex) {
                     if (sourceIndex < 0 || sourceIndex >= _matchedTarget.Length || _tables.Count == 0) return default;
