@@ -74,7 +74,8 @@ public static class DrawioMarkdownAdapter {
         } catch (DrawioImportException exception) {
             Report(exception.Diagnostic, contentLine, diagnostic);
             return null;
-        } catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException) {
+        } catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OverflowException
+            or global::ChartForgeX.Topology.TopologyValidationException) {
             ReportError("DRAWIO_RENDER_FAILED", exception.Message, contentLine, diagnostic);
             return null;
         }

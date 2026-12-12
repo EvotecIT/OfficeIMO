@@ -20,7 +20,7 @@
 | gzip codec | gzip | Concatenated members, per-member CRC-32 and length, optional header CRC; output is bounded by the smaller of `MaxEntryBytes` and `MaxExpandedBytes` and charged as selected bytes; writing uses the deterministic managed Deflate encoder. |
 | Zstandard decoding | Zstandard | RFC 8878 frames, concatenated and skippable frames, raw, RLE and compressed blocks, trained and raw-content dictionaries through `ArchiveDecompressionOptions.ZstandardDictionary`; content size and XXH64 checksum verified. Windows, including a single-segment frame's content size, and dictionary content are bounded by `MaxWindowBytes` (default 64 MiB); output by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`, charged as selected bytes. Malformed input raises `ArchiveCorruptionException` with the offset. |
 | Brotli codec | Brotli | One complete RFC 7932 stream with static dictionary transforms, metadata and raw blocks. Reads enforce input, output, window, metadata and work limits, zero padding and exact EOF. No payload checksum is defined. The writer emits deterministic meta-blocks with level-selected window bits 16–20. |
-| xz decoding | xz | Concatenated streams and stream padding. Blocks use LZMA2 with up to three Delta, x86, ARM or ARM64 filters, each reset per block. Verifies CRC-32, CRC-64 and SHA-256 checks after inverse filtering and checks block sizes, index and footer. PowerPC, IA-64, ARM Thumb, SPARC and RISC-V filters and other check types are unsupported. Dictionaries are bounded by `MaxWindowBytes`. Output limits match Zstandard. |
+| xz decoding | xz | Concatenated streams and stream padding. Blocks use LZMA2 with up to three Delta, x86, PowerPC, IA-64, ARM, ARM Thumb, SPARC, ARM64 or RISC-V filters, each reset per block. Verifies CRC-32, CRC-64 and SHA-256 checks after inverse filtering and checks block sizes, index and footer. Other check types are unsupported. Dictionaries are bounded by `MaxWindowBytes`. Output limits match Zstandard. |
 | xz encoding | xz | One deterministic stream with a CRC-32 Block Check and a level-selected 64 KiB to 64 MiB LZMA2 dictionary. Nonempty input uses one Block with fixed chunk boundaries, or with `PartSize` one Block per part that records both sizes and declares the smallest power-of-two dictionary that holds the part, up to the level's (see [Parallel encoding](#parallel-encoding)). Empty input uses zero Blocks. Output is forward-only. `ArchiveFormat.TarXz` uses that writer. |
 | lzip decoding | lzip | Version 1 members, concatenated; CRC-32, data size and member size verified; trailing data rejected. Dictionaries are bounded by `MaxWindowBytes`; output as for Zstandard. |
 | lzip encoding | lzip | One deterministic version 1 member with a level-selected 64 KiB to 64 MiB dictionary, an end-of-stream marker and a verified trailer. Output is forward-only. `ArchiveFormat.TarLzip` uses that writer. |
@@ -32,7 +32,7 @@
 | 7z writing (`SevenZipArchiveWriterOptions`) | 7z | Independent streams using Copy, LZMA or LZMA2. Copy is the default. `Solid` groups nonempty files in one checksummed folder of up to 256 MiB. Limits are 200,000 entries, 256 MiB per member, 448 MiB of payload for independent streams and 32 MiB of encoded names. `Password` adds AES-256 to every data folder and `EncryptHeader` also encrypts the header (see [7z AES writing](#7z-aes-writing)). Unencrypted creation is reproducible. Path creation is atomic. |
 | ZIP writing (`ZipArchiveWriterOptions`) | ZIP | Stored, Deflate, or unencrypted bzip2 (method 12), Zstandard (method 93) or XZ (method 95), with data descriptors and ZIP64 sizes and offsets. Stored and Deflate support optional WinZip AES-256 AE-2. Unencrypted creation is reproducible. |
 | `ArchiveEditor.Update` | ZIP, TAR (plain or compressed), 7z | Adds, removes, renames and replaces members, building the result beside the archive and replacing it only if the original is unchanged. ZIP keeps the compressed bytes of retained members in unsigned single-disk ZIPs whose end record and declared comment reach EOF. TAR and 7z are rewritten in the same format with member content, names, modification times and the full permission mode; TAR also keeps symbolic and hard links. Owners and extended attributes are not kept, and archives holding other link or special kinds, or encrypted 7z content, are refused. |
-| CAB writing | CAB | One MSZIP folder, up to 65,535 files, a cabinet size limit of 2,147,483,647 bytes and an uncompressed folder limit of 65,535 × 32 KiB. Relative names up to 255 UTF-8 bytes, DOS timestamps, per-frame checksums, atomic file creation. |
+| CAB writing | CAB | One MSZIP (default) or LZX (32 KiB window) folder, up to 65,535 files, a cabinet size limit of 2,147,483,647 bytes and an uncompressed folder limit of 65,535 × 32 KiB. Relative names up to 255 UTF-8 bytes, DOS timestamps, per-frame checksums, atomic file creation. |
 | ar writing | ar | Flat regular files with BSD inline names when needed. It emits no linker index. |
 | cpio writing (`CpioArchiveWriterOptions`) | cpio | Regular files and directories with newc, crc or odc headers. UID and GID are fixed for reproducible output. |
 | ISO 9660 writing (`Iso9660ArchiveWriterOptions`) | ISO 9660 | Deterministic Level 1 or Level 2 images with Joliet and Rock Ridge enabled by default. [ISO 9660 images](#iso-9660-images). |
@@ -43,7 +43,7 @@
 | Container | Supported read profile | Boundaries |
 | --- | --- | --- |
 | ZIP | Single-disk archives with stored, Deflate, or unencrypted Deflate64 (method 9), bzip2 (method 12), LZMA (method 14), Zstandard (method 93) or XZ (method 95) members. Stored and Deflate members can use traditional ZipCrypto or WinZip AES (AE-1 and AE-2, 128, 192 and 256-bit keys) when `Password` is set. The [ZIP volume and prefix APIs](#split-zip-and-passive-prefixes) support qualified split sets and opt-in passive prefixes. | PKWARE strong encryption and central-directory encryption, patched data sets, reserved flag profiles, compression-level flags on stored members, other compression methods, and ambiguous directory layouts (including distant ZIP64 locators with saturated classic counts) are unsupported. Unflagged names use a matching Info-ZIP Unicode Path field (0x7075) when present, as 7-Zip and WinRAR write it, including when the legacy name is an ASCII fallback; otherwise non-ASCII names require an explicit `ZipLegacyCodePage`. Invalid flagged UTF-8 names are rejected. Reads check central-directory counts, ZIP64 coordinates, matching local metadata, exact stream framing, EOF, length, CRC-32 or AE-2 authentication, and expansion bounds. Directory members must have verified empty payloads. |
-| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86 BCJ, ARM or ARM64 in data folders. BZip2, Deflate and Deflate64 in simple one-coder data folders. BCJ2 in independent and solid data folders, with direct streams or one Copy, LZMA or LZMA2 coder per data input. The BCJ2 service stream can be direct or use LZMA2 when it is the only upstream coder. Encoded headers, UTF-16 names, numeric split volumes and opt-in prepended archives. AES payloads and headers in the profiles below. | Encrypted BCJ2 folders, external metadata, anti-items, other filter graphs, and encoded headers using BZip2, Deflate, Deflate64 or branch filters are unsupported. |
+| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86, PowerPC, IA-64, ARM, ARM Thumb, SPARC, ARM64 or RISC-V in data folders. BZip2, Deflate and Deflate64 in simple one-coder data folders. BCJ2 in independent and solid data folders, with direct streams or one Copy, LZMA or LZMA2 coder per data input. The BCJ2 service stream can be direct or use LZMA2 when it is the only upstream coder. Encoded headers, UTF-16 names, numeric split volumes and opt-in prepended archives. AES payloads and headers in the profiles below. | Encrypted BCJ2 folders, external metadata, anti-items, other filter graphs, and encoded headers using BZip2, Deflate, Deflate64 or branch filters are unsupported. |
 | ar | Ordinary System V/GNU and BSD files, including long names and the outer container of a Debian binary package | Linker indexes and name tables are structural metadata. Thin archives, which reference external files, are unsupported. |
 | cpio | ASCII newc, crc and odc. The crc variant verifies the declared byte sum. Reads GNU/V7 binary headers with either word byte order | Links and special files remain metadata. Binary records allow up to 2,147,483,647 body bytes within caller limits. Chained archives are unsupported. [Binary header format and independent fixtures](../../Build/Archives/BinaryCpio/WIRE.md). |
 | ISO 9660 | Single-volume images with primary and Joliet directory hierarchies, Rock Ridge metadata, ordered multi-extent files, UDF file systems and El Torito boot images. | [ISO 9660 images](#iso-9660-images). |
@@ -208,7 +208,9 @@ Sizes, entry counts and expansion obey the reader or extraction limits.
 A decoded folder is capped at 256 MiB and combined encoded-header metadata
 at 64 MiB. The retained portable-path index also observes MaxMetadataBytes. Work accounting includes compressed input, decoded output and
 LZMA and LZMA2 probability-table initialization and resets. A folder can apply Delta
-after Copy, LZMA or LZMA2. A data folder can instead apply x86 BCJ, ARM or ARM64.
+after Copy, LZMA or LZMA2. A data folder can instead apply x86, PowerPC, IA-64, ARM, ARM Thumb, SPARC, ARM64 or RISC-V.
+A branch filter can also consume packed or decrypted bytes directly, without a compression coder.
+Only ARM64 and RISC-V accept a four-byte start property in 7z, aligned to four and two bytes respectively.
 The filter runs across the entire folder, including its unselected members. Member and folder CRCs apply to the reconstructed bytes.
 Deflate and Deflate64 data folders require one complete raw stream. Their history is capped at
 32 KiB and 64 KiB respectively and also observes `MaxWindowBytes`.
@@ -219,6 +221,7 @@ Intermediate I/O and reconstruction count toward decompression work. The
 expanded byte count covers the final folder once.
 The writer emits plain headers and one stream per nonempty file by default.
 `CompressHeader` stores the header as an LZMA-encoded header instead.
+The optional `BranchFilter` applies any of the eight simple transforms before compression, starting at zero per folder.
 Copy is the default compression method. LZMA and LZMA2 can each be used with `Solid`. A solid folder has packed, folder and member checksums. Empty files
 and directories occupy only metadata. Solid LZMA2 emits one complete stream.
 The LZMA2 encoder can match across chunks and across member boundaries in a solid folder.
@@ -227,8 +230,10 @@ Unix modes can be restored on Linux and macOS.
 
 The [7-Zip producer fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentSevenZip/manifest.json)
 cover plain and encoded headers, solid LZMA and LZMA2, Delta and Copy.
-The [branch-filter fixture replay](../../Build/Archives/SevenZipBranchFilters/README.md) covers x86 overlap,
-ARM64 start offsets and instructions crossing member and compression chunk boundaries.
+The [branch-filter fixture replay](../../Build/Archives/SevenZipBranchFilters/README.md) compares
+x86, ARM and ARM64 bytes and covers instructions crossing member and compression chunk boundaries.
+[SolidCopyMatchesProducerBytesAcrossAMemberSplit](../OfficeIMO.Archives.Tests/SevenZipBranchFilterTests.cs)
+compares all eight simple filters against 7-Zip output across a member boundary.
 The [split and prepended archive replay](../../Build/Archives/SevenZipEnvelope/README.md)
 covers seams in the signature, input offsets, packed data and encoded metadata.
 The [Deflate fixture replay](../../Build/Archives/SevenZipDeflate/README.md) covers solid substream boundaries,
@@ -261,7 +266,8 @@ without a credential. An encrypted header needs the password before names
 are available. A single password is used throughout an operation.
 
 Data folders support 7z AES-256-CBC alone or followed by Copy, LZMA, LZMA2
-or BZip2. Encrypted headers support AES alone or followed by LZMA. Selected
+or BZip2. AES, then Copy, LZMA or LZMA2, then one simple branch filter
+is also supported in that coder order. Encrypted headers support AES alone or followed by LZMA. Selected
 solid folders verify every declared CRC, including those of unselected
 members. Encrypted data requires decoded CRC coverage for all nonempty
 members. An encrypted header requires full decoded CRC coverage. The CRCs

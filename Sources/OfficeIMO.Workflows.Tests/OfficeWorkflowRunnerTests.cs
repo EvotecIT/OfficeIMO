@@ -125,7 +125,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
                 "ebook-cbr-cbz", "ebook-cbr-epub", "ebook-cbr-html", "ebook-cbr-markdown", "ebook-cbr-pdf",
                 "ebook-cbt-cbz", "ebook-cbt-epub", "ebook-cbt-html", "ebook-cbt-markdown", "ebook-cbt-pdf",
                 "ebook-cbz-epub", "ebook-cbz-html", "ebook-cbz-markdown", "ebook-cbz-pdf",
-                "ebook-fb2-epub", "ebook-fb2-html", "ebook-fb2-markdown", "ebook-fb2-pdf",
+                "ebook-fb2-docx", "ebook-fb2-epub", "ebook-fb2-html", "ebook-fb2-markdown", "ebook-fb2-pdf",
                 "ebook-mobi-epub", "ebook-mobi-html", "ebook-mobi-markdown", "ebook-mobi-pdf",
                 "email-msg-eml", "email-pdf", "email-tnef-msg", "epub-azw3", "epub-docx", "epub-epub", "epub-html", "epub-pdf", "heic-pdf", "html-azw3", "html-docx", "html-epub", "html-pdf",
                 "markdown-azw3", "markdown-docx", "markdown-epub", "markdown-pdf", "notebook-docx", "notebook-html", "notebook-markdown", "notebook-pdf", "notebook-source-ipynb",
@@ -315,6 +315,73 @@ public sealed partial class OfficeWorkflowRunnerTests {
         Assert.True(reopened.Inspect(readOptions).PageCount > 0);
     }
 
+    [Theory]
+    [InlineData("docx")]
+    [InlineData("md")]
+    [InlineData("html")]
+    public async Task FictionBookExportsNestedSectionsAndNotes(string extension) {
+        using var scope = new TestDirectory();
+        string input = Path.Combine(scope.Path, "ridge.fb2");
+        string output = Path.Combine(scope.Path, "ridge." + extension);
+        await File.WriteAllTextAsync(input, """
+            <FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+              <stylesheet type="text/css">.marker { font-weight: bold; font-style: italic; }</stylesheet>
+              <description><title-info><book-title>North ridge</book-title><lang>en</lang></title-info></description>
+              <body><section><title><p>Approach</p></title><section><title><p>Pass</p></title>
+                <p><style name="marker">Snow line</style> <a type="note" l:href="#n">1</a><image l:href="#marker" alt="Trail marker"/></p>
+              </section></section></body>
+              <body name="notes"><section id="n"><p>Measured in May</p></section></body>
+              <binary id="marker" content-type="image/png">iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEUlEQVR4nGP4/64BjhiI4wAA+XEm0Utcx+UAAAAASUVORK5CYII=</binary>
+            </FictionBook>
+            """);
+        await OfficeConverter.ConvertAsync(input, output, new OfficeConversionOptions());
+        string text;
+        if (extension == "docx") {
+            using WordDocument document = WordDocument.Load(output);
+            Assert.Equal("North ridge", document.Properties.Title);
+            Assert.Contains(document.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()),
+                run => run.Text.Contains("Snow line") && run.Bold && run.Italic);
+            Assert.Single(document.Images);
+            text = string.Join(" ", document.Paragraphs.Select(paragraph => paragraph.Text));
+        } else {
+            text = await File.ReadAllTextAsync(output);
+            Assert.Contains("data:image/png;base64,iVBOR", text);
+        }
+        Assert.Contains("Pass", text);
+        Assert.Contains("Snow line", text);
+        if (extension == "html") Assert.Contains("<strong><em>Snow line</em></strong>", text);
+        if (extension == "md") Assert.Contains("***Snow line***", text);
+        Assert.Contains("Measured in May", text);
+    }
+
+    [Fact]
+    public async Task FictionBookBeyondTheDefaultHtmlNodeLimitRetainsTheLinkedFinalSectionInWord() {
+        using var scope = new TestDirectory();
+        string input = Path.Combine(scope.Path, "long.fb2");
+        string output = Path.Combine(scope.Path, "long.docx");
+        // Cross the HTML node limit with a bounded number of Word paragraphs.
+        string paragraph = "<p>" + string.Concat(Enumerable.Repeat("<strong>x</strong>", 10)) + "</p>";
+        await File.WriteAllTextAsync(input, """
+            <FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+              <body><section><p><a l:href="#end">Last section</a></p>
+            """ + string.Concat(Enumerable.Repeat(paragraph, 5_000)) + """
+              </section><section id="end"><p>End of the trail</p></section></body>
+            </FictionBook>
+            """);
+
+        await OfficeConverter.ConvertAsync(input, output, new OfficeConversionOptions());
+
+        using var archive = ZipFile.OpenRead(output);
+        using Stream body = archive.GetEntry("word/document.xml")!.Open();
+        XElement document = XElement.Load(body);
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        Assert.Contains(document.Descendants(w + "t"), text => text.Value == "End of the trail");
+        var link = document.Descendants(w + "hyperlink").First(item => item.Value == "Last section");
+        string? anchor = (string?)link.Attribute(w + "anchor");
+        Assert.False(string.IsNullOrEmpty(anchor));
+        Assert.Contains(document.Descendants(w + "bookmarkStart"), item => (string?)item.Attribute(w + "name") == anchor);
+    }
+
     [Fact]
     public async Task FictionBookMarkdownRetainsLinksIntoCodeAndReportsTheMovedTarget() {
         using var scope = new TestDirectory();
@@ -364,15 +431,17 @@ public sealed partial class OfficeWorkflowRunnerTests {
         Assert.Equal(markdown, await File.ReadAllTextAsync(output));
     }
 
-    [Fact]
-    public async Task ConvertsProviderBookUsingItsCompoundFilename() {
+    [Theory]
+    [InlineData("epub")]
+    [InlineData("docx")]
+    public async Task ConvertsProviderBookUsingItsCompoundFilename(string format) {
         using var scope = new TestDirectory();
-        string output = Path.Combine(scope.Path, "book.epub");
+        string output = Path.Combine(scope.Path, "book." + format);
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour.fb2.zip");
 
         OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(new OfficeWorkflowRequest {
             Operation = OfficeWorkflowOperation.Convert,
-            ConversionRouteId = "ebook-fb2-epub",
+            ConversionRouteId = "ebook-fb2-" + format,
             InputPath = "content://provider/book",
             InputStream = new OfficeWorkflowStreamInput("book.fb2.zip",
                 _ => Task.FromResult<Stream>(File.OpenRead(fixture))),
@@ -381,6 +450,11 @@ public sealed partial class OfficeWorkflowRunnerTests {
 
         Assert.True(result.Succeeded, result.Summary);
         Assert.Contains(result.Diagnostics, finding => finding.Code == "conversion-output-reopened");
+        if (format == "docx") {
+            using WordDocument document = WordDocument.Load(output);
+            Assert.Contains(document.Paragraphs, paragraph => paragraph.Text.Contains("Opening Signal"));
+            return;
+        }
         using var artifact = File.OpenRead(output);
         Assert.Equal("Harbour Signal", EpubPublication.Load(artifact).Title);
     }

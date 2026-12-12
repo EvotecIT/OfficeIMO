@@ -82,3 +82,11 @@ with a filesystem hole before packaging with `--sparse --sparse-version=1.0
 --hole-detection=seek`. GNU tar extraction returned the original 16,465 bytes
 with SHA-256 `6c9022bd01290cb9be7fbf00d93cc3405cf9e57f696285fa83eeca7bc3bccc76`.
 The CBT fixture SHA-256 is `c5c56886523eb1cd6dc6ec30fd28230a67f87e75399cca2d2c9b8746463c377b`.
+
+The four `light` archives contain original RGB gradients in `sheet2.png`
+and `sheet10.png` and an 8-pixel-wide thumbnail in `.cache/preview.png`.
+The root ComicInfo assigns Dawn to the first page and Noon and the cover
+to the second. The expected digests come from the original PNGs before
+archiving. The ZIP, TAR and 7z containers were generated with 7-Zip.
+The stored RAR5 fixture was assembled from the published RAR5 block
+layout and verified independently with 7-Zip.

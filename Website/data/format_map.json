@@ -1566,6 +1566,20 @@
       ]
     },
     {
+      "id": "ebook-fb2-docx",
+      "source": "FictionBook 2",
+      "target": "DOCX",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
       "id": "ebook-fb2-epub",
       "source": "FictionBook 2",
       "target": "EPUB",

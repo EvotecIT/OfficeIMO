@@ -8,6 +8,36 @@ namespace OfficeIMO.Archives.Tests;
 /// OFFICEIMO_RUN_ZSTANDARD_TOOL_INTEROP=1 and provide zstd and a tar that supports .tar.zst. Set OFFICEIMO_7Z_TOOL for 7z checks or
 /// OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 for ar and cpio checks. Set OFFICEIMO_BROTLI_TOOL for Brotli checks.</summary>
 public sealed class ArchiveToolInteropTests {
+    [CabExtractFact]
+    public void CabExtractReadsLzxFilesAcrossFrameBoundaries() {
+        using var fixture = new ArchiveFixtures();
+        string cabinet = Path.Combine(fixture.Root, "output.cab");
+        byte[] binary = new byte[32768];
+        new Random(123).NextBytes(binary);
+        byte[] text = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("document content ", 5000)));
+        using (var writer = ArchiveWriter.Create(cabinet, ArchiveFormat.Cab,
+            new ArchiveWriterOptions { CabCompression = ArchiveCompression.Lzx })) {
+            writer.Add(ArchiveWriteEntry.File("binary", binary));
+            writer.Add(ArchiveWriteEntry.File("docs/input.txt", text));
+            writer.Add(ArchiveWriteEntry.File("empty", Array.Empty<byte>()));
+            writer.Finish();
+        }
+
+        using (var archive = ArchiveReader.Open(cabinet))
+            Assert.All(archive.Entries, entry => Assert.Equal(ArchiveCompression.Lzx, entry.Compression));
+        Run(Environment.GetEnvironmentVariable("OFFICEIMO_CABEXTRACT_TOOL")!, "-d", fixture.Destination, cabinet);
+        Assert.Equal(binary, File.ReadAllBytes(Path.Combine(fixture.Destination, "binary")));
+        Assert.Equal(text, File.ReadAllBytes(Path.Combine(fixture.Destination, "docs", "input.txt")));
+        Assert.Empty(File.ReadAllBytes(Path.Combine(fixture.Destination, "empty")));
+    }
+
+    private sealed class CabExtractFactAttribute : FactAttribute {
+        public CabExtractFactAttribute() {
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OFFICEIMO_CABEXTRACT_TOOL")))
+                Skip = "Set OFFICEIMO_CABEXTRACT_TOOL to the cabextract executable.";
+        }
+    }
+
     [ToolInteropFact]
     public void UnzipTarGzipAndPythonAcceptWrittenArchives() {
         using var fixture = new ArchiveFixtures();
