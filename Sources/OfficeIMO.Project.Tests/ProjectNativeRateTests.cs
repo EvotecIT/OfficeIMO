@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeRateTests {
@@ -41,6 +43,17 @@ public sealed class ProjectNativeRateTests {
         }
         using var saved = new MemoryStream();
         project.Save(saved, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, AllowLoss = true });
+        if (extension == "mpp") {
+            var original = File.ReadAllBytes(ProjectNativeTests.Fixture("Rates.mpp", "Project2024Rates"));
+            Assert.True(OfficeCompoundFileReader.TryRead(original, out OfficeCompoundFile? before, out _));
+            Assert.True(OfficeCompoundFileReader.TryRead(saved.ToArray(), out OfficeCompoundFile? after, out _));
+            const string root = "   114/TBkndRsc/";
+            Assert.Equal(before!.Streams[root + "VarMeta"], after!.Streams[root + "VarMeta"]);
+            byte[] data = before.Streams[root + "Var2Data"];
+            int offset = Enumerable.Range(0, data.Length - 7).Single(i => BitConverter.ToDouble(data, i) == 250d);
+            BitConverter.GetBytes(450d).CopyTo(data, offset);
+            Assert.Equal(data, after.Streams[root + "Var2Data"]);
+        }
         saved.Position = 0;
         using var edited = ProjectDocument.Load(saved);
         var rates = edited.Resources.GetByUid(1).Rates;

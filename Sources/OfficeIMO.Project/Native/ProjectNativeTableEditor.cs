@@ -12,6 +12,7 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
     private readonly MemoryStream _fixed = new MemoryStream(), _secondary = new MemoryStream();
     private readonly Dictionary<int, Dictionary<uint, byte[]>> _variable = new Dictionary<int, Dictionary<uint, byte[]>>();
     private readonly byte[] _fixedHeader, _secondaryHeader, _variableHeader;
+    private readonly byte[]? _originalVariable;
     private readonly int _metadataWidth, _secondaryMetadataWidth, _dataWidth, _secondaryDataWidth;
     private readonly long _budget;
     private readonly CancellationToken _token;
@@ -33,6 +34,7 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
         byte[] second = source.Streams.TryGetValue(_prefix + "Fixed2Meta", out var storedSecond) ? storedSecond : first;
         _hasSecondaryStorage = storedSecond != null;
         _fixedHeader = first.Take(16).ToArray(); _secondaryHeader = second.Take(16).ToArray();
+        source.Streams.TryGetValue(_prefix + "Var2Data", out _originalVariable);
         _variableHeader = source.Streams[_prefix + "VarMeta"].Take(24).ToArray();
         int count = BitConverter.ToInt32(first, 8);
         // The producer reserves a trailing bitmap byte even when the field count is divisible by eight.
@@ -50,6 +52,7 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
         foreach (var record in _table.Records) {
             int uid = record.Integer(uidField) ?? throw new InvalidDataException("Native record UID is absent.");
             if (_rows.ContainsKey(uid)) throw new InvalidDataException("Duplicate native record UID.");
+            record.Uid = uid; // Variable field reads are keyed by the entity UID.
             _rows.Add(uid, record.MetadataIndex);
             _sourceRecords.Add(uid, record);
         }
@@ -148,6 +151,46 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
             if (_hasSecondaryStorage) replacements[_prefix + "Fixed2Data"] = _secondary.ToArray();
             return;
         }
+        if (!TryPatchVariable(replacements)) RebuildVariable(replacements);
+        var indexes = Enumerable.Range(0, _metadata.Count).Where(i => !_deletedRows.Contains(i)).ToArray();
+        TrimDeletedTail(_fixed, _metadata, _dataWidth);
+        if (_hasSecondaryStorage) TrimDeletedTail(_secondary, _secondaryMetadata, _secondaryDataWidth);
+        replacements[_prefix + "FixedMeta"] = Metadata(_fixedHeader, indexes.Select(i => _metadata[i]).ToArray(), _fixed.Length);
+        replacements[_prefix + "FixedData"] = _fixed.ToArray();
+        if (_hasSecondaryStorage) {
+            replacements[_prefix + "Fixed2Meta"] = Metadata(_secondaryHeader, indexes.Select(i => _secondaryMetadata[i]).ToArray(), _secondary.Length);
+            replacements[_prefix + "Fixed2Data"] = _secondary.ToArray();
+        }
+    }
+
+    // Keep producer order, unused bytes and offsets for same-width field edits.
+    // Repack if storage is shared or any row has changed shape.
+    private bool TryPatchVariable(Dictionary<string, byte[]> replacements) {
+        if (_profile != ProjectNativeProfile.Mpp14 || _originalVariable == null || _table.Variable.Count == 0 ||
+            _table.Variable.Count != _variable.Count || _sourceRecords.Count != _rows.Count || _deletedRows.Count != 0) return false;
+        var ranges = new List<(int Offset, byte[] Bytes)>();
+        foreach (var row in _table.Variable) {
+            _token.ThrowIfCancellationRequested();
+            if (!_variable.TryGetValue(row.Key, out var current) || current.Count != row.Value.Count) return false;
+            foreach (var field in row.Value) {
+                if (!current.TryGetValue(field.Key, out var bytes) || bytes.Length != field.Value.Length) return false;
+                ranges.Add((field.Value.Offset, bytes));
+            }
+        }
+        if (_originalVariable.Length > _budget) throw OfficeOutputLimit.Create("Native variable data exceeds the output budget.");
+        byte[] result = (byte[])_originalVariable.Clone();
+        int end = 0;
+        foreach (var range in ranges.OrderBy(r => r.Offset)) {
+            _token.ThrowIfCancellationRequested();
+            if (range.Offset - 4 < end) return false;
+            Buffer.BlockCopy(range.Bytes, 0, result, range.Offset, range.Bytes.Length);
+            end = range.Offset + range.Bytes.Length;
+        }
+        replacements[_prefix + "Var2Data"] = result;
+        return true;
+    }
+
+    private void RebuildVariable(Dictionary<string, byte[]> replacements) {
         using var variable = new MemoryStream(); using var metadata = new MemoryStream();
         Append(metadata, _variableHeader);
         int count = 0;
@@ -172,15 +215,6 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
         }
         byte[] metaBytes = metadata.ToArray(); Put(metaBytes, 8, count); Put(metaBytes, 20, checked((int)variable.Length));
         replacements[_prefix + "VarMeta"] = metaBytes; replacements[_prefix + "Var2Data"] = variable.ToArray();
-        var indexes = Enumerable.Range(0, _metadata.Count).Where(i => !_deletedRows.Contains(i)).ToArray();
-        TrimDeletedTail(_fixed, _metadata, _dataWidth);
-        if (_hasSecondaryStorage) TrimDeletedTail(_secondary, _secondaryMetadata, _secondaryDataWidth);
-        replacements[_prefix + "FixedMeta"] = Metadata(_fixedHeader, indexes.Select(i => _metadata[i]).ToArray(), _fixed.Length);
-        replacements[_prefix + "FixedData"] = _fixed.ToArray();
-        if (_hasSecondaryStorage) {
-            replacements[_prefix + "Fixed2Meta"] = Metadata(_secondaryHeader, indexes.Select(i => _secondaryMetadata[i]).ToArray(), _secondary.Length);
-            replacements[_prefix + "Fixed2Data"] = _secondary.ToArray();
-        }
     }
 
     private void ClearRecord(MemoryStream data, int offset, int width) {
