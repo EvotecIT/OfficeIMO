@@ -328,7 +328,11 @@ internal static partial class OfficeProvenanceGif {
         if (!TryReadRawXmpApplicationData(
                 data, payloadOffset, maximumPacketBytes, ref fallbackEntryCount, maximumEntries, cancellationToken, ref fallbackTrailer,
                 out byte[] fallbackPacket, out int fallbackEnd, out int fallbackStart, maximumRetainedPacketBytes, omittedPacket) ||
-            !IsWellFormedRawXmp(data, payloadOffset, fallbackStart - payloadOffset, maximumPacketBytes, maximumEntries, cancellationToken)) return false;
+            !IsWellFormedRawXmp(data, payloadOffset, fallbackStart - payloadOffset, maximumPacketBytes, maximumEntries, cancellationToken)) {
+            // The trailer position depends only on the data, so keep it even when the candidate is rejected.
+            nextRawTrailer = fallbackTrailer;
+            return false;
+        }
         entryCount = fallbackEntryCount;
         nextRawTrailer = fallbackTrailer;
         packet = fallbackPacket;

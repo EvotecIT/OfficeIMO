@@ -37,6 +37,9 @@ public sealed partial class ImageMetadataEvidenceTests {
         metadata.XmpProfile = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes("<x:xmpmeta xmlns:x='adobe:ns:meta/'/>")).ToArray();
 
         Assert.Throws<FormatException>(() => OfficeImageMetadata.Apply(ReviewGif(), metadata));
+        // A packet that declares another encoding and uses its bytes is not UTF-8 either.
+        metadata.XmpProfile = Encoding.ASCII.GetBytes("<?xml version='1.0' encoding='ISO-8859-1'?><x:xmpmeta xmlns:x='adobe:ns:meta/' title='Caf").Concat(new byte[] { 0xE9 }).Concat(Encoding.ASCII.GetBytes("'/>")).ToArray();
+        Assert.Throws<FormatException>(() => OfficeImageMetadata.Apply(ReviewGif(), metadata));
     }
 
     [ExifToolInteropFact]

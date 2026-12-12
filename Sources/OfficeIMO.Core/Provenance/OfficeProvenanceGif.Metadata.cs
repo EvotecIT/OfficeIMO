@@ -30,7 +30,7 @@ internal static partial class OfficeProvenanceGif {
             if (icc != null) WriteProfileApplication(output!, "ICCRGBG1012", icc, xmpTrailer: false);
             if (xmp != null) {
                 // GIF stores XMP raw, so only a UTF-8 packet the reader recognizes can round-trip.
-                if (Array.IndexOf(xmp, (byte)0) >= 0 || !LooksLikeRawXmpPacket(xmp, 0, token) ||
+                if (Array.IndexOf(xmp, (byte)0) >= 0 || !IsUtf8(xmp) || !LooksLikeRawXmpPacket(xmp, 0, token) ||
                     !IsWellFormedRawXmp(xmp, 0, xmp.Length, OfficeExifProfileCodec.MaximumProfileBytes, maximumEntries, token)) {
                     throw new FormatException("GIF XMP must be a well-formed UTF-8 XMP packet.");
                 }
@@ -96,6 +96,15 @@ internal static partial class OfficeProvenanceGif {
             if (kind == OfficeImageMetadataProfileKinds.None || (replace & kind) == 0) output?.Write(input, start, cursor - start);
         }
         throw new FormatException("GIF is missing its trailer.");
+    }
+
+    private static bool IsUtf8(byte[] packet) {
+        try {
+            new UTF8Encoding(false, true).GetCharCount(packet);
+            return true;
+        } catch (DecoderFallbackException) {
+            return false;
+        }
     }
 
     private static void WriteProfileApplication(Stream output, string identifier, byte[] profile, bool xmpTrailer) {
