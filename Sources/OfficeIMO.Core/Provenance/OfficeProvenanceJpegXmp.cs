@@ -300,7 +300,7 @@ internal static class OfficeProvenanceJpegXmp {
         for (int index = 1; index < chunks.Length; index++) replacements[chunks[index].SegmentStart] = Array.Empty<byte>();
     }
 
-    private static string ComputeGuid(byte[] packet) {
+    internal static string ComputeGuid(byte[] packet) {
         using MD5 algorithm = MD5.Create();
         byte[] digest = algorithm.ComputeHash(packet);
         var builder = new StringBuilder(GuidLength);

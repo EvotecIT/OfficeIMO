@@ -1,0 +1,9 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "pr": 4471,
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "`OfficeImageMetadata.Apply` now writes JPEG XMP packets larger than one APP1 segment as Adobe Extended XMP, moving the largest properties out of the standard packet, instead of throwing. `Read` joins the extended part back when its MD5 digest, length and chunk offsets agree, and `Inspect` reports a mismatched set as malformed. Line breaks and tabs in XMP values are kept. A packet with more than 524,288 XML nodes is not split or joined."
+}

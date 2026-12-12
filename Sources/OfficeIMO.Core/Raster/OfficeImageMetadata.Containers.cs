@@ -104,7 +104,7 @@ public sealed partial class OfficeImageMetadata {
         if (iptcWritten) WriteJpegSegment(output, 0xED, RewritePhotoshop(PhotoshopPrefix, true, metadata!._iptc, out _));
         if (metadata != null) {
             byte[]? exif = metadata.HasExifProfile ? EncodeDensityExif(metadata, token) : null; if (exif != null) WriteJpegSegment(output, 0xE1, Join(JpegExifPrefix, exif));
-            if (metadata._xmp != null) WriteJpegSegment(output, 0xE1, Join(JpegXmpPrefix, metadata._xmp));
+            if (metadata._xmp != null) WriteJpegXmp(output, metadata._xmp, token);
             if (metadata._icc != null) {
                 const int blockSize = 65519; int blocks = (metadata._icc.Length + blockSize - 1) / blockSize;
                 if (blocks > 255) throw new FormatException("ICC profile requires too many JPEG segments.");
@@ -329,6 +329,25 @@ public sealed partial class OfficeImageMetadata {
         return compressed ? OfficeZlibCodec.Decompress(profile, maximum, cancellationToken: token) : profile;
     }
     private static void WriteWebpChunk(Stream output, string type, byte[] payload) { byte[] header = new byte[8]; Buffer.BlockCopy(Encoding.ASCII.GetBytes(type), 0, header, 0, 4); OfficeExifProfileCodec.Write(header, 4, (uint)payload.Length, 4, true); output.Write(header, 0, 8); output.Write(payload, 0, payload.Length); if ((payload.Length & 1) != 0) output.WriteByte(0); }
+    /// <summary>Writes XMP as one standard APP1 segment, followed by Extended XMP segments when the packet is larger than one segment.</summary>
+    private static void WriteJpegXmp(Stream output, byte[] xmp, CancellationToken token) {
+        byte[] standard = OfficeJpegExtendedXmp.Split(xmp, token, out byte[]? extended, out string? guid);
+        WriteJpegSegment(output, 0xE1, Join(JpegXmpPrefix, standard));
+        if (extended == null) return;
+        int header = JpegExtendedXmpPrefix.Length + OfficeJpegExtendedXmp.GuidLength + 8;
+        for (int offset = 0; offset < extended.Length; offset += OfficeJpegExtendedXmp.MaximumChunkBytes) {
+            token.ThrowIfCancellationRequested();
+            int count = Math.Min(OfficeJpegExtendedXmp.MaximumChunkBytes, extended.Length - offset);
+            byte[] payload = new byte[header + count];
+            Buffer.BlockCopy(JpegExtendedXmpPrefix, 0, payload, 0, JpegExtendedXmpPrefix.Length);
+            Encoding.ASCII.GetBytes(guid!, 0, OfficeJpegExtendedXmp.GuidLength, payload, JpegExtendedXmpPrefix.Length);
+            OfficeExifProfileCodec.Write(payload, JpegExtendedXmpPrefix.Length + OfficeJpegExtendedXmp.GuidLength, (uint)extended.Length, 4, false);
+            OfficeExifProfileCodec.Write(payload, JpegExtendedXmpPrefix.Length + OfficeJpegExtendedXmp.GuidLength + 4, (uint)offset, 4, false);
+            Buffer.BlockCopy(extended, offset, payload, header, count);
+            WriteJpegSegment(output, 0xE1, payload);
+        }
+    }
+
     private static void WriteJpegSegment(Stream output, byte marker, byte[] payload) { if (payload.Length > 65533) throw new FormatException("Metadata exceeds the JPEG segment size limit."); output.WriteByte(255); output.WriteByte(marker); int length = payload.Length + 2; output.WriteByte((byte)(length >> 8)); output.WriteByte((byte)length); output.Write(payload, 0, payload.Length); }
     private static uint Density(double value, uint maximum) { if (value < 1D || value > maximum) throw new ArgumentOutOfRangeException(nameof(value), "Resolution is outside the container's representable range."); return checked((uint)Math.Round(value, MidpointRounding.AwayFromZero)); }
     private static byte[] Join(byte[] prefix, byte[] payload) { var result = new byte[checked(prefix.Length + payload.Length)]; Buffer.BlockCopy(prefix, 0, result, 0, prefix.Length); Buffer.BlockCopy(payload, 0, result, prefix.Length, payload.Length); return result; }
