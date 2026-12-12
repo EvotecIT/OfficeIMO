@@ -26,6 +26,7 @@ public sealed class ProjectDesktopOracleTests {
         using var converted = ProjectDocument.Parse(native.ToXml(new ProjectSaveOptions { AllowLoss = true }));
         AssertWorkshop(converted);
         Assert.Equal(ProjectFileFormat.Xml, converted.Inspect().DefaultSaveFormat);
+        Assert.Null(converted.Inspect().NativeEditProfile);
 
         var phase = native.Tasks.AddSummary("Packing");
         phase.Children.Add("Seal boxes");

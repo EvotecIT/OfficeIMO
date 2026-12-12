@@ -138,3 +138,9 @@ OfficeIMO.Project.ProjectScheduleAnalysis.BaselineVariances.get -> System.Collec
 OfficeIMO.Project.ProjectScheduleAnalysis.Capacity.get -> OfficeIMO.Project.ProjectResourceAllocationResult!
 OfficeIMO.Project.ProjectScheduleAnalysis.CriticalTasks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskSchedule!>!
 OfficeIMO.Project.ProjectScheduleAnalysis.MissedDeadlines.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskSchedule!>!
+OfficeIMO.Project.ProjectInspection.NativeEditProfile.get -> OfficeIMO.Project.ProjectNativeEditProfile?
+OfficeIMO.Project.ProjectNativeEditProfile
+OfficeIMO.Project.ProjectNativeEditProfile.PreserveSource = 0 -> OfficeIMO.Project.ProjectNativeEditProfile
+OfficeIMO.Project.ProjectNativeEditProfile.Rebuild = 2 -> OfficeIMO.Project.ProjectNativeEditProfile
+OfficeIMO.Project.ProjectNativeEditProfile.Signed = 3 -> OfficeIMO.Project.ProjectNativeEditProfile
+OfficeIMO.Project.ProjectNativeEditProfile.WeeklyAssignments = 1 -> OfficeIMO.Project.ProjectNativeEditProfile

@@ -881,7 +881,7 @@ Acceptance: scenario isolation, explanation accuracy, repeatable diffs, and conf
 
 - [ ] Extend the Project 2024 corpus with sanitized realistic schedules, presentation, enterprise lookup/formula data, and external-project references; add independently produced fixtures and application oracles for the other declared producer generations.
 
-- [ ] Extend Project discovery to distinguish producer builds and editable profiles in CLI and MCP results. Qualify native generation choices and reports beyond the stored-value Excel projection.
+- [ ] Qualify native generation choices and reports beyond the stored-value Excel projection in CLI and MCP.
 - [ ] Add direct Project opening, inspection, supported editing and diagnostics to Studio. Extend the [browser inspector](../Sources/OfficeIMO.Project/SUPPORT.md#runtime-and-scale) to conversion and report workflows and qualify other Studio hosts. Clearly distinguish .NET engine support from host availability and qualify each UI interaction with runtime evidence.
 - [ ] Validate packed consumers on supported frameworks and operating systems, trimming/NativeAOT smoke consumers, and a browser smoke workflow where supported. Check the full dependency graph and package contents; use the shared build/release owner.
 - [ ] Extend the [Project workload evidence](../Build/Project/README.md) with reproducible correctness, deterministic-output, throughput, memory, output-size, and cancellation results for native and scheduling operations. Keep equivalent-work comparison dependencies in opt-in verification projects and retain failed or slower cases.

@@ -34,7 +34,10 @@ public sealed class HostConversionRouteTests {
             plan.Save(source);
             await ConvertAsync(source, native);
             var service = new OfficeImoAgentService();
-            Assert.Equal("Project", (await service.InspectAsync(native)).Kind);
+            var inspection = await service.InspectAsync(native);
+            Assert.Equal("Project", inspection.Kind);
+            Assert.Contains(inspection.Metadata, m => m.Name == "Format" && m.Value == "Mpp14");
+            Assert.Contains(inspection.Metadata, m => m.Name == "EditProfile" && m.Value == "PreserveSource");
             var notices = await ConvertAsync(native, xml);
             Assert.Contains("PROJECT_NATIVE_PRESENTATION_LOSS", notices, StringComparison.Ordinal);
             using var restored = ProjectDocument.Load(xml);

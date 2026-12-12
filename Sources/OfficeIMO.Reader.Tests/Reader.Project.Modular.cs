@@ -26,6 +26,9 @@ public sealed class ReaderProjectTests {
         using var stream = File.OpenRead(path);
         var restored = OfficeDocumentReadResultJson.Deserialize(reader.ReadDocument(stream, "delivery.mpp", options).ToJson());
         Assert.True(stream.CanRead);
+        Assert.Contains(restored.Metadata, m => m.Name == "Format" && m.Value == "Mpp14");
+        Assert.Contains(restored.Metadata, m => m.Name == "ProducerVersion" && m.Value == "16,0,20326,20144");
+        Assert.Contains(restored.Metadata, m => m.Name == "EditProfile" && m.Value == "PreserveSource");
         Assert.Equal(result.Chunks.Select(c => c.Text), restored.Chunks.Select(c => c.Text));
         Assert.All(restored.Chunks, c => Assert.Equal(ReaderInputKind.Project, c.Kind));
     }

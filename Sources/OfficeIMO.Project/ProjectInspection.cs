@@ -15,6 +15,13 @@ public sealed class ProjectInspection {
         DefaultSaveFormat = format;
         ModelRevision = document.Revision;
         NativeInfo = document.NativeInfo;
+        NativeEditProfile = document.NativeSource switch {
+            null => null,
+            { Info.HasSignatureStorage: true } => ProjectNativeEditProfile.Signed,
+            { CanRecalculate: true } => ProjectNativeEditProfile.Rebuild,
+            { WeeklyAssignmentProfileQualified: true, Info.IsTemplate: false } => ProjectNativeEditProfile.WeeklyAssignments,
+            _ => ProjectNativeEditProfile.PreserveSource
+        };
         ReadDiagnostics = Array.AsReadOnly(document.ReadDiagnostics.ToArray());
         CalendarCount = document.Calendars.Count;
         DependencyCount = document.Dependencies.Count;
@@ -56,6 +63,20 @@ public sealed class ProjectInspection {
     public int CalendarCount { get; }
     /// <summary>Retained native inventory, when present. This can differ from the default save format.</summary>
     public ProjectNativeInfo? NativeInfo { get; }
+    /// <summary>Recognized native source profile. Read-only inspection skips reconstruction. Use AssessSave for the intended edit.</summary>
+    public ProjectNativeEditProfile? NativeEditProfile { get; }
     /// <summary>Observations from parsing the input file.</summary>
     public IReadOnlyList<OfficeDiagnostic> ReadDiagnostics { get; }
+}
+
+/// <summary>Native source handling recognized at inspection time. Access permissions and individual edit checks still apply.</summary>
+public enum ProjectNativeEditProfile {
+    /// <summary>Keep unmodeled records and assess each edit against the source.</summary>
+    PreserveSource,
+    /// <summary>Weekly assignment records were decoded. Dependency previews also require a compatible task graph.</summary>
+    WeeklyAssignments,
+    /// <summary>The writer can rebuild the source model, subject to validating any changes.</summary>
+    Rebuild,
+    /// <summary>Signature storage was detected. Edits invalidate existing signatures.</summary>
+    Signed
 }

@@ -14,9 +14,15 @@ foreach (var chunk in result.Chunks)
     Console.WriteLine(chunk.Text);
 ```
 
-The first table identifies the format and counts. Task rows include parent UIDs,
+The first table identifies the format, producer version when recorded, native
+edit profile and counts. The same file metadata is available in Reader results,
+CLI inspection and MCP inspection. The producer version is a claim in the file.
+The read-only adapter skips reconstruction. Use `AssessSave` on an editable
+document to check the proposed changes.
+
+Task rows include parent UIDs,
 stored dates, progress and plain notes. Assignment rows link task and resource
-UIDs and expose units as a fraction and work in minutes. Dates have no assumed
+UIDs and report work in minutes or material quantity in its own column. Dates have no assumed
 time zone. Empty cells indicate missing values. The project summary, empty rows
 and placeholder assignments are excluded.
 

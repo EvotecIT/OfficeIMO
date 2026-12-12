@@ -265,6 +265,16 @@ The synthetic flat and split files produced in Microsoft Project build 16.0.2062
 | Unknown content | Original bytes retain unmapped fields, recurrence metadata, DDE/OLE records, and other unknown records | Rewriting requires explicit loss permission; retained external records never execute or resolve files |
 | Independent corpus | Eighteen English historical MPX fixtures and four encoding fixtures | Comparison retains derived remaining duration, WBS, and integer-progress differences as observations. No legacy Microsoft Project application readback |
 
+## Inspection and host discovery
+
+`Inspect().NativeEditProfile` distinguishes source preservation, recognized weekly
+assignments, a rebuildable model and detected signature storage. Generation and
+producer version are independent. The producer string comes from the file and
+cannot prove that an edit is safe. Read-only inspection skips reconstruction.
+Check the specific change with `AssessSave`. The Reader summary, CLI inspection
+and MCP `officeimo_inspect` expose format, recorded producer and profile when
+available. MPX has no native profile.
+
 ## Runtime and scale
 
 The package targets `netstandard2.0`, `net10.0`, and Windows `net472`. Contract tests run on Windows for .NET 8/10/.NET Framework 4.7.2 and on Ubuntu WSL for .NET 8/10. Local packed-package consumption and Linux x64 .NET 8 NativeAOT executables exercise the fluent/XML/stream lifecycle and native creation, repeated edits, baselines, templates, and XML conversion. The AOT checks are bounded smoke tests, not coverage of every field or input. Windows x64 trimmed and NativeAOT consumers also exercise strict calculated MPP14 creation, inspection and task edits. macOS and full application integration on other producer builds remain unqualified.

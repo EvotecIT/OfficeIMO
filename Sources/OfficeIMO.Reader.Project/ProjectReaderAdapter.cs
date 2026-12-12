@@ -58,8 +58,9 @@ internal static class ProjectReaderAdapter {
             if (rows.Count > 0) yield return Chunk();
         }
 
-        foreach (var chunk in Table("Project", new[] { "Name", "Format", "Tasks", "Resources", "Assignments" },
-            new[] { new[] { document.Name ?? "", info.DefaultSaveFormat.ToString(), Number(info.TaskCount), Number(info.ResourceCount), Number(info.AssignmentCount) } }))
+        foreach (var chunk in Table("Project", new[] { "Name", "Format", "Tasks", "Resources", "Assignments", "ProducerVersion", "EditProfile" },
+            new[] { new[] { document.Name ?? "", info.DefaultSaveFormat.ToString(), Number(info.TaskCount), Number(info.ResourceCount), Number(info.AssignmentCount),
+                info.NativeInfo?.ProducerVersion ?? "", info.NativeEditProfile?.ToString() ?? "" } }))
             yield return chunk;
         foreach (var chunk in Table("Tasks", new[] { "UID", "ParentUID", "Name", "Start", "Finish", "PercentComplete", "Notes" },
             document.AllTasks.Where(t => t.Uid != 0 && t.IsNull != true).Select(t => new[] {
@@ -69,9 +70,11 @@ internal static class ProjectReaderAdapter {
             document.Resources.Where(r => r.Uid != 0 && r.IsNull != true).Select(r => new[] {
                 Number(r.Uid), r.Name ?? "", r.Type?.ToString() ?? ""
             }))) yield return chunk;
-        foreach (var chunk in Table("Assignments", new[] { "UID", "TaskUID", "ResourceUID", "Units", "WorkMinutes" },
+        foreach (var chunk in Table("Assignments", new[] { "UID", "TaskUID", "ResourceUID", "Units", "WorkMinutes", "MaterialQuantity" },
             document.Assignments.Where(a => a.Task is { Uid: not 0, IsNull: not true } && a.Resource is { Uid: not 0, IsNull: not true })
-                .Select(a => new[] { Number(a.Uid), Number(a.Task!.Uid), Number(a.Resource!.Uid), Number(a.Units?.Value), Number(a.Work?.Minutes) })))
+                .Select(a => new[] { Number(a.Uid), Number(a.Task!.Uid), Number(a.Resource!.Uid), Number(a.Units?.Value),
+                    a.Resource.Type == ProjectResourceType.Material ? "" : Number(a.Work?.Minutes),
+                    a.Resource.Type == ProjectResourceType.Material ? Number(a.Work?.Minutes / 60m) : "" })))
             yield return chunk;
     }
 
