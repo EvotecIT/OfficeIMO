@@ -153,6 +153,19 @@ To move and resize an existing control on a simple Jet 4 or ACE 12 designer, cal
 
 Each addition takes a snapshot of the layout. Later changes to the layout leave the saved report definition unchanged.
 
+## Change controls in an existing layout
+
+For a simple Jet 4 or ACE 12 application, edit the layout before adding code or event bindings. The callback receives a snapshot. All changes to the layout apply together once the callback returns successfully.
+
+```csharp
+database.Reports["GroupedItems"].EditLayout(layout => layout
+    .RemoveControl("GroupEnd")
+    .Label("TotalLabel", "Units in batch", 120, 10, 2200, 340, AccessSection.GroupFooter)
+    .CalculatedTextBox("UnitPair", AccessExpression.Parse("=[Units]*2"), 3200, 20, 2400, 360));
+```
+
+Use `RemoveGrouping()` or `RemovePageSections()` to remove those sections and all their controls. The Detail section and record source remain. Check the [layout editing requirements](SUPPORT.md#native-vba-persistence) before editing a database from another producer.
+
 ## Evaluate report sections
 
 For the grouped report above, supply rows ordered by `GroupId` with nulls first. The plan checks the report before reading any data. Each section exposes its layout in twips and values keyed by control name.

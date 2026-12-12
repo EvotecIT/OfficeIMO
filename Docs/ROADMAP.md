@@ -978,7 +978,7 @@ Acceptance: Access opens changed/generated files without repair, independently o
 
 ### A07 — Forms, reports, macros and VBA authoring
 
-- [ ] Extend the qualified native application-object codecs to typed create/edit/delete of sections, labels/text boxes/buttons/images, bound controls, common form/report properties and stable object/event references. Preserve unsupported controls and block unsafe interactions with them.
+- [ ] Extend [structural layout editing](../Sources/OfficeIMO.Access/SUPPORT.md#native-vba-persistence) to images, additional section and control types, common form/report properties and layouts with event or code references. Preserve unsupported controls and block unsafe interactions with them.
 - [ ] Extend [loaded SELECT editing](../Sources/OfficeIMO.Access/SUPPORT.md) to additional producer layouts, custom navigation groups and other query kinds. Preserve unrecognized native records and original SQL for unsupported grammar. Qualify changes against Access query design and reopened state, and block unproven references in SQL and VBA.
 - [ ] Extend the [qualified macro profiles](../Sources/OfficeIMO.Access/SUPPORT.md#native-vba-persistence) to argument-bearing actions beyond literal message boxes, additional control bindings and table events beyond AfterInsert, AfterUpdate and AfterDelete. Retain argument order and event associations without executing definitions.
 - [ ] Extend the [qualified VBA and event authoring contract](../Sources/OfficeIMO.Access/SUPPORT.md#native-vba-persistence) to Jet compact version-19 event designers, remaining control/event layouts and incremental designer deltas without losing unknown native records.

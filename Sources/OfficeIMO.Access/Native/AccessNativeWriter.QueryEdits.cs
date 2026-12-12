@@ -2,7 +2,7 @@ namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
         // Decode only the grammar we can reproduce record for record. Normalized SQL alone
         // cannot prove that replacing the underlying rows would preserve unknown attributes.
-        private static void RequireCanonicalSelect(AccessDocument document, AccessQueryDefinition query) {
+        internal static void RequireCanonicalSelect(AccessDocument document, AccessQueryDefinition query) {
             NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' is not a canonical local SELECT.");
             var records = query.NativeRecords;
             if (query.NativeFlags != 0 || !query.HasSql || records.Count > 515) throw Unsupported();

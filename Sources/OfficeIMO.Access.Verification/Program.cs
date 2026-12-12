@@ -246,19 +246,31 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
         .TextBox("ItemText", field, 1400, 120, 2800, 360)
         .Button("Done", "Finish", 4800, 120, 1400, 360);
     if (args[0] == "--new-application")
-        formLayout.TextBox("UnitPair", document.Tables["Batches"].Columns["Units"], 1500, 650, 2600, 360);
+        formLayout.Label("TemporaryLabel", "Remove", 1500, 650, 2600, 360);
     document.Forms.Add("DirectoryForm", formLayout);
     var layout = new AccessDesign("Directory summary", 8100, 1800)
         .Label("Heading", "Item", 200, 200, 1200, 400)
         .TextBox("ReportItem", field, 1500, 200, 3000, 400);
-    if (args[0] == "--new-application") layout.GroupBy(document.Tables["Batches"].Columns["GroupId"], 480, 390)
-        .CalculatedTextBox("GroupTotal", AccessExpression.Parse("=Count(*)"), 2800, 20, 2400, 360, AccessSection.GroupFooter)
-        .Label("GroupEnd", "End of batch", 120, 10, 2200, 340, AccessSection.GroupFooter)
-        .PageSections(480, 420)
-        .Label("PageTitle", "Batch summary", 120, 20, 2200, 360, AccessSection.PageHeader)
-        .Label("PageNote", "Internal", 140, 30, 1800, 270, AccessSection.PageFooter)
-        .TextBox("GroupNumber", document.Tables["Batches"].Columns["GroupId"], 200, 20, 2000, 400, AccessSection.GroupHeader);
-    document.Reports.Add("DirectoryReport", layout);
+    if (args[0] == "--new-application") layout.Button("TemporaryButton", "Remove", 5000, 200, 1000, 400);
+    var summary = document.Reports.Add("DirectoryReport", layout);
+    if (args[0] == "--new-application") {
+        document.Forms["DirectoryForm"].EditLayout(formDesign => formDesign.RemoveControl("TemporaryLabel")
+            .TextBox("UnitPair", document.Tables["Batches"].Columns["Units"], 1500, 650, 2600, 360));
+        var plain = document.Reports.Add("PlainReport", new AccessDesign("Items")
+            .GroupBy(document.Tables["Batches"].Columns["GroupId"], 480, 390)
+            .PageSections(480, 420)
+            .Label("DropPage", "Header", 120, 10, 1200, 340, AccessSection.PageHeader)
+            .Label("DropGroup", "Group", 120, 10, 1200, 340, AccessSection.GroupHeader)
+            .TextBox("KeptItem", field, 100, 100, 2400, 360));
+        plain.EditLayout(d => d.RemoveGrouping().RemovePageSections());
+        summary.EditLayout(reportDesign => reportDesign.RemoveControl("TemporaryButton").GroupBy(document.Tables["Batches"].Columns["GroupId"], 480, 390)
+            .CalculatedTextBox("GroupTotal", AccessExpression.Parse("=Count(*)"), 2800, 20, 2400, 360, AccessSection.GroupFooter)
+            .Label("GroupEnd", "End of batch", 120, 10, 2200, 340, AccessSection.GroupFooter)
+            .PageSections(480, 420)
+            .Label("PageTitle", "Batch summary", 120, 20, 2200, 360, AccessSection.PageHeader)
+            .Label("PageNote", "Internal", 140, 30, 1800, 270, AccessSection.PageFooter)
+            .TextBox("GroupNumber", document.Tables["Batches"].Columns["GroupId"], 200, 20, 2000, 400, AccessSection.GroupHeader));
+    }
     var form = document.Forms["DirectoryForm"];
     document.Macros.Add("StopReview", AccessMacroAction.StopMacro);
     form.CodeBehind("Private Sub Title_Click()\r\n    ' Inert fixture\r\nEnd Sub\r\n");

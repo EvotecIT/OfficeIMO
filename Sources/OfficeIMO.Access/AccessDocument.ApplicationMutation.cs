@@ -63,7 +63,7 @@ namespace OfficeIMO.Access {
             var previousDependencies = Dependencies;
             hostRefresh.Apply();
             attach?.Invoke();
-            if (operation is "designer.bind" or "designer.expression" || created is AccessDesigner) {
+            if (operation is "designer.bind" or "designer.expression" or "designer.layout" || created is AccessDesigner) {
                 try { next.ReadProjection.LoadDependencies(); }
                 catch {
                     detach?.Invoke();

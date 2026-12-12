@@ -62,10 +62,27 @@ foreach ($extension in 'mdb','accdb') {
                 $macro = Join-Path $root "$extension-$phase-macro.txt"
                 $app.SaveAsText(4,'StopReview',$macro)
                 if ((Get-Content -LiteralPath $macro -Raw) -notmatch 'Action ="StopMacro"') { throw 'Macro definition changed.' }
+                if ($NewApplication) {
+                    $plain = Join-Path $root "$extension-$phase-PlainReport.txt"
+                    $app.SaveAsText(3, 'PlainReport', $plain)
+                    $definition = Get-Content -LiteralPath $plain -Raw
+                    if ($definition -match 'DropPage|DropGroup|Begin (GroupLevel|GroupHeader|GroupFooter|PageHeader|PageFooter)' -or
+                        $definition -notmatch 'Name ="KeptItem"') { throw "Unexpected sections on PlainReport in $phase." }
+                    $app.DoCmd.OpenReport('PlainReport', 1)
+                    try {
+                        if ($app.Reports.Item('PlainReport').Controls.Item('KeptItem').ControlSource -cne 'Item') {
+                            throw "PlainReport field changed in $phase."
+                        }
+                        if ($phase -ne 'reopened') { $app.DoCmd.Save(3,'PlainReport') }
+                    } finally { $app.DoCmd.Close(3,'PlainReport',2) }
+                }
                 foreach ($kind in 2,3) {
                     $name = if ($kind -eq 2) { 'DirectoryForm' } else { 'DirectoryReport' }
                     $export = Join-Path $root "$extension-$phase-$name.txt"
                     $app.SaveAsText($kind, $name, $export)
+                    if ($NewApplication -and (Get-Content -LiteralPath $export -Raw) -match 'TemporaryLabel|TemporaryButton') {
+                        throw "Removed controls survived on $name in $phase."
+                    }
                     if ($kind -eq 2) {
                         $text = Get-Content -LiteralPath $export -Raw
                         if (!$text.Contains('Private Sub Title_Click()') -or !$text.Contains('Inert fixture')) { throw 'Code-behind was lost.' }

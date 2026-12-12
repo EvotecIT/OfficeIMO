@@ -18,6 +18,10 @@ namespace OfficeIMO.Access {
         /// <summary>Qualified designer property tree; null means the definition remains opaque.</summary>
         public AccessDesignerNode? Definition { get; internal set; }
 
+        /// <summary>Edits controls and adds sections on a simple inert layout. The callback receives a detached layout snapshot.</summary>
+        public void EditLayout(Action<AccessDesign> edit, CancellationToken cancellationToken = default) =>
+            Document.EditLayout(this, edit, cancellationToken);
+
         /// <summary>Changes the explicit caption of this form, report or a named label or button in its designer.</summary>
         public void SetCaption(string caption, string? controlName = null, CancellationToken cancellationToken = default) =>
             Document.EditDesigner(this, controlName, null, caption, cancellationToken);

@@ -16,6 +16,7 @@ namespace OfficeIMO.Access {
     /// <summary>A form or report layout. All measurements are in twips (1,440 per inch).</summary>
     public sealed class AccessDesign {
         internal readonly List<(short Kind, string Name, string? Caption, AccessColumn? Field, int Left, int Top, int Width, int Height, AccessSection Section, AccessExpression? Expression)> Controls = new();
+        internal readonly HashSet<string> Removed = new(StringComparer.OrdinalIgnoreCase);
         internal AccessTable? Source { get; private set; }
 
         /// <summary>Creates a layout with one Detail section.</summary>
@@ -34,6 +35,16 @@ namespace OfficeIMO.Access {
         public int Width { get; }
         /// <summary>Detail section height in twips.</summary>
         public int DetailHeight { get; }
+
+        /// <summary>Removes one named control from this layout. A missing name is an error.</summary>
+        public AccessDesign RemoveControl(string name) {
+            ValidateName(name);
+            int index = Controls.FindIndex(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) throw new ArgumentException("Choose an existing control.", nameof(name));
+            Removed.Add(Controls[index].Name);
+            Controls.RemoveAt(index);
+            return this;
+        }
 
         /// <summary>Add a static label to a section.</summary>
         public AccessDesign Label(string name, string caption, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
@@ -94,6 +105,33 @@ namespace OfficeIMO.Access {
             PageHeaderHeight = headerHeight;
             PageFooterHeight = footerHeight;
             return this;
+        }
+
+        /// <summary>Removes the paired page sections and all controls they contain.</summary>
+        public AccessDesign RemovePageSections() {
+            if (PageHeaderHeight == 0) throw new InvalidOperationException("The layout has no page sections.");
+            RemoveSectionControls(AccessSection.PageHeader, AccessSection.PageFooter);
+            PageHeaderHeight = PageFooterHeight = 0;
+            return this;
+        }
+
+        /// <summary>Removes the grouping level, its header and footer and their controls. The record source is retained.</summary>
+        public AccessDesign RemoveGrouping() {
+            if (GroupField == null) throw new InvalidOperationException("The layout has no group.");
+            RemoveSectionControls(AccessSection.GroupHeader, AccessSection.GroupFooter);
+            GroupField = null;
+            GroupHeaderHeight = 0;
+            GroupFooterHeight = null;
+            return this;
+        }
+
+        private void RemoveSectionControls(AccessSection header, AccessSection footer) {
+            for (int i = Controls.Count - 1; i >= 0; i--) {
+                var control = Controls[i];
+                if (control.Section != header && control.Section != footer) continue;
+                Removed.Add(control.Name);
+                Controls.RemoveAt(i);
+            }
         }
 
         internal AccessColumn? GroupField { get; private set; }

@@ -124,7 +124,7 @@
     {
       "operation": "application.designer.edit",
       "supported": true,
-      "boundary": "Qualified compact version-19 or expanded version-21 form, report, label and button captions and local text box bindings in Jet 4, ACE 12 and 14. Jet 4 and ACE 12 support changing a text box to a calculated Detail value or group footer aggregate. Simple Jet 4 and ACE 12 layouts with explicit dimensions support control bounds, designer width and Detail, page and group section heights."
+      "boundary": "Qualified compact version-19 or expanded version-21 form, report, label and button captions and local text box bindings in Jet 4, ACE 12 and 14. Jet 4 and ACE 12 support changing a text box to a calculated Detail value or group footer aggregate. EditLayout adds or removes controls and report sections in simple inert Jet 4 and ACE 12 applications. Simple Jet 4 and ACE 12 layouts with explicit dimensions support control bounds, designer width and Detail, page and group section heights."
     },
     {
       "operation": "application.events.write",

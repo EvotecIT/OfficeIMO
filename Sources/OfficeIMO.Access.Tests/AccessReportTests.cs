@@ -106,6 +106,71 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains(loaded.Dependencies, d => d.Kind == "expression-field" && d.TargetObjectId == loaded.Tables["Items"].Columns["Batch"].Id);
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void StructuralEditsPreserveIdentitiesAndRefreshDependenciesAcrossRollbackAndReopen(AccessFileFormat format) {
+            using var app = Create(format);
+            var report = app.Reports["Summary"];
+            var original = report.Definition!;
+            byte[] ProductId(AccessDesigner source) => source.Definition!.Children.Single(n => n.Name == "Detail")
+                .Children.Single(c => c.Name == "Product").Properties.Single(p => p.NativeCode == 376).Payload.GetBytes();
+            byte[] identity = ProductId(report);
+            report.EditLayout(_ => { });
+            Assert.False(app.IsModified);
+            using (app.BeginUpdate()) {
+                report.EditLayout(d => d.RemoveGrouping().RemovePageSections().RemoveControl("doubled"));
+                Assert.Single(report.Definition!.Children);
+                Assert.DoesNotContain(app.Dependencies, d => d.Kind == "group-source" || d.Kind == "expression-field");
+                Assert.Equal(identity, ProductId(report));
+            }
+            Assert.Same(original, report.Definition);
+            Assert.Contains(app.Dependencies, d => d.Kind == "group-source");
+            report.EditLayout(d => d.RemoveControl("Doubled").CalculatedTextBox("Triple",
+                AccessExpression.Parse("=[Units]*3"), 1000, 0, 900, 360));
+            report.EditLayout(d => d.RemoveGrouping().RemovePageSections());
+            Assert.Equal(identity, ProductId(report));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var loaded = AccessDocument.Load(stream);
+            var restored = loaded.Reports["Summary"];
+            Assert.Equal(identity, ProductId(restored));
+            var detail = Assert.Single(restored.PrepareReport().Evaluate("Items", new[] { Row(3, 5) }, Culture, Clock));
+            Assert.Equal(15, detail.Values["Triple"]);
+            Assert.False(detail.Values.ContainsKey("Doubled"));
+            Assert.DoesNotContain(loaded.Dependencies, d => d.Kind == "group-source");
+            restored.EditLayout(d => d.GroupBy(loaded.Tables["Items"].Columns["Batch"], 400)
+                .Label("BatchLabel", "Batch", 0, 0, 1200, 300, AccessSection.GroupHeader));
+            Assert.Equal("Batch", restored.PrepareReport().GroupField);
+        }
+
+        [Fact]
+        public void LayoutEditsBlockReentrancyCancellationAndEventReferences() {
+            using var app = Create(AccessFileFormat.Accdb);
+            var report = app.Reports["Summary"];
+            var original = report.Definition;
+            Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.RemoveControl("Product").RemoveControl("Missing")));
+            Assert.Throws<InvalidOperationException>(() => report.EditLayout(d => report.SetCaption("Reentrant")));
+            using var stop = new CancellationTokenSource();
+            Assert.Throws<OperationCanceledException>(() => report.EditLayout(d => {
+                d.RemoveGrouping();
+                stop.Cancel();
+            }, stop.Token));
+            Assert.Same(original, report.Definition);
+            Assert.False(app.IsModified);
+            var form = app.Forms.Add("Menu", new AccessDesign("Items").Button("Go", "Go", 0, 0, 900, 360));
+            form.EditLayout(d => d.RemoveControl("Go").Button("CloseMenu", "Close", 0, 0, 900, 360));
+            Assert.Equal("CloseMenu", Assert.Single(Assert.Single(form.Definition!.Children).Children).Name);
+            app.Macros.Add("Halt", AccessMacroAction.StopMacro);
+            form.SetEventBinding(AccessEventKind.Click, "Halt", "CloseMenu");
+            bool called = false;
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(d => { called = true; d.RemoveControl("CloseMenu"); }));
+            Assert.False(called);
+            Assert.Equal("Halt", form.Definition!.Children.Single().Children.Single().EventBindings.Single().Expression);
+            Assert.Throws<NotSupportedException>(() => report.EditLayout(d => d.RemoveControl("Product")));
+        }
+
         [Fact]
         public void UnknownControlExpressionBlocksReplacementAndRebinding() {
             using var app = Create(AccessFileFormat.Accdb);
