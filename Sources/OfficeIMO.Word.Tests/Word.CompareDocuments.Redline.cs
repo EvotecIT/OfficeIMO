@@ -1633,16 +1633,19 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(paragraph.Descendants<InsertedRun>(), run => run.InnerText.Contains("Before", StringComparison.Ordinal) || run.InnerText.Contains("after", StringComparison.Ordinal));
         }
 
-        [Fact]
-        public void CompareKeepsDeletedPictureOutsideTextBoxAtAlignedGap() {
-            string source = Path.Combine(_directoryWithFiles, "deleted_picture_box_source.docx");
-            string target = Path.Combine(_directoryWithFiles, "deleted_picture_box_target.docx");
-            string output = Path.Combine(_directoryWithFiles, "deleted_picture_box_result.docx");
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareKeepsDeletedPictureOutsideTextBoxAtAlignedGap(bool leading) {
+            string source = Path.Combine(_directoryWithFiles, $"deleted_picture_box_source_{leading}.docx");
+            string target = Path.Combine(_directoryWithFiles, $"deleted_picture_box_target_{leading}.docx");
+            string output = Path.Combine(_directoryWithFiles, $"deleted_picture_box_result_{leading}.docx");
             using (WordDocument document = WordDocument.Create(source)) {
                 document.AddParagraph("Before");
                 var illustrated = document.AddParagraph();
+                if (!leading) illustrated.Text("After");
                 illustrated.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
-                illustrated.Text("After");
+                if (leading) illustrated.Text("After");
                 document.AddParagraph("TailSource");
                 document.Save();
             }
@@ -1662,7 +1665,8 @@ namespace OfficeIMO.Tests {
             Body body = WordPartXml.Body(redline);
             DeletedRun picture = Assert.Single(body.Descendants<DeletedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
             var after = body.Elements<Paragraph>().Single(p => p.InnerText == "After");
-            Assert.Same(picture, after.Elements().First(e => e is DeletedRun or Run));
+            var content = after.Elements().Where(e => e is DeletedRun or Run);
+            Assert.Same(picture, leading ? content.First() : content.Last());
             Assert.DoesNotContain(picture.Ancestors(), node => node.LocalName == "txbxContent");
         }
 
@@ -2103,12 +2107,27 @@ namespace OfficeIMO.Tests {
             Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
-        [Fact]
-        public void CompareStructureKeepsTheMatchedBlankBeforeADeletedCell() {
-            string prefix = Path.Combine(_directoryWithFiles, "compare_matched_blank");
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CompareStructureKeepsTheMatchedBlankBeforeADeletedCell(bool continuation) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_matched_blank_" + continuation);
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
-            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "A", "", "D", "Z" }));
-            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "X", "A", "", "Z" }));
+            Table original = CreateComparisonTable(new[] { "A", "", "D", "Z" });
+            Table revised = CreateComparisonTable(new[] { "X", "A", "", "Z" });
+            if (continuation) {
+                foreach (Table table in new[] { original, revised }) {
+                    var rowCells = table.Descendants<TableCell>().ToList();
+                    int column = rowCells.FindIndex(cell => cell.InnerText == "");
+                    var heading = new TableRow(rowCells.Select((_, index) => new TableCell(
+                        new TableCellProperties(), new Paragraph(new Run(new Text("Heading " + index))))));
+                    heading.Elements<TableCell>().ElementAt(column).TableCellProperties!.Append(new VerticalMerge { Val = MergedCellValues.Restart });
+                    table.InsertBefore(heading, table.GetFirstChild<TableRow>());
+                    rowCells[column].PrependChild(new TableCellProperties(new VerticalMerge()));
+                }
+            }
+            CreateDocumentWithTables(source, original);
+            CreateDocumentWithTables(target, revised);
 
             WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
                 OutputMode = WordComparisonOutputMode.TrackedChanges,
