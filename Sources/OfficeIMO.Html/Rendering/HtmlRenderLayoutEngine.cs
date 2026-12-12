@@ -325,6 +325,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement root,
         double contentWidth,
         HtmlRenderBoxStyle rootStyle) {
+        if (_document.DocumentElement is IElement html && !ReferenceEquals(root, html)) {
+            HtmlRenderBoxStyle documentStyle = _styleResolver.Resolve(html, contentWidth);
+            if (documentStyle.Position == "absolute" && documentStyle.Display is not ("none" or "contents")) {
+                return new[] { LayoutAbsoluteDocumentRoot(html, documentStyle, contentWidth) };
+            }
+        }
         if (rootStyle.Display == "none") return Array.Empty<HtmlRenderFlowBlock>();
         if (rootStyle.Display == "contents") {
             IReadOnlyList<HtmlRenderFlowBlock> children = BuildChildBlocks(root, contentWidth, rootStyle, 0);

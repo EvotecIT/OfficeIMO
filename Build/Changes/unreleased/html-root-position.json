@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Html"
+  ],
+  "description": "An absolutely positioned HTML root now paints its border and content at the specified offsets from the initial containing block."
+}

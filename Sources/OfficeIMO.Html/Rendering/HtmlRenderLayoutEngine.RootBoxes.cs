@@ -30,6 +30,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
+    private HtmlRenderFlowBlock LayoutAbsoluteDocumentRoot(IElement html, HtmlRenderBoxStyle style, double width) {
+        var request = new PositionedElementRequest(html, html, html, RootBoxStyle(html, style), style,
+            0, 0, 0, null, Array.Empty<PositionedArtifactBoundary>(), Array.Empty<FlattenedSemanticBoundary>());
+        PositionedLayer layer = LayoutPositionedElement(request, width, _activePageGeometry.ContentHeight);
+        return layer.Block.WithVisuals(layer.Block.Visuals.Select((visual, index) =>
+            visual.Translate(layer.X, layer.Y, index)),
+            width: Math.Max(width, layer.X + layer.Block.Width), height: Math.Max(0D, layer.Y + layer.Block.Height))
+            .WithLayoutViewport(_activePageGeometry.Width, _activePageGeometry.Height);
+    }
+
     private bool RequiresRootBox(IElement root, HtmlRenderBoxStyle style) =>
         style.Position != "static" || EstablishesTransformedContainingBlock(style) || style.HasBorderLayout || style.HorizontalInsets != 0D || style.VerticalInsets != 0D ||
         style.MarginLeft != 0D || style.MarginRight != 0D || style.MarginTop != 0D || style.MarginBottom != 0D;
@@ -41,6 +51,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 continuationTarget, continuationLogicalCharacters, pageBoundary);
             return BuildNormalFlowSurface(children, width, root, retainsRootReflow: true);
         }
+        HtmlRenderBoxStyle boxStyle = RootBoxStyle(root, style);
+        HtmlRenderBoxStyle parentStyle = root.ParentElement == null ? boxStyle : _styleResolver.Resolve(root.ParentElement, width);
+        HtmlRenderFlowBlock block = LayoutElement(root, width, boxStyle, parentStyle, 0,
+            continuationTarget, continuationLogicalCharacters, pageBoundary);
+        // A propagated canvas background no longer paints a root-box rectangle,
+        // but its authored width and trailing padding still bound the scroll surface.
+        double outerWidth = boxStyle.MarginLeft + boxStyle.MarginRight
+            + ResolveBoxWidth(Math.Max(1D, width - boxStyle.MarginLeft - boxStyle.MarginRight), boxStyle);
+        return block.WithVisuals(block.Visuals, width: Math.Max(width, outerWidth))
+            .WithLayoutViewport(_activePageGeometry.Width, _activePageGeometry.Height);
+    }
+
+    private HtmlRenderBoxStyle RootBoxStyle(IElement root, HtmlRenderBoxStyle style) {
         var boxStyle = style.Clone();
         // The canvas owns a propagated background. Paint the root border and content
         // without compositing a translucent background a second time over that canvas.
@@ -55,14 +78,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
             boxStyle.OverflowX = "visible";
             boxStyle.OverflowY = "visible";
         }
-        HtmlRenderBoxStyle parentStyle = root.ParentElement == null ? boxStyle : _styleResolver.Resolve(root.ParentElement, width);
-        HtmlRenderFlowBlock block = LayoutElement(root, width, boxStyle, parentStyle, 0,
-            continuationTarget, continuationLogicalCharacters, pageBoundary);
-        // A propagated canvas background no longer paints a root-box rectangle,
-        // but its authored width and trailing padding still bound the scroll surface.
-        double outerWidth = boxStyle.MarginLeft + boxStyle.MarginRight
-            + ResolveBoxWidth(Math.Max(1D, width - boxStyle.MarginLeft - boxStyle.MarginRight), boxStyle);
-        return block.WithVisuals(block.Visuals, width: Math.Max(width, outerWidth))
-            .WithLayoutViewport(_activePageGeometry.Width, _activePageGeometry.Height);
+        return boxStyle;
     }
 }
