@@ -1,0 +1,91 @@
+using System.Globalization;
+
+namespace OfficeIMO.Access {
+    /// <summary>An immutable, explicitly evaluated Access control expression in the supported pure subset.</summary>
+    public sealed partial class AccessExpression {
+        private delegate object? EvaluateNode(AccessExpressionContext context);
+        private readonly EvaluateNode _root;
+
+        private AccessExpression(string source, EvaluateNode root) {
+            Source = source;
+            _root = root;
+        }
+
+        /// <summary>Original expression text, including the leading equals sign.</summary>
+        public string Source { get; }
+
+        /// <summary>Parses an expression without reading fields or invoking any function.</summary>
+        public static AccessExpression Parse(string source) {
+            if (source == null) throw new ArgumentNullException(nameof(source));
+            if (source.Length > 4096) throw new ArgumentException("An expression cannot exceed 4096 characters.", nameof(source));
+            return new AccessExpression(source, new Parser(source).Parse());
+        }
+
+        /// <summary>Evaluates against explicit inputs. Access Null is returned as null. Unsupported coercions throw.</summary>
+        public object? Evaluate(AccessExpressionContext context) =>
+            _root(context ?? throw new ArgumentNullException(nameof(context)));
+
+        private static object? Binary(char op, object? left, object? right, CultureInfo culture) {
+            if (op == '&') {
+                if (left == null && right == null) return null;
+                string prefix = Text(left, culture);
+                string suffix = Text(right, culture);
+                if (prefix.Length + suffix.Length > AccessExpressionContext.MaximumText)
+                    throw new InvalidOperationException("The concatenated text exceeds the expression limit.");
+                return prefix + suffix;
+            }
+            if (left == null || right == null) return null;
+            if (left is not int a || right is not int b)
+                throw new NotSupportedException("Arithmetic and comparison require integer operands.");
+            return op switch {
+                '+' => checked(a + b),
+                '-' => checked(a - b),
+                '*' => checked(a * b),
+                '=' => a == b,
+                '<' => a < b,
+                '>' => a > b,
+                _ => throw new NotSupportedException()
+            };
+        }
+
+        private static string Text(object? value, CultureInfo culture) => value switch {
+            null => "",
+            string text => text,
+            int number => number.ToString(culture),
+            bool flag => flag ? "-1" : "0",
+            _ => throw new NotSupportedException("Format dates explicitly before concatenating.")
+        };
+
+        private static EvaluateNode Function(string name, List<EvaluateNode> args) {
+            switch (name.ToUpperInvariant(), args.Count) {
+                case ("DATE", 0): return c => c.AsOf.Date;
+                case ("NOW", 0): return c => c.AsOf;
+                case ("ISNULL", 1): return c => args[0](c) == null;
+                case ("IIF", 3): return c => {
+                    // Both arguments are evaluated, even if the condition is null.
+                    var test = args[0](c);
+                    var yes = args[1](c);
+                    var no = args[2](c);
+                    return test switch {
+                        true => yes, false or null => no,
+                        _ => throw new NotSupportedException("IIf requires a Boolean or Null condition.")
+                    };
+                };
+                case ("FORMAT", 2): return c => (args[0](c), args[1](c)) switch {
+                    (DateTime date, "yyyy-mm-dd") => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    (int number, "0.00") => number.ToString("0.00", c.Culture),
+                    _ => throw new NotSupportedException("Format requires a date with yyyy-mm-dd or an integer with 0.00.")
+                };
+                case ("LEN", 1): return c => Unary(args[0](c), (string text) => text.Length);
+                case ("TRIM", 1): return c => Unary(args[0](c), (string text) => text.Trim(' '));
+                case ("YEAR", 1): return c => Unary(args[0](c), (DateTime date) => date.Year);
+                case ("MONTH", 1): return c => Unary(args[0](c), (DateTime date) => date.Month);
+                case ("DAY", 1): return c => Unary(args[0](c), (DateTime date) => date.Day);
+                default: throw new NotSupportedException("Unsupported Access function or argument count.");
+            }
+        }
+
+        private static object? Unary<T>(object? value, Func<T, object> operation) =>
+            value == null ? null : value is T typed ? operation(typed) : throw new NotSupportedException("Unsupported function argument type.");
+    }
+}

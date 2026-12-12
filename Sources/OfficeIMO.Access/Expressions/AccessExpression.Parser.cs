@@ -1,0 +1,112 @@
+using System.Globalization;
+using System.Text;
+
+namespace OfficeIMO.Access {
+    public sealed partial class AccessExpression {
+        private sealed class Parser {
+            private readonly string _source;
+            private int _position;
+            private int _operands;
+
+            internal Parser(string source) => _source = source;
+
+            internal EvaluateNode Parse() {
+                Require('=');
+                var result = Expression(1, 0);
+                if (Peek() != '\0' || _position != _source.Length) throw Invalid();
+                return result;
+            }
+
+            private EvaluateNode Expression(int minimum, int depth) {
+                if (depth > 32 || ++_operands > 128)
+                    throw new NotSupportedException("The expression exceeds the nesting or operand limit.");
+                var result = Primary(depth);
+                while (true) {
+                    char op = Peek();
+                    int precedence = op switch { '=' or '<' or '>' => 1, '&' => 2, '+' or '-' => 3, '*' => 4, _ => 0 };
+                    if (precedence < minimum) return result;
+                    _position++;
+                    var left = result;
+                    var right = Expression(precedence + 1, depth + 1);
+                    result = context => Binary(op, left(context), right(context), context.Culture);
+                }
+            }
+
+            private EvaluateNode Primary(int depth) {
+                char first = Peek();
+                int start = _position;
+                if (Take('(')) {
+                    var value = Expression(1, depth + 1);
+                    Require(')');
+                    return value;
+                }
+                if (Take('[')) {
+                    int end = _source.IndexOf(']', _position);
+                    if (end < 0) throw Invalid();
+                    string field = _source.Substring(_position, end - _position);
+                    if (string.IsNullOrWhiteSpace(field) || field.Length > 64 || field.IndexOfAny(new[] { '[', '\0' }) >= 0)
+                        throw Invalid();
+                    _position = end + 1;
+                    return context => context.Resolve(field);
+                }
+                if (Take('"')) {
+                    var text = new StringBuilder();
+                    while (_position < _source.Length) {
+                        char c = _source[_position++];
+                        if (c == '"') {
+                            if (_position == _source.Length || _source[_position] != '"') {
+                                string literal = text.ToString();
+                                return _ => literal;
+                            }
+                            _position++;
+                        }
+                        text.Append(c);
+                    }
+                    throw Invalid();
+                }
+                if (first is '-' or >= '0' and <= '9') {
+                    if (first == '-') _position++;
+                    while (_position < _source.Length && _source[_position] is >= '0' and <= '9') _position++;
+                    if (!int.TryParse(_source.Substring(start, _position - start), NumberStyles.AllowLeadingSign,
+                        CultureInfo.InvariantCulture, out int number)) throw Invalid();
+                    return _ => number;
+                }
+                while (_position < _source.Length && _source[_position] is >= 'a' and <= 'z' or >= 'A' and <= 'Z') _position++;
+                if (_position == start) throw Invalid();
+                string name = _source.Substring(start, _position - start);
+                switch (name.ToUpperInvariant()) {
+                    case "NULL": return _ => null;
+                    case "TRUE": return _ => true;
+                    case "FALSE": return _ => false;
+                }
+                Require('(');
+                var args = new List<EvaluateNode>();
+                if (!Take(')')) {
+                    do {
+                        if (args.Count == 3) throw Invalid();
+                        args.Add(Expression(1, depth + 1));
+                    } while (Take(','));
+                    Require(')');
+                }
+                return Function(name, args);
+            }
+
+            private char Peek() {
+                while (_position < _source.Length && char.IsWhiteSpace(_source[_position])) _position++;
+                return _position == _source.Length ? '\0' : _source[_position];
+            }
+
+            private bool Take(char expected) {
+                if (Peek() != expected) return false;
+                _position++;
+                return true;
+            }
+
+            private void Require(char expected) {
+                if (!Take(expected)) throw Invalid();
+            }
+
+            private FormatException Invalid() => new FormatException($"Invalid or unsupported Access expression at offset {_position}.");
+        }
+    }
+}

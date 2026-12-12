@@ -4,6 +4,23 @@ using System.Data;
 using System.Text;
 using System.Text.Json;
 
+if (args.Length == 2 && args[0] == "--expression-values") {
+    var context = new AccessExpressionContext(System.Globalization.CultureInfo.CurrentCulture,
+        new DateTime(2024, 12, 23), new AccessRowValues { ["Units"] = 125, ["Title"] = "  Stock  " },
+        new AccessRowValues { ["Minimum"] = 120 });
+    string[] expressions = {
+        @"=IIf(IsNull(Null),""empty"",""value"")",
+        @"=IIf(Null,""yes"",""no"")",
+        @"=Len(Trim([Title]))", @"=Null & ""x""", @"=Null & Null", @"=True & ""!""",
+        @"=Null + 5", @"=Len(Null)", @"=1 + 2 * 3", @"=Year(Date())",
+        @"=Format(Date(),""yyyy-mm-dd"")", @"=Format([Units],""0.00"")",
+        @"=IIf([Units]>[Minimum],Trim([Title]),""none"")"
+    };
+    File.WriteAllText(args[1], JsonSerializer.Serialize(expressions.Select(source =>
+        AccessExpression.Parse(source).Evaluate(context)).ToArray()));
+    return;
+}
+
 if (args.Length == 2 && args[0] == "--offline-faults") {
     OfflineSaveVerification.Run(args[1]);
     return;

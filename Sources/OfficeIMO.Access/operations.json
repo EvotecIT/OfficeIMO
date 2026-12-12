@@ -147,9 +147,14 @@
       "boundary": "Password, encryption and signature state is NotAssessed."
     },
     {
+      "operation": "expression.evaluate",
+      "supported": true,
+      "boundary": "Explicit evaluation of bounded scalar control expressions with supplied fields, parameters, culture and clock. No SQL, VBA, host calls or automatic document evaluation."
+    },
+    {
       "operation": "report.render",
       "supported": false,
-      "boundary": "Native report definitions and expression evaluation are not qualified."
+      "boundary": "Static layout, pagination and report output are not qualified."
     }
   ]
 }

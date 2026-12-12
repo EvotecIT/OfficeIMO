@@ -147,6 +147,24 @@ To move and resize an existing control on a simple Jet 4 or ACE 12 designer, cal
 
 Each addition takes a snapshot of the layout. Later changes to the layout leave the saved report definition unchanged.
 
+## Evaluate a control expression
+
+Parse once and supply the values for each evaluation. The expression can come from a text box's `ControlSource` when it starts with `=`. A missing value raises an error. Supply `null` or `DBNull.Value` for Access Null.
+
+```csharp
+var expression = AccessExpression.Parse(
+    "=IIf([Units] > [Minimum], Trim([Item]) & \" (\" & [Units] & \")\", \"Low stock\")");
+var context = new AccessExpressionContext(
+    System.Globalization.CultureInfo.GetCultureInfo("en-US"),
+    new DateTime(2024, 12, 23),
+    fields: new AccessRowValues { ["Item"] = " Paper ", ["Units"] = 15 },
+    parameters: new AccessRowValues { ["Minimum"] = 10 });
+
+var label = expression.Evaluate(context); // Paper (15)
+```
+
+The [expression profile](SUPPORT.md#scalar-control-expressions) lists supported functions, value types and limits. Loading and saving never evaluate expressions. Evaluation has no connection to Access, a query provider, VBA or the current system clock.
+
 ## Define a table data macro
 
 In an ACE 14 application, set an AfterInsert, AfterUpdate or AfterDelete definition on a local table. The definition stays inert. Access can execute it later when someone inserts a record with active content enabled. OfficeIMO refuses offline row edits to tables with data macros.

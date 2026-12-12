@@ -1,0 +1,46 @@
+using System.Globalization;
+
+namespace OfficeIMO.Access {
+    /// <summary>Explicit inputs for one Access expression evaluation. No host state or databases are consulted.</summary>
+    public sealed class AccessExpressionContext {
+        private readonly Dictionary<string, object?> _values = new(StringComparer.OrdinalIgnoreCase);
+        internal const int MaximumText = 65535;
+
+        /// <summary>Captures a Gregorian local wall clock, display culture, optional row and named parameters.</summary>
+        public AccessExpressionContext(CultureInfo culture, DateTime asOf,
+            IReadOnlyDictionary<string, object?>? fields = null, IReadOnlyDictionary<string, object?>? parameters = null) {
+            if (culture == null) throw new ArgumentNullException(nameof(culture));
+            if (asOf.Kind != DateTimeKind.Unspecified) throw new ArgumentException("Supply an unspecified local wall clock.", nameof(asOf));
+            Culture = CultureInfo.ReadOnly((CultureInfo)culture.Clone());
+            AsOf = asOf;
+            Capture(fields, nameof(fields));
+            Capture(parameters, nameof(parameters));
+        }
+
+        /// <summary>Read-only display culture used for numeric text.</summary>
+        public CultureInfo Culture { get; }
+        /// <summary>Explicit wall clock for Date() and Now().</summary>
+        public DateTime AsOf { get; }
+
+        private void Capture(IReadOnlyDictionary<string, object?>? values, string argument) {
+            if (values == null) return;
+            foreach (var pair in values) {
+                if (_values.Count == 510) throw new ArgumentException("Supply at most 510 fields and parameters combined.", argument);
+                AccessNamedObject.ValidateName(pair.Key);
+                if (_values.ContainsKey(pair.Key)) throw new ArgumentException("Field and parameter names must be distinct.", argument);
+                _values.Add(pair.Key, pair.Value switch {
+                    null or DBNull => null,
+                    byte number => (int)number,
+                    short number => (int)number,
+                    int or bool => pair.Value,
+                    string text when text.Length <= MaximumText => text,
+                    DateTime date when date.Kind == DateTimeKind.Unspecified => date,
+                    _ => throw new NotSupportedException("Supply null, Boolean, byte, Int16, Int32, bounded text or an unspecified DateTime.")
+                });
+            }
+        }
+
+        internal object? Resolve(string name) => _values.TryGetValue(name, out var value) ? value :
+            throw new KeyNotFoundException($"No field or parameter was supplied for [{name}].");
+    }
+}

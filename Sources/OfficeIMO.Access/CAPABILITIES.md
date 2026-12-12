@@ -34,4 +34,5 @@ Native read, in-memory modeling and persistence have separate qualification boun
 | `vba.inspect` | Yes | Access Jet4 compound storage and ACE hierarchy adapt to shared Core MS-OVBA parsing. Jet3 VBA storage remains unqualified. Module source and stored references are decoded when available; compiled/unknown streams remain exact. Built-in references and signature validation are outside this contract. |
 | `vba.edit` | Yes | Detached shared Core project editing and explicit native Jet4/ACE12/14 persistence. Qualified unsigned/unprotected storage supports ordinary module source/add/remove/rename and new/existing code-behind on existing forms/reports; retained host bindings, catalog identities and unrelated pages remain preserved. First projects require an existing qualified native application. Unknown storage/permission/index/signature layouts reject mutation. |
 | `protection.inspect` | No | Password, encryption and signature state is NotAssessed. |
-| `report.render` | No | Native report definitions and expression evaluation are not qualified. |
+| `expression.evaluate` | Yes | Explicit evaluation of bounded scalar control expressions with supplied fields, parameters, culture and clock. No SQL, VBA, host calls or automatic document evaluation. |
+| `report.render` | No | Static layout, pagination and report output are not qualified. |
