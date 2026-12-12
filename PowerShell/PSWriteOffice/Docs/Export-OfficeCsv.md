@@ -243,7 +243,7 @@ Accept wildcard characters: False
 ```
 
 ### -LossPolicy
-What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character.
+What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character, unless the encoding itself is set up to throw.
 
 ```yaml
 Type: OfficeLossPolicy

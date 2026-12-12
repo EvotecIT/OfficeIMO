@@ -147,8 +147,10 @@ public sealed partial class CsvRowWriter
             Deliver(writer, output, ref completed);
             return false;
         }
-        catch
+        catch (Exception exception)
         {
+            // A row its encoding refuses leaves the output incomplete; a failed read keeps the rows before it, as before.
+            if (exception is EncoderFallbackException) CsvFile.Abandon(writer);
             Deliver(writer, output, ref completed);
             throw;
         }

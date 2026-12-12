@@ -367,12 +367,12 @@ public sealed partial class CsvDocument : IDisposable
     {
         options = ResolveSaveOptions(options);
 #if NET8_0_OR_GREATER
-        if (CsvWriter.TryWriteInMemoryToString(this, options) is { } text) return text;
+        if (CsvWriter.TryWriteInMemoryToString(this, options) is { } text) return OfficeOutputBytes.Check(text, options.Encoding, options);
 #endif
 
         using var writer = new StringWriter();
         CsvWriter.Write(writer, this, options);
-        return writer.ToString();
+        return OfficeOutputBytes.Check(writer.ToString(), options.Encoding, options);
     }
 
     /// <inheritdoc />

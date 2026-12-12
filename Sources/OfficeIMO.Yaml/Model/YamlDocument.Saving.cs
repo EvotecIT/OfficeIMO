@@ -115,7 +115,12 @@ public sealed partial class YamlDocument {
 
     /// <summary>Returns the document as YAML text with save settings; see <see cref="ToString()"/>.</summary>
     public string ToString(YamlSaveOptions? options) {
-        List<YamlTextSegment> segments = CollectSegments(options is null ? null : YamlSaveOptions.Snapshot(options));
+        YamlSaveOptions? effective = options is null ? null : YamlSaveOptions.Snapshot(options);
+        string text = JoinSegments(CollectSegments(effective));
+        return effective is null ? text : OfficeOutputBytes.Check(text, null, effective);
+    }
+
+    private static string JoinSegments(List<YamlTextSegment> segments) {
         if (segments.Count == 1 && segments[0].Start == 0 && segments[0].Length == segments[0].Text.Length) return segments[0].Text;
         int length = 0;
         for (int i = 0; i < segments.Count; i++) length += segments[i].Length;

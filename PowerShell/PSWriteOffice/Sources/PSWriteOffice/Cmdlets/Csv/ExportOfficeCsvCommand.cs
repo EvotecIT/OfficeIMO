@@ -86,7 +86,7 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
     [Parameter]
     public Encoding? Encoding { get; set; }
 
-    /// <summary>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character.</summary>
+    /// <summary>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character, unless the encoding itself is set up to throw.</summary>
     [Parameter]
     public OfficeLossPolicy LossPolicy { get; set; } = OfficeLossPolicy.Fail;
 

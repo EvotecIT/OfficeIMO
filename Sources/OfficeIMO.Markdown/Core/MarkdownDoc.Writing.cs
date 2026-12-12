@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Markdown;
 
 public partial class MarkdownDocument {
@@ -33,6 +35,6 @@ public partial class MarkdownDocument {
         string markdown = MarkdownStringBuilderCache.GetDocumentStringAndRelease(sb);
         if (options.NewLine != null) markdown = NormalizeLineEndings(markdown, options.NewLine);
         cancellationToken.ThrowIfCancellationRequested();
-        return markdown;
+        return OfficeOutputBytes.Check(markdown, options.Encoding, options);
     }
 }

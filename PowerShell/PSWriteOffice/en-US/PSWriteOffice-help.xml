@@ -80575,7 +80575,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LossPolicy</maml:name>
           <maml:description>
-            <maml:para>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character.</maml:para>
+            <maml:para>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character, unless the encoding itself is set up to throw.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
           <command:parameterValueGroup>
@@ -80903,7 +80903,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LossPolicy</maml:name>
           <maml:description>
-            <maml:para>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character.</maml:para>
+            <maml:para>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character, unless the encoding itself is set up to throw.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
           <command:parameterValueGroup>
@@ -81267,7 +81267,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LossPolicy</maml:name>
           <maml:description>
-            <maml:para>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character.</maml:para>
+            <maml:para>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character, unless the encoding itself is set up to throw.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
           <command:parameterValueGroup>
@@ -81595,7 +81595,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LossPolicy</maml:name>
           <maml:description>
-            <maml:para>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character.</maml:para>
+            <maml:para>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character, unless the encoding itself is set up to throw.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
           <command:parameterValueGroup>
@@ -81947,7 +81947,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>LossPolicy</maml:name>
         <maml:description>
-          <maml:para>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character.</maml:para>
+          <maml:para>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character, unless the encoding itself is set up to throw.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
         <command:parameterValueGroup>

@@ -270,10 +270,10 @@ public sealed partial class OpmlDocument {
     public string ToOpml(OpmlSaveOptions? options = null) {
         options = OpmlSaveOptions.Snapshot(options);
         if (!HasChanges && options.PreserveUnchangedSource) {
-            if (_originalText != null) return _originalText;
-            if (_originalBytes != null) return OfficeXmlTextEncoding.Decode(_originalBytes, _xml.Declaration?.Encoding);
+            if (_originalText != null) return OfficeOutputBytes.Check(_originalText, null, options);
+            if (_originalBytes != null) return OfficeXmlTextEncoding.Decode(OfficeOutputBytes.Check(_originalBytes, options), _xml.Declaration?.Encoding);
         }
-        return Encoding.UTF8.GetString(Serialize(options));
+        return Encoding.UTF8.GetString(OfficeOutputBytes.Check(Serialize(options), options));
     }
 
     /// <summary>Writes OPML to a caller-owned stream and rewinds a seekable destination.</summary>

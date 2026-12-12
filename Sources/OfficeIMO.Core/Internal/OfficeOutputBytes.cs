@@ -14,6 +14,21 @@ internal static class OfficeOutputBytes {
     }
 
     /// <summary>
+    /// Throws when <paramref name="text"/> would encode to more than the output limit; otherwise returns it. Text methods use this,
+    /// so a limit means the same there as for the bytes a save writes. <paramref name="encoding"/> defaults to UTF-8.
+    /// </summary>
+    internal static string Check(string text, System.Text.Encoding? encoding, OfficeOutputOptions options) {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(options);
+        // No encoding needs more than four bytes for a character, so ordinary text is not measured.
+        if (text.Length <= options.MaxOutputBytes / 4) return text;
+        var counting = (System.Text.Encoding)(encoding ?? System.Text.Encoding.UTF8).Clone();
+        counting.EncoderFallback = System.Text.EncoderFallback.ReplacementFallback;
+        OfficeBoundedDocumentSave.EnsureWithinLimit(counting.GetByteCount(text), options);
+        return text;
+    }
+
+    /// <summary>
     /// Encodes <paramref name="text"/>. Under <see cref="OfficeLossPolicy.Fail"/> a character the encoding cannot represent
     /// throws instead of becoming a replacement character.
     /// </summary>

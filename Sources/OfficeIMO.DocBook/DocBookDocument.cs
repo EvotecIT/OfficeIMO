@@ -377,10 +377,10 @@ public sealed partial class DocBookDocument {
     public string ToDocBook(DocBookSaveOptions? options = null) {
         options = DocBookSaveOptions.Snapshot(options);
         if (!HasChanges && options.PreserveUnchangedSource) {
-            if (_originalText != null) return _originalText;
-            if (_originalBytes != null) return OfficeXmlTextEncoding.Decode(_originalBytes, _xml.Declaration?.Encoding);
+            if (_originalText != null) return OfficeOutputBytes.Check(_originalText, null, options);
+            if (_originalBytes != null) return OfficeXmlTextEncoding.Decode(OfficeOutputBytes.Check(_originalBytes, options), _xml.Declaration?.Encoding);
         }
-        return Encoding.UTF8.GetString(Serialize(options));
+        return Encoding.UTF8.GetString(OfficeOutputBytes.Check(Serialize(options), options));
     }
 
     /// <summary>Writes to a caller-owned stream.</summary>

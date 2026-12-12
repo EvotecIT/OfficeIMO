@@ -81,6 +81,50 @@ public class CsvSaveApiTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RowWriter_IsNotPublishedAfterARowItsEncodingRefuses(bool dataReader)
+    {
+        string path = Path.Combine(Path.GetTempPath(), "OfficeIMO.Csv.Refused." + Guid.NewGuid().ToString("N") + ".csv");
+        try
+        {
+            File.WriteAllText(path, "earlier export");
+            using (CsvRowWriter writer = CsvRowWriter.CreateFile(path))
+            {
+                if (dataReader)
+                {
+                    var table = new System.Data.DataTable();
+                    table.Columns.Add("Name", typeof(string));
+                    table.Rows.Add("Ada");
+                    table.Rows.Add("\ud800");
+                    using System.Data.DataTableReader reader = table.CreateDataReader();
+                    Assert.ThrowsAny<EncoderFallbackException>(() => writer.WriteDataReader(reader));
+                }
+                else
+                {
+                    writer.WriteObject(new { Name = "Ada" });
+                    Assert.ThrowsAny<EncoderFallbackException>(() => writer.WriteObject(new { Name = "\ud800" }));
+                }
+            }
+            Assert.Equal("earlier export", File.ReadAllText(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void ToString_AppliesMaxOutputBytes()
+    {
+        CsvDocument document = CsvDocument.Parse("Name\nZo\u00eb\n");
+        var options = new CsvSaveOptions { NewLine = "\n", Encoding = new UTF8Encoding(false), MaxOutputBytes = 10 };
+        Assert.Equal("Name\nZo\u00eb\n", document.ToString(options));
+        options.MaxOutputBytes = 9;
+        Assert.Throws<IOException>(() => document.ToString(options));
+    }
+
     [Fact]
     public void Append_KeepsTheConversionsOfACustomEncoding()
     {
