@@ -129,7 +129,7 @@
     {
       "operation": "application.events.write",
       "supported": true,
-      "boundary": "Bind and clear inert lifecycle, update, click, double-click, focus and change events on qualified Jet compact version-19 and expanded version-21 designers. Expanded combo boxes support Click and AfterUpdate. Embedded button macros and unknown embedded actions block replacement. Replacing a label Click removes its supported embedded macro. ACE 14 expanded form labels support 1 to 32 typed embedded Click actions. Other compact layouts, nonempty deltas and other control/event layouts reject edits."
+      "boundary": "Bind and clear inert lifecycle, record, keyboard, mouse, focus, resize, error and change events on qualified Jet compact version-19 and expanded version-21 designers. Expanded designers also support Unload, AfterInsert, Filter, ApplyFilter, Dirty, Undo, NoData and Page on selected hosts or controls. Expanded combo boxes support Click and AfterUpdate. Embedded button macros and unknown embedded actions block replacement. Replacing a label Click removes its supported embedded macro. ACE 14 expanded form labels support 1 to 32 typed embedded Click actions. Other compact layouts, nonempty deltas and other control/event layouts reject edits."
     },
     {
       "operation": "vba.inspect",

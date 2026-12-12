@@ -404,6 +404,18 @@ namespace OfficeIMO.Access.Tests {
             form.SetEventBinding(AccessEventKind.Change, "Quiet", "Product");
             form.SetEventBinding(AccessEventKind.Enter, "Halt", "Product");
             form.SetEventBinding(AccessEventKind.DoubleClick, "Quiet", "Done");
+            form.SetEventBinding(AccessEventKind.KeyDown, "Quiet", "Product");
+            form.SetEventBinding(AccessEventKind.MouseUp, "Halt", "Product");
+            form.SetEventBinding(AccessEventKind.BeforeInsert, "Halt");
+            form.SetEventBinding(AccessEventKind.Error, "Quiet");
+            if (format == AccessFileFormat.Mdb) {
+                Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Unload, "Halt"));
+                Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Undo, "Halt", "Product"));
+            } else {
+                form.SetEventBinding(AccessEventKind.Unload, "Halt");
+                form.SetEventBinding(AccessEventKind.Undo, "Quiet", "Product");
+            }
+            Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.NoData, "Quiet"));
             Assert.Throws<NotSupportedException>(() => form.EditLayout(d => d.RemoveControl("Done")));
             Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Change, "Quiet", "Done"));
             Assert.Throws<ArgumentException>(() => form.SetEventBinding(AccessEventKind.Current, "Halt", "Product"));
@@ -427,6 +439,17 @@ namespace OfficeIMO.Access.Tests {
             var controls = Assert.Single(root.Children).Children;
             var product = controls.Single(c => c.Name == "Product").EventBindings.ToDictionary(e => e.Kind, e => e.Expression);
             Assert.Equal("Quiet", product[AccessEventKind.Change]);
+            Assert.Equal("Quiet", product[AccessEventKind.KeyDown]);
+            Assert.Equal("Halt", product[AccessEventKind.MouseUp]);
+            Assert.Equal("Halt", events[AccessEventKind.BeforeInsert]);
+            Assert.Equal("Quiet", events[AccessEventKind.Error]);
+            if (format == AccessFileFormat.Accdb) {
+                Assert.Equal("Halt", events[AccessEventKind.Unload]);
+                Assert.Equal("Quiet", product[AccessEventKind.Undo]);
+            } else {
+                Assert.False(events.ContainsKey(AccessEventKind.Unload));
+                Assert.False(product.ContainsKey(AccessEventKind.Undo));
+            }
             Assert.Equal("Halt", product[AccessEventKind.BeforeUpdate]);
             Assert.False(product.ContainsKey(AccessEventKind.Enter));
             var button = Assert.Single(controls.Single(c => c.Name == "Done").EventBindings);

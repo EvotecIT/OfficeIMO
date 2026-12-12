@@ -1,6 +1,33 @@
 namespace OfficeIMO.Access.Verification {
     internal static class ApplicationProbe {
-        internal static void AddEvents(AccessDesigner form, AccessDesigner summary) {
+        internal static void AddEvents(AccessDesigner form, AccessDesigner summary, bool expanded) {
+            foreach (var host in new[] { form, summary }) {
+                foreach (var kind in new[] { AccessEventKind.Resize, AccessEventKind.Error })
+                    host.SetEventBinding(kind, "StopReview");
+                if (expanded)
+                    foreach (var kind in new[] { AccessEventKind.Unload, AccessEventKind.Filter, AccessEventKind.ApplyFilter })
+                        host.SetEventBinding(kind, "StopReview");
+            }
+            foreach (var kind in new[] { AccessEventKind.BeforeInsert, AccessEventKind.Delete })
+                form.SetEventBinding(kind, "StopReview");
+            if (expanded) {
+                form.SetEventBinding(AccessEventKind.AfterInsert, "StopReview");
+                foreach (var kind in new[] { AccessEventKind.Dirty, AccessEventKind.Undo }) {
+                    form.SetEventBinding(kind, "StopReview");
+                    form.SetEventBinding(kind, "StopReview", "ItemText");
+                }
+                summary.SetEventBinding(AccessEventKind.NoData, "StopReview");
+                summary.SetEventBinding(AccessEventKind.Page, "StopReview");
+            }
+            foreach (var kind in new[] { AccessEventKind.KeyDown, AccessEventKind.KeyUp, AccessEventKind.KeyPress,
+                AccessEventKind.MouseDown, AccessEventKind.MouseUp, AccessEventKind.MouseMove }) {
+                form.SetEventBinding(kind, "StopReview");
+                summary.SetEventBinding(kind, "StopReview");
+                foreach (var control in new[] { "Done", "ItemText", "Available" })
+                    form.SetEventBinding(kind, "StopReview", control);
+                if (kind is AccessEventKind.MouseDown or AccessEventKind.MouseUp or AccessEventKind.MouseMove)
+                    form.SetEventBinding(kind, "StopReview", "Title");
+            }
             foreach (var host in new[] { form, summary }) {
                 foreach (var kind in new[] { AccessEventKind.Load, AccessEventKind.Close, AccessEventKind.Current,
                     AccessEventKind.Activate, AccessEventKind.Deactivate })
@@ -19,7 +46,7 @@ namespace OfficeIMO.Access.Verification {
             form.SetEventBinding(AccessEventKind.Change, "StopReview", "ItemText");
         }
 
-        internal static void VerifyEvents(AccessDesignerNode form, AccessDesignerNode report) {
+        internal static void VerifyEvents(AccessDesignerNode form, AccessDesignerNode report, bool expanded) {
             static void Check(AccessDesignerNode node, params AccessEventKind[] expected) {
                 foreach (var kind in expected) {
                     if (node.EventBindings.SingleOrDefault(e => e.Kind == kind)?.Expression != "StopReview")
@@ -27,16 +54,28 @@ namespace OfficeIMO.Access.Verification {
                 }
             }
 
-            foreach (var host in new[] { form, report })
+            foreach (var host in new[] { form, report }) {
                 Check(host, AccessEventKind.Load, AccessEventKind.Close, AccessEventKind.Current,
-                    AccessEventKind.Activate, AccessEventKind.Deactivate);
-            Check(form, AccessEventKind.BeforeUpdate, AccessEventKind.AfterUpdate);
+                    AccessEventKind.Activate, AccessEventKind.Deactivate, AccessEventKind.Error, AccessEventKind.Resize,
+                    AccessEventKind.KeyDown, AccessEventKind.KeyUp, AccessEventKind.KeyPress,
+                    AccessEventKind.MouseDown, AccessEventKind.MouseUp, AccessEventKind.MouseMove);
+                if (expanded) Check(host, AccessEventKind.Unload, AccessEventKind.Filter, AccessEventKind.ApplyFilter);
+            }
+            Check(form, AccessEventKind.BeforeUpdate, AccessEventKind.AfterUpdate, AccessEventKind.BeforeInsert, AccessEventKind.Delete);
+            if (expanded) {
+                Check(form, AccessEventKind.AfterInsert, AccessEventKind.Dirty, AccessEventKind.Undo);
+                Check(report, AccessEventKind.NoData, AccessEventKind.Page);
+            }
             var detail = form.Children.Single(c => c.Name == "Detail").Children;
-            Check(detail.Single(c => c.Name == "Title"), AccessEventKind.DoubleClick);
+            Check(detail.Single(c => c.Name == "Title"), AccessEventKind.DoubleClick,
+                AccessEventKind.MouseDown, AccessEventKind.MouseUp, AccessEventKind.MouseMove);
             foreach (var name in new[] { "Done", "ItemText", "Available" }) {
                 var control = detail.Single(c => c.Name == name);
                 Check(control, AccessEventKind.Enter, AccessEventKind.Exit, AccessEventKind.GotFocus,
-                    AccessEventKind.LostFocus, AccessEventKind.DoubleClick);
+                    AccessEventKind.LostFocus, AccessEventKind.DoubleClick, AccessEventKind.KeyDown,
+                    AccessEventKind.KeyUp, AccessEventKind.KeyPress, AccessEventKind.MouseDown,
+                    AccessEventKind.MouseUp, AccessEventKind.MouseMove);
+                if (expanded && name == "ItemText") Check(control, AccessEventKind.Dirty, AccessEventKind.Undo);
                 if (name != "Done") Check(control, AccessEventKind.BeforeUpdate, AccessEventKind.AfterUpdate);
                 if (name == "ItemText") Check(control, AccessEventKind.Change);
             }

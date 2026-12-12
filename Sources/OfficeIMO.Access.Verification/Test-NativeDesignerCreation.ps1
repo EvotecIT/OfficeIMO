@@ -102,7 +102,19 @@ foreach ($extension in 'mdb','accdb') {
                     }
                     try {
                         if ($NewApplication) {
-                            foreach ($eventName in 'OnLoad','OnClose','OnCurrent','OnActivate','OnDeactivate') {
+                            $inputEvents = @('OnKeyDown','OnKeyUp','OnKeyPress','OnMouseDown','OnMouseUp','OnMouseMove')
+                            $events = $inputEvents + @('OnLoad','OnClose','OnCurrent','OnActivate','OnDeactivate','OnResize','OnError')
+                            if ($kind -eq 2) { $events += 'BeforeInsert','OnDelete' }
+                            if ($extension -eq 'accdb') {
+                                $events += 'OnUnload','OnFilter','OnApplyFilter'
+                                if ($kind -eq 2) {
+                                    $events += 'AfterInsert','OnDirty','OnUndo'
+                                    foreach ($eventName in 'OnDirty','OnUndo') {
+                                        if ($obj.Controls.Item('ItemText').Properties.Item($eventName).Value -cne 'StopReview') { throw "Missing $eventName on ItemText." }
+                                    }
+                                } else { $events += 'OnNoData','OnPage' }
+                            }
+                            foreach ($eventName in $events) {
                                 if ($obj.Properties.Item($eventName).Value -cne 'StopReview') { throw "Unexpected $eventName on $name in $phase." }
                             }
                             if ($kind -eq 2) {
@@ -113,8 +125,11 @@ foreach ($extension in 'mdb','accdb') {
                                     $obj.Controls.Item('ItemText').OnChange -cne 'StopReview') {
                                     throw "Unexpected update, change or double-click binding in $phase."
                                 }
+                                foreach ($eventName in 'OnMouseDown','OnMouseUp','OnMouseMove') {
+                                    if ($obj.Controls.Item('Title').Properties.Item($eventName).Value -cne 'StopReview') { throw "Missing $eventName on Title." }
+                                }
                                 foreach ($control in 'Done','Available','ItemText') {
-                                    foreach ($eventName in 'OnEnter','OnExit','OnGotFocus','OnLostFocus','OnDblClick') {
+                                    foreach ($eventName in ($inputEvents + @('OnEnter','OnExit','OnGotFocus','OnLostFocus','OnDblClick'))) {
                                         if ($obj.Controls.Item($control).Properties.Item($eventName).Value -cne 'StopReview') {
                                             throw "Unexpected $eventName on $control in $phase."
                                         }

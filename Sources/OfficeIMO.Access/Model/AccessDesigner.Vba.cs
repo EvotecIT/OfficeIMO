@@ -53,6 +53,42 @@ namespace OfficeIMO.Access {
         /// <summary>Named control LostFocus.</summary>
         LostFocus,
         /// <summary>Text box Change.</summary>
-        Change
+        Change,
+        /// <summary>Key pressed down on a form, report or focusable control.</summary>
+        KeyDown,
+        /// <summary>Key released on a form, report or focusable control.</summary>
+        KeyUp,
+        /// <summary>Character input on a form, report or focusable control.</summary>
+        KeyPress,
+        /// <summary>Mouse button pressed.</summary>
+        MouseDown,
+        /// <summary>Mouse button released.</summary>
+        MouseUp,
+        /// <summary>Pointer moved over the host or control.</summary>
+        MouseMove,
+        /// <summary>Form or report resized.</summary>
+        Resize,
+        /// <summary>Form or report data error.</summary>
+        Error,
+        /// <summary>Form record insertion started.</summary>
+        BeforeInsert,
+        /// <summary>Form record deletion.</summary>
+        Delete,
+        /// <summary>Expanded form or report unloading.</summary>
+        Unload,
+        /// <summary>Expanded form record inserted.</summary>
+        AfterInsert,
+        /// <summary>Expanded form or report filter definition.</summary>
+        Filter,
+        /// <summary>Expanded form or report filter application.</summary>
+        ApplyFilter,
+        /// <summary>Expanded form or text box modification.</summary>
+        Dirty,
+        /// <summary>Expanded form or text box undo.</summary>
+        Undo,
+        /// <summary>Expanded report with no records.</summary>
+        NoData,
+        /// <summary>Expanded report page.</summary>
+        Page
     }
 }

@@ -46,7 +46,25 @@ namespace OfficeIMO.Access {
             new(AccessEventKind.Exit, 223, button: 225, checkBox: 228, textBox: 229),
             new(AccessEventKind.GotFocus, 115, button: 235, checkBox: 237, textBox: 240),
             new(AccessEventKind.LostFocus, 116, button: 236, checkBox: 238, textBox: 241),
-            new(AccessEventKind.Change, 114, textBox: 243)
+            new(AccessEventKind.Change, 114, textBox: 243),
+            new(AccessEventKind.KeyDown, 104, form: 237, report: 237, button: 229, checkBox: 231, textBox: 234),
+            new(AccessEventKind.KeyUp, 105, form: 238, report: 238, button: 230, checkBox: 232, textBox: 235),
+            new(AccessEventKind.KeyPress, 106, form: 239, report: 239, button: 231, checkBox: 233, textBox: 236),
+            new(AccessEventKind.MouseDown, 107, form: 240, report: 240, label: 225, button: 232, checkBox: 234, textBox: 237),
+            new(AccessEventKind.MouseUp, 108, form: 241, report: 241, label: 226, button: 233, checkBox: 235, textBox: 238),
+            new(AccessEventKind.MouseMove, 109, form: 242, report: 242, label: 227, button: 234, checkBox: 236, textBox: 239),
+            new(AccessEventKind.Resize, 117, form: 248, report: 248),
+            new(AccessEventKind.Error, 119, form: 252, report: 252),
+            new(AccessEventKind.BeforeInsert, 122, form: 223),
+            new(AccessEventKind.Delete, 79, form: 224),
+            new(AccessEventKind.Unload, 128, form: 189, report: 189),
+            new(AccessEventKind.AfterInsert, 123, form: 190),
+            new(AccessEventKind.Filter, 333, form: 201, report: 201),
+            new(AccessEventKind.ApplyFilter, 334, form: 202, report: 202),
+            new(AccessEventKind.Dirty, 375, form: 207, textBox: 256),
+            new(AccessEventKind.Undo, 404, form: 256, textBox: 257),
+            new(AccessEventKind.NoData, 121, report: 194),
+            new(AccessEventKind.Page, 83, report: 198)
         };
 
         internal static bool IsEventCode(ushort code) {
@@ -66,7 +84,7 @@ namespace OfficeIMO.Access {
         }
 
         private static int CompactEventCode(ushort kind, byte id) {
-            if (id > 0 && kind is 150 or 151 or 100 or 104 or 106 or 109) {
+            if (id >= 222 && kind is 150 or 151 or 100 or 104 or 106 or 109) {
                 foreach (var binding in Bindings)
                     if (binding.Id(kind) == id) return binding.Code;
             }
@@ -108,6 +126,8 @@ namespace OfficeIMO.Access {
             if (targets.Length != 1) throw new ArgumentException("The designer control name is missing or ambiguous.", nameof(controlName));
             AccessDesignerNode target = targets[0];
             uint id = PropertyId(target.NativeKind, code);
+            if (IsCompact(bytes) && IsEventCode(code) && id is < 222 or > 252)
+                throw new NotSupportedException("This event requires an expanded designer.");
             AccessDesignerProperty[] existing = target.Properties.Where(x => x.NativeCode == code).ToArray();
             if (code is 17 or 27 && (existing.Length != 1 || existing[0].Value is not string))
                 throw new NotSupportedException("This operation requires an existing explicit text property.");

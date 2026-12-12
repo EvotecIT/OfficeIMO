@@ -127,6 +127,7 @@ var itemsForm = database.Forms.Add("ItemsForm", layout);
 database.Macros.Add("StopReview", AccessMacroAction.StopMacro);
 itemsForm.SetEventBinding(AccessEventKind.Click, "StopReview", "Done");
 itemsForm.SetEventBinding(AccessEventKind.Load, "StopReview");
+itemsForm.SetEventBinding(AccessEventKind.KeyDown, "StopReview", "ItemText");
 itemsForm.SetEventBinding(AccessEventKind.BeforeUpdate, "StopReview", "ItemText");
 database.Save("Directory.accdb");
 ```
