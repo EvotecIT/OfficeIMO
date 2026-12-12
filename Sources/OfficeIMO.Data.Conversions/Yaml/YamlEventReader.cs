@@ -48,6 +48,7 @@ internal sealed class YamlEventReader : DataEventReader {
         YamlReaderOptions? source = context.Options.YamlReader;
         var options = new YamlReaderOptions { IncludeComments = true };
         if (source != null) {
+            options.Dialect = source.Dialect;
             options.Schema = source.Schema;
             options.MaxDepth = source.MaxDepth;
             options.MaxNodes = source.MaxNodes;

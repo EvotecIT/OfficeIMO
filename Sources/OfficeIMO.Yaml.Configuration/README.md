@@ -87,3 +87,19 @@ Files are loaded with the engine's default limits (nesting depth 256, 100,000 al
 ## NativeAOT and trimming
 
 The provider uses no reflection. `OfficeIMO.Yaml.AotSmoke` reads configuration through it in a NativeAOT executable. Binding to options classes goes through `Microsoft.Extensions.Configuration.Binder`, whose source generator (`EnableConfigurationBindingGenerator`) covers trimmed and NativeAOT applications.
+
+## Restricting input
+
+Set `LoadOptions` on the file or stream configuration source before building the provider. The same file settings apply on reload. Configuration keys must be unique ignoring case, including keys produced by flattening nested tables or mappings.
+
+```csharp
+using Microsoft.Extensions.Configuration;
+using OfficeIMO.Yaml;
+
+var builder = new ConfigurationBuilder();
+builder.AddYamlFile(source => {
+    source.Path = "settings.yaml";
+    source.LoadOptions = YamlLoadOptions.UntrustedDefaults;
+    source.ReloadOnChange = true;
+});
+```

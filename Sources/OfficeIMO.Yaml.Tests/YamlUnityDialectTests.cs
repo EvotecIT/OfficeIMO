@@ -91,7 +91,7 @@ public class YamlUnityDialectTests {
         using var reader = new YamlReader(Scene, new YamlReaderOptions { Dialect = YamlDialect.Unity });
         var stripped = new List<string>();
         while (reader.Read()) {
-            if (reader.IsStripped) stripped.Add(reader.Anchor.ToString());
+            if (reader.IsStripped) stripped.Add(reader.Anchor!);
         }
         Assert.Equal(new[] { "700001" }, stripped);
     }

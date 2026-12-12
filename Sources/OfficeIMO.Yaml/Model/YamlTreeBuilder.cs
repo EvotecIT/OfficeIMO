@@ -5,7 +5,7 @@ namespace OfficeIMO.Yaml;
 /// one record per node, in document order, and no node objects. The builder also enforces the per-document node and
 /// alias-expansion limits, resolves aliases to their anchored records and checks mappings for duplicate keys.
 /// </summary>
-internal sealed class YamlTreeBuilder {
+internal ref struct YamlTreeBuilder {
     /// <summary>Saturation point for expansion sizes, far above any limit and safe from overflow when added.</summary>
     private const long ExpansionCap = long.MaxValue / 4;
     private const int LinearDuplicateLimit = 8;
@@ -559,10 +559,7 @@ internal sealed class YamlTreeBuilder {
             int key = _keys[first + i].Record;
             if (_table.Records[key].Kind != YamlRecordKind.Scalar || !IsMergeKey(key)) continue;
             _noteMergeKeys = false;
-            OfficeTextPosition position = _document.FindPosition(_table.Records[key].Start);
-            _document.AddDiagnostic(new OfficeDiagnostic(OfficeDiagnosticCodes.YamlMergeKeyWithoutDirective, OfficeDiagnosticSeverity.Information,
-                "The document uses '<<' merge keys, such as the one at " + position + ", without a %YAML 1.1 directive; they were resolved as YAML 1.1 and common tools resolve them. Load with Strict to read '<<' as an ordinary key.",
-                position.ToString(), "YAML"));
+            _document.NoteMergeKey(_table.Records[key].Start);
             return;
         }
     }

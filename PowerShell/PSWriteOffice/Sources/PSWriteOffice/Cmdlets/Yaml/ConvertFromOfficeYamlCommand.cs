@@ -64,7 +64,7 @@ public sealed class ConvertFromOfficeYamlCommand : OfficeCmdlet {
             using YamlDocument document = YamlDocument.Parse(_text.ToString(), options);
             OfficeYamlDocuments.WriteData(this, document, AllDocuments.IsPresent, AsHashtable.IsPresent, NoEnumerate.IsPresent);
         } catch (PipelineStoppedException) { throw; }
-        catch (Exception error) when (error is YamlException or InvalidDataException) {
+        catch (Exception error) when (error is YamlException or YamlKeyConversionException or InvalidDataException) {
             ThrowTerminatingError(OfficeYamlDocuments.Error(error, null));
         }
     }

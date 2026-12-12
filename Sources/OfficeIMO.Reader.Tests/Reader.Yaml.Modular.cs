@@ -8,6 +8,16 @@ namespace OfficeIMO.Tests;
 [Collection("ReaderRegistryNonParallel")]
 public sealed class ReaderYamlModularTests {
     [Fact]
+    public void FormatByteCeilingAppliesBeforeReadingTheWholeSource() {
+        var reader = new OfficeDocumentReaderBuilder()
+            .AddYamlHandler(new YamlReadOptions { LoadOptions = new OfficeIMO.Yaml.YamlLoadOptions { MaxInputBytes = 8 } })
+            .Build();
+        using var stream = new MemoryStream(new byte[4096], writable: false);
+        Assert.ThrowsAny<IOException>(() => reader.Enumerate(stream, "large.yaml", new ReaderOptions { MaxInputBytes = 8192 }).ToList());
+        Assert.Equal(0, stream.Position);
+    }
+
+    [Fact]
     public void ReaderInputKind_Yaml_AppendsWithoutChangingExistingAdapterValues() {
         Assert.Equal(10, (int)ReaderInputKind.Html);
         Assert.Equal(11, (int)ReaderInputKind.Zip);

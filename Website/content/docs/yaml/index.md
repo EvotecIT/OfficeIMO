@@ -26,6 +26,8 @@ search_terms:
 dotnet add package OfficeIMO.Yaml
 ```
 
+Moving from YamlDotNet, OneYaml, SharpYaml or VYaml? [Compare the APIs and run a file-preserving edit](/docs/yaml/migration/).
+
 It has four entry points:
 
 | Type | Use it to |

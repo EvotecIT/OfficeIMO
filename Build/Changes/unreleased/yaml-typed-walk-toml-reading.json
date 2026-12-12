@@ -1,0 +1,6 @@
+{
+  "pr": 4459,
+  "kind": "performance",
+  "packages": ["OfficeIMO.Yaml", "OfficeIMO.Toml"],
+  "description": "Use `YamlNode.Descendants<YamlMapping>()` or another node type to skip unrelated branches. TOML loads reuse key storage, scan strings and comments in bulk on .NET 10 and accept byte arrays or slices directly through `TomlDocument.ParseUtf8`."
+}
