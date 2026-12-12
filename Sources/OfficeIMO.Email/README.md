@@ -435,10 +435,19 @@ applies to each item's imported semantic content. Generated output is bounded wh
 these options do not limit the size of a caller-created in-memory Outlook model.
 
 `EmailContactConsolidation.Review` takes provenance-tagged `EmailContactSource` contacts. It groups candidates
-by exact SMTP addresses and, when supplied, a complete `OfflineAddressBookIdentityIndex` with an unambiguous
+by SMTP comparison key and, when supplied, a complete `OfflineAddressBookIdentityIndex` with an unambiguous
 authoritative address match. Display names never create a match. Shared addresses can belong to different people,
 so a candidate group is a review suggestion. `EmailContactSource.FromAddressBook` uses the OAB owner's contact
 mapping and rejects distribution lists.
+
+`EmailAddress.TryGetSmtpComparisonKey(out var key)` checks the extracted mailbox
+through the Core email scheme ([RFC 5321](https://www.rfc-editor.org/rfc/rfc5321),
+[RFC 5322](https://www.rfc-editor.org/rfc/rfc5322) and
+[SMTPUTF8](https://www.rfc-editor.org/rfc/rfc6531)). Compare keys ordinally.
+`Ada@bücher.example` and `Ada@xn--bcher-kva.example` share a key.
+`ada@bücher.example` has a different local part and stays separate unless an
+authoritative directory links the contacts. The original addresses remain
+available for review. Resolve non-SMTP address types before comparing them.
 
 Review groups retain conflicting field variants, ordered repeated values, parameters and source IDs.
 `Consolidate(review, groupIndex, choices)` creates an independent vCard. Every conflicting field needs an explicit
