@@ -160,15 +160,24 @@ internal sealed partial class HtmlRenderLayoutEngine {
             .Min();
         }
 
-        internal double Clearance(string clearSide) {
+        internal double Clearance(string clearSide) => Clearance(clearSide, 0, out _);
+
+        internal double Clearance(string clearSide, int firstLocalFloat, out double localBottom) {
+            localBottom = 0D;
             if (clearSide == "none") return 0D;
-            return _placements
-                .Where(item => clearSide == "both" || item.Run.FloatSide == clearSide)
-                .Select(item => item.Bottom - _originY)
-                .Concat(_inheritedFloats.Where(item => clearSide == "both" || item.Side == clearSide).Select(item => item.Bottom - _originY))
-                .Concat(_originatingPageExclusions.Where(item => clearSide == "both" || item.Side == clearSide).Select(item => item.Bottom - _originY))
-                .DefaultIfEmpty(0D)
-                .Max();
+
+            _chargeScannedFloats(_placements.Count + _inheritedFloats.Count + _originatingPageExclusions.Count);
+            double bottom = 0D;
+            for (int i = 0; i < _placements.Count; i++) {
+                InlineFloatPlacement item = _placements[i];
+                if (clearSide != "both" && item.Run.FloatSide != clearSide) continue;
+                bottom = Math.Max(bottom, item.Bottom - _originY);
+                if (i >= firstLocalFloat) localBottom = Math.Max(localBottom, item.Bottom - _originY);
+            }
+            foreach (HtmlFloatExclusion item in _inheritedFloats.Concat(_originatingPageExclusions)) {
+                if (clearSide == "both" || item.Side == clearSide) bottom = Math.Max(bottom, item.Bottom - _originY);
+            }
+            return bottom;
         }
     }
 
