@@ -760,6 +760,34 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineKeepsADeletedCaptionInsideItsTextBox() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_removed_caption");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph("Report").AddTextBox("Appendix", WordImageTextWrapping.Square);
+                original.AddParagraph();
+                original.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Owner";
+                original.AddParagraph();
+                edited.AddParagraph("Replacement");
+                original.Save();
+                edited.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var input = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(source, false);
+            using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var expected = input.MainDocumentPart!.Document.Body!;
+            var actual = rejected.MainDocumentPart!.Document.Body!;
+            Assert.Equal(expected.Descendants<TextBoxContent>().Select(box => box.InnerText),
+                actual.Descendants<TextBoxContent>().Select(box => box.InnerText));
+            Assert.Equal(expected.InnerText, actual.InnerText);
+            using var accepted = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            Assert.Equal("Replacement", accepted.MainDocumentPart!.Document.Body!.InnerText);
+        }
+
+        [Fact]
         public void CompareRedlineRestoresWrappedParagraphBesideTextBox() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_wrapped_paragraph_beside_box");
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
