@@ -495,7 +495,6 @@ Static render profiles and bounded conversion jobs are part of the [HTML package
 
 - [ ] Resolve [root-box absolute positioning](../Build/HtmlWptReftests/REPRODUCTIONS.md#absolute-positioning-on-the-root-box) against the initial containing block and paint the root box border at the resolved bounds.
 - [ ] Paint [backgrounds clipped to the border area](../Build/HtmlWptReftests/REPRODUCTIONS.md#background-clipped-to-the-border-area), including a gradient behind a transparent border.
-- [ ] Retain the [trailing blank page after body and child breaks](../Build/HtmlWptReftests/REPRODUCTIONS.md#trailing-page-after-body-and-child-breaks) when both levels request a page break.
 
 ### Planned PR boundaries
 
