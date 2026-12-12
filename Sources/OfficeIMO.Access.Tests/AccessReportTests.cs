@@ -19,9 +19,12 @@ namespace OfficeIMO.Access.Tests {
             using var app = model.BuildApplication();
             var design = new AccessDesign("Items", 7200, 420).Bind(app.Tables["Stock"])
                 .CalculatedTextBox("Travel", AccessExpression.Parse("=[Distance]*[Units]"), 0, 0, 2000, 360)
+                .CalculatedTextBox("PerUnit", AccessExpression.Parse("=[Distance]/[Units]"), 2200, 0, 2000, 360)
+                .CalculatedTextBox("Pairs", AccessExpression.Parse(@"=[Units]\2"), 4400, 0, 2000, 360)
                 .ReportSections(420, 420)
                 .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Distance]*[Units])"), 0, 0, 2100, 360, AccessSection.ReportFooter)
-                .CalculatedTextBox("Mean", AccessExpression.Parse("=Avg([Distance])"), 2200, 0, 2100, 360, AccessSection.ReportFooter);
+                .CalculatedTextBox("Mean", AccessExpression.Parse("=Avg([Distance])"), 2200, 0, 2100, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("Loose", AccessExpression.Parse("=Sum([Units] Mod 2)"), 4400, 0, 2100, 360, AccessSection.ReportFooter);
             app.Reports.Add("Trips", design);
             using var buffer = new MemoryStream();
             app.Save(buffer);
@@ -35,6 +38,10 @@ namespace OfficeIMO.Access.Tests {
             var totals = sections.Single(s => s.Section == AccessSection.ReportFooter).Values;
             Assert.Equal(2.625d, totals["Total"]);
             Assert.Equal(0.4375d, totals["Mean"]);
+            Assert.Equal(3d, totals["Loose"]);
+            var details = sections.Where(s => s.Section == AccessSection.Detail).ToArray();
+            Assert.Equal(new object?[] { 0.375d, null, -0.25d / 3 }, details.Select(s => s.Values["PerUnit"]));
+            Assert.All(details, d => Assert.Equal(1, d.Values["Pairs"]));
             Assert.Throws<ArgumentException>(() => plan.Evaluate("Stock", new[] { Row(1.125m) }, Culture, Clock).ToArray());
         }
 

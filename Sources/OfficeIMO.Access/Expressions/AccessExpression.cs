@@ -74,6 +74,22 @@ namespace OfficeIMO.Access {
 
         private static decimal Amount(object value) => value is decimal amount ? amount : (int)value;
 
+        private static double QuotientOperand(object value) => value switch {
+            int number => number,
+            double real => real,
+            decimal currency => (double)currency,
+            _ => throw new NotSupportedException("Division requires numeric operands.")
+        };
+
+        // Integer division and Mod round each operand independently, including
+        // the divisor. Keep Currency in decimal until after midpoint rounding.
+        private static int IntegerOperand(object value) => value switch {
+            int number => number,
+            double real => checked((int)Math.Round(real, MidpointRounding.ToEven)),
+            decimal currency => checked((int)decimal.Round(currency, 0, MidpointRounding.ToEven)),
+            _ => throw new NotSupportedException("Integer division and Mod require numeric operands.")
+        };
+
         private static object? Binary(char op, object? left, object? right, CultureInfo culture) {
             if (op == '&') {
                 if (left == null && right == null) return null;
@@ -86,6 +102,16 @@ namespace OfficeIMO.Access {
             if (left == null || right == null) return null;
             left = NumericOperand(left);
             right = NumericOperand(right);
+            if (op == '/') {
+                double dividend = QuotientOperand(left), divisor = QuotientOperand(right);
+                if (divisor == 0) throw new DivideByZeroException();
+                return Finite(dividend / divisor);
+            }
+            if (op is '\\' or '%') {
+                int dividend = IntegerOperand(left), divisor = IntegerOperand(right);
+                if (divisor == 0) throw new DivideByZeroException();
+                return op == '\\' ? checked(dividend / divisor) : (int)((long)dividend % divisor);
+            }
             if ((left is decimal || right is decimal) && left is int or decimal && right is int or decimal) {
                 decimal first = Amount(left), second = Amount(right);
                 return AccessCurrency.Require(op switch {

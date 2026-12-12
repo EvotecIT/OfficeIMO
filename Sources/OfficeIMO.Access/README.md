@@ -452,6 +452,8 @@ var inputs = new AccessExpressionContext(
 Console.WriteLine(due.Evaluate(inputs)); // 2024-02-29
 ```
 
+Use `=[Units]/12` for a fractional value, `=[Units]\12` for the number of complete dozens and `=[Units] Mod 12` for the remaining units. In a C# string, write the integer division operator as `@"=[Units]\12"`. Integer division and `Mod` round both operands to whole numbers before dividing. A zero divisor raises `DivideByZeroException`. These operators also work inside aggregates such as `=Sum([Units] Mod 12)`.
+
 For a group footer, supply only that group's rows. For a report footer, pass the entire dataset. Each scope reads its rows once and retains summaries.
 
 ```csharp
@@ -487,7 +489,7 @@ var inputs = new AccessExpressionContext(
 var invoiceTotal = amount.Evaluate(inputs); // 90.2503m
 ```
 
-Use the same parsed expressions when evaluating the scope. Aggregate arguments accept checked integer, finite Double and Currency arithmetic. For example, `=Sum([Distance]*[Units])` accepts a Double measurement and an integer quantity. Supply Double values consistently for a floating-point column. Mixing Double and Currency in a calculation is unsupported. Supply Currency as decimal values with up to four fractional digits. A missing field or overflow fails the operation. Null results are skipped.
+Use the same parsed expressions when evaluating the scope. Aggregate arguments accept checked integer, finite Double and Currency arithmetic. For example, `=Sum([Distance]*[Units])` accepts a Double measurement and an integer quantity. Supply Double values consistently for a floating-point column. Addition, subtraction and multiplication cannot mix Double and Currency. Supply Currency as decimal values with up to four fractional digits. A missing field or overflow fails the operation. Null results are skipped.
 
 ## Define a table data macro
 

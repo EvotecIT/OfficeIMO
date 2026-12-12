@@ -49,18 +49,21 @@ namespace OfficeIMO.Access {
                 var result = Primary(depth);
                 while (true) {
                     char op = Peek();
-                    int precedence = op switch { '=' or '<' or '>' => 1, '&' => 2, '+' or '-' => 3, '*' => 4, _ => 0 };
+                    bool modulo = op is 'M' or 'm' && IsModOperator();
+                    int precedence = modulo ? 4 : op switch {
+                        '=' or '<' or '>' => 1, '&' => 2, '+' or '-' => 3, '\\' => 5, '*' or '/' => 6, _ => 0
+                    };
                     if (precedence < minimum) return result;
-                    if (_argumentFields != null && op is not ('+' or '-' or '*')) throw Invalid();
+                    if (_argumentFields != null && precedence < 3) throw Invalid();
                     var left = result;
                     if (precedence == 1) {
                         if (!AccessComparisonSyntax.TryRead(_source, ref _position, out var comparison)) throw Invalid();
                         var right = Expression(precedence + 1, depth + 1);
                         result = context => Compare(comparison, left(context), right(context));
                     } else {
-                        _position++;
+                        _position += modulo ? 3 : 1;
                         var right = Expression(precedence + 1, depth + 1);
-                        result = context => Binary(op, left(context), right(context), context.Culture);
+                        result = context => Binary(modulo ? '%' : op, left(context), right(context), context.Culture);
                     }
                 }
             }
@@ -101,7 +104,7 @@ namespace OfficeIMO.Access {
                         _position++;
                         // Keep signed literals intact so Int32.MinValue is representable.
                         if (_position == _source.Length || _source[_position] is not (>= '0' and <= '9')) {
-                            var operand = Expression(5, depth + 1);
+                            var operand = Expression(7, depth + 1);
                             return context => Binary('-', 0, operand(context), context.Culture);
                         }
                     }
@@ -165,6 +168,12 @@ namespace OfficeIMO.Access {
                     throw Invalid();
                 _position = end + 1;
                 return field;
+            }
+
+            private bool IsModOperator() {
+                int end = _position + 3;
+                return end <= _source.Length && string.Compare(_source, _position, "Mod", 0, 3, StringComparison.OrdinalIgnoreCase) == 0 &&
+                    (end == _source.Length || !char.IsLetterOrDigit(_source[end]) && _source[end] != '_');
             }
 
             private char Peek() {

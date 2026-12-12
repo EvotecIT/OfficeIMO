@@ -5,6 +5,43 @@ namespace OfficeIMO.Access.Tests {
         private static readonly DateTime Clock = new DateTime(2024, 2, 29, 15, 30, 45);
         private static readonly AccessExpressionContext Context = new(CultureInfo.InvariantCulture, Clock);
 
+        [Theory]
+        [InlineData("=3/2*5", 7.5d)]
+        [InlineData("=True/2", -0.5d)]
+        [InlineData(@"=5\2*3", 0)]
+        [InlineData(@"=5 Mod 3\2", 0)]
+        [InlineData("=1+7 mOd 4", 4)]
+        [InlineData("=-5 Mod 3", -2)]
+        [InlineData("=5 Mod -3", 2)]
+        [InlineData(@"=-5\3", -1)]
+        [InlineData(@"=(5/2)\2", 1)]
+        [InlineData(@"=(7/2)\2", 2)]
+        [InlineData("=-2147483648 Mod -1", 0)]
+        [InlineData("=Null/0", null)]
+        [InlineData("=Null Mod 0", null)]
+        public void DivisionPreservesAccessPrecedenceSignsAndResultTypes(string source, object? expected) {
+            Assert.Equal(expected, AccessExpression.Parse(source).Evaluate(Context));
+        }
+
+        [Fact]
+        public void DivisionRejectsRoundedZeroOverflowAndInvalidOperands() {
+            var context = new AccessExpressionContext(CultureInfo.InvariantCulture, Clock, new AccessRowValues {
+                ["Cost"] = 3.5m, ["Half"] = 0.5m, ["Large"] = double.MaxValue
+            });
+            object? Evaluate(string source) => AccessExpression.Parse(source).Evaluate(context);
+            Assert.Equal(7d, Evaluate("=[Cost]/[Half]"));
+            Assert.Equal(1, Evaluate("=[Cost] Mod 3"));
+            Assert.Throws<DivideByZeroException>(() => Evaluate("=1/0"));
+            Assert.Throws<DivideByZeroException>(() => Evaluate(@"=5\[Half]"));
+            Assert.Throws<DivideByZeroException>(() => Evaluate("=5 Mod (1/2)"));
+            Assert.Throws<OverflowException>(() => Evaluate(@"=-2147483648\-1"));
+            Assert.Throws<OverflowException>(() => Evaluate("=[Large]/[Half]"));
+            Assert.Throws<OverflowException>(() => Evaluate("=[Large] Mod 2"));
+            Assert.Throws<NotSupportedException>(() => Evaluate("=Date()/2"));
+            Assert.Throws<FormatException>(() => AccessExpression.Parse("=5 Mod3"));
+            Assert.Throws<FormatException>(() => AccessExpression.Parse("=5%3"));
+        }
+
         [Fact]
         public void FirstAndLastPreserveNullRowsAndNeverExposeOpaqueObjects() {
             AccessExpressionContext Scope(params object?[] values) => new(CultureInfo.InvariantCulture, Clock,
