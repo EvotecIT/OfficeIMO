@@ -56,15 +56,15 @@ A private Windows corpus contains 280 unique inputs, including a historical subs
 | Root formula inventory | 278 | 79 |
 | Root parameter inventory | 264 | 76 |
 | Load an executable definition for application binding | 215 | 73 |
-| Compile PDF and tabular XLSX together under the strict policy | 119 | 38 |
+| Compile PDF and tabular XLSX together under the strict policy | 120 | 38 |
 | Export saved data through the report to tabular XLSX | 170 | 52 |
 | Render saved data to PDF under the strict policy | 93 | 25 |
 | Extract unfiltered root rows to XLSX | 196 | 53 |
 
 A total of 239 inputs supported either definition loading or raw extraction, including 73 historical inputs. A definition can compile without saved data. Raw extraction can succeed when a report cannot run. Neither proves native layout equivalence. The raw workbook checks compare row counts against the extracted snapshot, including 159,436 rows across the 196 files.
 
-The root parameter inventory returned 247 declarations across 85 reports with parameters. It agreed with all 215 loaded definitions. Two additional strict compilation cases used application data for execution checks. The weekly report selected three of four supplied rows and printed both Sunday headings across the year boundary. The Basic calculation doubled 150,000 and left 149,999 unchanged.
+The root parameter inventory returned 247 declarations across 85 reports with parameters. It agreed with all 215 loaded definitions. Three additional strict compilation cases used application data for execution checks. The weekly report selected three of four supplied rows and printed both Sunday headings across the year boundary. The Basic calculation doubled 150,000 and left 149,999 unchanged. The monthly cross-tab retained blank detail and footer space. With 60 rows spread across 12 months it produced two horizontal tiles and a blank third page. With 180 rows it produced four pages including two blank pages. Editable RDL reports the omitted blank spacing with `RDL_EXPORT_CRYSTAL_BLANK_BANDS`.
 
-Of the 96 loaded definitions that did not compile for both outputs, 19 first reported a printer font substitution, ten had an unresolved compact printer option and ten lacked a valid paper size. A further 12 required an approximation for chart presentation. These are first diagnostics. Resolving one can reveal another.
+Of the 95 loaded definitions that did not compile for both outputs, 19 first reported a printer font substitution, ten had an unresolved compact printer option and ten lacked a valid paper size. A further 12 required an approximation for chart presentation. These are first diagnostics. Resolving one can reveal another.
 
 The [external consumer](../../Build/Reporting/Consumer) exercises the installed packages. The [reporting roadmap](../../Docs/ROADMAP.md#paginated-reports-and-crystal-reports) tracks remaining qualification.

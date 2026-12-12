@@ -265,13 +265,21 @@ internal sealed partial class CrystalLayoutReader {
                 firstPageHeader = [new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, matrix.Rectangle.Top), [title!])];
             }
             double leadingHeight = firstPageHeader.Count == 0 ? 0 : matrix.Rectangle.Top;
-            var following = new ReportCrossTabPageHeader(pageHeaders, Math.Max(0, bodyHeight - matrixBottom));
+            var details = Bands(0x0095);
+            bool retainSpace = details.Count == 1 && details[0].Rectangle.Height > 0
+                && pageHeaders.Count == 1 && reportFooters.Count == 1
+                && Bands(0x0093).Count == 1 && IsFixedEmptyBand(Bands(0x0093)[0]);
+            var following = new ReportCrossTabPageHeader(pageHeaders, Math.Max(0, bodyHeight - matrixBottom)) {
+                TrailingSpace = retainSpace ? new ReportCrossTabBlankBands(details[0].Rectangle.Height, reportFooters[0].Rectangle.Height) : null
+            };
             items = [new ReportCrossTabItem(matrix.Rectangle with { Top = matrix.Rectangle.Top - leadingHeight }, matrix.Name,
                 matrix.Definition, matrix.Layout with { AllowHorizontalContinuation = true }, following)];
             bodyHeight = matrixBottom - leadingHeight;
-            paginationDiagnostic = new OfficeDiagnostic("CRYSTAL_CROSS_TAB_PAGINATION_APPROXIMATION", OfficeDiagnosticSeverity.Warning,
-                "The shared paginator places fixed blank page-header space after the monthly matrix and omits blank detail and report footer spacing.",
-                "Crystal cross-tab", lossKind: OfficeConversionLossKind.Approximation);
+            if (!retainSpace) {
+                paginationDiagnostic = new OfficeDiagnostic("CRYSTAL_CROSS_TAB_PAGINATION_APPROXIMATION", OfficeDiagnosticSeverity.Warning,
+                    "The shared paginator places fixed blank page-header space after the monthly matrix and omits blank detail and report footer spacing.",
+                    "Crystal cross-tab", lossKind: OfficeConversionLossKind.Approximation);
+            }
         } else if (letterPageRectangleSetup || annual) {
             Require(items.Count == (annual ? 1 : 2) && pageHeaders.Count == 1 && reportFooters.Count == 1
                 && IsFixedPlainBand(pageHeaders[0]) && IsFixedEmptyBand(reportFooters[0]) && IsPrintDateHeader(pageHeaders[0]),

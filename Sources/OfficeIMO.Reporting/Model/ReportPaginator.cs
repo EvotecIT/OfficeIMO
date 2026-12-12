@@ -367,6 +367,26 @@ internal static partial class ReportPaginator {
                 start += count;
                 if (start < rows) StartPage();
             } while (start < rows);
+            if (following?.TrailingSpace is { } space) {
+                // All horizontal tiles share one vertical cursor. Blank sections can
+                // use the space below the final row without forcing another tile.
+                int records = scope.Dataset(matrix.Definition.Dataset).Count;
+                for (int i = 0; i < records; i++) AdvanceBlankBand(space.DetailHeight);
+                AdvanceBlankBand(space.FooterHeight);
+
+                void AdvanceBlankBand(double bandHeight) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    scope.SpendWork(1);
+                    if (used + bandHeight > bodyBottom + .001) {
+                        StartPage();
+                        // These trailing sections are qualified only with blank page
+                        // headers. The gap belongs to the matrix, not later pages.
+                        used += followingBand.Height;
+                        EnsureBandFitsBody(bandHeight);
+                    }
+                    used += bandHeight;
+                }
+            }
             if (flowSection is not null) {
                 foreach (var band in matrix.Measure(scope, width, double.PositiveInfinity, cancellationToken)) {
                     flowSection.Add(band, scope, cancellationToken);

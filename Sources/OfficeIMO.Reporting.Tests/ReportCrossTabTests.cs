@@ -149,8 +149,12 @@ public sealed class ReportCrossTabTests {
         Assert.Equal(new DateTime(2003, 12, 31, 23, 59, 59), table.Rows[2]["Date"]);
     }
 
-    [Fact]
-    public void MonthlyCrossTabKeepsTypedMonthHeadersAcrossPageTilesAndEditableRdl() {
+    [Theory]
+    [InlineData(2, 2, 2)] // Four blank details and the footer exactly fill the remaining ten points.
+    [InlineData(2, 3, 3)]
+    [InlineData(20, 10, 4)]
+    [InlineData(15, 10, 4)] // The six-point header leaves only 69 points for the four details and footer.
+    public void MonthlyCrossTabKeepsTypedMonthHeadersAcrossPageTilesAndEditableRdl(int detail, int footer, int expectedPages) {
         var appearance = new ReportTextAppearance(false, 0, null, true, false) { FontFamily = "Arial" };
         var label = new ReportCrossTabCellStyle(7, ReportTextAlignment.Left, false, appearance);
         var monthLabel = label with { NumberFormat = ReportCrossTab.CalendarMonthDateFormat };
@@ -160,7 +164,9 @@ public sealed class ReportCrossTabTests {
             ColumnTotalsFirst = true
         };
         var blank = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 6), []);
-        var following = new ReportCrossTabPageHeader([blank], 2);
+        var following = new ReportCrossTabPageHeader([blank], 2) {
+            TrailingSpace = new ReportCrossTabBlankBands(detail, footer)
+        };
         var matrix = new ReportCrossTabItem(new ReportRectangle(0, 0, 100, 45), "Sales",
             new ReportCrossTab("Records", "Region", "Date", "Amount", Floating: true,
                 columnGrouping: ReportCrossTabGrouping.CalendarMonth), layout, following);
@@ -185,7 +191,9 @@ public sealed class ReportCrossTabTests {
         var result = prepared.Run();
         var pages = result.Pages.Select(page => page.Items.OfType<PlacedReportText>()
             .Where(item => item.IsFieldHeading && item.ScalarValue is DateTime).ToArray()).ToArray();
-        Assert.Collection(pages,
+        Assert.Equal(expectedPages, pages.Length);
+        Assert.All(result.Pages.Skip(2), page => Assert.Empty(page.Items));
+        Assert.Collection(pages.Take(2),
             page => Assert.Equal("1/2024", Assert.Single(page).Value),
             page => Assert.Equal(new[] { "2/2024", "1/2025" }, page.Select(item => item.Value)));
         Assert.Equal(new[] { new DateTime(2024, 1, 1), new DateTime(2024, 2, 1), new DateTime(2025, 1, 1) },
@@ -212,6 +220,8 @@ public sealed class ReportCrossTabTests {
         using var rdl = new MemoryStream();
         var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION");
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_BLANK_BANDS"
+            && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_DATE_FORMAT"
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_SUMMARY_PRECISION"

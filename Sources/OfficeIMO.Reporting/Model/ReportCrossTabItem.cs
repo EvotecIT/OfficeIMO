@@ -20,7 +20,11 @@ internal sealed record ReportCrossTabLayout(double LabelWidth, double ColumnWidt
 
 internal readonly record struct ReportCrossTabColumns(int Start, int Count, bool IncludeRowLabel);
 
-internal sealed record ReportCrossTabPageHeader(IReadOnlyList<ReportItem> Items, double Gap);
+internal sealed record ReportCrossTabBlankBands(double DetailHeight, double FooterHeight);
+
+internal sealed record ReportCrossTabPageHeader(IReadOnlyList<ReportItem> Items, double Gap) {
+    internal ReportCrossTabBlankBands? TrailingSpace { get; init; }
+}
 
 /// <summary>Produces a logical table and placed page fragments from the same evaluated cross-tab.</summary>
 internal sealed partial class ReportCrossTabItem : ReportItem {
