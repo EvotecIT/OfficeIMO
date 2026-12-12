@@ -183,10 +183,11 @@ internal static partial class PdfRedactionApplier {
         if (value is null || excluded?.Contains(value) == true || !visited.Add(value)) return false;
         switch (value) {
             case PdfStringObj text: return SearchTextHolds(text.Value, criteria);
-            case PdfArray array: return array.Items.Any(item => SearchObjectHolds(objects, item, criteria, limits, fontStreams, visited, excluded, cancellationToken: cancellationToken, followReferences: followReferences, undecodable: undecodable));
-            case PdfDictionary dictionary: return dictionary.Items.Values.Any(item => SearchObjectHolds(objects, item, criteria, limits, fontStreams, visited, excluded, cancellationToken: cancellationToken, followReferences: followReferences, undecodable: undecodable));
+            case PdfArray array: return ChildrenHold(array.Items);
+            case PdfDictionary dictionary: return ChildrenHold(dictionary.Items.Values);
             case PdfStream stream:
-                if (SearchObjectHolds(objects, stream.Dictionary, criteria, limits, fontStreams, visited, excluded, cancellationToken: cancellationToken, followReferences: followReferences, undecodable: undecodable)) return true;
+                bool dictionaryMatch = ChildHolds(stream.Dictionary);
+                if (dictionaryMatch && !CollectingEvidence()) return true;
                 if (!StreamDecoder.TryDecode(stream, limits.MaxDecodedStreamBytes, out byte[] data, objects)) {
                     // JPEG/JPX payloads are opaque; failed decodable rasters can still hide bytes after their last row.
                     bool opaqueImage = !contentStream &&
@@ -194,7 +195,7 @@ internal static partial class PdfRedactionApplier {
                         filters.Count > 0 && filters[filters.Count - 1] is "DCTDecode" or "DCT" or "JPXDecode" &&
                         PdfRedactionVerification.IsOpaqueImageCodecStream(stream, objects, limits, cancellationToken);
                     if (!fontStreams.Programs.Contains(stream) && !opaqueImage) undecodable?.Invoke();
-                    return false;
+                    return dictionaryMatch;
                 }
                 string content = PdfEncoding.Latin1GetString(data);
                 // A font's mapping is its repertoire, not retained text. The word alone doesn't make a stream one.
@@ -212,17 +213,33 @@ internal static partial class PdfRedactionApplier {
                     } catch (FormatException) {
                         // A sniffed stream can contain arbitrary bytes rather than PDF operands.
                         // Inspect the entire payload, including valid strings after the bad token.
-                        return found || SearchTextHolds(content, criteria) || PdfRedactionVerification.ContainsSearchedPdfString(data, criteria, cancellationToken);
+                        return found || SearchTextHolds(content, criteria) || PdfRedactionVerification.ContainsSearchedPdfString(data, criteria, cancellationToken) || dictionaryMatch;
                     }
-                    return found || SearchTextHolds(cmapWords.ToString(), criteria);
+                    return found || SearchTextHolds(cmapWords.ToString(), criteria) || dictionaryMatch;
                 }
                 // Binary image/font payloads are not text-bearing streams. Their string dictionaries were checked above.
                 if (stream.Dictionary.Get<PdfName>("Subtype")?.Name == "Image") {
                     data = ReadBytesPastRaster(stream, data, objects);
                     content = PdfEncoding.Latin1GetString(data);
                 }
-                return !fontStreams.Programs.Contains(stream) && (SearchTextHolds(content, criteria) || PdfRedactionVerification.ContainsSearchedPdfString(data, criteria, cancellationToken));
+                return !fontStreams.Programs.Contains(stream) && (SearchTextHolds(content, criteria) || PdfRedactionVerification.ContainsSearchedPdfString(data, criteria, cancellationToken)) || dictionaryMatch;
             default: return false;
+        }
+
+        bool CollectingEvidence() => criteria.Any(static criterion => criterion.OnEntity != null);
+
+        bool ChildHolds(PdfObject? child) => SearchObjectHolds(objects, child, criteria, limits, fontStreams, visited, excluded,
+            cancellationToken: cancellationToken, followReferences: followReferences, undecodable: undecodable);
+
+        bool ChildrenHold(IEnumerable<PdfObject> children) {
+            // The entire metadata holder is removed. Record every scheme in it during planning.
+            bool found = false;
+            foreach (var child in children) {
+                if (!ChildHolds(child)) continue;
+                if (!found && !CollectingEvidence()) return true;
+                found = true;
+            }
+            return found;
         }
 
         bool OperandHolds(object operand) => operand switch {

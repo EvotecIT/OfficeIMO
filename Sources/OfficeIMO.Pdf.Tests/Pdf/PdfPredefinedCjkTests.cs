@@ -46,6 +46,7 @@ namespace OfficeIMO.Tests.Pdf {
             var entityPlan = withRecoveryOption.Redactions.Search(new PdfRedactionSearchOptions().AddEntity("Email"));
             Assert.False(entityPlan.IsReviewable);
             Assert.Null(entityPlan.Preflight.DocumentInfo);
+            Assert.DoesNotContain(entityPlan.Findings, finding => finding.Message.Contains("/F2", StringComparison.Ordinal));
         }
 
         [Theory]

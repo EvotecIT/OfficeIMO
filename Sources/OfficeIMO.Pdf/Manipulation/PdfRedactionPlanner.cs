@@ -12,7 +12,8 @@ internal static partial class PdfRedactionPlanner {
     private static PdfRedactionPlan CreateUnsupportedTextMappingPlan(byte[] pdf, PdfUnsupportedTextMappingException error,
         PdfLoadOptions? options, string code, PdfRedactionEntitySearch? entitySearch, CancellationToken cancellationToken) =>
         new(PdfInspector.Preflight(pdf, options, cancellationToken), Array.Empty<PdfRedactionArea>(),
-            Array.Empty<PdfRedactionMatch>(), new[] { new PdfDiagnosticFinding(PdfDiagnosticSeverity.Error, code, error.Message) },
+            Array.Empty<PdfRedactionMatch>(), new[] { new PdfDiagnosticFinding(PdfDiagnosticSeverity.Error, code,
+                entitySearch == null ? error.Message : "Text cannot be searched safely because a font mapping is unsupported.") },
             Array.Empty<string>(), PdfRedactionPlan.ComputeSourceSha256(pdf), entitySearch: entitySearch);
 
     internal static PdfRedactionPlan PlanForVerification(byte[] pdf, IEnumerable<PdfRedactionArea> areas, PdfLoadOptions? options, CancellationToken cancellationToken = default) {

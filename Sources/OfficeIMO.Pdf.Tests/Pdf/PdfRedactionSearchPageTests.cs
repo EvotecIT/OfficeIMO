@@ -17,9 +17,10 @@ public sealed class PdfRedactionSearchPageTests {
         Assert.Contains(combined, entity => entity.Scheme == "PL.PESEL");
         Assert.Contains(combined, entity => entity.Scheme == "EMAIL");
 
-        var metadata = PdfDocument.Create().Paragraph(p => p.AddText("Public")).UpdateProperties(title: "person@example.org");
+        var metadata = PdfDocument.Create().Paragraph(p => p.AddText("Public")).UpdateProperties(title: "person@example.org", subject: "PESEL: 44051401359");
         var metadataPlan = metadata.Redactions.Search(search);
         Assert.Null(metadataPlan.Preflight.DocumentInfo);
+        Assert.Contains(metadataPlan.Areas.SelectMany(area => area.Entities), entity => entity.Scheme == "PL.PESEL");
         Assert.Contains(metadataPlan.Areas.SelectMany(area => area.Entities), entity => entity.Scheme == "EMAIL");
     }
 
