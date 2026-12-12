@@ -188,6 +188,16 @@ public sealed partial class ImageMetadataEvidenceTests {
         Assert.Empty(read.Descendants(XName.Get("a", "u")));
     }
 
+    [Fact]
+    public void ExtendedXmpWithALongNamespaceUriIsNotJoined() {
+        string uri = "urn:" + new string('a', 3_000);
+        byte[] jpeg = JpegWithExtendedXmp(string.Empty, "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'><rdf:Description xmlns:p='" + uri + "'><p:a/></rdf:Description></rdf:RDF>");
+
+        XDocument read = XDocument.Parse(Encoding.UTF8.GetString(OfficeImageMetadata.Read(jpeg).XmpProfile!));
+        Assert.Equal("kept", read.Descendants(DublinCore + "title").Single().Value);
+        Assert.Empty(read.Descendants(XName.Get("a", uri)));
+    }
+
     [Theory]
     [InlineData("rdf:about='uuid:1'", "about", "uuid:1")]
     [InlineData("about='uuid:1'", "about", "uuid:1")]
