@@ -145,7 +145,7 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 | Settings for other commands | [`New-OfficePdfExcelOptions`](/api/powershell/new-officepdfexceloptions/) | Creates discoverable PDF-table-to-Excel reconstruction settings. |
 | Settings for other commands | [`New-OfficePdfFormFillOptions`](/api/powershell/new-officepdfformfilloptions/) | Creates native XFDF field/value limits and appearance behavior for Import-OfficePdfXfdf. |
 | Settings for other commands | [`New-OfficePdfHtmlOptions`](/api/powershell/new-officepdfhtmloptions/) | Creates native semantic or positioned PDF-to-HTML export settings. |
-| Settings for other commands | [`New-OfficePdfImageOptions`](/api/powershell/new-officepdfimageoptions/) | Creates discoverable thumbnail and rendering settings for Export-OfficeDocumentImage. |
+| Settings for other commands | [`New-OfficePdfImageOptions`](/api/powershell/new-officepdfimageoptions/) | Creates discoverable page rendering settings for Export-OfficeDocumentImage. |
 | Settings for other commands | [`New-OfficePdfInteractionOptions`](/api/powershell/new-officepdfinteractionoptions/) | Creates native region limits and invisible-text policy for Get-OfficePdfInteractionMap. |
 | Settings for other commands | [`New-OfficePdfLayoutOverlayOptions`](/api/powershell/new-officepdflayoutoverlayoptions/) | Creates native PDF layout-overlay layers, colors and resource limits. |
 | Settings for other commands | [`New-OfficePdfMergeOptions`](/api/powershell/new-officepdfmergeoptions/) | Creates native PDF annotation-flattening and page-normalization settings. |

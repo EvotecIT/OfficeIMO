@@ -1,6 +1,6 @@
 # OfficeIMO.Access design
 
-This is the architecture and API direction for `OfficeIMO.Access`. The typed model, document lifecycle, operation assessment, native MDB/ACCDB reading, qualified application/VBA inspection, unchanged preservation and seed-free Jet 4/ACE 12 database creation are implemented. Their current contract and qualification limits live in [Access support](../Sources/OfficeIMO.Access/SUPPORT.md). Existing-file editing, generation conversion, application-object authoring, rendering and protection qualification remain open. Ordered delivery work and acceptance criteria live only in the [Access roadmap](ROADMAP.md#microsoft-access-document-library).
+This is the architecture and API direction for `OfficeIMO.Access`. The typed model, document lifecycle, operation assessment, native MDB/ACCDB reading, qualified application/VBA inspection, unchanged preservation and seed-free Jet 4/ACE 12 database creation are implemented. Their current contract and qualification limits live in [Access support](../Sources/OfficeIMO.Access/SUPPORT.md). The offline editor and table conversion codec cover selected Jet 4 and ACE 12 operations. Broader editing and conversion, application-object authoring, rendering and protection qualification remain open. Ordered delivery work and acceptance criteria live only in the [Access roadmap](ROADMAP.md#microsoft-access-document-library).
 
 The product goal is to create, read, inspect, edit, preserve, and write Access files through one typed document model. Tables and rows are part of that model alongside saved queries, relationships, forms, reports, action macros, VBA modules, resources, and application metadata. Reading database rows alone does not satisfy this goal.
 
@@ -52,7 +52,7 @@ A thin `AsFluent()` surface may compose these operations after the typed API is 
 
 ## Lifecycle and API direction
 
-The [package README](../Sources/OfficeIMO.Access/README.md) and executable verification consumer define the implemented public API. The following example creates and saves a database within the [qualified Jet 4/ACE 12 creation subset](../Sources/OfficeIMO.Access/SUPPORT.md#native-creation-contract), then reads an existing MDB. Saving an unchanged loaded database preserves its original bytes; editing loaded databases and authoring application objects require the remaining codecs.
+The [package README](../Sources/OfficeIMO.Access/README.md) and executable verification consumer define the implemented public API. The following example creates and saves a database within the [qualified Jet 4/ACE 12 creation subset](../Sources/OfficeIMO.Access/SUPPORT.md#native-creation-contract), then reads an existing MDB. Saving an unchanged loaded database preserves its original bytes; loaded tables support the [qualified editing operations](../Sources/OfficeIMO.Access/SUPPORT.md#offline-row-editing).
 
 ```csharp
 using OfficeIMO;
@@ -80,7 +80,7 @@ while (reader.Read()) {
 }
 ```
 
-The lifecycle surface provides `Create`, `Load`, `LoadWithReport`, `AssessSave`, `Save`, `SaveWithReport`, `SaveCopy` and explicit-format stream/byte operations. Path and stream async overloads apply where they perform asynchronous I/O; cancellation also reaches long decoding, encoding and traversal loops. Convenience methods use the same engine and policy as report-returning methods.
+Use `Create` or `Load` to obtain the document. `AssessSave` returns the proposed operation and its blockers without publishing output. `Save()` writes the associated destination. `Save(path)` and `Save(stream)` write separate outputs and retain the association. These operations return the shared `OfficeConversionReport` with the actual target and any accepted omissions. `SaveAsync(path)` uses the same policy and performs encoding synchronously.
 
 Use the existing `DocumentAccessMode`, `DocumentPersistenceMode`, file-conflict and conversion-loss vocabulary. Default persistence is explicit. Dispose releases owned readers/resources without implicitly writing unless a caller deliberately selects a supported save-on-dispose association. Read-only rejects every mutation and write. Creation without a destination rejects save-on-dispose. A copy does not change the document's association or source profile.
 
