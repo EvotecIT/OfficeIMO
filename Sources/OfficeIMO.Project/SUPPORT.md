@@ -80,6 +80,25 @@ Assignment-enabled application refreshes resource cost, actual cost, and remaini
 
 `AnalyzeAssignments` keeps assignment sums separate from resource caches. The producer corpus contains native resource cost caches that differ from both assignment sums and the producer's XML totals; the comparison report retains both observations and verifies the assignment sum before classifying a cache difference. Uniform estimates require explicit inputs. Dated/non-default rate tables and native rate profiles produce diagnostics instead of a rate estimate. Cost resources use entered amounts; material estimates assume fixed consumption units. No estimates are applied to the model. Applying task dates leaves potentially stale work/cost totals flagged.
 
+### Comparing and merging revisions
+
+`Compare` compares the typed model in ordinal path order within one project lineage.
+Entities use UIDs, baseline slots use numbers, local fields use IDs and links use
+their endpoints and external reference. Ordered intervals and exceptions use
+position. Opaque storage and presentation streams are outside this comparison.
+A missing UID match is an addition or deletion, even when names agree.
+
+`local.Merge(ancestor, incoming)` starts with a detached copy of local and combines
+independent scalar changes. Supported incoming edits include names, project
+metadata and dates, task duration, constraints, deadlines, priority, fixed cost,
+resource rates, assignment units and work, dependency lag and type, baseline
+dates, work and cost, field aliases and plain custom values. It validates the
+result without recalculation. Inspect `ProjectMergeConflictException.Conflicts`
+for both edits and their common ancestor. Conflicting identities, external
+predecessors, incoming structural changes and unsupported fields require manual
+reconciliation. Inputs must share a UID space. Preserve opaque content separately
+when it differs between copies.
+
 ### Advanced calculation profile
 
 `PreviewScenario` calculates both passes on one temporary clone using the same options.

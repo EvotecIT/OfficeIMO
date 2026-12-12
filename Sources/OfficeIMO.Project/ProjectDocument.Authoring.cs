@@ -29,7 +29,7 @@ public sealed partial class ProjectDocument {
         _assignments.Add(new PendingAssignment(task, resource, units));
     }
 
-    private bool HasPendingReferences => _links.Count != 0 || _assignments.Count != 0;
+    internal bool HasPendingReferences => _links.Count != 0 || _assignments.Count != 0;
 
     /// <summary>Discards queued dependencies and assignments. Registered aliases and applied edits are unchanged.</summary>
     public void DiscardPendingReferences() {

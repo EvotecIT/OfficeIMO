@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 public sealed partial class ProjectDocument {
-    private ProjectDocument CreateScenarioCopy(CancellationToken token) {
+    private ProjectDocument CreateAnalysisCopy(CancellationToken token) {
         var options = new ProjectSaveOptions();
         if (ResolveFormat(options) != ProjectFileFormat.Xml) return Clone(cancellationToken: token);
         var defaults = new List<int>();
@@ -42,7 +42,7 @@ public sealed partial class ProjectDocument {
         EnsureNotDisposed();
         long revision = Revision;
         var settings = options?.Snapshot() ?? new ProjectScheduleOptions { CalculateAssignments = true };
-        using var scenario = CreateScenarioCopy(cancellationToken);
+        using var scenario = CreateAnalysisCopy(cancellationToken);
         var before = scenario.CalculateSchedule(settings, cancellationToken);
         before.Report.ThrowIfErrors();
         var identities = scenario.AllTasks.ToDictionary(t => t.Uid);

@@ -75,3 +75,23 @@ OfficeIMO.Project.ProjectTaskImpact.Before.get -> OfficeIMO.Project.ProjectTaskS
 OfficeIMO.Project.ProjectTaskImpact.CostChange.get -> decimal?
 OfficeIMO.Project.ProjectTaskImpact.FinishChange.get -> System.TimeSpan?
 OfficeIMO.Project.ProjectTaskImpact.TaskUid.get -> int
+OfficeIMO.Project.ProjectChange
+OfficeIMO.Project.ProjectChange.After.get -> object?
+OfficeIMO.Project.ProjectChange.Before.get -> object?
+OfficeIMO.Project.ProjectChange.Path.get -> string!
+OfficeIMO.Project.ProjectDocument.Compare(OfficeIMO.Project.ProjectDocument! other, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectChange!>!
+OfficeIMO.Project.ProjectDocument.Merge(OfficeIMO.Project.ProjectDocument! ancestor, OfficeIMO.Project.ProjectDocument! incoming, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectDocument!
+OfficeIMO.Project.ProjectMergeConflict
+OfficeIMO.Project.ProjectMergeConflict.Ancestor.get -> object?
+OfficeIMO.Project.ProjectMergeConflict.Incoming.get -> object?
+OfficeIMO.Project.ProjectMergeConflict.Kind.get -> OfficeIMO.Project.ProjectMergeConflictKind
+OfficeIMO.Project.ProjectMergeConflict.Local.get -> object?
+OfficeIMO.Project.ProjectMergeConflict.Path.get -> string!
+OfficeIMO.Project.ProjectMergeConflictException
+OfficeIMO.Project.ProjectMergeConflictException.Conflicts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectMergeConflict!>!
+OfficeIMO.Project.ProjectMergeConflictKind
+OfficeIMO.Project.ProjectMergeConflictKind.DeleteModify = 1 -> OfficeIMO.Project.ProjectMergeConflictKind
+OfficeIMO.Project.ProjectMergeConflictKind.DivergentValue = 0 -> OfficeIMO.Project.ProjectMergeConflictKind
+OfficeIMO.Project.ProjectMergeConflictKind.ExternalReference = 3 -> OfficeIMO.Project.ProjectMergeConflictKind
+OfficeIMO.Project.ProjectMergeConflictKind.Identity = 2 -> OfficeIMO.Project.ProjectMergeConflictKind
+OfficeIMO.Project.ProjectMergeConflictKind.UnsupportedChange = 4 -> OfficeIMO.Project.ProjectMergeConflictKind

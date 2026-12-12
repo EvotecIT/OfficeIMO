@@ -1,0 +1,105 @@
+namespace OfficeIMO.Project.Tests;
+
+public sealed class ProjectComparisonTests {
+    private static ProjectDocument Create(bool reverse = false) {
+        var document = ProjectDocument.Create();
+        document.Calendar = document.Calendars.AddStandardWorkingWeek();
+        var first = document.Tasks.Add("Survey");
+        document.Tasks.Add("Survey");
+        var resource = document.Resources.AddWork("Reviewer");
+        document.Assignments.Add(first, resource, ProjectUnits.Percent(100));
+        var field = document.CustomFields.Add();
+        field.FieldId = "188743731";
+        field.FieldName = "Text1";
+        document.SetCustomFieldValue(first, field, "West");
+        foreach (int slot in reverse ? new[] { 2, 0 } : new[] { 0, 2 }) {
+            var baseline = first.Baselines.Add();
+            baseline.Number = slot;
+            baseline.Cost = 500 + slot;
+        }
+        return document;
+    }
+
+    [Fact]
+    public void ComparesBySlotAndUidAndCombinesIndependentEditsOnADetachedCopy() {
+        using var ancestor = Create();
+        using var local = Create(true);
+        using var incoming = Create();
+        Assert.Empty(ancestor.Compare(local));
+        local.Tasks[0].Name = "Survey west";
+        local.Resources[0].StandardRate = 95;
+        incoming.Tasks[1].Name = "Survey east";
+        incoming.Tasks[0].Baselines[1].Cost = 610;
+        incoming.Assignments[0].Units = ProjectUnits.Percent(50);
+        incoming.SetCustomFieldValue(incoming.Tasks[0], incoming.CustomFields[0], "East");
+        var changes = ancestor.Compare(incoming);
+        Assert.Equal(4, changes.Count);
+        Assert.Equal(changes.Select(c => c.Path).OrderBy(p => p, StringComparer.Ordinal), changes.Select(c => c.Path));
+        var cost = changes.Single(c => c.Path.EndsWith("/Baseline[Number=2]/Cost", StringComparison.Ordinal));
+        Assert.Equal(502m, cost.Before);
+        Assert.Equal(610m, cost.After);
+        using var merged = local.Merge(ancestor, incoming);
+        Assert.Equal("Survey west", merged.Tasks[0].Name);
+        Assert.Equal("Survey east", merged.Tasks[1].Name);
+        Assert.Equal(610m, merged.Tasks[0].Baselines.Single(b => b.Number == 2).Cost);
+        Assert.Equal(95, merged.Resources[0].StandardRate);
+        Assert.Equal(ProjectUnits.Percent(50), merged.Assignments[0].Units);
+        Assert.Equal("East", merged.Tasks[0].CustomFields[0].Value);
+        Assert.Equal("West", local.Tasks[0].CustomFields[0].Value);
+        Assert.Equal("Survey", incoming.Tasks[0].Name);
+    }
+
+    [Fact]
+    public void ReportsEveryDivergenceAndDoesNotApplyAnIndependentEditOnFailure() {
+        using var ancestor = Create();
+        using var local = Create();
+        using var incoming = Create();
+        void Edit(ProjectDocument project, string suffix, int value) {
+            project.Tasks[0].Name += suffix;
+            project.Resources[0].StandardRate = value;
+            project.Assignments[0].Units = ProjectUnits.Percent(value);
+            project.Calendar!.Name += suffix;
+            project.Tasks[0].Baselines[0].Cost = value;
+            project.SetCustomFieldValue(project.Tasks[0], project.CustomFields[0], suffix);
+        }
+        Edit(local, "A", 50);
+        Edit(incoming, "B", 75);
+        incoming.Title = "Independent";
+        var error = Assert.Throws<ProjectMergeConflictException>(() => local.Merge(ancestor, incoming));
+        Assert.Equal(6, error.Conflicts.Count);
+        Assert.All(error.Conflicts, c => Assert.Equal(ProjectMergeConflictKind.DivergentValue, c.Kind));
+        var name = error.Conflicts.Single(c => c.Path.StartsWith("/Task[", StringComparison.Ordinal) && c.Path.EndsWith("/Name", StringComparison.Ordinal));
+        Assert.Equal("Survey", name.Ancestor);
+        Assert.Equal("SurveyA", name.Local);
+        Assert.Equal("SurveyB", name.Incoming);
+        Assert.Null(local.Title);
+    }
+
+    [Fact]
+    public void RejectsDeletionVersusModificationInEitherDirectionAndConflictingGuids() {
+        using var ancestor = Create();
+        using var local = Create();
+        using var incoming = Create();
+        local.Tasks.Remove(local.Tasks[1]);
+        incoming.Tasks[1].Name = "East";
+        foreach (var pair in new[] { (local, incoming), (incoming, local) }) {
+            var error = Assert.Throws<ProjectMergeConflictException>(() => pair.Item1.Merge(ancestor, pair.Item2));
+            Assert.Contains(error.Conflicts, c => c.Kind == ProjectMergeConflictKind.DeleteModify && c.Path.EndsWith("/Name", StringComparison.Ordinal));
+        }
+        incoming.Tasks[0].Guid = Guid.NewGuid();
+        var identity = Assert.Throws<ProjectMergeConflictException>(() => ancestor.Merge(ancestor, incoming));
+        Assert.Contains(identity.Conflicts, c => c.Kind == ProjectMergeConflictKind.Identity);
+    }
+
+    [Fact]
+    public void RejectsExternalRelationshipsAndHonorsCancellation() {
+        using var ancestor = Create();
+        using var incoming = Create();
+        var link = incoming.Dependencies.Add(incoming.Tasks[0], incoming.Tasks[1]);
+        link.CrossProject = true;
+        link.CrossProjectName = "Remote.mpp";
+        var failure = Assert.Throws<ProjectMergeConflictException>(() => ancestor.Merge(ancestor, incoming));
+        Assert.Contains(failure.Conflicts, c => c.Kind == ProjectMergeConflictKind.ExternalReference);
+        Assert.ThrowsAny<OperationCanceledException>(() => ancestor.Compare(incoming, new CancellationToken(true)));
+    }
+}

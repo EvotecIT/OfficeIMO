@@ -1,21 +1,30 @@
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectModelSnapshot {
-    internal static Dictionary<string, object?> Capture(ProjectDocument document, CancellationToken token) {
+    internal static Dictionary<string, object?> Capture(ProjectDocument document, CancellationToken token, ProjectComparisonIndex? comparison = null) {
         var values = new ProjectModelValues();
+        comparison?.Register("/Project", document);
+        comparison?.Register("/Settings", document.Settings);
         void Put(string name, object? value) => values["/Project/" + name] = value;
         Put("Name", document.Name); Put("Title", document.Title); Put("Subject", document.Subject); Put("Author", document.Author);
         Put("Manager", document.Manager); Put("Company", document.Company); Put("Guid", document.Guid);
         Fields(document.Settings, "/Settings", values);
         string Entity(ProjectEntity entity, string kind) {
             token.ThrowIfCancellationRequested(); string path = "/" + kind + "[UID=" + entity.Uid + "]";
+            comparison?.Register(path, entity);
             values[path + "/Uid"] = entity.Uid; values[path + "/Guid"] = entity.Guid;
             if (entity is ProjectNamedEntity named) values[path + "/Name"] = named.Name;
             return path;
         }
         void Items<T>(IEnumerable<T> items, string path, Action<T, string, ProjectModelValues> visitor) {
             int index = 0;
-            foreach (var item in items) { token.ThrowIfCancellationRequested(); visitor(item, path + "[" + index++ + "]", values); }
+            foreach (var item in items) {
+                token.ThrowIfCancellationRequested();
+                string key = comparison == null ? path + "[" + index + "]" : comparison.Item(path, item!, index);
+                visitor(item, key, values);
+                index++;
+            }
+            if (comparison != null) return;
             values[path + "/Count"] = index == 0 ? null : (object)index;
         }
         void Rich(ProjectCollection<ProjectBaseline> baselines, ProjectCollection<ProjectCustomFieldValue> fields,
@@ -31,6 +40,7 @@ internal static partial class ProjectModelSnapshot {
         int position = 0;
         foreach (var task in document.AllTasks) {
             string path = Entity(task, "Task"); Fields(task, path, values);
+            if (comparison != null) comparison.Note(task, path, values);
             values[path + "/Parent"] = task.Parent?.Uid; values[path + "/Position"] = position++; values[path + "/IsSummary"] = task.IsSummary;
             Rich(task.Baselines, task.CustomFields, task.TimephasedData, path);
             Items(task.OutlineCodes, path + "/OutlineCode", Fields);
