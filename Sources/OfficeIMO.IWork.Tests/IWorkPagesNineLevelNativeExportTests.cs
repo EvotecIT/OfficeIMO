@@ -27,7 +27,7 @@ public sealed class IWorkPagesNineLevelNativeExportTests {
             edit.SetPagesBodyParagraphText(body.SourceIdentity!, index + 1, text.ToUpperInvariant());
         }
         Assert.Equal(File.ReadAllBytes(Corpus("pages-nine-level-preserved.pages")),
-            edit.ToBytes(new() { AllowUnassessedVisualCaches = true }));
+            edit.ToBytes(new() { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Theory]
@@ -49,7 +49,7 @@ public sealed class IWorkPagesNineLevelNativeExportTests {
             Assert.Equal(8, projection.Body.Paragraphs[last].ListLevel);
             var edit = source.BeginEdit();
             edit.SetPagesBodyParagraphText(projection.Body.SourceIdentity!, last + 1, "Native deep six");
-            var saved = IWorkSourceDocument.Load(edit.ToBytes(new() { AllowUnassessedVisualCaches = true }));
+            var saved = IWorkSourceDocument.Load(edit.ToBytes(new() { LossPolicy = OfficeLossPolicy.Report }));
             Assert.Equal("Native deep six", saved.ReadPages().Body.Paragraphs[last].Text);
             Assert.Equal(2, saved.ReadPages().Body.Paragraphs[last].ListNumber);
             IWorkPagesDecimalTextEditingTests.CheckWord(saved);

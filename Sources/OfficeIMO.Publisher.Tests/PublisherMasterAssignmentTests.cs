@@ -7,7 +7,7 @@ using OfficeIMO.Publisher.Pdf;
 namespace OfficeIMO.Publisher.Tests;
 
 public sealed class PublisherMasterAssignmentTests {
-    private static PublisherSaveOptions Allow => new() { AllowLoss = true };
+    private static PublisherSaveOptions Allow => new() { LossPolicy = OfficeLossPolicy.Report };
 
     [Theory]
     [InlineData(false)]
@@ -188,7 +188,7 @@ public sealed class PublisherMasterAssignmentTests {
         document.SetPageMaster(document.Pages[0].Id, document.MasterPages[1].Id);
         OfficeConversionException blocked = Assert.Throws<OfficeConversionException>(() => document.ToBytes());
         Assert.False(Assert.IsType<PublisherSaveReport>(blocked.Report).HasErrors);
-        Assert.Throws<InvalidDataException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true, MaxOutputBytes = 1 }));
+        Assert.Throws<InvalidDataException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report, MaxOutputBytes = 1 }));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => document.ToBytes(Allow, cancellation.Token));
         Assert.Equal(document.MasterPages[1].Id, PublisherDocument.Load(document.ToBytes(Allow)).Pages[0].MasterPageId);

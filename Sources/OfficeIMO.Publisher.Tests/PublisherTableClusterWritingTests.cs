@@ -174,7 +174,7 @@ public sealed class PublisherTableClusterWritingTests {
         Assert.Contains(error.Report.Diagnostics, item => item.Code == "PUB_NATIVE_EDIT_UNSUPPORTED" && item.LossKind == OfficeConversionLossKind.Failure);
     }
 
-    private static PublisherSaveOptions Allow() => new() { AllowLoss = true };
+    private static PublisherSaveOptions Allow() => new() { LossPolicy = OfficeLossPolicy.Report };
     private static byte[] Fixture(string name, string? file = null) => File.ReadAllBytes(PublisherNativeTests.Fixture(
         "NativeComparison/" + name + "/" + (file ?? "native-" + name.ToLowerInvariant() + ".pub")));
     private static void Compare(PublisherTable expected, PublisherTable actual) {

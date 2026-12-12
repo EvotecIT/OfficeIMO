@@ -33,7 +33,8 @@ public sealed class OptionsContractTests {
     // Values whose absence means "off" rather than a settings group with defaults: encryption needs a password, so there is
     // no meaningful default instance. Null on a new options object is the documented default for these.
     private static readonly HashSet<string> OptionalValues = new(StringComparer.Ordinal) {
-        "OfficeIMO.Pdf.PdfStandardEncryptionOptions"
+        "OfficeIMO.Pdf.PdfStandardEncryptionOptions",
+        "OfficeIMO.OpenDocument.OdfEncryptionOptions"
     };
 
     [Fact]

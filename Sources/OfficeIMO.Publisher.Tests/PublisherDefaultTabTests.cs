@@ -21,7 +21,7 @@ public sealed class PublisherDefaultTabTests {
         var replacement = new OfficeRichTextParagraph(paragraph.Runs, paragraph.Alignment, paragraph.LineHeight,
             margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops);
         document.ReplaceStoryParagraphs(story.Id, new[] { replacement });
-        byte[] saved = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] saved = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var reloaded = Assert.Single(Assert.Single(PublisherDocument.Load(saved).TextStories).Paragraphs);
         Assert.Equal(expected, reloaded.TabStops!.DefaultInterval, 8);
         Assert.Equal(margins.Top, reloaded.Margins.Top, 8);
@@ -41,7 +41,7 @@ public sealed class PublisherDefaultTabTests {
                 paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(changed)
         });
         var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(
-            new PublisherSaveOptions { AllowLoss = true }));
+            new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(error.Report.Diagnostics, item => item.Code == "PUB_NATIVE_EDIT_UNSUPPORTED");
     }
 }

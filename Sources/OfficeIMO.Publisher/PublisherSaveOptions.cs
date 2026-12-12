@@ -1,20 +1,45 @@
 namespace OfficeIMO.Publisher;
 
 /// <summary>Native source-save fidelity, output bounds and destination-conflict policy.</summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>: prepared output with possible or
+/// unassessed loss throws, and <see cref="OfficeLossPolicy.Report"/> writes it anyway. Unsupported edits and unsafe source carriers
+/// always fail. <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves. <see cref="OfficeOutputOptions.MaxOutputBytes"/>
+/// limits the native output, including the compound container, and defaults to 64 MiB. Publisher saves report no progress and format
+/// no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class PublisherSaveOptions {
-    /// <summary>Allows prepared output with possible or unassessed loss. Unsupported edits and unsafe source carriers always fail.</summary>
-    public bool AllowLoss { get; set; }
-    /// <summary>Existing file destinations are preserved by default. Replace requires the shared atomic replacement path.</summary>
-    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
-    /// <summary>Maximum native output bytes, including the compound container. Defaults to 64 MiB.</summary>
-    public long MaxOutputBytes { get; set; } = 64L * 1024 * 1024;
+public sealed class PublisherSaveOptions : OfficeOutputOptions {
+    /// <summary>Default for <see cref="OfficeOutputOptions.MaxOutputBytes"/> on Publisher saves: 64 MiB.</summary>
+    public const long DefaultMaxPublisherOutputBytes = 64L * 1024 * 1024;
 
-    /// <summary>Returns a validated independent settings snapshot.</summary>
-    internal PublisherSaveOptions Clone() {
-        OfficeIMO.Core.Internal.OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaxOutputBytes, 1L);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(MaxOutputBytes, (long)int.MaxValue);
-        return new PublisherSaveOptions { AllowLoss = AllowLoss, FileConflict = FileConflict, MaxOutputBytes = MaxOutputBytes };
+    /// <summary>Creates save options that refuse loss and limit the output to 64 MiB.</summary>
+    public PublisherSaveOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
+        MaxOutputBytes = DefaultMaxPublisherOutputBytes;
+    }
+
+    /// <summary>Creates an independent copy.</summary>
+    public PublisherSaveOptions Clone() => (PublisherSaveOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new PublisherSaveOptions();
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Publisher");
+        if (Progress != null) throw new ArgumentException("Publisher saves report no progress, so Progress must stay null.", nameof(Progress));
+        if (MaxOutputBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(MaxOutputBytes), "Publisher output is limited to Int32.MaxValue bytes.");
+    }
+
+    /// <summary>The validated copy one save works on.</summary>
+    internal static PublisherSaveOptions Snapshot(PublisherSaveOptions? options) {
+        PublisherSaveOptions copy = options?.Clone() ?? new PublisherSaveOptions();
+        copy.Validate();
+        return copy;
     }
 }

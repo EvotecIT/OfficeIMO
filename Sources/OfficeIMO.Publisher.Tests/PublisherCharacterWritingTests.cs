@@ -55,7 +55,7 @@ public sealed class PublisherCharacterWritingTests {
         }, template.Alignment, template.LineHeight, template.Margins, template.Indent, template.LineHeightFactor)
             .WithTabStops(template.TabStops)).ToArray());
         Assert.Throws<OfficeConversionException>(() => document.ToBytes());
-        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true }, out PublisherSaveReport saveReport);
+        byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
         Assert.False(saveReport.HasErrors); Assert.True(saveReport.HasLoss);
         PublisherDocument saved = PublisherDocument.Load(savedBytes);
         Assert.Equal(document.TextStories.Select(item => item.Text), saved.TextStories.Select(item => item.Text));
@@ -80,7 +80,7 @@ public sealed class PublisherCharacterWritingTests {
                 fontFamily: variant == "font-length" ? new string('x', 33) : "Arial",
                 strikethroughStyle: variant == "double-strike" ? OfficeTextDecorationStyle.Double : OfficeTextDecorationStyle.None)
         }) });
-        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(Assert.IsType<PublisherSaveReport>(error.Report).HasErrors);
         Assert.Contains("Unsupported request", document.TextStories[0].Text);
     }
@@ -97,7 +97,7 @@ public sealed class PublisherCharacterWritingTests {
         document.ReplaceStoryParagraphs(2, new[] { new OfficeRichTextParagraph(new[] {
             new OfficeRichTextRun("New font", 12, OfficeColor.Black, fontFamily: "Consolas")
         }) });
-        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Theory]
@@ -117,9 +117,9 @@ public sealed class PublisherCharacterWritingTests {
             new OfficeRichTextRun("Keep padding", 12, OfficeColor.Black, italic: true, fontFamily: "Arial")
         }, template.Alignment, template.LineHeight, template.Margins, template.Indent, template.LineHeightFactor).WithTabStops(template.TabStops) });
         if (unknownHeader) {
-            Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+            Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         } else {
-            byte[] output = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+            byte[] output = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             Assert.True(OfficeCompoundFileReader.TryRead(output, out OfficeCompoundFile? compound, out string? error), error);
             Assert.Equal(0x5A, compound!.Streams["Quill/QuillSub/CONTENTS"][marker]);
             Assert.True(PublisherDocument.Load(output).TextStories.Single(story => story.Id == 2).Paragraphs[0].Runs[0].Italic);

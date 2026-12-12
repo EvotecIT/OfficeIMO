@@ -175,7 +175,7 @@ public sealed class PublisherMergedTableWritingTests {
         }
     }
     private static OfficeColor Green => OfficeColor.FromRgb(0, 128, 0);
-    private static PublisherSaveOptions Allow() => new() { AllowLoss = true };
+    private static PublisherSaveOptions Allow() => new() { LossPolicy = OfficeLossPolicy.Report };
     private static PublisherTableCell Cell(PublisherTable table, int row, int column) => table.Cells.Single(cell => cell.RowIndex == row && cell.ColumnIndex == column);
     private static (int, int, int, int) Key(PublisherTableBorderSegment edge) => (edge.FirstRow, edge.FirstColumn, edge.LastRow, edge.LastColumn);
     private static void Compare(PublisherTable expected, PublisherTable actual) {
