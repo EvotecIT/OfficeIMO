@@ -61,8 +61,9 @@ internal sealed partial class ProjectNativeWriter {
         Field(editor, uid, path, "ActualFinish", 0x0b400000u | 0x2a, Kind.Date, 1);
         Field(editor, uid, path, "Deadline", 0x0b400000u | 0x1b5, Kind.Date, 1);
         Field(editor, uid, path, "ConstraintDate", 0x0b400000u | 0x12, Kind.Date, 1);
-        if (_profile == ProjectNativeProfile.Mpp14) {
+        if (_profile.HasExtendedRecords)
             Field(editor, uid, path, "IgnoreResourceCalendar", ProjectNativeSchedulingProfile.IgnoreResourceCalendar, Kind.Boolean);
+        if (_profile == ProjectNativeProfile.Mpp14) {
             Field(editor, uid, path, "IsManual", 0x0b400000u | 0x500, Kind.Boolean, 1);
             Field(editor, uid, path, "IsActive", 0x0b400000u | 0x4ff, Kind.Boolean, 1);
         } else {
@@ -139,7 +140,7 @@ internal sealed partial class ProjectNativeWriter {
         Field(editor, uid, path, "Cost", 0x0f400000u | 0x1a, Kind.Number, 100);
         Field(editor, uid, path, "ActualCost", 0x0f400000u | 0x1c, Kind.Number, 100);
         Field(editor, uid, path, "RemainingCost", 0x0f400000u | 0x1d, Kind.Number, 100);
-        if (_profile == ProjectNativeProfile.Mpp14)
+        if (_profile.HasExtendedRecords)
             Field(editor, uid, path, "DelayMinutes", ProjectNativeSchedulingProfile.AssignmentDelay, Kind.ScaledInteger, 10);
         Field(editor, uid, path, "Units", 0x0f400000u | 0x07, Kind.Units, 1);
     }

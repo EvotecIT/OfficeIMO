@@ -50,7 +50,7 @@ internal static partial class ProjectNativeCodec {
             document.TaskIndex.TryGetValue(taskId, out var task); document.ResourceIndex.TryGetValue(resourceId, out var resource);
             var assignment = new ProjectAssignment(document, record.Uid) {
                 Task = task, Resource = resource, SourceTaskUid = taskId, SourceResourceUid = resourceId,
-                DelayMinutes = document.NativeInfo.Profile == ProjectNativeProfile.Mpp14 &&
+                DelayMinutes = document.NativeInfo.Profile.HasExtendedRecords &&
                     record.Value(ProjectNativeSchedulingProfile.AssignmentDelay) is { Length: 4 } delay && delay.Int32() >= 0
                     ? delay.Int32() / 10m : (decimal?)null,
                 Start = record.Date(0x0f400014), Finish = record.Date(0x0f400015),

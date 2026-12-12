@@ -1,10 +1,12 @@
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectAssignmentDelayTests {
-    [Fact]
-    public void SiteCalendarOverrideUsesTheSameWorkingTimeForCalculationAndNativeSave() {
-        using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Site.mpp", "Project2024Contours"));
-        using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture("Site.xml", "Project2024Contours"));
+    [Theory]
+    [InlineData("Site", ProjectFileFormat.Mpp14)]
+    [InlineData("Site12", ProjectFileFormat.Mpp12)]
+    public void SiteCalendarOverrideUsesTheSameWorkingTimeForCalculationAndNativeSave(string name, ProjectFileFormat format) {
+        using var native = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".mpp", "Project2024Contours"));
+        using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".xml", "Project2024Contours"));
         using var plan = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
         var engineer = plan.Resources.AddWork("Engineer");
         engineer.StandardRate = 125;
@@ -14,6 +16,8 @@ public sealed class ProjectAssignmentDelayTests {
         away.FromDate = new DateTime(2026, 10, 6);
         away.ToDate = new DateTime(2026, 10, 6, 23, 59, 0);
         away.IsWorking = false;
+        Assert.Contains(native.CalculateSchedule().Report.Diagnostics,
+            d => d.Code == "PROJECT_NATIVE_RESOURCE_CALENDAR_PROFILE" && d.Location == "/Task[UID=2]/IgnoreResourceCalendar");
         var site = plan.Calendars.AddStandardWorkingWeek("Site");
         foreach (bool ignore in new[] { false, true }) {
             var task = plan.Tasks.Add("Site " + ignore);
@@ -25,7 +29,7 @@ public sealed class ProjectAssignmentDelayTests {
         var options = new ProjectScheduleOptions { CalculateAssignments = true };
         plan.Recalculate(options);
         using var output = new MemoryStream();
-        plan.Save(output, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
+        plan.Save(output, new ProjectSaveOptions { Format = format });
         using var copy = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         copy.Recalculate(options);
         foreach (int uid in new[] { 1, 2 }) {
@@ -41,13 +45,19 @@ public sealed class ProjectAssignmentDelayTests {
         Assert.Equal(480m, copy.Tasks.GetByUid(2).TotalSlackMinutes);
     }
 
-    [Fact]
-    public void PairedAssignmentsKeepIndividualWorkingDelaysThroughCalculationAndMpp14() {
-        using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Staggered.mpp", "Project2024Contours"));
-        using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture("Staggered.xml", "Project2024Contours"));
+    [Theory]
+    [InlineData("Staggered", ProjectFileFormat.Mpp14)]
+    [InlineData("Staggered12", ProjectFileFormat.Mpp12)]
+    public void PairedAssignmentsKeepIndividualWorkingDelaysThroughCalculationAndNativeSave(string name, ProjectFileFormat format) {
+        using var native = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".mpp", "Project2024Contours"));
+        using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".xml", "Project2024Contours"));
         using var plan = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
         var engineer = plan.Resources.AddWork("Engineer");
         engineer.StandardRate = 125;
+        var projection = native.CalculateSchedule();
+        Assert.True(projection.Report.HasErrors);
+        Assert.Contains(projection.Report.Diagnostics,
+            d => d.Code == "PROJECT_ASSIGNMENT_SCHEDULING_PROFILE" && d.Location == "/Task[UID=2]");
         var reviewer = plan.Resources.AddWork("Review");
         reviewer.StandardRate = 100;
         foreach (var delay in new[] { 0, 90, 480, 600 }) {
@@ -60,7 +70,7 @@ public sealed class ProjectAssignmentDelayTests {
         foreach (var assignment in plan.Assignments)
             Assert.Equal(assignment.Start, assignment.TimephasedData.First().Start);
         using var output = new MemoryStream();
-        plan.Save(output, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
+        plan.Save(output, new ProjectSaveOptions { Format = format });
         using var copy = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         var delayed = copy.Assignments.GetByUid(4);
         delayed.DelayMinutes = 60;

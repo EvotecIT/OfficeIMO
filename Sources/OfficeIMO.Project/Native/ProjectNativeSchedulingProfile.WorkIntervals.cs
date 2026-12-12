@@ -34,6 +34,9 @@ internal static partial class ProjectNativeSchedulingProfile {
         }
     }
 
+    private static bool MatchesWorkingDelay(ProjectCalendarMath calendar, DateTime taskStart, DateTime start, decimal delay) =>
+        delay >= 0 && delay <= 366m * 1440m && calendar.Snap(calendar.Add(taskStart, delay), true) == start;
+
     private static bool IsAlignedAssignment(ProjectAssignment assignment) =>
         assignment.Units?.Value is .5m or 1m &&
         assignment.DelayMinutes is null or 0 &&
@@ -74,7 +77,7 @@ internal static partial class ProjectNativeSchedulingProfile {
             }
 
             if (!IsUnstarted(assignment) || assignment.RemainingWork?.Minutes != work.Minutes ||
-                project2007 && !IsAlignedAssignment(assignment)) continue;
+                project2007 && units is not (1m or .5m)) continue;
             (ProjectWorkingRange Range, decimal Work)[]? intervals;
             ProjectWorkContour contour;
             try {
@@ -88,9 +91,18 @@ internal static partial class ProjectNativeSchedulingProfile {
                         intervals[intervals.Length - 1].Range.Finish != finish) continue;
                     contour = ProjectWorkContour.Custom;
                 } else if (legacy ? IsMpp9Remainder(curve, work.Minutes, false) : IsFlatCurve(curve, work.Minutes / units, work.Minutes, units)) {
-                    if (project2007 || legacy) {
+                    if (legacy) {
                         var calendar = CurveCalendar(assignment, start, finish, token);
                         if (calendar == null || calendar.Add(start, work.Minutes / units) != finish) continue;
+                    }
+                    if (project2007) {
+                        if (assignment.Task.Start is not DateTime taskStart || assignment.Task.Finish is not DateTime taskFinish ||
+                            finish > taskFinish || (finish.Date - start.Date).Days >= 366) continue;
+                        var calendars = ProjectCalendarMath.AssignmentCalendars(assignment);
+                        if (calendars.Length == 0) continue;
+                        var calendar = new ProjectCalendarMath(calendars, 367, token);
+                        if (!MatchesWorkingDelay(calendar, taskStart, start, assignment.DelayMinutes ?? 0m) ||
+                            calendar.Add(start, work.Minutes / units) != finish) continue;
                     }
                     contour = ProjectWorkContour.Flat;
                     intervals = null;

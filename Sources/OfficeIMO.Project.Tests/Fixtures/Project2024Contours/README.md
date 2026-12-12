@@ -26,6 +26,13 @@ Four two-day tasks start on the same Monday with the engineer at 100% and a revi
 
 The engineer has a nonworking exception on Tuesday 6 October. Two three-day tasks starting Monday 5 October use a separate Site calendar copied from Standard and the same engineer at 100%. The second task ignores the resource calendar and finishes on Wednesday. The first finishes on Thursday.
 
+## Staggered12 and Site12 pairs
+
+Repeat the Staggered and Site inputs above and save in Project 2007 format.
+Project retained all 16 dated work entries for the staggered assignments
+and all seven for the calendar comparison after reopening and saving
+the newly calculated files. Task durations, finish dates and slack matched.
+
 ## Flat12 pair
 
 Project exported Flat12.mpp in Project 2007 format and Flat12.xml from the

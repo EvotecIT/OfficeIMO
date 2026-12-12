@@ -8,7 +8,9 @@ internal static partial class ProjectNativeSchedulingProfile {
         bytes = Array.Empty<byte>();
         bool scalar = assignment.TimephasedData.Count == 0;
         if (scalar && assignment.WorkContour is not (null or ProjectWorkContour.Flat)) return false;
-        if ((scalar || profile == ProjectNativeProfile.Mpp12) && !IsAlignedAssignment(assignment)) return false;
+        if (scalar && !IsAlignedAssignment(assignment)) return false;
+        if (profile == ProjectNativeProfile.Mpp12 && (assignment.Units?.Value is not (.5m or 1m) ||
+            assignment.Task?.Start == null || assignment.Task.Finish == null || assignment.Finish > assignment.Task.Finish)) return false;
         if (assignment.Task == null ||
             assignment.Resource?.Type != ProjectResourceType.Work || !IsUnstarted(assignment, scalar) ||
             assignment.Work is not ProjectWork total || total.Minutes <= 0 ||
@@ -24,8 +26,8 @@ internal static partial class ProjectNativeSchedulingProfile {
             var contour = assignment.WorkContour ?? ProjectWorkContour.Flat;
             if (assignment.Task.Start is DateTime taskStart) {
                 decimal delay = assignment.DelayMinutes ?? 0m;
-                if (delay > 0 && (contour != ProjectWorkContour.Flat || delay > 366m * 1440m)) return false;
-                if (calendar.Snap(calendar.Add(taskStart, delay), true) != start) {
+                if (delay > 0 && contour != ProjectWorkContour.Flat) return false;
+                if (!MatchesWorkingDelay(calendar, taskStart, start, delay)) {
                     invalidDelay = true;
                     return false;
                 }
