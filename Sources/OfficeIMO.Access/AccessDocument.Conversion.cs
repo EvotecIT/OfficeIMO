@@ -59,6 +59,23 @@ namespace OfficeIMO.Access {
             void Designer(AccessDesigner host, string feature, string message) {
                 token.ThrowIfCancellationRequested();
                 Block(feature, message, host.Id);
+                var records = host.UnresolvedFeatures;
+                if (host.Definition != null)
+                    records |= AccessNativeDesigner.InspectFeatures(host.Definition, token);
+                void Record(AccessDesignerFeatures flag, string code, string description) {
+                    if ((records & flag) != 0)
+                        Block(code, $"The designer contains {description}. The target writer cannot reproduce these records.", host.Id);
+                }
+                Record(AccessDesignerFeatures.Attachment, "attachment-control", "an attachment control identifier");
+                Record(AccessDesignerFeatures.EmptyCell, "empty-cell", "a layout empty cell identifier");
+                Record(AccessDesignerFeatures.WebBrowser, "web-browser", "a web browser control identifier");
+                Record(AccessDesignerFeatures.Navigation, "navigation-control", "a navigation control or button identifier");
+                Record(AccessDesignerFeatures.ModernChart, "modern-chart", "a modern chart control identifier");
+                Record(AccessDesignerFeatures.EdgeBrowser, "edge-browser", "an Edge browser control identifier");
+                Record(AccessDesignerFeatures.SplitForm, "split-form", "a split form view setting");
+                Record(AccessDesignerFeatures.Theme, "designer-theme", "theme font or color references");
+                Record(AccessDesignerFeatures.AutoHeight, "section-auto-height", "an automatic section height setting");
+                Record(AccessDesignerFeatures.AlternateColor, "section-alternate-color", "an alternate section background color");
                 if (host.Definition == null || host.HasPendingDelta) {
                     Block("opaque-designer", "The complete designer layout and its event bindings could not be assessed.", host.Id);
                     return;

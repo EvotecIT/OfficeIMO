@@ -11,6 +11,7 @@ namespace OfficeIMO.Access {
             (stream.Path.EndsWith("/BlobDelta", StringComparison.OrdinalIgnoreCase) ||
              stream.Path.EndsWith("/DeltaBytes", StringComparison.OrdinalIgnoreCase));
 
+        internal AccessDesignerFeatures UnresolvedFeatures { get; set; }
         internal bool HasPendingDelta => Streams.Any(IsDesignerDelta) && Definition?.IncludesDelta != true;
 
         // The v21 overlay contributes only disjoint properties to the v19 tree.

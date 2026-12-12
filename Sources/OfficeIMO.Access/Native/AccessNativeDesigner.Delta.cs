@@ -3,12 +3,22 @@ namespace OfficeIMO.Access {
         // Access 16 can persist extra properties in a parallel version-21 tree
         // beside a compact version-19 layout. No insertions, moves or overrides.
         internal static AccessDesignerNode? ReadAdditiveDelta(AccessDesignerNode root, byte[] bytes,
-            int maximumNodes, CancellationToken cancellation) {
+            int maximumNodes, CancellationToken cancellation) =>
+            ReadAdditiveDelta(root, bytes, maximumNodes, cancellation, out _);
+
+        internal static AccessDesignerNode? ReadAdditiveDelta(AccessDesignerNode root, byte[] bytes,
+            int maximumNodes, CancellationToken cancellation, out AccessDesignerFeatures unresolved) {
+            unresolved = AccessDesignerFeatures.None;
             if (!root.ExtendedCompact || root.IncludesDelta || IsCompact(bytes)) return null;
             var delta = Read(bytes, maximumNodes, cancellation);
             if (delta == null) return null;
             int remaining = maximumNodes;
-            return Combine(root, delta);
+            var combined = Combine(root, delta);
+            // Retain only feature flags when the two valid trees cannot be merged.
+            // Never expose either tree as the effective layout in that case.
+            if (combined == null && root.NativeKind == delta.NativeKind)
+                unresolved = InspectFeatures(delta, cancellation);
+            return combined;
 
             AccessDesignerNode? Combine(AccessDesignerNode original, AccessDesignerNode additions) {
                 cancellation.ThrowIfCancellationRequested();

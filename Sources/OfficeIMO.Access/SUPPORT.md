@@ -64,6 +64,8 @@ The Windows conversion check compares each generated file with its own DAO input
 | Table data macros, once per owning table catalog entry | `access.conversion.loss.data-macro` for Jet or ACE 12, `access.conversion.blocked.data-macro` for other profile changes |
 | Embedded macros, once per owning form or report, including unrecognized actions in decoded event bindings | `access.conversion.loss.embedded-macro` for Jet, `access.conversion.blocked.embedded-macro` for other profile changes |
 | Shared application resources, once for the nonempty `MSysResources` catalog object | `access.conversion.loss.resources` for Jet, `access.conversion.blocked.resources` for other profile changes |
+| Named controls in decoded sections, grouped by identifier | `access.conversion.blocked.attachment-control`, `.empty-cell`, `.web-browser`, `.navigation-control` (including navigation buttons), `.modern-chart`, `.edge-browser` |
+| Split view, theme references, automatic height and alternate background colors | `access.conversion.blocked.split-form`, `.designer-theme`, `.section-auto-height`, `.section-alternate-color` |
 | Designer with unresolved layout, storage association or pending changes | `access.conversion.blocked.opaque-designer` |
 | Designer with decoded additive properties that the target writer cannot reproduce | `access.conversion.blocked.designer-delta` |
 | Application storage and VBA projects | `access.conversion.blocked.application-storage`, `.vba` |
@@ -71,6 +73,10 @@ The Windows conversion check compares each generated file with its own DAO input
 | Password or encryption marker encountered during catalog decoding | `access.conversion.blocked.protection` |
 
 Changing the generation within one family also checks decoded application objects. For the three macro and resource cases above, `loss` identifies a target with no qualified representation and `blocked` identifies a writer limitation. Both carry `OfficeConversionLossKind.Unassessed` and prevent output. The ACE 14 designer fixture contains two forms, a report, an embedded Click action, an AfterInsert definition and a shared theme. Assessment covers Jet 3, Jet 4, ACE 12, ACE 16 and ACE 17 targets with a second table event staged.
+
+The desktop Jet 4 and ACE 12 application fixtures contain theme references, automatic section heights and alternate colors. Each finding identifies the owning form or report once per feature. A conflicting additive overlay can still expose individual records alongside `opaque-designer`. These findings describe records the writer cannot reproduce. They do not establish which settings take effect in a conflicting layout.
+
+Synthetic changes to an ACE 14 form exercise [Access control identifiers](https://learn.microsoft.com/en-us/office/vba/api/access.accontroltype) and [split view](https://learn.microsoft.com/en-us/office/vba/api/access.form.defaultview). Detection alone does not qualify control payloads, rendering or target profile support.
 
 Conversion reports independent application blockers by modeled object ID when available. They omit SQL text, connection details and module source. The VBA storage diagnostic does not establish that a signature exists or is valid.
 

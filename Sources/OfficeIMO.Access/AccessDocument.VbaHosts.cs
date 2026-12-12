@@ -56,8 +56,10 @@ namespace OfficeIMO.Access {
                     }));
                 }
             }
-            Prepare(Forms, candidate.Forms, x => x.Definition, (x, value) => x.Definition = value);
-            Prepare(Reports, candidate.Reports, x => x.Definition, (x, value) => x.Definition = value);
+            Prepare(Forms, candidate.Forms, x => (x.Definition, x.UnresolvedFeatures),
+                (x, value) => (x.Definition, x.UnresolvedFeatures) = value);
+            Prepare(Reports, candidate.Reports, x => (x.Definition, x.UnresolvedFeatures),
+                (x, value) => (x.Definition, x.UnresolvedFeatures) = value);
             Prepare(Macros, candidate.Macros, x => x.Definition, (x, value) => x.Definition = value);
             return (() => changes.ForEach(change => change.Apply()), () => changes.ForEach(change => change.Undo()));
         }

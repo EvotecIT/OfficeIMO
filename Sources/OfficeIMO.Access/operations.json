@@ -84,7 +84,7 @@
     {
       "operation": "native.convert",
       "supported": true,
-      "boundary": "Jet 4 and ACE 12 table databases with qualified fields, indexes, permissions and relationships. AssessSave checks the actual input and distinguishes profile losses from writer limitations for table events, embedded macros and application resources. Only Caption and Description omissions can be accepted explicitly."
+      "boundary": "Jet 4 and ACE 12 table databases with qualified fields, indexes, permissions and relationships. AssessSave checks the actual input and distinguishes profile losses from writer limitations for table events, embedded macros, application resources, control identifiers and designer properties. Only Caption and Description omissions can be accepted explicitly."
     },
     {
       "operation": "application.objects.read",

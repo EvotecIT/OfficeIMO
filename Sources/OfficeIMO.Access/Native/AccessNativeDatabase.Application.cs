@@ -64,8 +64,11 @@ namespace OfficeIMO.Access {
                             if (changes.Length == 1 && changes[0].Path == path + "BlobDelta") {
                                 AccountMetadata(changes[0].Payload.Length);
                                 designer.Definition = AccessNativeDesigner.ReadAdditiveDelta(definition,
-                                    changes[0].Payload.GetBytes(), MaxCatalogObjects, cancellation);
+                                    changes[0].Payload.GetBytes(), MaxCatalogObjects, cancellation, out var unresolved);
+                                designer.UnresolvedFeatures = unresolved;
                             }
+                            if (designer.Definition == null)
+                                designer.UnresolvedFeatures |= AccessNativeDesigner.InspectFeatures(definition, cancellation);
                         } else {
                             designer.Definition = definition;
                         }

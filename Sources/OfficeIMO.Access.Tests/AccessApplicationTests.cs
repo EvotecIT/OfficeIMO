@@ -180,8 +180,43 @@ namespace OfficeIMO.Access.Tests {
             Assert.NotEqual(AccessOperationStatus.Supported, report.Status);
             Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.form" && d.ObjectId == document.Forms["FixtureForm"].Id);
             Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.report" && d.ObjectId == document.Reports.Single().Id);
+            foreach (var host in document.Forms.Concat(document.Reports))
+                foreach (string feature in new[] { "designer-theme", "section-auto-height", "section-alternate-color" }) {
+                    var finding = Assert.Single(report.Diagnostics, d => d.Code == "access.conversion.blocked." + feature && d.ObjectId == host.Id);
+                    Assert.Equal(OfficeConversionLossKind.Unassessed, finding.LossKind);
+                }
             Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.macro" && d.ObjectId == document.Macros["FixtureMacro"].Id);
             Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.vba");
+        }
+
+        [Theory]
+        [InlineData(126, "attachment-control")]
+        [InlineData(127, "empty-cell")]
+        [InlineData(128, "web-browser")]
+        [InlineData(129, "navigation-control")]
+        [InlineData(130, "navigation-control")]
+        [InlineData(133, "modern-chart")]
+        [InlineData(134, "edge-browser")]
+        public void ConversionIdentifiesPersistedControlAndSplitViewWithoutChangingTheDesigner(int kind, string feature) {
+            var bytes = File.ReadAllBytes(Fixture("Designer/designer-ace12.accdb"));
+            using var source = AccessDocument.Load(new MemoryStream(bytes));
+            var blob = source.Forms["BoundForm2"].Streams.Single(s => s.Path.EndsWith("/Blob", StringComparison.Ordinal)).Payload.GetBytes();
+            int start = FindUniquePayload(bytes, blob);
+            // Substitute only the named label's kind and the form's DefaultView byte.
+            // These synthetic records exercise identification, not control decoding.
+            bytes[start + FindUniquePayload(blob, new byte[] { 100, 0, 53, 0, 0, 0, 159, 0 })] = (byte)kind;
+            bytes[start + FindUniquePayload(blob, new byte[] { 48, 0, 0, 0, 147, 0, 2, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0 }) + 18] = 5;
+            using var document = AccessDocument.Load(new MemoryStream(bytes));
+            var assessment = document.AssessSave("copy.mdb", new AccessSaveOptions { AllowLoss = true });
+            Assert.Equal(AccessOperationStatus.Unsupported, assessment.Status);
+            foreach (string name in new[] { feature, "split-form" }) {
+                var finding = Assert.Single(assessment.Diagnostics, d => d.Code == "access.conversion.blocked." + name);
+                Assert.Equal(document.Forms["BoundForm2"].Id, finding.ObjectId);
+                Assert.Equal(OfficeConversionLossKind.Unassessed, finding.LossKind);
+            }
+            using var output = new MemoryStream();
+            document.Save(output);
+            Assert.Equal(bytes, output.ToArray());
         }
 
         [Theory]
@@ -210,6 +245,8 @@ namespace OfficeIMO.Access.Tests {
             Finding(designers + ".resources", document.Catalog["MSysResources"].Id);
             Finding(designers + ".embedded-macro", document.Forms["BoundForm1"].Id);
             Finding("blocked.form", document.Forms["BoundForm2"].Id);
+            Finding("blocked.designer-theme", document.Reports["BoundReport"].Id);
+            Assert.DoesNotContain(report.Diagnostics, d => d.Code == "access.conversion.blocked.designer-theme" && d.ObjectId == document.Forms["BoundForm2"].Id);
             Finding("blocked.vba", document.Id);
             Assert.DoesNotContain(report.Diagnostics, d => d.Code.EndsWith(".embedded-macro", StringComparison.Ordinal) &&
                 d.ObjectId == document.Forms["BoundForm2"].Id);
@@ -1530,6 +1567,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => form.SetSectionHeight(AccessSection.Detail, 500));
             var report = document.AssessSave("copy.accdb");
             Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.opaque-designer" && d.ObjectId == form.Id);
+            Assert.Single(report.Diagnostics, d => d.Code == "access.conversion.blocked.section-auto-height" && d.ObjectId == form.Id);
             Assert.DoesNotContain(report.Diagnostics, d => d.Code == "access.conversion.blocked.designer-delta" && d.ObjectId == form.Id);
             Assert.False(document.IsModified);
             using var output = new MemoryStream();
