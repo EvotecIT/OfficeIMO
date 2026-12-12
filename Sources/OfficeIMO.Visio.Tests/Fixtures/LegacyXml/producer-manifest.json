@@ -71,6 +71,27 @@
       "license": "MIT",
       "licenseFile": "vdxtosvg-NOTICE.txt",
       "producer": "Visio 2002; integrity PI version 10.0/build 525; fixture-specific upstream notice attributes samples to Jon Breen"
+    },
+    {
+      "file": "nxbre-ie2.vsx",
+      "source": "https://raw.githubusercontent.com/ddossot/NxBRE/724f63a976ecdf6247a2d2c02471c81c7807b1cf/NxBRE2/Rulefiles/NxBRE-IE-2_3.vsx",
+      "sha256": "6504b8b9112f404370aa2cb2405c82a5aac4f71ce4eae9737d00f4679c36da36",
+      "license": "MIT",
+      "licenseFile": "nxbre-MIT-LICENSE.txt"
+    },
+    {
+      "file": "pronom-visio2003.vsx",
+      "source": "https://raw.githubusercontent.com/digital-preservation/pronom-research-week/10d3c0afea0863a7c0acaa01344cb576e9b1ac18/Microsoft%20Visio/Samples/2003%20Visio/Visio2003-Sample1.vsx",
+      "sha256": "72fae3e3b94fb05d3ce978b58d141de7732219b691c13796f2faf7c669aa417a",
+      "license": "CC0-1.0",
+      "licenseFile": "pronom-NOTICE.txt"
+    },
+    {
+      "file": "pronom-visio2003.vtx",
+      "source": "https://raw.githubusercontent.com/digital-preservation/pronom-research-week/10d3c0afea0863a7c0acaa01344cb576e9b1ac18/Microsoft%20Visio/Samples/2003%20Visio/Visio2003-Sample1.vtx",
+      "sha256": "385290baf789232417516151fdac71cc9dcac86bfdbc54ebf12c7782b76f75b5",
+      "license": "CC0-1.0",
+      "licenseFile": "pronom-NOTICE.txt"
     }
   ]
 }

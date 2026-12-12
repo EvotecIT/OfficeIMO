@@ -65,7 +65,7 @@ public readonly struct OdsFormulaValue {
     /// <inheritdoc />
     public override string ToString() => AsText();
 
-    internal static OdsFormulaValue FromCellValue(OdsCellValue value) {
+    internal static OdsFormulaValue FromCellValue(OdsCellValue value, OdsFormulaEvaluationContext context) {
         try {
             switch (value.Kind) {
                 case OdsCellValueKind.Empty: return Empty;
@@ -74,7 +74,7 @@ public readonly struct OdsFormulaValue {
                 case OdsCellValueKind.Number:
                 case OdsCellValueKind.Percentage:
                 case OdsCellValueKind.Currency: return Number(value.AsDouble());
-                case OdsCellValueKind.Date: return Text(value.LexicalValue);
+                case OdsCellValueKind.Date: return Number((value.AsDateTimeOffset().DateTime - context.NullDate).TotalDays);
                 case OdsCellValueKind.Time: return Number(value.AsTimeSpan().TotalDays);
                 default: return Text(value.ToString());
             }

@@ -175,8 +175,6 @@ public sealed partial class OdgPage {
                         paragraphs.Any(p => p.Alignment != OfficeTextAlignment.Center)))
                     report.Add(feature + ":label-degenerate-area", OdfConversionMappingStatus.Approximated,
                         message: "The caption is retained near its zero-width route. Native text-area expansion can place left/right areas or noncentered justified paragraphs far off-page; that producer-specific placement is not reproduced.");
-                if (wrap == "wrap") report.Add(feature + ":label-wrapping", OdfConversionMappingStatus.Unsupported,
-                    message: "The complete line/connector caption is projected unwrapped. Native Draw line labels can ignore wrapping declarations; width-constrained wrapping is not reproduced. Use explicit paragraph or line breaks when native caption layout matters.");
             }
             else {
                 target = GrowTextBox(shape, target, paragraphs, ref width, ref height, padding, areaAlignment, vertical, wrapText,
@@ -187,7 +185,7 @@ public sealed partial class OdgPage {
                     normalizeHorizontalPaint: normalizeHorizontalPaint);
             }
             report.Add(feature, OdfConversionMappingStatus.Approximated,
-                message: lineFrame.HasValue ? "An unwrapped label uses shared paragraph measurement and saved route bounds; native font metrics, rerouting and later font-provider changes can alter placement." :
+                message: lineFrame.HasValue ? "A label uses shared paragraph measurement and saved route bounds; native font metrics, rerouting and later font-provider changes can alter placement." :
                     "Styled runs, paragraph alignment, margins, indentation, line spacing and frame padding use shared render-time font layout; native metrics, auto-sizing and overflow can differ.");
             ReportLosses();
 

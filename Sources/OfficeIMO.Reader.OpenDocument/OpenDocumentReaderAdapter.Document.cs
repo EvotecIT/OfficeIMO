@@ -28,7 +28,8 @@ internal static partial class OpenDocumentReaderAdapter {
 
     private static OfficeDocumentReadResult ProjectDocumentCore(OdfDocument document, string path, ReaderOptions options,
         ReaderOpenDocumentOptions formatOptions, CancellationToken token) {
-        ReaderChunk[] chunks = ReadDocument(document, path, options, formatOptions, token).ToArray();
+        var budget = new ProjectionBudget(formatOptions.MaxExtractedCharacters);
+        ReaderChunk[] chunks = ReadDocument(document, path, options, formatOptions, token, budget).ToArray();
         var result = DocumentReaderEngine.CreateDocumentResult(chunks, ReaderInputKind.OpenDocument,
             capabilities: new[] { "officeimo.reader.opendocument.native-rich-v1" });
         result.Source.Title = document.Properties.Title;
@@ -47,7 +48,7 @@ internal static partial class OpenDocumentReaderAdapter {
         var rich = new OpenDocumentRichBlocks(formatOptions, token);
         if (document is OdtDocument text) {
             rich.Retain(result.Blocks);
-            ProjectTextRich(text, path, options, resources, rich, result, token);
+            ProjectTextRich(text, path, options, resources, rich, result, budget, token);
         } else if (document is OdpPresentation presentation) {
             ProjectPresentationRich(presentation, path, options, formatOptions, resources, rich, result, token);
         } else if (document is OdgDocument drawing) {

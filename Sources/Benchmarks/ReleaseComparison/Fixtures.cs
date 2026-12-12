@@ -22,13 +22,14 @@ internal static class Fixtures {
     internal static string PowerPointDeck => Path.Combine(Directory, "ppt-deck.pptx");
     internal static string PowerPointLarge => Path.Combine(Directory, "ppt-large.pptx");
     internal static string PdfReport => Path.Combine(Directory, "pdf-report.pdf");
+    internal static string PdfLarge => Path.Combine(Directory, "pdf-large.pdf");
     internal static string Markdown => Path.Combine(Directory, "report.md");
     internal static string Html => Path.Combine(Directory, "report.html");
     internal static string Csv => Path.Combine(Directory, "rows-100k.csv");
 
     private static string[] All => new[] {
         WordReport, WordReportEdited, WordLarge, WordMailMerge, WordTemplate, Excel100k, Excel10k, PowerPointDeck,
-        PowerPointLarge, PdfReport, Markdown, Html, Csv
+        PowerPointLarge, PdfReport, PdfLarge, Markdown, Html, Csv
     };
 
     internal static void EnsurePrepared() {
@@ -50,6 +51,7 @@ internal static class Fixtures {
         File.WriteAllBytes(PowerPointDeck, PowerPointWorkloads.CreateDeck(Content.DeckSlides));
         File.WriteAllBytes(PowerPointLarge, PowerPointWorkloads.CreateDeck(Content.LargeDeckSlides));
         File.WriteAllBytes(PdfReport, PdfWorkloads.Generate());
+        File.WriteAllBytes(PdfLarge, PdfWorkloads.Generate(Content.LargePdfSections));
         File.WriteAllText(Markdown, Content.BuildMarkdown(), new UTF8Encoding(false));
         File.WriteAllText(Html, Content.BuildHtml(), new UTF8Encoding(false));
         File.WriteAllText(Csv, Content.BuildCsv(), new UTF8Encoding(false));
@@ -78,6 +80,8 @@ internal static class Content {
     internal const int DeckSlides = 50;
     internal const int LargeDeckSlides = 500;
     internal const int PdfSections = 50;
+    internal const int LargePdfSections = 500;
+    internal const int MergeCopies = 5;
     internal const int MarkdownSections = 200;
     internal const int CsvRows = 100_000;
     internal const string FindText = "Contoso";

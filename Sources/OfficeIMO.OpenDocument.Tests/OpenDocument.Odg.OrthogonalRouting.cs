@@ -5,6 +5,24 @@ namespace OfficeIMO.OpenDocument.Tests;
 
 public class OpenDocumentOdgOrthogonalRoutingTests {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SearchesBeyondTheRegularGridForTallObstacles(bool constrained) {
+        var document = OdgDocument.Create();
+        var page = document.AddPage();
+        page.Shapes.AddRectangle(Rect(60, 10, 40, 320));
+        var connector = page.Shapes.AddConnector(new OfficePoint(20, 170), new OfficePoint(160, 170));
+        connector.RouteOrthogonalAroundShapes(page.Shapes, constrained, padding: 4, maxLanes: 1);
+        foreach (var read in RoundTrips(document)) {
+            var route = read.Pages[0].Shapes[1].ConnectorRouteCommands;
+            AssertOrthogonal(route);
+            AssertAvoids(route, 56, 6, 104, 334);
+            AssertClose(20, route.First().Point.X);
+            AssertClose(160, route.Last().Point.X);
+        }
+    }
+
+    [Theory]
     [InlineData(OdgConnectorRouteOrientation.Auto, true)]
     [InlineData(OdgConnectorRouteOrientation.HorizontalFirst, true)]
     [InlineData(OdgConnectorRouteOrientation.VerticalFirst, false)]
