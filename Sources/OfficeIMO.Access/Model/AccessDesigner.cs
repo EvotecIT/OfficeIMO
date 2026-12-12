@@ -5,37 +5,50 @@ namespace OfficeIMO.Access {
         internal AccessDesigner(AccessDocument document, AccessCatalogEntry catalog, string? storagePath)
             : base(document, catalog.Name, catalog, storagePath) { }
 
+        internal string VbaClassName => (CatalogEntry.NativeType == -32768 ? "Form_" : "Report_") + Name;
+
         internal static bool IsDesignerDelta(AccessStorageStream stream) => stream.Payload.Length != 0 &&
             (stream.Path.EndsWith("/BlobDelta", StringComparison.OrdinalIgnoreCase) ||
              stream.Path.EndsWith("/DeltaBytes", StringComparison.OrdinalIgnoreCase));
 
         internal bool HasPendingDelta => Streams.Any(IsDesignerDelta) && Definition?.IncludesDelta != true;
 
-        internal bool CanEditCompactProperties => CanEditCompactEvents &&
+        internal bool CanEditCompactProperties => CanEditCompactEvents && CompactHasModule == false &&
             Definition!.DescendantsAndSelf().All(node => node.EventBindings.Count == 0);
 
-        // A host without code-behind can store inert event text. Reject unrecognized
-        // event records so every supported insertion can also be removed safely.
+        // The desktop Jet profile has one Long property (HasModule) and no optional trailing property.
+        // Null means the carrier is not qualified for a compact event edit.
+        internal bool? CompactHasModule {
+            get {
+                var stream = Streams.FirstOrDefault(s => s.Path == StoragePath + "PropData");
+                if (stream == null || stream.Payload.Length != 13) return null;
+                var bytes = stream.Payload.GetBytes();
+                try { return bytes[AccessNativeDatabase.HostModuleValueOffset(bytes)] == 1; }
+                catch (NotSupportedException) { return null; }
+            }
+        }
+
+        // Reject unrecognized event records so supported insertions can be removed safely.
         internal bool CanEditCompactEvents {
             get {
                 if (Document.Profile != AccessFormatProfile.Jet4 ||
                     Definition is not { ExtendedCompact: true, IncludesDelta: false, Caption: not null } root ||
                     StoragePath == null || Streams.Count != 4) return false;
+                bool? hasModule = CompactHasModule;
+                if (!hasModule.HasValue) return false;
                 foreach (var node in root.DescendantsAndSelf()) {
                     if (node.EventBindings.Count != node.Properties.Count(p => AccessNativeDesigner.IsEventCode(p.NativeCode)))
                         return false;
                     foreach (var binding in node.EventBindings) {
                         if ((node != root && string.IsNullOrEmpty(node.Name)) ||
-                            binding.Expression.Equals("[Event Procedure]", StringComparison.OrdinalIgnoreCase) ||
+                            (!hasModule.Value && binding.Expression.Equals("[Event Procedure]", StringComparison.OrdinalIgnoreCase)) ||
                             binding.Expression.Equals("[Embedded Macro]", StringComparison.OrdinalIgnoreCase))
                             return false;
                     }
                 }
                 return Streams.Any(s => s.Path == StoragePath + "Blob") &&
                     Streams.Any(s => s.Path == StoragePath + "BlobDelta" && s.Payload.Length == 0) &&
-                    Streams.Any(s => s.Path == StoragePath + "TypeInfo" && s.Payload.Length == 0) &&
-                    Streams.Any(s => s.Path == StoragePath + "PropData" && s.Payload.Length == 13 &&
-                        s.Payload.GetBytes().SequenceEqual(AccessNativeDesigner.EmptyProperties().Take(13)));
+                    Streams.Any(s => s.Path == StoragePath + "TypeInfo" && s.Payload.Length == 0);
             }
         }
 

@@ -494,6 +494,16 @@ contacts.SetEventBinding(AccessEventKind.AfterUpdate, "=Len(\"sample\")", "Group
 database.Save("contacts-with-binding.mdb");
 ```
 
+To associate an existing control with a form procedure, attach the class first. The operation validates the native class identity and stores the binding. The caller supplies the matching VBA declaration. OfficeIMO never compiles or runs it.
+
+```csharp
+using var database = AccessDocument.Load("designer-jet4.mdb");
+var form = database.Forms["BoundForm1"];
+form.CodeBehind("Private Sub GroupChoice1_AfterUpdate()\r\nEnd Sub\r\n");
+form.SetEventBinding(AccessEventKind.AfterUpdate, "[Event Procedure]", "GroupChoice1");
+database.Save("contacts-with-class.mdb");
+```
+
 ## Edit an existing form or report
 
 With the designer sample (ACE 14 after Access saved the embedded macro), change the heading and bind the existing text box to another local field. Saving leaves the embedded Click macro inert.

@@ -247,6 +247,63 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void CompactClassBindingsKeepDocumentIdentitiesAndVbaStreamsIntact() {
+            using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var form = document.Forms["BoundForm1"];
+            var report = document.Reports["BoundReport"];
+            const string procedure = "[Event Procedure]";
+            const string formSource = "Private Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\n" +
+                "Private Sub GroupChoice1_AfterUpdate()\r\nEnd Sub\r\n";
+            const string reportSource = "Private Sub Report_Close()\r\nEnd Sub\r\n" +
+                "Private Sub Label0_Click()\r\nEnd Sub\r\n";
+            var before = Save(document);
+            using (document.BeginUpdate()) {
+                form.CodeBehind(formSource);
+                form.SetEventBinding(AccessEventKind.Open, procedure);
+                Assert.Equal(procedure, Assert.Single(form.Definition!.EventBindings).Expression);
+            }
+            Assert.Equal(before, Save(document));
+            Assert.Throws<InvalidOperationException>(() => form.SetEventBinding(AccessEventKind.Open, procedure));
+
+            form.CodeBehind(formSource);
+            report.CodeBehind(reportSource);
+            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var project = document.GetVbaProject();
+            form.SetEventBinding(AccessEventKind.Open, procedure);
+            form.SetEventBinding(AccessEventKind.AfterUpdate, procedure, "GroupChoice1");
+            report.SetEventBinding(AccessEventKind.Close, procedure);
+            report.SetEventBinding(AccessEventKind.Click, procedure, "Label0");
+            using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
+            var copied = copy.GetVbaProject();
+            foreach (var name in new[] { "Form_BoundForm1", "Report_BoundReport" }) {
+                Assert.Equal(OfficeVbaModuleKind.Document, copied.GetModule(name).Kind);
+                Assert.Equal(project.GetModule(name).Source, copied.GetModule(name).Source);
+            }
+            var boundForm = copy.Forms["BoundForm1"];
+            var boundReport = copy.Reports["BoundReport"];
+            Assert.Equal(procedure, Assert.Single(boundForm.Definition!.EventBindings).Expression);
+            Assert.Equal(procedure, Assert.Single(boundReport.Definition!.EventBindings).Expression);
+            var combo = Nodes(boundForm.Definition).Single(n => n.Name == "GroupChoice1");
+            Assert.Equal("SELECT Id, Label FROM Groups; ", combo.RowSource);
+            Assert.Equal(procedure, Assert.Single(combo.EventBindings).Expression);
+            var label = Nodes(boundReport.Definition).Single(n => n.Name == "Label0");
+            Assert.Equal(procedure, Assert.Single(label.EventBindings).Expression);
+            Assert.Equal(baseline.Count, copy.ApplicationStreams.Count);
+            foreach (var stream in copy.ApplicationStreams)
+                if (stream.Path != boundForm.StoragePath + "Blob" && stream.Path != boundReport.StoragePath + "Blob")
+                    Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+
+            boundForm.SetEventBinding(AccessEventKind.Open, null);
+            boundForm.SetEventBinding(AccessEventKind.AfterUpdate, null, "GroupChoice1");
+            boundReport.SetEventBinding(AccessEventKind.Close, null);
+            boundReport.SetEventBinding(AccessEventKind.Click, null, "Label0");
+            Assert.Throws<NotSupportedException>(() => boundForm.SetCaption("Still has a class"));
+            Assert.Throws<NotSupportedException>(() => boundReport.SetWidth(8000));
+            foreach (var stream in copy.ApplicationStreams)
+                Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+        }
+
+        [Fact]
         public void CompactDesktopBindingsPreserveComboSqlAndClearBackToOriginalStreams() {
             using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
             var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());

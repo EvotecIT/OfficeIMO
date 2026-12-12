@@ -79,7 +79,7 @@ namespace OfficeIMO.Access {
                         "This compact layout supports inert events, explicit captions and qualified control and section dimensions.", model.Id),
                     AccessDesigner { CanEditCompactEvents: true } => new AccessDiagnostic(
                         "access.application.compact-events",
-                        "Only event bindings can change while this compact layout has event handlers.", model.Id),
+                        "Compact layouts with a class module or existing event bindings allow event edits after host validation.", model.Id),
                     AccessDesigner { Definition: { ExtendedCompact: true } layout } => new AccessDiagnostic(
                         "access.application.compact-inspection",
                         layout.IncludesDelta

@@ -9,7 +9,7 @@ namespace OfficeIMO.Access {
             options ??= new OfficeVbaWriteOptions(); ValidateNativeApplicationMutation(options);
             byte[] properties = native.GetVbaHostProperties(host);
             int moduleOffset = AccessNativeDatabase.HostModuleValueOffset(properties);
-            string name = (host.CatalogEntry.NativeType == -32768 ? "Form_" : "Report_") + host.Name;
+            string name = host.VbaClassName;
             OfficeVbaProject project = ApplicationStreams.Any(x => x.Path.StartsWith("VBA/VBAProject/", StringComparison.OrdinalIgnoreCase))
                 ? GetVbaProject(new OfficeVbaReadOptions { MaximumProjectBytes = options.MaximumProjectBytes, MaximumExpandedBytes = options.MaximumExpandedBytes }, cancellation)
                 : OfficeVbaProject.Create("Database");

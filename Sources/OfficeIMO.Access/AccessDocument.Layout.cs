@@ -70,7 +70,7 @@ namespace OfficeIMO.Access {
             AccessDesign? layout = null;
             foreach (var designer in Forms.Concat(Reports)) {
                 cancellation.ThrowIfCancellationRequested();
-                string name = (Reports.Contains(designer) ? "Report_" : "Form_") + designer.Name;
+                string name = designer.VbaClassName;
                 var handlers = classes?.Contains(name) == true ? ReadLayoutHandlers(project!, name, cancellation) : null;
                 var current = AccessDesignReader.ReadForEditing(designer, handlers);
                 if (handlers != null && handlers.Count != 0)

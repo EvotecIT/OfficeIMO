@@ -28,7 +28,18 @@ namespace OfficeIMO.Access {
                 if (properties[AccessNativeDatabase.HostModuleValueOffset(properties)] != 1)
                     throw new InvalidOperationException("Create code-behind before binding an event procedure.");
             }
-            EditDesignerString(host, native, controlName, code, expression, "event.set", options ?? new OfficeVbaWriteOptions(), cancellation);
+            options ??= new OfficeVbaWriteOptions();
+            if (host.Definition is { ExtendedCompact: true } && host.CompactHasModule == true) {
+                // Check the existing document class and its native identity. Event edits
+                // only change designer records and never rewrite the source or compile it.
+                var project = GetVbaProject(new OfficeVbaReadOptions {
+                    MaximumProjectBytes = options.MaximumProjectBytes,
+                    MaximumExpandedBytes = options.MaximumExpandedBytes
+                }, cancellation);
+                if (!native.GetVbaHostNames(project).Contains(host.VbaClassName))
+                    throw new NotSupportedException("The compact designer has no matching document class.");
+            }
+            EditDesignerString(host, native, controlName, code, expression, "event.set", options, cancellation);
         }
 
         internal AccessDesigner AddDesigner(bool report, string name, AccessDesign layout) {

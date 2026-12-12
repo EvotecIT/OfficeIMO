@@ -45,8 +45,8 @@ namespace OfficeIMO.Access {
         /// <summary>Resolves native form/report class bindings independently of generic VBA module kind.</summary>
         internal HashSet<string> GetVbaHostNames(OfficeVbaProject project) {
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (AccessApplicationObject host in _document.Forms.Concat(_document.Reports)) {
-                string name = (host.CatalogEntry.NativeType == -32768 ? "Form_" : "Report_") + host.Name;
+            foreach (AccessDesigner host in _document.Forms.Concat(_document.Reports)) {
+                string name = host.VbaClassName;
                 OfficeVbaModule? module = project.Modules.FirstOrDefault(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
                 if (module != null && (module.Kind == OfficeVbaModuleKind.Standard || module.Kind == OfficeVbaModuleKind.Class)
                     && _catalog.Any(x => x.Type == -32761 && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) module = null;
