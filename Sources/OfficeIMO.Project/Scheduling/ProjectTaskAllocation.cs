@@ -83,7 +83,11 @@ internal sealed partial class ProjectTaskAllocation {
         if (_remainingTaskDuration < 0 || Math.Abs(_requestedDuration - _actualTaskDuration - _remainingTaskDuration) > .001m)
             throw new InvalidDataException("Declared task duration must equal actual plus remaining duration; supply compatible progress inputs.");
         foreach (var entry in _entries) PrepareCurves(entry, redistribute && entry.Assignment.Resource!.Type == ProjectResourceType.Work);
-        if (!HasActuals && _task.IsManual != true && _task.Type != ProjectTaskType.FixedDuration && _entries.Any(e =>
+        if (options.TaskDurationOverrides != null && options.TaskDurationOverrides.TryGetValue(task.Uid, out var proposed)) {
+            _requestedDuration = proposed.Minutes(ProjectXmlValue.MinutesPerUnit(proposed.Unit, false, _document));
+            _remainingTaskDuration = ProjectTimeUnits.SubtractMinutes(_requestedDuration, _actualTaskDuration);
+            ResizeRemainingAssignments();
+        } else if (!HasActuals && _task.IsManual != true && _task.Type != ProjectTaskType.FixedDuration && _entries.Any(e =>
             e.Assignment.Resource!.Type == ProjectResourceType.Work && e.Curves.Length > 0)) {
             foreach (var entry in _entries) {
                 var a = entry.Assignment;

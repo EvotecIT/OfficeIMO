@@ -37,7 +37,7 @@ internal sealed partial class ProjectScheduler {
         _notBefore = notBefore;
         _splits = splits;
         _document = document;
-        _options = options.Snapshot();
+        _options = options.Snapshot(includeDurations: externalContext == null);
         _criticalSlackMinutes = _options.CriticalSlackMinutesOverride ?? (document.Settings.CriticalSlackLimitDays ?? 0) *
             ProjectTimeUnits.MinutesPerUnit(ProjectDurationUnit.Day, false, document.Settings);
         _token = token; _revision = document.Revision;
@@ -99,6 +99,16 @@ internal sealed partial class ProjectScheduler {
             _externalSources.Values, _options.RecalculateActualCosts);
     }
     private void Prepare() {
+        if (_options.TaskDurationOverrides != null) {
+            foreach (var pair in _options.TaskDurationOverrides) {
+                _token.ThrowIfCancellationRequested();
+                if (!_options.CalculateAssignments || pair.Key <= 0 || !_document.TaskIndex.TryGetValue(pair.Key, out var selected) ||
+                    selected.IsSummary || selected.IsNull == true || selected.IsActive == false || selected.IsManual == true ||
+                    selected.Type != ProjectTaskType.FixedUnits || selected.EffortDriven == true || selected.ActualFinish.HasValue ||
+                    pair.Value.IsElapsed || pair.Value.Value <= 0)
+                    throw new NotSupportedException($"Duration override for UID {pair.Key} requires assignment calculation and a positive working duration on an active automatic fixed-units leaf without effort redistribution or completed progress.");
+            }
+        }
         var all = _document.AllTasks.ToArray();
         CheckSourceProfile();
         var allAssignments = _document.Assignments.Where(a => a.Task != null &&
@@ -132,7 +142,7 @@ internal sealed partial class ProjectScheduler {
                 calendars.AddRange(resourceCalendars);
             }
             var math = CalendarMath(calendars);
-            var duration = task.Duration ?? ProjectDuration.WorkingMinutes(math.Between(task.Start!.Value, task.Finish!.Value));
+            var duration = _options.DurationFor(task) ?? ProjectDuration.WorkingMinutes(math.Between(task.Start!.Value, task.Finish!.Value));
             if (task.Type == ProjectTaskType.FixedWork && task.IsManual != true && !_options.CalculateAssignments) {
                 decimal units = assigned?.Sum(a => a.Units?.Value ?? 0m) ?? 0m;
                 if (!task.Work.HasValue || units <= 0 || duration.IsElapsed)

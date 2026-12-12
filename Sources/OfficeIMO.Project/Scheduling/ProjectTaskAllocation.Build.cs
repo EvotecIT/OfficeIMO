@@ -180,6 +180,8 @@ internal sealed partial class ProjectTaskAllocation {
             intervalCount += charges.Count;
             CheckCount(intervalCount);
         }
+        if (_options.TaskDurationOverrides?.ContainsKey(_task.Uid) == true && Math.Abs(duration - _requestedDuration) > .001m)
+            throw new NotSupportedException("The assignment calendars cannot realize the requested task duration.");
         return new Result { Start = taskStart, Finish = taskFinish, Duration = duration, ActualDuration = actualDuration,
             RemainingDuration = remainingDuration, Assignments = plans.ToArray() };
     }

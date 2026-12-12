@@ -65,6 +65,16 @@ material assignment with its own complete dated curve retains that span and
 quantity. A later material finish can extend the task finish while labor
 duration stays unchanged.
 
+Use `ProjectScheduleOptions.TaskDurationOverrides` with `CalculateAssignments`
+to propose working durations by local task UID. The proposal keeps dated
+actuals and replaces the remaining flat distribution. The task must be an
+unfinished automatic fixed-units leaf with labor and without effort-driven
+redistribution. Delays, overtime, interrupted or uneven curves, cost resources
+and durations at or below recorded progress are outside this profile.
+`ApplySchedule` commits the revision-bound result. The Started and Resized
+desktop exports cover four hours already worked, unchanged actual quantities
+and one- and three-day target durations.
+
 Material actual and remaining consumption must agree with the quantity declared by assignment units and rate scale. Cost-resource calculations reconcile entered total, actual, and remaining amounts, including actual-cost curves; contradictory amounts and work quantities on cost resources block calculation. A finish-only completed milestone stays at its actual finish. A nonzero task actual duration requires an actual start or dated actual work. Duration components and assignment actual dates must agree with their work intervals. Fixed-duration calculation derives missing actual duration from the union of work-assignment actual intervals before planning the remainder.
 
 Actual-work and overtime curves must reconcile with their stored totals. Every nonzero actual-overtime interval requires actual-work coverage, including across calendar breaks. A stopped work or material assignment requires explicit nonzero actual work before calculation; zero or absent actual work cannot establish its completed interval. Recorded task actual duration beyond the duration represented by assignment actuals anchors remaining work after that progress boundary. Concurrent and discontinuous assignment intervals retain their timing through calculation, application, and XML round trips. An earlier resume date cannot shorten the completed period of an unassigned task.
@@ -136,7 +146,7 @@ and working intervals in the schedule. Summary decisions identify the children
 that supply each boundary. The containing result carries the calculation revision.
 This trace covers date selection, excluding separate float and cost calculations.
 
-`PreviewScenario` calculates both passes on one temporary clone using the same options.
+`PreviewScenario` calculates both passes on one temporary clone. Duration overrides affect only the second pass. Other calculation options apply to both.
 Its `Edits` list uses the same typed field paths as `Compare`. A rename can appear
 there without changing any dates or costs in `Changes`. The impact comparison
 matches tasks by UID, rejects UID reuse, and reports changes to dates, duration,

@@ -9,3 +9,7 @@ The fixed assignments each cost 30. Variable consumption is 3 and 9 pieces. Proj
 Use Duration.xml as the reference. For Progress.xml set each resized task to 50% complete. For Backward.xml schedule from a finish of 8 October at 17:00 instead of the start. For Closure.xml close the project calendar on 6 October. Recalculate and export each plan independently. All four files retain their material curves.
 
 For Labor.xml change only Engineer's work to 480 or 1440 minutes after the two-day assignments are in place. Project retains two days of Parts, including six pieces for each variable assignment. Labor duration changes independently. The later assignment finish determines the task finish.
+
+For Started.xml, keep each task at two days and record 25 percent completion before resizing. For Resized.xml, repeat that setup and then set each task to one or three days. Project recalculates after each change. These are separate creations, so compare task and assignment UIDs, dates, costs and work within the plan. File and entity GUIDs differ.
+
+Each task retains four hours of actual labor. Parts retain 0.75 fixed or 1.5 variable pieces consumed on Monday morning. Project 16.0.20625.20206 opened the applied XML proposal, saved a native copy and reopened it with totals of 3, 3, 3 and 9 pieces and the original actual quantities.

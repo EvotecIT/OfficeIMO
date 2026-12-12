@@ -37,7 +37,18 @@ public sealed class ProjectScheduleOptions {
     }
     internal decimal? CriticalSlackMinutesOverride { get; private set; }
 
-    internal ProjectScheduleOptions Snapshot() => (ProjectScheduleOptions)MemberwiseClone();
+    /// <summary>Propose working durations by local task UID for automatic fixed-units tasks with flat assignments.
+    /// Requires CalculateAssignments. Retains actuals and redistributes remaining work and materials only on the selected tasks.</summary>
+    public IReadOnlyDictionary<int, ProjectDuration>? TaskDurationOverrides { get; set; }
+
+    internal ProjectScheduleOptions Snapshot(bool includeDurations = true) {
+        var copy = (ProjectScheduleOptions)MemberwiseClone();
+        copy.TaskDurationOverrides = includeDurations ? TaskDurationOverrides?.ToDictionary(p => p.Key, p => p.Value) : null;
+        return copy;
+    }
+
+    internal ProjectDuration? DurationFor(ProjectTask task) =>
+        TaskDurationOverrides != null && TaskDurationOverrides.TryGetValue(task.Uid, out var value) ? value : task.Duration;
 }
 
 /// <summary>Calculated dates and float for one task. Values never mutate the stored task during calculation.</summary>

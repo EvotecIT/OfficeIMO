@@ -43,7 +43,7 @@ public sealed partial class ProjectDocument {
         long revision = Revision;
         var settings = options?.Snapshot() ?? new ProjectScheduleOptions { CalculateAssignments = true };
         using var scenario = CreateAnalysisCopy(cancellationToken);
-        var before = scenario.CalculateSchedule(settings, cancellationToken);
+        var before = scenario.CalculateSchedule(settings.Snapshot(includeDurations: false), cancellationToken);
         before.Report.ThrowIfErrors();
         var initial = new ProjectComparisonIndex(scenario, cancellationToken);
         var identities = scenario.AllTasks.ToDictionary(t => t.Uid);

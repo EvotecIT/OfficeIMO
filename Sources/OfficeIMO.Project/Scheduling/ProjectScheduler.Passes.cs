@@ -234,7 +234,8 @@ internal sealed partial class ProjectScheduler {
     private static decimal MinutesBetween(Node node, DateTime start, DateTime finish) => node.Elapsed
         ? (finish.Ticks - start.Ticks) / (decimal)TimeSpan.TicksPerMinute : node.Calendar.Between(start, finish);
     private ProjectDuration ResultDuration(ProjectTask task, decimal minutes, bool elapsed) {
-        var unit = task.Duration?.Unit ?? ProjectDurationUnit.Day;
-        return ProjectDuration.FromMinutes(minutes, unit, elapsed, task.Duration?.IsEstimated ?? false, ProjectXmlValue.MinutesPerUnit(unit, elapsed, _document));
+        var duration = _options.DurationFor(task);
+        var unit = duration?.Unit ?? ProjectDurationUnit.Day;
+        return ProjectDuration.FromMinutes(minutes, unit, elapsed, duration?.IsEstimated ?? false, ProjectXmlValue.MinutesPerUnit(unit, elapsed, _document));
     }
 }

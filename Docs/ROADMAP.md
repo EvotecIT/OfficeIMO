@@ -833,8 +833,7 @@ Read, create, field edit, structural edit, same-generation save, generation conv
 | P04 | Modern MPP read and preservation | [P00 feasibility evidence](../Sources/OfficeIMO.Project/SUPPORT.md#native-format-feasibility), current XML model |
 | P05 | Modern MPP editing, new-file writing, and templates | P03, P04 |
 | P06 | Legacy MPP and MPX lifecycle and conversion | P05 |
-| P09 | Explainable analysis, scenarios, comparison, and merge | [Advanced calculation](../Sources/OfficeIMO.Project/SUPPORT.md#advanced-calculation-profile) and [portable reports](../Sources/OfficeIMO.Project/SUPPORT.md#portable-reports-and-mapped-data-exchange) |
-| P10 | Qualified package and integrated delivery | Current baseline, remaining P03-P06 profiles, P09, and all cross-cutting acceptance criteria |
+| P10 | Qualified package and integrated delivery | Current baseline, remaining P03-P06 profiles, [P09 analysis](../Sources/OfficeIMO.Project/SUPPORT.md#advanced-calculation-profile), and all cross-cutting acceptance criteria |
 
 P02 is the first useful XML product, P05 the first native modern-MPP product, and P06 the legacy-format milestone. Each may ship independently with accurate coverage. P10 is the completion gate for this adopted baseline. No fixed completion date is promised before P00 establishes the writer and fixture risks.
 
@@ -870,12 +869,6 @@ Acceptance: Microsoft Project opens edited and newly created files without repai
 - [ ] Extend conversion fidelity as native notes, rates, formulas, lookups, and curves gain typed ownership. Preserve explicit pre-write loss reports until independent reopen evidence proves each target mapping.
 
 Acceptance: every claimed generation/operation has independent-producer and reopen evidence. Unsupported profiles remain visible in the matrix. Narrowing native legacy writing requires an explicit scope decision; it cannot disappear during implementation.
-
-### P09 — Explainable analysis, scenarios, comparison, and merge
-
-- [ ] Extend [mixed material scheduling](../Sources/OfficeIMO.Project/SUPPORT.md) to explicit edits of stored consumption curves when labor changes duration. Preserve dated actuals and distinguish changes to task duration from changes to labor alone.
-
-Acceptance: scenario isolation, explanation accuracy, repeatable diffs, and conflict-preserving merge pass realistic fixtures. Evaluate product improvements using named executable workflows and evidence, not feature counts or unmeasured superiority claims.
 
 ### P10 — Qualified package and integrated delivery
 

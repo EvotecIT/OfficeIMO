@@ -150,3 +150,6 @@ OfficeIMO.Project.ProjectNativeContent.Macro = 1 -> OfficeIMO.Project.ProjectNat
 OfficeIMO.Project.ProjectNativeContent.None = 0 -> OfficeIMO.Project.ProjectNativeContent
 OfficeIMO.Project.ProjectNativeContent.Signature = 2 -> OfficeIMO.Project.ProjectNativeContent
 OfficeIMO.Project.ProjectNativeStreamInfo.Content.get -> OfficeIMO.Project.ProjectNativeContent
+OfficeIMO.Project.ProjectScheduleOptions.TaskDurationOverrides.get -> System.Collections.Generic.IReadOnlyDictionary<int, OfficeIMO.Project.ProjectDuration>?
+OfficeIMO.Project.ProjectScheduleOptions.TaskDurationOverrides.set -> void
+static OfficeIMO.Project.ProjectScheduleOptionsFluent.TaskDurationOverrides(this OfficeIMO.Project.ProjectScheduleOptions! projectScheduleOptions, System.Collections.Generic.IReadOnlyDictionary<int, OfficeIMO.Project.ProjectDuration>? value) -> OfficeIMO.Project.ProjectScheduleOptions!
