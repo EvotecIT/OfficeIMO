@@ -95,7 +95,7 @@ namespace OfficeIMO.Access {
         }
 
         /// <summary>Replaces a modeled definition or a qualified native query of the same kind, preserving the query name and identity.</summary>
-        /// <remarks>An Access-saved UPDATE with extra predicate metadata can change both fields on the original table. Switching tables requires an Int32/ShortText source and an Int32 filter with a ShortText, Int32, Currency or DateTime assignment.</remarks>
+        /// <remarks>An Access-saved UPDATE with extra predicate metadata can change both fields on the original table. Switching tables from this layout requires at least one ShortText source parameter. The new filter and assignment can each use ShortText, Int32, Currency or DateTime.</remarks>
         public void Replace(AccessQuery definition) {
             EnsureAttached();
             if (definition == null) throw new ArgumentNullException(nameof(definition));

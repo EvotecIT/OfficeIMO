@@ -678,32 +678,30 @@ namespace OfficeIMO.Access.Tests {
             Assert.Null(added.Alias);
         }
 
+        public static IEnumerable<object[]> DesktopUpdateTypes() {
+            var types = new[] { AccessDataType.Int32, AccessDataType.ShortText, AccessDataType.Currency, AccessDataType.DateTime };
+            foreach (var fixture in new[] { "LocalQueries.mdb.gz", "LocalQueries.accdb.gz" })
+                foreach (var filter in types)
+                    foreach (var assignment in types)
+                        yield return new object[] { fixture, filter, assignment };
+        }
+
         [Theory]
-        [InlineData("LocalQueries.mdb.gz", AccessDataType.Currency)]
-        [InlineData("LocalQueries.accdb.gz", AccessDataType.Currency)]
-        [InlineData("LocalQueries.mdb.gz", AccessDataType.DateTime)]
-        [InlineData("LocalQueries.accdb.gz", AccessDataType.DateTime)]
-        [InlineData("LocalQueries.mdb.gz", AccessDataType.Int32)]
-        [InlineData("LocalQueries.accdb.gz", AccessDataType.Int32)]
-        [InlineData("LocalQueries.mdb.gz", AccessDataType.ShortText)]
-        [InlineData("LocalQueries.accdb.gz", AccessDataType.ShortText)]
-        public void RebuildAccessSavedUpdateOnAnotherTable(string fixture, AccessDataType type) {
+        [MemberData(nameof(DesktopUpdateTypes))]
+        public void RebuildAccessSavedUpdateOnAnotherTable(string fixture, AccessDataType filter, AccessDataType type) {
             using var input = DesktopDatabase(fixture);
             using var document = AccessDocument.Load(input);
             document.Queries.Remove("LookupItem");
             var other = document.Tables["Other"];
             var fields = other.Columns;
             var target = fields.Add("Last Name", type);
-            var label = fields.Add("Label", AccessDataType.ShortText);
+            var match = filter == AccessDataType.Int32 ? fields["ItemId"] : fields.Add("LookupKey", filter);
             var update = document.Queries["ChangeById"];
             var id = document.Catalog[update.Name].NativeId;
             var original = update.Sql;
             var predicate = update.NativeRecords.Single(r => r.Attribute == 8);
             Guid? Source() => document.Dependencies.Single(d => d.SourceObjectId == update.Id && d.Kind == "query-table").TargetObjectId;
-            Assert.Throws<NotSupportedException>(() => update.Replace(
-                AccessAction.UpdateWhereEqual(label, "MatchId", target, "NewName")));
-            Assert.Equal(original, update.Sql);
-            var replacement = AccessAction.UpdateWhereEqual(fields["ItemId"], "MatchId", target, "NewName");
+            var replacement = AccessAction.UpdateWhereEqual(match, "MatchId", target, "NewName");
             using (document.BeginUpdate()) {
                 update.Replace(replacement);
                 Assert.Equal(other.Id, Source());
@@ -718,11 +716,18 @@ namespace OfficeIMO.Access.Tests {
             using var copy = AccessDocument.Load(output);
             var changed = copy.Queries[update.Name];
             Assert.Equal(id, copy.Catalog[changed.Name].NativeId);
-            Assert.Contains("[Other].[ItemId] = [MatchId]", changed.Sql);
-            Assert.Equal(type, changed.Parameters[1].DataType);
-            if (type == AccessDataType.ShortText) {
-                Assert.Contains("[NewName] Text(255)", changed.Sql);
+            Assert.Contains($"[Other].[{match.Name}] = [MatchId]", changed.Sql);
+            Assert.Equal(new[] { filter, type }, changed.Parameters.Select(p => p.DataType));
+            if (filter == AccessDataType.ShortText || type == AccessDataType.ShortText) {
+                int? Width(string name) => changed.NativeRecords.Single(r => r.Attribute == 2 && r.Name1 == name).Extra;
+                Assert.Equal(filter == AccessDataType.ShortText ? 255 : (int?)null, Width("MatchId"));
+                Assert.Equal(type == AccessDataType.ShortText ? 255 : 0, Width("NewName"));
                 Assert.Equal(predicate.Extra, changed.NativeRecords.Single(r => r.Attribute == 8).Extra);
+                var customers = copy.Tables["Customers"].Columns;
+                changed.Replace(AccessAction.UpdateWhereEqual(customers["CustomerId"], "MatchId", customers["Last Name"], "NewName"));
+                Assert.Equal(original, changed.Sql);
+                Assert.Null(Width("MatchId"));
+                Assert.Equal(255, Width("NewName"));
             } else {
                 Assert.All(changed.NativeRecords, r => Assert.Null(r.Extra));
             }

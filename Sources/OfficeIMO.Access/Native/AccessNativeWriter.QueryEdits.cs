@@ -195,6 +195,10 @@ namespace OfficeIMO.Access {
                         int? extra = record.Attribute switch {
                             1 or 5 or 6 => 0,
                             2 when record.Flag == 10 => 255,
+                            // DAO emits an explicit zero after a text parameter.
+                            // Earlier files can omit the non-text width altogether.
+                            2 when order[3] == 2 && query.Parameters[0].DataType == AccessDataType.ShortText &&
+                                record.Extra == 0 => 0,
                             _ => null
                         };
                         if (record.Extra != extra) throw Unsupported();
@@ -235,14 +239,11 @@ namespace OfficeIMO.Access {
                 previous.NativeRecords.Any(r => r.Attribute == 5 && r.Name1 == update.Match.Table.Name))
                 return false;
 
-            // DAO keeps the desktop layout for Text(255), but emits no extras
-            // when the replacement no longer has a text parameter.
-            if (previous.Parameters.Count != 2 || previous.Parameters[0].DataType != AccessDataType.Int32 ||
-                previous.Parameters[1].DataType != AccessDataType.ShortText ||
-                update.Key.DataType != AccessDataType.Int32 ||
-                update.Value!.DataType is not (AccessDataType.Int32 or AccessDataType.Currency or AccessDataType.DateTime or AccessDataType.ShortText))
+            // DAO keeps the desktop layout if either declaration is Text(255).
+            // Without a text parameter it rebuilds the query without extras.
+            if (previous.Parameters.Count != 2 || !previous.Parameters.Any(p => p.DataType == AccessDataType.ShortText))
                 throw new NotSupportedException("This UPDATE cannot transfer its Access predicate metadata to another table.");
-            return update.Value.DataType != AccessDataType.ShortText;
+            return update.Key.DataType != AccessDataType.ShortText && update.Value!.DataType != AccessDataType.ShortText;
         }
 
         internal void ReplaceQueryRows(AccessNativeDatabase database, int id, AccessQuery? definition, int expectedCount, AccessQueryDefinition? previous = null) {
@@ -254,7 +255,8 @@ namespace OfficeIMO.Access {
             bool desktopDelete = previous?.NativeFlags == 0x20 && previous.NativeRecords.Any(r => r.Attribute == 3);
             bool desktopUpdate = previous?.NativeFlags == 0x30 && previous.NativeRecords.Any(r => r.Attribute == 8 && r.Extra != null);
             int? predicateExtra = null;
-            bool changeTable = false, changeFilter = false, changeAssignment = false;
+            bool changeTable = false, changeFilter = false, changeAssignment = false, changeValueParameter = false;
+            int? valueWidth = null;
             if (desktopUpdate && definition is AccessAction update) {
                 var predicate = previous!.NativeRecords.Single(r => r.Attribute == 8);
                 changeTable = previous.NativeRecords.Single(r => r.Attribute == 5).Name1 != update.Match.Table.Name;
@@ -262,6 +264,12 @@ namespace OfficeIMO.Access {
                 changeFilter = predicate.Expression != update.Condition;
                 changeAssignment = previous.NativeRecords.Single(r => r.Attribute == 6).Name2 != update.Target!.Name ||
                     previous.Parameters[1].Name != update.Value!.Name;
+                var value = update.Value!;
+                valueWidth = value.DataType == AccessDataType.ShortText ? 255 :
+                    update.Key.DataType == AccessDataType.ShortText ? 0 : (int?)null;
+                var priorValue = previous.NativeRecords.Single(r => r.Attribute == 2 && r.Name1 == previous.Parameters[1].Name);
+                changeValueParameter = changeAssignment || previous.Parameters[1].DataType != value.DataType ||
+                    priorValue.Extra != valueWidth;
             }
 
             // The first parameter belongs to WHERE and the second to SET. Keep
@@ -269,7 +277,7 @@ namespace OfficeIMO.Access {
             bool Replace(byte attribute, byte[] order) {
                 if (!desktopUpdate) return !desktopDelete || attribute != 3;
                 return attribute switch {
-                    2 => order[3] == 1 ? changeFilter : changeAssignment,
+                    2 => order[3] == 1 ? changeFilter : changeValueParameter,
                     5 => changeTable,
                     6 => changeAssignment,
                     8 => changeFilter,
@@ -293,6 +301,7 @@ namespace OfficeIMO.Access {
                 foreach (var row in additions) {
                     if ((byte)row[1]! == 8) row[7] = predicateExtra;
                     else if ((byte)row[1]! is 5 or 6) row[7] = 0;
+                    else if ((byte)row[1]! == 2 && ((byte[])row[2]!)[3] == 2) row[7] = valueWidth;
                     else if ((short?)row[6] == 10) row[7] = 255;
                 }
             }
