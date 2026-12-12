@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Saves a live Excel workbook without closing it.</summary>
 /// <para>Omitted Password preserves loaded encryption; an explicit null removes it. SaveOptions accepts native options or a hashtable. PassThru returns the saved FileInfo. The workbook must use explicit persistence.</para>
 /// <example><summary>Save pending edits and then close the workbook.</summary>
-/// <code>Save-OfficeExcel -Document $workbook -Path ./Reviewed.xlsx -SaveOptions @{ Preflight = $true; Validate = $true } -PassThru
+/// <code>Save-OfficeExcel -Document $workbook -Path ./Reviewed.xlsx -SaveOptions @{ Preflight = $true; ValidatePackage = $true } -PassThru
 /// Close-OfficeExcel -Document $workbook</code></example>
 /// <example>
 /// <summary>Save a live workbook</summary>
@@ -25,7 +25,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 ///     ExcelTable (Import-OfficeCsv -Path .\Data\Changes-Week43.csv)
 /// }
 /// $book |
-///     Save-OfficeExcel -Path .\Reports\Changes-Week43.xlsx -SaveOptions @{ Validate = $true } -PassThru
+///     Save-OfficeExcel -Path .\Reports\Changes-Week43.xlsx -SaveOptions @{ ValidatePackage = $true } -PassThru
 /// Close-OfficeExcel -Document $book</code>
 /// <para>Writes this week's change log to a new file with Open XML validation, returns the saved file, and closes the live workbook explicitly.</para>
 /// </example>

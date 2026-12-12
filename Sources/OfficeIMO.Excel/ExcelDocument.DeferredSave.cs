@@ -247,8 +247,8 @@ namespace OfficeIMO.Excel {
             _deferredWorkbook != null
             && (!_customDocumentPropertiesDirty || SourceFormat == ExcelFileFormat.Xlsx)
             && !HasCalculationSaveWork(options)
-            && (options == null || !options.Validate && !options.SafeRepairDefinedNames && !options.SafePreflight
-                && !options.DisableFastPackageWriter && options.Format == ExcelFileFormat.Xlsx);
+            && (options == null || !options.ValidatePackage && !options.SafeRepairDefinedNames && !options.SafePreflight
+                && options.FastPackageWriter && options.Format == ExcelFileFormat.Xlsx);
 
         /// <summary>
         /// Builds the saved package under the workbook gate. A regular save adopts the result before writing to the
@@ -296,7 +296,7 @@ namespace OfficeIMO.Excel {
                         && (copy || TryRebindDeferredSheets(built));
                     if (!tabular) {
                         var edits = copy ? CopyTabularEdits(taken) : taken;
-                        if (!TryCreateDeferredPackageBytes(edits, limit, updatedContentType, out built, out string? reason, commitToOwner: !copy)) {
+                        if (!TryCreateDeferredPackageBytes(edits, limit, updatedContentType, out built, out string? reason, commitToOwner: !copy, options)) {
                             declined = reason ?? "the owned save declined";
                             return false;
                         }
@@ -353,6 +353,7 @@ namespace OfficeIMO.Excel {
         private bool TryWriteDeferredPackageToStream(Stream destination, ExcelSaveOptions? options) {
             if (!TryPrepareDeferredSave(options, null, CancellationToken.None, out byte[] bytes, out int save)) return false;
             try {
+                EnsureWithinOutputLimit(bytes.LongLength, options);
                 PrepareDestinationStreamForWrite(destination);
                 destination.Write(bytes, 0, bytes.Length);
                 try { destination.Flush(); } catch (NotSupportedException) { }
@@ -370,6 +371,7 @@ namespace OfficeIMO.Excel {
             if (!TryPrepareDeferredSave(options, null, cancellationToken, out byte[] bytes, out int save)) return false;
             try {
                 cancellationToken.ThrowIfCancellationRequested();
+                EnsureWithinOutputLimit(bytes.LongLength, options);
                 PrepareDestinationStreamForWrite(destination);
                 await destination.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
                 try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }
@@ -386,7 +388,7 @@ namespace OfficeIMO.Excel {
             if (!TryPrepareDeferredSave(options, path, cancellationToken, out byte[] bytes, out int save)) return false;
             try {
                 cancellationToken.ThrowIfCancellationRequested();
-                CommitPreparedPackageToFile(path, bytes);
+                CommitPreparedPackageToFile(path, bytes, options);
             } catch {
                 MarkPackageDirty();
                 throw;
@@ -443,9 +445,9 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Builds the saved package, or returns false when something needs the model.</summary>
         private bool TryCreateDeferredPackageBytes((ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, long? limit,
-            string? updatedContentType, out byte[] bytes, out string? reason, bool commitToOwner) {
+            string? updatedContentType, out byte[] bytes, out string? reason, bool commitToOwner, ExcelSaveOptions? options) {
             _deferredSaveDeclineReason = null;
-            bool created = TryCreateDeferredPackageBytesCore(edits, limit, out bytes, updatedContentType, commitToOwner);
+            bool created = TryCreateDeferredPackageBytesCore(edits, limit, out bytes, updatedContentType, commitToOwner, options: options);
             reason = _deferredSaveDeclineReason;
             return created;
         }
@@ -459,7 +461,7 @@ namespace OfficeIMO.Excel {
 
         private bool TryCreateDeferredPackageBytesCore((ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, long? limit,
             out byte[] bytes, string? updatedContentType = null, bool commitToOwner = false, bool forReading = false,
-            bool includePendingCustomProperties = false) {
+            bool includePendingCustomProperties = false, ExcelSaveOptions? options = null) {
             bytes = Array.Empty<byte>();
             ExcelDeferredWorkbook workbook = _deferredWorkbook!;
 
@@ -493,7 +495,11 @@ namespace OfficeIMO.Excel {
                 using var output = new LimitedMemoryStream((int)Math.Min(capacity, limit ?? capacity), limit);
                 editable.Save(output);
                 bytes = output.ToArray();
-                if (commitToOwner) transaction.Commit();
+                // A refused save leaves the workbook as it was, including the package type a path extension selects.
+                if (commitToOwner) {
+                    EnsureWithinOutputLimit(bytes.LongLength, options);
+                    transaction.Commit();
+                }
                 return true;
             } catch (Exception exception) when (exception is InvalidDataException or XmlException or FormatException or OverflowException
                 && !exception.Data.Contains(PackageMaterializationLimitMarker)) {

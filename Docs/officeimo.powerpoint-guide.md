@@ -340,7 +340,7 @@ Imported binary files use a preservation-aware writer: no-op saves can retain th
 representable edits append compatible records, and unrelated or unknown records and streams remain intact.
 Saving blocks on known loss by default. Tables, charts, and SmartArt can be converted to deterministic static
 PNG visuals only after the caller accepts the reported loss with
-`new PowerPointSaveOptions { AllowLoss = true }`. Features with no safe
+`new PowerPointSaveOptions { LossPolicy = OfficeLossPolicy.Report }`. Features with no safe
 binary representation are blocked rather than silently omitted.
 
 The versioned capability catalog is the source of truth for import, fresh binary authoring, binary round-trip,
@@ -1108,7 +1108,7 @@ using OfficeIMO.PowerPoint.Pdf;
 using var presentation = PowerPointDocument.Load("deck.pptx");
 presentation.SaveAsPdf("deck.pdf");
 using var pdf = presentation.ToPdf(null, out OfficeIMO.OfficeConversionReport report);
-byte[] pdfBytes = pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+byte[] pdfBytes = pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 ```
 
 Installed document fonts are embedded by default. Inspect `report.Diagnostics`

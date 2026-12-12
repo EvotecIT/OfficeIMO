@@ -4,10 +4,39 @@ namespace OfficeIMO.Excel {
     /// <see cref="ExcelDocument.SaveAsync(string, ExcelSaveOptions?, System.Threading.CancellationToken)"/> to strengthen
     /// robustness and CI validation.
     /// </summary>
+    /// <remarks>
+    /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>: a save of a workbook projected
+    /// from a legacy XLS file that cannot carry its legacy-only content throws, and <see cref="OfficeLossPolicy.Report"/> writes it anyway.
+    /// <see cref="OfficeOutputOptions.FileConflict"/> applies to saves with a path and <see cref="OfficeOutputOptions.MaxOutputBytes"/>
+    /// limits the written workbook. Excel saves report no progress and write culture-invariant values, so
+    /// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
+    /// </remarks>
     [PowerForge.Fluent.Fluent]
-    public sealed class ExcelSaveOptions {
+    public sealed class ExcelSaveOptions : OfficeOutputOptions {
+        /// <summary>Creates save options that refuse loss.</summary>
+        public ExcelSaveOptions() {
+            LossPolicy = OfficeLossPolicy.Fail;
+        }
+
         /// <summary>Returns an independent copy, preserving whether an output password was explicitly assigned.</summary>
-        public ExcelSaveOptions Clone() => (ExcelSaveOptions)MemberwiseClone();
+        public ExcelSaveOptions Clone() => (ExcelSaveOptions)CloneCore();
+
+        /// <inheritdoc />
+        protected override OfficeOutputOptions CloneCore() {
+            var copy = (ExcelSaveOptions)MemberwiseClone();
+            CopyOutputOptionsTo(copy);
+            return copy;
+        }
+
+        /// <inheritdoc />
+        protected override void ValidateCore() {
+            RejectCulture("Excel");
+            if (Progress != null) throw new ArgumentException("Excel saves report no progress, so Progress must stay null.", nameof(Progress));
+            if (!Enum.IsDefined(typeof(ExcelFileFormat), Format)) throw new ArgumentOutOfRangeException(nameof(Format));
+            if (MaxInMemoryPackageBytes.HasValue && MaxInMemoryPackageBytes.Value <= 0) throw new ArgumentOutOfRangeException(nameof(MaxInMemoryPackageBytes));
+            if (MaxTemporaryPackageBytes.HasValue && MaxTemporaryPackageBytes.Value <= 0) throw new ArgumentOutOfRangeException(nameof(MaxTemporaryPackageBytes));
+            if (!Enum.IsDefined(typeof(OfficeSignatureMutationPolicy), SignatureMutationPolicy)) throw new ArgumentOutOfRangeException(nameof(SignatureMutationPolicy));
+        }
         /// <summary>Native physical format for streams and byte output. File paths select their format by extension.</summary>
         public ExcelFileFormat Format { get; set; } = ExcelFileFormat.Xlsx;
         private string? _password;
@@ -36,7 +65,14 @@ namespace OfficeIMO.Excel {
         /// requires a seekable package destination. The default is 256 MiB. Set to <c>null</c>
         /// only for explicitly trusted, intentionally larger workbooks.
         /// </summary>
-        public long? MaxTemporaryPackageBytes { get; set; } = DefaultMaxTemporaryPackageBytes;
+        public long? MaxTemporaryPackageBytes {
+            get => _maxTemporaryPackageBytes;
+            set { _maxTemporaryPackageBytes = value; HasTemporaryPackageLimit = true; }
+        }
+        private long? _maxTemporaryPackageBytes = DefaultMaxTemporaryPackageBytes;
+
+        /// <summary>Whether the caller set the temporary limit, also when it set the default value.</summary>
+        internal bool HasTemporaryPackageLimit { get; private set; }
 
         /// <summary>
         /// When true, attempts to repair common defined-name issues (duplicates, out-of-range LocalSheetId, #REF!) before save.
@@ -47,7 +83,7 @@ namespace OfficeIMO.Excel {
         /// When true, checks the output package's relationships, worksheets and cell references before publication
         /// and throws if the structure is invalid.
         /// </summary>
-        public bool Validate { get; set; }
+        public bool ValidatePackage { get; set; }
 
         /// <summary>
         /// When true, performs a safety preflight on all worksheets before saving, removing empty containers
@@ -57,9 +93,10 @@ namespace OfficeIMO.Excel {
         public bool SafePreflight { get; set; }
 
         /// <summary>
-        /// When true, disables direct fast package writers and always uses the standard save finalization path.
+        /// When true (the default), new and lightly edited workbooks are written by the direct package writers. When false, every save
+        /// uses the standard save finalization path.
         /// </summary>
-        public bool DisableFastPackageWriter { get; set; }
+        public bool FastPackageWriter { get; set; } = true;
 
         /// <summary>
         /// Selects string storage when creating a native XLSB workbook. <c>true</c> deduplicates
@@ -102,14 +139,9 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public bool StrictOpenXml { get; set; }
 
-        /// <summary>
-        /// Controls saves of workbooks projected from legacy XLS files when known legacy-only
-        /// content cannot be represented by the selected output format. The default blocks the save.
-        /// </summary>
-        public bool AllowLoss { get; set; }
-        internal OfficeConversionLossPolicy LossPolicy {
-            get => AllowLoss ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block;
-            set => AllowLoss = value == OfficeConversionLossPolicy.Allow;
+        internal OfficeConversionLossPolicy ConversionLossPolicy {
+            get => LossPolicy == OfficeLossPolicy.Report ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block;
+            set => LossPolicy = value == OfficeConversionLossPolicy.Allow ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         }
 
         /// <summary>
@@ -119,35 +151,11 @@ namespace OfficeIMO.Excel {
         public OfficeSignatureMutationPolicy SignatureMutationPolicy { get; set; } =
             OfficeSignatureMutationPolicy.BlockSave;
 
-        /// <summary>Returns a fresh options instance with the default save policy.</summary>
-        public static ExcelSaveOptions Default => new ExcelSaveOptions();
-
         internal ExcelSaveOptions WithLossPolicy(OfficeConversionLossPolicy lossPolicy) {
-            if (MaxInMemoryPackageBytes.HasValue && MaxInMemoryPackageBytes.Value <= 0) {
-                throw new ArgumentOutOfRangeException(nameof(MaxInMemoryPackageBytes));
-            }
-            if (MaxTemporaryPackageBytes.HasValue && MaxTemporaryPackageBytes.Value <= 0) {
-                throw new ArgumentOutOfRangeException(nameof(MaxTemporaryPackageBytes));
-            }
-            return new ExcelSaveOptions {
-                Format = Format,
-                _password = _password,
-                _passwordSpecified = _passwordSpecified,
-                MaxInMemoryPackageBytes = MaxInMemoryPackageBytes,
-                MaxTemporaryPackageBytes = MaxTemporaryPackageBytes,
-                SafeRepairDefinedNames = SafeRepairDefinedNames,
-                Validate = Validate,
-                SafePreflight = SafePreflight,
-                DisableFastPackageWriter = DisableFastPackageWriter,
-                XlsbUseSharedStrings = XlsbUseSharedStrings,
-                EvaluateFormulasBeforeSave = EvaluateFormulasBeforeSave,
-                ClearCachedFormulaResultsBeforeSave = ClearCachedFormulaResultsBeforeSave,
-                MarkFormulasDirtyBeforeSave = MarkFormulasDirtyBeforeSave,
-                ForceFullCalculationOnOpen = ForceFullCalculationOnOpen,
-                StrictOpenXml = StrictOpenXml,
-                LossPolicy = lossPolicy,
-                SignatureMutationPolicy = SignatureMutationPolicy
-            };
+            Validate();
+            ExcelSaveOptions copy = Clone();
+            copy.ConversionLossPolicy = lossPolicy;
+            return copy;
         }
     }
 }

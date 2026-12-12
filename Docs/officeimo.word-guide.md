@@ -310,7 +310,7 @@ remain unchanged.
 
 Native DOC output uses a 16-colour palette for borders and table-cell fills.
 Saving an RGB colour that needs approximation throws `OfficeConversionException`
-with a `word-doc-color-approximated` report. Accept it with `WordSaveOptions.AllowLoss`;
+with a `word-doc-color-approximated` report. Accept it with `WordSaveOptions.LossPolicy = OfficeLossPolicy.Report`;
 DOCX retains the original RGB colours. Paragraph fills keep their exact RGB value
 in DOC, as Word writes them, and an automatic fill or text colour still overrides
 an inherited one.
@@ -1156,7 +1156,7 @@ workflows refuse to publish incomplete legacy projections. Use the
 `WordDocument.Load(..., out OfficeConversionReport report)` overload to review
 import diagnostics, and call `report.ThrowIfLoss()` before saving when any
 reported loss must block output. Normal saves block unsupported or preserve-only
-legacy content; set `AllowLoss = true` on `WordSaveOptions` only after reviewing
+legacy content; set `LossPolicy = OfficeLossPolicy.Report` on `WordSaveOptions` only after reviewing
 and accepting that loss.
 See [DOC and DOCX compatibility](../Docs/officeimo.word.legacy-doc-compatibility.md)
 for the current capability matrix and safety contract. Use the

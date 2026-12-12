@@ -76,7 +76,7 @@ public partial class Word {
             Assert.False(File.Exists(cancelled));
             Assert.Empty(Directory.GetFiles(directory));
 
-            using (var writer = WordDocument.CreateWriter(contested, new WordWriterOptions { NoClobber = true })) {
+            using (var writer = WordDocument.CreateWriter(contested, new WordWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail })) {
                 writer.WriteParagraph("Unpublished");
                 File.WriteAllText(contested, "Another creator's file");
                 Assert.ThrowsAny<IOException>(() => writer.Complete());

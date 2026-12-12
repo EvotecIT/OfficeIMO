@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
                 sheet.ColumnStyleByHeader("Amount").NumberFormat("0.0000");
             }
 
-            byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx,  DisableFastPackageWriter = standardWriter });
+            byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx,  FastPackageWriter = !standardWriter });
 
             using var spreadsheet = SpreadsheetDocument.Open(new MemoryStream(package, writable: false), false);
             var cells = spreadsheet.WorkbookPart!.WorksheetParts.First().Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
             }
 
             byte[] package = document.ToBytes(format, new ExcelSaveOptions {
-                DisableFastPackageWriter = standardWriter,
+                FastPackageWriter = !standardWriter,
                 XlsbUseSharedStrings = format == ExcelFileFormat.Xlsb ? useSharedStrings : null
             });
 
@@ -271,7 +271,7 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx,  DisableFastPackageWriter = standardWriter });
+            byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx,  FastPackageWriter = !standardWriter });
 
             using var spreadsheet = SpreadsheetDocument.Open(new MemoryStream(package, writable: false), false);
             var cells = spreadsheet.WorkbookPart!.WorksheetParts.First().Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);

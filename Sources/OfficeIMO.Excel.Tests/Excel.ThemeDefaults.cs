@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
                 document.AddSheet("Data").Cell(1, 1).Value("Europe");
             }
 
-            using var stream = new MemoryStream(document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = disableFastWriter }));
+            using var stream = new MemoryStream(document.ToBytes(new ExcelSaveOptions { FastPackageWriter = !disableFastWriter }));
             using SpreadsheetDocument package = SpreadsheetDocument.Open(stream, false);
             var workbook = package.WorkbookPart!;
             Font font = workbook.WorkbookStylesPart!.Stylesheet.Fonts!.Elements<Font>().First();
@@ -160,7 +160,7 @@ namespace OfficeIMO.Tests {
         public void StreamedWorkbooksUseTheWriterThemeForTheNormalFont(bool declaredStyles) {
             ExcelWriterOptions? options = declaredStyles
                 ? new ExcelWriterOptions {
-                    UseSharedStrings = false,
+                    SharedStrings = false,
                     Styles = new Dictionary<string, ExcelStyleDefinition> { ["Total"] = new() { Bold = true } },
                     DefaultRowStyle = "Total"
                 }
