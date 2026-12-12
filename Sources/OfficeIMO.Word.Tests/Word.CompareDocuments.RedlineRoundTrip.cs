@@ -616,14 +616,16 @@ namespace OfficeIMO.Tests {
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
                 if (heading) original.AddParagraph("Old form").Edit(p => p.ParagraphProperties =
-                    new ParagraphProperties(new Justification { Val = JustificationValues.Center }));
+                    new ParagraphProperties(new Justification { Val = JustificationValues.Center },
+                        new ParagraphMarkRunProperties(new FontSize { Val = "32" })));
                 var first = original.AddParagraph();
                 first.AddTextBox("Address", WordImageTextWrapping.Square);
                 if (!heading) first.Edit(p => p.Append(new Run(new Break { Type = BreakValues.Page })));
                 original.AddParagraph().AddTextBox("Signature", WordImageTextWrapping.Square);
                 edited.AddParagraph("New report");
                 edited.AddParagraph(lastText).Edit(p => p.ParagraphProperties =
-                    new ParagraphProperties(new Justification { Val = alignment }));
+                    new ParagraphProperties(new Justification { Val = alignment },
+                        new ParagraphMarkRunProperties(new FontSize { Val = "22" })));
                 original.Save();
                 edited.Save();
             }
@@ -634,7 +636,10 @@ namespace OfficeIMO.Tests {
             using var rejected = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
             var expected = input.MainDocumentPart!.Document.Body!.Elements<Paragraph>();
             var restored = rejected.MainDocumentPart!.Document.Body!.Elements<Paragraph>();
-            if (heading) Assert.Equal(JustificationValues.Center, restored.First().ParagraphProperties!.Justification!.Val!.Value);
+            if (heading) {
+                Assert.Equal(JustificationValues.Center, restored.First().ParagraphProperties!.Justification!.Val!.Value);
+                Assert.Equal("32", restored.First().ParagraphProperties!.ParagraphMarkRunProperties?.GetFirstChild<FontSize>()?.Val?.Value);
+            }
             Assert.Equal(expected.Select(p => p.InnerText), restored.Select(p => p.InnerText));
             Assert.Equal(expected.SelectMany(p => p.Descendants<Break>()).Select(br => br.Type?.Value),
                 restored.SelectMany(p => p.Descendants<Break>()).Select(br => br.Type?.Value));
@@ -645,6 +650,8 @@ namespace OfficeIMO.Tests {
             Assert.Empty(accepted.MainDocumentPart.Document.Body.Descendants<TextBoxContent>());
             Assert.Equal(alignment, accepted.MainDocumentPart.Document.Body.Elements<Paragraph>().Last()
                 .ParagraphProperties!.Justification!.Val!.Value);
+            Assert.Equal("22", accepted.MainDocumentPart.Document.Body.Elements<Paragraph>().Last()
+                .ParagraphProperties!.ParagraphMarkRunProperties?.GetFirstChild<FontSize>()?.Val?.Value);
         }
 
         [Theory]

@@ -244,6 +244,25 @@ namespace OfficeIMO.Word {
                     ApplyParagraphFormattingFinding(sharedOriginal, shared, options);
                     CarryDeletedParagraphNumbering(targetDocument, shared.Child(W, "pPr").Child(W, "pPrChange").Child(W, "pPr"));
                 }
+                if (options.CompareEffectiveFormatting) {
+                    var editedMark = MarkProperties(shared);
+                    if (SameProperties(MarkProperties(sharedOriginal), editedMark)) {
+                        shared.Child(W, "pPr").Child(W, "rPr").RemoveChildren(W, "rPrChange");
+                    } else {
+                        ApplyParagraphMarkFormattingChange(sharedOriginal, shared, options);
+                    }
+
+                    // Accepting the deleted marks joins the paragraphs at the last
+                    // drawing's mark. It must carry the edited formatting on acceptance.
+                    var finalOriginal = sharedOriginal.Parent.Children(W, "p").ToList().Last();
+                    if (finalOriginal != sharedOriginal && deletedCopies.TryGetValue(finalOriginal, out var final) &&
+                        !SameProperties(MarkProperties(finalOriginal), editedMark)) {
+                        var properties = final.Child(W, "pPr");
+                        properties.RemoveChildren(W, "rPr");
+                        if (editedMark.Exists) properties.InsertOrdered(editedMark, WPPrView.Order);
+                        ApplyParagraphMarkFormattingChange(finalOriginal, final, options);
+                    }
+                }
             }
             return rewrittenParagraphs;
         }
