@@ -10,6 +10,29 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
+        public void CompareStructureRestoresSpacingFromThePairedTableWhenCellsHaveIdenticalText() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_duplicate_table_spacing");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, Terms("180"), Terms("720"));
+            CreateDocumentWithTables(target, Terms("180"), CreateComparisonTable(new[] { "Terms", "See contract" }));
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var cells = rejected.MainDocumentPart!.Document.Body!.Elements<Table>().Select(table => table.Descendants<TableCell>().Last());
+            Assert.Equal(new[] { "180", "720" }, cells.Select(cell =>
+                cell.GetFirstChild<Paragraph>()!.ParagraphProperties?.SpacingBetweenLines?.After?.Value));
+
+            static Table Terms(string spacing) {
+                Table table = CreateComparisonTable(new[] { "Terms", "Initial fee" });
+                TableCell details = table.Descendants<TableCell>().Last();
+                details.GetFirstChild<Paragraph>()!.PrependChild(new ParagraphProperties(new SpacingBetweenLines { After = spacing }));
+                details.Append(new Paragraph(new Run(new Text("Payment schedule"))), new Paragraph(new Run(new Text("Due date"))));
+                return table;
+            }
+        }
+
+        [Fact]
         public void CompareStructureTracksOnlyTheChangedValueOfANamedCellSetting() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_cell_setting");
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";

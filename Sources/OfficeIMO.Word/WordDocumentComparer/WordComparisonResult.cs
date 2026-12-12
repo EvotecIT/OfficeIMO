@@ -202,6 +202,9 @@ namespace OfficeIMO.Word {
         /// </summary>
         internal List<(int SourceStart, int SourceEnd, int TargetStart, int TargetEnd)> ParagraphGaps { get; } = new();
 
+        // The target table index in a cell finding can shift when a whole table is inserted or removed.
+        internal Dictionary<int, int> ModifiedTableSources { get; } = new();
+
         internal void AddLimitation(WordComparisonLimitation limitation) {
             if (_limitations.Any(existing => string.Equals(existing.Code, limitation.Code, StringComparison.Ordinal))) return;
             _limitations.Add(limitation);

@@ -288,9 +288,10 @@ namespace OfficeIMO.Word {
                         if (cellIndex >= 0 && cellIndex < cells.Count) {
                             RewriteCellWithTrackedText(cells[cellIndex], finding.SourceText, finding.TargetText, options);
                             if (finding.ModifiedCellSourceRow is int sourceRow && finding.SourceIndex is int sourceCell &&
+                                result.ModifiedTableSources.TryGetValue(tableIndex, out int sourceTable) && sourceTable < sourceTables.Count &&
                                 finding.SourceText != null && finding.SourceText.Contains(CellParagraphSeparator) &&
                                 !string.IsNullOrEmpty(finding.TargetText) && !finding.TargetText!.Contains(CellParagraphSeparator)) {
-                                KeepDeletedCellParagraphs(sourceTables, targetTables[tableIndex], sourceRow, sourceCell,
+                                KeepDeletedCellParagraphs(sourceTables[sourceTable], sourceRow, sourceCell,
                                     finding.SourceText, cells[cellIndex], targetDocument, options);
                             }
                             RemoveEmptyWordColorAttributes(targetTables[tableIndex].Table);
@@ -343,10 +344,8 @@ namespace OfficeIMO.Word {
 
         // A cell reduced to one paragraph keeps its final mark. The preceding marks belong
         // to the removed paragraphs, including their spacing and numbering.
-        private static void KeepDeletedCellParagraphs(IReadOnlyList<RedlineTableEntry> sources, RedlineTableEntry target,
+        private static void KeepDeletedCellParagraphs(RedlineTableEntry source,
             int rowIndex, int cellIndex, string sourceText, OfficeXmlNode cell, WordPackageView document, WordComparisonOptions options) {
-            RedlineTableEntry? source = FindSourceTableForCell(sources, target, rowIndex, cellIndex, sourceText);
-            if (source == null) return;
             var rows = TableRows(source.Table);
             if (rowIndex < 0 || rowIndex >= rows.Count) return;
             var cells = RowCells(rows[rowIndex]);

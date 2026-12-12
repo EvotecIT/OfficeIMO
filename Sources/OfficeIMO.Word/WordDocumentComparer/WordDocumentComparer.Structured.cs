@@ -244,6 +244,7 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
+                result.ModifiedTableSources[targetIndex] = sourceIndex;
                 AnalyzeTable(sourceTables[sourceIndex], targetTables[targetIndex], targetIndex, targetTables[targetIndex].DocumentOrder, result, options, comparisonWorkBudget);
                 sourceIndex++;
                 targetIndex++;
