@@ -13,6 +13,18 @@ namespace OfficeIMO.Access {
 
         internal bool HasPendingDelta => Streams.Any(IsDesignerDelta) && Definition?.IncludesDelta != true;
 
+        // The v21 overlay contributes only disjoint properties to the v19 tree.
+        // Caption changes keep all node identities and ordinals, including TypeInfo.
+        internal bool CanEditAdditiveCaption => Document.Profile == AccessFormatProfile.Jet4 &&
+            Definition is { ExtendedCompact: true, IncludesDelta: true, Caption: not null } root &&
+            StoragePath != null && Streams.Count == 4 &&
+            Streams.Any(s => s.Path == StoragePath + "Blob") &&
+            Streams.Any(s => s.Path == StoragePath + "BlobDelta" && s.Payload.Length != 0) &&
+            Streams.Any(s => s.Path == StoragePath + "TypeInfo" && s.Payload.Length != 0) &&
+            Streams.Any(s => s.Path == StoragePath + "PropData" && s.Payload.Length == 22 &&
+                s.Payload.GetBytes().SequenceEqual(AccessNativeDesigner.EmptyProperties())) &&
+            root.DescendantsAndSelf().All(n => n.EventBindings.Count == 0);
+
         internal bool CanEditCompactProperties => CanEditCompactEvents && HasCompatibleBindings();
 
         private bool HasCompatibleBindings() {

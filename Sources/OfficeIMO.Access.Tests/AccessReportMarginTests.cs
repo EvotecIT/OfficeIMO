@@ -181,7 +181,7 @@ namespace OfficeIMO.Access.Tests {
             using var document = Load(file);
             var report = Assert.Single(document.Reports);
             var root = Assert.IsType<AccessDesignerNode>(report.Definition);
-            var diagnostic = source == null ? "access.application.compact-inspection" : "access.application.compact-properties";
+            var diagnostic = source == null ? "access.application.compact-captions" : "access.application.compact-properties";
             Assert.Contains(report.Diagnostics, d => d.Code == diagnostic && d.ObjectId == report.Id);
             Assert.Equal(6994, root.Width);
             Assert.Equal(caption, root.Caption);
@@ -200,12 +200,56 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(4000, label.Width);
             Assert.Equal(400, label.Height);
             if (source == null) {
-                Assert.Throws<NotSupportedException>(() => report.SetCaption("Changed"));
+                Assert.Throws<NotSupportedException>(() => report.SetCaption("Changed", "Detail"));
                 Assert.Throws<NotSupportedException>(() => report.SetWidth(8000));
                 Assert.Throws<NotSupportedException>(() => report.SetControlBounds("Label0", 100, 100, 2000, 400));
             }
             Assert.Throws<NotSupportedException>(() => report.PrepareReport());
             Assert.False(document.IsModified);
+        }
+
+        [Fact]
+        public void CompactCaptionEditsKeepTheNativeOverlayAndControlIndexIntact() {
+            using var document = Load("Application/objects-jet4.mdb");
+            var form = document.Forms["FixtureForm"];
+            var report = document.Reports["FixtureReport"];
+            var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var assessment = document.AssessSave("copy.accdb");
+            foreach (var host in new[] { form, report })
+                Assert.Contains(assessment.Diagnostics, d => d.Code == "access.conversion.blocked.designer-delta" &&
+                    d.ObjectId == host.Id && d.LossKind == OfficeConversionLossKind.Unassessed);
+
+            using (document.BeginUpdate()) {
+                form.SetCaption("Temporary");
+                report.SetCaption("Temporary label", "Label0");
+                Assert.Equal("Temporary", form.Definition!.Caption);
+            }
+            Assert.False(document.IsModified);
+            foreach (var stream in document.ApplicationStreams)
+                Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
+
+            form.SetCaption("Orders");
+            report.SetCaption("Orders by month");
+            report.SetCaption("Łódź", "Label0");
+            using var buffer = new MemoryStream();
+            document.Save(buffer);
+            using var copy = AccessDocument.Load(buffer);
+            Assert.Equal("Orders", copy.Forms["FixtureForm"].Definition!.Caption);
+            var saved = copy.Reports["FixtureReport"];
+            Assert.Equal("Orders by month", saved.Definition!.Caption);
+            var label = Assert.Single(saved.Definition.Children.Single(n => n.Name == "Detail").Children);
+            Assert.Equal("Łódź", label.Caption);
+            Assert.Contains(label.Properties, p => p.NativeId == 282 && p.NativeCode == 587);
+            Assert.Equal(original.Count, copy.ApplicationStreams.Count);
+            foreach (var stream in copy.ApplicationStreams)
+                if (stream.Path != form.StoragePath + "Blob" && stream.Path != report.StoragePath + "Blob")
+                    Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
+            Assert.Throws<NotSupportedException>(() => saved.SetWidth(8000));
+            saved.SetCaption("Synthetic OfficeIMO report");
+            saved.SetCaption("Synthetic report output", "Label0");
+            copy.Forms["FixtureForm"].SetCaption("Synthetic OfficeIMO form");
+            foreach (var stream in copy.ApplicationStreams)
+                Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
         }
 
         [Fact]
@@ -215,7 +259,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Synthetic OfficeIMO form", form.Definition!.Caption);
             Assert.Equal(5952, Assert.Single(form.Definition.Children).Height);
             Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Open, "=1"));
-            Assert.Throws<NotSupportedException>(() => form.SetCaption("Changed"));
+            Assert.Throws<NotSupportedException>(() => form.SetSectionHeight(AccessSection.Detail, 6100));
             var report = document.Reports["FixtureReport"];
             byte[] Bytes(string name) => report.Streams.Single(s => s.Path == report.StoragePath + name).Payload.GetBytes();
             var original = AccessNativeDesigner.Read(Bytes("Blob"), 1000, default)!;

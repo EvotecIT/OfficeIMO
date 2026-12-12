@@ -546,6 +546,18 @@ var invalidRange = AccessDataMacroStatement.IfFields("Minimum", AccessComparison
 document.Tables["Limits"].SetDataMacro(AccessDataMacroEvent.BeforeChange, invalidRange);
 ```
 
+## Change captions while retaining incremental properties
+
+Some Jet 4 forms and reports store additional designer properties in a separate `BlobDelta` stream. The `access.application.compact-captions` diagnostic identifies a classless layout with matching additional properties and no event bindings. Change an explicit host or label caption with `SetCaption`. The additional properties stay intact.
+
+```csharp
+using var application = AccessDocument.Load("objects-jet4.mdb");
+application.Forms["FixtureForm"].SetCaption("Orders");
+application.Reports["FixtureReport"].SetCaption("Orders by month");
+application.Reports["FixtureReport"].SetCaption("Łódź", "Label0");
+application.Save("orders.mdb");
+```
+
 ## Inspect a bound form
 
 The Jet 4 designer sample includes control defaults and a combo box. Read its field binding and row source without executing the SQL. The sample supports explicit caption changes without rewriting its bindings.

@@ -978,7 +978,15 @@ namespace OfficeIMO.Access.Tests {
             Array.Copy(BitConverter.GetBytes(firstSlot), 0, directory, secondSlot, 4);
             using MemoryStream input = new MemoryStream(bytes); using AccessDocument document = AccessDocument.Load(input);
             Assert.Equal(2, document.Forms.Count);
-            Assert.All(document.Forms, form => { Assert.Null(form.StoragePath); Assert.Null(form.Definition); Assert.Empty(form.Streams); });
+            var assessment = document.AssessSave(name.EndsWith("accdb") ? "copy.mdb" : "copy.accdb");
+            Assert.All(document.Forms, form => {
+                Assert.Null(form.StoragePath);
+                Assert.Null(form.Definition);
+                Assert.Empty(form.Streams);
+                Assert.Contains(assessment.Diagnostics, d => d.ObjectId == form.Id &&
+                    d.Code == "access.conversion.blocked.opaque-designer" && d.LossKind == OfficeConversionLossKind.Unassessed);
+                Assert.Throws<NotSupportedException>(() => form.SetCaption("Unavailable"));
+            });
             Assert.Equal(directory, document.ApplicationStreams.Single(x => x.Path == "Forms/\u0003DirData").Payload.GetBytes());
             Assert.NotNull(document.Reports["BoundReport"].StoragePath); Assert.Single(document.Macros["AutoExec"].Definition!.Actions, AccessMacroAction.StopMacro);
             Assert.Contains("Zażółć", Assert.Single(document.VbaProject.Modules).Source);
@@ -1430,6 +1438,35 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Synthetic form 1", document.Forms["BoundForm1"].Definition!.Caption);
             Assert.Contains("Zażółć", Assert.Single(document.VbaProject.Modules).Source);
             using MemoryStream output = new MemoryStream(); document.Save(output);
+            Assert.Equal(bytes, output.ToArray());
+        }
+
+        [Fact]
+        public void ConflictingDeltaBlocksCaptionEditsAndKeepsTheOriginalFile() {
+            byte[] bytes = File.ReadAllBytes(Fixture("Application/objects-jet4.mdb"));
+            using var source = AccessDocument.Load(new MemoryStream(bytes));
+            var delta = source.Forms["FixtureForm"].Streams.Single(s => s.Path.EndsWith("/BlobDelta", StringComparison.Ordinal));
+            // The Jet file retains a previous copy of the same mini sector.
+            // Change both copies and confirm which bytes the active stream exposes.
+            var expected = delta.Payload.GetBytes();
+            var prefix = expected.Take(32).ToArray();
+            int first = bytes.AsSpan().IndexOf(prefix);
+            int last = bytes.AsSpan().LastIndexOf(prefix);
+            Assert.True(first >= 0 && last > first);
+            BitConverter.GetBytes(221u).CopyTo(bytes, first + 10);
+            BitConverter.GetBytes(221u).CopyTo(bytes, last + 10);
+            BitConverter.GetBytes(221u).CopyTo(expected, 10);
+            using var document = AccessDocument.Load(new MemoryStream(bytes));
+            var form = document.Forms["FixtureForm"];
+            Assert.Equal(expected, form.Streams.Single(s => s.Path == delta.Path).Payload.GetBytes());
+            Assert.Null(form.Definition);
+            Assert.Throws<NotSupportedException>(() => form.SetCaption("Unresolved"));
+            var report = document.AssessSave("copy.accdb");
+            Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.opaque-designer" && d.ObjectId == form.Id);
+            Assert.DoesNotContain(report.Diagnostics, d => d.Code == "access.conversion.blocked.designer-delta" && d.ObjectId == form.Id);
+            Assert.False(document.IsModified);
+            using var output = new MemoryStream();
+            document.Save(output);
             Assert.Equal(bytes, output.ToArray());
         }
 

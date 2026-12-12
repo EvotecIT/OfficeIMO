@@ -59,7 +59,12 @@ namespace OfficeIMO.Access {
             void Designer(AccessDesigner host, string feature, string message) {
                 token.ThrowIfCancellationRequested();
                 Block(feature, message, host.Id);
-                if (host.Definition == null) return;
+                if (host.Definition == null || host.HasPendingDelta) {
+                    Block("opaque-designer", "The complete designer layout and its event bindings could not be assessed.", host.Id);
+                    return;
+                }
+                if (host.Definition.IncludesDelta)
+                    Block("designer-delta", "The target writer cannot reproduce incremental designer properties.", host.Id);
                 foreach (var node in host.Definition.DescendantsAndSelf()) {
                     token.ThrowIfCancellationRequested();
                     // The carrier remains material even when an action is unknown to the typed decoder.
