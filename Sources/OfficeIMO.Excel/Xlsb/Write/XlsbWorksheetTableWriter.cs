@@ -250,7 +250,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
             uint id = XlsbWorkbookMarkup.ReadUInt32(column, "id") ?? 0U;
             if (id < 1U || !ids.Add(id)) throw refuse("column ids must be unique and at least 1");
-            string caption = column.Attribute("name") ?? string.Empty;
+            string caption = Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty);
             if (caption.Length < 1 || caption.Length > MaximumNameLength || !captions.Add(caption)) {
                 throw refuse("column names must be unique and have 1 to 255 characters");
             }

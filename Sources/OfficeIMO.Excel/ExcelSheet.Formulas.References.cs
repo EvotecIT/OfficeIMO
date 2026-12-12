@@ -450,7 +450,10 @@ namespace OfficeIMO.Excel {
             }
 
             if (content[0] == '@') {
-                return TryParseStructuredCurrentRowColumns(content.Substring(1).Trim(), out reference);
+                // Spaces belong to bare column names. Only trim around a nested bracketed section.
+                string columns = content.Substring(1);
+                if (columns.TrimStart().StartsWith("[", StringComparison.Ordinal)) columns = columns.Trim();
+                return TryParseStructuredCurrentRowColumns(columns, out reference);
             }
 
             if (content[0] != '[') {

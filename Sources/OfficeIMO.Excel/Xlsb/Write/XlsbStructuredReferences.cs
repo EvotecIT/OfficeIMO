@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     if (XlsbWorkbookMarkup.ReadUInt32(table, "id") is not uint id || string.IsNullOrEmpty(display)) continue;
                     var columns = new List<string>();
                     foreach (OfficeXmlNode column in XlsbWorksheetMarkup.Child(table, "tableColumns").Children(OfficeXmlNamespaces.SpreadsheetML, "tableColumn")) {
-                        columns.Add(column.Attribute("name") ?? string.Empty);
+                        columns.Add(Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty));
                     }
                     var entry = new Entry(id, display!, sheet.Name, columns);
                     index._tables[display!] = entry;

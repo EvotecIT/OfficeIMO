@@ -120,12 +120,22 @@ namespace OfficeIMO.Excel {
             int headerRows = (int)(ReadLayoutUInt32(table, "headerRowCount") ?? 1U);
             int totalsRows = (int)(ReadLayoutUInt32(table, "totalsRowCount") ?? 0U);
             int column = firstColumn;
+            string trimmed = columnName.Trim();
+            OfficeXmlNode fallback = default;
+            int fallbackIndex = 0;
+            var dataRows = (firstRow + headerRows, lastRow - totalsRows);
             foreach (OfficeXmlNode tableColumn in TableColumnsOf(table)) {
-                if (string.Equals(Utilities.ExcelSanitizer.DecodeXString(tableColumn.Attribute("name") ?? string.Empty), columnName, StringComparison.OrdinalIgnoreCase)) {
-                    return (tablePart, tableColumn, column, (firstRow + headerRows, lastRow - totalsRows));
+                string name = Utilities.ExcelSanitizer.DecodeXString(tableColumn.Attribute("name") ?? string.Empty);
+                if (string.Equals(name, columnName, StringComparison.OrdinalIgnoreCase)) {
+                    return (tablePart, tableColumn, column, dataRows);
+                }
+                if (fallback.IsNone && string.Equals(name, trimmed, StringComparison.OrdinalIgnoreCase)) {
+                    fallback = tableColumn;
+                    fallbackIndex = column;
                 }
                 column++;
             }
+            if (fallback.Exists) return (tablePart, fallback, fallbackIndex, dataRows);
             throw new ArgumentException($"Table '{tableOrRange}' has no column '{columnName}'.", nameof(columnName));
         }
 

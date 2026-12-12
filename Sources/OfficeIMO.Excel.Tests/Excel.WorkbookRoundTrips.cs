@@ -167,6 +167,7 @@ public sealed class ExcelWorkbookRoundTrips {
     [InlineData("Net\nSales", "Net_x000A_Sales")]
     [InlineData("Net\tSales", "Net_x0009_Sales")]
     [InlineData("Net_x000A_Sales", "Net_x005F_x000A_Sales")]
+    [InlineData("_x0041\nZ", "_x005F_x0041_x000A_Z")]
     public void TableCaptionMatchesHeader(string header, string encoded) {
         using var doc = ExcelDocument.Create();
         using var data = new DataTable("Sales");
@@ -288,5 +289,122 @@ public sealed class ExcelWorkbookRoundTrips {
         var rule = Assert.Single(saved.Sheets[0].GetDataValidations());
         Assert.Equal("Select", rule.Prompt);
         Assert.Equal(source, rule.Formula1);
+    }
+
+    [Fact]
+    public void SpillReplacesBufferedValueBeforeCalculation() {
+        using var doc = ExcelDocument.Create();
+        var sheet = doc.AddSheet("Data");
+        for (int row = 1; row <= 130; row++) sheet.Cell(row, 1).Value(row);
+        sheet.Cell(130, 1).Formula("SEQUENCE(2)");
+        doc.Calculate();
+        using var saved = ExcelDocument.Load(new MemoryStream(doc.ToBytes()));
+        Assert.Equal(129, saved.Sheets[0].Cell(129, 1).GetValue<int>());
+        Assert.Equal(1, saved.Sheets[0].Cell(130, 1).GetValue<int>());
+        Assert.Equal(2, saved.Sheets[0].Cell(131, 1).GetValue<int>());
+    }
+
+    [Theory]
+    [InlineData("Net_x000A_Sales")]
+    [InlineData("Net\nSales")]
+    public void BinaryTableKeepsLiteralHeader(string header) {
+        using var doc = ExcelDocument.Create();
+        var sheet = doc.AddSheet("Data");
+        sheet.Cell(1, 1).Value(header);
+        sheet.Cell(2, 1).Value(2);
+        sheet.AddTable("A1:A2", hasHeader: true, name: "Sales");
+        using var saved = ExcelDocument.Load(new MemoryStream(doc.ToBytes(ExcelFileFormat.Xlsb)));
+        Assert.Equal(header, Assert.Single(saved.GetTables()).Columns[0].Name);
+        Assert.Equal(header, saved.Sheets[0].Cell(1, 1).GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData("_x0041_", "_x005F_x0041_")]
+    [InlineData("Net\u0001Sales", "Net_x0001_Sales")]
+    public void DefaultSlicerCaptionPreservesColumnText(string header, string encoded) {
+        using var doc = ExcelDocument.Create();
+        var sheet = doc.AddSheet("Data");
+        sheet.Cell(1, 1).Value(header);
+        sheet.Cell(2, 1).Value(2);
+        sheet.AddTable("A1:A2", hasHeader: true, name: "Sales");
+        doc.AddSlicer("Sales", header, "Data");
+        byte[] bytes = doc.ToBytes();
+        using var zip = new ZipArchive(new MemoryStream(bytes));
+        var views = Read(bytes, zip.Entries.Single(e => e.FullName.StartsWith("xl/slicers/", StringComparison.Ordinal)).FullName);
+        Assert.Equal(encoded, (string?)views.Elements().Single().Attribute("caption"));
+        using var saved = ExcelDocument.Load(new MemoryStream(bytes));
+        Assert.Equal(header, Assert.Single(saved.GetPivotInteractions()).SourceName);
+    }
+
+    [Fact]
+    public void CalculatedColumnAcceptsPaddedLookup() {
+        using var doc = ExcelDocument.Create();
+        var sheet = doc.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Qty");
+        sheet.Cell(2, 1).Value(2);
+        sheet.AddTable("A1:A2", hasHeader: true, name: "Sales");
+        sheet.Table("Sales").CalculatedColumn(" Qty ", "=1+2");
+        using var saved = ExcelDocument.Load(new MemoryStream(doc.ToBytes()));
+        Assert.Equal("1+2", Assert.Single(saved.GetTables()).Columns[0].CalculatedColumnFormula);
+    }
+
+    [Fact]
+    public void InlineListUpdateCountsOnlyContentAfterEquals() {
+        using var doc = ExcelDocument.Create();
+        var sheet = doc.AddSheet("Data");
+        sheet.Range("A1").Validation().List("one", "two");
+        string source = "=\"" + new string('x', 255) + "\"";
+        sheet.UpdateDataValidations("A1", rule => rule.Formula1 = source);
+        Assert.Throws<ArgumentException>(() => sheet.UpdateDataValidations("A1", rule => rule.Formula1 = source.Insert(2, "x")));
+        using var saved = ExcelDocument.Load(new MemoryStream(doc.ToBytes()));
+        Assert.Equal(source, Assert.Single(saved.Sheets[0].GetDataValidations()).Formula1);
+    }
+
+    [Fact]
+    public void NonFinitePrecisionDoesNotRoundToInteger() {
+        using var doc = ExcelDocument.Create();
+        doc.AddSheet("Data").Cell(1, 1).Formula("ROUND(1.6,NaN)");
+        doc.Calculate();
+        var cell = Cell(Read(doc.ToBytes()), "A1");
+        Assert.Equal("ROUND(1.6,NaN)", cell.Element(Main + "f")?.Value);
+        Assert.Null(cell.Element(Main + "v"));
+    }
+
+    [Fact]
+    public void TableLinkUsesLiteralHeader() {
+        using var doc = ExcelDocument.Create();
+        var sheet = doc.AddSheet("Data");
+        sheet.Cell(1, 1).Value("_x0041_");
+        sheet.Cell(2, 1).Value("item");
+        sheet.AddTable("A1:A2", name: "Sales");
+        sheet.LinkByHeader("_x0041_", ExcelLinkTarget.Url(_ => "https://example.com/"), new ExcelLinkByHeaderOptions { Table = "Sales" });
+        var link = Assert.Single(Read(doc.ToBytes()).Descendants(Main + "hyperlink"));
+        Assert.Equal("A2", (string?)link.Attribute("ref"));
+    }
+
+    [Fact]
+    public void DeletedLiteralHeaderInvalidatesStructuredReference() {
+        using var doc = ExcelDocument.Create();
+        var sheet = doc.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Qty");
+        sheet.Cell(1, 2).Value("_x0041_");
+        sheet.Cell(2, 1).Value(1);
+        sheet.Cell(2, 2).Value(2);
+        sheet.AddTable("A1:B2", name: "Sales");
+        sheet.Cell(4, 1).Formula("SUM(Sales[_x0041_])");
+        sheet.DeleteColumns(2);
+        Assert.Equal("SUM(#REF!)", Cell(Read(doc.ToBytes()), "A4").Element(Main + "f")?.Value);
+    }
+
+    [Fact]
+    public void CurrentRowUsesSpacesInColumnName() {
+        using var doc = ExcelDocument.Create();
+        var sheet = doc.AddSheet("Data");
+        sheet.Cell(1, 1).Value(" Qty ");
+        sheet.Cell(2, 1).Value(7);
+        sheet.AddTable("A1:A2", name: "Sales");
+        sheet.Cell(2, 3).Formula("SUM(Sales[@ Qty ])");
+        doc.Calculate();
+        Assert.Equal("7", Cell(Read(doc.ToBytes()), "C2").Element(Main + "v")?.Value);
     }
 }

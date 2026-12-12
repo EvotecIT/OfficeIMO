@@ -19,23 +19,32 @@ internal static partial class ExcelSanitizer {
 
     // XML attribute normalization replaces even XML-legal whitespace controls with spaces.
     internal static string EncodeTableColumnName(string value) =>
-        EncodeXString(value).Replace("\r", "_x000D_").Replace("\n", "_x000A_").Replace("\t", "_x0009_");
+        EncodeXStringCore(value, attribute: true);
 
     /// <summary>Encodes semantic text as SpreadsheetML, preserving literal tokens and XML-illegal UTF-16 units.</summary>
-    internal static string EncodeXString(string value) {
-        int first = FindXStringEncodingStart(value);
+    internal static string EncodeXString(string value) => EncodeXStringCore(value, attribute: false);
+
+    private static string EncodeXStringCore(string value, bool attribute) {
+        int first = attribute ? FindAttributeEncodingStart(value) : FindXStringEncodingStart(value);
         if (first < 0) return value;
         var builder = new StringBuilder(value.Length + 6);
         builder.Append(value, 0, first);
         for (int index = first; index < value.Length; index++) {
-            if (IsXStringEscape(value, index, encoding: true)) builder.Append("_x005F_");
-            else if (RequiresXStringEscape(value, index)) {
+            if (IsXStringEscape(value, index, encoding: true, attribute: attribute)) builder.Append("_x005F_");
+            else if (RequiresXStringEscape(value, index, attribute)) {
                 builder.Append("_x");
                 builder.Append(((int)value[index]).ToString("X4", System.Globalization.CultureInfo.InvariantCulture));
                 builder.Append('_');
             } else builder.Append(value[index]);
         }
         return builder.ToString();
+    }
+
+    private static int FindAttributeEncodingStart(string value) {
+        for (int i = 0; i < value.Length; i++) {
+            if (RequiresXStringEscape(value, i, attribute: true) || IsXStringEscape(value, i, encoding: true, attribute: true)) return i;
+        }
+        return -1;
     }
 
     /// <summary>Returns the first index that <see cref="EncodeXString"/> must rewrite, or -1.</summary>
@@ -102,16 +111,16 @@ internal static partial class ExcelSanitizer {
         return -1;
     }
 
-    private static bool IsXStringEscape(string value, int index, bool encoding = false) => index + 6 < value.Length
+    private static bool IsXStringEscape(string value, int index, bool encoding = false, bool attribute = false) => index + 6 < value.Length
         && value[index] == '_' && value[index + 1] == 'x'
         // An encoded character introduces an underscore, which can complete a literal _xHHHH prefix.
-        && (value[index + 6] == '_' || encoding && RequiresXStringEscape(value, index + 6))
+        && (value[index + 6] == '_' || encoding && RequiresXStringEscape(value, index + 6, attribute))
         && HexValue(value[index + 2]) >= 0 && HexValue(value[index + 3]) >= 0
         && HexValue(value[index + 4]) >= 0 && HexValue(value[index + 5]) >= 0;
 
-    private static bool RequiresXStringEscape(string value, int index) {
+    private static bool RequiresXStringEscape(string value, int index, bool attribute = false) {
         char current = value[index];
-        if (current < ' ') return current != '\t' && current != '\n' && current != '\r';
+        if (current < ' ') return attribute || current != '\t' && current != '\n' && current != '\r';
         if (current == '\uFFFE' || current == '\uFFFF') return true;
         if (char.IsHighSurrogate(current)) return index + 1 == value.Length || !char.IsLowSurrogate(value[index + 1]);
         if (char.IsLowSurrogate(current)) return index == 0 || !char.IsHighSurrogate(value[index - 1]);

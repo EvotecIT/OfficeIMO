@@ -166,9 +166,11 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException($"'{rule.ErrorStyle}' is not a data validation error style.", nameof(rule));
             }
             string? source = rule.Formula1;
-            bool quoted = rule.Type == "list" && source != null && source.Length >= 2 && source[0] == '"' && source[source.Length - 1] == '"';
+            int start = source?.StartsWith("=", StringComparison.Ordinal) == true ? 1 : 0;
+            bool quoted = rule.Type == "list" && source != null && source.Length >= start + 2
+                && source[start] == '"' && source[source.Length - 1] == '"';
             if ((rule.Type != current.Type || source != current.Formula1) && source != null
-                    && source.Length > MaximumDataValidationFormulaLength + (quoted ? 2 : 0)
+                    && source.Length > MaximumDataValidationFormulaLength + (quoted ? start + 2 : 0)
                 || rule.Formula2 != current.Formula2 && rule.Formula2?.Length > MaximumDataValidationFormulaLength) {
                 throw new ArgumentException($"A validation formula exceeds Excel's {MaximumDataValidationFormulaLength}-character limit.", nameof(rule));
             }

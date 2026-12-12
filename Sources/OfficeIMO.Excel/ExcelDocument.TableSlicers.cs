@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel {
                 views.Append(new PivotXml.Slicer {
                     Name = viewName,
                     Cache = cacheName,
-                    Caption = string.IsNullOrWhiteSpace(options.Caption) ? columnName : options.Caption!.Trim(),
+                    Caption = string.IsNullOrWhiteSpace(options.Caption) ? Utilities.ExcelSanitizer.EncodeTableColumnName(columnName) : options.Caption!.Trim(),
                     ColumnCount = (uint)options.ItemColumns,
                     ShowCaption = options.ShowCaption,
                     LockedPosition = options.LockedPosition,
@@ -129,7 +129,7 @@ namespace OfficeIMO.Excel {
                     .Select(definedName => definedName.Attribute("name") ?? string.Empty)));
             var definition = new PivotXml.SlicerCacheDefinition {
                 Name = name,
-                SourceName = columnName
+                SourceName = Utilities.ExcelSanitizer.EncodeTableColumnName(columnName)
             };
             XNamespace x14 = PivotXml.Element.Excel2010;
             XNamespace x15 = PivotXml.Element.Excel2013;

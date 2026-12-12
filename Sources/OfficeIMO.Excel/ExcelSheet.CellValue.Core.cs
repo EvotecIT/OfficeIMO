@@ -473,6 +473,8 @@ namespace OfficeIMO.Excel {
             string safeFormula = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true, document: _excelDocument);
             var (r1, c1, r2, c2) = ExcelA1.ParseRange(a1Range);
             WriteLock(() => {
+                MaterializePendingDirectCellValues();
+                MaterializeDeferredDataSetImportIfNeeded();
                 EnsureTableHeaderFormulaRangeWritable(r1, c1, r2, c2);
                 bool replace = false;
                 foreach (var cell in ExcelWorksheetScan.FormulaCells(GetOrCreateSheetData()).Where(c => ExcelWorksheetScan.FindFormula(c)?.FormulaType == ExcelFormulaKind.Array).ToList()) {
