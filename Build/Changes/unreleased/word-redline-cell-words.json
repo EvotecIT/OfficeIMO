@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word"],
-  "description": "Word comparisons keep unchanged words and run formatting when editing text in a single-paragraph table cell."
+  "description": "Word comparisons keep unchanged words and run formatting when editing text in a single-paragraph table cell.",
+  "pr": 4486
 }
