@@ -4,6 +4,10 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Reader`. [All 4.0 changes](README.md)
 
+## Project schedules in Reader
+
+Reader emits schema version 19 and reads versions 5 through 19. Update transport consumers before accepting `ReaderInputKind.Project` (35). Register `AddProjectHandler()` from `OfficeIMO.Reader.Project` for MPP, MPT and MPX, or use `OfficeIMO.Reader.All`.
+
 ## Archive handler
 
 See **Package references** for the move from `OfficeIMO.Reader.Zip` to `OfficeIMO.Reader.Archives`.
@@ -21,7 +25,7 @@ See **Package references** for the move from `OfficeIMO.Reader.Zip` to `OfficeIM
 Reader uses `ReaderInputKind.Mobi` (`33`) for MOBI, PalmDOC and KF8 imports,
 which require Reader JSON schema version 18. Use
 `OfficeDocumentReadResultSchema.GetJsonSchema()` to validate current output.
-OfficeIMO reads versions 5 through 18.
+OfficeIMO reads versions 5 through 19.
 
 ## Reader transport for FictionBook
 

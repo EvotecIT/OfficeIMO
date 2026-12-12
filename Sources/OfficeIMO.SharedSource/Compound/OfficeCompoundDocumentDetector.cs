@@ -18,7 +18,8 @@ namespace OfficeIMO.Core.Internal {
             Ambiguous,
             UnknownCompound,
             VisioDrawing,
-            PublisherPublication
+            PublisherPublication,
+            ProjectSchedule
         }
 
         internal static bool HasCompoundSignature(byte[] bytes) {
@@ -106,11 +107,20 @@ namespace OfficeIMO.Core.Internal {
 
             bool hasVisio = ContainsPayloadStream(entries, "VisioDocument", cancellationToken);
 
+            bool hasProject = false;
+            foreach (string suffix in new[] { "14", "12", "9", "" }) {
+                if (!ContainsPayloadStream(entries, "Props" + suffix, cancellationToken) ||
+                    !ContainsPayloadStream(entries, "   1" + suffix + "/Props", cancellationToken)) continue;
+                if (hasProject) return DocumentKind.Ambiguous;
+                hasProject = true;
+            }
+
             int recognizedRootCount = (hasWordDocument ? 1 : 0)
                 + (hasWorkbook ? 1 : 0)
                 + (hasPowerPointDocument ? 1 : 0)
                 + (hasEncryptedPackage ? 1 : 0)
                 + (hasPublisher ? 1 : 0)
+                + (hasProject ? 1 : 0)
                 + (hasVisio ? 1 : 0);
             if (recognizedRootCount > 1) return DocumentKind.Ambiguous;
             if (hasWordDocument) return DocumentKind.WordDocument;
@@ -118,6 +128,7 @@ namespace OfficeIMO.Core.Internal {
             if (hasPowerPointDocument) return DocumentKind.PowerPointDocument;
             if (hasEncryptedPackage) return DocumentKind.EncryptedOpenXmlPackage;
             if (hasPublisher) return DocumentKind.PublisherPublication;
+            if (hasProject) return DocumentKind.ProjectSchedule;
             if (hasVisio) return DocumentKind.VisioDrawing;
             return DocumentKind.UnknownCompound;
         }

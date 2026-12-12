@@ -89,6 +89,7 @@
       "Sources\\OfficeIMO.Reader.Opml\\OfficeIMO.Reader.Opml.csproj",
       "Sources\\OfficeIMO.Reader.Pdf\\OfficeIMO.Reader.Pdf.csproj",
       "Sources\\OfficeIMO.Reader.PowerPoint\\OfficeIMO.Reader.PowerPoint.csproj",
+      "Sources\\OfficeIMO.Reader.Project\\OfficeIMO.Reader.Project.csproj",
       "Sources\\OfficeIMO.Reader.Publisher\\OfficeIMO.Reader.Publisher.csproj",
       "Sources\\OfficeIMO.Reader.Rtf\\OfficeIMO.Reader.Rtf.csproj",
       "Sources\\OfficeIMO.Reader.Subtitles\\OfficeIMO.Reader.Subtitles.csproj",

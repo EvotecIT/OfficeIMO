@@ -8,6 +8,13 @@
   ],
   "entries": [
     {
+      "id": "reader-project",
+      "title": "Project schedules in Reader",
+      "action": "behavior",
+      "new": ["ReaderInputKind.Project"],
+      "replacement": "Reader emits schema version 19 and reads versions 5 through 19. Update transport consumers before accepting `ReaderInputKind.Project` (35). Register `AddProjectHandler()` from `OfficeIMO.Reader.Project` for MPP, MPT and MPX, or use `OfficeIMO.Reader.All`."
+    },
+    {
       "id": "archive-handler",
       "title": "Archive handler",
       "action": "change",
@@ -40,7 +47,7 @@
       "new": [
         "ReaderInputKind.Mobi"
       ],
-      "replacement": "Reader uses `ReaderInputKind.Mobi` (`33`) for MOBI, PalmDOC and KF8 imports,\nwhich require Reader JSON schema version 18. Use\n`OfficeDocumentReadResultSchema.GetJsonSchema()` to validate current output.\nOfficeIMO reads versions 5 through 18."
+      "replacement": "Reader uses `ReaderInputKind.Mobi` (`33`) for MOBI, PalmDOC and KF8 imports,\nwhich require Reader JSON schema version 18. Use\n`OfficeDocumentReadResultSchema.GetJsonSchema()` to validate current output.\nOfficeIMO reads versions 5 through 19."
     },
     {
       "id": "reader-transport-for-fictionbook",

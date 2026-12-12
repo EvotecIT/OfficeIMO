@@ -32,6 +32,8 @@
     <EmbeddedResource Include="Schemas\officeimo.document.read-result.v17.schema.json" LogicalName="OfficeIMO.Reader.Schemas.officeimo.document.read-result.v17.schema.json" />
     <None Include="Schemas\officeimo.document.read-result.v18.schema.json" Pack="true" PackagePath="schemas\officeimo.document.read-result.v18.schema.json" />
     <EmbeddedResource Include="Schemas\officeimo.document.read-result.v18.schema.json" LogicalName="OfficeIMO.Reader.Schemas.officeimo.document.read-result.v18.schema.json" />
+    <None Include="Schemas\officeimo.document.read-result.v19.schema.json" Pack="true" PackagePath="schemas\officeimo.document.read-result.v19.schema.json" />
+    <EmbeddedResource Include="Schemas\officeimo.document.read-result.v19.schema.json" LogicalName="OfficeIMO.Reader.Schemas.officeimo.document.read-result.v19.schema.json" />
     <None Include="Schemas\officeimo.document.read-result.v14.schema.json" Pack="true" PackagePath="schemas\officeimo.document.read-result.v14.schema.json" />
     <EmbeddedResource Include="Schemas\officeimo.document.read-result.v14.schema.json" LogicalName="OfficeIMO.Reader.Schemas.officeimo.document.read-result.v14.schema.json" />
     <None Include="Schemas\officeimo.document.read-result.v13.schema.json" Pack="true" PackagePath="schemas\officeimo.document.read-result.v13.schema.json" />
@@ -126,6 +128,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Reader.Epub" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Html" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Chm" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.Project" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Publisher" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Image" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Json" />

@@ -1,0 +1,27 @@
+# OfficeIMO.Reader.Project
+
+Read Microsoft Project schedules as tables of stored values. The adapter opens
+MPP and document MPT generations 8, 9, 12 and 14 and MPX 4 with the
+[Project engine](../OfficeIMO.Project/SUPPORT.md).
+
+```csharp
+using OfficeIMO.Reader;
+using OfficeIMO.Reader.Project;
+
+var reader = new OfficeDocumentReaderBuilder().AddProjectHandler().Build();
+var result = reader.ReadDocument("Delivery.mpp");
+foreach (var chunk in result.Chunks)
+    Console.WriteLine(chunk.Text);
+```
+
+The first table identifies the format and counts. Task rows include parent UIDs,
+stored dates, progress and plain notes. Assignment rows link task and resource
+UIDs and expose units as a fraction and work in minutes. Dates have no assumed
+time zone. Empty cells indicate missing values. The project summary, empty rows
+and placeholder assignments are excluded.
+
+The adapter uses read-only untrusted input limits, including a 16 MiB ceiling.
+Use `ReaderOptions.MaxInputBytes` to lower it and `MaxTableRows` to reduce the
+default 200-row batches. No schedule calculation, external project loading or
+macro execution takes place. For Project XML, typed editing and native
+preservation use `OfficeIMO.Project` directly.

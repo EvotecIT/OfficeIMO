@@ -45,6 +45,7 @@ public sealed class ReaderAllPresetTests {
         "officeimo.reader.pdf",
         "officeimo.reader.powerpoint",
         "officeimo.reader.powerpoint.binary",
+        "officeimo.reader.project",
         "officeimo.reader.publisher",
         "officeimo.reader.rtf",
         "officeimo.reader.source-code",

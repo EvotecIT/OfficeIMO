@@ -30,6 +30,7 @@ string[] requiredHandlers = {
     "officeimo.reader.opendocument",
     "officeimo.reader.pdf",
     "officeimo.reader.powerpoint",
+    "officeimo.reader.project",
     "officeimo.reader.publisher",
     "officeimo.reader.rtf",
     "officeimo.reader.subtitles",

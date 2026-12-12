@@ -125,7 +125,9 @@ public enum ReaderInputKind {
     /// <summary>Mobipocket and Kindle ebook input.</summary>
     Mobi = 33,
     /// <summary>Comic book archive input.</summary>
-    Comic = 34
+    Comic = 34,
+    /// <summary>Microsoft Project schedules and document templates.</summary>
+    Project = 35
 }
 
 /// <summary>
