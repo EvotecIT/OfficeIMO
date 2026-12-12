@@ -55,6 +55,12 @@ public sealed class ArchiveCompressionOptions {
         set => _zstandardSeekTable = value;
     }
 
+    /// <summary>Zstandard only: compresses against this dictionary, such as one from <see cref="ZstandardDictionary.Train"/>
+    /// or <c>zstd --train</c>, so small inputs that resemble the dictionary's samples compress far better. The frame
+    /// records the dictionary ID, and readers need the same dictionary to decompress it. Can't be combined with
+    /// <see cref="PartSize"/>. Null, the default, compresses without one.</summary>
+    public ZstandardDictionary? ZstandardDictionary { get; set; }
+
     /// <summary>Receives the uncompressed byte count as input is read.</summary>
     public IProgress<ArchiveProgress>? Progress { get; set; }
 
@@ -67,5 +73,14 @@ public sealed class ArchiveCompressionOptions {
             throw new ArgumentException("A seek table applies to Zstandard output only.", "options");
         if (_partSize == null)
             throw new ArgumentException("A Zstandard seek table needs PartSize, which sets the bytes per frame.", "options");
+    }
+
+    /// <summary>The dictionary for <paramref name="method"/>, after checking it applies.</summary>
+    internal Compression.ZstandardDictionaryData? DictionaryFor(ArchiveCompression method) {
+        if (ZstandardDictionary == null) return null;
+        if (method != ArchiveCompression.Zstandard)
+            throw new ArgumentException("A Zstandard dictionary applies to Zstandard output only.", "options");
+        if (_partSize != null) throw new ArgumentException("A Zstandard dictionary can't be combined with PartSize.", "options");
+        return ZstandardDictionary.Data;
     }
 }

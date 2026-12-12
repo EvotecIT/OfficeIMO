@@ -4,6 +4,9 @@ This guide covers the `OfficeIMO.Excel` API beyond the common tasks in the [pack
 
 ## Cells, formulas and formatting
 
+Assigning `null` or `DBNull.Value` through a single cell's `Value(...)` clears its value and formula while keeping its formatting. Use `string.Empty` for an explicit empty string. The batch `SetValues(...)` overloads retain their empty-text behavior.
+
+For ISO date cells (`t="d"`), typed reads keep the written clock time even when the value ends in `Z` or a numeric offset. A time without a date reads as that time on December 30, 1899.
 
 `GetFormattedText()` applies the cell's stored number format; raw and typed reads keep the stored value. Formula calculations retain double precision in numeric caches and use fifteen significant digits when a function converts a number to text. Numeric overflow is cached as `#NUM!`. Calculated text containing XML control characters or isolated surrogate units remains deferred to the spreadsheet application.
 
@@ -1308,7 +1311,7 @@ to use `Load`.
 
 ### Validation lists and typed reads
 
-Inline lists allow at most 255 characters in the complete quoted formula. Use a worksheet range or named range for longer lists or items containing commas. Rules whose formulas refer to another worksheet are stored in the Office 2010 validation extension, as Excel does; `GetDataValidations()` reads both forms. `UpdateDataValidations` changes a rule's criteria and messages in place and keeps its range:
+Inline lists allow up to 255 characters between the enclosing quotes, including commas. Editing a prompt preserves a longer imported source. Use a worksheet range or named range for longer lists or items containing commas. Rules whose formulas refer to another worksheet are stored in the Office 2010 validation extension, as Excel does; `GetDataValidations()` reads both forms. `UpdateDataValidations` changes a rule's criteria and messages in place and keeps its range:
 
 ```csharp
 sheet.UpdateDataValidations("E2:E500", rule => {
@@ -1929,8 +1932,7 @@ and signatures remain unevaluated and preserve existing caches. Results use
 floating-point math, so inverse functions need not return exact original values.
 
 `SIGN`, `TRUNC`, `ROUNDUP` and `ROUNDDOWN` also use scalar arguments with
-exact supported signatures. `TRUNC` defaults omitted digits to zero. Digit
-arguments are supported from −15 through 15; other values remain unevaluated.
+exact supported signatures. `TRUNC` defaults omitted digits to zero. Fractional digit arguments are truncated toward zero before applying the supported range of −15 through 15.
 Directional rounding uses the same decimal normalization as `ROUND`, so exact
 decimal boundaries such as `TRUNC(0.29,2)` and `ROUNDUP(0.07,2)` stay unchanged.
 Large integral values avoid unnecessary scaling, and nonfinite results produce
@@ -2126,7 +2128,9 @@ document.Calculate();
 document.Save();
 ```
 
-Use `SetDynamicArrayFormula` when the result shape may change:
+A direct call such as `sheet.Cell(2, 7).Formula("SEQUENCE(A1,2)")` creates a dynamic anchor. This also applies to `UNIQUE`, `SORT`, `SORTBY`, `FILTER`, `RANDARRAY` and other array-producing functions. A scalar outer call such as `SUM(UNIQUE(A1:A5))` stays scalar.
+
+Use `SetDynamicArrayFormula` to specify a dynamic result explicitly, including for expressions whose outer function can return either a scalar or an array.
 
 ```csharp
 using var document = ExcelDocument.Create("dynamic-report.xlsx");

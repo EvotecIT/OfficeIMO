@@ -50,7 +50,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     ExcelBufferedCell cell = cells.GetCell(index);
                     switch (cell.Kind) {
                         case ExcelBufferedCellKind.Blank:
-                            CaptureText(slot, string.Empty, sharedStrings);
                             break;
                         case ExcelBufferedCellKind.Text:
                             string text = (string)cell.Reference!;

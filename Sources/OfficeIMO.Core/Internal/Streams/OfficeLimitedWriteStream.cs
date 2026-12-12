@@ -20,6 +20,9 @@ internal sealed class OfficeLimitedWriteStream : Stream {
         _seekable = seekable && inner.CanSeek;
     }
 
+    /// <summary>The destination the writes are forwarded to.</summary>
+    internal Stream Inner => _inner;
+
     public override bool CanRead => _seekable && _inner.CanRead;
     public override bool CanSeek => _seekable;
     public override bool CanWrite => true;

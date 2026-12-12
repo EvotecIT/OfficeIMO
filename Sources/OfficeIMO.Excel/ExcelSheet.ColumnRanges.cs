@@ -112,7 +112,7 @@ namespace OfficeIMO.Excel {
 
             int columnOffset = 0;
             foreach (OfficeXmlNode tableColumn in TableColumnsOf(table)) {
-                if (HeadersMatch(tableColumn.Attribute("name"), headerName, normalizeHeader)) {
+                if (HeadersMatch(Utilities.ExcelSanitizer.DecodeXString(tableColumn.Attribute("name") ?? string.Empty), headerName, normalizeHeader)) {
                     int column = startColumn + columnOffset;
                     int firstRow = includeHeader ? startRow : startRow + (int)headerRowCount;
                     int totalsRows = ReadLayoutBoolean(table, "totalsRowShown")

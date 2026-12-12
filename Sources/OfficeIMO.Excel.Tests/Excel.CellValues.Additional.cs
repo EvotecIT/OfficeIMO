@@ -86,8 +86,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(nullableInt.Value.ToString(CultureInfo.InvariantCulture), cellNullableInt.CellValue!.Text);
 
                 Cell cellNullableNull = cells.First(c => c.CellReference == "A8");
-                Assert.Equal(CellValues.String, cellNullableNull.DataType!.Value);
-                Assert.Equal(string.Empty, cellNullableNull.CellValue!.Text);
+                Assert.Null(cellNullableNull.DataType);
+                Assert.Null(cellNullableNull.CellValue);
+                Assert.Null(cellNullableNull.InlineString);
 
                 Cell cellNullableDto = cells.First(c => c.CellReference == "A9");
                 Assert.Equal("2024-01-02T03:04:05.0000000+00:00", CellText(cellNullableDto));
