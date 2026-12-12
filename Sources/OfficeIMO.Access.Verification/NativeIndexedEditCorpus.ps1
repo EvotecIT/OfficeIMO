@@ -88,6 +88,9 @@ CREATE TABLE A06Contacts (
     Occurred DATETIME, Flag YESNO, Token GUID, SingleValue SINGLE, DoubleValue DOUBLE
 )
 '@, 128)
+        $database.Execute('CREATE TABLE LegacyItems (Id LONG CONSTRAINT LegacyKey PRIMARY KEY, Code TEXT(20), Label TEXT(40))', 128)
+        $database.Execute('CREATE INDEX ByLegacyCode ON LegacyItems (Code)', 128)
+        $database.Execute("INSERT INTO LegacyItems (Id, Code, Label) VALUES (1,'A-1','Before')", 128)
         $database.Execute('CREATE TABLE SimpleItems (Id LONG CONSTRAINT ItemKey PRIMARY KEY, Code TEXT(20), Label TEXT(40))', 128)
         $database.Execute('CREATE INDEX ByCode ON SimpleItems (Code DESC)', 128)
         $database.Execute("INSERT INTO SimpleItems (Id, Code, Label) VALUES (1,'A','Before')", 128)
