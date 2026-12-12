@@ -325,7 +325,9 @@ internal sealed partial class CrystalReportProgram {
             var source = _runningSumSources[index];
             ReportExpression expression;
             int depth = 1;
-            if (source.ChangeField is { } changeField) {
+            if (source.Maximum) {
+                expression = ReportRunningSum.MaximumNumber(source.Name, CrystalLayoutReader.DatasetName, source.Value.Name);
+            } else if (source.ChangeField is { } changeField) {
                 expression = ReportRunningSum.OnIntegerChange(source.Name, CrystalLayoutReader.DatasetName, source.Value.Name, changeField);
             } else {
                 var input = BindSummableFormula(source.Value.Name, source.Value.Index, "Unresolved or ordered running sum operand").Expression!;

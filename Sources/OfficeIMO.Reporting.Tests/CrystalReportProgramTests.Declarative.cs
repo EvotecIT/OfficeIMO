@@ -84,6 +84,20 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void QualifiedChoiceUsesItsCanonicalNameAndPermitsOnlyTheMatchingColumnToken() {
+        const string canonical = "$[Items_Language]";
+        byte[] Program(string stored) => DeclarativeDefinition(
+            additionalParameter: LanguageParameter(canonical, 1, storedName: stored),
+            extraFormulas: Calculated("Description text", "ToText({?$[Items_Language]}, '#');",
+                CrystalSavedFieldType.String, false, false, [Reference("?" + canonical, 5, 1)]));
+        var program = Compile(Program("LANGUAGE"), promptLength: 16);
+        Assert.Equal(canonical, program.Parameters[1].Name);
+        Assert.Equal(3, program.Parameters[1].Choices.Count);
+        Assert.Contains("Parameter identity", Assert.Throws<ReportException>(() =>
+            Compile(Program("Items"), promptLength: 16)).Message);
+    }
+
+    [Fact]
     public void RootCommandParameterRequiresFreshRowsIndependentlyOfRecordSelection() {
         var compiled = Compile(DeclarativeDefinition(additionalParameter: LanguageParameter("Document@", 1, command: true)),
             promptLength: 16);

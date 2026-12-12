@@ -124,14 +124,14 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] TextParameter(string name, int identifier, bool command, (string Value, string Label)[] choices,
-        int sizeAdjustment = 0, string? promptAlias = null, bool displaysDescriptions = false) {
+        int sizeAdjustment = 0, string? promptAlias = null, bool displaysDescriptions = false, bool scalarText = false) {
         byte[] values = choices.SelectMany(choice => Dword(choice.Value.Length + 1 + sizeAdjustment).Concat(Name(choice.Value))).ToArray();
         string prompt = promptAlias ?? name;
         byte[] parameter = Record(0x007a, Record(0x0071, Name(name), [11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254]),
             Word(identifier), Name(prompt), Word(0), Reference(string.Empty, 0, 0xffff), [11], Word(choices.Length), values,
             Word(0), [64, 239, 255, 192, .. new byte[12]], [0, 0, 0, 1, 0], Enumerable.Repeat(byte.MaxValue, 32).ToArray(),
             [command ? (byte)2 : (byte)0, 0, 0, 0, choices.Length == 0 ? (byte)0 : (byte)1, 0, 0, 0, 1, .. new byte[8]],
-            Name(prompt), [0, 0, 0, 0, displaysDescriptions ? (byte)1 : (byte)0, 0, 0, 0],
+            Name(prompt), [0, 0, 0, 0, displaysDescriptions ? (byte)1 : (byte)0, scalarText ? (byte)1 : (byte)0, 0, 0],
             choices.SelectMany(choice => Name(choice.Label)).ToArray(), [0], Name(string.Empty),
             Name("crobj://{11111111-2222-2222-2222-222222222222}"), new byte[4]);
         parameter[3] = 1;

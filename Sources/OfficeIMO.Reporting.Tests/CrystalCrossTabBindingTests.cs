@@ -199,6 +199,22 @@ public sealed class CrystalCrossTabBindingTests {
     }
 
     [Theory]
+    [InlineData(1, 10)]
+    [InlineData(9, 1)]
+    public void VersionTwelveChartSourcesRetainScopedDataAndValidateTheirKeys(int source, int options) {
+        byte[] Input(int key) => [.. Record(0x0064, Word(12), new byte[3]),
+            .. Definition(chartSource: source, chartSourceOptions: options, chartKey: key)];
+        var program = Compile(Input(ObjectKey));
+        Assert.Equal(ObjectKey, Assert.Single(program.CrossTabs).ObjectKey);
+        Assert.Equal(1, Assert.Single(program.Summaries).Index);
+        if (source == 9) {
+            var error = Assert.Throws<ReportException>(() => Compile(Input(ObjectKey + 1)));
+            Assert.Contains("Unmatched cross-tab bindings", error.Message);
+        }
+    }
+
+    [Theory]
+    [InlineData(1, 10)]
     [InlineData(9, 1)]
     [InlineData(1, 3)]
     public void UnknownChartSourceRetainsTheDataDiagnosticAfterPushedFieldDiscovery(int source, int options) {

@@ -48,7 +48,8 @@ internal sealed partial class RdlWriter {
         Type type = summary.SumIntegerAsNumber || summary.Operation is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount
             ? typeof(int) : typeof(double);
         if (!summary.IsCalculated && summary.Input is ReportExpressionDefinition.Field field
-            && binding.Dataset.FieldTypes?.TryGetValue(field.Name, out Type? actual) == true && actual == type) {
+            && binding.Dataset.FieldTypes?.TryGetValue(field.Name, out Type? actual) == true
+            && (actual == type || (summary.Operation == ReportSummaryOperation.Count && actual == typeof(double)))) {
             string value = FieldValue(binding, field.Name);
             return summary.SumIntegerAsNumber ? $"If(IsNothing({value}), Nothing, CObj(CDbl({value})))" : value;
         }

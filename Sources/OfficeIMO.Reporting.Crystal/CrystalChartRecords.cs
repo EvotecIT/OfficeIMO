@@ -36,13 +36,13 @@ internal static class CrystalChartRecords {
     }
 
     internal static (int? CrossTabKey, CrystalDetailValueGridRecords? DetailGrid) Read(CrystalRecordReader opening,
-        CrystalRecordReader records, bool allowDetailGrid = false) {
+        CrystalRecordReader records, bool allowDetailGrid = false, bool versionTwelve = false) {
         ReadObject(opening);
         records.ReadRecord(0x00be, Schema);
         records.ReadRecord(0x00fd, Schema);
         records.ReadRecord(0x00ed, Schema);
         records.ReadRecord(0x0009, Schema);
-        var source = ReadSource(records, allowGroupOptionOne: true, allowDetailGrid);
+        var source = ReadSource(records, allowGroupOptionOne: true, allowDetailGrid, versionTwelve);
         return (source.CrossTabKey, source.DetailGrid);
     }
 
@@ -54,7 +54,7 @@ internal static class CrystalChartRecords {
     }
 
     internal static (int? CrossTabKey, CrystalRecordReader? GroupSummary, int GroupOptions, CrystalRecordReader Presentation,
-        CrystalDetailValueGridRecords? DetailGrid) ReadSource(CrystalRecordReader records, bool allowGroupOptionOne, bool allowDetailGrid = false) {
+        CrystalDetailValueGridRecords? DetailGrid) ReadSource(CrystalRecordReader records, bool allowGroupOptionOne, bool allowDetailGrid = false, bool versionTwelve = false) {
         ReadEmpty(records, 0x0128);
 
         var source = records.ReadRecord(0x011c, Schema);
@@ -69,14 +69,16 @@ internal static class CrystalChartRecords {
             case (0, 2) when allowDetailGrid:
                 detailGrid = ReadChartGrid(records, options, allowDetailGrid);
                 break;
-            // Both grouped source options use the same record boundaries. Layout validates the
+            // The grouped source options use the same record boundaries. Layout validates the
             // option against the particular chart presentation.
             case (1, 1) when allowGroupOptionOne:
+            case (1, 10) when versionTwelve:
             case (1, 2):
                 groupSummary = records.ReadRecord(0x011f, Schema);
                 Require(groupSummary.Remaining != 0, "Chart source record 011f");
                 ReadEmpty(records, 0x0120);
                 break;
+            case (9, 1) when versionTwelve:
             case (2, 1):
                 var binding = records.ReadRecord(0x0122, Schema);
                 int id = binding.ReadUInt16();

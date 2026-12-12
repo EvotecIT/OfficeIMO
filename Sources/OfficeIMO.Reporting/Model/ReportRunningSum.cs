@@ -38,6 +38,16 @@ internal static class ReportRunningSum {
             return next;
         });
 
+    internal static ReportExpression MaximumNumber(string name, string dataset, string field) =>
+        new OrderedSum<double?>(name, dataset, null, (_, _) => (row, maximum) => {
+            var value = ReportScope.Field(row, field);
+            if (value is null) return maximum;
+            if (value is not double number || double.IsInfinity(number) || double.IsNaN(number)) {
+                throw new ReportException("REPORT_RUNNING_SUM_VALUE", name, "The running maximum requires finite Number values.");
+            }
+            return maximum is double previous ? Math.Max(number, previous) : number;
+        });
+
     private sealed class OrderedSum<T>(string name, string dataset, T initialValue,
         Func<ReportScope, CancellationToken, Func<DataRow, T, T>> createStep) : ReportExpression(name) {
         internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {

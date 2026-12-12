@@ -10,6 +10,30 @@ public sealed partial class CrystalReportProgramTests {
     private const string GroupField = "Accounts.Region";
 
     [Theory]
+    [InlineData(14, 512, true)]
+    [InlineData(14, 514, false)]
+    [InlineData(11, 512, false)]
+    public void CappedGroupNameWidthPreservesWholeGroupKeys(int version, int width, bool accepted) {
+        byte[] label = Record(0x0079, Record(0x0071, [0, 0, 0, 1, 0, 11], Word(255), Dword(1), [0, 0, 0], Word(width)),
+            Word(0), [0, 0, 0, 0, 1, 0]);
+        var input = Definition(Record(0x0064, Word(version), new byte[3]), groupName: label);
+        if (!accepted) {
+            Assert.Contains("Group name metadata", Assert.Throws<ReportException>(() => Compile(input)).Message);
+            return;
+        }
+        var program = Compile(input);
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        string prefix = new string('a', 254);
+        rows.Rows.Add(prefix + "b");
+        rows.Rows.Add(prefix + "a");
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        var evaluated = program.Dataset.Execution!.Evaluate(rows, scope, default);
+        using var selected = evaluated.Table;
+        Assert.Equal(new[] { prefix + "a", prefix + "b" }, evaluated.Groups.Select(group => group.Key));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void PrinterSettingsPreserveGroupingAndInterleavedTextFormulaOrdinals(bool formName) {

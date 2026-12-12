@@ -41,7 +41,8 @@ internal sealed partial class CrystalReportProgram {
         Require(length != 0 && metadata.Consume([0, 0, 0, 1, 0, 0]), "Group name metadata");
         int storage = metadata.ReadNarrow();
         int storageWidth = metadata.ReadUInt16();
-        bool fixedWidth = storage == 0 && storageWidth == 2 * length;
+        bool fixedWidth = storage == 0 && (storageWidth == 2 * length
+            || (isVersionFourteen && scope == 0 && length == 255 && storageWidth == 512));
         bool deferredWidth = storage == 1 && length == 255 && storageWidth == 0xfffe;
         Require((fixedWidth || deferredWidth) && metadata.Remaining == 0 && record.Remaining == 6, "Group name metadata");
         int level = record.ReadNarrow();

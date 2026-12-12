@@ -613,7 +613,8 @@ internal sealed partial class CrystalLayoutReader {
             definition = operand is null ? null : new ReportExpressionDefinition.RecordAggregate(summary.Operation, operand,
                 summary.InGroup, summary.Calculation is not null, summary.SumIntegerAsNumber);
         }
-        var type = summary.Calculation is not null || summary.SumIntegerAsNumber ? CrystalSavedFieldType.Number
+        var type = summary.Operation is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount ? CrystalSavedFieldType.Int32
+            : summary.Calculation is not null || summary.SumIntegerAsNumber ? CrystalSavedFieldType.Number
             : _fields.Single(item => item.Name == summary.Field).Type;
         var expression = new CrystalStaticExpression(field.Name,
             scope => summary.InGroup ? scope.GroupSummary(field.Index) : scope.RecordSummary(DatasetName, field.Index), definition: definition);

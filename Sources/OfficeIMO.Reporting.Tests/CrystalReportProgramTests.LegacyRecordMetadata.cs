@@ -6,6 +6,76 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData(11)]
+    [InlineData(12)]
+    [InlineData(14)]
+    public void SavedRecordOptionsKeepTypedRowsButNeverAuthorizePrintOrSelection(int major) {
+        byte[] settings = major switch {
+            11 => [0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, .. new byte[7], 1, .. new byte[11], 1, 0, 1],
+            12 => [0, 1, 2, 0, 1, 0, 1, 0, 1, 0, 2, 0, 0, 0, 0, 0, 1, .. new byte[7], 1, 0, 1, .. new byte[9], 1, 0, 1, .. new byte[4]],
+            _ => [0, 1, 2, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, .. new byte[7], 1, .. new byte[11], 1, 0, 1, .. new byte[6]]
+        };
+        byte[] Data(byte[]? selection = null) => [
+            .. Record(0x0064, Word(major), new byte[5], Name("Schedule")), .. Record(0x016d, new byte[32]),
+            .. Field("Code", CrystalSavedFieldType.Int32), .. Field("Label", CrystalSavedFieldType.String),
+            .. selection ?? Formula("Record Selection", 1), .. Formula("Group Selection", 2),
+            .. Sort("Items.Code", 0), .. Record(0x0160, settings),
+            .. major == 11 ? [] : Formula("Saved Data Selection", 23),
+            .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false)
+        ];
+        using var native = new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(Data()))
+        ]));
+        var definition = CrystalReportImport.Load(native);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add(30, "Later");
+        rows.Rows.Add(2, "Earlier");
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        Assert.Equal(new[] { 2, 30 }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<int>(row["Items.Code"])));
+        var blocked = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", blocked.Code);
+        Assert.Contains("unfiltered record output", blocked.Message);
+        var filtered = Data(Formula("Record Selection", 1, "{Items.Label} = \"Earlier\"", dependency: Reference("Items.Label", 0, 1),
+            flags: [0, 0, 1, .. new byte[7], 1, .. new byte[8]]));
+        Assert.Contains("tabular-only options", Assert.Throws<ReportException>(() => Compile(filtered)).Message);
+        settings[16] = 2;
+        Assert.Contains("Unqualified report options", Assert.Throws<ReportException>(() => Compile(Data())).Message);
+    }
+
+    [Fact]
+    public void RepeatedLayoutOptionsRequireAnIdenticalRecordAndAnEmptySelection() {
+        static byte[] Options(int saved) => Record(0x0160, [0, 1, 2, 0, 0], Word(saved), Word(saved),
+            [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0]);
+        static byte[] Data(int version = 12, int saved = 1, string expression = "", bool third = false) => [
+            .. Record(0x0064, Word(version), new byte[3]), .. Record(0x016d, new byte[32]),
+            .. Field("Code", CrystalSavedFieldType.Int32), .. Field("Label", CrystalSavedFieldType.String),
+            .. Formula("Record Selection", 1), .. Formula("Group Selection", 2), .. Sort("Items.Code", 0),
+            .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false),
+            .. Options(1), .. Formula("Saved Data Selection", 23),
+            .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false),
+            .. Options(saved), .. Formula("Saved Data Selection", 23, expression),
+            .. third ? Options(1) : [], .. third ? Formula("Saved Data Selection", 23) : []
+        ];
+        using var native = new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(Data()))
+        ]));
+        var definition = CrystalReportImport.Load(native);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add(30, "Later");
+        rows.Rows.Add(2, "Earlier");
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        Assert.Equal(new[] { "Earlier", "Later" }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => row["Items.Label"]));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);
+        foreach (var malformed in new[] { Data(version: 14), Data(saved: 0), Data(expression: "False"), Data(third: true) }) {
+            Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() => Compile(malformed)).Code);
+        }
+    }
+
     [Fact]
     public void NativeVersionTenReportRunsTypedApplicationRecordsWithoutLaterPromptMetadata() {
         using var native = LegacyRecordMetadataReport();

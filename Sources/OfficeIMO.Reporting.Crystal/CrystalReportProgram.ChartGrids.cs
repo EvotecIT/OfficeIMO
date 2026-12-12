@@ -13,9 +13,9 @@ internal sealed partial class CrystalReportProgram {
     private readonly Dictionary<int, ReportChartGrid> _chartGrids = new();
     private int _groupNameOrdinal;
 
-    private void ReadProgramChart(CrystalRecordReader opening, CrystalRecordReader records, bool isVersionFourteen) {
+    private void ReadProgramChart(CrystalRecordReader opening, CrystalRecordReader records, bool isVersionTwelve, bool isVersionFourteen) {
         int offset = opening.Position;
-        var (crossTabKey, detailGrid) = CrystalChartRecords.Read(opening, records, allowDetailGrid: isVersionFourteen);
+        var (crossTabKey, detailGrid) = CrystalChartRecords.Read(opening, records, allowDetailGrid: isVersionFourteen, versionTwelve: isVersionTwelve);
         if (crossTabKey is int crossTab) _crossTabChartKeys.Add(crossTab);
         if (detailGrid is null) return;
 

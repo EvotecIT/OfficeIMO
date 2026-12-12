@@ -151,7 +151,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(startSchema == Schema && startTag is 0x009f or 0x00a5 or 0x00aa or 0x00ac or 0x00af or CrystalChartRecords.OpeningTag,
             "Suppressed band object");
         if (startTag == CrystalChartRecords.OpeningTag) {
-            CrystalChartRecords.Read(source, records, allowDetailGrid: _isVersionFourteen);
+            CrystalChartRecords.Read(source, records, allowDetailGrid: _isVersionFourteen, versionTwelve: _isVersionTwelve);
             return;
         }
         if (startTag is 0x00aa or 0x00ac) {

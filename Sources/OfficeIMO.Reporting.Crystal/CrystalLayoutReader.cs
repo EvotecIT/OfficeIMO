@@ -23,6 +23,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly bool _subreport;
     private readonly bool _isVersionTen;
     private readonly bool _isVersionEleven;
+    private readonly bool _isVersionTwelve;
     private readonly bool _isVersionFourteen;
     private readonly ReportBandKind? _embeddedBand;
     private readonly CrystalPositionedSubreports? _positionedSubreports;
@@ -69,12 +70,14 @@ internal sealed partial class CrystalLayoutReader {
         _crossTabs = compiled.CrossTabs;
         _chartGrids = compiled.ChartGrids;
         _runningSums = compiled.RunningSums;
+        Require(!compiled.HasTabularOnlyOptions, "Report options qualified only for unfiltered record output");
         _resources = resources;
         _limits = limits;
         _token = token;
         _subreport = subreport;
         _isVersionTen = compiled.IsVersionTen;
         _isVersionEleven = compiled.IsVersionEleven;
+        _isVersionTwelve = compiled.IsVersionTwelve;
         _isVersionFourteen = compiled.IsVersionFourteen;
         _embeddedBand = embeddedBand;
         _positionedSubreports = positionedSubreports;

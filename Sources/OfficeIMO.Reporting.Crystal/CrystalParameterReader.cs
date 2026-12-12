@@ -128,9 +128,11 @@ internal static class CrystalParameterReader {
         byte[] nameOptions = record.ReadBytes(8);
         bool displaysDescriptions = rootCommand && commandBinding == 2 && type == 11 && choices.Length > 0
             && nameOptions.SequenceEqual(new byte[] { 0, 0, 0, 0, 1, 0, 0, 0 });
+        bool scalarText = allowModernOptional && rootCommand && commandBinding == 0 && type == 11 && choices.Length == 0
+            && storedName == name && nameOptions.SequenceEqual(new byte[] { 0, 0, 0, 0, 0, 1, 0, 0 });
         Require((string.Equals(storedName, name, allowLinkedProfile ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
                 || retainedPromptAlias || retainedFooterAlias || choicePromptAlias || commandLabel || qualifiedChoice)
-            && (displaysDescriptions || nameOptions.All(value => value == 0)), "Parameter identity");
+            && (displaysDescriptions || scalarText || nameOptions.All(value => value == 0)), "Parameter identity");
         var labeledChoices = new ReportParameterChoice[choices.Length];
         for (int i = 0; i < choices.Length; i++) {
             labeledChoices[i] = new ReportParameterChoice(choices[i], record.ReadName(limits.MaxTextCharacters, ref remainingCharacters));
@@ -154,6 +156,11 @@ internal static class CrystalParameterReader {
     }
 
     private static bool IsQualifiedChoiceName(string name, string storedName) {
+        // Some numeric choices keep the unqualified column token with different casing.
+        if (name.StartsWith("$[", StringComparison.Ordinal) && name.EndsWith("]", StringComparison.Ordinal) && name.Length > 4) {
+            var tokens = name.Substring(2, name.Length - 3).Split('_');
+            if (tokens.Length == 2 && tokens[1].Equals(storedName, StringComparison.OrdinalIgnoreCase) && tokens.All(part => part.Length > 0 && part.All(char.IsLetterOrDigit))) return true;
+        }
         // A numeric choice can retain $[Table_Field] after the canonical name gains a suffix.
         if (storedName.Length < 4 || !storedName.StartsWith("$[", StringComparison.Ordinal)
             || !storedName.EndsWith("]", StringComparison.Ordinal) || !name.EndsWith("]", StringComparison.Ordinal)

@@ -10,8 +10,10 @@ internal sealed record CrystalCompiledDefinition(ReportDataset Dataset, IReadOnl
     IReadOnlyDictionary<int, ReportChartGrid> ChartGrids) {
     internal bool CommandUsesParameters => ParameterBindings.Any(binding => binding.IsCommand);
     internal int VariableCount { get; init; }
+    internal bool HasTabularOnlyOptions { get; init; }
     internal bool IsVersionTen { get; init; }
     internal bool IsVersionEleven { get; init; }
+    internal bool IsVersionTwelve { get; init; }
     internal bool IsVersionFourteen { get; init; }
 }
 

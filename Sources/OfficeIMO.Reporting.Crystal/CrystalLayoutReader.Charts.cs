@@ -28,7 +28,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(records.ReadRecord(0x0009, Schema).Remaining == 32, "Chart default font record");
         var group = _isVersionFourteen && !_subreport ? _dataset.Execution?.Group : null;
         var (key, groupSummary, groupOptions, presentation, detailGrid) = CrystalChartRecords.ReadSource(records, allowGroupOptionOne: group is not null,
-            allowDetailGrid: _isVersionFourteen);
+            allowDetailGrid: _isVersionFourteen, versionTwelve: _isVersionTwelve);
         int groupedShape = group is { IsCalendarMonth: false } && groupSummary is not null ? presentation.PeekByte(0) : 0;
         bool isExtendedShape = groupedShape is 3 or 4 or 12 or 14;
         Require(ReadObjectFormatProperties(format, out bool grows, out _, supportsVisibility: false,
