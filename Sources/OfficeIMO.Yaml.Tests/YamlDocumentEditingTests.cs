@@ -6,6 +6,61 @@ namespace OfficeIMO.Yaml.Tests;
 // keeping source spellings, layout inference for new nodes, path editing, anchors and the shared-node diagnostic.
 public class YamlDocumentEditingTests {
     [Fact]
+    public void FirstMappingEntryKeepsIdentityAcrossEditsAndLaterAliasReads() {
+        const string input = "first: &a original\nsecond: 2\nthird: 3\nlast: *a\n";
+        using var document = YamlDocument.Parse(input);
+        var map = document.Root!.AsMapping();
+        var first = map[0].Value.AsScalar();
+        first.Value("changed");
+        Assert.Equal(input.Replace("original", "changed"), document.ToString());
+        Assert.Same(first, Assert.IsType<YamlAlias>(map[3].Value).Target);
+        Assert.Same(first, map[0].Value);
+        map.RemoveAt(1);
+        Assert.Same(first, Assert.IsType<YamlAlias>(map[2].Value).Target);
+
+        using var other = YamlDocument.Parse("one: 1\ntwo: 2\nthree: 3\nfour: 4\n");
+        other.Root!.AsMapping().RemoveAt(0);
+        Assert.Equal("two: 2\nthree: 3\nfour: 4\n", other.ToString());
+    }
+
+    [Fact]
+    public void MergeAndSharedEditNotesKeepOriginalOrderAndAnchorName() {
+        using var document = YamlDocument.Parse("base: &original {x: 1}\ncopy: {<<: *original}\n");
+        var shared = document.Root!.AsMapping()[0].Value;
+        shared.AsMapping()["x"] = 2;
+        shared.Anchor("renamed");
+        Assert.Collection(document.Diagnostics,
+            note => Assert.Equal(OfficeDiagnosticCodes.YamlMergeKeyWithoutDirective, note.Code),
+            note => {
+                Assert.Equal(OfficeDiagnosticCodes.YamlAliasedNodeEdited, note.Code);
+                Assert.Contains("&original", note.Message);
+                Assert.Equal("1:7", note.Location);
+            });
+    }
+
+    [Fact]
+    public void LargeSequenceKeepsEditedNodesAndAliasesWhenReachingLaterItems() {
+        string input = "- &base {name: original}\n" + string.Concat(Enumerable.Repeat("- other\n", 300)) + "- *base\n";
+        using var document = YamlDocument.Parse(input);
+        var sequence = document.Root!.AsSequence();
+        var first = sequence[0].AsMapping();
+        first["name"] = "changed";
+        Assert.Equal(input.Replace("original", "changed"), document.ToString());
+        var alias = Assert.IsType<YamlAlias>(sequence[301]);
+        Assert.Same(first, alias.Target);
+        Assert.Same(first, sequence[0]);
+        sequence.Insert(0, "before");
+        sequence.RemoveAt(2);
+        Assert.Same(first, sequence[1]);
+        Assert.Same(alias, sequence[301]);
+        using var saved = YamlDocument.Parse(document.ToString());
+        var items = saved.Root!.AsSequence();
+        Assert.Equal(302, items.Count);
+        Assert.Same(items[1], Assert.IsType<YamlAlias>(items[301]).Target);
+        Assert.Equal("changed", items[1].AsMapping()["name"].AsString());
+    }
+
+    [Fact]
     public void EqualValuesKeepTheirSourceSpelling() {
         YamlDocument document = YamlDocument.Parse("debug: TRUE\nport: 0x1F\nname: 'web'\n");
         YamlMapping root = document.Root!.AsMapping();
@@ -165,6 +220,16 @@ public class YamlDocumentEditingTests {
         OfficeDiagnostic diagnostic = Assert.Single(document.Diagnostics);
         Assert.Equal(OfficeDiagnosticCodes.YamlAliasedNodeEdited, diagnostic.Code);
         Assert.Equal("base: &b\n  timeout: 60\n  retries: 2\nprod: *b\n", document.ToString());
+    }
+
+    [Fact]
+    public void SharedEditLocationsFollowSourceAnchorsAcrossLineEndings() {
+        using var document = YamlDocument.Parse("# header\r\nfirst: &a {key: 1}\nsecond: &b {key: 2}\rrefs: [*b, *a]\n");
+        document.Select("first")!.AsMapping()["key"] = 3;
+        document.Select("second")!.AsMapping()["key"] = 4;
+        document.Select("first")!.AsMapping()["key"] = 5;
+        document.Select("second")!.AsMapping()["key"] = 6;
+        Assert.Equal(new[] { "2:8", "3:9" }, document.Diagnostics.Select(d => d.Location));
     }
 
     [Fact]

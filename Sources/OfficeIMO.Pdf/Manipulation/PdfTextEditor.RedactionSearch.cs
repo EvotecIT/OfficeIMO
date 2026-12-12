@@ -59,6 +59,10 @@ internal static partial class PdfTextEditor {
                 includeUnsafeSpans: true, hiddenOptionalContentOnly: true,
                 cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates), "regex:" + search.RegularExpressions[index]);
         }
+        if (search.EntitySearch != null) {
+            foreach (var hit in FindEntityHits(pdf, search, options, readOptions, budget, true))
+                AddLines(new[] { hit }, hit.Match.Text);
+        }
         return candidates;
 
         void AddLines(IReadOnlyList<TextSearchHit> hits, string label) {
@@ -94,16 +98,18 @@ internal static partial class PdfTextEditor {
             var visibleKeys = new HashSet<PdfContentOrderKey>(readPage.GetGlyphTextSpans(cancellationToken: search.CancellationToken)
                 .Select(static span => span.ContentOrderKey).OfType<PdfContentOrderKey>());
             foreach (PdfRedactionBlockCandidate candidate in page) {
-                // A block belongs to one layer: overlapping text in the other layer is not part of it.
-                PdfTextSpan[] layer = spans.Where(span => candidate.IsHiddenOnly ==
-                    !(span.ContentOrderKey is PdfContentOrderKey key && visibleKeys.Contains(key))).ToArray();
+                // Coincident matches share a rectangle, but each layer owns its own baselines.
+                IReadOnlyList<PdfTextSpan> Owners(PdfTextSpan span) =>
+                    span.ContentOrderKey is PdfContentOrderKey key && visibleKeys.Contains(key)
+                        ? candidate.VisibleOwners : candidate.HiddenOwners;
+                PdfTextSpan[] layer = spans.Where(span => Owners(span).Count > 0).ToArray();
                 bool Touches(PdfTextSpan span) {
                     PdfTextSpanBounds bounds = PdfTextSpanGeometry.GetRedactionBounds(span);
                     return bounds.Right > candidate.Bounds.Left && bounds.Left < candidate.Bounds.Right &&
                         bounds.Top > candidate.Bounds.Bottom && bounds.Bottom < candidate.Bounds.Top;
                 }
                 PdfTextSpan[] unmapped = layer.Where(span => !string.IsNullOrWhiteSpace(span.Text) && !CanSelectGlyphs(span, out _) && Touches(span) &&
-                    candidate.Owners.Any(owner => IsOnOwnerBaseline(owner, span.X, span.Y))).ToArray();
+                    Owners(span).Any(owner => IsOnOwnerBaseline(owner, span.X, span.Y))).ToArray();
                 if (unmapped.Length > 0) {
                     // Text with no glyph mapping can only go as a rectangle, which is safe when nothing else is in reach.
                     if (TryAddUnmappedBlock(candidate, unmapped, spans)) continue;
@@ -119,7 +125,7 @@ internal static partial class PdfTextEditor {
                         PdfTextSpanBounds bounds = PdfTextSpanGeometry.GetRedactionGlyphBounds(span, boundaries[glyph.TextStart], glyph.PaintedAdvance);
                         if (bounds.Right <= candidate.Bounds.Left || bounds.Left >= candidate.Bounds.Right ||
                             bounds.Top <= candidate.Bounds.Bottom || bounds.Bottom >= candidate.Bounds.Top ||
-                            !candidate.Owners.Any(owner => IsOnOwnerBaseline(owner, glyph.X, glyph.Y))) continue;
+                            !Owners(span).Any(owner => IsOnOwnerBaseline(owner, glyph.X, glyph.Y))) continue;
                         selected.Add(GlyphKey(page.Key, span, glyph));
                         glyphs.Add(new PdfRedactionSelectedGlyph(glyph.X, glyph.Y, glyph.EncodedBytes,
                             PdfTextSpanGeometry.GetGlyphInkBounds(span, boundaries[glyph.TextStart], glyph.PaintedAdvance)));
@@ -225,6 +231,15 @@ internal static partial class PdfTextEditor {
         }
     }
 
+    private static IReadOnlyList<TextSearchHit> FindEntityHits(byte[] pdf, PdfRedactionSearchOptions search,
+        PdfTextSearchOptions options, PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget, bool hidden) =>
+        FindHits(pdf, string.Empty, options, readOptions, budget, unit => {
+            budget.Charge(unit.Text.Length);
+            return search.EntitySearch!.Find(unit.Text, search.CancellationToken)
+                .Select(match => new TextSearchRange(match.Start, match.Length, search.EntitySearch!.Register(new[] { match })));
+        }, includeUnsafeSpans: true, hiddenOptionalContentOnly: hidden,
+            cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates);
+
     // Reuse the editor's source-range, line-flow and table boundaries instead of
     // approximating a substring's position from logical-block text lengths.
     internal static IReadOnlyList<PdfRedactionArea> FindRedactionAreas(
@@ -258,13 +273,22 @@ internal static partial class PdfTextEditor {
                 cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates),
                 "regex:" + search.RegularExpressions[index], true);
         }
+        if (search.EntitySearch != null) {
+            foreach (var hit in FindEntityHits(pdf, search, options, readOptions, budget, false))
+                AddHits(new[] { hit }, hit.Match.Text, false);
+            if (searchHiddenLayers) {
+                foreach (var hit in FindEntityHits(pdf, search, options, readOptions, budget, true))
+                    AddHits(new[] { hit }, hit.Match.Text, true);
+            }
+        }
         PdfRedactionArea[] areas = drafts
             .GroupBy(static draft => (draft.Page, draft.Left, draft.Bottom, draft.Right, draft.Top))
             .Select(group => {
                 MatchedGlyphDraft first = group.First();
                 // A rectangle shared with a visible match still needs its mark.
                 bool hiddenOnly = group.All(static draft => draft.IsHiddenOnly);
-                return new PdfRedactionArea(first.Page, first.Left, first.Bottom, first.Right - first.Left, first.Top - first.Bottom, first.Label,
+                string label = search.EntitySearch?.CombineLabels(group.SelectMany(draft => draft.Labels), first.Label) ?? first.Label;
+                return new PdfRedactionArea(first.Page, first.Left, first.Bottom, first.Right - first.Left, first.Top - first.Bottom, label,
                     hiddenOnly ? PdfRedactionContentScope.TextOnly : search.ContentScope)
                     .WithGlyphSelection(new PdfRedactionGlyphSelection(group.SelectMany(static draft => draft.Glyphs), hiddenOnly));
             }).ToArray();
@@ -319,6 +343,8 @@ internal static partial class PdfTextEditor {
                     if (draftKeys.TryGetValue(key, out MatchedGlyphDraft? existing)) {
                         // Coincident glyphs share one rectangle, and each of them still has to go.
                         existing.Glyphs.AddRange(coveredGlyphs);
+                        existing.IsHiddenOnly &= hiddenOnly;
+                        if (search.EntitySearch?.Resolve(label).Count > 0) existing.AddLabel(label);
                         continue;
                     }
                     // A phrase may cross adjacent native text shows (including explicit spaces).
@@ -361,7 +387,7 @@ internal static partial class PdfTextEditor {
             Page = page; Left = left; Bottom = bottom; Right = right; Top = top; Label = label; IsHiddenOnly = isHiddenOnly;
         }
 
-        internal bool IsHiddenOnly { get; }
+        internal bool IsHiddenOnly { get; set; }
 
         internal int Page { get; }
         internal double Left { get; private set; }
@@ -369,6 +395,10 @@ internal static partial class PdfTextEditor {
         internal double Right { get; private set; }
         internal double Top { get; private set; }
         internal string Label { get; }
+        private HashSet<string>? _labels;
+        internal IEnumerable<string> Labels => _labels ?? (IEnumerable<string>)new[] { Label };
+        internal void AddLabel(string label) => (_labels ??= new HashSet<string>(StringComparer.Ordinal) { Label }).Add(label);
+
         internal List<PdfRedactionSelectedGlyph> Glyphs { get; } = new();
 
         internal bool CanJoin(int page, double left, double bottom, double right, double top, double tolerance) =>
@@ -401,12 +431,27 @@ internal static partial class PdfTextEditor {
 /// <summary>A complete-block selection before its glyphs are resolved: the mark rectangle and the spans that own it.</summary>
 internal sealed class PdfRedactionBlockCandidate {
     internal PdfRedactionBlockCandidate(int pageNumber, PdfTextSpanBounds bounds, string label, IReadOnlyList<PdfTextSpan> owners, bool isHiddenOnly = false) {
-        PageNumber = pageNumber; Bounds = bounds; Label = label; Owners = owners; IsHiddenOnly = isHiddenOnly;
+        PageNumber = pageNumber; Bounds = bounds; Label = label;
+        if (isHiddenOnly) HiddenOwners = owners;
+        else VisibleOwners = owners;
     }
 
     internal int PageNumber { get; }
     internal PdfTextSpanBounds Bounds { get; }
-    internal string Label { get; }
-    internal IReadOnlyList<PdfTextSpan> Owners { get; }
-    internal bool IsHiddenOnly { get; }
+    internal string Label { get; private set; }
+    private List<string>? _labels;
+
+    internal void AddLabel(string label) => (_labels ??= new List<string> { Label }).Add(label);
+
+    internal void CombineLabels(PdfRedactionEntitySearch entities) {
+        if (_labels != null) Label = entities.CombineLabels(_labels, Label);
+    }
+    internal IReadOnlyList<PdfTextSpan> VisibleOwners { get; private set; } = Array.Empty<PdfTextSpan>();
+    internal IReadOnlyList<PdfTextSpan> HiddenOwners { get; private set; } = Array.Empty<PdfTextSpan>();
+    internal bool IsHiddenOnly => VisibleOwners.Count == 0;
+
+    internal void IncludeLayer(PdfRedactionBlockCandidate other) {
+        if (VisibleOwners.Count == 0) VisibleOwners = other.VisibleOwners;
+        if (HiddenOwners.Count == 0) HiddenOwners = other.HiddenOwners;
+    }
 }

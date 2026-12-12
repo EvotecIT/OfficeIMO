@@ -334,7 +334,7 @@ Exceeding a limit throws `YamlLimitExceededException` with the limit's name and 
 
 ### Measured results
 
-No full comparison run is published yet. The seven operations above are declared as the `yaml` area of the [library comparison catalog](../Build/LibraryComparisonBenchmarks.md) against YamlDotNet 18.1.0, SharpYaml 3.17.0, VYaml 1.6.1 and OneYaml 1.2.1, and the [YAML benchmarks page](https://officeimo.com/benchmarks/yaml/) lists Windows, Linux and macOS as missing until a full run for that platform is merged. Each published run records the machine, operating system, runtime and library versions.
+The [YAML benchmarks](https://officeimo.com/benchmarks/yaml/) show standard Windows and macOS results by workload. Compare the same input and operation on the same platform. The [comparison catalog](../Build/LibraryComparisonBenchmarks.md) describes the profiles and validation rules.
 
 The [benchmark README](../Sources/OfficeIMO.Yaml.Benchmarks/README.md) explains each suite and how its output is validated, including the cases a library cannot run, such as VYaml's `ManySmallFiles` load.
 

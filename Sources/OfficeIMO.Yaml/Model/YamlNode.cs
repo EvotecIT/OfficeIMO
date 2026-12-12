@@ -386,6 +386,26 @@ public abstract class YamlNode {
     public YamlNodeWalk Descendants() => new YamlNodeWalk(this);
 
     /// <summary>
+    /// Enumerates this node and its descendants of type <typeparamref name="TNode"/> in document order.
+    /// Aliases are visited as nodes and are never followed. Unvisited branches can be skipped without
+    /// creating their node objects when the loaded records show no match.
+    /// </summary>
+    public IEnumerable<TNode> Descendants<TNode>() where TNode : YamlNode {
+        YamlRecordKind? kind = typeof(TNode) == typeof(YamlMapping) ? YamlRecordKind.Mapping
+            : typeof(TNode) == typeof(YamlSequence) ? YamlRecordKind.Sequence
+            : typeof(TNode) == typeof(YamlScalar) ? YamlRecordKind.Scalar
+            : typeof(TNode) == typeof(YamlAlias) ? YamlRecordKind.Alias : null;
+        var walk = Descendants().GetEnumerator();
+        try {
+            while (walk.MoveNext(kind)) {
+                if (walk.Current is TNode match) yield return match;
+            }
+        } finally {
+            walk.Dispose();
+        }
+    }
+
+    /// <summary>
     /// Returns the node's YAML text: its source text for a loaded, unchanged node, otherwise the text saving would write
     /// for it on its own.
     /// </summary>

@@ -1611,6 +1611,10 @@ namespace OfficeIMO.Word {
         private sealed class DeletedParagraphPlaces {
             private readonly Dictionary<string, PartPlaces> _parts = new(StringComparer.Ordinal);
 
+            private static bool IsBlankMark(OfficeXmlNode paragraph) =>
+                paragraph.Parent.Is(W, "body") && !paragraph.Child(W, "pPr").Child(W, "sectPr").Exists &&
+                paragraph.Children().ToList().All(child => child.Is(W, "pPr"));
+
             internal DeletedParagraphPlaces(IReadOnlyList<RedlineParagraphEntry> sourceParagraphs, IReadOnlyList<RedlineParagraphEntry> targetParagraphs, WordComparisonResult result,
                 ISet<WordComparisonFinding> unrelatedPairs, IReadOnlyList<(OfficeXmlNode Source, OfficeXmlNode Target)>? pairedBodyTables = null) {
                 ILookup<string, RedlineParagraphEntry> targetParts = targetParagraphs.ToLookup(entry => entry.PartKey, StringComparer.Ordinal);
@@ -1623,14 +1627,15 @@ namespace OfficeIMO.Word {
                             tables.Add(new TableAnchor(ParagraphsBefore(sourceTable, sourcePartList), ParagraphsBefore(targetTable, targetPart), targetTable));
                         }
                     }
-                    // The first paragraph can be a separator after a removed table. It doesn't share
-                    // the start of the story with a blank line before the replacement text.
+                    // A separator between removed tables or the final blank after a table
+                    // doesn't share the start of the story with an opening blank line.
                     OfficeXmlNode first = sourcePart.First().Paragraph;
                     bool startsAfterRemovedTables = first.Parent.Is(W, "body") && targetPart.Count > 0 &&
                         targetPart[0].Paragraph.Parent.Is(W, "body") &&
                         !targetPart[0].Paragraph.Parent.Child(W, "tbl").Exists &&
                         !targetPart[0].Paragraph.Parent.Child(W, "sdt").Exists &&
-                        first.Parent.Children(W, "tbl").ToList().Count > 1 &&
+                        (first.Parent.Children(W, "tbl").ToList().Count > 1 ||
+                         (sourcePart.Count() == 1 && IsBlankMark(first) && IsBlankMark(targetPart[targetPart.Count - 1].Paragraph))) &&
                         first.Parent.Children().ToList().FirstOrDefault(node => node.Is(W, "tbl") || node.Is(W, "p")).Is(W, "tbl");
                     _parts.Add(sourcePart.Key, new PartPlaces(
                         sourcePart.Select(entry => GetParagraphText(entry.Paragraph)).ToArray(),

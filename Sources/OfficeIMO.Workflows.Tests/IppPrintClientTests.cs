@@ -69,7 +69,7 @@ public sealed class IppPrintClientTests {
         });
         using var client = new IppPrintClient(Printer, handler);
 
-        PdfPrintDeliveryException error = await Assert.ThrowsAsync<PdfPrintDeliveryException>(() => client.PrintAsync(new byte[16], "application/pdf"));
+        PrintDeliveryException error = await Assert.ThrowsAsync<PrintDeliveryException>(() => client.PrintAsync(new byte[16], "application/pdf"));
 
         Assert.Null(error.JobId);
         Assert.IsType<IppException>(error.InnerException);
@@ -101,7 +101,7 @@ public sealed class IppPrintClientTests {
 
         Exception error = await Assert.ThrowsAnyAsync<Exception>(() => client.PrintAsync(new byte[16], "application/pdf"));
 
-        if (uncertain) Assert.IsType<IppException>(Assert.IsType<PdfPrintDeliveryException>(error).InnerException);
+        if (uncertain) Assert.IsType<IppException>(Assert.IsType<PrintDeliveryException>(error).InnerException);
         else Assert.IsType<IppException>(error);
     }
 
@@ -141,7 +141,7 @@ public sealed class IppPrintClientTests {
         var handler = FakeHandler.Ipp(async request => Reply(await Decode(request), 0, null));
         using var client = new IppPrintClient(Printer, handler);
 
-        await Assert.ThrowsAsync<PdfPrintDeliveryException>(() => client.PrintAsync(new byte[16], "application/pdf"));
+        await Assert.ThrowsAsync<PrintDeliveryException>(() => client.PrintAsync(new byte[16], "application/pdf"));
     }
 
     [Fact]
@@ -178,7 +178,7 @@ public sealed class IppPrintClientTests {
             return new HttpResponseMessage(HttpStatusCode.OK) { RequestMessage = new HttpRequestMessage(HttpMethod.Post, "http://elsewhere.test/ipp/print") };
         });
         using var followingClient = new IppPrintClient(Printer, following);
-        PdfPrintDeliveryException uncertain = await Assert.ThrowsAsync<PdfPrintDeliveryException>(() => followingClient.PrintAsync(new byte[8], "application/pdf"));
+        PrintDeliveryException uncertain = await Assert.ThrowsAsync<PrintDeliveryException>(() => followingClient.PrintAsync(new byte[8], "application/pdf"));
         Assert.Contains("elsewhere.test", uncertain.InnerException!.Message);
     }
 
@@ -290,11 +290,11 @@ public sealed class IppPrintClientTests {
         using var client = new IppPrintClient(Printer, handler) { BusyRetryDelays = new[] { TimeSpan.Zero } };
         IppPrinterCapabilities printer = await client.GetCapabilitiesAsync();
         // Grayscale jobs are sent as forward-only PWG raster, which is encoded again for the second attempt.
-        PdfPrintJob job = PdfPrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => document.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A6))),
-            new PdfPrintPlanRequest { InputPath = "busy.pdf", PaperSize = OfficeIMO.Pdf.PdfPageSizes.A6, ColorMode = PdfPrintColorMode.Grayscale });
+        PrintJob job = PrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => document.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A6))),
+            new PrintPlanRequest { InputPath = "busy.pdf", PaperSize = OfficeIMO.Pdf.PdfPageSizes.A6, ColorMode = PrintColorMode.Grayscale });
 
-        PdfPrintSubmission raster = await IppPdfPrinter.SubmitAsync(endpoint, client, printer, job,
-            new PdfPrintDeliveryOptions { PrinterName = Printer.AbsoluteUri, MaximumRasterDpi = 72 }, default);
+        PrintSubmission raster = await IppPdfPrinter.SubmitAsync(endpoint, client, printer, job,
+            new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri, MaximumRasterDpi = 72 }, default);
         IppSubmission pdf = await client.PrintAsync(new byte[] { 1, 2, 3 }, "application/pdf");
 
         Assert.Equal(("1", 2), (raster.JobId, pdf.Job.Id));
@@ -322,9 +322,9 @@ public sealed class IppPrintClientTests {
         var endpoint = IppPrinterEndpoint.ForUri(Printer.AbsoluteUri, Printer, handler);
         long now = 0;
         var cache = new PrinterCapabilityCache(TimeSpan.FromSeconds(60), () => now);
-        var options = new PdfPrintDeliveryOptions { PrinterName = Printer.AbsoluteUri };
-        PdfPrintJob job = PdfPrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => document.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A6))),
-            new PdfPrintPlanRequest { InputPath = "cached.pdf", PaperSize = OfficeIMO.Pdf.PdfPageSizes.A6 });
+        var options = new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri };
+        PrintJob job = PrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => document.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A6))),
+            new PrintPlanRequest { InputPath = "cached.pdf", PaperSize = OfficeIMO.Pdf.PdfPageSizes.A6 });
 
         await IppPdfPrinter.GetCapabilitiesAsync(endpoint, cache, default);
         await IppPdfPrinter.SubmitAsync(endpoint, job, options, cache, default);
@@ -357,12 +357,12 @@ public sealed class IppPrintClientTests {
         });
         var scheduler = new CupsScheduler(new Uri("ipp://cups.test/"), handler, (_, _) => Printer);
         var cache = new PrinterCapabilityCache();
-        PdfPrintJob job = PdfPrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => document.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A6))),
-            new PdfPrintPlanRequest { InputPath = "cached-cups.pdf", PaperSize = OfficeIMO.Pdf.PdfPageSizes.A6 });
+        PrintJob job = PrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => document.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A6))),
+            new PrintPlanRequest { InputPath = "cached-cups.pdf", PaperSize = OfficeIMO.Pdf.PdfPageSizes.A6 });
         await CupsPdfPrinter.GetCapabilitiesAsync(scheduler, "office", cache, default);
 
         unreachable = true;
-        PdfPrintSubmission receipt = await CupsPdfPrinter.SubmitAsync(scheduler, job, new PdfPrintDeliveryOptions { PrinterName = "office" }, cache, default);
+        PrintSubmission receipt = await CupsPdfPrinter.SubmitAsync(scheduler, job, new PrintDeliveryOptions { PrinterName = "office" }, cache, default);
 
         Assert.Equal(1, jobId);
         Assert.Equal(2, attributeReads);
@@ -372,6 +372,39 @@ public sealed class IppPrintClientTests {
     private static async Task<IppMessage> Decode(HttpRequestMessage request) {
         byte[] body = await request.Content!.ReadAsByteArrayAsync();
         return IppCodec.Decode(body, body.Length, null, out _);
+    }
+
+    [Theory]
+    [InlineData("two-sided-long-edge", 6)]
+    [InlineData("one-sided", 9)]
+    [InlineData(null, null)]
+    public async Task PreflightValidatesOnlyAttributesAndPreservesUnknownDuplex(string? sides, int? total) {
+        int calls = 0;
+        var handler = FakeHandler.Ipp(async request => {
+            byte[] body = await request.Content!.ReadAsByteArrayAsync();
+            var message = IppCodec.Decode(body, body.Length, null, out int end);
+            Assert.Equal((short)IppOperation.ValidateJob, message.Code);
+            Assert.Equal(body.Length, end);
+            calls++;
+            return Reply(message, 0, null);
+        });
+        using var client = new IppPrintClient(Printer, handler);
+        using var document = OfficeIMO.Pdf.PdfDocument.Create(d => {
+            for (int i = 0; i < 3; i++) d.Page(p => p.Size(OfficeIMO.Pdf.PdfPageSizes.A4));
+        });
+        PrintJob job = PrintJob.Create(document, new PrintPlanRequest { InputPath = "check.pdf" });
+        var caps = new IppPrinterCapabilities {
+            DocumentFormats = ["application/pdf"], Media = ["iso_a4_210x297mm"], MaxCopies = 10,
+            Sides = ["one-sided", "two-sided-long-edge"], SidesDefault = sides
+        };
+        var options = new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri, Copies = 3, Duplex = PrintDuplex.ShortEdge };
+        var check = await PrintService.ValidateIppAsync(options.PrinterName, client, caps, job, options, default);
+        Assert.True(check.CanSubmit);
+        Assert.Contains(check.Settings, item => item.Attribute == "sides" && item.Ignored);
+        Assert.Equal((long?)total, check.TotalPhysicalSheets);
+        options.RequireExactSettings = true;
+        Assert.False((await PrintService.ValidateIppAsync(options.PrinterName, client, caps, job, options, default)).CanSubmit);
+        Assert.Equal(2, calls);
     }
 
     private static IppMessage Reply(IppMessage request, short status, Action<IppAttributeGroup>? job, Action<IppAttributeGroup>? printer = null) {

@@ -1,0 +1,6 @@
+{
+  "pr": 4468,
+  "kind": "changed",
+  "packages": ["OfficeIMO Studio"],
+  "description": "Navigate all output sides in Studio on Windows and Linux, check printer settings and estimated paper use, and see printable margins when the printer reports them."
+}
