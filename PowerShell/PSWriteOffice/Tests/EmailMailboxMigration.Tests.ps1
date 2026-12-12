@@ -33,7 +33,7 @@ Describe 'Outlook mailbox migration commands' {
         $migrationInput = @{
             LiteralPath = $source
             OutputDirectory = $destination
-            LossPolicy = 'Warn'
+            LossPolicy = 'Report'
         }
         $plan = Get-OfficeEmailMigrationPlan @migrationInput
         $plan.GetType().FullName | Should -Be 'OfficeIMO.Email.Store.EmailStoreMailboxMigrationPlan'
