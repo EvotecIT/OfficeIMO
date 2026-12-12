@@ -158,7 +158,9 @@ internal sealed partial class CrystalLayoutReader {
                         Require(margins[i] >= 0 && (pageSetupMode != 6 || margin == int.MinValue), "Printer margins");
                     }
                     if (paperOption == 9) {
-                        Require(allMarginsDefault && CrystalPrinterSettings.MatchesCompactPaperSetup(value), "Special paper options");
+                        Require(allMarginsDefault && value.Remaining > 13 && (value.PeekByte(13) == 0
+                            ? CrystalPrinterSettings.MatchesDefaultFormSetup(value)
+                            : CrystalPrinterSettings.MatchesCompactPaperSetup(value)), "Special paper options");
                     }
                     if (pageSetupMode == 6) {
                         bool compactMatrix = _isVersionEleven && !_subreport && value.Remaining == 93

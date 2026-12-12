@@ -711,7 +711,7 @@ internal sealed partial class CrystalReportProgram {
             ReportSummaryOperation.Count when isVersionEleven => xiCurrencyAggregate,
             ReportSummaryOperation.Average => type == CrystalSavedFieldType.Number && isRecordScope,
             ReportSummaryOperation.Count =>
-                field is not null && type is CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Number && isRecordScope,
+                field is not null && type is CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Number or CrystalSavedFieldType.String && isRecordScope,
             ReportSummaryOperation.DistinctCount => field is not null && type == CrystalSavedFieldType.Int32 && isRecordScope,
             _ => field is not null && type == CrystalSavedFieldType.Number && isRecordScope
         }, "Summary operand type or scope");

@@ -11,14 +11,17 @@ public sealed partial class CrystalReportProgramTests {
     private const string ScopeClaims = "Accounts.Claims";
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void NativeSummaryFormulasUseSelectedGroupAndReportCountsInTheSameFooter(bool numeric) {
-        var report = ReadScopedSummaryReport(numeric: numeric);
+    [InlineData(typeof(int))]
+    [InlineData(typeof(double))]
+    [InlineData(typeof(string))]
+    public void NativeSummaryFormulasUseSelectedGroupAndReportCountsInTheSameFooter(Type identifierType) {
+        var report = ReadScopedSummaryReport(identifierType: identifierType == typeof(int) ? CrystalSavedFieldType.Int32
+            : identifierType == typeof(double) ? CrystalSavedFieldType.Number : CrystalSavedFieldType.String);
         using var rows = ScopeSummaryRows();
-        if (numeric) rows.Columns[SummaryIdentifier]!.DataType = typeof(double);
-        rows.Rows.Add("A", numeric ? 10.25 : 10, 55, "Live");
-        rows.Rows.Add("A", numeric ? 10.25 : 20, 45, "Live");
+        rows.Columns[SummaryIdentifier]!.DataType = identifierType;
+        object first = identifierType == typeof(int) ? 10 : identifierType == typeof(double) ? 10.25 : "same";
+        rows.Rows.Add("A", first, 55, "Live");
+        rows.Rows.Add("A", identifierType == typeof(int) ? 20 : first, 45, "Live");
         rows.Rows.Add("A", DBNull.Value, DBNull.Value, "Live");
         rows.Rows.Add("B", 30, 99, "Live");
         rows.Rows.Add("B", 40, 1000, "Skip");
@@ -103,7 +106,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static ReportDefinition ReadScopedSummaryReport(bool wrongGroup = false, bool repeatedOrdinal = false,
-        bool eagerDivision = false, bool mixed = false, bool numeric = false) {
+        bool eagerDivision = false, bool mixed = false, CrystalSavedFieldType identifierType = CrystalSavedFieldType.Int32) {
         const string countName = "Count of " + SummaryIdentifier;
         string identifier = "{" + SummaryIdentifier + "}";
         string grouping = "{" + (wrongGroup ? SummaryStatus : GroupField) + "}";
@@ -116,7 +119,7 @@ public sealed partial class CrystalReportProgramTests {
             footerObjects: [StandaloneGroupName("@Share", 1, 6), StandaloneGroupName("@Note", 1, 7, left: 1700)],
             recordSelection: Formula("Record Selection", 1, "{" + SummaryStatus + "} = \"Live\"",
                 dependency: Reference(SummaryStatus, 0, 3), flags: [0, 0, 1, .. new byte[7], 1, .. new byte[8]]),
-            extraProgram: [.. Field("Identifier", numeric ? CrystalSavedFieldType.Number : CrystalSavedFieldType.Int32),
+            extraProgram: [.. Field("Identifier", identifierType),
                 .. Field("Claims", CrystalSavedFieldType.Int32), .. Field("Status", CrystalSavedFieldType.String),
                 .. ScopedFormula("Share", share, Reference(countName, 2, 0), Reference(countName, 2, repeatedOrdinal ? 0 : 1)),
                 .. mixed

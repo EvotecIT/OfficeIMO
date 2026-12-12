@@ -59,15 +59,17 @@ internal sealed partial class CrystalReportProgram {
                     && references.Length == 1 && references[0] is ("Page Number", 3, 17) && IsAttributes(5);
                 bool repeatedHeader = isVersionEleven && property == CrystalPrintProperty.SectionVisibility
                     && references.Length == 0 && source.Trim() == "InRepeatedGroupHeader" && IsAttributes(5);
+                bool groupName = isVersionFourteen && property == CrystalPrintProperty.SectionVisibility && IsAttributes(5, 9)
+                    && references.Length == 2 && references[0] == ("Group #1 Name", 4, 0) && references[1].Pool == 5;
                 bool scopedVisibility = property == CrystalPrintProperty.SectionVisibility
                     && references.Select(r => r.Pool).SequenceEqual(new[] { 5, 2, 5, 0 }) && IsAttributes(1, 3, 9);
                 Require(metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]) &&
-                    (repeatedHeader || scopedVisibility || allowsPageNumber || (references.Length == 0 ? IsAttributes() : IsAttributes() || IsAttributes(1)
+                    (groupName || repeatedHeader || scopedVisibility || allowsPageNumber || (references.Length == 0 ? IsAttributes() : IsAttributes() || IsAttributes(1)
                         || IsAttributes(1, 3) || IsAttributes(1, 9) || IsAttributes(1, 9, 15) || IsAttributes(15)
                         || ((property == CrystalPrintProperty.SectionVisibility || (isVersionFourteen && references.Length == 1
                             && references[0].Pool == 1)) && IsAttributes(1, 15)))),
                     "Conditional object visibility attributes");
-                condition = condition with { AllowsPageNumber = allowsPageNumber };
+                condition = condition with { AllowsPageNumber = allowsPageNumber, UsesGroupName = groupName };
                 break;
             case CrystalPrintProperty.DisplayString:
                 bool stringField = IsAttributes(1, 9);
@@ -150,6 +152,16 @@ internal sealed partial class CrystalReportProgram {
             groupField = _group!.Field;
         }
         var formula = CrystalDeclarativeFormula.CompilePrint(condition, (symbol, kind) => {
+            if (kind == CrystalDeclarativeFormula.ReferenceKind.GroupName) {
+                Require(condition.UsesGroupName && _group is { Child: null, NamedCurrency: null, NumericKey: null }
+                    && string.Equals(symbol, _group.Field, StringComparison.OrdinalIgnoreCase)
+                    && _fields.Any(field => field.Name == _group.Field && field.Type == CrystalSavedFieldType.String),
+                    "The section formula requires the declared text group");
+                used.Add("Group #1 Name");
+                return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.String, false,
+                    (scope, _) => scope.GroupKey ?? throw Unsupported("Missing group name"),
+                    Definition: new ReportExpressionDefinition.GroupKey());
+            }
             bool declared = references.TryGetValue(symbol, out var reference);
             if (condition.Property == CrystalPrintProperty.SectionBackgroundColor && kind == CrystalDeclarativeFormula.ReferenceKind.Counter) {
                 int expectedOrdinal = condition.UsesXiRecordNumber ? 8 : 13;

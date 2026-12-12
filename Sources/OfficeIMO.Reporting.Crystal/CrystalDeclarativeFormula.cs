@@ -19,7 +19,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     [Flags]
     internal enum PrintFields { None = 0, PageNumber = 1, PageCount = 2, AdjacentRecord = 4, NumberCapture = 8, GroupSummary = 16, ReportSummary = 32 }
     private const PrintFields PaginationFields = PrintFields.PageNumber | PrintFields.PageCount;
-    internal enum ReferenceKind { Field, Counter, ReportSummary }
+    internal enum ReferenceKind { Field, Counter, ReportSummary, GroupName }
 
     internal sealed record Operand(CrystalSavedFieldType Type, bool RequiresDetailRows,
         Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PrintFields PrintUsage = PrintFields.None,
@@ -218,6 +218,12 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (_resolveSummary is not null) {
                 if (Take(TokenKind.Word, "Sum")) return ReadScopedSummary(ReportSummaryOperation.Sum, _resolveSummary);
                 if (Take(TokenKind.Word, "Count")) return ReadScopedSummary(ReportSummaryOperation.Count, _resolveSummary);
+            }
+            if (_printProperty == CrystalPrintProperty.SectionVisibility && Take(TokenKind.Word, "GroupName")) {
+                Expect(TokenKind.Symbol, "(");
+                string key = Read(TokenKind.Field);
+                Expect(TokenKind.Symbol, ")");
+                return _resolve(key, ReferenceKind.GroupName);
             }
             if (_printProperty == CrystalPrintProperty.SectionVisibility && _current.Kind == TokenKind.Word
                 && _current.Text.Equals("PageNumber", StringComparison.OrdinalIgnoreCase)) return ReadPageCounter();

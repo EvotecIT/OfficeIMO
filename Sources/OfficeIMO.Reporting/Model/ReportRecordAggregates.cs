@@ -36,6 +36,10 @@ internal static class ReportRecordAggregates {
         foreach (var row in rows) {
             token.ThrowIfCancellationRequested();
             if (ReportScope.Field(row, summary.Field) is not { } value) continue;
+            if (distinct is null && value is string) {
+                count++;
+                continue;
+            }
             if (distinct is null && value is double number) {
                 RequireFinite(number, summary.Field);
                 count++;
@@ -43,7 +47,7 @@ internal static class ReportRecordAggregates {
             }
             if (value is not int identifier) {
                 throw new ReportException("REPORT_SUMMARY_TYPE", summary.Field, distinct is null
-                    ? "The count requires an Int32 or Number field." : "The distinct count requires an Int32 field.");
+                    ? "The count requires an Int32, Number or text field." : "The distinct count requires an Int32 field.");
             }
             if (distinct is null || distinct.Add(identifier)) count++;
         }

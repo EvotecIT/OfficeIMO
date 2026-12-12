@@ -185,9 +185,11 @@ public sealed partial class CrystalReportProgramTests {
             ?.Element(ns + "Style")?.Value == "Dotted");
     }
 
-    [Fact]
-    public void CrystalExplicitLetterSetupRequiresAnUnambiguousRectangleAndKeepsTheHeaderRule() {
-        var (definition, fields) = ReadHorizontalRules(false, version: 14, letterWidth: 12240, headerOption: 1);
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CrystalExplicitLetterSetupRequiresAnUnambiguousRectangleAndKeepsTheHeaderRule(bool defaultForm) {
+        var (definition, fields) = ReadHorizontalRules(false, version: 14, letterWidth: 12240, headerOption: 1, defaultForm: defaultForm);
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         rows.Rows.Add(1d, "Item");
@@ -198,7 +200,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal((612d, 792d), (page.Width, page.Height));
         Assert.Equal(new ReportRectangle(30, 39, 90, 0), page.Items.OfType<PlacedReportRule>().First().Rectangle);
         Assert.Contains("Letter paper", Assert.Throws<ReportException>(() => ReadHorizontalRules(false,
-            version: 14, letterWidth: 11904, headerOption: 1)).Message);
+            version: 14, letterWidth: 11904, headerOption: 1, defaultForm: defaultForm)).Message);
         Assert.Contains("drawing line", Assert.Throws<ReportException>(() => ReadHorizontalRules(false,
             version: 14, letterWidth: 12240, headerOption: 2)).Message);
     }
@@ -224,7 +226,7 @@ public sealed partial class CrystalReportProgramTests {
     private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadHorizontalRules(
         bool suppressFirstHeader, int headerEnd = 2, int headerTop = 180, int headerWidth = 1800, int headerHeight = 280,
         byte headerStyle = 1, int footerTop = 80, bool bottomFooter = false, int version = 0, int headerColor = 0x123456,
-        int? letterWidth = null, int headerOption = 0, bool detailRule = false) {
+        int? letterWidth = null, int headerOption = 0, bool detailRule = false, bool defaultForm = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool visible = true, bool printAtBottom = false) => Record(0x00ff,
@@ -239,9 +241,14 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x008a, Dword(0), Word(bands.Length)), .. Record(0x009c), .. Format(area),
             .. bands.SelectMany(item => item), .. Record(0x008b)
         ];
+        var paper = CompactPortraitPageSetup(2);
+        if (defaultForm) {
+            paper[13] = 0;
+            paper[23] = 4;
+        }
         byte[] layout = [
             .. letterWidth.HasValue ? Record(0x0066, [0, 4, 9], Dword(int.MinValue), Dword(int.MinValue),
-                Dword(int.MinValue), Dword(int.MinValue), CompactPortraitPageSetup(2))
+                Dword(int.MinValue), Dword(int.MinValue), paper)
                 : Record(0x0066, new byte[3], Dword(200), Dword(200), Dword(200), Dword(200)),
             .. Record(0x018e, Dword(letterWidth ?? 4000), Dword(letterWidth.HasValue ? 15840 : 2400), Unset(4), Word(1)),
             .. Record(0x0084), .. Record(0x009b, [1], Word(0)),

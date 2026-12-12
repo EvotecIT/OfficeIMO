@@ -192,12 +192,45 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { "Totals for East:", "Totals for West:" }, lines.Select(line => line.TrimEnd()));
     }
 
+    [Theory]
+    [InlineData("All", 2)]
+    [InlineData("East", 1)]
+    [InlineData("Missing", 0)]
+    public void GroupVisibilityUsesTheCurrentKeyWithoutDroppingRowsOrChangingTextCounts(string region, int captions) {
+        var definition = ReadGroupCaption(inHeader: true, producerMajor: 14, visibilityKey: GroupField,
+            printGroupDetails: true, extraProgram: [.. Field("Note", CrystalSavedFieldType.String),
+                .. NativeRecordSummary(6, "Accounts.Note", 1, 4, 4, 0)]);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add("West", DBNull.Value);
+        rows.Rows.Add("East", "");
+        rows.Rows.Add("East", "Text");
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        options.Parameters.Set("Region", region);
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(options).Run();
+        var text = result.Pages.SelectMany(page => page.Items.OfType<PlacedReportText>()).Select(item => item.Value).ToArray();
+        Assert.Equal(captions, text.Count(value => value.StartsWith("Totals for ", StringComparison.Ordinal)));
+        Assert.Equal(captions > 0, text.Contains("Totals for East:\t"));
+        Assert.Equal(3, text.Count(item => item == "Regional register"));
+        using var xml = new MemoryStream();
+        result.SaveAsDataXml(xml);
+        xml.Position = 0;
+        Assert.Equal(2, (int)Assert.Single(XDocument.Load(xml).Descendants("Summary")));
+    }
+
+    [Fact]
+    public void GroupNameInASectionMustUseTheDeclaredKey() {
+        var definition = ReadGroupCaption(inHeader: true, producerMajor: 14, visibilityKey: "Accounts.City");
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);
+        definition.Compile(ReportOutputs.TabularXlsx);
+    }
+
     private static ReportDefinition ReadGroupCaption(bool inHeader, int ordinal = 0, bool inDetail = false,
         bool printGroupDetails = false, bool keepTogether = false, int groupHeaderHeight = 400, int detailHeight = 500,
         byte[]? footerObject = null, byte[]? extraProgram = null, int repeatGroupHeader = 0, bool includeFooterCaption = false,
         byte[]? groupRecords = null, byte[]? groupOrder = null, byte[]? groupName = null,
         bool compactGroupBands = false, bool groupAreaBreak = false, int? producerMajor = null, byte[]? recordSelection = null,
-        byte[][]? footerObjects = null, byte[][]? reportFooterObjects = null, byte[]? reportHeaderExtra = null, bool textRegister = false) {
+        byte[][]? footerObjects = null, byte[][]? reportFooterObjects = null, byte[]? reportHeaderExtra = null, bool textRegister = false, string? visibilityKey = null) {
         byte[] font = [
             .. Record(0x0101, Record(0x0100, Dword(0x00800000)), UnsetTextReferences(6)),
             .. Record(0x0008, Name("Arial"), new byte[11], Word(700), Dword(280)), .. Record(0x0102)
@@ -224,6 +257,16 @@ public sealed partial class CrystalReportProgramTests {
         ];
         int? major = compactGroupBands ? 11 : producerMajor;
         byte[] version = major is int value ? Record(0x0064, Word(value), Word(0), [0, 0, 0]) : [];
+        byte[]? promptDirectory = visibilityKey is null ? null
+            : [.. Dword(0), .. Dword(8), .. Dword(8), .. Dword(8), .. new byte[8], .. Dword(16), .. Dword(0)];
+        byte[] visibility = visibilityKey is null ? [] : [
+            .. TextParameter("Region", 0, false, []),
+            .. Record(0x0077, Record(0x0076,
+                Record(0x0071, Name("Section_Visibility"), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
+                Word(2), Reference("Group #1 Name", 4, 0), Reference("?Region", 5, 0),
+                FormulaSource("GroupName ({" + visibilityKey + "}) <> {?Region} and {?Region} <> 'All'"),
+                [6, 22, .. new byte[5], 1, .. new byte[3], 1, .. new byte[8]]), new byte[4])
+        ];
         byte[] program = textRegister ? [
             .. Record(0x016d, new byte[32]), .. Field("Region", CrystalSavedFieldType.String),
             .. Formula("Group #1 Order", 5, "if IsNull ({" + GroupField + "})\r\nthen 2\r\nelse 2",
@@ -232,14 +275,16 @@ public sealed partial class CrystalReportProgramTests {
             .. Formula("Record Selection", 1), .. Formula("Group Selection", 2), .. Formula("Saved Data Selection", 23),
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(1), Word(1),
                 [0, 1, .. new byte[5], 1, .. new byte[7], 1, .. new byte[11], 1, 0, 1, .. new byte[6]])
-        ] : Definition([], groupLayout: groupLayout, groupOrder: groupOrder, groupName: groupName, recordSelection: recordSelection);
+        ] : Definition([], groupLayout: groupLayout, groupOrder: groupOrder, groupName: groupName,
+            recordSelection: recordSelection, promptDirectory: promptDirectory);
         byte[] contents = [.. version, .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
                 includeReportHeader: reportHeaderExtra is not null, reportHeaderExtra: reportHeaderExtra,
                 reportFooterObjects: reportFooterObjects,
                 detailObject: printGroupDetails ? null : inDetail ? caption : [], pageHeight: printGroupDetails ? 2500 : 4500,
                 displayedDetail: printGroupDetails ? ("@Title", 0, false, null) : null, detailHeight: detailHeight),
-            .. program, .. extraProgram ?? []];
-        using var native = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(contents))]));
+            .. program, .. visibility, .. extraProgram ?? []];
+        OfficeCompoundStream[] prompts = visibilityKey is null ? [] : [new("PromptManager", new byte[16])];
+        using var native = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(contents)), .. prompts]));
         return CrystalReportImport.LoadReport(native, [], useSavedData: false, 360).Definition;
 
         byte[] Area(bool header, byte[][] items) {
@@ -257,6 +302,8 @@ public sealed partial class CrystalReportProgramTests {
                 Word(groupAreaBreak && header && !section ? 1 : 0), Word(0),
                 Word(section ? 1 : 0), new byte[8], Dword(-1),
                 [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, .. new byte[compactGroupBands ? 7 : 14]]),
-            UnsetTextReferences(compactGroupBands ? 12 : 14));
+            visibilityKey is not null && header && section
+                ? [.. Reference("@Section_Visibility", 1, 6), .. UnsetTextReferences(13)]
+                : UnsetTextReferences(compactGroupBands ? 12 : 14));
     }
 }
