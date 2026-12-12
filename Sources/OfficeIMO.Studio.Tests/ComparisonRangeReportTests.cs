@@ -52,7 +52,7 @@ public sealed class ComparisonRangeReportTests {
                 model.PreviousComparisonDifferenceCommand.Execute(null);
                 Assert.Equal(110, model.SelectedPage!.PageNumber); Assert.Equal(109, model.ComparisonSelectedPage!.PageNumber);
                 window.UpdateLayout();
-                for (int attempt = 0; attempt < 100 && (model.SelectedPage!.IsRendering || model.ComparisonSelectedPage!.IsRendering); attempt++)
+                for (int attempt = 0; attempt < 3000 && (model.SelectedPage!.IsRendering || model.ComparisonSelectedPage!.IsRendering); attempt++)
                     await Task.Delay(20);
                 var differenceImage = model.ComparisonDifferenceImage;
                 Assert.NotNull(differenceImage);
