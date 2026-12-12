@@ -202,6 +202,18 @@ namespace OfficeIMO.Access {
             if (height < 1 || height > sectionHeight - top) throw new ArgumentOutOfRangeException(nameof(height));
         }
 
+        internal Dictionary<string, AccessDataType> RequiredFields() {
+            var fields = new Dictionary<string, AccessDataType>(StringComparer.OrdinalIgnoreCase);
+            if (GroupField != null) fields[GroupField.Name] = GroupField.DataType;
+            foreach (var control in Controls) {
+                if (control.Field != null) fields[control.Field.Name] = control.Field.DataType;
+                if (control.Expression is not AccessExpression expression) continue;
+                foreach (string reference in expression.Fields.Concat(expression.AggregateFields))
+                    fields[reference] = Source!.Columns[reference].DataType;
+            }
+            return fields;
+        }
+
         internal void Validate(AccessDocument document) {
             bool Reserved(string name) => name.Equals("Detail", StringComparison.OrdinalIgnoreCase)
                 || (GroupFooterHeight.HasValue && name.Equals("GroupFooter1", StringComparison.OrdinalIgnoreCase))

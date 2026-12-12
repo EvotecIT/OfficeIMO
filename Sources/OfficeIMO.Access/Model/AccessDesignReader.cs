@@ -1,19 +1,24 @@
 namespace OfficeIMO.Access {
     internal static class AccessDesignReader {
+        private enum Purpose { Edit, Report, Form }
+
+        internal static AccessDesign ReadForPreview(AccessDesigner host) =>
+            Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Form);
+
         internal static AccessDesign ReadForEditing(AccessDesigner host) =>
-            Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), forEvaluation: false);
+            Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Edit);
 
         internal static AccessDesign ReadForEvaluation(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections) =>
-            Read(host, sections, forEvaluation: true);
+            Read(host, sections, Purpose.Report);
 
-        private static AccessDesign Read(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections, bool forEvaluation) {
+        private static AccessDesign Read(AccessDesigner host, Dictionary<AccessSection, AccessDesignerNode> sections, Purpose purpose) {
             var root = host.Definition;
             if (root == null || root.NativeKind != (host.Document.Reports.Contains(host) ? 151 : 150) || root.Width is not int width || root.Caption == null)
                 throw new NotSupportedException("The designer requires a decoded layout with explicit width and caption.");
             void Check(AccessDesignerNode node, params ushort[] codes) {
                 var events = node.Properties.Where(p => AccessNativeDesigner.IsEventCode(p.NativeCode)).ToArray();
                 if (events.Length != 0) {
-                    if (forEvaluation || events.Length != events.Select(p => p.NativeCode).Distinct().Count())
+                    if (purpose != Purpose.Edit || events.Length != events.Select(p => p.NativeCode).Distinct().Count())
                         throw new NotSupportedException("Designer events can change the layout.");
                     foreach (var binding in events) {
                         if (binding.NativeId != AccessNativeDesigner.PropertyId(node.NativeKind, binding.NativeCode) ||
@@ -27,7 +32,7 @@ namespace OfficeIMO.Access {
             }
             ValidateStorage(host);
             var table = host.Document.Tables.SingleOrDefault(t => t.Name.Equals(root.RecordSource, StringComparison.OrdinalIgnoreCase));
-            if ((table == null && (forEvaluation || root.RecordSource != null)) || table?.IsLinked == true)
+            if ((table == null && (purpose == Purpose.Report || root.RecordSource != null)) || table?.IsLinked == true)
                 throw new NotSupportedException("The layout requires a local table.");
             if (table == null) Check(root, 150, 376, 17);
             else Check(root, 150, 376, 156, 17);
@@ -86,7 +91,7 @@ namespace OfficeIMO.Access {
                     if (control.NativeKind == 100 && control.Caption != null) {
                         Check(control, 54, 141, 150, 44, 20, 17, 376);
                         layout.Label(name, control.Caption, x, y, w, h, section.Key);
-                    } else if (!forEvaluation && control.NativeKind == 104 && control.Caption != null) {
+                    } else if (purpose != Purpose.Report && control.NativeKind == 104 && control.Caption != null) {
                         Check(control, 54, 141, 150, 44, 20, 17, 376);
                         layout.Button(name, control.Caption, x, y, w, h, section.Key);
                     } else if (control.NativeKind == 109 && control.ControlSource is string source) {

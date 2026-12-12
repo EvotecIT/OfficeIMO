@@ -44,6 +44,7 @@ namespace OfficeIMO.Access {
             new AccessOperationCapability("vba.edit", true, "Detached shared Core project editing and explicit native Jet4/ACE12/14 persistence. Qualified unsigned/unprotected storage supports ordinary module source/add/remove/rename and new/existing code-behind on existing forms/reports; retained host bindings, catalog identities and unrelated pages remain preserved. First projects require an existing qualified native application. Unknown storage/permission/index/signature layouts reject mutation."),
             new AccessOperationCapability("protection.inspect", false, "Password, encryption and signature state is NotAssessed."),
             new AccessOperationCapability("expression.evaluate", true, "Explicit evaluation of bounded control expressions with supplied fields, parameters, culture, clock and optional group or report summaries. No SQL, VBA, host calls or automatic document evaluation."),
+            new AccessOperationCapability("form.preview", true, "Static Detail preview in points for simple inert Jet 4 and ACE 12 forms with labels, buttons, bound text and calculated values. Supply one record for bound forms."),
             new AccessOperationCapability("report.evaluate", true, "Stream detail and group sections from explicit caller rows for simple local-table reports. No events, queries or pagination."),
             new AccessOperationCapability("report.render", false, "Static layout, pagination and report output are not qualified.")
         });

@@ -87,6 +87,14 @@ The Access adapter reads Jet `MSysAccessObjects` compound storage and ACE `MSysA
 
 VBA inspection shares one expansion allowance across the directory and module sources, bounded by `MaxMetadataBytes`. Bytes expanded before malformed source fails still consume that allowance. The native storage reader bounds encoded input before supplying project streams. Duplicate module names or stream identities make the project inventory opaque, so the inspector does not decode the same stream repeatedly. After expansion-budget exhaustion, declared module metadata remains available and unread source remains opaque with a limit diagnostic. Cancellation reaches module and compressed-chunk traversal.
 
+## Static form preview
+
+`CreateFormPreview` returns an `OfficeDrawing` for one simple Jet 4 or ACE 12 Detail section. Each point represents 20 twips. The preview clips text to the stored control rectangles. Labels align left, buttons center their captions and numeric text aligns right. Null values leave the field blank. The default Core font can be replaced with a caller-supplied `OfficeFontInfo`. A preview accepts at most one million UTF-16 code units of display text.
+
+An unbound form accepts static labels and buttons. A bound form requires one caller-supplied row for its local table, including fields referenced by calculated controls. Unknown controls, events, attached classes, unrecognized properties, nonempty designer deltas, linked sources and query sources block preview. Format date values explicitly in expressions. The preview uses neutral colors and single-line text. Native theme, font and pixel equivalence, interactive behavior and continuous forms remain unqualified.
+
+`Test-NativeFormPreview.ps1` creates and reopens synthetic MDB and ACCDB files. It compares all eight text clip rectangles and the canvas size with Access 16 Design view in twips, and records the database and SVG hashes. The comparison covers geometry, without running the form.
+
 ## Report section evaluation
 
 `PrepareReport()` accepts the simple Jet 4 and ACE 12 layouts created by `AccessDesign` with one local table, a Detail section, optional paired static page sections and at most one ascending Int32 group. The plan captures labels, bound text boxes and supported calculated text boxes. An unresolved source, unknown layout property, nonempty designer delta, class module, event or unsupported control blocks preparation. Access-resaved layouts with additional properties can fall outside this profile.

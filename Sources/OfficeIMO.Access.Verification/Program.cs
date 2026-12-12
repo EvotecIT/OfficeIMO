@@ -4,6 +4,11 @@ using System.Data;
 using System.Text;
 using System.Text.Json;
 
+if (args.Length == 2 && args[0] == "--form-preview") {
+    OfficeIMO.Access.Verification.FormPreviewProbe.Create(args[1]);
+    return;
+}
+
 if (args.Length == 2 && args[0] == "--aggregate-values") {
     var rows = new[] {
         new AccessRowValues { ["GroupId"] = 1, ["Units"] = 5 },

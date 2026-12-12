@@ -109,6 +109,7 @@ using var model = AccessDocument.Create();
 var batches = model.Tables.Add("Batches");
 batches.Columns.Add("Item", AccessDataType.ShortText, 120);
 batches.Columns.Add("GroupId", AccessDataType.Int32);
+batches.Columns.Add("Units", AccessDataType.Int32);
 using var database = model.BuildApplication();
 ```
 
@@ -165,6 +166,27 @@ database.Reports["GroupedItems"].EditLayout(layout => layout
 ```
 
 Use `RemoveGrouping()` or `RemovePageSections()` to remove those sections and all their controls. The Detail section and record source remain. Check the [layout editing requirements](SUPPORT.md#native-vba-persistence) before editing a database from another producer.
+
+## Preview a form
+
+Use `OfficeIMO.Drawing` from the existing Core dependency. The drawing shows one Detail section in points. Supply a record for the local table, a culture and a fixed local clock. The preview never fetches a record or invokes a button.
+
+```csharp
+var fields = database.Tables["Batches"].Columns;
+var card = database.Forms.Add("StockCard", new AccessDesign("Stock", 7200, 1440)
+    .Label("Title", "Item", 120, 60, 1200, 400)
+    .TextBox("Product", fields["Item"], 1500, 60, 3200, 400)
+    .CalculatedTextBox("Doubled", AccessExpression.Parse("=[Units]*2"), 4800, 60, 1800, 400)
+    .Button("Done", "Done", 5200, 800, 1400, 480));
+
+var drawing = card.CreateFormPreview("Batches",
+    new AccessRowValues { ["Item"] = "Długopis & papier", ["Units"] = 12 },
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23));
+var svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
+File.WriteAllText("stock.svg", svg);
+```
+
+For an unbound form with only labels and buttons, use `form.CreateFormPreview()`. The [preview profile](SUPPORT.md#static-form-preview) describes control styles and unsupported layouts.
 
 ## Evaluate report sections
 

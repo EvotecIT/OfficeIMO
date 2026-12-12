@@ -35,11 +35,7 @@ namespace OfficeIMO.Access {
                 if (++count > 1000000) throw new InvalidOperationException("A report cannot exceed one million rows.");
                 if (values == null) throw new ArgumentException($"Missing row {count}.", nameof(rows));
                 var row = new AccessExpressionContext(inputs, values);
-                foreach (var field in _fields) {
-                    var value = row.Resolve(field.Key);
-                    if (value != null && (field.Value == AccessDataType.ShortText ? value is not string : value is not int))
-                        throw new ArgumentException($"Incompatible value for [{field.Key}] at row {count}.", nameof(rows));
-                }
+                row.ValidateRow(_fields, count, nameof(rows));
                 if (GroupField != null) {
                     int? current = (int?)row.Resolve(GroupField);
                     if (Nullable.Compare(current, key) < 0)

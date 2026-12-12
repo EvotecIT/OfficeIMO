@@ -53,6 +53,14 @@ namespace OfficeIMO.Access {
             }
         }
 
+        internal void ValidateRow(Dictionary<string, AccessDataType> fields, int count, string argument) {
+            foreach (var field in fields) {
+                var value = Resolve(field.Key);
+                if (value != null && (field.Value == AccessDataType.ShortText ? value is not string : value is not int))
+                    throw new ArgumentException($"Incompatible value for [{field.Key}] at row {count}.", argument);
+            }
+        }
+
         internal object? Resolve(string name) => _values.TryGetValue(name, out var value) ? value :
             throw new KeyNotFoundException($"No field or parameter was supplied for [{name}].");
     }

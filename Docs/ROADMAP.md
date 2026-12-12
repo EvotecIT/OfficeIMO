@@ -989,7 +989,7 @@ Acceptance: Access can inspect, edit and re-save newly authored and edited appli
 ### A08 — Explicit expressions, static previews and report output
 
 - [ ] Extend the [scalar control expression profile](../Sources/OfficeIMO.Access/SUPPORT.md#scalar-control-expressions) with calculated aggregate arguments, text collation, additional coercions, date and numeric formatting and qualified references. Keep user VBA functions, host references and side effects outside the profile.
-- [ ] Produce static form previews and paginated report output through existing Drawing/font/layout and PDF/HTML/image owners. Cover sections, repeated headers/footers, grouping, bounds, labels, images, supported controls and page geometry.
+- [ ] Extend [static form previews](../Sources/OfficeIMO.Access/SUPPORT.md#static-form-preview) to additional native styles, images and continuous forms. Produce paginated report output through the shared Reporting, Drawing/font/layout and PDF/HTML/image owners. Cover sections, repeated headers/footers, grouping, bounds, labels, images, supported controls and page geometry.
 - [ ] Extend [report section evaluation](../Sources/OfficeIMO.Access/SUPPORT.md#report-section-evaluation) to additional native layouts and caller-supplied query results. Keep provider execution optional and caller-controlled. Carry unresolved source and event-dependent layout errors through rendering.
 - [ ] Compare representative all-page output with native Access PDF/image exports, preserving content and geometry before applying documented visual tolerances. Qualify alternate fonts, Unicode, short/long datasets and unsupported control/expression diagnostics.
 

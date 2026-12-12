@@ -152,6 +152,11 @@
       "boundary": "Explicit evaluation of bounded control expressions with supplied fields, parameters, culture, clock and optional group or report summaries. No SQL, VBA, host calls or automatic document evaluation."
     },
     {
+      "operation": "form.preview",
+      "supported": true,
+      "boundary": "Static Detail preview in points for simple inert Jet 4 and ACE 12 forms with labels, buttons, bound text and calculated values. Supply one record for bound forms."
+    },
+    {
       "operation": "report.evaluate",
       "supported": true,
       "boundary": "Stream detail and group sections from explicit caller rows for simple local-table reports. No events, queries or pagination."

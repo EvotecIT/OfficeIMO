@@ -135,6 +135,8 @@ namespace OfficeIMO.Access {
                             && Forms.Concat(Reports).Any(host => host.Definition != null && !host.Streams.Any(stream =>
                                 (stream.Path.EndsWith("/BlobDelta", StringComparison.OrdinalIgnoreCase) ||
                                  stream.Path.EndsWith("/DeltaBytes", StringComparison.OrdinalIgnoreCase)) && stream.Payload.Length != 0));
+                    if (operation.Operation == "form.preview") enabled &= Forms.CatalogStatus == AccessCatalogStatus.Decoded &&
+                        (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) && Forms.Any(f => f.HasPreviewLayout());
                     if (operation.Operation == "vba.inspect") enabled &= VbaProject.CatalogStatus == AccessCatalogStatus.Decoded;
                     if (operation.Operation == "vba.edit") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && VbaProject.CatalogStatus == AccessCatalogStatus.Decoded

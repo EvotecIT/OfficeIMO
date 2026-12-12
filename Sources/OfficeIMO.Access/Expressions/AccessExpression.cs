@@ -71,7 +71,7 @@ namespace OfficeIMO.Access {
         private static double Finite(double value) => double.IsInfinity(value) || double.IsNaN(value)
             ? throw new OverflowException("The aggregate calculation exceeded the numeric range.") : value;
 
-        private static string Text(object? value, CultureInfo culture) => value switch {
+        internal static string Text(object? value, CultureInfo culture) => value switch {
             null => "",
             string text => text,
             int number => number.ToString(culture),
