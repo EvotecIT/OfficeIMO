@@ -42,7 +42,7 @@ public static class OdsFormulaEvaluator {
                 OdsSheet sheet = context.GetSheet(sheetName) ?? throw new OdsFormulaException("Worksheet '" + sheetName + "' does not exist.");
                 string? formula = sheet.GetFormula(row, column);
                 OdsFormulaValue value = formula == null
-                    ? OdsFormulaValue.FromCellValue(sheet.GetValue(row, column))
+                    ? OdsFormulaValue.FromCellValue(sheet.GetValue(row, column), context)
                     : new OdsFormulaParser(formula, context, sheetName, depth + 1).Parse();
                 if (formula == null && value.Kind == OdsFormulaValueKind.Text) context.ReserveText(value.AsText().Length);
                 context.Memoize(key, value);
@@ -68,6 +68,24 @@ internal sealed class OdsFormulaEvaluationContext {
     }
     internal OdsDocument Document { get; }
     internal OdsFormulaEvaluationOptions Options { get; }
+    internal DateTime NullDate {
+        get {
+            var table = OdfNamespaces.Table;
+            string? date = (string?)Document.SpreadsheetBody.Element(table + "calculation-settings")?
+                .Element(table + "null-date")?.Attribute(table + "date-value");
+            if (date == null) return new DateTime(1899, 12, 30);
+
+            // The serial date origin is a calendar day, even when its UTC instant is out of range.
+            if (date.Length == 11 && date[10] == 'Z') {
+                date = date.Substring(0, 10);
+            } else if (date.Length == 16 && (date[10] == '+' || date[10] == '-')) {
+                var offset = TimeSpan.ParseExact(date.Substring(11), @"hh\:mm", CultureInfo.InvariantCulture);
+                if (offset > TimeSpan.FromHours(14)) throw new FormatException("Invalid date origin offset.");
+                date = date.Substring(0, 10);
+            }
+            return DateTime.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+    }
     internal int Operations { get; private set; }
     internal OdsSheet? GetSheet(string name) {
         if (_sheets.TryGetValue(name, out OdsSheet? sheet)) return sheet;
