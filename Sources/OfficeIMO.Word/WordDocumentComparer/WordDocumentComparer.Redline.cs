@@ -480,7 +480,9 @@ namespace OfficeIMO.Word {
             IReadOnlyList<TTarget> targetItems,
             int sourceIndex,
             Func<TSource, string> sourceIdentity,
-            Func<TTarget, string> targetIdentity) {
+            Func<TTarget, string> targetIdentity,
+            out bool beforeLaterItem) {
+            beforeLaterItem = false;
             if (sourceIndex < 0 || sourceIndex >= sourceItems.Count || targetItems.Count == 0) {
                 return Math.Max(0, Math.Min(sourceIndex, targetItems.Count));
             }
@@ -493,6 +495,7 @@ namespace OfficeIMO.Word {
 
                 int targetIndex = FindFirstTargetIdentity(targetItems, targetIdentity, identity);
                 if (targetIndex >= 0) {
+                    beforeLaterItem = true;
                     return targetIndex;
                 }
             }

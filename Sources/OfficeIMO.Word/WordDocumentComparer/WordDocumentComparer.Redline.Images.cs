@@ -273,7 +273,7 @@ namespace OfficeIMO.Word {
                 targetPartImages,
                 sourceEntry.ContainerImageIndex,
                 GetRedlineImageIdentity,
-                GetRedlineImageIdentity);
+                GetRedlineImageIdentity, out _);
             RedlineImageEntry? nextImage = targetImages
                 .Where(image => string.Equals(image.PartKey, targetContainer.PartKey, StringComparison.Ordinal) && image.ContainerImageIndex >= targetImageIndex)
                 .OrderBy(image => image.ContainerImageIndex)
@@ -387,7 +387,7 @@ namespace OfficeIMO.Word {
                 targetParagraphs,
                 sourceParagraphIndex,
                 paragraph => GetParagraphText(paragraph),
-                paragraph => GetParagraphText(paragraph));
+                paragraph => GetParagraphText(paragraph), out bool beforeLaterParagraph);
             targetParagraphIndex = Math.Max(0, Math.Min(targetParagraphIndex, targetParagraphs.Count - 1));
             // The nearest paragraph that can hold a picture: a combo box, drop-down list, plain text, date or check box
             // control takes text only, and Word won't open a document with a picture in one.
@@ -405,8 +405,10 @@ namespace OfficeIMO.Word {
 
                     // A picture can follow its own text, but must precede an unrelated
                     // paragraph after the box. Both placements advance the same cursor.
-                    if (HasTextBeforeImage(sourceEntry) &&
-                        string.Equals(GetParagraphText(sourceParagraph), GetParagraphText(paragraph), StringComparison.Ordinal)) {
+                    // A gap after a previous match can still contain the edited caption.
+                    bool sameParagraph = !beforeLaterParagraph ||
+                        string.Equals(GetParagraphText(sourceParagraph), GetParagraphText(paragraph), StringComparison.Ordinal);
+                    if (HasTextBeforeImage(sourceEntry) && sameParagraph) {
                         insertedBeforeImageAnchors[paragraph] = paragraph.Append(deleted);
                     } else if (insertedBeforeImageAnchors.TryGetValue(paragraph, out OfficeXmlNode prior) && prior.IsAttached) {
                         insertedBeforeImageAnchors[paragraph] = prior.InsertAfterSelf(deleted);

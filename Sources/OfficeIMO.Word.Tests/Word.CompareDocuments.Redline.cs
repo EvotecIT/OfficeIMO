@@ -1634,14 +1634,17 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void CompareKeepsDeletedPictureOutsideTextBoxAtAlignedGap(bool leading) {
+        [InlineData(true, false, "After")]
+        [InlineData(false, false, "After")]
+        [InlineData(false, false, "After new")]
+        [InlineData(false, true, "After revised")]
+        public void CompareKeepsDeletedPictureOutsideTextBoxAtAlignedGap(bool leading, bool hasCaption, string editedText) {
             string source = Path.Combine(_directoryWithFiles, $"deleted_picture_box_source_{leading}.docx");
             string target = Path.Combine(_directoryWithFiles, $"deleted_picture_box_target_{leading}.docx");
             string output = Path.Combine(_directoryWithFiles, $"deleted_picture_box_result_{leading}.docx");
             using (WordDocument document = WordDocument.Create(source)) {
                 document.AddParagraph("Before");
+                if (hasCaption) document.AddParagraph("Caption");
                 var illustrated = document.AddParagraph();
                 if (!leading) illustrated.Text("After");
                 illustrated.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
@@ -1651,7 +1654,7 @@ namespace OfficeIMO.Tests {
             }
             using (WordDocument document = WordDocument.Create(target)) {
                 document.AddParagraph("Before").AddTextBox("Caption", WordImageTextWrapping.Square);
-                document.AddParagraph("After");
+                document.AddParagraph(editedText);
                 document.AddParagraph("TailTarget");
                 document.Save();
             }
@@ -1664,7 +1667,7 @@ namespace OfficeIMO.Tests {
             using WordDocument redline = WordDocument.Load(output, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
             Body body = WordPartXml.Body(redline);
             DeletedRun picture = Assert.Single(body.Descendants<DeletedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
-            var after = body.Elements<Paragraph>().Single(p => p.InnerText == "After");
+            var after = body.Elements<Paragraph>().Single(p => p.InnerText == editedText);
             var content = after.Elements().Where(e => e is DeletedRun or Run);
             Assert.Same(picture, leading ? content.First() : content.Last());
             Assert.DoesNotContain(picture.Ancestors(), node => node.LocalName == "txbxContent");
