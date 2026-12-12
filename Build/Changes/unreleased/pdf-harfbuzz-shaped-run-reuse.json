@@ -6,5 +6,5 @@
     "OfficeIMO.Pdf",
     "OfficeIMO.Drawing.HarfBuzz"
   ],
-  "description": "PDFs written with the HarfBuzz shaping provider shape each repeated text run once instead of every time it is measured or drawn, which uses less memory and is faster."
+  "description": "PDFs written with the HarfBuzz shaping provider can reuse repeated text runs instead of shaping them every time they are measured or drawn, which uses less memory and is faster."
 }
