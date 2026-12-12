@@ -175,7 +175,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         continue;
                     }
                     ReportPagedFragmentLoss(block, plan);
-                    if (plan.AuthoredBreak != null) ConsumePagedForcedBreak(block, plan.AuthoredBreak, consumedBoundaries);
                     HtmlRenderContinuationGroup? continuationGroup = plan.Header;
                     HtmlRenderTrailingGroup? trailingGroup = plan.Footer;
                     bool repeatContinuation = continuationGroup != null;
@@ -223,7 +222,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         pageGeometry.Margins.Left, 0D, block);
 
                     if (blockOffset < block.Height - 0.0001D) {
+                        // An end-of-block marker is consumed only if the
+                        // fragment actually advances to a following page.
                         HtmlRenderForcedBreak? authoredBreak = plan.AuthoredBreak;
+                        if (authoredBreak != null) ConsumePagedForcedBreak(block, authoredBreak, consumedBoundaries);
                         if (finishedTableFooter && authoredBreak == null) {
                             // A final footer advances from its body end to its
                             // source end. A following boundary skipped by that
@@ -281,6 +283,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderForcedBreak? finalEntry = lastBlock && block.Height > 0.0001D
                 ? block.ForcedBreaks.LastOrDefault(item => item.Edge == HtmlRenderBreakEdge.Interior
                     && !item.IsAfter && !item.Projected && IsForcedPageBreak(item.Target)
+                    && !consumedBoundaries.Contains(item.Boundary)
                     && Math.Abs(item.Offset - block.Height) <= 0.0001D)
                 : null;
             HtmlPageBreakTarget breakAfter = lastBlock ? HtmlPageBreakTarget.None : ResolveRootBreakAfter(block);

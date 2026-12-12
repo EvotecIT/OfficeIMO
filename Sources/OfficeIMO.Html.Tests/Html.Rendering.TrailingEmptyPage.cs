@@ -47,4 +47,13 @@ public sealed class HtmlTrailingEmptyPageTests {
         Assert.Equal(new[] { "A", "", "" },
             rendered.Pages.Select(page => string.Concat(page.Visuals.OfType<HtmlRenderText>().Select(run => run.Text)).Trim()));
     }
+
+    [Fact]
+    public void FlexGapDoesNotRepeatAnAlreadyConsumedPageBreak() {
+        var rendered = Print("<!doctype html><style>@page{size:200px;margin:10px}" +
+            "body{margin:0;display:flex;flex-direction:column;gap:20px}</style>" +
+            "<div style='height:20px;break-after:page'>A</div><div style='break-before:page'></div>");
+        Assert.Equal(new[] { "A", "" },
+            rendered.Pages.Select(page => string.Concat(page.Visuals.OfType<HtmlRenderText>().Select(run => run.Text)).Trim()));
+    }
 }
