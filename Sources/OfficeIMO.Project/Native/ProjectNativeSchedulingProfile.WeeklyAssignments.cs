@@ -75,8 +75,8 @@ internal static partial class ProjectNativeSchedulingProfile {
         && assignment.PercentWorkComplete is null or 0 && (assignment.OvertimeWork?.Minutes ?? 0m) == 0
         && (assignment.ActualOvertimeWork?.Minutes ?? 0m) == 0;
 
-    private static bool HasQualifiedWorkMetadata(ProjectNativeRecord assignment) =>
-        !IsNonDefault(assignment.Value(AssignmentDelay), 4) && !IsNonDefault(assignment.Value(AssignmentLevelingDelay), 4)
+    private static bool HasQualifiedWorkMetadata(ProjectNativeRecord assignment, bool allowWorkingDelay = false) =>
+        (allowWorkingDelay || !IsNonDefault(assignment.Value(AssignmentDelay), 4)) && !IsNonDefault(assignment.Value(AssignmentLevelingDelay), 4)
         && assignment.Boolean(HasActualWorkCurve) != true && !assignment.Value(ActualWorkCurve).HasValue;
 
     private static bool IsFlatCurve(ProjectNativeValue curve, decimal span, decimal work, decimal units = 1m) =>

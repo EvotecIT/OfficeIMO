@@ -9,3 +9,7 @@ Starting on Monday 5 October 2026 at 08:00, each of eight automatic tasks has fi
 ## Split pair
 
 Four automatic five-day tasks start on the same Monday with the same engineer. The first three have 100% allocation and the fourth has 50%. Interrupt all four from 6 October 08:00 to 7 October 08:00. Interrupt the last three again from 8 October 13:00 to 9 October 08:00. For the third task add a final interruption from 9 October 10:00 to 12 October 10:00. Project records 40 hours for each full allocation and 20 hours for the half allocation.
+
+## Staggered pair
+
+Four two-day tasks start on the same Monday with the engineer at 100% and a reviewer at 50% costing 100 per hour. Set the reviewer assignment delay to zero, 90, 480 and 600 working minutes in sequence. Each task has 16 hours of engineering and eight hours of review. The third review starts Tuesday at 08:00 after a full working day of delay.

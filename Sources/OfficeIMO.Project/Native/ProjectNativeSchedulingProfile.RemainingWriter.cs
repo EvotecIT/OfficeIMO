@@ -3,7 +3,8 @@ namespace OfficeIMO.Project;
 internal static partial class ProjectNativeSchedulingProfile {
     // MPP14 stores flat work as one summary, even when the schedule contains a
     // separate interval for every shift. A zero interval must be nonworking time.
-    internal static bool TryEncodeRemainingWork(ProjectAssignment assignment, CancellationToken token, out byte[] bytes) {
+    internal static bool TryEncodeRemainingWork(ProjectAssignment assignment, CancellationToken token, out byte[] bytes, out bool invalidDelay) {
+        invalidDelay = false;
         bytes = Array.Empty<byte>();
         if (assignment.TimephasedData.Count == 0 || assignment.Task == null ||
             assignment.Resource?.Type != ProjectResourceType.Work || !IsUnstarted(assignment) ||
@@ -19,6 +20,14 @@ internal static partial class ProjectNativeSchedulingProfile {
             var calendar = new ProjectCalendarMath(assignment.Task.Calendar == null ? new[] { resource }
                 : new[] { resource, assignment.Task.Calendar }, 367, token);
             var contour = assignment.WorkContour ?? ProjectWorkContour.Flat;
+            if (assignment.Task.Start is DateTime taskStart) {
+                decimal delay = assignment.DelayMinutes ?? 0m;
+                if (delay > 0 && (contour != ProjectWorkContour.Flat || delay > 366m * 1440m)) return false;
+                if (calendar.Snap(calendar.Add(taskStart, delay), true) != start) {
+                    invalidDelay = true;
+                    return false;
+                }
+            } else if (assignment.DelayMinutes > 0) return false;
             bool split = contour == ProjectWorkContour.Custom;
             bool named = !split && contour != ProjectWorkContour.Flat;
             if (split && (units is not (1m or .5m) || assignment.Task.Start != start || assignment.Task.Finish != finish))

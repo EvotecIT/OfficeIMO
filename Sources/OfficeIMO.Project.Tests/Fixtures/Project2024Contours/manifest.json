@@ -25,6 +25,16 @@
       "file": "Split.xml",
       "sha256": "9685a05a8190e73773d10c2452a37703fc4cec891adbf0117fda60c55d72721e",
       "bytes": 38989
+    },
+    {
+      "file": "Staggered.mpp",
+      "sha256": "ee3e2115eb9fa8b38b35d4a817a055aa5572dd7ea710eb3f689ffcf4565f0761",
+      "bytes": 243200
+    },
+    {
+      "file": "Staggered.xml",
+      "sha256": "1a886e3f9040540f1ad1f885bc5342d5af9d9d2d0fbd18e30d7f1c232682c3ff",
+      "bytes": 43915
     }
   ]
 }

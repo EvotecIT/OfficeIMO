@@ -169,9 +169,10 @@ internal sealed partial class ProjectNativeWriter {
                 editor.Integer(assignment.Uid, 0x0f400037, 7);
             }
             Handle(path + "/Uid"); WriteAssignmentFields(editor, assignment.Uid, path);
+            bool invalidDelay = false;
             if (_new && _profile == ProjectNativeProfile.Mpp14 && editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
                 WriteBaselineCurves(editor, assignment, assignment.Baselines, assignment.TimephasedData) &&
-                ProjectNativeSchedulingProfile.TryEncodeRemainingWork(assignment, _token, out var curve)) {
+                ProjectNativeSchedulingProfile.TryEncodeRemainingWork(assignment, _token, out var curve, out invalidDelay)) {
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.RemainingWorkCurve, curve);
                 if (assignment.WorkContour == ProjectWorkContour.Custom)
                     editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.AssignmentContourFlag, new byte[] { 1 });
@@ -192,6 +193,8 @@ internal sealed partial class ProjectNativeWriter {
                 Handle(path + "/ActualStart");
                 Handle(path + "/ActualFinish");
             }
+            if (invalidDelay)
+                Loss("PROJECT_NATIVE_ASSIGNMENT_DELAY", "The assignment start does not match the task start and working delay. Recalculate with CalculateAssignments enabled before saving.", path + "/DelayMinutes");
             if ((_taskGuidsChanged || Changed(path + "/Task")) && assignment.Task != null) Identity(editor, assignment.Uid, 0x0f40027d, EntityGuid(assignment.Task, 1));
             if ((_resourceGuidsChanged || Changed(path + "/Resource")) && assignment.Resource != null) Identity(editor, assignment.Uid, 0x0f40027e, EntityGuid(assignment.Resource, 2));
             WriteBaselines(editor, assignment.Uid, path, assignment.Baselines, 2);

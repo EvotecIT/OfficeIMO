@@ -63,6 +63,10 @@ internal sealed partial class ProjectTaskAllocation {
             if (actualTaskEnd.HasValue && unrepresentedActualDuration > 0)
                 origin = Max(origin, actualTaskEnd.Value);
             origin = BoundRemainingTaskStart(origin);
+            // A working delay can end at shift close. The next shift is the
+            // assignment start. Use the base calendar so explicit leveling pauses survive.
+            if (forward && delay > 0 && span > 0 && entry.ActualIntervals.Length == 0)
+                origin = entry.Calendar.Snap(origin, true);
             var intervals = new List<ProjectAssignmentInterval>(entry.ActualIntervals);
             decimal regular = ProjectTimeUnits.SubtractMinutes(entry.Remaining, entry.RemainingOvertime), assignedOvertime = 0m;
             for (int index = 0; index < entry.Curves.Length; index++) {

@@ -136,6 +136,8 @@ internal sealed partial class ProjectNativeWriter {
         Field(editor, uid, path, "Cost", 0x0f400000u | 0x1a, Kind.Number, 100);
         Field(editor, uid, path, "ActualCost", 0x0f400000u | 0x1c, Kind.Number, 100);
         Field(editor, uid, path, "RemainingCost", 0x0f400000u | 0x1d, Kind.Number, 100);
+        if (_profile == ProjectNativeProfile.Mpp14)
+            Field(editor, uid, path, "DelayMinutes", ProjectNativeSchedulingProfile.AssignmentDelay, Kind.ScaledInteger, 10);
         Field(editor, uid, path, "Units", 0x0f400000u | 0x07, Kind.Units, 1);
     }
 }

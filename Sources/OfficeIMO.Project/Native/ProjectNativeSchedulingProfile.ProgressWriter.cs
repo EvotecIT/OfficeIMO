@@ -5,7 +5,7 @@ internal static partial class ProjectNativeSchedulingProfile {
         out byte[] completed, out byte[] pending) {
         completed = pending = Array.Empty<byte>();
         if (assignment.Task is not ProjectTask task || assignment.Resource?.Type != ProjectResourceType.Work ||
-            assignment.WorkContour is not (null or ProjectWorkContour.Flat) ||
+            assignment.DelayMinutes > 0 || assignment.WorkContour is not (null or ProjectWorkContour.Flat) ||
             assignment.Units?.Value is not (1m or .5m) || assignment.Work is not ProjectWork work ||
             assignment.ActualWork is not ProjectWork actual || actual.Minutes <= 0 ||
             assignment.RemainingWork is not ProjectWork remaining || remaining.Minutes < 0 ||

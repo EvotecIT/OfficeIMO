@@ -63,8 +63,9 @@ internal static partial class ProjectNativeSchedulingProfile {
             (ProjectWorkingRange Range, decimal Work)[]? intervals;
             ProjectWorkContour contour;
             try {
-                if (!HasQualifiedWorkMetadata(record) || record.Boolean(AssignmentContourFlag) is not bool split ||
+                if (!HasQualifiedWorkMetadata(record, allowWorkingDelay: assignment.DelayMinutes > 0) || record.Boolean(AssignmentContourFlag) is not bool split ||
                     record.Value(RemainingWorkCurve) is not ProjectNativeValue curve) continue;
+                if (assignment.DelayMinutes > 0 && split) continue;
                 if (split) {
                     var calendar = CurveCalendar(assignment, start, finish, token);
                     if (calendar == null || units is not (1m or .5m) ||
@@ -74,7 +75,7 @@ internal static partial class ProjectNativeSchedulingProfile {
                 } else if (IsFlatCurve(curve, work.Minutes / units, work.Minutes, units)) {
                     contour = ProjectWorkContour.Flat;
                     intervals = null;
-                } else if (units != 1m || !TryReadNamedContour(assignment, curve, start, finish, work.Minutes, token,
+                } else if (units != 1m || assignment.DelayMinutes > 0 || !TryReadNamedContour(assignment, curve, start, finish, work.Minutes, token,
                     out contour, out intervals)) continue;
             } catch (Exception ex) when (ex is InvalidDataException or OverflowException or InvalidOperationException or NotSupportedException or ArgumentException) {
                 // Optional records outside the bounded layout remain in the native source.

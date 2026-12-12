@@ -12,7 +12,7 @@ internal static partial class ProjectNativeSchedulingProfile {
 
     private const uint RecurringTaskData = 0x0b4000cb;
     private const uint IgnoreResourceCalendar = 0x0b40018f;
-    private const uint AssignmentDelay = 0x0f400019;
+    internal const uint AssignmentDelay = 0x0f400019;
     internal const uint AssignmentContourFlag = 0x0f400028;
     internal const uint RemainingWorkCurve = 0x0f400031;
     internal const uint HasActualWorkCurve = 0x0f400029;
