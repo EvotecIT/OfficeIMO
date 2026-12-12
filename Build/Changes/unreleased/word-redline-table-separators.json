@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4482,
   "packages": ["OfficeIMO.Word"],
   "description": "Word comparisons keep removed tables together when a blank paragraph between them would otherwise split the replacement text."
 }
