@@ -36,8 +36,13 @@ namespace OfficeIMO.Access {
             if (table?.IsLinked == true || (table != null && query != null) ||
                 (table == null && query == null && (purpose == Purpose.Report || root.RecordSource != null)))
                 throw new NotSupportedException("The layout requires a local table or a saved single-table SELECT.");
-            if (root.RecordSource == null) Check(root, 150, 376, 17);
-            else Check(root, 150, 376, 156, 17);
+            var rootCodes = new List<ushort> { 150, 376, 17 };
+            if (root.RecordSource != null) rootCodes.Add(156);
+            if (root.NativeKind == 150) {
+                if (host.DefaultView == null) throw new NotSupportedException("Unsupported default form view.");
+                if (root.Properties.Any(p => p.NativeCode == 147)) rootCodes.Add(147);
+            }
+            Check(root, rootCodes.ToArray());
             if (root.NativeKind == 150 && root.Children.Count != 1)
                 throw new NotSupportedException("A form requires a single Detail section.");
             if (root.Children.Count > 7) throw new NotSupportedException("Unsupported report section count.");
@@ -69,6 +74,7 @@ namespace OfficeIMO.Access {
             int? Height(AccessSection section) => sections.TryGetValue(section, out var node) ? node.Height : null;
             var layout = new AccessDesign(root.Caption, width, Height(AccessSection.Detail)
                 ?? throw new NotSupportedException("Missing Detail section."));
+            if (host.DefaultView is AccessFormView view) layout.FormView(view);
             if (table != null) layout.Bind(table);
             if (query != null) {
                 layout.Bind(query);
@@ -134,6 +140,7 @@ namespace OfficeIMO.Access {
 
         private static bool IsSupported(AccessDesignerProperty property) => property.NativeCode switch {
             75 or 175 or 176 => property.NativeType == 1 && property.Payload.Length == 0,
+            147 => property.NativeType == 2 && property.Value is byte,
             376 => property.NativeType == 9 && property.Payload.Length == 16,
             20 => property.NativeType == 10 && property.Value is string,
             17 or 27 or 156 => property.NativeType == 12 && property.Value is string,

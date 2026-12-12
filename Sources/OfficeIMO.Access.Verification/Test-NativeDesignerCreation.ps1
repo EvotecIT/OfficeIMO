@@ -104,6 +104,7 @@ foreach ($extension in 'mdb','accdb') {
                         if ($obj.Name -cne $name -or $obj.RecordSource -cne 'Batches') { throw "Unexpected source on $name." }
                         if ($kind -eq 2) {
                             if ($NewApplication) {
+                                if ($obj.DefaultView -ne 0) { throw "Expected a single form in $phase." }
                                 $box = $obj.Controls.Item('Available')
                                 try {
                                     if ($box.ControlType -ne 106 -or $box.ControlSource -cne 'InStock' -or

@@ -5,6 +5,9 @@ namespace OfficeIMO.Access {
         internal AccessDesigner(AccessDocument document, AccessCatalogEntry catalog, string? storagePath)
             : base(document, catalog.Name, catalog, storagePath) { }
 
+        /// <summary>Default view for a decoded form. Returns null for reports and unrecognized settings.</summary>
+        public AccessFormView? DefaultView => Definition?.FormView;
+
         /// <summary>Validates an inert report layout and captures a reusable plan for explicitly supplied rows.</summary>
         public AccessReportPlan PrepareReport() {
             EnsureAttached();

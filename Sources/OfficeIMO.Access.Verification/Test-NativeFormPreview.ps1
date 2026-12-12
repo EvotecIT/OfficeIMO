@@ -25,10 +25,27 @@ try {
         $original = (Get-FileHash -LiteralPath $path).Hash
         $app.OpenCurrentDatabase($path, $true)
         try {
+            $list = Get-Content -LiteralPath "$path.list.json" -Raw | ConvertFrom-Json
+            $app.DoCmd.OpenForm('StockList',1)
+            try {
+                $form = $app.Forms.Item('StockList')
+                $detail = $form.Section(0).Height
+                if ($form.DefaultView -ne 1 -or $form.Width -ne (20 * $list.Width) -or
+                    ($detail * $list.Rows) -ne (20 * $list.Height) -or $form.Controls.Item('Available').ControlSource -cne 'InStock') {
+                    throw "Unexpected continuous view in $extension."
+                }
+                foreach ($frame in $list.Frames) {
+                    $control = $form.Controls.Item($frame.Name)
+                    if ($control.Left -ne (20 * $frame.X) -or ($control.Top + $frame.Row * $detail) -ne (20 * $frame.Y) -or
+                        $control.Width -ne (20 * $frame.Width) -or $control.Height -ne (20 * $frame.Height)) {
+                        throw "Continuous drawing differs for $($frame.Name) on row $($frame.Row) in $extension."
+                    }
+                }
+            } finally { $app.DoCmd.Close(2,'StockList',2) }
             $app.DoCmd.OpenForm('StockCard',1)
             try {
                 $form = $app.Forms.Item('StockCard')
-                if ($form.RecordSource -cne 'Batches' -or $form.Width -ne (20 * $expected.Width) -or
+                if ($form.DefaultView -ne 0 -or $form.RecordSource -cne 'Batches' -or $form.Width -ne (20 * $expected.Width) -or
                     $form.Section(0).Height -ne (20 * $expected.Height) -or $form.Controls.Count -ne $expected.Frames.Count -or
                     $form.Controls.Item('Doubled').ControlSource -cne '=[Units]*2') { throw "Unexpected form in $extension." }
                 foreach ($frame in $expected.Frames) {
@@ -42,6 +59,9 @@ try {
                     format = $extension
                     databaseSha256 = $original
                     svgSha256 = (Get-FileHash -LiteralPath "$path.svg").Hash
+                    continuousSvgSha256 = (Get-FileHash -LiteralPath "$path.list.svg").Hash
+                    continuousFramesChecked = $list.Frames.Count
+                    continuousRows = $list.Rows
                     controlsChecked = $form.Controls.Count
                     widthTwips = $form.Width
                     heightTwips = $form.Section(0).Height

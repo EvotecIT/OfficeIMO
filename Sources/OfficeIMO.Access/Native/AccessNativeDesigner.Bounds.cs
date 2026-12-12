@@ -37,7 +37,9 @@ namespace OfficeIMO.Access {
                 _ => throw new ArgumentOutOfRangeException(nameof(section))
             };
             var root = Read(bytes, maximumNodes, cancellation);
-            if (root?.NativeKind is not (150 or 151) || root.Properties.Any(p => p.NativeCode is not (150 or 376 or 156 or 17 or 77)))
+            if (root?.NativeKind is not (150 or 151) || (root.NativeKind == 150 && root.FormView == null) ||
+                root.Properties.Any(p => p.NativeCode is not (150 or 376 or 156 or 17 or 77) &&
+                    !(root.NativeKind == 150 && p.NativeCode == 147)))
                 throw new NotSupportedException("Resizing requires a simple form or report.");
             var kinds = root.Children.Select(n => n.NativeKind).ToArray();
             int index = 0;
@@ -46,7 +48,12 @@ namespace OfficeIMO.Access {
                 index++;
                 return true;
             }
-            bool grouped = root.NativeKind == 151 && Take(159);
+            bool grouped = root.NativeKind == 151 && root.Children.FirstOrDefault()?.GroupSource != null && Take(159);
+            if (root.NativeKind == 151 && root.Children.ElementAtOrDefault(index)?.OrderSource != null) {
+                if (root.Children[index].Children.Count != 0)
+                    throw new NotSupportedException("A sort level cannot contain child controls.");
+                index++;
+            }
             bool pages = root.NativeKind == 151 && Take(155);
             bool footer = grouped && root.Children[0].Properties.Any(p => p.NativeCode == 176);
             if ((grouped && !Take(157)) || !Take(152) || (footer && !Take(158)) ||

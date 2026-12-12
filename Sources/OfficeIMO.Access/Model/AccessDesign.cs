@@ -1,4 +1,12 @@
 namespace OfficeIMO.Access {
+    /// <summary>Supported default views for a native form.</summary>
+    public enum AccessFormView {
+        /// <summary>Display one record at a time.</summary>
+        Single,
+        /// <summary>Repeat the Detail section for successive records.</summary>
+        Continuous
+    }
+
     /// <summary>Section that owns a control and its relative position.</summary>
     public enum AccessSection {
         /// <summary>Repeats for each record.</summary>
@@ -40,6 +48,16 @@ namespace OfficeIMO.Access {
         public int Width { get; }
         /// <summary>Detail section height in twips.</summary>
         public int DetailHeight { get; }
+
+        internal AccessFormView? View { get; private set; }
+
+        /// <summary>Sets the default form view. Omitting the setting keeps the native continuous view.</summary>
+        public AccessDesign FormView(AccessFormView view) {
+            if (view is not (AccessFormView.Single or AccessFormView.Continuous))
+                throw new ArgumentOutOfRangeException(nameof(view));
+            View = view;
+            return this;
+        }
 
         /// <summary>Removes one named control from this layout. A missing name is an error.</summary>
         public AccessDesign RemoveControl(string name) {

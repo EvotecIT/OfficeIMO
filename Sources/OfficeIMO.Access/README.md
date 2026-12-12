@@ -207,6 +207,25 @@ File.WriteAllText("stock.svg", svg);
 
 For an unbound form with only labels and buttons, use `form.CreateFormPreview()`. The [preview profile](SUPPORT.md#static-form-preview) describes control styles and unsupported layouts.
 
+### Preview several records
+
+Forms default to `AccessFormView.Continuous`. Use `FormView(AccessFormView.Single)` on the design for a single record. For an existing simple form, use `form.EditLayout(d => d.FormView(AccessFormView.Continuous))` to change the view.
+
+The following example uses the `Batches` table above. Each supplied row adds one Detail section. Choose a nonempty window of up to 1,000 rows and 10,000 control instances.
+
+```csharp
+var list = database.Forms.Add("StockList", new AccessDesign("Items", 4800, 720)
+    .FormView(AccessFormView.Continuous)
+    .TextBox("Product", database.Tables["Batches"].Columns["Item"], 120, 120, 2800, 480)
+    .TextBox("Quantity", database.Tables["Batches"].Columns["Units"], 3100, 120, 1300, 480));
+var supplied = new[] {
+    new AccessRowValues { ["Item"] = "Długopis", ["Units"] = 12 },
+    new AccessRowValues { ["Item"] = "Papier", ["Units"] = 6 }
+};
+var inventory = list.CreateContinuousFormPreview("Batches", supplied,
+    System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23));
+```
+
 ## Bind a report to a saved SELECT
 
 Add the projection to the model before calling `BuildApplication()`. Bind the layout to the saved query in the returned database. Use the table columns selected by the query to define controls.

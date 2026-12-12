@@ -317,7 +317,7 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
     summary.SetEventBinding(AccessEventKind.Open, "StopReview");
     form.SetEventBinding(AccessEventKind.Click, "StopReview", "Done");
     if (args[0] == "--new-application") {
-        form.EditLayout(formDesign => formDesign.RemoveControl("TemporaryLabel")
+        form.EditLayout(formDesign => formDesign.FormView(AccessFormView.Single).RemoveControl("TemporaryLabel")
             .TextBox("UnitPair", document.Tables["Batches"].Columns["Units"], 1500, 650, 2600, 360)
             .CheckBox("Available", document.Tables["Batches"].Columns["InStock"], 4600, 650, 300, 300));
         form.SetControlBounds("Available", 4800, 660, 315, 315);

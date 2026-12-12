@@ -120,6 +120,25 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => Due(DateTime.SpecifyKind(Clock, DateTimeKind.Utc)));
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ResizingAnOrderedReportKeepsItsSortAndOptionalGrouping(bool grouped) {
+            using var app = Create(AccessFileFormat.Accdb);
+            var report = app.Reports["Summary"];
+            report.EditLayout(d => {
+                if (!grouped) d.RemoveGrouping();
+                d.OrderBy(app.Tables["Items"].Columns["Units"]);
+            });
+            report.SetWidth(9000);
+            report.SetSectionHeight(AccessSection.Detail, 1800);
+            var plan = report.PrepareReport();
+            Assert.Equal(9000, plan.Definition.Width);
+            Assert.Equal(1800, plan.Definition.Children.Single(c => c.Name == "Detail").Height);
+            Assert.Equal(grouped ? "Batch" : null, plan.GroupField);
+            Assert.Equal("Units", plan.OrderField);
+        }
+
         private static AccessRowValues Row(int? batch, int? units) =>
             new() { ["batch"] = batch, ["Units"] = units, ["Item"] = "Długopis" };
 

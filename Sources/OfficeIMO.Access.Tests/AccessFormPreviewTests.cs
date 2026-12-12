@@ -11,6 +11,52 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void ContinuousFormsRepeatOrderedRecordsAndCanSwitchToSingleView(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var units = schema.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);
+            schema.Queries.Add("Listing", new AccessSelect(units));
+            using var app = schema.BuildApplication();
+            var design = new AccessDesign("Items", 2400, 721).Bind(app.Queries["Listing"])
+                .CalculatedTextBox("Doubled", AccessExpression.Parse("=[Units]*2"), 120, 60, 1200, 360);
+            var form = app.Forms.Add("Inventory", design);
+            Assert.Equal(AccessFormView.Continuous, form.DefaultView);
+            var rows = new[] { new AccessRowValues { ["Units"] = 6 }, new AccessRowValues { ["Units"] = 2 } };
+            var drawing = form.CreateContinuousFormPreview("Listing", rows, CultureInfo.InvariantCulture, Clock);
+            Assert.Equal(72.1, drawing.Height);
+            var frames = drawing.Elements.OfType<OfficeDrawingGroup>().ToArray();
+            Assert.Equal(new[] { 3d, 39.05d }, frames.Select(f => f.Y));
+            var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing));
+            XNamespace ns = "http://www.w3.org/2000/svg";
+            Assert.Equal(new[] { "12", "4" }, svg.Descendants(ns + "text").Select(t => t.Value));
+            Assert.Throws<ArgumentException>(() => form.CreateContinuousFormPreview("Items", rows, CultureInfo.InvariantCulture, Clock));
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.CreateContinuousFormPreview("Listing",
+                Array.Empty<AccessRowValues>(), CultureInfo.InvariantCulture, Clock));
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.CreateContinuousFormPreview("Listing",
+                Enumerable.Repeat(rows[0], 1001).ToArray(), CultureInfo.InvariantCulture, Clock));
+            Assert.Throws<OperationCanceledException>(() => form.CreateContinuousFormPreview("Listing", rows,
+                CultureInfo.InvariantCulture, Clock, cancellationToken: new CancellationToken(true)));
+            rows[1]["Units"] = "two";
+            Assert.Throws<ArgumentException>(() => form.CreateContinuousFormPreview("Listing", rows, CultureInfo.InvariantCulture, Clock));
+            form.EditLayout(d => d.FormView(AccessFormView.Single));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var reopened = AccessDocument.Load(stream);
+            var single = reopened.Forms["Inventory"];
+            Assert.Equal(AccessFormView.Single, single.DefaultView);
+            Assert.Throws<InvalidOperationException>(() => single.CreateContinuousFormPreview("Listing", rows, CultureInfo.InvariantCulture, Clock));
+            Assert.Equal(36.05, single.CreateFormPreview("Listing", rows[0], CultureInfo.InvariantCulture, Clock).Height);
+            single.SetSectionHeight(AccessSection.Detail, 900);
+            single.SetWidth(2500);
+            Assert.Equal(45, single.CreateFormPreview("Listing", rows[0], CultureInfo.InvariantCulture, Clock).Height);
+            single.EditLayout(d => d.FormView(AccessFormView.Continuous));
+            Assert.Equal(AccessFormView.Continuous, single.DefaultView);
+            Assert.Throws<ArgumentException>(() => app.Reports.Add("Invalid", design.FormView(AccessFormView.Single)));
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void TwoStateCheckBoxesPreserveBooleanValuesAndRenderOnlyTheSuppliedState(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var items = schema.Tables.Add("Items");
@@ -104,6 +150,22 @@ namespace OfficeIMO.Access.Tests {
             row.Remove("Units");
             Assert.Throws<KeyNotFoundException>(() => form.CreateFormPreview("Items", row, CultureInfo.InvariantCulture, Clock));
             Assert.False(loaded.IsModified);
+        }
+
+        [Fact]
+        public void ContinuousPreviewAppliesControlAndTextLimitsAcrossTheWholeDrawing() {
+            using var schema = AccessDocument.Create();
+            schema.Tables.Add("Items").Columns.Add("Item", AccessDataType.ShortText, 255);
+            using var app = schema.BuildApplication();
+            var design = new AccessDesign("Items", 2400, 4800);
+            for (int i = 0; i < 11; i++)
+                design.TextBox("Text" + i, app.Tables["Items"].Columns["Item"], 120, i * 400, 1800, 360);
+            var form = app.Forms.Add("Inventory", design);
+            var row = new AccessRowValues { ["Item"] = new string('A', 255) };
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.CreateContinuousFormPreview("Items",
+                Enumerable.Repeat(row, 910).ToArray(), CultureInfo.InvariantCulture, Clock));
+            Assert.Throws<InvalidOperationException>(() => form.CreateContinuousFormPreview("Items",
+                Enumerable.Repeat(row, 357).ToArray(), CultureInfo.InvariantCulture, Clock));
         }
 
         [Fact]

@@ -40,6 +40,21 @@ namespace OfficeIMO.Access {
                     events.Add(new AccessDesignerEvent(known.Name, expression, null, null));
             EventBindings = Array.AsReadOnly(events.ToArray());
         }
+        internal AccessFormView? FormView {
+            get {
+                if (NativeKind != 150) return null;
+                var settings = Properties.Where(p => p.NativeCode == 147 || p.NativeId == 48).ToArray();
+                if (settings.Length == 0) return AccessFormView.Continuous;
+                if (settings.Length != 1 || settings[0].NativeId != 48 || settings[0].NativeCode != 147 ||
+                    settings[0].NativeType != 2 || settings[0].NativeDefaultWidth != 1) return null;
+                return settings[0].Value switch {
+                    (byte)0 => AccessFormView.Single,
+                    (byte)1 => AccessFormView.Continuous,
+                    _ => null
+                };
+            }
+        }
+
         internal IEnumerable<AccessDesignerNode> DescendantsAndSelf() {
             yield return this;
             foreach (var child in Children)

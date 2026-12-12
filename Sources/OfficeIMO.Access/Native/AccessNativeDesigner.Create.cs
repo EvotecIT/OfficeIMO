@@ -43,6 +43,8 @@ namespace OfficeIMO.Access {
             writer.Write((short)(compact ? 19 : 20));
             writer.Write(0);
             writer.Write((short)(report ? 151 : 150));
+            if (report && layout.View != null) throw new ArgumentException("Default form views cannot be applied to reports.", nameof(layout));
+            if (layout.View == AccessFormView.Single) Property(48, 147, 2, 1, new byte[] { 0 });
             Property(99, 150, 3, 4, BitConverter.GetBytes(checked((short)layout.Width)));
             Property(208, 376, 9, 0, Identity("$root"));
             if (layout.Source != null) Property(220, 156, 12, 4, unicode.GetBytes(layout.RecordSource!));

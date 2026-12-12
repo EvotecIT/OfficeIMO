@@ -68,6 +68,7 @@ namespace OfficeIMO.Access {
                         (150 or 151, 227) => (77, 12),
                         (100 or 104, 223) or (106, 239) or (109, 242) => (126, 12),
                         (106, 226) or (109, 227) => (86, 12),
+                        (150, 48) => (147, 2),
                         (150 or 151, 99) => (150, 3),
                         (150 or 151, 208) or (152 or 155 or 156 or 157 or 158, 231) or (100, 234) or (104, 245) or (106, 244) or (109, 250) => (376, 9),
                         (150 or 151, 220) => (156, 12),
@@ -81,11 +82,11 @@ namespace OfficeIMO.Access {
                         (106 or 109, 221) => (27, 12),
                         _ => throw new InvalidDataException("Unqualified compact designer property.")
                     };
-                    int length = type == 1 ? 0 : id < 206 ? 2 : bytes[Take(1)];
+                    int length = type == 1 ? 0 : type == 2 ? 1 : id < 206 ? 2 : bytes[Take(1)];
                     if (length == 255) length = U16(bytes, Take(2));
                     var payload = new byte[length];
                     Buffer.BlockCopy(bytes, Take(length), payload, 0, length);
-                    var property = new AccessDesignerProperty(id, (ushort)code, (uint)type, type == 1 ? 1U : type == 9 ? 0U : 4U, payload, Decode((uint)type, payload), start, offset - length);
+                    var property = new AccessDesignerProperty(id, (ushort)code, (uint)type, type is 1 or 2 ? 1U : type == 9 ? 0U : 4U, payload, Decode((uint)type, payload), start, offset - length);
                     properties.Add(property);
                 }
             }

@@ -7,7 +7,7 @@ namespace OfficeIMO.Access {
         public OfficeDrawing CreateFormPreview(OfficeFontInfo? font = null, CancellationToken cancellationToken = default) {
             var layout = PreviewLayout(cancellationToken);
             if (layout.Source != null) throw new InvalidOperationException("Supply one record for this bound form.");
-            return DrawForm(layout, null, font, cancellationToken);
+            return DrawForm(layout, 1, _ => null, font, cancellationToken);
         }
 
         /// <summary>Draws one supplied table or SELECT record in points, without fetching records or invoking events.</summary>
@@ -19,7 +19,29 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Supply a record for the record source bound to this form.", nameof(recordSource));
             var context = new AccessExpressionContext(culture, asOf, row);
             context.ValidateRow(layout.RequiredFields(), 1, nameof(row));
-            return DrawForm(layout, context, font, cancellationToken);
+            return DrawForm(layout, 1, _ => context, font, cancellationToken);
+        }
+
+        /// <summary>Draws a continuous form for one to 1,000 supplied records in order, with up to 10,000 control instances.</summary>
+        public OfficeDrawing CreateContinuousFormPreview(string recordSource, IReadOnlyList<IReadOnlyDictionary<string, object?>> rows,
+            CultureInfo culture, DateTime asOf, OfficeFontInfo? font = null, CancellationToken cancellationToken = default) {
+            if (rows == null) throw new ArgumentNullException(nameof(rows));
+            var layout = PreviewLayout(cancellationToken);
+            if (layout.View != AccessFormView.Continuous) throw new InvalidOperationException("Select a continuous form.");
+            if (layout.Source == null || !layout.RecordSource!.Equals(recordSource, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Supply rows for the record source bound to this form.", nameof(recordSource));
+            int count = rows.Count;
+            if (count is < 1 or > 1000 || count * layout.Controls.Count > 10000)
+                throw new ArgumentOutOfRangeException(nameof(rows), "Supply 1 to 1,000 rows and at most 10,000 control instances.");
+            var fields = layout.RequiredFields();
+            var inputs = new AccessExpressionContext(culture, asOf);
+            AccessExpressionContext Record(int index) {
+                var values = rows[index] ?? throw new ArgumentException($"Missing row {index + 1}.", nameof(rows));
+                var context = new AccessExpressionContext(inputs, values);
+                context.ValidateRow(fields, index + 1, nameof(rows));
+                return context;
+            }
+            return DrawForm(layout, count, Record, font, cancellationToken);
         }
 
         internal bool HasPreviewLayout() {
@@ -41,17 +63,27 @@ namespace OfficeIMO.Access {
             return AccessDesignReader.ReadForPreview(this);
         }
 
-        private static OfficeDrawing DrawForm(AccessDesign layout, AccessExpressionContext? context, OfficeFontInfo? font,
+        private static OfficeDrawing DrawForm(AccessDesign layout, int count, Func<int, AccessExpressionContext?> record, OfficeFontInfo? font,
             CancellationToken cancellation) {
             const double twipsPerPoint = 20;
-            var drawing = new OfficeDrawing(layout.Width / twipsPerPoint, layout.DetailHeight / twipsPerPoint);
+            var drawing = new OfficeDrawing(layout.Width / twipsPerPoint, count * layout.DetailHeight / twipsPerPoint);
             var paper = OfficeShape.Rectangle(drawing.Width, drawing.Height);
             paper.FillColor = OfficeColor.White;
             drawing.AddShape(paper, 0, 0);
             int remainingText = 1000000;
+            for (int i = 0; i < count; i++) {
+                cancellation.ThrowIfCancellationRequested();
+                DrawDetail(drawing, layout, i * layout.DetailHeight, record(i), font, ref remainingText, cancellation);
+            }
+            return drawing;
+        }
+
+        private static void DrawDetail(OfficeDrawing drawing, AccessDesign layout, int offsetTwips,
+            AccessExpressionContext? context, OfficeFontInfo? font, ref int remainingText, CancellationToken cancellation) {
+            const double twipsPerPoint = 20;
             foreach (var control in layout.Controls) {
                 cancellation.ThrowIfCancellationRequested();
-                double x = control.Left / twipsPerPoint, y = control.Top / twipsPerPoint;
+                double x = control.Left / twipsPerPoint, y = (offsetTwips + control.Top) / twipsPerPoint;
                 double width = Math.Min(control.Width / twipsPerPoint, drawing.Width - x);
                 double height = Math.Min(control.Height / twipsPerPoint, drawing.Height - y);
                 if (control.Kind == 106) {
@@ -81,7 +113,6 @@ namespace OfficeIMO.Access {
                     font ?? OfficeFontInfo.Default, OfficeColor.FromRgb(32, 43, 54), alignment,
                     verticalAlignment: OfficeTextVerticalAlignment.Center, padding: new OfficeTextPadding(inset, 0, inset, 0));
             }
-            return drawing;
         }
 
         private static void DrawCheckBox(OfficeDrawing drawing, double x, double y, double width, double height, bool selected) {
