@@ -24,7 +24,11 @@ public sealed class OpenOfficeAccessCommand : PSCmdlet {
     public string LiteralPath { get; set; } = string.Empty;
 
 
-    /// <summary>Optional user-table selection.</summary>
+    /// <summary>Open a complete catalog for offline editing or conversion. Changes require Save-OfficeAccess.</summary>
+    [Parameter]
+    public SwitchParameter ReadWrite { get; set; }
+
+    /// <summary>Optional user-table selection for read-only inspection.</summary>
     [Parameter]
     public string[]? Table { get; set; }
 
@@ -40,11 +44,12 @@ public sealed class OpenOfficeAccessCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
+        if (ReadWrite && Table != null) throw new PSArgumentException("ReadWrite requires a complete catalog. Omit Table.");
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath", allowDirectory: false)) ReadPath(path);
     }
     private void ReadPath(string inputPath) {
         WriteObject(AccessDocument.Load(inputPath, new AccessLoadOptions {
-            AccessMode = DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.Explicit,
+            AccessMode = ReadWrite ? DocumentAccessMode.ReadWrite : DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.Explicit,
             TableNames = Table, MaxInputBytes = MaxInputBytes, MaxRows = MaxRows
         }));
     }

@@ -185,8 +185,13 @@ namespace OfficeIMO.Word {
             size.SetAttribute(W, "code", null);
         }
 
-        private static uint? ReadDimension(OfficeXmlNode size, string attribute) =>
-            OfficeXmlViewValues.ParseUInt32(size.Attribute(W, attribute));
+        private static uint? ReadDimension(OfficeXmlNode size, string attribute) {
+            string? token = size.Attribute(W, attribute);
+            if (OfficeXmlViewValues.ParseUInt32(token) is uint twips) return twips;
+            // Some producers write fractional twips ("11905.5118"); Word reads them as the nearest twip.
+            return token != null && double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) &&
+                value >= 0D && value < uint.MaxValue ? (uint)Math.Round(value) : (uint?)null;
+        }
 
         private static ushort? ReadCode(OfficeXmlNode size) =>
             size.Attribute(W, "code") is { } token ? ushort.Parse(token, CultureInfo.InvariantCulture) : (ushort?)null;

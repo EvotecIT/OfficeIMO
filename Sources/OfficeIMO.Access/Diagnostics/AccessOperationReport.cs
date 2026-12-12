@@ -9,7 +9,12 @@ namespace OfficeIMO.Access {
 
     /// <summary>A stable diagnostic code and explanation. No native content or credentials are included.</summary>
     public sealed class AccessDiagnostic {
-        internal AccessDiagnostic(string code, string message, Guid? objectId = null) { Code = code; Message = message; ObjectId = objectId; }
+        internal AccessDiagnostic(string code, string message, Guid? objectId = null,
+            OfficeConversionLossKind lossKind = OfficeConversionLossKind.None) {
+            Code = code; Message = message; ObjectId = objectId; LossKind = lossKind;
+        }
+        /// <summary>Fidelity impact of this finding.</summary>
+        public OfficeConversionLossKind LossKind { get; }
         /// <summary>Machine-readable code.</summary>
         public string Code { get; }
         /// <summary>Explanation of the evidence or missing support.</summary>
@@ -33,6 +38,8 @@ namespace OfficeIMO.Access {
         public AccessFormatProfile TargetProfile { get; }
         /// <summary>Support for this operation; lack of a writer is never classified as loss-free success.</summary>
         public AccessOperationStatus Status { get; }
+        /// <summary>Whether the requested mapping would lose information.</summary>
+        public bool HasLoss => Diagnostics.Any(item => item.LossKind != OfficeConversionLossKind.None);
         /// <summary>Reasons and qualification gaps.</summary>
         public IReadOnlyList<AccessDiagnostic> Diagnostics { get; }
         /// <summary>Rejects a report from another document or a stale revision.</summary>
@@ -43,7 +50,7 @@ namespace OfficeIMO.Access {
         }
         /// <summary>Requires a supported operation without known loss. Unsupported codecs fail before output.</summary>
         public void ThrowIfLoss() {
-            if (Status != AccessOperationStatus.Supported) throw new AccessOperationNotSupportedException(this);
+            if (Status != AccessOperationStatus.Supported || HasLoss) throw new AccessOperationNotSupportedException(this);
         }
     }
 

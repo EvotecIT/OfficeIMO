@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4466,
+  "packages": ["OfficeIMO.Word"],
+  "description": "Word comparisons preserve links and pictures from deleted paragraphs when the revised header or footer contains only an image. Pictures used by the original theme are carried into the comparison document."
+}

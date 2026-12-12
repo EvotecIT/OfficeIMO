@@ -158,10 +158,10 @@ public sealed class DrawPdfWorkflowTests {
             });
             Assert.False(result.Succeeded);
             Assert.False(File.Exists(output));
-            if (!pageLimit) {
-                Assert.Equal(OfficeWorkflowFailureKind.OutputFailed, result.FailureKind);
-                Assert.Equal("2", Assert.IsType<OfficeWorkflowConversionEvidence>(result.ConversionEvidence).Facts["sourcePages"]);
-            }
+            var facts = Assert.IsType<OfficeWorkflowConversionEvidence>(result.ConversionEvidence).Facts;
+            Assert.Equal("2", facts["sourcePages"]);
+            Assert.Equal(pageLimit ? "1" : "2", facts["maximumPages"]);
+            if (!pageLimit) Assert.Equal(OfficeWorkflowFailureKind.OutputFailed, result.FailureKind);
         } finally { Directory.Delete(directory, true); }
     }
 }

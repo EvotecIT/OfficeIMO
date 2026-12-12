@@ -1,20 +1,27 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
         private void WriteIndex(Table table, Index index) {
-            List<byte[]> entries = new List<byte[]>(); HashSet<string> keys = new HashSet<string>();
-            for (int r = 0; r < table.Rows.Length; r++) {
-                _cancellation.ThrowIfCancellationRequested(); object?[] row = table.Rows[r];
+            WriteIndex(table, index, table.Rows.Select((values, i) => (table.RowIds[i], values)));
+        }
+        private void WriteIndex(Table table, Index index, IEnumerable<(uint Id, object?[] Values)> rows,
+            Action<int>? reserveMetadata = null) {
+            var entries = new List<byte[]>();
+            var keys = new HashSet<string>();
+            foreach (var item in rows) {
+                _cancellation.ThrowIfCancellationRequested();
+                object?[] row = item.Values;
                 bool nullKey = index.Columns.All(c => row[c] == null);
                 if ((index.Flags & 8) != 0 && index.Columns.Any(c => row[c] == null)) throw new InvalidDataException("A native primary or required index cannot contain null fields.");
                 if ((index.Flags & 2) != 0 && nullKey) continue;
-                byte[] key = Key(table, index, row);
+                byte[] key = Key(table, index, row, reserveMetadata);
+                reserveMetadata?.Invoke(key.Length + 4);
                 if (!keys.Add(Convert.ToBase64String(key)) && (index.Flags & 1) != 0 && !nullKey) throw new InvalidDataException("Modeled rows violate a native unique index.");
                 byte[] entry = new byte[key.Length + 4]; Buffer.BlockCopy(key, 0, entry, 0, key.Length);
-                uint id = table.RowIds[r]; entry[key.Length] = (byte)(id >> 24); entry[key.Length + 1] = (byte)(id >> 16); entry[key.Length + 2] = (byte)(id >> 8); entry[key.Length + 3] = (byte)id;
+                uint id = item.Id; entry[key.Length] = (byte)(id >> 24); entry[key.Length + 1] = (byte)(id >> 16); entry[key.Length + 2] = (byte)(id >> 8); entry[key.Length + 3] = (byte)id;
                 entries.Add(entry);
             }
             index.UniqueCount = keys.Count; entries.Sort(CompareBytes);
-            WriteIndexEntries(table, index, entries);
+            WriteIndexEntries(table, index, entries, reserveMetadata);
         }
         private void WriteIndexEntries(Table table, Index index, List<byte[]> entries, Action<int>? reserveMetadata = null) {
             List<List<byte[]>> groups = PackIndexEntries(entries);

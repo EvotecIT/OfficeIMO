@@ -257,12 +257,12 @@ public static partial class OfficeConversionCapabilityCatalog {
         "pdf-docx", "pdf-xlsx", "pdf-pptx", "pdf-html", "pdf-epub", "book-project-epub", "odg-pdf", "visio-pdf", "publisher-pdf", "chm-pdf", "chm-markdown", "chm-epub",
         "odt-pdf", "ods-pdf", "odp-pdf", "email-msg-eml", "email-pdf", "email-tnef-msg", "epub-pdf", "epub-epub", "markdown-docx", "html-docx", "rtf-docx",
         "docx-epub", "markdown-epub", "html-epub", "txt-epub", "rtf-epub", "odt-epub", "web-articles-epub", "epub-docx", "epub-html", "epub-azw3", "docx-azw3", "markdown-azw3", "html-azw3", "docx-odt", "odt-docx", "xlsx-ods", "ods-xlsx", "pptx-odp", "odp-pptx",
-        "csv-xlsx", "xlsx-csv",
+        "csv-xlsx", "xlsx-csv", "mdb-accdb", "accdb-mdb",
         "ebook-cb7-epub", "ebook-cb7-pdf", "ebook-cb7-html", "ebook-cb7-markdown", "ebook-cb7-cbz",
         "ebook-cbr-epub", "ebook-cbr-pdf", "ebook-cbr-html", "ebook-cbr-markdown", "ebook-cbr-cbz",
         "ebook-cbt-epub", "ebook-cbt-pdf", "ebook-cbt-html", "ebook-cbt-markdown", "ebook-cbt-cbz",
         "ebook-cbz-epub", "ebook-cbz-pdf", "ebook-cbz-html", "ebook-cbz-markdown",
-        "ebook-fb2-epub", "ebook-fb2-pdf", "ebook-fb2-html", "ebook-fb2-markdown",
+        "ebook-fb2-docx", "ebook-fb2-epub", "ebook-fb2-pdf", "ebook-fb2-html", "ebook-fb2-markdown",
         "ebook-mobi-epub", "ebook-mobi-pdf", "ebook-mobi-html", "ebook-mobi-markdown"
     };
 
@@ -437,6 +437,7 @@ public static partial class OfficeConversionCapabilityCatalog {
         Route("xps-pdf", "XPS/OpenXPS", "PDF", OfficeConversionInputKind.File, new[] { ".xps", ".oxps" }, ".pdf", "OfficeIMO.Xps.Pdf", "XpsDocument.Load(stream).SaveAsPdf(output, options)", "Preserve supported native page paint, searchable Unicode, reading order and navigation in PDF.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
         Route("ebook-fb2-epub", "FictionBook 2", "EPUB", OfficeConversionInputKind.File, new[] { ".fb2", ".fb2.zip" }, ".epub", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported FictionBook 2 content with a fidelity report.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("ebook-fb2-pdf", "FictionBook 2", "PDF", OfficeConversionInputKind.File, new[] { ".fb2", ".fb2.zip" }, ".pdf", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported FictionBook 2 content with a fidelity report.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
+        Route("ebook-fb2-docx", "FictionBook 2", "DOCX", OfficeConversionInputKind.File, new[] { ".fb2", ".fb2.zip" }, ".docx", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported FictionBook 2 content with a fidelity report.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("ebook-fb2-html", "FictionBook 2", "HTML", OfficeConversionInputKind.File, new[] { ".fb2", ".fb2.zip" }, ".html", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported FictionBook 2 content with a fidelity report.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("ebook-fb2-markdown", "FictionBook 2", "Markdown", OfficeConversionInputKind.File, new[] { ".fb2", ".fb2.zip" }, ".md", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Convert supported FictionBook 2 content with a fidelity report.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         Route("chm-pdf", "Compiled HTML Help", "PDF", OfficeConversionInputKind.File, new[] { ".chm" }, ".pdf", "OfficeIMO.Chm.Pdf", "ChmDocument.Load(stream).SaveAsPdf(output, options)", "Render selected help topics independently with embedded resources and explicit fidelity evidence.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport"),
@@ -539,6 +540,8 @@ public static partial class OfficeConversionCapabilityCatalog {
         Route("html-confluence", "HTML", "Confluence", OfficeConversionInputKind.Text, new[] { ".html", ".htm", ".txt" }, ".adf", "OfficeIMO.Confluence", "ConfluenceContentConverter.FromHtml(html, format)", "Create a Confluence storage or ADF body from bounded HTML.", OfficeConversionFidelityKind.Semantic, "ConfluenceContentConversionResult<ConfluencePageBody>"),
         Route("confluence-markdown", "Confluence", "Markdown", OfficeConversionInputKind.ObjectModel, new[] { ".adf", ".json" }, ".md", "OfficeIMO.Confluence", "ConfluenceContentConverter.ToMarkdown(page)", "Project a materialized Confluence page body to Markdown with fidelity diagnostics.", OfficeConversionFidelityKind.Semantic, "ConfluenceContentConversionResult<string>"),
         Route("confluence-html", "Confluence", "HTML", OfficeConversionInputKind.ObjectModel, new[] { ".adf", ".json" }, ".html", "OfficeIMO.Confluence", "ConfluenceContentConverter.ToHtml(page)", "Project a materialized Confluence page body to HTML with fidelity diagnostics.", OfficeConversionFidelityKind.Semantic, "ConfluenceContentConversionResult<string>"),
+        Route("mdb-accdb", "MDB", "ACCDB", OfficeConversionInputKind.File, new[] { ".mdb" }, ".accdb", "OfficeIMO.Access", "AccessDocument.Load(source).Save(destination)", "Convert a Jet 4 table database to ACE 12 without accepting omissions.", OfficeConversionFidelityKind.Editable, "OfficeConversionReport"),
+        Route("accdb-mdb", "ACCDB", "MDB", OfficeConversionInputKind.File, new[] { ".accdb" }, ".mdb", "OfficeIMO.Access", "AccessDocument.Load(source).Save(destination)", "Convert an ACE 12 table database to Jet 4 without accepting omissions.", OfficeConversionFidelityKind.Editable, "OfficeConversionReport"),
         Route("csv-xlsx", "CSV", "XLSX", OfficeConversionInputKind.File, new[] { ".csv", ".tsv" }, ".xlsx", "OfficeIMO.Excel.Csv", "CsvDocument.Load(stream).ToExcel(options, out report)", "Import delimited values into an editable workbook.", OfficeConversionFidelityKind.Editable, "ExcelDocument"),
         Route("xlsx-csv", "XLSX", "CSV", OfficeConversionInputKind.File, new[] { ".xlsx" }, ".csv", "OfficeIMO.Excel.Csv", "ExcelDocument.Load(stream).Sheets[0].ToCsv(options)", "Export a worksheet used range as delimited values.", OfficeConversionFidelityKind.Semantic, "CsvDocument"),
         Route("json-jsonl", "JSON", "JSON Lines", OfficeConversionInputKind.File, new[] { ".json" }, ".jsonl", "OfficeIMO.Data.Conversions", "JsonNode.Parse(stream).SaveAsJson(output, new DataConversionOptions { JsonLines = true })", "Stream JSON data to JSON Lines with exact numbers and reported loss.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
@@ -810,10 +813,10 @@ public static partial class OfficeConversionCapabilityCatalog {
         if (source == "FictionBook 2") {
             if (target == "PDF") {
                 return (OfficeConversionTextFormattingKind.FixedLayoutAppearance,
-                    "Renders supported inline styling as fixed-layout PDF text. Custom FictionBook stylesheets produce a conversion warning.");
+                    "Renders supported inline styling as fixed-layout PDF text. Unsupported FictionBook stylesheet rules produce a conversion warning.");
             }
             return (OfficeConversionTextFormattingKind.SyntaxSubset,
-                "Retains supported inline emphasis, decoration and script. Custom FictionBook stylesheets produce a conversion warning.");
+                "Retains supported inline emphasis, decoration and script. Unsupported FictionBook stylesheet rules produce a conversion warning.");
         }
         if (source == "Mobipocket and Kindle") {
             if (target == "EPUB") {
@@ -850,6 +853,10 @@ public static partial class OfficeConversionCapabilityCatalog {
         if (source is "Markdown" or "AsciiDoc" or "LaTeX" || target is "Markdown" or "AsciiDoc" or "LaTeX") {
             return (OfficeConversionTextFormattingKind.SyntaxSubset,
                 "Preserves only emphasis, strike, script, and inline styling represented by the supported source and destination syntax profiles; arbitrary family, size, color, casing metadata, and underline variants are not portable.");
+        }
+        if (source is "MDB" or "ACCDB" && target is "MDB" or "ACCDB") {
+            return (OfficeConversionTextFormattingKind.DataOnly,
+                "Preserves qualified database fields and stored text values. Form and report typography is outside table-only conversion.");
         }
         if (source == "DBF/xBase") {
             return (OfficeConversionTextFormattingKind.DataOnly,

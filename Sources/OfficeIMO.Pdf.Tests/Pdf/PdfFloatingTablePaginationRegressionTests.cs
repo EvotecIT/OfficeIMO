@@ -140,6 +140,17 @@ public class PdfFloatingTablePaginationRegressionTests {
     }
 
 
+    [Fact]
+    public void MarginAnchoredTableTallerThanThePageSplitsAtTheBottomMargin() {
+        // Nine 50 pt rows need more than the 420 pt text area; only a single row that cannot fit may pass the margin.
+        var table = Floating(120, 50);
+        table.Position = new PdfTablePosition(verticalAnchor: PdfTableAnchor.Margin);
+        string[][] rows = Enumerable.Range(1, 9).Select(row => new[] { "R" + row }).ToArray();
+        using var pdf = Pig.Open(PdfDocument.Create(Options()).Table(rows, style: table).ToBytes());
+        Assert.All(pdf.GetPage(1).GetWords(), word => Assert.True(word.BoundingBox.Bottom >= 40D, word.Text + " runs into the bottom margin."));
+        Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "R9");
+    }
+
     private static PdfCreateOptions Options(double height = 500) => new() {
         PageSetup = {
             Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(height)),

@@ -28,9 +28,13 @@ Drop the `Set` prefix on tasks and resources; the methods write the same values:
 
 `form.CodeBehind(source, options, token)` replaces `form.SetCodeBehind(...)` and returns the form. The source is staged and written by `Save`; it is never compiled or executed. `SetEventBinding(...)` and `SetVbaProject(...)` keep their names.
 
+## Access table edits
+
+Use `document.Tables[tableName].EditRows(edits)` followed by `document.Save(destinationPath)`. Changes remain in the loaded document. Load a separate instance if you need to keep an unchanged view. Group related tables with `BeginUpdate()` and `Commit()`. Use `Save()` to write the associated file. Recompile callers of `Save`, `SaveAsync` and `AccessUpdateScope.Commit`. Recompile calls to `AccessRowEdit.Delete` and `Relationships.Add` for their new optional cascade parameters. Existing deletes still require explicit handling of dependent rows. Saves return an `OfficeConversionReport` (a task of that report for `SaveAsync`) and `Commit` accepts a cancellation token. For a void delegate use a lambda such as `() => document.Save()`.
+
 ## Access associated saves
 
-`AccessDocument.Save()` no longer throws because its own file exists. For a created document, the first `Save()` follows `FileConflictPolicy` (`FailIfExists` by default, so an existing file at that path still stops it); later saves replace the file it wrote. If another writer replaced it in between, the save throws `IOException` and puts that writer's file back; a reader can briefly see the new file before the rollback. A loaded document saves back to its file, and with no changes it leaves the file as it is.
+Use `AccessSaveOptions.FileConflict` with `OfficeFileConflictPolicy`. A created document uses `Fail` by default on its first save, then replaces its own file on `Save()`. A loaded document writes changes back on `Save()` and leaves an unchanged file alone. Use `Save(path)` for a copy. Handle `IOException` if another writer changed the file. If the destination changes during publication, the writer attempts to restore the displaced file. If restoration fails, the IOException identifies the backup path. Close active writers, inspect both files and recover the intended copy before retrying.
 
 ## OpenDocument `Set...` methods
 

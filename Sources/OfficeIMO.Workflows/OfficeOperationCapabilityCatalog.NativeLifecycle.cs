@@ -206,6 +206,7 @@ public static partial class OfficeOperationCapabilityCatalog {
             new[] { ".key" }, Array.Empty<OfficeOperationKind>(), partial: new[] { OfficeOperationKind.Edit },
             limitation: "Direct unlocked unrotated unmasked images can move or resize inside a known canvas. Direct unlocked text boxes with unshared storage support fixed-length uniform plain paragraph replacements without hyperlinks or inline content. Other raw payload/header/resource bytes remain intact. Edited saves require explicit AllowUnassessedVisualCaches and report retained unrefreshed previews/cache metadata as unassessed. Other semantic/structural and nested-index edits are unsupported.");
         AddEmailStoreLifecycleRows(rows);
+        AddAccessLifecycleRows(rows);
         AddProjectLifecycleRows(rows);
         AddNativeLifecycle(rows, "epub-native", "OfficeIMO.Epub", "Epub.Native",
             "EpubDocument / EpubPublication.Create / Load / Write / Save / Read",
@@ -283,6 +284,30 @@ public static partial class OfficeOperationCapabilityCatalog {
             limitation: "Offline Address Book support is a bounded read, search, inspect, and validate surface for supported OAB records. OfficeIMO does not create, edit, or rewrite OAB files.");
     }
 
+    private static void AddAccessLifecycleRows(ICollection<OfficeOperationCapability> rows) {
+        const string evidence = "OfficeIMO.Access.Tests and OfficeIMO.Access.Verification native edit and conversion contracts";
+        AddProfile("mdb", "Access.Mdb", "Jet 4", "accdb", "Access.Accdb");
+        AddProfile("accdb", "Access.Accdb", "ACE 12", "mdb", "Access.Mdb");
+
+        void AddProfile(string extension, string format, string profile, string otherExtension, string otherFormat) {
+            string id = "access-" + extension;
+            string[] extensions = { "." + extension };
+            AddNativeLifecycle(rows, id, "OfficeIMO.Access", format,
+                "AccessDocument.Create / Load / BeginUpdate / AssessSave / Save / AccessAudit.Inspect", evidence,
+                extensions, Array.Empty<OfficeOperationKind>(),
+                limitedSupported: new[] { OfficeOperationKind.Read, OfficeOperationKind.Inspect, OfficeOperationKind.Preserve },
+                partial: new[] { OfficeOperationKind.Create, OfficeOperationKind.Edit },
+                limitation: $"Creation and relational edits cover qualified {profile} table layouts. Linked targets, VBA and macros stay inert. Protected files have limited inspection.");
+            AddProfileLifecycleRow(rows, id + "-to-" + otherExtension, "OfficeIMO.Access", format,
+                OfficeOperationKind.Convert, OfficeOperationSupportState.Partial, "AccessDocument.AssessSave / Save",
+                evidence, extensions, "Jet 4 and ACE 12 table databases only. Caption and description omissions require explicit permission.", otherFormat);
+            AddProfileLifecycleRow(rows, id, "OfficeIMO.Workflows", format,
+                OfficeOperationKind.Export, OfficeOperationSupportState.Supported,
+                "AccessDataWorkflow.ExportTable / ExportAttachments", "AccessCommandTests table and attachment exports",
+                extensions, "Local scalar tables to CSV or XLSX. Selected attachment fields export separately to new directories.");
+        }
+    }
+
     private static void AddProjectLifecycleRows(ICollection<OfficeOperationCapability> rows) {
         const string packageId = "OfficeIMO.Project";
         const string publicApi = "ProjectDocument.Create / Load / ReadDiagnostics / Validate / AssessSave / Save";
@@ -291,84 +316,84 @@ public static partial class OfficeOperationCapabilityCatalog {
         string[] binaryExtensions = { ".mpp", ".mpt" };
         string[] mpxExtensions = { ".mpx" };
 
-        AddProjectLifecycleRow(rows, "project-xml", packageId, "Project.Xml", OfficeOperationKind.Create,
+        AddProfileLifecycleRow(rows, "project-xml", packageId, "Project.Xml", OfficeOperationKind.Create,
             OfficeOperationSupportState.Supported, publicApi, evidence, xmlExtensions,
             "Creates bounded MSPDI XML from the typed model; model, representable-range, output-size, and assessed-loss failures block output.");
-        AddProjectLifecycleRow(rows, "project-xml", packageId, "Project.Xml", OfficeOperationKind.Read,
+        AddProfileLifecycleRow(rows, "project-xml", packageId, "Project.Xml", OfficeOperationKind.Read,
             OfficeOperationSupportState.Supported, publicApi, evidence, xmlExtensions,
             "Reads bounded, DTD-disabled MSPDI XML without calculating or executing external content; unsupported structures remain explicit diagnostics.");
-        AddProjectLifecycleRow(rows, "project-xml", packageId, "Project.Xml", OfficeOperationKind.Edit,
+        AddProfileLifecycleRow(rows, "project-xml", packageId, "Project.Xml", OfficeOperationKind.Edit,
             OfficeOperationSupportState.Supported, publicApi, evidence, xmlExtensions,
             "Typed edits retain qualified unmodeled XML where possible; representation changes and lossy normalization require explicit caller permission.");
-        AddProjectLifecycleRow(rows, "project-xml", packageId, "Project.Xml", OfficeOperationKind.Preserve,
+        AddProfileLifecycleRow(rows, "project-xml", packageId, "Project.Xml", OfficeOperationKind.Preserve,
             OfficeOperationSupportState.Supported, publicApi, evidence, xmlExtensions,
             "Unchanged saves can retain exact source bytes; edited saves preserve qualified unmodeled XML while allowing assessed normalization of modeled content.");
-        AddProjectLifecycleRow(rows, "project-xml", packageId, "Project.Xml", OfficeOperationKind.Inspect,
+        AddProfileLifecycleRow(rows, "project-xml", packageId, "Project.Xml", OfficeOperationKind.Inspect,
             OfficeOperationSupportState.Supported, publicApi, evidence, xmlExtensions,
             "Read diagnostics and validation expose bounded structure, retained-content, and model findings without resolving or executing external content.");
-        AddProjectLifecycleRow(rows, "project-xml", packageId, "Project.Xml", OfficeOperationKind.Validate,
+        AddProfileLifecycleRow(rows, "project-xml", packageId, "Project.Xml", OfficeOperationKind.Validate,
             OfficeOperationSupportState.Supported, publicApi, evidence, xmlExtensions,
             "Validation and save assessment enforce model consistency, XML value ranges, representable duration and text contracts, and output limits.");
 
-        AddProjectLifecycleRow(rows, "project-binary", packageId, "Project.MppMpt", OfficeOperationKind.Create,
+        AddProfileLifecycleRow(rows, "project-binary", packageId, "Project.MppMpt", OfficeOperationKind.Create,
             OfficeOperationSupportState.Supported, publicApi, evidence, binaryExtensions,
             "Creates generation profiles 8, 9, 12, and 14; a start date and named base calendar are required, unsupported fields require explicit omission permission, and path-based Global.mpt creation is rejected.");
-        AddProjectLifecycleRow(rows, "project-binary", packageId, "Project.MppMpt", OfficeOperationKind.Read,
+        AddProfileLifecycleRow(rows, "project-binary", packageId, "Project.MppMpt", OfficeOperationKind.Read,
             OfficeOperationSupportState.Supported, publicApi, evidence, binaryExtensions,
             "Read coverage is generation- and producer-qualified; unsupported external variable-storage layouts and protected inputs are rejected.");
-        AddProjectLifecycleRow(rows, "project-binary", packageId, "Project.MppMpt", OfficeOperationKind.Edit,
+        AddProfileLifecycleRow(rows, "project-binary", packageId, "Project.MppMpt", OfficeOperationKind.Edit,
             OfficeOperationSupportState.Supported, publicApi, evidence, binaryExtensions,
             "Mapped scalar and structural edits are assessed; opaque references, unqualified native fields, and signed content require rejection or explicit caller permission.");
-        AddProjectLifecycleRow(rows, "project-binary", packageId, "Project.MppMpt", OfficeOperationKind.Preserve,
+        AddProfileLifecycleRow(rows, "project-binary", packageId, "Project.MppMpt", OfficeOperationKind.Preserve,
             OfficeOperationSupportState.Supported, publicApi, evidence, binaryExtensions,
             "Unchanged saves retain exact bytes; edited saves preserve opaque streams without claiming semantic support or safe reference remapping.");
-        AddProjectLifecycleRow(rows, "project-binary", packageId, "Project.MppMpt", OfficeOperationKind.Inspect,
+        AddProfileLifecycleRow(rows, "project-binary", packageId, "Project.MppMpt", OfficeOperationKind.Inspect,
             OfficeOperationSupportState.Supported, publicApi, evidence, binaryExtensions,
             "Inspection is bounded to container, generation, stream, producer, protection, macro, signature, and embedded-content inventory; it does not activate or semantically decode opaque content.");
-        AddProjectLifecycleRow(rows, "project-binary", packageId, "Project.MppMpt", OfficeOperationKind.Validate,
+        AddProfileLifecycleRow(rows, "project-binary", packageId, "Project.MppMpt", OfficeOperationKind.Validate,
             OfficeOperationSupportState.Supported, publicApi, evidence, binaryExtensions,
             "Validation and save assessment enforce model consistency, generation-specific representability, protection and signature policy, opaque-content boundaries, and output limits.");
 
-        AddProjectLifecycleRow(rows, "project-mpx", packageId, "Project.Mpx", OfficeOperationKind.Create,
+        AddProfileLifecycleRow(rows, "project-mpx", packageId, "Project.Mpx", OfficeOperationKind.Create,
             OfficeOperationSupportState.Supported, publicApi, evidence, mpxExtensions,
             "Creates MPX 4.0 with qualified field tables and encodings; unsupported model fields and unrepresentable text require rejection or explicit omission permission.");
-        AddProjectLifecycleRow(rows, "project-mpx", packageId, "Project.Mpx", OfficeOperationKind.Read,
+        AddProfileLifecycleRow(rows, "project-mpx", packageId, "Project.Mpx", OfficeOperationKind.Read,
             OfficeOperationSupportState.Supported, publicApi, evidence, mpxExtensions,
             "Read coverage is limited to MPX 4.0/4.1, qualified encodings, numeric or English field tables, and supported value vocabularies.");
-        AddProjectLifecycleRow(rows, "project-mpx", packageId, "Project.Mpx", OfficeOperationKind.Edit,
+        AddProfileLifecycleRow(rows, "project-mpx", packageId, "Project.Mpx", OfficeOperationKind.Edit,
             OfficeOperationSupportState.Supported, publicApi, evidence, mpxExtensions,
             "Canonical rewrites cover the mapped MPX 4 profile; unknown records, unsupported fields, and ambiguous source syntax require explicit loss permission or rejection.");
-        AddProjectLifecycleRow(rows, "project-mpx", packageId, "Project.Mpx", OfficeOperationKind.Preserve,
+        AddProfileLifecycleRow(rows, "project-mpx", packageId, "Project.Mpx", OfficeOperationKind.Preserve,
             OfficeOperationSupportState.Supported, publicApi, evidence, mpxExtensions,
             "Unchanged saves retain exact source bytes; rewriting retained unknown records or noncanonical source placement requires explicit loss permission.");
-        AddProjectLifecycleRow(rows, "project-mpx", packageId, "Project.Mpx", OfficeOperationKind.Inspect,
+        AddProfileLifecycleRow(rows, "project-mpx", packageId, "Project.Mpx", OfficeOperationKind.Inspect,
             OfficeOperationSupportState.Supported, publicApi, evidence, mpxExtensions,
             "Inspection reports bounded MPX framing, encoding, field tables, and retained unknown records without executing or resolving external content.");
-        AddProjectLifecycleRow(rows, "project-mpx", packageId, "Project.Mpx", OfficeOperationKind.Validate,
+        AddProfileLifecycleRow(rows, "project-mpx", packageId, "Project.Mpx", OfficeOperationKind.Validate,
             OfficeOperationSupportState.Supported, publicApi, evidence, mpxExtensions,
             "Validation and save assessment enforce model consistency, MPX profile representability, encoding and field-table boundaries, retained-record policy, and output limits.");
 
-        AddProjectLifecycleRow(rows, "project-binary-to-xml", packageId, "Project.MppMpt", OfficeOperationKind.Convert,
+        AddProfileLifecycleRow(rows, "project-binary-to-xml", packageId, "Project.MppMpt", OfficeOperationKind.Convert,
             OfficeOperationSupportState.Partial, publicApi, evidence, binaryExtensions,
             "Conversion uses the typed model and pre-write assessment; opaque native content and target-profile loss require explicit caller permission.", "Project.Xml");
-        AddProjectLifecycleRow(rows, "project-binary-to-mpx", packageId, "Project.MppMpt", OfficeOperationKind.Convert,
+        AddProfileLifecycleRow(rows, "project-binary-to-mpx", packageId, "Project.MppMpt", OfficeOperationKind.Convert,
             OfficeOperationSupportState.Partial, publicApi, evidence, binaryExtensions,
             "MPX 4 output supports a bounded mapped subset; unsupported native fields, opaque records, and representation changes require explicit caller permission.", "Project.Mpx");
-        AddProjectLifecycleRow(rows, "project-mpx-to-xml", packageId, "Project.Mpx", OfficeOperationKind.Convert,
+        AddProfileLifecycleRow(rows, "project-mpx-to-xml", packageId, "Project.Mpx", OfficeOperationKind.Convert,
             OfficeOperationSupportState.Partial, publicApi, evidence, mpxExtensions,
             "Conversion uses the typed model; retained unknown MPX records and unsupported source semantics require explicit caller permission.", "Project.Xml");
-        AddProjectLifecycleRow(rows, "project-mpx-to-binary", packageId, "Project.Mpx", OfficeOperationKind.Convert,
+        AddProfileLifecycleRow(rows, "project-mpx-to-binary", packageId, "Project.Mpx", OfficeOperationKind.Convert,
             OfficeOperationSupportState.Partial, publicApi, evidence, mpxExtensions,
             "The selected MPP or MPT generation controls the writable field profile; unsupported MPX semantics and target-profile loss require explicit caller permission.", "Project.MppMpt");
-        AddProjectLifecycleRow(rows, "project-xml-to-binary", packageId, "Project.Xml", OfficeOperationKind.Convert,
+        AddProfileLifecycleRow(rows, "project-xml-to-binary", packageId, "Project.Xml", OfficeOperationKind.Convert,
             OfficeOperationSupportState.Partial, publicApi, evidence, xmlExtensions,
             "The selected MPP or MPT generation controls the writable field profile; unsupported XML semantics, opaque content, and target-profile loss require explicit caller permission.", "Project.MppMpt");
-        AddProjectLifecycleRow(rows, "project-xml-to-mpx", packageId, "Project.Xml", OfficeOperationKind.Convert,
+        AddProfileLifecycleRow(rows, "project-xml-to-mpx", packageId, "Project.Xml", OfficeOperationKind.Convert,
             OfficeOperationSupportState.Partial, publicApi, evidence, xmlExtensions,
             "MPX 4 output supports a bounded mapped subset; unsupported XML fields, structures, and representation changes require explicit caller permission.", "Project.Mpx");
     }
 
-    private static void AddProjectLifecycleRow(
+    private static void AddProfileLifecycleRow(
         ICollection<OfficeOperationCapability> rows,
         string id,
         string packageId,

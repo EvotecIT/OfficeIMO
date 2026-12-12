@@ -136,6 +136,10 @@ Decoration retains the semantic model. Native Visio reports `WatermarkNotProject
 
 ## Native editable Visio
 
+Custom node surfaces become editable Visio geometry sections. Lines and cubic curves use coordinates relative to the shape so the outline scales with it. A Visio shape shares one fill and stroke across its sections. The conversion reports `nodeSurfacePaint` for differences such as mixed colors, partial opacity or dashes.
+
+For draw.io diagrams, use the prepared topology with `LayoutMode = OfficeVisioVisualLayoutMode.Preserve` to keep resolved routes. When the importer emits branch anchors and separate captions, Visio keeps the anchors invisible and the text editable. The importer can supply `drawio.align` and `drawio.verticalAlign` on node extensions to place the editable text inside its shape. Topology connectors retain authored line widths at the configured pixels per inch and opaque label colors, including those from Mermaid. Moving a parent connector in Visio does not reposition these independent shapes.
+
 Topology, flow, and sequence artifacts can be projected into native OfficeIMO.Visio diagrams.
 
 | ChartForgeX family | Native shapes | Native connectors | Shape Data | Layout | Typical loss diagnostics |

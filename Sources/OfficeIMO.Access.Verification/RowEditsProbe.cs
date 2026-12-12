@@ -5,6 +5,14 @@ using System.Text.Json;
 
 namespace OfficeIMO.Access.Verification {
     internal static class RowEditsProbe {
+        private static AccessRowValues Order(byte id, int contact) => new AccessRowValues {
+            ["ContactId"] = contact,
+            ["Region"] = "Area " + id,
+            ["Balance"] = id * 15.125m,
+            ["Notes"] = string.Concat(Enumerable.Repeat("order", 1100)) + id,
+            ["Payload"] = Enumerable.Repeat(id, 5100).ToArray()
+        };
+
         internal static void SaveCopies(string inputDirectory, string outputDirectory) {
             string inputRoot = Path.GetFullPath(inputDirectory);
             string outputRoot = Path.GetFullPath(outputDirectory);
@@ -20,11 +28,26 @@ namespace OfficeIMO.Access.Verification {
                 string inputHash = Hash(input);
                 using AccessDocument document = AccessDocument.Load(input, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadWrite });
                 int insertedId = document.Profile == AccessFormatProfile.Ace12 ? 400 : 40;
-                document.SaveEditedTableCopy(output, "A06Contacts", new[] {
-                    AccessRowEdit.Update(10, new AccessRowValues { ["DisplayName"] = "UpdatedByOfficeIMO", ["RankValue"] = -17 }),
-                    AccessRowEdit.Delete(20),
-                    AccessRowEdit.Insert(insertedId, new AccessRowValues { ["DisplayName"] = "InsertedByOfficeIMO", ["RankValue"] = 42 })
-                });
+                using (var scope = document.BeginUpdate()) {
+                    document.Tables["A06Orders"].Columns.Add("Region", AccessDataType.ShortText, 40);
+                    var indexes = document.Tables["A06Orders"].Indexes;
+                    indexes.Add("ToDrop", "Region");
+                    indexes.AddUnique("ByRegion", "Region");
+                    indexes.Remove("ToDrop");
+                    document.Tables["A06Orders"].EditRows(new[] {
+                        AccessRowEdit.Update(1, Order(1, insertedId)),
+                        AccessRowEdit.Insert(2, Order(2, 10))
+                    });
+                    document.Tables["A06Contacts"].EditRows(new[] {
+                        AccessRowEdit.Update(10, new AccessRowValues { ["DisplayName"] = "UpdatedByOfficeIMO", ["RankValue"] = -17 }),
+                        AccessRowEdit.Delete(20),
+                        AccessRowEdit.Insert(insertedId, new AccessRowValues { ["DisplayName"] = "InsertedByOfficeIMO", ["RankValue"] = 42 })
+                    });
+                    scope.Commit();
+                }
+                document.Tables["A06Orders"].Columns["Region"].AllowZeroLength = true;
+                document.Tables["A06Orders"].Columns["Region"].IsRequired = true;
+                document.Save(output);
 
                 if (Hash(input) != inputHash) {
                     throw new InvalidDataException("The row edit changed the source: " + file);
@@ -49,7 +72,13 @@ namespace OfficeIMO.Access.Verification {
         internal static void SaveIndexedCopy(string input, string output) {
             string inputHash = Hash(input);
             using AccessDocument document = AccessDocument.Load(input, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadWrite });
-            document.SaveEditedTableCopy(output, "A06Contacts", new[] {
+            document.Tables["LegacyItems"].EditRows(new[] {
+                AccessRowEdit.Update(1, new AccessRowValues { ["Label"] = "Edited" })
+            });
+            document.Tables["SimpleItems"].EditRows(new[] {
+                AccessRowEdit.Update(1, new AccessRowValues { ["Label"] = "Edited" })
+            });
+            document.Tables["A06Contacts"].EditRows(new[] {
                 AccessRowEdit.Update(10, new AccessRowValues {
                     ["Label"] = "OfficeIMO updated",
                     ["Amount"] = int.MaxValue,
@@ -68,6 +97,7 @@ namespace OfficeIMO.Access.Verification {
                     ["Flag"] = false
                 })
             });
+            document.Save(output);
 
             if (Hash(input) != inputHash) {
                 throw new InvalidDataException("The indexed row edit changed the source.");
@@ -89,7 +119,8 @@ namespace OfficeIMO.Access.Verification {
             }
 
             try {
-                document.SaveEditedTableCopy(destination, "A06Contacts", new[] { AccessRowEdit.Delete(20) });
+                document.Tables["A06Contacts"].EditRows(new[] { AccessRowEdit.Delete(30) });
+                document.Save(destination);
             } catch (IOException exception) when (!File.Exists(destination)) {
                 Console.WriteLine(exception.Message);
                 return;

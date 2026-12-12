@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and 7z AES-256 archives, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP or LZX CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and 7z AES-256 archives, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -222,7 +222,7 @@ inert. Supply every cabinet explicitly. The qualified set profile covers
 Store, MSZIP, and LZX with a 32 KiB window. See the [CAB support matrix](SUPPORT.md)
 for the profile and limits.
 
-## Write MSZIP cabinets
+## Write MSZIP and LZX cabinets
 
 ```csharp
 using (ArchiveWriter writer = ArchiveWriter.Create("report.cab", ArchiveFormat.Cab)) {
@@ -232,7 +232,11 @@ using (ArchiveWriter writer = ArchiveWriter.Create("report.cab", ArchiveFormat.C
 }
 ```
 
-The CAB writer creates one self-contained CAB with one MSZIP folder. Files may share 32 KiB compression frames, and each frame carries its CAB checksum. Portable member names can use Unicode and contain up to 255 UTF-8 bytes. Nested paths and empty files are preserved. Directory input records files in ordinal path order and omits empty directories. CAB stores DOS timestamps with two-second precision, starting at 1980-01-01 UTC by default.
+The CAB writer creates one self-contained CAB with one folder. MSZIP is the default. Pass `new ArchiveWriterOptions { CabCompression = ArchiveCompression.Lzx }` as the third argument to `ArchiveWriter.Create` for LZX. The encoder uses a 32 KiB window, searches within each frame and stores blocks uncompressed when that takes fewer bytes. Set `OFFICEIMO_CABEXTRACT_TOOL` to the path of `cabextract` to run the independent extraction test in `OfficeIMO.Archives.Tests`.
+
+In PSWriteOffice, run `Compress-OfficeArchive -Path ./reports -DestinationPath ./reports.cab -CabCompression Lzx` and `Expand-OfficeArchive -LiteralPath ./reports.cab -Destination ./restored`.
+
+Files may share 32 KiB compression frames, and each frame carries its CAB checksum. Portable member names can use Unicode and contain up to 255 UTF-8 bytes. Nested paths and empty files are preserved. Directory input records files in ordinal path order and omits empty directories. CAB stores DOS timestamps with two-second precision, starting at 1980-01-01 UTC by default.
 
 The writer stages compressed data in memory and spills to a private temporary file above 8 MiB. File destinations are published atomically, and an existing path is preserved. Stream destinations may be nonseekable and remain caller-owned. Cancellation before final publication leaves the stream untouched. Once publication begins, a destination I/O failure can leave a partial write on that stream.
 
@@ -353,6 +357,25 @@ using (var target = File.Create("dump.sql.xz"))
 
 Each xz part is one Block whose header records its compressed and uncompressed sizes and whose dictionary is the level's or, for a smaller part, the smallest power of two that holds the part, so `xz -T` can also decode the parts in parallel. A Zstandard part is a run of blocks in the same frame that refers to nothing in an earlier part, and its window is no larger than the part. Matches don't cross part boundaries, so small parts cost some ratio; parts of a few MiB or more stay close to one-part output. Up to `MaxDegreeOfParallelism` parts are encoded at once while one more is filled, and each keeps its input buffer, encoded output and encoder until the writer is disposed, so memory grows with the thread count. Without `PartSize` the input is encoded as one part on the calling thread, as before.
 
+### Seekable Zstandard
+
+Set `ZstandardSeekTable` together with `PartSize` to write each part as its own frame and end the stream with a seek table, as the [Zstandard seekable format](https://github.com/facebook/zstd/blob/dev/contrib/seekable_format/zstd_seekable_compression_format.md) describes. The table sits in a skippable frame, so decoders that don't use it and read every frame still decode the whole stream (one that stops after the first frame returns only the first part), while readers that do skip the frames before a range and decode only the frames it touches.
+
+```csharp
+var options = new ArchiveCompressionOptions { PartSize = 1024 * 1024, ZstandardSeekTable = true };
+using (var source = File.OpenRead("app.log"))
+using (var target = File.Create("app.log.zst"))
+    ArchiveCodec.Compress(source, target, ArchiveCompression.Zstandard, options);
+
+using ArchiveReader reader = ArchiveReader.Open("app.log.zst");
+using Stream content = reader.OpenRead(0);
+content.Position = 700L * 1024 * 1024;    // seeks without decoding
+var buffer = new byte[4096];
+int read = content.Read(buffer, 0, buffer.Length);    // decodes only the frame that holds this position
+```
+
+`ArchiveReader.OpenRead` returns a seekable stream for a single Zstandard file with a seek table, from OfficeIMO or another producer. It decodes a whole frame when a read first reaches it and checks the frame against its table entry and checksums, so damage in a frame that is never read isn't reported. The exception is the start of the file: `ArchiveReader.Open` decodes frames until it has the first 512 bytes, to tell a TAR from a single file, so damage in a nonempty frame among them fails the open. Every frame decode, including one repeated after a seek, counts its decoded bytes against the operation's `MaxExpandedBytes` and `MaxCompressionRatio`. A frame that doesn't match its entry or checksum fails the read with `ArchiveCorruptionException`, and a frame whose window exceeds `MaxWindowBytes` fails it with a limit error. A compressed TAR with a seek table and a table that can't be used (inconsistent sizes, or an entry larger than `MaxWindowBytes`) are read the usual way, decoding the whole stream first.
+
 ## Decompress Zstandard
 
 ```csharp
@@ -386,7 +409,7 @@ using (var target = File.Create("notes"))
     ArchiveCodec.Decompress(source, target);
 ```
 
-The xz reader reads concatenated xz streams with stream padding. A block can use up to three Delta, x86, ARM or ARM64 filters before LZMA2. It verifies CRC-32, CRC-64 or SHA-256 block checks on the restored bytes and checks declared block sizes, the index and the footer. PowerPC, IA-64, ARM Thumb, SPARC and RISC-V filters raise `NotSupportedException`. The lzip reader reads concatenated lzip members and verifies each member's CRC-32, data size and member size. It rejects data after the last member.
+The xz reader reads concatenated xz streams with stream padding. A block can use up to three Delta, x86, PowerPC, IA-64, ARM, ARM Thumb, SPARC, ARM64 or RISC-V filters before LZMA2. It verifies CRC-32, CRC-64 or SHA-256 block checks on the restored bytes and checks declared block sizes, the index and the footer. The lzip reader reads concatenated lzip members and verifies each member's CRC-32, data size and member size. It rejects data after the last member.
 
 Both readers stream the decoded payload through a sliding dictionary and fixed working buffers. The XZ reader also keeps per-block records and buffers the index for verification. `MaxWindowBytes` defaults to 64 MiB, which fits `xz -9` and `lzip -9`. The output is limited by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. `MaxDecompressionWorkBytes` covers decoded bytes, each block or member, and each xz inverse filter pass. Malformed input raises `ArchiveCorruptionException` with the byte offset. Output is written as it is decoded, so a failure can leave partial output in the destination.
 
@@ -532,8 +555,12 @@ await using (ArchiveWriter sevenZip = ArchiveWriter.Create("docs.7z", ArchiveFor
 
 The 7z writer records directories, empty files, UTF-16 names, UTC times
 and CRC-32 for nonempty members. `Stored` and one independent stream per
-nonempty file are the defaults. Set `SevenZipArchiveWriterOptions.Solid`
-to group nonempty files in one folder of up to 256 MiB with either `Stored` or
+nonempty file are the defaults. For machine code, set
+`SevenZipArchiveWriterOptions.BranchFilter` to the matching instruction set,
+for example `ArchiveBranchFilter.RiscV`. The filter runs before Copy, LZMA or
+LZMA2 and starts at zero in each folder. A solid folder shares one filter
+across all its members. Set `SevenZipArchiveWriterOptions.Solid`
+to group nonempty files in one folder of up to 256 MiB with `Stored`, `Lzma` or
 `Lzma2`. LZMA2 stores chunks when compression would make them larger.
 Use `ArchiveFormat.TarLz4` for .tar.lz4, `ArchiveFormat.TarXz` for .tar.xz,
 `ArchiveFormat.TarLzip` for .tar.lz and `ArchiveFormat.TarBrotli` for .tar.br. An empty .tar.xz still contains the

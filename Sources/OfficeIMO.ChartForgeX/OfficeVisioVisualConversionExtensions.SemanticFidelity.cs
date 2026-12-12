@@ -81,7 +81,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
                 report.Warn(OfficeVisioVisualDiagnosticCode.ArtworkNotProjected, OfficeVisioVisualEntityKind.Node, node.Id, "artwork",
                     $"Node '{node.Id}' portable artwork remains in the CFX envelope because the native graph projection selected an editable Visio stencil.");
             }
-            if (node.Topology.SurfacePaths.Count > 0) {
+            if (node.Topology.SurfacePaths.Count > 0 && !(node.Width > 0 && node.Height > 0)) {
                 report.Warn(OfficeVisioVisualDiagnosticCode.NodeShapeNormalized, OfficeVisioVisualEntityKind.Node, node.Id, "nodeSurfacePaths",
                     $"Node '{node.Id}' uses an editable native Visio shape. Its custom surface geometry remains in the CFX envelope.");
             }
@@ -106,7 +106,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             bool resolvedRoute = preserve && edge.ResolvedRoute.Count >= 2;
             bool resolvedLabel = preserve && edge.ResolvedLabelBounds.HasValue;
             if ((!preserve && topology.Waypoints.Count > 0) || topology.DashPattern.Count > 0 || topology.SourceMarker.HasValue || topology.TargetMarker.HasValue ||
-                topology.StrokeWidth.HasValue || topology.Opacity.HasValue || topology.IsMuted || topology.RoutingPriority != 0 || topology.RouteLane.HasValue ||
+                topology.StrokeWidth == 0 || topology.Opacity.HasValue || topology.IsMuted || topology.RoutingPriority != 0 || topology.RouteLane.HasValue ||
                 (!resolvedLabel && (topology.LabelOffsetX != 0D || topology.LabelOffsetY != 0D || topology.LabelAnchor != null || topology.LabelAnchorNodeId != null)) ||
                 topology.LayoutInference != TopologyEdgeLayoutInference.None || topology.PreferredLength.HasValue || topology.MinimumRankSpan != 0 ||
                 topology.Routing == TopologyEdgeRouting.Curved || (!resolvedRoute && topology.Routing == TopologyEdgeRouting.ObstacleAvoidingOrthogonal) ||

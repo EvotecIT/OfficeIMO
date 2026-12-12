@@ -627,7 +627,7 @@ else {
     $after = [Array]::FindIndex($toc.ToArray(), [Predicate[object]] { param($entry) $entry.title -ceq 'Getting Started' })
     $toc.Insert($after + 1, $section)
 }
-$expectedToc = ($toc.ToArray() | ConvertTo-Json -Depth 20 -AsArray) + "`n"
+$expectedToc = (($toc.ToArray() | ConvertTo-Json -Depth 20 -AsArray) -replace "`r`n", "`n") + "`n"
 #endregion
 
 #region Write or verify
