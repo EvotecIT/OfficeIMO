@@ -188,7 +188,7 @@ public sealed partial class OfficeConversionOptions {
         copy.JupyterHtml = JupyterHtml?.Clone();
         copy.JupyterWord = JupyterWord?.Clone();
         copy.JupyterMarkdown = JupyterMarkdown?.Clone();
-        copy.PdfWord = PdfWord?.Clone(); copy.PdfExcel = PdfExcel?.Clone(); copy.PdfPowerPoint = PdfPowerPoint?.Snapshot();
+        copy.PdfWord = PdfWord?.Clone(); copy.PdfExcel = PdfExcel?.Clone(); copy.PdfPowerPoint = PdfPowerPoint?.Clone();
         copy.CsvSave = CsvSave?.Clone();
         copy.Data = Data?.Clone();
         if (copy.PdfExcel != null) copy.PdfExcel.ReadOptions = PdfExcel?.ReadOptions?.Clone();

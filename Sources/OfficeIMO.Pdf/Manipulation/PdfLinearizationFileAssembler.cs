@@ -90,14 +90,14 @@ internal static class PdfLinearizationFileAssembler {
         if (linearization.Length != placeholderLinearization.Length || firstXref.Length != placeholderFirstXref.Length) {
             throw new InvalidOperationException("Linearized PDF fixed-width planning changed between assembly passes.");
         }
-        if (options.MaximumOutputBytes.HasValue && fileLength > options.MaximumOutputBytes.Value) {
+        if (options.MaxOutputBytes.HasValue && fileLength > options.MaxOutputBytes.Value) {
             throw PdfOutputLimitErrors.Create("The optimized PDF exceeded the configured output limit while it was being serialized.");
         }
 
         using var output = new MemoryStream(checked((int)fileLength));
         using var boundedOutput = new PdfBoundedWriteStream(
             output,
-            options.MaximumOutputBytes,
+            options.MaxOutputBytes,
             "The optimized PDF exceeded the configured output limit while it was being serialized.");
         Write(boundedOutput, header);
         Write(boundedOutput, linearization);
@@ -156,7 +156,7 @@ internal static class PdfLinearizationFileAssembler {
                 numbering.NumberMap[sourceId],
                 objects[sourceId].Value,
                 context);
-            retainedBytes = AddRetainedBytes(retainedBytes, bytes.LongLength, options.MaximumOutputBytes);
+            retainedBytes = AddRetainedBytes(retainedBytes, bytes.LongLength, options.MaxOutputBytes);
             return bytes;
         }
 

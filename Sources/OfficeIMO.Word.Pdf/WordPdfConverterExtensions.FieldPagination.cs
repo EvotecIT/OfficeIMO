@@ -19,13 +19,12 @@ namespace OfficeIMO.Word.Pdf {
         /// <remarks>
         /// Field pagination lays the document out exactly as
         /// <see cref="SaveAsPdf(WordDocument, string, WordPdfExportOptions?, CancellationToken)"/> does with the same options:
-        /// the same font registrations and substitutions in <see cref="WordPdfExportOptions.PdfOptions"/>, the same
-        /// <see cref="WordPdfExportOptions.FontFamily"/>, <see cref="WordPdfExportOptions.TextFallbacks"/>, page settings and
-        /// <see cref="WordPdfExportOptions.ResourcePolicy"/>. A policy that forbids system fonts, such as
+        /// the same font registrations, substitutions, body font, text fallbacks and resource policy in
+        /// <see cref="WordPdfExportOptions.PdfOptions"/>, and the same page settings. A policy that forbids system fonts, such as
         /// <see cref="OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic"/>, therefore gives the same page numbers on every host.
         /// The options are copied when this method is called; later changes to <paramref name="layoutOptions"/> do not affect the result.
-        /// Loss reporting does not apply: <see cref="WordPdfExportOptions.FailOnLoss"/> never stops a field update, and
-        /// <see cref="WordPdfExportOptions.DateTimeFieldUpdateOptions"/> is ignored because the field update owns DATE and TIME fields.
+        /// Loss reporting does not apply: <see cref="OfficeOutputOptions.LossPolicy"/> never stops a field update, and
+        /// <see cref="WordPdfExportOptions.DateTimeFields"/> is ignored because the field update owns DATE and TIME fields.
         /// </remarks>
         /// <param name="options">Field refresh settings to copy; the caller's instance is unchanged.</param>
         /// <param name="layoutOptions">PDF export options whose layout supplies the page numbers.</param>

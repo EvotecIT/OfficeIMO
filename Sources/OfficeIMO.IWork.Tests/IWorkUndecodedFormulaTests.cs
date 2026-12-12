@@ -3,6 +3,43 @@ using OfficeIMO.IWork;
 namespace OfficeIMO.IWork.Tests;
 
 public sealed partial class IWorkBoundaryTests {
+    [Theory]
+    [InlineData(IWorkDocumentKind.Pages)]
+    [InlineData(IWorkDocumentKind.Numbers)]
+    [InlineData(IWorkDocumentKind.Keynote)]
+    public void Ambiguous_offsets_exclude_only_the_aliased_cells_from_formula_evidence(IWorkDocumentKind kind) {
+        byte[] header = UndecodedFormulaCell("truncatedValue").Take(12).ToArray();
+        byte[] row = Message(VarintField(1, 0), BytesField(6, Message(header, header)),
+            BytesField(7, new byte[] { 0, 0, 12, 0, 0, 0 }));
+        using var package = TableDependencyPackage(kind, Message(), columns: 3, tilePayload: BytesField(5, row));
+        IWorkConversionReport report = ConvertUnitReport(package, kind, visual: false);
+        Assert.True(report.IsPartialEditableReconstruction);
+        var formula = Assert.Single(report.FormulaCells);
+        Assert.Equal((1, 2), (formula.Row, formula.Column));
+        Assert.False(formula.ExpressionIsAssessed);
+        Assert.Equal(IWorkFormulaCacheStatus.Unassessed, formula.CacheStatus);
+        Assert.Equal(2, Assert.Single(report.SourceCellIssues).Column);
+    }
+
+    [Fact]
+    public void Unselected_prefix_is_unassessed_even_when_a_later_cell_is_readable() {
+        byte[] prefix = UndecodedFormulaCell("truncatedValue").Take(12).ToArray();
+        byte[] cell = new byte[20];
+        cell[0] = 5;
+        cell[1] = 2;
+        WriteUInt32(cell, 8, 2);
+        Buffer.BlockCopy(BitConverter.GetBytes(42d), 0, cell, 12, 8);
+        byte[] row = Message(VarintField(1, 0), BytesField(6, Message(prefix, cell)),
+            BytesField(7, new byte[] { 3, 0 }), VarintField(8, 1));
+        using var package = TableDependencyPackage(IWorkDocumentKind.Numbers, Message(), tilePayload: BytesField(5, row));
+        var report = ConvertUnitReport(package, IWorkDocumentKind.Numbers, visual: false);
+        Assert.True(report.IsPartialEditableReconstruction);
+        Assert.Empty(report.FormulaCells);
+        Assert.Equal("5[1]/6", Assert.Single(report.SourceDeclarationIssues).FieldPath);
+        Assert.Contains(report.Diagnostics, d => d.Code == "IWORK_TABLE_ROW_STORAGE_UNASSESSED"
+            && d.LossKind == OfficeConversionLossKind.Unassessed);
+    }
+
     public static IEnumerable<object[]> UndecodedFormulaCases() {
         foreach (IWorkDocumentKind kind in new[] { IWorkDocumentKind.Pages,
                 IWorkDocumentKind.Numbers, IWorkDocumentKind.Keynote }) {

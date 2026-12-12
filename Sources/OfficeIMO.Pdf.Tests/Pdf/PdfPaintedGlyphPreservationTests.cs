@@ -116,7 +116,7 @@ public sealed class PdfPaintedGlyphPreservationTests {
         if (preservesPaintedGlyphs) report.ThrowIfLoss();
         else Assert.Contains(report.Warnings, warning => warning.Code == "unsupported-bidirectional-text-layout");
 
-        Assert.NotEmpty(document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        Assert.NotEmpty(document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         if (preservesPaintedGlyphs) report.ThrowIfLoss();
         else Assert.Contains(report.Warnings, warning => warning.Code == "unsupported-bidirectional-text-layout");
     }

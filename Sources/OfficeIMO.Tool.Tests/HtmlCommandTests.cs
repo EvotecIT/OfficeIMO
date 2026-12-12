@@ -363,7 +363,7 @@ public sealed class HtmlCommandTests {
             OfficeFontStyle.Regular,
             out double width));
         Assert.True(width > 0D);
-        Assert.Equal("Tool Layout Contract", options.FontFamily?.FamilyName);
+        Assert.Equal("Tool Layout Contract", options.PdfOptions.FontFamily);
     }
 
     [Fact]

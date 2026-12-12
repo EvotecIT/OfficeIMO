@@ -28,7 +28,7 @@ internal sealed class XpsPdfLogicalStructure {
         // authored. Every other loss must be explicit rather than silently tagged.
         var losses = logical.Diagnostics.Where(d => !d.StartsWith("Story fragment has no declared story address: ", StringComparison.Ordinal)).ToArray();
         if (losses.Length != 0 || logical.Pages.Any(p => p.HasUnresolvedNames || !p.IsComplete))
-            throw new NotSupportedException("Native XPS structure cannot be mapped without loss. Use preserveLogicalStructure: false for paint and markup-order text. " + string.Join("; ", losses.Take(8)));
+            throw new NotSupportedException("Native XPS structure cannot be mapped without loss. Set PdfOptions.TaggedStructureMode to None for paint and markup-order text. " + string.Join("; ", losses.Take(8)));
         foreach (var story in logical.Stories) {
             _token.ThrowIfCancellationRequested();
             bool artifact = story.Type != XpsStoryFragmentType.Content;

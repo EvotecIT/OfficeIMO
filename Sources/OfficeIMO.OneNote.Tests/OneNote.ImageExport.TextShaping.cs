@@ -50,7 +50,7 @@ public sealed class OneNoteImageExportTextShapingTests {
 
         OfficeIMO.Pdf.PdfDocument result = section.ToVisualPdf(options, out OfficeConversionReport resultReport);
 
-        Assert.NotEmpty(result.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        Assert.NotEmpty(result.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(provider.Requests, request =>
             request.Text == "A" &&
             request.Language == "ar-SA");

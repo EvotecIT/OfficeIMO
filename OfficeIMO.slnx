@@ -183,6 +183,7 @@
   <Project Path="Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Email/OfficeIMO.Email.csproj" />
   <Project Path="Sources/OfficeIMO.Epub.Image/OfficeIMO.Epub.Image.csproj" />
+  <Project Path="Sources/OfficeIMO.Epub.Tests/OfficeIMO.Epub.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Epub/OfficeIMO.Epub.csproj" />
   <Project Path="Sources/OfficeIMO.Fb2/OfficeIMO.Fb2.csproj" />
   <Project Path="Sources/OfficeIMO.Fb2.Tests/OfficeIMO.Fb2.Tests.csproj" />

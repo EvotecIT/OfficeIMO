@@ -28,7 +28,7 @@ public sealed partial class PdfTableCellViewportTests {
             content.Item(item => item.Paragraph(paragraph => paragraph.AddText("BeforeTable")).Spacer(global::OfficeIMO.OfficeLength.Points(30)));
             if (mode == "flow") content.Item(item => item.Table(rows, style: style));
             else content.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style)));
-        }))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.DoesNotContain("Row1", pdf.GetPage(1).Text);
         Assert.Contains("Row1", pdf.GetPage(2).Text);

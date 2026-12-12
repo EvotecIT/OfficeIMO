@@ -61,7 +61,7 @@ public sealed class PdfIndependentReverseConversionTests {
         for (int row = 0; row < fixture.Table.Length; row++) Assert.Equal(fixture.Table[row], table.Rows[row]);
 
         // The independently authored labels establish the first row as headers.
-        var options = new PdfExcelExportOptions { UseFirstRowAsHeader = true };
+        var options = new PdfExcelExportOptions { HeaderRow = PdfExcelHeaderRow.FirstRow };
         if (route == "xlsx") AssertExcelCells(source, fixture.Table, options);
         else AssertOdsCells(source, fixture.Table, options);
     }
@@ -136,7 +136,7 @@ public sealed class PdfIndependentReverseConversionTests {
     }
 
     private static void AssertOdsCells(PdfDocumentReadResult source, string[][] expected, PdfExcelExportOptions options) {
-        PdfOdsConversionResult result = source.ConvertToOdsWithEvidence(new PdfOdsExportOptions { PdfOptions = options }, default);
+        PdfOdsConversionResult result = source.ConvertToOdsWithEvidence(new PdfOdsExportOptions { PdfExcelOptions = options }, default);
         Assert.Equal(expected.Length - 1, Assert.Single(result.Report.PdfReport.Entries).RowCount);
         Assert.True(result.Report.PdfReport.HasOmittedPageContent);
         using var bytes = new MemoryStream(result.Value.ToBytes());

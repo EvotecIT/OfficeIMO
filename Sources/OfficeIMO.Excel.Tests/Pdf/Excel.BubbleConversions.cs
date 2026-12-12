@@ -56,7 +56,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         // Compare scale to the same input at 100%, independently in PDF and raster output.
         if (scale == 200) {
             using var normalDocument = ReloadBubbleConversion(document, native => native.GetFirstChild<C.BubbleScale>()!.Val = 100U);
-            double[] normal = PdfBubbleDiameters(normalDocument.ToPdf(WideBubblePage()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }), color);
+            double[] normal = PdfBubbleDiameters(normalDocument.ToPdf(WideBubblePage()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }), color);
             Assert.InRange(diameters[1] / normal[1], 1.999D, 2.001D);
             double[] normalRaster = RasterBubbleDiameters(BubbleConversionChart(normalDocument).ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png }).Bytes, color);
             double[] enlargedRaster = RasterBubbleDiameters(png.Bytes, color);
@@ -106,14 +106,14 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         Assert.True(chart.TryGetSnapshot(out var snapshot));
         var colors = snapshot.Data.Series.Select(series => OfficeColor.Parse(series.SeriesColorArgb!)).ToArray();
         Assert.NotEqual(colors[0], colors[1]);
-        byte[] pdf = document.ToPdf(WideBubblePage()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = document.ToPdf(WideBubblePage()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         byte[] png = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Png }).Bytes;
         foreach (OfficeColor color in colors) {
             Assert.Equal(2, PdfBubbleDiameters(pdf, color).Length);
             Assert.Equal(2, RasterBubbleDiameters(png, color).Length);
         }
         var palette = new[] { OfficeColor.Parse("008080"), OfficeColor.Parse("A000A0") };
-        byte[] overridden = document.ToPdf(WideBubblePage(new ExcelPdfExportOptions { ChartStyle = new OfficeChartStyle(palette: palette) })).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] overridden = document.ToPdf(WideBubblePage(new ExcelPdfExportOptions { ChartStyle = new OfficeChartStyle(palette: palette) })).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         foreach (OfficeColor color in palette) Assert.Equal(2, PdfBubbleDiameters(overridden, color).Length);
     }
 
@@ -137,7 +137,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         if (printArea) sheet.PageSetup.PrintArea = "B2:C3";
         Assert.True(chart.TryGetSnapshot(out var snapshot));
         OfficeColor color = OfficeColor.Parse(snapshot.Data.Series[0].SeriesColorArgb!);
-        Assert.Equal(printArea ? 0 : 2, PdfBubbleDiameters(document.ToPdf(WideBubblePage()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }), color).Length);
+        Assert.Equal(printArea ? 0 : 2, PdfBubbleDiameters(document.ToPdf(WideBubblePage()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }), color).Length);
     }
 
     [Fact]
@@ -147,14 +147,14 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         using var document = ReloadBubbleConversion(created, _ => { });
         document.Sheets[0].Cell(1000, 1).Value("Far source");
         document.Sheets[0].Cell(1001, 3).Value("Tail");
-        byte[] bytes = document.ToPdf(new ExcelPdfExportOptions { WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new ExcelPdfExportOptions { WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var read = UglyToad.PdfPig.PdfDocument.Open(bytes);
         Assert.Single(read.GetPages());
         Assert.Contains("Tail", read.GetPage(1).Text, StringComparison.Ordinal);
         // Canvas geometry must also retain those distant cells within the physical page.
         // At 100 % the chart and the distant cells print on their own pages; the blank
         // rows between them produce no pages.
-        using var canvas = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var canvas = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.InRange(canvas.NumberOfPages, 1, 4);
         var page = Assert.Single(canvas.GetPages(), candidate => candidate.Text.Contains("Tail", StringComparison.Ordinal));
         Assert.All(page.Letters, letter => {

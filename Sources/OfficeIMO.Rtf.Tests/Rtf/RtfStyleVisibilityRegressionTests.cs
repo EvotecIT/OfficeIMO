@@ -65,7 +65,7 @@ public class RtfStyleVisibilityRegressionTests {
     public void PdfOmitsInheritedHiddenTextAndRetainsExplicitVisibleOverrides() {
         RtfDocument document = RtfDocument.Parse(Input).Document;
         string text = OfficeIMO.Pdf.PdfReadDocument.Open((document.ToPdf(new RtfPdfExportOptions {
-            ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
         })).ToBytes()).ExtractText();
         Assert.DoesNotContain("Secret marker", text, StringComparison.Ordinal);
         Assert.Contains("Visible marker", text, StringComparison.Ordinal);

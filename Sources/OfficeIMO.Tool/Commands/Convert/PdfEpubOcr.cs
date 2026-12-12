@@ -13,11 +13,12 @@ internal static class PdfEpubOcr {
         if (pages != null && !PdfPageSelection.TryParse(pages, out selection))
             throw new ArgumentException("OCR pages must be one-based page numbers or ranges, such as 2,4-6.");
 
-        return new PdfEpubOptions {
+        var options = new PdfEpubOptions {
             Layout = layout ?? PdfEpubLayout.Auto,
-            OcrLanguage = language,
             OcrPages = selection,
             OcrEngine = catalog.Create("tesseract-cli", providerOptions)
         };
+        options.OcrOptions.Language = language;
+        return options;
     }
 }

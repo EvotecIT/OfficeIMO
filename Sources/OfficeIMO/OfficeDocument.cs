@@ -41,7 +41,7 @@ public static partial class OfficeDocument {
                 ".docx" or ".docm" or ".dotx" or ".dotm" => WordDocument.InspectContentSafety(source, settings.ContentSafety, cancellationToken),
                 ".xlsx" or ".xlsm" or ".xltx" or ".xltm" or ".xlsb" or ".xls" or ".xlam" => ExcelDocument.InspectContentSafety(source, settings.ContentSafety),
                 ".pptx" or ".pptm" or ".potx" or ".potm" or ".ppsx" or ".ppsm" => PowerPointDocument.InspectContentSafety(source, settings.ContentSafety),
-                ".pdf" => PdfDocument.InspectContentSafety(source, settings.ContentSafety, settings.Formats.Pdf?.ReadOptions),
+                ".pdf" => PdfDocument.InspectContentSafety(source, settings.ContentSafety, AssignedPdfLoadOptions(settings.Formats.Pdf)),
                 _ => throw new NotSupportedException("Concealed-content inspection is not supported for this source format.")
             };
         }
@@ -55,7 +55,7 @@ public static partial class OfficeDocument {
                 ".vsdx" or ".vsdm" or ".vstx" or ".vstm" or ".vssx" or ".vssm" => VisioDocument.InspectProvenance(source, provenance),
                 ".odt" or ".ods" or ".odp" or ".odg" or ".ott" or ".ots" or ".otp" or ".otg" => OdfDocument.InspectProvenance(source, provenance),
                 ".epub" => EpubDocument.InspectProvenance(source, provenance),
-                ".pdf" => PdfProvenance.InspectFile(source, provenance, settings.Formats.Pdf?.ReadOptions),
+                ".pdf" => PdfProvenance.InspectFile(source, provenance, AssignedPdfLoadOptions(settings.Formats.Pdf)),
                 _ => throw new NotSupportedException("Provenance inspection is not supported for this source format.")
             };
         }

@@ -80,7 +80,7 @@ internal static class ScanQualityCorpus {
 
         using PdfDocument document = CorpusPdfInput.Load(input);
         PdfSearchableOcrReview review = await document.PrepareSearchableOcrAsync(recording, new PdfOcrMergeOptions {
-            Dpi = 300, MinimumConfidence = 0, DetectOrientation = cleanup, ProviderTimeout = TimeSpan.FromSeconds(35),
+            Dpi = 300, MinConfidence = 0, DetectOrientation = cleanup, ProviderTimeout = TimeSpan.FromSeconds(35),
             ScanProcessing = cleanup ? new OfficeScanProcessingOptions() : null
         }, token);
         PdfSearchableOcrResult written = review.ApplyAll(token);

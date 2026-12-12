@@ -130,7 +130,7 @@ public sealed class PdfLogicalParagraphContinuationTests {
         PdfDocumentReadResult document = LoadTwoPageDocument("first segment", "second segment");
 
         Assert.Throws<ArgumentOutOfRangeException>(() => document.GetParagraphContinuationGroups(
-            new PdfLogicalParagraphContinuationOptions { MinimumConfidence = 1.1D }));
+            new PdfLogicalParagraphContinuationOptions { MinConfidence = 1.1D }));
     }
 
     [Fact]

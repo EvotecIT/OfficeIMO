@@ -191,8 +191,8 @@ namespace OfficeIMO.Word.Pdf {
             if (navigation.Length > 0) {
                 pdf.TableOfContents(new PdfCore.PdfTableOfContentsOptions {
                     Title = null,
-                    MinimumLevel = tableOfContent.MinLevel,
-                    MaximumLevel = tableOfContent.MaxLevel,
+                    MinLevel = tableOfContent.MinLevel,
+                    MaxLevel = tableOfContent.MaxLevel,
                     IndentPerLevel = global::OfficeIMO.OfficeLength.Points(22D),
                     Entries = navigation
                 });

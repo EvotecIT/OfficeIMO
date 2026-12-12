@@ -20,8 +20,7 @@ namespace OfficeIMO.Word.Pdf {
             bool clipToParagraphFragment = ordinaryStoryParagraph && paragraphNode.Ancestors().Any(story =>
                 story.IsW("hdr") || story.IsW("ftr"));
             if (!allowFrameOverflow && !runs.Any(run => IsNativeRenderableTextRun(run, paragraph))) return images;
-            int limit = options?.MaxImagesPerParagraph ?? 1_000;
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit, nameof(WordPdfExportOptions.MaxImagesPerParagraph));
+            int limit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
             int count = 0;
             foreach (WordParagraph run in runs) {
                 if (IsNativeHiddenTextRun(run, paragraph)) continue;

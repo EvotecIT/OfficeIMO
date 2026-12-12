@@ -43,7 +43,7 @@ public sealed class PowerPointPdfSlideLinkTests {
         PowerPointAutoShape line = first.AddShape(OfficePresetShapeType.StraightConnector1, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(0));
         line.OutlineColor = OfficeColor.Parse("000000"); line.OutlineWidth = global::OfficeIMO.OfficeLength.Points(2);
         line.Rotation = rotation; line.Hyperlink(second);
-        PdfCore.PdfLinkAnnotation link = Assert.Single(PdfCore.PdfInspector.Inspect(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })).LinkAnnotations);
+        PdfCore.PdfLinkAnnotation link = Assert.Single(PdfCore.PdfInspector.Inspect(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report })).LinkAnnotations);
         OfficeTransform transform = new OfficeImageFrameTransform(rotation, 120, 40, false, false).CreateDestinationTransform();
         OfficePoint[] corners = new[] { new OfficePoint(19, 39), new OfficePoint(221, 39),
             new OfficePoint(19, 41), new OfficePoint(221, 41) }.Select(transform.TransformPoint).ToArray();
@@ -91,7 +91,7 @@ public sealed class PowerPointPdfSlideLinkTests {
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "native-exports",
             "keynote-slide-links-v15.4.pptx");
         using var presentation = PowerPointDocument.Load(path);
-        PdfCore.PdfDocumentInfo pdf = PdfCore.PdfInspector.Inspect(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        PdfCore.PdfDocumentInfo pdf = PdfCore.PdfInspector.Inspect(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(3, pdf.Pages.Count);
         Assert.Equal(new int?[] { 2, 2, 1 }, pdf.LinkAnnotations.Select(link => pdf.NamedDestinations.Single(
             destination => destination.Name == link.DestinationName).PageNumber));
@@ -144,7 +144,7 @@ public sealed class PowerPointPdfSlideLinkTests {
         omitted.Paragraphs[0].Runs[0].Hyperlink(hidden);
         omitted.Hyperlink(hidden);
 
-        var options = new PowerPointPdfExportOptions { IncludeHiddenSlides = includeHidden };
+        var options = new PowerPointPdfExportOptions { Content = (includeHidden ? (PowerPointPdfContent.Default) | PowerPointPdfContent.HiddenSlides : (PowerPointPdfContent.Default) & ~PowerPointPdfContent.HiddenSlides) };
         PdfCore.PdfDocumentConversionResult conversion = presentation.ConvertToPdfWithEvidence(options);
         PdfCore.PdfDocumentInfo pdf = PdfCore.PdfInspector.Inspect(conversion.ToBytes());
         Assert.Equal(includeHidden ? 3 : 2, pdf.Pages.Count);
@@ -160,8 +160,8 @@ public sealed class PowerPointPdfSlideLinkTests {
                 && d.LossKind == OfficeConversionLossKind.Omission));
         }
         // Reusing caller options must not retain an earlier operation's destination set.
-        options.IncludeHiddenSlides = !includeHidden;
-        PdfCore.PdfDocumentInfo opposite = PdfCore.PdfInspector.Inspect(presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        options.Content ^= PowerPointPdfContent.HiddenSlides;
+        PdfCore.PdfDocumentInfo opposite = PdfCore.PdfInspector.Inspect(presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(!includeHidden, opposite.NamedDestinations.Any(d => d.Name == "powerpoint-slide-2"));
     }
 
@@ -228,9 +228,9 @@ public sealed class PowerPointPdfSlideLinkTests {
         box.FontFamily = "Arial"; box.FontSize = global::OfficeIMO.OfficeLength.Points(14);
         box.Paragraphs[0].Runs[0].Hyperlink(second);
         PowerPointGroupShape group = first.GroupShapes(new PowerPointShape[] { box, first.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(110), OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(10)) });
-        PdfCore.PdfLinkAnnotation original = Assert.Single(PdfCore.PdfInspector.Inspect(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })).LinkAnnotations);
+        PdfCore.PdfLinkAnnotation original = Assert.Single(PdfCore.PdfInspector.Inspect(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report })).LinkAnnotations);
         group.Rotation = 30; group.HorizontalFlip = true;
-        PdfCore.PdfLinkAnnotation actual = Assert.Single(PdfCore.PdfInspector.Inspect(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })).LinkAnnotations);
+        PdfCore.PdfLinkAnnotation actual = Assert.Single(PdfCore.PdfInspector.Inspect(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report })).LinkAnnotations);
         OfficeTransform matrix = new OfficeImageFrameTransform(30, 140, 80, true, false).CreateDestinationTransform();
         OfficePoint[] corners = new[] { new OfficePoint(original.X1, 220 - original.Y1),
             new OfficePoint(original.X1, 220 - original.Y2), new OfficePoint(original.X2, 220 - original.Y1),

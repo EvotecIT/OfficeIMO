@@ -8,7 +8,7 @@ internal static partial class RtfPdfConverter {
             return;
         }
 
-        if (!options.IncludeNotes) {
+        if (!options.Includes(RtfPdfContent.Notes)) {
             AddConversionWarning(
                 options,
                 "NotesSkipped",

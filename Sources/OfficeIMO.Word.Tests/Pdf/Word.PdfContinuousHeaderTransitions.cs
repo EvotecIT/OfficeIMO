@@ -64,7 +64,7 @@ public partial class Word {
         using WordDocument source = WordDocument.Load(new MemoryStream(
             CreateContinuousHeaderSource(changedHeader: true, bodyBreak: false, successor: "inherited")));
 
-        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
 
         Assert.Equal(2, pdf.NumberOfPages);
         AssertContinuousHeaderPage(pdf, 1, "HEADER A");
@@ -81,7 +81,7 @@ public partial class Word {
         using WordDocument source = WordDocument.Load(new MemoryStream(
             CreateContinuousHeaderSource(changedHeader: true, bodyBreak: false, successor: "explicit")));
 
-        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
 
         Assert.Equal(2, pdf.NumberOfPages);
         AssertContinuousHeaderPage(pdf, 1, "HEADER A");
@@ -97,7 +97,7 @@ public partial class Word {
         using WordDocument source = WordDocument.Load(new MemoryStream(
             CreateContinuousHeaderSource(changedHeader: true, bodyBreak: false, overflowParagraphs: flowParagraphs)));
 
-        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
 
         Assert.True(pdf.NumberOfPages >= 3);
         AssertContinuousHeaderPage(pdf, 1, "HEADER A");
@@ -113,8 +113,8 @@ public partial class Word {
         using WordDocument control = WordDocument.Load(new MemoryStream(
             CreateContinuousHeaderSource(changedHeader: true, bodyBreak: true)));
 
-        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        using var ordinary = PdfPigDocument.Open(control.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        using var ordinary = PdfPigDocument.Open(control.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
 
         Assert.Equal(2, pdf.NumberOfPages);
         AssertContinuousHeaderPage(pdf, 1, "HEADER A");
@@ -139,8 +139,8 @@ public partial class Word {
         using WordDocument control = WordDocument.Load(new MemoryStream(
             CreateContinuousHeaderSource(changedHeader: true, bodyBreak: false)));
 
-        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        using var ordinary = PdfPigDocument.Open(control.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        using var ordinary = PdfPigDocument.Open(control.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
 
         Assert.Equal(1, pdf.NumberOfPages);
         AssertContinuousHeaderPage(pdf, 1, "HEADER A");
@@ -157,7 +157,7 @@ public partial class Word {
         using WordDocument source = WordDocument.Load(new MemoryStream(
             CreateContinuousHeaderSource(changedHeader: true, bodyBreak: true, discriminator: "successive")));
 
-        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
 
         Assert.Equal(2, pdf.NumberOfPages);
         AssertContinuousHeaderPage(pdf, 1, "HEADER A");

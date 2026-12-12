@@ -169,7 +169,7 @@ public sealed class PdfAssetExtractionTests {
         IReadOnlyList<string> files = document.ExtractAssetsTo(_ => new MemoryStream());
         Assert.Equal(pageCount, files.Count(file => file.StartsWith("pages/", StringComparison.Ordinal)));
         PdfReadLimitException limit = Assert.Throws<PdfReadLimitException>(() =>
-            document.ExtractAssetsTo(_ => new MemoryStream(), new PdfAssetExtractionOptions { MaximumInspectionWork = 1 }));
+            document.ExtractAssetsTo(_ => new MemoryStream(), new PdfAssetExtractionOptions { MaxInspectionWork = 1 }));
         Assert.Equal(PdfReadLimitKind.UnderstandingArtifacts, limit.Kind);
     }
 
@@ -180,7 +180,7 @@ public sealed class PdfAssetExtractionTests {
         Directory.CreateDirectory(parent);
         try {
             Assert.Throws<InvalidDataException>(() =>
-                document.ExtractAssets(Path.Combine(parent, "output"), new PdfAssetExtractionOptions { MaximumOutputBytes = 1 }));
+                document.ExtractAssets(Path.Combine(parent, "output"), new PdfAssetExtractionOptions { MaxOutputBytes = 1 }));
             Assert.Empty(Directory.EnumerateFileSystemEntries(parent));
         } finally {
             Directory.Delete(parent, recursive: true);

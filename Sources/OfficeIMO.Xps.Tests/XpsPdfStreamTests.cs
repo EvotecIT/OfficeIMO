@@ -9,7 +9,7 @@ public sealed class XpsPdfStreamTests {
     public void RepeatedPageOccurrencesShareProjectionCommandBudget() {
         var document = XpsDocument.Create();
         var page = document.AddPage(100, 100).AddPath("M10,10H20V20H10Z").Page;
-        var options = new XpsPdfExportOptions { MaximumPathCommands = 8 };
+        var options = new XpsPdfExportOptions { MaxPathCommands = 8 };
         using (var single = new MemoryStream())
             Assert.Equal(1, document.SaveAsPdf(single, options).ItemsWritten);
 
@@ -18,7 +18,7 @@ public sealed class XpsPdfStreamTests {
         output.Position = 2;
 
         InvalidDataException error = Assert.Throws<InvalidDataException>(() => document.SaveAsPdf(output, options));
-        Assert.Contains("MaximumPathCommands", error.Message, StringComparison.Ordinal);
+        Assert.Contains("MaxPathCommands", error.Message, StringComparison.Ordinal);
         Assert.Equal(new byte[] { 1, 2, 3 }, output.ToArray());
         Assert.Equal(2, output.Position);
     }
@@ -30,7 +30,7 @@ public sealed class XpsPdfStreamTests {
         var document = Create(XpsFormat.OpenXps, new[] { "Alpha", "Beta" });
         document.Pages[0].ReplaceStoryFragmentsMarkup(Fragments(document, null, null, Paragraph(document.StructureNamespace, "Beta", "Alpha")));
         using var output = new MemoryStream();
-        OfficeConversionReport saved = document.SaveAsPdf(output, new XpsPdfExportOptions { PreserveLogicalStructure = semantics });
+        OfficeConversionReport saved = document.SaveAsPdf(output, new XpsPdfExportOptions { PdfOptions = new PdfCreateOptions { TaggedStructureMode = semantics ? PdfTaggedStructureMode.CatalogMarkers : PdfTaggedStructureMode.None } });
         Assert.Equal(document.Pages.Count, saved.ItemsWritten);
         Assert.True(output.CanWrite); Assert.True(output.Length > 0);
         var read = PdfDocument.Load(new System.IO.MemoryStream(output.ToArray()));

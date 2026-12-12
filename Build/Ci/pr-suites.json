@@ -431,6 +431,10 @@
       "project": "Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj"
     },
     {
+      "name": "Epub",
+      "project": "Sources/OfficeIMO.Epub.Tests/OfficeIMO.Epub.Tests.csproj"
+    },
+    {
       "name": "Excel",
       "project": "Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj"
     },

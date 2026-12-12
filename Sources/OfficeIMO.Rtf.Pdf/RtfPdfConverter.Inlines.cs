@@ -221,7 +221,7 @@ internal static partial class RtfPdfConverter {
     }
 
     private static void AppendRun(RtfDocument document, RtfRun run, List<PdfCore.PdfTextRun> runs, RtfPdfExportOptions options, PdfRenderState state, bool collectNotes = true, string? inheritedLinkUri = null, string? inheritedLinkDestinationName = null, string? inheritedLinkContents = null) {
-        if (run.Hidden && !options.IncludeHiddenText) {
+        if (run.Hidden && !options.Includes(RtfPdfContent.HiddenText)) {
             AddConversionWarning(
                 options,
                 "HiddenTextSkipped",
@@ -277,7 +277,7 @@ internal static partial class RtfPdfConverter {
 
     private static void ReportUnsupportedRunFormatting(RtfRun run, RtfPdfExportOptions options) {
         var features = new List<string>();
-        if (run.Hidden && options.IncludeHiddenText) features.Add("hidden-visibility");
+        if (run.Hidden && options.Includes(RtfPdfContent.HiddenText)) features.Add("hidden-visibility");
         if ((run.UnderlineStyle != RtfUnderlineStyle.None && run.UnderlineStyle != RtfUnderlineStyle.Single)
             || run.UnderlineColorIndex.HasValue) features.Add("underline-style-or-color");
         if (run.DoubleStrikethrough) features.Add("double-strike");

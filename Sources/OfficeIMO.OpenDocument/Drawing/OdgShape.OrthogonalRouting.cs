@@ -31,7 +31,7 @@ public sealed partial class OdgShape {
     /// <summary>
     /// Searches a bounded set of orthogonal lanes avoiding the declared bounds of unrelated shapes.
     /// Padding is in connector-local points, before transforms. Up to 4096 bounded shapes and 32 lanes per direction are accepted.
-    /// Attached shapes and line/connector obstacles are ignored; groups must be supplied as individual bounded children.
+    /// Attached shapes and line/connector obstacles are ignored; groups use their transformed child envelope.
     /// No clear lane, unsupported input, or invalid geometry leaves the previous route intact. Native applications can reroute it.
     /// </summary>
     public void RouteOrthogonalAroundShapes(IEnumerable<OdgShape> obstacles, double padding = 6, int maxLanes = 12) =>
@@ -59,15 +59,32 @@ public sealed partial class OdgShape {
         var endAttachment = respectEscapeDirections ? ReadRoutingAttachment(false) : default;
         var bounds = new List<OdgRoutingObstacle>();
         var seen = new HashSet<XElement>();
-        foreach (OdgShape shape in shapes.Concat(new[] { startAttachment.Shape, endAttachment.Shape }.OfType<OdgShape>())) {
+        // Open only the groups on a terminal's ancestry. Siblings remain obstacles.
+        var terminalGroups = new HashSet<XElement>();
+        foreach (string id in new[] { StartShapeId, EndShapeId }.OfType<string>()) {
+            var target = PageElement?.Descendants().FirstOrDefault(element =>
+                (string?)element.Attribute(XNamespace.Xml + "id") == id || (string?)element.Attribute(OdfNamespaces.Draw + "id") == id);
+            if (target != null) terminalGroups.UnionWith(target.Ancestors(OdfNamespaces.Draw + "g"));
+        }
+        var pending = new Queue<OdgShape>(shapes.Concat(new[] { startAttachment.Shape, endAttachment.Shape }.OfType<OdgShape>()));
+        int expanded = 0;
+        while (pending.Count != 0) {
+            OdgShape shape = pending.Dequeue();
             if (shape == null) throw new ArgumentException("Obstacle shapes cannot contain null entries.", nameof(obstacles));
             if (!ReferenceEquals(Document, shape.Document) || PageElement == null || !ReferenceEquals(PageElement, shape.PageElement))
                 throw new ArgumentException("Obstacles must belong to the connector's drawing page.", nameof(obstacles));
             if (!seen.Add(shape.Element) || shape.ElementName is "line" or "connector" ||
                 (!respectEscapeDirections && shape.XmlId != null && (shape.XmlId == StartShapeId || shape.XmlId == EndShapeId))) continue;
-            if (shape.IsGroup || shape.ElementName is not ("rect" or "ellipse" or "circle" or "frame" or "custom-shape" or "path" or "polygon" or "polyline"))
-                throw new NotSupportedException("Obstacle routing requires individual bounded shapes; expand groups into their bounded children.");
-            OdfRect box = shape.Bounds;
+            if (terminalGroups.Contains(shape.Element)) {
+                foreach (var child in shape.Children) {
+                    if (++expanded > 4096) throw new NotSupportedException("Routing exceeds 4096 grouped obstacles.");
+                    pending.Enqueue(child);
+                }
+                continue;
+            }
+            if (shape.ElementName is not ("g" or "rect" or "ellipse" or "circle" or "frame" or "custom-shape" or "path" or "polygon" or "polyline"))
+                throw new NotSupportedException("Obstacle routing requires bounded shapes or groups of bounded shapes.");
+            OdfRect box = shape.AttachmentBounds;
             double x = box.X.ToPoints(), y = box.Y.ToPoints(), w = box.Width.ToPoints(), h = box.Height.ToPoints();
             if (!Finite(x) || !Finite(y) || !Finite(w) || !Finite(h) || w < 0 || h < 0)
                 throw new InvalidDataException("Obstacle bounds must be finite and nonnegative.");
@@ -92,6 +109,8 @@ public sealed partial class OdgShape {
             ? OfficeGeometry.EnumerateConstrainedOrthogonalConnectorRoutes(start, end, startAttachment.Directions, endAttachment.Directions,
                 Math.Max(padding, 6), maxLanes, exitClearance, startBounds, endBounds)
             : OfficeGeometry.EnumerateOrthogonalConnectorRoutes(start, end, Math.Max(padding, 6), maxLanes);
+        if (maxLanes > 0 && bounds.Count != 0)
+            candidates = candidates.Concat(OuterRoutes());
         foreach (OfficePoint[] points in candidates) {
             OfficePoint[] local = respectEscapeDirections ? points.Select(inverse.TransformPoint).ToArray() : points;
             OfficePoint[] resolved = respectEscapeDirections ? local.Select(point => {
@@ -101,10 +120,27 @@ public sealed partial class OdgShape {
             if (respectEscapeDirections && (!Near(resolved[0], start) || !Near(resolved[resolved.Length - 1], end) ||
                 !OfficeGeometry.MatchesConnectorDirections(resolved, startAttachment.Directions, endAttachment.Directions, ConnectorEndpointTolerance))) continue;
             if (!RoutingObstacleBlocks(resolved, bounds, startAttachment.Shape?.Element, endAttachment.Shape?.Element)) {
-                SetOrthogonalPoints(local); return;
+                try {
+                    SetOrthogonalPoints(local);
+                    return;
+                } catch (ArgumentOutOfRangeException error) when (error.ParamName == "path") {
+                    // Encoding checks native coordinates and canvas size before writing any attributes.
+                    continue;
+                }
             }
         }
         throw new NotSupportedException("No clear route satisfying the requested constraints was found within the lane search. Increase the lane count, adjust padding or endpoints, or assign an explicit route.");
+
+        // Try four additional lanes outside the inflated obstacle envelope.
+        // Reuse the same rounded departure and intersection checks as the grid.
+        IEnumerable<OfficePoint[]> OuterRoutes() {
+            double gap = respectEscapeDirections ? exitClearance : ConnectorEndpointTolerance;
+            double midX = (start.X + end.X) / 2, midY = (start.Y + end.Y) / 2;
+            yield return OfficeGeometry.CreateOrthogonalConnectorRoute(start, end, false, bounds.Min(b => b.Bounds.Top) - gap - midY);
+            yield return OfficeGeometry.CreateOrthogonalConnectorRoute(start, end, false, bounds.Max(b => b.Bounds.Bottom) + gap - midY);
+            yield return OfficeGeometry.CreateOrthogonalConnectorRoute(start, end, true, bounds.Min(b => b.Bounds.Left) - gap - midX);
+            yield return OfficeGeometry.CreateOrthogonalConnectorRoute(start, end, true, bounds.Max(b => b.Bounds.Right) + gap - midX);
+        }
     }
 
     private void SetOrthogonalPoints(IReadOnlyList<OfficePoint> points) => SetConnectorRouteCore(

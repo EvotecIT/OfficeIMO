@@ -66,9 +66,9 @@ public sealed class WordPdfRunFontInheritanceTests {
         }
         string original = RunFontPartsXml(document);
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, PdfOptions = named ? options : null,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = (named ? options : null).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var words = pdf.GetPage(1).GetWords().ToArray();
         Assert.All(Assert.Single(words, word => word.Text == "INHERITED").Letters, letter =>
             Assert.Contains(named ? "OfficeIMO" : "Times", letter.FontName, StringComparison.OrdinalIgnoreCase));

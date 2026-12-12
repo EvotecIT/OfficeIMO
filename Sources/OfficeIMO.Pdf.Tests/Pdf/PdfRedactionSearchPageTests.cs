@@ -10,7 +10,7 @@ public sealed class PdfRedactionSearchPageTests {
             compose.Page(page => page.Content(content => content.Item(item => item.Paragraph(text => text.AddText("Private account 123")))));
             compose.Page(page => page.Content(content => content.Item(item => item.Paragraph(text => text.AddText("Private account 456")))));
         });
-        var options = new PdfRedactionSearchOptions { MaximumCandidates = 1 };
+        var options = new PdfRedactionSearchOptions { MaxCandidates = 1 };
         options.AddLiteral("Private account");
         Assert.Throws<InvalidOperationException>(() => document.Redactions.Search(options));
         options.PageNumbers.Add(2);

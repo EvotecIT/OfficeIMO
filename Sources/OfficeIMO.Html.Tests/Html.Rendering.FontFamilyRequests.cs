@@ -22,8 +22,7 @@ public sealed partial class HtmlRenderingTests {
             Mode = HtmlRenderMode.Continuous,
             AllowSystemFontFallback = false,
             LossPolicy = OfficeLossPolicy.Fail,
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { TextFallbacks = PdfCore.PdfTextFallbackFeatures.None, ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.Fonts.Add(family, bytes);
         var document = HtmlConversionDocument.Parse(html);

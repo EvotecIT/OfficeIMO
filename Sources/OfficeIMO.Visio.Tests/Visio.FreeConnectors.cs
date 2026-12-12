@@ -89,7 +89,7 @@ public class VisioFreeConnectorTests {
             var xml = XDocument.Load(new MemoryStream(saved.ToLegacyXmlResult().Value));
             var native = xml.Descendants(Legacy + "Page").Elements(Legacy + "Shapes").Elements(Legacy + "Shape").Single(s => (string?)s.Attribute("ID") == "34");
             Assert.Equal(3, native.Descendants(Legacy + "NURBSTo").Count());
-            Assert.Single(LegacyConnects(saved).Where(c => (string?)c.Attribute("FromSheet") == "34"));
+            Assert.Single(LegacyConnects(saved), c => (string?)c.Attribute("FromSheet") == "34");
             var reloaded = saved.Pages[0].Connectors.Single(c => c.Id == "34");
             AssertPoint(1, 8, reloaded.StartPoint); AssertPoint(6.06660611202271, 6.96715886639225, reloaded.EndPoint);
         }

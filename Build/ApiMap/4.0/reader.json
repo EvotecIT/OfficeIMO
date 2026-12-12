@@ -73,6 +73,21 @@
       "title": "Mailbox citation paths",
       "action": "behavior",
       "replacement": "Mailbox citation paths use the escaped native item ID in place of a selection ordinal such as `item-000000`.\nReplace previously indexed mailbox entries by re-indexing the source store so citations resolve to the new paths.\nUse `ReaderEmailStoreItemResult.Reference.Id` to identify a message within its source store."
+    },
+    {
+      "id": "reader-pdf-options",
+      "title": "Reader PDF options",
+      "action": "merge",
+      "old": [
+        "ReaderPdfOptions.Password",
+        "ReaderPdfOptions.ReadOptions",
+        "ReaderPdfOptions.MinimumMixedPageImageAreaRatio"
+      ],
+      "new": [
+        "ReaderPdfOptions.LoadOptions",
+        "ReaderPdfOptions.MinMixedPageImageAreaRatio"
+      ],
+      "replacement": "`ReaderPdfOptions.Password` and `ReadOptions` → one `LoadOptions` (`PdfLoadOptions`, which carries `Password`); `MinimumMixedPageImageAreaRatio` → `MinMixedPageImageAreaRatio`."
     }
   ]
 }

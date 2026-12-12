@@ -17,8 +17,7 @@ public static partial class WordPdfConverterExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         RecordNativeMixedTextBoxDiagnostic(paragraph, runs, options,
             defaults.RunningContentContext == null ? "body paragraph" : "header/footer paragraph");
-        int imageLimit = options?.MaxImagesPerParagraph ?? 1_000;
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(imageLimit, nameof(WordPdfExportOptions.MaxImagesPerParagraph));
+        int imageLimit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
         int imageCount = 0;
         var emittedNoteKeys = new HashSet<NativeNoteKey>();
         var pending = new List<WordParagraph>();

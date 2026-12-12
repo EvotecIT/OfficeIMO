@@ -33,7 +33,7 @@ public sealed class PdfRedactionSearchOptions : IPdfOperationCancellation {
     public TimeSpan RegexTimeout { get; set; } = TimeSpan.FromSeconds(2);
 
     /// <summary>Maximum candidate rectangles produced before planning stops fail-closed.</summary>
-    public int MaximumCandidates { get; set; } = 100_000;
+    public int MaxCandidates { get; set; } = 100_000;
 
     /// <summary>One-based pages to search. An empty set searches every page. Candidate limits apply only to these pages.</summary>
     public ISet<int> PageNumbers => _pageNumbers;

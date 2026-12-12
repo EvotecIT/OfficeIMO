@@ -97,7 +97,7 @@ public sealed class PdfSvgVectorPlacementTests {
         var report = new PdfConversionReport();
 
         byte[] pdf = PdfDocument.Create(PageOptions(200D, 60D).ReportDiagnosticsTo(report)).Image(svg, 80D, 30D)
-            .ToBytes(new PdfSaveOptions { AllowLoss = true });
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         // The PDF text writer cannot use the SVG's own face, so the drawing keeps its look as a raster.
         Assert.Single(PdfDocument.Load(pdf).Reader.Images());

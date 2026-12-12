@@ -108,7 +108,7 @@ public class PdfSourceFontEditingTests {
         PdfDocument source = CreateSource(false);
         byte[] original = source.ToBytes();
         PdfTextMatch match = Assert.Single(source.Text.Find(region ? "alpha beta gamma" : "alpha"));
-        var options = new PdfTextEditOptions { RegionWidthPolicy = policy, MinimumFontSize = 1D };
+        var options = new PdfTextEditOptions { RegionWidthPolicy = policy, MinFontSize = 1D };
 
         PdfTextEditResult edit = region
             ? source.Text.Replace(new PdfPageRegion(match.PageNumber, match.X, match.Y, match.Width, match.Height), "z", options)

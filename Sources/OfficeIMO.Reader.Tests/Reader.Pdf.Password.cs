@@ -13,12 +13,12 @@ public sealed class ReaderPdfPasswordTests {
             OwnerPassword = "owner", AllowedPermissions = PdfStandardPermissions.Accessibility
         }).Pdf;
         Assert.Throws<PdfInvalidPasswordException>(() => PdfReaderAdapter.ReadDocument(encrypted,
-            pdfOptions: new ReaderPdfOptions { Password = "incorrect" }));
+            pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = "incorrect" } }));
         Assert.Throws<PdfPermissionDeniedException>(() => PdfReaderAdapter.ReadDocument(encrypted,
-            pdfOptions: new ReaderPdfOptions { Password = "reader" }));
+            pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = "reader" } }));
         ReaderAdmissionLimitException error = Assert.Throws<ReaderAdmissionLimitException>(() => PdfReaderAdapter.ReadDocument(encrypted,
             readerOptions: new ReaderOptions { MaxInputBytes = encrypted.Length - 1 },
-            pdfOptions: new ReaderPdfOptions { Password = "owner" }));
+            pdfOptions: new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = "owner" } }));
         Assert.Equal(PdfReadLimitKind.InputBytes, Assert.IsType<PdfReadLimitException>(error.InnerException).Kind);
         Assert.Equal(encrypted.Length - 1, error.Maximum);
         Assert.Equal(encrypted.Length, error.Actual);
@@ -34,7 +34,7 @@ public sealed class ReaderPdfPasswordTests {
             OwnerPassword = "owner-secret", AllowedPermissions = PdfStandardPermissions.Accessibility
         }).Pdf;
         var policy = new PdfLoadOptions { PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions };
-        var format = new ReaderPdfOptions { LoadOptions = policy, ReadOptions = policy };
+        var format = new ReaderPdfOptions { LoadOptions = policy };
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(format).Build();
         var common = new ReaderOptions { OpenPassword = password, Projection = projection };
         OfficeDocumentReadResult result = reader.ReadDocument(encrypted, "protected.pdf", common);
@@ -43,7 +43,6 @@ public sealed class ReaderPdfPasswordTests {
         Assert.DoesNotContain(password, text);
         Assert.DoesNotContain("owner-secret", text);
         Assert.Same(policy, format.LoadOptions);
-        Assert.Same(policy, format.ReadOptions);
         Assert.Equal(PdfPermissionPolicy.IgnoreRestrictions, policy.PermissionPolicy);
 
         Assert.Throws<PdfInvalidPasswordException>(() => reader.ReadDocument(encrypted, "protected.pdf",
@@ -70,7 +69,7 @@ public sealed class ReaderPdfPasswordTests {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-reader-password-" + Guid.NewGuid().ToString("N") + ".pdf");
         File.WriteAllBytes(path, encrypted);
         try {
-            var options = new ReaderPdfOptions { Password = password }.Clone();
+            var options = new ReaderPdfOptions { LoadOptions = new PdfLoadOptions { Password = password } }.Clone();
             using var input = new MemoryStream(encrypted, writable: false);
             string text = document
                 ? System.Text.Json.JsonSerializer.Serialize(stream

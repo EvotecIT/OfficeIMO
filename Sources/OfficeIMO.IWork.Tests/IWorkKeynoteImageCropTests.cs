@@ -37,7 +37,7 @@ public sealed class IWorkKeynoteImageCropTests {
         Assert.InRange(Math.Abs(actual.CropRightRatio - expected.CropRightRatio), 0, 0.00001001);
         Assert.InRange(Math.Abs(actual.CropBottomRatio - expected.CropBottomRatio), 0, 0.00001001);
 
-        using var composedPdf = reopened.ToPdf(new PowerPointPdfExportOptions { FailOnLoss = true });
+        using var composedPdf = reopened.ToPdf(new PowerPointPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail });
         OfficeRasterImage rendered = Render(composedPdf.ToBytes());
         OfficeRasterImage native = Render(File.ReadAllBytes(Fixture + ".pdf"));
         Assert.Equal((native.Width, native.Height), (rendered.Width, rendered.Height));

@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "pr": 4421,
+  "packages": ["OfficeIMO.OpenDocument"],
+  "description": "Draw connectors can attach to groups and route around grouped obstacles beyond the regular search grid. Line and connector captions can wrap to the available route width."
+}

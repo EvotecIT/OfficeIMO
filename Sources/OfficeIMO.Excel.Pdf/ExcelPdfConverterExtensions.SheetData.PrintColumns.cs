@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.Pdf {
             string range, ExcelPdfExportOptions options, PdfCore.PdfStandardFont defaultFont, bool boundedRead) {
             RangeExportData body = ReadRangeExportData(reader, metadataSheet, styleSheet, range, options, defaultFont, boundedRead);
             ExcelPrintTitles? titles = metadataSheet?.PageSetup.PrintTitles;
-            if (!options.UseWorksheetPrintTitleColumns || titles?.HasColumns != true ||
+            if (!options.Uses(ExcelPdfWorksheetFeatures.PrintTitleColumns) || titles?.HasColumns != true ||
                 !ExcelA1.TryParseRange(range, out int firstRow, out int firstColumn, out int lastRow, out _)
                 || titles.FirstColumn!.Value >= firstColumn) return body;
 
@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static IReadOnlyList<int> GetPrintTitleColumnIndexes(ExcelSheet? sheet, string?[,]? references, ExcelPdfExportOptions options) {
             ExcelPrintTitles? titles = sheet?.PageSetup.PrintTitles;
-            if (!options.UseWorksheetPrintTitleColumns || titles?.HasColumns != true || references == null) return Array.Empty<int>();
+            if (!options.Uses(ExcelPdfWorksheetFeatures.PrintTitleColumns) || titles?.HasColumns != true || references == null) return Array.Empty<int>();
             var indexes = new List<int>();
             for (int column = 0; column < references.GetLength(1); column++) {
                 int source = GetOriginalColumnNumber(references, column, references.GetLength(0));

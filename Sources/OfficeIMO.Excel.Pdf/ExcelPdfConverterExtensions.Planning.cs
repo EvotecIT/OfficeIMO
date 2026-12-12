@@ -5,7 +5,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         private static PdfCore.PdfCreateOptions CreatePdfOptions(ExcelPdfExportOptions options, out bool preserveConfiguredFontSlots) {
-            PdfCore.PdfCreateOptions pdfOptions = options.PdfOptions?.Clone() ?? PdfCore.PdfCreateOptions.CreateNeutralOptions();
+            PdfCore.PdfCreateOptions pdfOptions = options.PdfOptions.Clone();
             pdfOptions.UseContentStreamCompressionByDefault();
             pdfOptions.ReportDiagnosticsTo(options.Report, "OfficeIMO.Excel.Pdf");
             pdfOptions.TableCellDiagnosticSummary = options.DiagnosticsDetail == ExcelPdfDiagnosticsDetail.Summary
@@ -14,8 +14,8 @@ namespace OfficeIMO.Excel.Pdf {
             pdfOptions.CreateOutlineFromHeadings = true;
             preserveConfiguredFontSlots = options.HasExplicitPdfFontConfiguration;
 
-            if (!string.IsNullOrWhiteSpace(options.FontFamily) &&
-                TryApplyPdfFontFamily(options.FontFamily, pdfOptions, options.ResourcePolicy.AllowSystemFontEmbedding)) {
+            if (!string.IsNullOrWhiteSpace(options.PdfOptions.FontFamily) &&
+                TryApplyPdfFontFamily(options.PdfOptions.FontFamily, pdfOptions, options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding)) {
                 preserveConfiguredFontSlots = true;
             }
 
@@ -36,21 +36,21 @@ namespace OfficeIMO.Excel.Pdf {
             bool preserveConfiguredFontSlots,
             IEnumerable<PdfCore.PdfStandardFont> reservedFontSlots,
             IReadOnlyList<WorksheetPdfExportPlan> exportPlans) {
-            if (!options.ResourcePolicy.AllowSystemFontEmbedding ||
-                options.TextFallbacks == PdfCore.PdfTextFallbackFeatures.None) {
+            if (!options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding ||
+                options.PdfOptions.TextFallbacks == PdfCore.PdfTextFallbackFeatures.None) {
                 return;
             }
 
-            PdfCore.PdfTextFallbackFeatures fallbackFeatures = options.TextFallbacks;
+            PdfCore.PdfTextFallbackFeatures fallbackFeatures = options.PdfOptions.TextFallbacks;
             if (!exportPlans.Any(plan => plan.Charts.Count > 0) &&
-                (!options.UseWorksheetHeadersAndFooters ||
+                (!options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) ||
                  !WorksheetHeaderFootersRequireConservativeTextFallbacks(exportPlans))) {
                 fallbackFeatures = PdfCore.PdfTextDiagnostics.ResolveRequiredFallbackFeatures(
                     fallbackFeatures,
                     EnumerateWorksheetFallbackText(
                         exportPlans,
                         options.EmptyCellText,
-                        options.UseWorksheetHeadersAndFooters));
+                        options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters)));
             }
             if (fallbackFeatures == PdfCore.PdfTextFallbackFeatures.None) {
                 return;
@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel.Pdf {
             pdfOptions.UseTextFallbacks(
                 fallbackFeatures,
                 reservedFontSlots,
-                options.ResourcePolicy.AllowSystemFontEmbedding,
+                options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding,
                 preserveConfiguredFontSlots);
         }
 
@@ -156,7 +156,7 @@ namespace OfficeIMO.Excel.Pdf {
             var registeredFamilies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             RegisterWorksheetHeaderFooterFonts(exportPlans, options, registeredFamilies, registeredFontSlots, pdfOptions);
 
-            if (options.UseWorksheetCellStyles) {
+            if (options.Uses(ExcelPdfWorksheetFeatures.CellStyles)) {
                 foreach (WorksheetPdfExportPlan plan in exportPlans) {
                     ExcelCellStyleInfo?[,]? styles = plan.ExportData.Styles;
                     if (styles == null) {
@@ -189,8 +189,8 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             if (options.WorksheetLayout == ExcelPdfWorksheetLayoutMode.WorksheetCanvas &&
-                options.UseWorksheetColumnWidths && defaultFont.HasValue &&
-                options.ResourcePolicy.AllowSystemFontEmbedding && options.ResourcePolicy.AllowDocumentFontEmbedding) {
+                options.Uses(ExcelPdfWorksheetFeatures.ColumnWidths) && defaultFont.HasValue &&
+                options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding && options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding) {
                 RegisterWorksheetFontCandidate(defaultFont.Value.FamilyName, pdfOptions, registeredFamilies,
                     registeredFontSlots, options, exportPlans.FirstOrDefault()?.SheetName ?? string.Empty);
             }
@@ -203,7 +203,7 @@ namespace OfficeIMO.Excel.Pdf {
             HashSet<string> registeredFamilies,
             HashSet<PdfCore.PdfStandardFont> registeredFontSlots,
             PdfCore.PdfCreateOptions pdfOptions) {
-            if (!options.UseWorksheetHeadersAndFooters) {
+            if (!options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters)) {
                 return;
             }
 
@@ -305,8 +305,8 @@ namespace OfficeIMO.Excel.Pdf {
                     return;
                 }
 
-                bool embedSystemFont = options.ResourcePolicy.AllowSystemFontEmbedding &&
-                    options.ResourcePolicy.AllowDocumentFontEmbedding;
+                bool embedSystemFont = options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding &&
+                    options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding;
                 if (embedSystemFont && pdfOptions.TryRegisterNamedOfficeFontFamily(trimmedFamilyName, out _)) {
                     return;
                 }
@@ -355,8 +355,8 @@ namespace OfficeIMO.Excel.Pdf {
                 bool rightToLeft = sheet.ReadRightToLeft(options.CancellationToken);
                 bool boundedRead = IsBoundedWorksheetRead(options);
                 ExcelSheet? metadataSheet = boundedRead ? null : workbookSheet;
-                ExcelSheetPageSetup? pageSetup = options.UseWorksheetPageSetup ? metadataSheet?.PageSetup : null;
-                ExcelSheet.ExcelHeaderFooterInfo? headerFooter = (options.UseWorksheetHeadersAndFooters || options.UseWorksheetHeaderFooterImages) ? metadataSheet?.GetHeaderFooter() : null;
+                ExcelSheetPageSetup? pageSetup = options.Uses(ExcelPdfWorksheetFeatures.PageSetup) ? metadataSheet?.PageSetup : null;
+                ExcelSheet.ExcelHeaderFooterInfo? headerFooter = (options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) || options.Uses(ExcelPdfWorksheetFeatures.HeaderFooterImages)) ? metadataSheet?.GetHeaderFooter() : null;
                 IReadOnlyList<WorksheetChartExportData> worksheetCharts = boundedRead
                     ? Array.Empty<WorksheetChartExportData>()
                     : ReadWorksheetCharts(workbookSheet, options, sheetName);
@@ -377,10 +377,10 @@ namespace OfficeIMO.Excel.Pdf {
                         throw new InvalidDataException("Worksheet PDF export exceeds MaxMaterializedWorksheetCells.");
                     materializedCells += rangeCells;
                     SheetExportData exportData = ReadSheetExportData(document, sheet, workbookSheet, materializedRange, options, defaultFontFamily);
-                    IReadOnlyList<int> manualRowBreaks = options.UseWorksheetPageBreaks && metadataSheet != null
+                    IReadOnlyList<int> manualRowBreaks = options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && metadataSheet != null
                         ? metadataSheet.GetManualRowPageBreaks()
                         : Array.Empty<int>();
-                    IReadOnlyList<int> manualColumnBreaks = options.UseWorksheetPageBreaks && metadataSheet != null
+                    IReadOnlyList<int> manualColumnBreaks = options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && metadataSheet != null
                         ? metadataSheet.GetManualColumnPageBreaks()
                         : Array.Empty<int>();
                     object?[,] values = exportData.Values;
@@ -414,7 +414,7 @@ namespace OfficeIMO.Excel.Pdf {
                     ISet<string>? exportedCellReferences = CreateExportedCellReferenceSet(exportData.CellReferences, exportedRows);
                     bool filterMediaToExportedCells = !boundedRead && HasWorksheetPrintArea(workbookSheet, options) ||
                                                       options.MaxRowsPerSheet.HasValue ||
-                                                      (options.RespectWorksheetHiddenRowsAndColumns && HasHiddenRowsOrColumns(workbookSheet, options.CancellationToken));
+                                                      (options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns) && HasHiddenRowsOrColumns(workbookSheet, options.CancellationToken));
                     if (filterMediaToExportedCells && exportedCellReferences != null) omissionCells.UnionWith(exportedCellReferences);
                     else wholeSheetExported = true;
                     IReadOnlyList<WorksheetImageExportData> images = boundedRead
@@ -443,7 +443,7 @@ namespace OfficeIMO.Excel.Pdf {
                         CreateSheetBookmarkName(sheetName, plans.Count + 1),
                         CreateWorksheetGeometry(metadataSheet, normalizedExportRange, options),
                         hasPrintArea || options.MaxRowsPerSheet.HasValue) {
-                            PrintOptions = options.UseWorksheetPageSetup ? metadataSheet?.ReadPrintOptions() : null,
+                            PrintOptions = options.Uses(ExcelPdfWorksheetFeatures.PageSetup) ? metadataSheet?.ReadPrintOptions() : null,
                             RightToLeft = rightToLeft,
                             DrawingObjects = drawings
                         });
@@ -534,9 +534,9 @@ namespace OfficeIMO.Excel.Pdf {
                 workbookSheet?.DefaultRowHeight?.ToLength(workbookSheet).ToPoints() is double defaultRowHeight && defaultRowHeight > 0D ? defaultRowHeight : 15D,
                 workbookSheet?.GetColumnDefinitions(options.CancellationToken) ?? Array.Empty<ExcelColumnInfo>(),
                 workbookSheet?.GetRowDefinitions() ?? Array.Empty<ExcelRowInfo>(),
-                options.UseWorksheetColumnWidths,
-                options.UseWorksheetRowHeights,
-                options.RespectWorksheetHiddenRowsAndColumns);
+                options.Uses(ExcelPdfWorksheetFeatures.ColumnWidths),
+                options.Uses(ExcelPdfWorksheetFeatures.RowHeights),
+                options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns));
         }
 
         private static IReadOnlyDictionary<string, string> BuildSheetDestinationMap(IReadOnlyList<WorksheetPdfExportPlan> exportPlans) {

@@ -20,6 +20,7 @@ public sealed partial class IWorkBoundaryTests {
         package.Position = 0;
         IWorkConversionReport report = ConvertUnitReport(package, kind, readOptions: new IWorkLoadOptions { PreserveSourceRecords = false });
         Assert.Empty(report.PreservedRecords);
+        Assert.True(Assert.Single(report.CellFidelityIssues).NumericValueIsApproximate);
         Assert.Contains(report.Diagnostics, d => d.Code == "IWORK_TABLE_NUMERIC_VALUE_APPROXIMATED"
             && d.LossKind == global::OfficeIMO.OfficeConversionLossKind.Approximation);
     }

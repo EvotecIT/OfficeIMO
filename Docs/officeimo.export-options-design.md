@@ -409,7 +409,9 @@ Each options type must be able to grow later without breaking callers.
 12. **Nested options are never null by default.** A property holding another
     options group starts with a default instance, so adding a group later never
     forces callers to construct it, and converters never branch on null.
-    Assigning null throws.
+    Assigning null throws. The exception is a value whose absence means "off"
+    and that has no meaningful default, such as `PdfSaveOptions.Encryption`,
+    which needs a password; the contract test lists these by type.
 13. **One base for every output options type.** `OfficeOutputOptions`
     (abstract, in Core) carries the members every export, conversion, render and
     save shares: `LossPolicy`, `FileConflict`, `Culture`, `Progress` and

@@ -92,7 +92,7 @@ public sealed partial class OdgShape {
     private void ValidateAttachmentShape(OdgShape shape) {
         if (!ReferenceEquals(Document, shape.Document) || PageElement == null || !ReferenceEquals(PageElement, shape.PageElement))
             throw new ArgumentException("Connector endpoints must belong to the same drawing page.", nameof(shape));
-        if (shape.IsGroup || shape.ElementName is "line" or "connector") throw new NotSupportedException("Attachment to an unbounded shape is not projected.");
+        if (shape.ElementName is "line" or "connector") throw new NotSupportedException("Attachment to an unbounded shape is not projected.");
         _ = StandardGluePoints(shape).ToArray();
     }
     private void RequireConnector() { if (!IsConnector) throw new InvalidOperationException("Only connectors have attachments and routing."); }
@@ -141,7 +141,7 @@ public sealed partial class OdgShape {
         XElement? target = PageElement?.Descendants().FirstOrDefault(element =>
             (string?)element.Attribute(XNamespace.Xml + "id") == shapeId || (string?)element.Attribute(OdfNamespaces.Draw + "id") == shapeId);
         if (target == null) throw new InvalidDataException("Connector target is missing: " + shapeId);
-        if (target.Name.LocalName is "connector" or "line" or "g") throw new NotSupportedException("Attachment to an unbounded shape is not projected.");
+        if (target.Name.LocalName is "connector" or "line") throw new NotSupportedException("Attachment to an unbounded shape is not projected.");
         string? glueId = (string?)Element.Attribute(OdfNamespaces.Draw + end + "-glue-point");
         XElement? glue = target.Elements(OdfNamespaces.Draw + "glue-point").FirstOrDefault(element => (string?)element.Attribute(OdfNamespaces.Draw + "id") == glueId);
         var shape = AttachmentShape(target);

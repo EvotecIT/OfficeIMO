@@ -142,7 +142,7 @@ public static partial class PowerPointIWorkConverter {
             cancellationToken.ThrowIfCancellationRequested();
             return new KeynoteToPowerPointResult(presentation, source, projection,
                 projection.CreateConversionReport(kind, preview, destinationDiagnostics,
-                    settings.AllowPartialEditableReconstruction));
+                    settings.AllowPartialEditableReconstruction, omitCellComments: editable));
         } catch {
             presentation.Dispose();
             throw;

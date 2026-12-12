@@ -38,6 +38,7 @@ namespace OfficeIMO.Visio {
         /// <param name="from">Shape from which the connector starts.</param>
         /// <param name="to">Shape at which the connector ends.</param>
         public VisioConnector(string id, VisioShape from, VisioShape to) {
+            Data = new VisioShapeDataDictionary(ShapeData);
             Id = id;
             From = from ?? throw new ArgumentNullException(nameof(from));
             To = to ?? throw new ArgumentNullException(nameof(to));
@@ -154,7 +155,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Arbitrary data associated with the connector.
         /// </summary>
-        public IDictionary<string, string> Data { get; } = new Dictionary<string, string>();
+        public IDictionary<string, string> Data { get; }
 
         /// <summary>
         /// Visio ShapeSheet protection cells controlling interactive connector editing in Visio.

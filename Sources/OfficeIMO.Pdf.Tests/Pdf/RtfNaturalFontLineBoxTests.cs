@@ -217,15 +217,13 @@ public sealed class RtfNaturalFontLineBoxTests {
         RtfParagraph paragraph = source.AddParagraph().LineSpacing(360, multiple: true);
         AddLine(paragraph, "A", 12, normal);
         AddText(paragraph, "B", 12, normal);
-        var options = new PdfCreateOptions {
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfTextFallbackFeatures.None,
             DefaultFont = PdfStandardFont.Helvetica,
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D),
             CompressContentStreams = false
         }.EmbedStandardFont(PdfStandardFont.Helvetica, font, "RTF Source Serif CFF");
 
         byte[] bytes = (source.ToPdf(new RtfPdfExportOptions {
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
-            TextFallbacks = PdfTextFallbackFeatures.None,
             PdfOptions = options
         })).ToBytes();
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
@@ -418,9 +416,7 @@ public sealed class RtfNaturalFontLineBoxTests {
         AddLine(paragraph, "B", 24, normal);
         AddText(paragraph, "C", 12, normal);
         var options = new RtfPdfExportOptions {
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
-            TextFallbacks = PdfTextFallbackFeatures.None,
-            PdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D) }
+            PdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D), ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfTextFallbackFeatures.None }
         };
 
         using PdfPigDocument pdf = PdfPigDocument.Open((source.ToPdf(options)).ToBytes());
@@ -510,14 +506,12 @@ public sealed class RtfNaturalFontLineBoxTests {
 
     private static RtfPdfExportOptions Options(bool includeTall = true) {
         int[] scalars = Enumerable.Range(32, 95).ToArray();
-        var options = new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D) };
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfTextFallbackFeatures.None, DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D) };
         options.RegisterFontFamily(PdfStandardFont.Helvetica, new PdfEmbeddedFontFamily("Arial",
             ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 200, 200, scalars)));
         if (includeTall) options.RegisterFontFamily(PdfStandardFont.TimesRoman, new PdfEmbeddedFontFamily("Times New Roman",
             ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(1600, -400, 0, 400, scalars)));
         return new RtfPdfExportOptions {
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
-            TextFallbacks = PdfTextFallbackFeatures.None,
             PdfOptions = options
         };
     }

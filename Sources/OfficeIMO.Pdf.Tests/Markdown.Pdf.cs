@@ -55,7 +55,7 @@ Console.WriteLine("OfficeIMO");
     [Fact]
     public void Markdown_SaveAsPdf_RendersOrderedListStartingAtZero() {
         const string markdown = "0. ZeroMarker\n1. NextMarker";
-        using PdfCore.PdfDocument document = MarkdownDocument.Parse(markdown).ToPdf(new MarkdownPdfExportOptions { ShowPageNumbers = false });
+        using PdfCore.PdfDocument document = MarkdownDocument.Parse(markdown).ToPdf(new MarkdownPdfExportOptions { PdfOptions = { PageSetup = { Footer = { Show = false } } } });
         byte[] bytes = document.ToBytes();
 
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));
@@ -139,8 +139,8 @@ Console.WriteLine("OfficeIMO");
         PdfCore.PdfDocumentConversionResult result = OfficeIMO.Markdown.MarkdownReader
             .Parse("# Multilingual\n\nText " + cjk)
             .ConvertToPdfWithEvidence(new MarkdownPdfExportOptions {
-                TextFallbacks = PdfCore.PdfTextFallbackFeatures.Default |
-                    PdfCore.PdfTextFallbackFeatures.MultilingualFonts
+                PdfOptions = { TextFallbacks = PdfCore.PdfTextFallbackFeatures.Default |
+                    PdfCore.PdfTextFallbackFeatures.MultilingualFonts }
             });
         byte[] pdf = result.ToBytes();
 
@@ -304,11 +304,11 @@ Console.WriteLine("OfficeIMO");
     public void Markdown_SaveAsPdf_EmbedsRemoteImagesThroughExplicitResolver() {
         Uri? requestedUri = null;
         var options = new MarkdownPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost(),
             RemoteImageResolver = uri => {
                 requestedUri = uri;
                 return CreateMinimalRgbPng();
-            }
+            },
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
         };
         string markdown = """
 # Remote Asset
@@ -332,9 +332,9 @@ Console.WriteLine("OfficeIMO");
     [Fact]
     public void Markdown_SaveAsPdf_WarnsWhenResolvedRemoteImageExceedsLimit() {
         var options = new MarkdownPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost(),
-            MaximumRemoteImageBytes = 3,
-            RemoteImageResolver = _ => new byte[] { 1, 2, 3, 4 }
+            MaxRemoteImageBytes = 3,
+            RemoteImageResolver = _ => new byte[] { 1, 2, 3, 4 },
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
         };
         string markdown = """
 # Remote Asset
@@ -370,8 +370,8 @@ _Figure 1. Embedded from a relative Markdown path._
 """);
 
             var options = new MarkdownPdfExportOptions {
-                ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost(),
-                BaseDirectory = directory
+                BaseDirectory = directory,
+                PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
             };
             PdfCore.PdfDocumentConversionResult result = OfficeIMO.Markdown.MarkdownDocument.Load(markdownPath).ConvertToPdfWithEvidence(options);
             result.Save(pdfPath);
@@ -413,8 +413,8 @@ _Figure 1. Embedded from a relative Markdown path._
 """);
 
             var options = new MarkdownPdfExportOptions {
-                ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost(),
-                BaseDirectory = markdownDirectory
+                BaseDirectory = markdownDirectory,
+                PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
             };
             PdfCore.PdfDocumentConversionResult result = OfficeIMO.Markdown.MarkdownDocument.Load(markdownPath).ConvertToPdfWithEvidence(options);
             result.Save(pdfPath);
@@ -450,8 +450,8 @@ _Figure 1. Embedded from a relative Markdown path._
             File.CreateSymbolicLink(linkPath, outsideImagePath);
 
             var options = new MarkdownPdfExportOptions {
-                ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost(),
-                BaseDirectory = markdownDirectory
+                BaseDirectory = markdownDirectory,
+                PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
             };
             PdfCore.PdfDocumentConversionResult result = OfficeIMO.Markdown.MarkdownReader
                 .Parse("![Secret pixel](linked.png){width=32 height=32}")
@@ -476,16 +476,13 @@ _Figure 1. Embedded from a relative Markdown path._
             File.WriteAllBytes(imagePath, CreateMinimalRgbPng());
 
             var options = new MarkdownPdfExportOptions {
-                ApplyDefaultTheme = false,
                 BaseDirectory = directory,
-                ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost(),
                 PdfOptions = new PdfCore.PdfCreateOptions {
                     CompressContentStreams = false,
                     PageSetup = {
                         Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(180)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
-                    }
-                }
+                    }, ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
             };
             string markdown = "![Wide local image](pixel.png){width=360 height=180}";
 

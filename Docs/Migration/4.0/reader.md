@@ -43,3 +43,7 @@ kind and remains readable.
 Mailbox citation paths use the escaped native item ID in place of a selection ordinal such as `item-000000`.
 Replace previously indexed mailbox entries by re-indexing the source store so citations resolve to the new paths.
 Use `ReaderEmailStoreItemResult.Reference.Id` to identify a message within its source store.
+
+## Reader PDF options
+
+`ReaderPdfOptions.Password` and `ReadOptions` → one `LoadOptions` (`PdfLoadOptions`, which carries `Password`); `MinimumMixedPageImageAreaRatio` → `MinMixedPageImageAreaRatio`.

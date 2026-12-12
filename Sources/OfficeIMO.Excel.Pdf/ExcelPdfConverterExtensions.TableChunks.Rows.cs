@@ -3,7 +3,7 @@ namespace OfficeIMO.Excel.Pdf {
         // Map authored row numbers after hidden-row filtering and any title-row prepend.
         private static IReadOnlyList<int> GetPrintTitleRowIndexes(ExcelSheet? sheet, string?[,]? references, ExcelPdfExportOptions options) {
             ExcelPrintTitles? titles = sheet?.PageSetup.PrintTitles;
-            if (!options.UseWorksheetPrintTitleRows || titles?.HasRows != true || references == null) return Array.Empty<int>();
+            if (!options.Uses(ExcelPdfWorksheetFeatures.PrintTitleRows) || titles?.HasRows != true || references == null) return Array.Empty<int>();
             var indexes = new List<int>();
             for (int row = 0; row < references.GetLength(0); row++) {
                 int source = GetOriginalRowNumber(references, row);

@@ -103,7 +103,7 @@ public sealed partial class OfficeWorkflowRunner {
             stagingPath = Path.Combine(directory, ".ocr-" + Guid.NewGuid().ToString("N") + ".tmp");
             using (var file = new FileStream(stagingPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous))
             using (var bounded = new OfficeWorkflowBoundedWriteStream(file, limits.MaximumOutputBytes, leaveOpen: false)) {
-                await recognized.Document.SaveAsync(bounded, new PdfSaveOptions { AllowLoss = true }, cancellationToken).ConfigureAwait(false);
+                await recognized.Document.SaveAsync(bounded, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }, cancellationToken).ConfigureAwait(false);
             }
             var outputLoadOptions = CreatePdfLoadOptions(password, limits.MaximumOutputBytes);
             PdfDocument reopened = await PdfDocument.LoadAsync(stagingPath, outputLoadOptions, cancellationToken).ConfigureAwait(false);

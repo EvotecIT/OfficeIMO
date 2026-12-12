@@ -135,7 +135,7 @@ public sealed class ConverterTests {
     public async Task PdfConversionProducesValidBytesAndLeavesCallerOwnedStreamOpen() {
         OneNoteSection section = CreateNotebook().SectionGroups[0].Sections[0];
 
-        byte[] bytes = section.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = section.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var stream = new MemoryStream();
         await section.SaveAsPdfAsync(stream);
 
@@ -429,7 +429,7 @@ public sealed class ConverterTests {
             PdfOptions = new PdfCreateOptions().Encryption("open", "owner")
         };
 
-        byte[] bytes = section.ToVisualPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = section.ToVisualPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Throws<PdfPasswordRequiredException>(() => PdfDocument.Load(new System.IO.MemoryStream(bytes)).Inspect());
         Assert.Throws<PdfInvalidPasswordException>(() =>
@@ -448,10 +448,10 @@ public sealed class ConverterTests {
 
         byte[] compressed = section.ToVisualPdf(new OneNoteVisualPdfExportOptions {
             PdfOptions = new PdfCreateOptions { Language = "en-US" }
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         byte[] uncompressed = section.ToVisualPdf(new OneNoteVisualPdfExportOptions {
             PdfOptions = new PdfCreateOptions { CompressContentStreams = false }
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Contains("/Filter /FlateDecode", GetFirstPageContentStreamDictionary(compressed), StringComparison.Ordinal);
         Assert.DoesNotContain("/Filter /FlateDecode", GetFirstPageContentStreamDictionary(uncompressed), StringComparison.Ordinal);
@@ -517,7 +517,7 @@ public sealed class ConverterTests {
         string text = OneNoteMarkdownProjection.ToText(page);
         string markdown = MarkdownText(section, null);
         string html = section.ConvertToHtmlWithEvidence(htmlOptions: new MarkdownHtmlExportOptions { AssetMode = MarkdownAssetMode.Offline }).RequireValue();
-        byte[] pdf = section.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = section.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Contains("Native\ntitle", text, StringComparison.Ordinal);
         Assert.Contains("Alpha\nBeta?", text, StringComparison.Ordinal);
@@ -546,7 +546,7 @@ public sealed class ConverterTests {
 
         string markdown = MarkdownText(section, null);
         string html = section.ConvertToHtmlWithEvidence(htmlOptions: new MarkdownHtmlExportOptions { AssetMode = MarkdownAssetMode.Offline }).RequireValue();
-        byte[] pdf = section.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = section.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         string expectedPrefix = new string(' ', OneNoteListInfo.MaxLevel * 2) + "- Bounded item";
 
         Assert.Contains(expectedPrefix, markdown, StringComparison.Ordinal);
@@ -567,7 +567,7 @@ public sealed class ConverterTests {
         AssertProjectionError("ONENOTE_PROJECTION_CONTENT_CYCLE", () => OneNoteMarkdownProjection.ToMarkdown(outline));
         AssertProjectionError("ONENOTE_PROJECTION_CONTENT_CYCLE", () => section.ToMarkdown());
         AssertProjectionError("ONENOTE_PROJECTION_CONTENT_CYCLE", () => section.ConvertToHtmlWithEvidence().RequireValue());
-        AssertProjectionError("ONENOTE_PROJECTION_CONTENT_CYCLE", () => section.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        AssertProjectionError("ONENOTE_PROJECTION_CONTENT_CYCLE", () => section.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Fact]
@@ -663,7 +663,7 @@ public sealed class ConverterTests {
         AssertProjectionError("ONENOTE_PROJECTION_NULL_TEXT_RUN", () => OneNoteMarkdownProjection.ToMarkdown(paragraph));
         AssertProjectionError("ONENOTE_PROJECTION_NULL_TEXT_RUN", () => section.ToMarkdown());
         AssertProjectionError("ONENOTE_PROJECTION_NULL_TEXT_RUN", () => section.ConvertToHtmlWithEvidence().RequireValue());
-        AssertProjectionError("ONENOTE_PROJECTION_NULL_TEXT_RUN", () => section.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        AssertProjectionError("ONENOTE_PROJECTION_NULL_TEXT_RUN", () => section.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Fact]

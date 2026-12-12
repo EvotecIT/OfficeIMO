@@ -339,7 +339,7 @@ public class PdfTableOfContentsReadbackTests {
         PdfTabLeaderStyle leader = PdfTabLeaderStyle.Dots) {
         PdfDocument document = PdfDocument.Create(options)
             .Meta(title: "Contents readback")
-            .TableOfContents(new PdfTableOfContentsOptions { MaximumLevel = 3, Leader = leader });
+            .TableOfContents(new PdfTableOfContentsOptions { MaxLevel = 3, Leader = leader });
         foreach ((string title, int level) in sections) {
             document.Section(title, section => section.Paragraph(title + " body."),
                 new PdfSectionOptions { Level = level, StartOnNewPage = startOnNewPage });

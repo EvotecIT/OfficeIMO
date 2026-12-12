@@ -14,8 +14,8 @@ public sealed class HtmlImageFontCoverageTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            LossPolicy = OfficeLossPolicy.Report
+            LossPolicy = OfficeLossPolicy.Report,
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
 
         HtmlPdfRenderRequestResult pdf = document.ToPdf(
@@ -42,10 +42,10 @@ public sealed class HtmlImageFontCoverageTests {
         var provider = new LayoutOnlyShapingProvider();
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             LossPolicy = OfficeLossPolicy.Fail,
             TextShapingProvider = provider,
-            TextShapingLanguage = "syr"
+            TextShapingLanguage = "syr",
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.Fonts.Add(ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs((text + " ").Select(character => (int)character).ToArray()));
@@ -84,10 +84,10 @@ public sealed class HtmlImageFontCoverageTests {
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             LossPolicy = OfficeLossPolicy.Fail,
             TextShapingProvider = provider,
-            TextShapingLanguage = "syr"
+            TextShapingLanguage = "syr",
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.PdfOptions.Language = "en-GB";
         byte[] fontData = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(
@@ -119,8 +119,8 @@ public sealed class HtmlImageFontCoverageTests {
             + text + "</p>");
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            LossPolicy = OfficeLossPolicy.Fail
+            LossPolicy = OfficeLossPolicy.Fail,
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.Fonts.Add("Primary", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B'))
             .Add("Spacing Fallback", ManagedTextShapingTestAssets.CreateFontWithEmptyGlyphs(2, separator))
@@ -146,8 +146,8 @@ public sealed class HtmlImageFontCoverageTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            LossPolicy = OfficeLossPolicy.Fail
+            LossPolicy = OfficeLossPolicy.Fail,
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.Fonts.Add("Primary", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B'));
 

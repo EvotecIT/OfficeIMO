@@ -315,9 +315,9 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                         IncludePageNumbers = false
                     };
                     if (string.Equals(scenario.FontProfile, "officeimo-browser-compact", StringComparison.Ordinal)) {
-                        options.FontFamily = "Carlito";
                         options.PdfOptions = CreateBrowserCompactReferenceOptions(scenario);
-                        options.ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic();
+                        options.PdfOptions.FontFamily = "Carlito";
+                        options.PdfOptions.ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic();
                     }
 
                     document.SaveAsPdf(outputPath, options);
@@ -341,7 +341,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                             titleColor: OfficeColor.FromRgb(26, 31, 43)),
                         ChartLayout = new OfficeChartLayout(maximumCategoryAxisLabels: 4)
                     };
-                    File.WriteAllBytes(outputPath, (presentation.ToPdf(options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+                    File.WriteAllBytes(outputPath, (presentation.ToPdf(options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
                 }
                 break;
             default:
