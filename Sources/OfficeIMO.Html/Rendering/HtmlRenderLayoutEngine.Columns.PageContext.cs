@@ -43,7 +43,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double contentStart;
             if (ReferenceEquals(owner, entry.Key)) {
                 start = 0D;
-                contentStart = entryStyle.MarginTop + entryStyle.BorderTopWidth + entryStyle.PaddingTop;
+                // The absolute root's padding edge already includes its inset, margin and border.
+                double paddingOrigin = absoluteRoot ? _absoluteRootPaddingOrigin : entryStyle.MarginTop + entryStyle.BorderTopWidth;
+                contentStart = paddingOrigin + entryStyle.PaddingTop;
             } else if (TryResolveContentOrigin(entry.Key, owner, out PositionedPoint origin)) {
                 contentStart = origin.Y + (absoluteRoot ? _absoluteRootPaddingOrigin : 0D);
                 start = contentStart - entryStyle.MarginTop - entryStyle.BorderTopWidth - entryStyle.PaddingTop;

@@ -131,14 +131,18 @@ public sealed class HtmlAbsoluteRootTests {
     [InlineData(0, "F", "")]
     [InlineData(20, "E", "")]
     [InlineData(20, "C", "margin-top:10px;border-top:10px solid black;padding-top:10px")]
-    public void AbsoluteRootColumnsUseTheRemainingPageHeight(int top, string firstInSecondColumn, string decoration) {
+    [InlineData(20, "E", "", "html")]
+    [InlineData(20, "C", "margin-top:10px;border-top:10px solid black;padding-top:10px", "html")]
+    public void AbsoluteRootColumnsUseTheRemainingPageHeight(int top, string firstInSecondColumn, string decoration, string columnOwner = "section") {
         var rendered = HtmlRenderTestDriver.Render(
             "<style>@page{size:200px 100px;margin:0}html{position:absolute;left:0;top:" + top + "px;width:200px;" + decoration + "}" +
-            "body{margin:0}section{column-count:2;column-fill:auto;column-gap:0}p{margin:0;height:20px}</style>" +
+            "body{margin:0}" + columnOwner + "{column-count:2;column-fill:auto;column-gap:0}p{margin:0;height:20px}</style>" +
             "<section><p>A</p><p>B</p><p>C</p><p>D</p><p>E</p><p>F</p></section>",
             new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, Margins = HtmlRenderMargins.All(0) });
-        var columnStart = Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderText>(), run => run.Text == firstInSecondColumn);
+        var firstPage = rendered.Pages[0].Visuals.OfType<HtmlRenderText>();
+        var columnStart = Assert.Single(firstPage, run => run.Text == firstInSecondColumn);
         Assert.Equal(100D, columnStart.X, 3);
+        Assert.Equal(Assert.Single(firstPage, run => run.Text == "A").Y, columnStart.Y, 3);
     }
 
     [Fact]
