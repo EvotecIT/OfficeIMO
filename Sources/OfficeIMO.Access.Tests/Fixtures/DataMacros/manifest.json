@@ -8,9 +8,9 @@
   "files": [
     {
       "path": "flags.accdb",
-      "sha256": "e6ce7bb0a45c77d39d7d2bfa0609b4295ad3d754c8427b6fdafe37dc96aae741",
+      "sha256": "7e2d98033afeefa7c652f60dfeaf15253c54f3f53851ffda51d3cab29a2259e1",
       "length": 196608,
-      "daoObservation": "Empty Groups table with Long Id and Yes/No Active. No data macros authored or executed."
+      "daoObservation": "Empty Groups table with Long Id, Yes/No Active and Approved, and Short Text DisplayName and ExpectedName. No data macros authored or executed."
     }
   ]
 }

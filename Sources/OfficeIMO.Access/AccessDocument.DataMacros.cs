@@ -30,7 +30,10 @@ namespace OfficeIMO.Access {
                 foreach (var condition in body.OfType<AccessDataMacroCondition>()) {
                     var type = FieldType(condition.FieldName);
                     bool compatible = condition switch {
-                        AccessDataMacroFieldComparison pair => IntegerField(type) && IntegerField(FieldType(pair.OtherFieldName)),
+                        AccessDataMacroFieldComparison pair when IntegerField(type) => IntegerField(FieldType(pair.OtherFieldName)),
+                        AccessDataMacroFieldComparison pair => type is AccessDataType.Boolean or AccessDataType.ShortText &&
+                            pair.Comparison is AccessComparison.Equal or AccessComparison.NotEqual &&
+                            FieldType(pair.OtherFieldName) == type,
                         AccessDataMacroComparison<int> => IntegerField(type),
                         AccessDataMacroComparison<bool> => type == AccessDataType.Boolean,
                         AccessDataMacroComparison<string> => type == AccessDataType.ShortText,

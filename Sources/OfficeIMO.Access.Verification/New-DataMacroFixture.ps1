@@ -10,12 +10,14 @@ Copy-Item -LiteralPath $source -Destination $path
 $engine = New-Object -ComObject DAO.DBEngine.120
 try {
     $db = Open-AccessFixture $engine $path -Writable
-    try { $db.Execute('CREATE TABLE Groups (Id LONG, Active YESNO)', 128) }
+    try { $db.Execute('CREATE TABLE Groups (Id LONG, Active YESNO, Approved YESNO, DisplayName TEXT(80), ExpectedName TEXT(120))', 128) }
     finally { $db.Close(); [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($db) }
     $db = Open-AccessFixture $engine $path
     try {
         $table = $db.TableDefs.Item('Groups')
-        if ($table.Fields.Item('Active').Type -ne 1 -or $table.Fields.Item('Id').Type -ne 4) {
+        if ($table.Fields.Item('Active').Type -ne 1 -or $table.Fields.Item('Id').Type -ne 4 -or
+            $table.Fields.Item('Approved').Type -ne 1 -or $table.Fields.Item('DisplayName').Type -ne 10 -or
+            $table.Fields.Item('ExpectedName').Type -ne 10) {
             throw 'Unexpected DAO field types.'
         }
         [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($table)
@@ -31,7 +33,7 @@ try {
             path = 'flags.accdb'
             sha256 = (Get-FileHash -LiteralPath $path).Hash.ToLowerInvariant()
             length = (Get-Item -LiteralPath $path).Length
-            daoObservation = 'Empty Groups table with Long Id and Yes/No Active. No data macros authored or executed.'
+            daoObservation = 'Empty Groups table with Long Id, Yes/No Active and Approved, and Short Text DisplayName and ExpectedName. No data macros authored or executed.'
         })
     } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'manifest.json') -Encoding utf8
 } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($engine) }

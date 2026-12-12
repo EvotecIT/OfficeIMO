@@ -1253,6 +1253,40 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void DataMacroEqualityBindsBothFieldsAndPreservesNestedTypes() {
+            using var source = AccessDocument.Load(Fixture("DataMacros/flags.accdb"));
+            var table = source.Tables["Groups"];
+            var note = AccessDataMacroStatement.Comment("Review");
+            var rule = AccessDataMacroStatement.IfFields("Active", AccessComparison.Equal, "Approved", note);
+            foreach (var invalid in new[] {
+                AccessDataMacroStatement.IfFields("Active", AccessComparison.Equal, "DisplayName", note),
+                AccessDataMacroStatement.IfFields("Approved", AccessComparison.LessThan, "Active", note),
+                AccessDataMacroStatement.IfFields("DisplayName", AccessComparison.GreaterThan, "ExpectedName", note)
+            }) {
+                Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange, rule.Else(invalid)));
+            }
+            Assert.False(source.IsModified);
+
+            table.SetDataMacro(AccessDataMacroEvent.BeforeChange, rule.Else(
+                AccessDataMacroStatement.IfFields("DisplayName", AccessComparison.NotEqual, "ExpectedName",
+                    AccessDataMacroStatement.RaiseError(5105))));
+            using var buffer = new MemoryStream();
+            source.Save(buffer);
+            using var copy = AccessDocument.Load(buffer);
+            var macro = Assert.Single(copy.DataMacros);
+            Assert.Contains("<Condition>[Active]=[Approved]</Condition>", macro.Xml);
+            Assert.Contains("<Condition>[DisplayName]&lt;&gt;[ExpectedName]</Condition>", macro.Xml);
+            var outer = Assert.IsType<AccessDataMacroFieldComparison>(Assert.Single(macro.Body!));
+            var nested = Assert.IsType<AccessDataMacroFieldComparison>(Assert.Single(outer.ElseStatements));
+            Assert.Equal("ExpectedName", nested.OtherFieldName);
+            Assert.Equal(AccessComparison.NotEqual, nested.Comparison);
+            Assert.Equal(5105, Assert.IsType<AccessDataMacroError>(Assert.Single(nested.Statements)).Number);
+            copy.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                AccessDataMacroStatement.IfFields("ExpectedName", AccessComparison.Equal, "DisplayName", note));
+            Assert.Contains("<Condition>[ExpectedName]=[DisplayName]</Condition>", Assert.Single(copy.DataMacros).Xml);
+        }
+
+        [Fact]
         public void DataMacroFieldComparisonsRetainOperandOrderAndProtectUnknownBindings() {
             using var source = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
             var contacts = source.Tables["Contacts"];

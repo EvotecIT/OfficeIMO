@@ -104,7 +104,7 @@
     {
       "operation": "application.data-macro.write",
       "supported": true,
-      "boundary": "ACE 14 local tables. BeforeChange, BeforeDelete, AfterInsert, AfterUpdate and AfterDelete definitions with comments and SetLocalVar assignments of integer, Boolean or text literals. BeforeChange and BeforeDelete also support If/Else conditions nested up to eight levels with comparisons of Int32 or AutoNumber fields against integer literals or each other, Yes/No and Short Text equality or inequality and IsNull tests and literal RaiseError actions. Unknown actions in the selected event block replacement."
+      "boundary": "ACE 14 local tables. BeforeChange, BeforeDelete, AfterInsert, AfterUpdate and AfterDelete definitions with comments and SetLocalVar assignments of integer, Boolean or text literals. BeforeChange and BeforeDelete also support If/Else conditions nested up to eight levels with comparisons of Int32 or AutoNumber fields against integer literals or each other, Yes/No and Short Text equality or inequality against literals or matching local fields, IsNull tests and literal RaiseError actions. Unknown actions in the selected event block replacement."
     },
     {
       "operation": "application.macro.create",
