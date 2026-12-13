@@ -22,7 +22,7 @@ namespace OfficeIMO.Access {
         /// <summary>Removes an unreferenced standalone macro from a qualified Jet 4 or ACE 12 application.</summary>
         /// <remarks>Removes its logical catalog, permission and storage records. This does not securely erase old pages.</remarks>
         public void Remove(string name, CancellationToken cancellationToken = default) =>
-            Document.RemoveMacro(this[name], cancellationToken);
+            Document.RemoveApplicationObject(this[name], cancellationToken);
 
         /// <summary>Creates a non-startup macro in a loaded Jet 4 or ACE 12 application.</summary>
         public AccessMacro Add(string name, params AccessMacroAction[] actions) =>

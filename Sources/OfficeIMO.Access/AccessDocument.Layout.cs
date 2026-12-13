@@ -33,13 +33,7 @@ namespace OfficeIMO.Access {
                 ReplaceApplicationBlob(host, native, originalBlob, updated, "designer.layout", options, cancellation);
                 return;
             }
-            var blob = native.GetApplicationBlob(host);
-            var types = host.Streams.Single(s => s.Path == host.StoragePath + "TypeInfo").Payload.GetBytes();
-            var state = AccessNativeDesigner.RestoreIdentities(host.Definition!, layout, types);
-            var original = AccessNativeDesigner.Create(report, layout, compact, state);
-            if (!original.Blob.SequenceEqual(blob) || !original.TypeInfo.SequenceEqual(types))
-                throw new NotSupportedException("The existing layout or control index contains unqualified records.");
-
+            var (state, blob, types) = RequireReproducibleLayout(host, native, layout, report, compact);
             ApplyEdit();
             // LayoutState rejects every removed event target, including controls in
             // removed sections and controls replaced under their original names.
@@ -55,6 +49,17 @@ namespace OfficeIMO.Access {
                     [host.StoragePath + "TypeInfo"] = changed.TypeInfo
                 }, maximumBytes, cancellation);
             ApplyNativeApplicationPlan(plan, _mutation?.ProjectBytes, null, new HashSet<string>(), maximumBytes, cancellation, "designer.layout");
+        }
+
+        private static (AccessNativeDesigner.LayoutState State, byte[] Blob, byte[] Types) RequireReproducibleLayout(
+            AccessDesigner host, AccessNativeDatabase native, AccessDesign layout, bool report, bool compact) {
+            var blob = native.GetApplicationBlob(host);
+            var types = host.Streams.Single(s => s.Path == host.StoragePath + "TypeInfo").Payload.GetBytes();
+            var state = AccessNativeDesigner.RestoreIdentities(host.Definition!, layout, types);
+            var original = AccessNativeDesigner.Create(report, layout, compact, state);
+            if (!original.Blob.SequenceEqual(blob) || !original.TypeInfo.SequenceEqual(types))
+                throw new NotSupportedException("The existing layout or control index contains unqualified records.");
+            return (state, blob, types);
         }
 
         // A control can be referenced by an expression, an event procedure or another application object.

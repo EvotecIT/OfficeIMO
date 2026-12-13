@@ -2,7 +2,7 @@ using OfficeIMO.Access;
 
 namespace OfficeIMO.Access.Tests {
     [Collection("Shared Access application fixtures")]
-    public sealed class AccessMacroRemovalTests {
+    public sealed class AccessApplicationRemovalTests {
         private static byte[] Save(AccessDocument document) {
             using var stream = new MemoryStream();
             document.Save(stream);
@@ -67,6 +67,65 @@ namespace OfficeIMO.Access.Tests {
             empty.Macros.Add("Review", AccessMacroAction.Beep);
             using var recreated = AccessDocument.Load(new MemoryStream(Save(empty)));
             Assert.Equal("Scripts/0/", Assert.Single(recreated.Macros).StoragePath);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb, true)]
+        [InlineData(AccessFileFormat.Mdb, false)]
+        [InlineData(AccessFileFormat.Accdb, true)]
+        [InlineData(AccessFileFormat.Accdb, false)]
+        public void RemovingADesignerKeepsItsNamesakeAndReleasesOnlyItsOwnReferences(AccessFileFormat format, bool report) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            schema.Tables.Add("Samples").Columns.Add("KeyId", AccessDataType.Int32);
+            using var app = schema.BuildApplication();
+            var field = app.Tables["Samples"].Columns["KeyId"];
+            AccessDesign Layout() => new AccessDesign("Items", 5000, 800).TextBox("NumberBox", field, 100, 100, 1200, 360);
+            var collection = report ? app.Reports : app.Forms;
+            var target = collection.Add("Details", Layout());
+            var sibling = (report ? app.Forms : app.Reports).Add("Details", Layout());
+            string receiver = report ? "Form" : "Report";
+            sibling.CodeBehind($"Private Sub {receiver}_Open(Cancel As Integer)\r\nEnd Sub\r\n");
+            sibling.BindProcedure(AccessEventKind.Open);
+            var macro = app.Macros.Add("Review", AccessMacroAction.Beep);
+            target.BindMacro(AccessEventKind.Open, macro);
+            Assert.True(app.Capabilities.Single(c => c.Operation == "application.designer.remove").IsSupported);
+            Assert.False(app.Capabilities.Single(c => c.Operation == "application.macro.remove").IsSupported);
+            int id = target.CatalogEntry.NativeId;
+            var before = Save(app);
+            using var original = AccessDocument.Load(new MemoryStream(before));
+            Assert.NotEmpty(Permissions(original, id));
+            Assert.Throws<NotSupportedException>(() => (report ? app.Forms : app.Reports).Remove("Details"));
+            using (app.BeginUpdate()) {
+                collection.Remove("Details");
+                Assert.Throws<InvalidOperationException>(() => target.SetCaption("Detached"));
+                Assert.DoesNotContain(app.Dependencies, d => d.SourceObjectId == target.Id);
+                app.Macros.Remove("Review");
+            }
+            Assert.Equal(before, Save(app));
+            Assert.Same(target, collection["Details"]);
+            Assert.Same(macro, app.Macros["Review"]);
+            Assert.Throws<InvalidOperationException>(() => app.Macros.Remove("Review"));
+
+            collection.Remove("Details");
+            Assert.Same(sibling, (report ? app.Forms : app.Reports)["Details"]);
+            using var saved = AccessDocument.Load(new MemoryStream(Save(app)));
+            Assert.Empty(report ? saved.Reports : saved.Forms);
+            Assert.False(saved.Capabilities.Single(c => c.Operation == "application.designer.remove").IsSupported);
+            Assert.True(saved.Capabilities.Single(c => c.Operation == "application.macro.remove").IsSupported);
+            Assert.Empty(Permissions(saved, id));
+            Assert.DoesNotContain(saved.ApplicationStreams, s => s.Path.StartsWith(target.StoragePath!, StringComparison.Ordinal));
+            Assert.DoesNotContain(saved.Dependencies, d => d.Kind == "event-macro");
+            Assert.Equal("Review", Assert.Single(saved.Macros).Name);
+            Assert.Equal("Samples", Assert.Single(saved.Tables).Name);
+            var retained = Assert.Single(report ? saved.Forms : saved.Reports);
+            Assert.Equal(sibling.CatalogEntry.NativeId, retained.CatalogEntry.NativeId);
+            Assert.Equal(Permissions(original, sibling.CatalogEntry.NativeId), Permissions(saved, retained.CatalogEntry.NativeId));
+            Assert.Contains(AccessAudit.Inspect(saved).References, r => r.SourceName == "Details" && r.Kind == "event-binding" &&
+                r.Status == "resolved" && r.TargetName == receiver + "_Details");
+            var replacement = collection.Add("Details", Layout());
+            Assert.NotEqual(target.Id, replacement.Id);
+            Assert.Equal(target.StoragePath, replacement.StoragePath);
+            Assert.Throws<InvalidOperationException>(() => target.SetCaption("Stale"));
         }
 
         [Fact]

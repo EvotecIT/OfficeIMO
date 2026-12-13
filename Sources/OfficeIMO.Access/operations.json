@@ -122,6 +122,11 @@
       "boundary": "Existing standalone non-startup macros in Jet 4 and ACE 12. 1 to 32 ordered Beep, FindNext, ShowAllRecords, StopMacro, StopAllMacros or literal GoToPage, Hourglass and MsgBox actions."
     },
     {
+      "operation": "application.designer.remove",
+      "supported": true,
+      "boundary": "Remove a simple form or report without code-behind in a fully decoded Jet 4 or ACE 12 application with MSysAccessStorage and a verified local reference inventory. Retain the record source and named macros."
+    },
+    {
       "operation": "application.designer.create",
       "supported": true,
       "boundary": "Create a form or report in a loaded Jet 4 or ACE 12 application with one Detail section, labels, buttons, Yes/No check boxes and text boxes. Choose single or continuous form view with optional paired form headers and footers. Bind to a local table, single-table SELECT, two-table join or multi-branch UNION. Source and output names allow internal spaces. Text boxes can display Short Text, Byte, Int16, Int32, AutoNumber, Single, Double, Date/Time and Currency directly. Calculated text boxes support Short Text, integer, Yes/No, Single, Double, Currency and Date/Time fields and footer aggregates. Reports can include paired page sections with static labels, one ascending group with a header and optional footer, and a distinct ascending detail sort field. Keys can be Byte, Int16, Int32, AutoNumber, Single, Double, Date/Time, Currency or General Legacy Short Text using ASCII letters, digits, spaces and underscores."

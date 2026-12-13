@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
-        private void ApplyNativeApplicationPlan(AccessNativeWriter plan, byte[]? projectBytes, OfficeVbaProject? project, ISet<string> hosts, long maximumBytes, CancellationToken cancellationToken, string operation, string? addedName = null, short addedType = 0, AccessMacro? removedMacro = null) {
+        private void ApplyNativeApplicationPlan(AccessNativeWriter plan, byte[]? projectBytes, OfficeVbaProject? project, ISet<string> hosts, long maximumBytes, CancellationToken cancellationToken, string operation, string? addedName = null, short addedType = 0, AccessApplicationObject? removed = null) {
             using var candidate = OpenCandidate(plan, maximumBytes, cancellationToken);
             if (project != null) {
                 if (candidate.VbaProject.CatalogStatus != AccessCatalogStatus.Decoded || candidate.VbaProject.Modules.Count != project.Modules.Count)
@@ -62,24 +62,30 @@ namespace OfficeIMO.Access {
                         (added, entry) => new AccessDesigner(this, entry, added.StoragePath) { Definition = added.Definition });
                 else throw new InvalidDataException("Unknown application object type.");
             }
-            if (removedMacro != null) {
-                int index = Macros.Items.IndexOf(removedMacro);
-                if (index < 0 || candidate.Macros.Count != Macros.Count - 1 ||
-                    candidate.Catalog.Any(e => e.NativeId == removedMacro.CatalogEntry.NativeId) ||
-                    candidate.ApplicationStreams.Any(s => s.Path.StartsWith(removedMacro.StoragePath!, StringComparison.OrdinalIgnoreCase)))
-                    throw new InvalidDataException("The native candidate did not remove the selected macro.");
+            void PrepareRemoval<T>(AccessObjectCollection<T> current, AccessObjectCollection<T> updated, T target)
+                where T : AccessApplicationObject {
+                int index = current.Items.IndexOf(target);
+                if (index < 0 || updated.Count != current.Count - 1 ||
+                    candidate.Catalog.Any(e => e.NativeId == target.CatalogEntry.NativeId) ||
+                    candidate.ApplicationStreams.Any(s => s.Path.StartsWith(target.StoragePath!, StringComparison.OrdinalIgnoreCase)))
+                    throw new InvalidDataException("The native candidate did not remove the selected application object.");
                 applyCollectionChange = () => {
-                    Macros.Items.RemoveAt(index);
-                    removedMacro.Attached = removedMacro.CatalogEntry.Attached = false;
-                    Macros.InvalidateBindings();
+                    current.Items.RemoveAt(index);
+                    target.Attached = target.CatalogEntry.Attached = false;
+                    if (target is AccessMacro) Macros.InvalidateBindings();
                 };
                 undoCollectionChange = () => {
-                    Macros.Items.Insert(index, removedMacro);
-                    removedMacro.Attached = removedMacro.CatalogEntry.Attached = true;
-                    Macros.InvalidateBindings();
+                    current.Items.Insert(index, target);
+                    target.Attached = target.CatalogEntry.Attached = true;
+                    if (target is AccessMacro) Macros.InvalidateBindings();
                 };
             }
-            var hostRefresh = PrepareVbaHostRefresh(candidate, removedMacro);
+            if (removed is AccessMacro macro) PrepareRemoval(Macros, candidate.Macros, macro);
+            if (removed is AccessDesigner designer) {
+                if (Reports.Contains(designer)) PrepareRemoval(Reports, candidate.Reports, designer);
+                else PrepareRemoval(Forms, candidate.Forms, designer);
+            }
+            var hostRefresh = PrepareVbaHostRefresh(candidate, removed);
             cancellationToken.ThrowIfCancellationRequested();
             NativeMutation next = BindCandidate(candidate, plan, projectBytes);
             Action? undoBindings = project == null ? null : BindVbaModuleIdentities(project, nextModules, HasActiveUpdate);
@@ -87,7 +93,7 @@ namespace OfficeIMO.Access {
             hostRefresh.Apply();
             applyCollectionChange?.Invoke();
             if (operation is "designer.bind" or "designer.expression" or "designer.layout" or "event.set" or "event.macro" ||
-                created is AccessDesigner or AccessMacro || removedMacro != null) {
+                created is AccessDesigner or AccessMacro || removed != null) {
                 try { next.ReadProjection.LoadDependencies(); }
                 catch {
                     undoCollectionChange?.Invoke();
@@ -101,7 +107,7 @@ namespace OfficeIMO.Access {
             _mutation = next; VbaProject = candidate.VbaProject; ApplicationStreams = candidate.ApplicationStreams;
             Catalog.Items.RemoveAll(x => x.NativeType == -32761); Catalog.Items.AddRange(nextModules);
             if (created != null) Catalog.Items.Add(created.CatalogEntry);
-            if (removedMacro != null) Catalog.Items.Remove(removedMacro.CatalogEntry);
+            if (removed != null) Catalog.Items.Remove(removed.CatalogEntry);
             Changed(() => {
                 undoCollectionChange?.Invoke();
                 if (created != null) {

@@ -214,6 +214,8 @@ itemsForm.BindMacro(AccessEventKind.BeforeUpdate, stopReview, "ItemText");
 database.Save("Directory.accdb");
 ```
 
+Use `database.Forms.Remove("ItemsForm")` or `database.Reports.Remove("ItemList")` to remove a simple designer without code-behind in a qualified application created with `BuildApplication()`. The operation removes the controls and their event bindings. The record source, standalone macros and any same-named object in the other collection remain available. Save the document to persist the removal.
+
 To set the keyboard order on a simple Jet 4 or ACE 12 form, list each text box, button and check box in the section exactly once. Leave out static labels. You can set the order when creating the form or later through `EditLayout`.
 
 ```csharp

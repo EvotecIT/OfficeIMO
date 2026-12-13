@@ -1,33 +1,40 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeDatabase {
-        internal AccessNativeWriter RemoveStandaloneMacro(AccessMacro macro, long maximumBytes, CancellationToken cancellation) {
-            const string directory = "Scripts/\u0003DirData";
-            var parent = _catalog.SingleOrDefault(x => x.Type == 3 && x.Name == "Scripts");
-            var objects = _catalog.Where(x => x.Type == -32766).ToArray();
+        internal AccessNativeWriter RemoveApplicationObject(AccessApplicationObject target, long maximumBytes, CancellationToken cancellation) {
+            var type = target.CatalogEntry.NativeType;
+            string group = type switch {
+                -32766 => "Scripts", -32768 => "Forms", -32764 => "Reports",
+                _ => throw new NotSupportedException("Unsupported native application object.")
+            };
+            string directory = group + "/\u0003DirData";
+            var parent = _catalog.SingleOrDefault(x => x.Type == 3 && x.Name == group);
+            var objects = _catalog.Where(x => x.Type == type).ToArray();
             if (parent == null || !_tables.ContainsKey("MSysAccessStorage") ||
                 !_applicationStreams.TryGetValue(directory, out var index) ||
                 !_applicationStreams.TryGetValue("Databases/0/Blob", out var database) || database.Payload.Length != 0)
-                throw new NotSupportedException("Macro removal requires the native application storage and empty database properties.");
+                throw new NotSupportedException("Application object removal requires the native application storage and empty database properties.");
             var slots = ReadObjectDirectory(index.Payload.GetBytes());
-            int id = macro.CatalogEntry.NativeId;
+            int id = target.CatalogEntry.NativeId;
             if (slots == null || slots.Count != objects.Length ||
                 objects.Any(x => x.ParentId != parent.Id || x.Flags != 0 || !slots.ContainsKey(x.Name)) ||
-                !objects.Any(x => x.Id == id && x.Name == macro.Name) || !slots.TryGetValue(macro.Name, out int slot))
-                throw new NotSupportedException("The macro directory does not match the catalog.");
-            string path = "Scripts/" + slot.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (macro.StoragePath != path + "/" || macro.Streams.Count != 1 || macro.Streams[0].Path != path + "/Blob")
-                throw new NotSupportedException("Only a single standalone macro Blob can be removed.");
-            slots.Remove(macro.Name);
+                !objects.Any(x => x.Id == id && x.Name == target.Name) || !slots.TryGetValue(target.Name, out int slot))
+                throw new NotSupportedException("The application directory does not match the catalog.");
+            string path = group + "/" + slot.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var streams = new HashSet<string>(target.Streams.Select(s => s.Path), StringComparer.OrdinalIgnoreCase);
+            if (target.StoragePath != path + "/" || !streams.Contains(path + "/Blob") ||
+                streams.Count != (target is AccessDesigner ? 4 : 1))
+                throw new NotSupportedException("The selected object has unqualified storage.");
+            slots.Remove(target.Name);
             var replacements = new Dictionary<string, byte[]> { [directory] = WriteObjectDirectory(slots) };
             var writer = BuildApplicationStreamReplacement(replacements, maximumBytes, cancellation,
-                new HashSet<string> { path + "/Blob" }, removeStorage: path);
+                streams, removeStorage: path);
             var catalog = _tables["MSysObjects"];
             var removals = new HashSet<uint>();
             using (var rows = new AccessNativeRowCursor(catalog, cancellation, rowLimit: MaxCatalogObjects)) {
                 while (rows.Read(cancellation))
                     if (Convert.ToInt32(RequiredField(catalog, rows, "Id", cancellation)) == id) removals.Add(rows.CurrentPointer);
             }
-            if (removals.Count != 1) throw new InvalidDataException("Expected a single macro catalog record.");
+            if (removals.Count != 1) throw new InvalidDataException("Expected a single application catalog record.");
             writer.MutateApplicationRows(this, catalog, Array.Empty<object?[]>(), removals);
             MutateApplicationPermissions(writer, parent.Id, objects.Select(x => x.Id).ToArray(), Array.Empty<object?[]>(),
                 new HashSet<int> { id }, cancellation);
