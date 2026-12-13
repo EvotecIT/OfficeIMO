@@ -111,6 +111,10 @@ The five tables contain twelve rows linked by four relationships. DAO checks the
 
 OfficeIMO checks four VBA modules including the form and report classes, five resolved event bindings and their host or control assignments, grouped totals and the ordered SVG text of Invoice, MonthlySales and CustomerDirectory. The report inputs come from reopened rows, with the invoice join assembled in memory. The Invoice report receives each order separately and all three together. Each page must show the expected item codes, quantities, unit prices, line amounts and totals in order. SalesCover carries the report event and stays outside static evaluation. The probe never launches desktop Access or runs saved queries, macros or VBA. Its scope excludes desktop designer resave and native print comparison.
 
+DAO also compacts each generated database into a new local file under `compacted/applications` and changes only order 2 from Open to Reviewed with a direct table update. The saved ChangeStatus query stays inert. OfficeIMO reads the revised rows and applies the same form, report and event edits to the compacted originals. DAO rechecks the catalog, designer bindings, totals and order statuses in all six copies. OfficeIMO compares every application stream by path and bytes against the original or edited reference. Editing before or after compaction preserved all 47 streams per comparison and all seven SVG previews per database. This checks an independent database rewrite and row edit. It does not exercise the desktop form designer or print engine.
+
+`compacted/rewrites.json` records the six hashes. Use the `compacted` subdirectory as `$sales` to render the four DAO-rewritten databases using the same verification command.
+
 To verify exported Sales pages, pass the output directory from `Test-SalesApplication.ps1` as `$sales`, a fresh destination as `$rendered` and the path to the regular Arial TrueType font as `$arial`. The command needs .NET 10 and Poppler's `pdftotext` and `pdftoppm` on the path.
 
 ```powershell

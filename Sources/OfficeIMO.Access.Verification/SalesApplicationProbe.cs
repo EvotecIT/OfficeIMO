@@ -20,23 +20,68 @@ internal static class SalesApplicationProbe {
             app.Save(path);
             using var loaded = AccessDocument.Load(path);
             Verify(loaded, path, AccessEventKind.Click);
-            var order = loaded.Forms["OrderEditor"];
-            using (var edit = loaded.BeginUpdate()) {
-                order.SetEventBinding(AccessEventKind.Click, null, "Review");
-                order.BindMacro(AccessEventKind.DoubleClick, loaded.Macros["ReviewOrder"], "Review");
-                edit.Commit();
-            }
-            loaded.Forms["CustomerEditor"].SetCaption("Customer details");
-            loaded.Reports["SalesCover"].SetCaption("Sales summary");
-            loaded.Reports["SalesCover"].BindTextBox("OrderTally", "PricedCount");
-            string edited = Path.Combine(directory, "Edited" + Path.GetFileName(path));
-            loaded.Save(edited);
-            using var reopened = AccessDocument.Load(edited);
-            if (reopened.Forms["CustomerEditor"].Definition?.Caption != "Customer details" ||
-                reopened.Reports["SalesCover"].Definition?.Caption != "Sales summary")
-                throw new InvalidDataException("Edited host captions did not persist.");
-            Verify(reopened, edited, AccessEventKind.DoubleClick);
+            Edit(loaded, Path.Combine(directory, "Edited" + Path.GetFileName(path)));
         }
+    }
+
+    private static void Edit(AccessDocument loaded, string edited) {
+        var order = loaded.Forms["OrderEditor"];
+        using (var edit = loaded.BeginUpdate()) {
+            order.SetEventBinding(AccessEventKind.Click, null, "Review");
+            order.BindMacro(AccessEventKind.DoubleClick, loaded.Macros["ReviewOrder"], "Review");
+            edit.Commit();
+        }
+        loaded.Forms["CustomerEditor"].SetCaption("Customer details");
+        loaded.Reports["SalesCover"].SetCaption("Sales summary");
+        loaded.Reports["SalesCover"].BindTextBox("OrderTally", "PricedCount");
+        loaded.Save(edited);
+        using var reopened = AccessDocument.Load(edited);
+        if (reopened.Forms["CustomerEditor"].Definition?.Caption != "Customer details" ||
+            reopened.Reports["SalesCover"].Definition?.Caption != "Sales summary")
+            throw new InvalidDataException("Edited host captions did not persist.");
+        Verify(reopened, edited, AccessEventKind.DoubleClick);
+    }
+
+    internal static void VerifyCompaction(string originals, string compacted) {
+        if (Directory.EnumerateFiles(compacted, "*.svg").Any())
+            throw new IOException("Supply a fresh compaction output directory.");
+        foreach (string file in new[] { "Sales.mdb", "Sales.accdb" }) {
+            string source = Path.Combine(compacted, file);
+            string edited = Path.Combine(compacted, "Edited" + file);
+            string after = Path.Combine(compacted, "After" + file);
+            if (File.Exists(after)) throw new IOException("Supply a fresh compaction output directory.");
+            using var original = AccessDocument.Load(Path.Combine(originals, file));
+            using var expected = AccessDocument.Load(Path.Combine(originals, "Edited" + file));
+            using var compact = AccessDocument.Load(source);
+            using var compactEdit = AccessDocument.Load(edited);
+            VerifyRewrite(original, compact, source);
+            VerifyRewrite(expected, compactEdit, edited);
+            Verify(compact, source, AccessEventKind.Click);
+            Verify(compactEdit, edited, AccessEventKind.DoubleClick);
+            Edit(compact, after);
+            using var reopened = AccessDocument.Load(after);
+            VerifyRewrite(expected, reopened, after);
+        }
+    }
+
+    private static void VerifyRewrite(AccessDocument expected, AccessDocument actual, string file) {
+        using var orders = actual.Tables["Orders"].OpenDataReader();
+        var remaining = new Dictionary<int, string> { [1] = "Open", [2] = "Reviewed", [3] = "Open" };
+        while (orders.Read()) {
+            if (!remaining.Remove((int)orders["OrderId"], out var status) || !Equals(orders["OrderStatus"], status))
+                throw new InvalidDataException($"Unexpected order status after DAO update in {file}.");
+        }
+        if (remaining.Count != 0) throw new InvalidDataException($"Missing orders in {file}.");
+        var streams = actual.ApplicationStreams.ToDictionary(s => s.Path, StringComparer.Ordinal);
+        if (expected.Profile != actual.Profile || expected.ApplicationStreams.Count == 0 ||
+            streams.Count != expected.ApplicationStreams.Count)
+            throw new InvalidDataException($"Changed profile or stream inventory in {file}.");
+        foreach (var stream in expected.ApplicationStreams) {
+            if (!streams.TryGetValue(stream.Path, out var saved) ||
+                !stream.Payload.GetBytes().SequenceEqual(saved.Payload.GetBytes()))
+                throw new InvalidDataException($"Changed application stream {stream.Path} in {file}.");
+        }
+        Console.WriteLine($"{file}: {streams.Count} application streams matched.");
     }
 
     private static void DefineData(AccessDocument model) {

@@ -203,19 +203,28 @@ function Test-SalesCatalog($Database) {
     }
 }
 
-$engine = New-Object -ComObject DAO.DBEngine.120
-try {
-    Test-DaoTotalsRoundTrip $engine 'mdb' 64
-    Test-DaoTotalsRoundTrip $engine 'accdb' 128
+function Test-SalesFiles($Engine, $Folder, $Files, [switch]$Rewritten) {
     $orderBlobs = @{}
-    $results = foreach ($file in 'Sales.mdb','Sales.accdb','EditedSales.mdb','EditedSales.accdb') {
-        $path = Join-Path $directory $file
+    foreach ($file in $Files) {
+        $path = Join-Path $Folder $file
         $before = (Get-FileHash -LiteralPath $path).Hash
         $db = Open-AccessFixture $engine $path
         try {
             Test-SalesCatalog $db
+            $status = if ($Rewritten) { 'Reviewed' } else { 'Open' }
+            $rows = $db.OpenRecordset('SELECT [OrderId], [OrderStatus] FROM [Orders] ORDER BY [OrderId]', 4)
+            try {
+                foreach ($id in 1,2,3) {
+                    $expected = if ($id -eq 2) { $status } else { 'Open' }
+                    if ($rows.EOF -or $rows.Fields.Item(0).Value -ne $id -or $rows.Fields.Item(1).Value -cne $expected) {
+                        throw "Unexpected order $id in $file."
+                    }
+                    $rows.MoveNext()
+                }
+                if (!$rows.EOF) { throw "Extra orders in $file." }
+            } finally { $rows.Close() }
             $extension = [IO.Path]::GetExtension($file)
-            $edited = $file.StartsWith('Edited')
+            $edited = $file.StartsWith('Edited') -or $file.StartsWith('After')
             $order = Test-SalesDesigners $db ($extension -eq '.mdb') $edited
             if (!$edited) { $orderBlobs.Add($extension, $order) }
             elseif ($order -cne $orderBlobs[$extension]) { throw "Unrelated OrderEditor bytes changed in $file." }
@@ -234,6 +243,58 @@ try {
         [pscustomobject]@{ File = $file; Sha256 = $before; DaoVersion = $engine.Version
             ReviewEvent = if ($edited) { 'DoubleClick' } else { 'Click' } }
     }
+}
+
+function Copy-CompactedSales($Engine, $Source, $Destination, $ExpectedHash) {
+    $ErrorActionPreference = 'Stop'
+    if ($Source -notmatch '^[A-Za-z]:[\\/]' -or $Destination -notmatch '^[A-Za-z]:[\\/]' -or
+        [IO.Path]::GetExtension($Source) -notin '.mdb', '.accdb' -or
+        [IO.Path]::GetFileName($Destination) -cne [IO.Path]::GetFileName($Source) -or
+        [IO.File]::Exists($Destination) -or (Get-FileHash -LiteralPath $Source).Hash -ne $ExpectedHash) {
+        throw 'Compaction requires the generated local Sales fixture and a new destination.'
+    }
+    $Engine.CompactDatabase($Source, $Destination)
+    if (![IO.File]::Exists($Destination) -or (Get-FileHash -LiteralPath $Source).Hash -ne $ExpectedHash) {
+        throw "DAO failed to preserve the original $Source."
+    }
+}
+
+$engine = New-Object -ComObject DAO.DBEngine.120
+try {
+    Test-DaoTotalsRoundTrip $engine 'mdb' 64
+    Test-DaoTotalsRoundTrip $engine 'accdb' 128
+    $files = 'Sales.mdb','Sales.accdb','EditedSales.mdb','EditedSales.accdb'
+    $results = Test-SalesFiles $engine $directory $files
+    $compacted = Join-Path $root 'compacted'
+    $copies = Join-Path $compacted 'applications'
+    New-Item -ItemType Directory -Path $copies | Out-Null
+    foreach ($result in $results) {
+        $copy = Join-Path $copies $result.File
+        Copy-CompactedSales $engine (Join-Path $directory $result.File) $copy $result.Sha256
+        # Only the fresh Jet 4 and ACE 12 copies accept this local row edit.
+        # The saved parameterized ChangeStatus query stays inert.
+        $db = Open-AccessFixture $engine $copy -Writable -Exclusive
+        try {
+            $db.Execute("UPDATE [Orders] SET [OrderStatus]='Reviewed' WHERE [OrderId]=2 AND [OrderStatus]='Open'", 128)
+            if ($db.RecordsAffected -ne 1) { throw "Expected one changed order in $copy." }
+        } finally { $db.Close() }
+    }
+    dotnet $probe --verify-sales-compaction $directory $copies | Out-Host
+    if ($LASTEXITCODE) { throw 'Sales application verification after DAO compaction failed.' }
+    $checked = Test-SalesFiles $engine $copies ($files + @('AfterSales.mdb','AfterSales.accdb')) -Rewritten
+    foreach ($entry in $checked) {
+        $original = $entry.File -replace '^After','Edited'
+        foreach ($view in 'LineEditor','Invoice','Invoice-1','Invoice-2','Invoice-3','MonthlySales','CustomerDirectory') {
+            $reference = Join-Path $directory "$original-$view.svg"
+            $candidate = Join-Path $copies "$($entry.File)-$view.svg"
+            if ((Get-FileHash -LiteralPath $reference).Hash -ne (Get-FileHash -LiteralPath $candidate).Hash) {
+                throw "Changed $view preview in $($entry.File)."
+            }
+        }
+    }
+    $checked | Where-Object { $_.File -in $files } | ConvertTo-Json |
+        Set-Content -LiteralPath (Join-Path $compacted 'sales.json') -Encoding UTF8
+    $checked | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $compacted 'rewrites.json') -Encoding UTF8
     $results | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'sales.json') -Encoding UTF8
     $results
 } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($engine) }
