@@ -181,7 +181,7 @@ namespace OfficeIMO.Tests {
                     target.Cell(14, 1).Value(new DateTime(2026, 1, 2));
                     target.Cell(15, 1).Value(TimeSpan.FromHours(36));
                     target.Cell(16, 1).Value(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
-                    target.CellValue<int>(17, 1, 17);
+                    target.Cell(17, 1).Value((int?)17);
                     target.Cell(18, 1).Value((object)18D);
                     target.Cell(19, 1).Value(42D);
                     target.Cell(19, 1).Formula("6*7");

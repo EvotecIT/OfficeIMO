@@ -32,7 +32,7 @@ namespace OfficeIMO.Examples.Excel {
                 sheet.Cell(7, 2).NumberFormat("000000");
                 sheet.Cell(8, 1).Value("Nullable");
                 int? optional = 42;
-                sheet.Cell(8, 2).SetValue(optional);
+                sheet.Cell(8, 2).Value(optional);
                 sheet.Cell(8, 2).NumberFormat("0");
                 sheet.Cell(9, 2).Formula("SUM(B2)");
                 sheet.Cell(10, 1).Value("Combined");

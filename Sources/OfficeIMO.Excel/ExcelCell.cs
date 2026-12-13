@@ -138,8 +138,6 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal ExcelCell SetValue(TimeOnly value) { Sheet.CellValue(Row, Column, value); return this; }
 #endif
-        /// <summary>Sets the cell value from a nullable value; <c>null</c> writes an empty value.</summary>
-        public ExcelCell SetValue<T>(T? value) where T : struct { Sheet.CellValue(Row, Column, value); return this; }
 
         /// <summary>Writes a native Excel error value, such as <c>#N/A</c> or <c>#DIV/0!</c>.</summary>
         [PowerForge.Fluent.FluentMutator]
