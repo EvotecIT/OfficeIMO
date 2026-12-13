@@ -6,7 +6,7 @@ using OfficeIMO.Markup;
 namespace OfficeIMO.Workflows;
 
 internal static partial class MarkdownPowerPointProjection {
-    internal static async Task PrepareImagesAsync(IList<OfficeMarkupBlock> blocks, MarkdownToPowerPointOptions options,
+    internal static async Task PrepareImagesAsync(IList<OfficeMarkupBlock> blocks, MarkdownPowerPointExportOptions options,
         string temporaryRoot, IDictionary<string, string> downloads, List<OfficeDiagnostic> findings, CancellationToken token) {
         OfficeImageSourcePolicy sources = options.ImageSources;
         for (int index = 0; index < blocks.Count; index++) {
@@ -20,7 +20,7 @@ internal static partial class MarkdownPowerPointProjection {
                         continue; // The native renderer enforces the decoded-byte and encoding limits.
                     }
                     Uri.TryCreate(path, UriKind.Absolute, out var uri);
-                    if (uri == null && Uri.TryCreate(options.ReaderOptions?.BaseUri, UriKind.Absolute, out var baseUri) &&
+                    if (uri == null && Uri.TryCreate(options.ReaderOptions.BaseUri, UriKind.Absolute, out var baseUri) &&
                         baseUri.Scheme is "http" or "https") Uri.TryCreate(baseUri, path, out uri);
                     if (uri != null && !uri.IsFile) {
                         if (!sources.IncludeRemoteImages || !sources.AcceptsUrl(uri))

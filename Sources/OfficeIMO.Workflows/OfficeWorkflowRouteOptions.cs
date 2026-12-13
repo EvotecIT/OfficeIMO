@@ -46,7 +46,7 @@ public sealed partial class OfficeWorkflowRouteOptions : IOfficeConversionRouteO
         var copy = (OfficeWorkflowRouteOptions)Clone();
         copy.EpubManuscript = EpubManuscript?.Snapshot();
         copy.WebArticleEpub = WebArticleEpub?.Snapshot();
-        copy.MarkdownPowerPoint = MarkdownPowerPoint?.Snapshot();
+        copy.MarkdownPowerPoint = MarkdownPowerPoint == null ? null : MarkdownPowerPointExportOptions.CreateEffective(MarkdownPowerPoint);
         return copy;
     }
 

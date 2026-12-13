@@ -46,7 +46,7 @@ public sealed partial class IWorkWorkflowTests {
             PlainText = new PdfTextImportOptions { TabSize = 0 },
             RouteOptions = new OfficeWorkflowRouteOptions {
                 WebArticleEpub = new WebArticleEpubOptions { Web = { MaxConcurrentRequests = 0 } },
-                MarkdownPowerPoint = new MarkdownToPowerPointOptions { TitleHeadingLevel = 0 },
+                MarkdownPowerPoint = new MarkdownPowerPointExportOptions { TitleHeadingLevel = 0 },
                 PublisherRead = new OfficeIMO.Publisher.PublisherLoadOptions { MaxPages = 0 }
             }
         }.Clone();
