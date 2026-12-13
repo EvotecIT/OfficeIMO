@@ -524,6 +524,7 @@ namespace OfficeIMO.Excel {
                 NumberFormatCode = style.NumberFormatCode,
                 IsDateLike = style.IsDateLike,
                 Bold = format.FontBold ?? style.Bold,
+                IsExplicitlyNotBold = format.FontBold.HasValue ? !format.FontBold.Value : style.IsExplicitlyNotBold,
                 Italic = format.FontItalic ?? style.Italic,
                 Underline = format.FontUnderline ?? style.Underline,
                 UnderlineStyle = format.FontUnderline.HasValue

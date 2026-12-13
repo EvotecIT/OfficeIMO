@@ -336,7 +336,7 @@ namespace OfficeIMO.Excel.Pdf {
             global::OfficeIMO.OfficeColor? textColor = ToPdfColor(formatColor)
                 ?? (style?.OverridesTableFontColor == true ? null : ToPdfColor(tableVisual?.Text))
                 ?? ToPdfColor(style?.FontColorHex);
-            bool bold = style?.Bold == true || tableVisual?.Bold == true;
+            bool bold = style?.Bold == true || tableVisual?.Bold == true && style?.IsExplicitlyNotBold != true;
             string? linkUri = hyperlink?.IsExternal == true ? hyperlink.Target : null;
             string? linkDestinationName = TryGetInternalHyperlinkDestinationName(hyperlink, sheetName, sheetDestinations, cellDestinations, out string? destinationName)
                 ? destinationName

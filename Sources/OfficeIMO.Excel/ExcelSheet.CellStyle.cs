@@ -101,6 +101,7 @@ namespace OfficeIMO.Excel {
                 NumberFormatCode = numberFormatCode,
                 IsDateLike = ExcelBuiltInNumberFormats.IsDate(numberFormatId) || ExcelNumberFormatClassifier.LooksLikeDateFormat(numberFormatCode),
                 Bold = ExcelOpenXmlFontProperty.IsEnabled(ExcelStylesheet.StyleCollection(font, "b")),
+                IsExplicitlyNotBold = ExcelStylesheet.StyleCollection(font, "b") is { Exists: true } regular && !ExcelOpenXmlFontProperty.IsEnabled(regular),
                 Italic = ExcelOpenXmlFontProperty.IsEnabled(ExcelStylesheet.StyleCollection(font, "i")),
                 Underline = ExcelOpenXmlFontProperty.IsUnderlineEnabled(underline.Exists, underlineToken),
                 UnderlineStyle = underline.Exists && ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(underlineToken ?? "single", out ExcelUnderlineStyle underlineStyle)

@@ -510,6 +510,29 @@ namespace OfficeIMO.Tests
             Assert.Contains("stroke=\"#C00000\"", svg, StringComparison.OrdinalIgnoreCase);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void TableHeader_BoldFromTheTableStyleYieldsOnlyToAFontThatTurnsBoldOff(bool explicitlyNotBold) {
+            using var source = ExcelDocument.Create();
+            var builder = source.AddSheet("Report").Report();
+            builder.AddTable(new[] { new ComposerTableRow("Alpha", 10) }, style: ExcelTableStyle.TableStyleLight1);
+            builder.Finish(autoFitColumns: false);
+            builder.Sheet.Cell(1, 1).Italic();
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                if (!explicitlyNotBold) return;
+                foreach (var font in package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.Elements<DocumentFormat.OpenXml.Spreadsheet.Font>()
+                    .Where(font => font.Italic != null)) {
+                    font.Bold = new DocumentFormat.OpenXml.Spreadsheet.Bold { Val = false };
+                }
+            });
+
+            ExcelRangeVisualInfo snapshot = document.Sheets.Single().Range("A1:B2").CreateVisualSnapshot();
+
+            Assert.Equal(!explicitlyNotBold, Assert.Single(snapshot.Cells, cell => cell.Row == 1 && cell.Column == 1).Style.Bold);
+            Assert.True(Assert.Single(snapshot.Cells, cell => cell.Row == 1 && cell.Column == 2).Style.Bold);
+        }
+
         [Fact]
         public void TableHeaderVisualStyleResolver_PreservesDirectPatternFill() {
             var directStyle = new ExcelCellStyleInfo {
