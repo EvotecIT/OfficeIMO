@@ -94,6 +94,31 @@ namespace OfficeIMO.Word {
             }
         }
 
+        // Table and picture comparisons pair in order after skipping insertions
+        // and deletions. Unchanged pairs have no finding of their own.
+        private static IEnumerable<MatchedIndexPair> RedlinePairs(WordComparisonResult result, WordComparisonScope scope,
+            int sourceCount, int targetCount) {
+            var deleted = new HashSet<int>();
+            var inserted = new HashSet<int>();
+            foreach (var finding in result.Findings.Where(item => item.Scope == scope)) {
+                if (finding.ChangeKind == WordComparisonChangeKind.Deleted && finding.SourceIndex is int oldIndex) deleted.Add(oldIndex);
+                if (finding.ChangeKind == WordComparisonChangeKind.Inserted && finding.TargetIndex is int newIndex) inserted.Add(newIndex);
+            }
+            int source = 0, target = 0;
+            while (source < sourceCount && target < targetCount) {
+                if (deleted.Contains(source)) source++;
+                else if (inserted.Contains(target)) target++;
+                else yield return new MatchedIndexPair(source++, target++);
+            }
+        }
+
+        private static OfficeXmlNode InsertedBoxHolder(OfficeXmlNode node, HashSet<OfficeXmlNode> insertedBoxRuns) {
+            for (; node.Exists; node = node.Parent) {
+                if (insertedBoxRuns.Contains(node)) return AncestorW(node, "p");
+            }
+            return default;
+        }
+
         private static void WriteTrackedChangesDocument(WordDocument sourceDocument, WordDocument targetDocument, string outputPath, WordComparisonResult result, WordComparisonOptions options) {
             // A generated TOC refresh would overwrite redline edits to stored entries.
             using WordDocument document = targetDocument.CreateWritableSnapshot(preserveGeneratedToc: false);
@@ -140,13 +165,14 @@ namespace OfficeIMO.Word {
             var rowControls = new List<(OfficeXmlNode Row, Action Insert)>();
             ApplyContentControlFindings(source, target, result, options, targetOwnControls, TargetForSourceParagraph, rowControls);
             // Restore moved paragraphs first so the image pass knows which pictures they carry.
-            var insertedBoxParagraphs = new HashSet<OfficeXmlNode>();
-            TrackAddedTextBoxes(source, target, options, targetOwnRemovals, insertedBoxParagraphs);
-            if (insertedBoxParagraphs.Count != 0) {
+            var insertedBoxRuns = new HashSet<OfficeXmlNode>();
+            TrackAddedTextBoxes(source, target, options, targetOwnRemovals, insertedBoxRuns);
+            if (insertedBoxRuns.Count != 0) {
                 var moves = new List<(RedlineParagraphEntry Source, OfficeXmlNode BoxParagraph, OfficeXmlNode Holder)>();
                 foreach (var entry in sourceParagraphs) {
                     if (entry.Paragraph.Parent.Is(W, "body") && !deletedParagraphCopies.ContainsKey(entry.Paragraph) &&
-                        MatchedTarget(entry) is { } match && insertedBoxParagraphs.Contains(match.Paragraph)) {
+                        MatchedTarget(entry) is { } match && match.Paragraph.Parent.Is(W, "txbxContent") &&
+                        insertedBoxRuns.Contains(AncestorW(match.Paragraph, "r"))) {
                         moves.Add((entry, match.Paragraph, OutsideTextBoxesOf(match.Paragraph, default)));
                     }
                 }
@@ -195,7 +221,7 @@ namespace OfficeIMO.Word {
             }
 
             var rowObjects = new List<(OfficeXmlNode Row, Func<bool> Insert)>();
-            ApplyImageFindings(source, target, result, options, targetOwnRemovals, deletedParagraphCopies, rowObjects);
+            ApplyImageFindings(source, target, result, options, targetOwnRemovals, deletedParagraphCopies, rowObjects, insertedBoxRuns);
 
             ApplyTableCellFindings(source, target, result, options);
             // Row copies can introduce nested tables. Keep the table indices from before placement.
@@ -206,7 +232,7 @@ namespace OfficeIMO.Word {
             foreach (var item in rowObjects) {
                 if (!trackedRows.Contains(item.Row)) item.Insert();
             }
-            ApplyTableFindings(sourceTables, targetTables, trackedRows, target, result, options, TargetForSourceParagraph);
+            ApplyTableFindings(sourceTables, targetTables, trackedRows, target, result, options, TargetForSourceParagraph, insertedBoxRuns);
             foreach (var item in rowControls) {
                 if (!trackedRows.Contains(item.Row)) item.Insert();
             }
@@ -218,11 +244,11 @@ namespace OfficeIMO.Word {
             AddStoryTrackedHyperlinks(stories, sourceHyperlinks, targetHyperlinkRoots, result, options, trackedHyperlinks);
             AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
             FinishCarryingComments(target);
-            RemoveUnpairedCarriedBookmarks(target.Main, TargetForSourceParagraph);
+            RemoveUnpairedCarriedBookmarks(target.Main, options, TargetForSourceParagraph);
             // Note paragraphs aren't paired here, so a note's carried bookmark keeps only what was carried whole.
             if (target.Main != null) {
                 foreach (string type in new[] { WordPackageView.FootnotesRelationshipType, WordPackageView.EndnotesRelationshipType }) {
-                    RemoveUnpairedCarriedBookmarks(target.Main.FirstPart(type), static _ => default);
+                    RemoveUnpairedCarriedBookmarks(target.Main.FirstPart(type), options, static _ => default);
                 }
             }
             // Every story the paragraphs were compared in: the body, and headers, footers and notes still in place.

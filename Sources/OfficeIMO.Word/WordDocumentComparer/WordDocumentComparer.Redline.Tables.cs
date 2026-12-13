@@ -4,7 +4,7 @@ namespace OfficeIMO.Word {
     public static partial class WordDocumentComparer {
         private static void ApplyTableFindings(IReadOnlyList<RedlineTableEntry> sourceTables, IReadOnlyList<RedlineTableEntry> targetTables,
             HashSet<OfficeXmlNode> trackedRows, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options,
-            Func<OfficeXmlNode, OfficeXmlNode>? targetForSourceParagraph) {
+            Func<OfficeXmlNode, OfficeXmlNode>? targetForSourceParagraph, HashSet<OfficeXmlNode> insertedBoxRuns) {
             var allDeletedTables = new HashSet<OfficeXmlNode>();
             var deletedSourceTables = new HashSet<OfficeXmlNode>();
             var insertedTables = new HashSet<OfficeXmlNode>();
@@ -24,6 +24,22 @@ namespace OfficeIMO.Word {
                 // The outer table's text also excludes its nested tables.
                 if (!HasTrackedText(finding) && (!options.TrackTextFindings || (!inserted && !HasDescendant(table, W, "tbl")))) continue;
                 if ((inserted ? insertedTables : deletedSourceTables).Add(table)) changes.Add((finding.ChangeKind, index));
+            }
+            if (insertedBoxRuns.Count != 0 && RedlineStories.IncludesScope(options, WordComparisonScope.Table)) {
+                foreach (var pair in RedlinePairs(result, WordComparisonScope.Table, sourceTables.Count, targetTables.Count)) {
+                    var original = sourceTables[pair.SourceIndex].Table;
+                    var holder = InsertedBoxHolder(targetTables[pair.TargetIndex].Table, insertedBoxRuns);
+                    if (!original.Parent.Is(W, "body") || !holder.Exists) continue;
+                    // A standalone table has no paragraph mark to share with its new drawing.
+                    // Keep the mark if the holder also restores a paragraph or picture.
+                    if (!holder.Child(W, "pPr").Child(W, "sectPr").Exists &&
+                        holder.Children().ToList().All(child => child.Is(W, "pPr") || child.Is(W, "ins")) &&
+                        !original.Parent.Children(W, "p").ToList().Any(p => targetForSourceParagraph?.Invoke(p) == holder)) {
+                        TrackParagraphMark(holder, "ins", options);
+                    }
+                    allDeletedTables.Add(original);
+                    if (deletedSourceTables.Add(original)) changes.Add((WordComparisonChangeKind.Deleted, pair.SourceIndex));
+                }
             }
             // A whole outer table carries its nested tables in their original cells.
             bool CoveredByAncestor(OfficeXmlNode table, HashSet<OfficeXmlNode> changed, bool inserted = false) {

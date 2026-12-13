@@ -13,7 +13,7 @@ namespace OfficeIMO.Word {
         /// A removed picture whose paragraph went in whole as a deleted copy (<paramref name="deletedParagraphs"/>, keyed
         /// by source paragraph) is already in the redline.
         /// </summary>
-        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnRemovals, IReadOnlyDictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphs, List<(OfficeXmlNode Row, Func<bool> Insert)> rowObjects) {
+        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnRemovals, IReadOnlyDictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphs, List<(OfficeXmlNode Row, Func<bool> Insert)> rowObjects, HashSet<OfficeXmlNode> insertedBoxRuns) {
             List<RedlineImageContainer> targetContainers = GetRedlineImageContainers(targetDocument);
             List<RedlineImageEntry> sourceImages = GetRedlineImageEntries(sourceDocument);
             List<RedlineImageEntry> targetImages = GetRedlineImageEntries(targetDocument, targetOwnRemovals);
@@ -28,6 +28,22 @@ namespace OfficeIMO.Word {
                     if (parent.Is(W, "p") && deletedParagraphs.ContainsKey(parent)) return true;
                 }
                 return false;
+            }
+
+            // The shape already supplies the insertion. Keep the old image outside
+            // it, otherwise rejecting the drawing also removes the deleted run.
+            if (insertedBoxRuns.Count != 0) {
+                foreach (var pair in RedlinePairs(result, WordComparisonScope.Image, sourceImages.Count, targetImages.Count)) {
+                    var original = sourceImages[pair.SourceIndex];
+                    var edited = targetImages[pair.TargetIndex];
+                    var holder = InsertedBoxHolder(edited.Run, insertedBoxRuns);
+                    if (!holder.Exists || !AncestorW(original.Run, "p").Parent.Is(W, "body") || CopiedWithParagraph(original.Run)) continue;
+                    var copy = CloneImageRunForPart(holder, original, edited.Part, targetDocument);
+                    if (!copy.Exists) continue;
+                    holder.Append(WrapRunAsDeleted(holder, copy, options));
+                    rewrittenTargetImages.Add(pair.TargetIndex);
+                    insertedSourceImages.Add(pair.SourceIndex);
+                }
             }
 
             List<WordComparisonFinding> imageFindings = result.Findings
@@ -125,7 +141,7 @@ namespace OfficeIMO.Word {
         // A text box can contain no image relationship. Tracking just the paragraphs
         // inside its drawing leaves the shape and the fallback text on rejection.
         private static void TrackAddedTextBoxes(WordPackageView source, WordPackageView target, WordComparisonOptions options,
-            HashSet<OfficeXmlNode> targetOwnRemovals, HashSet<OfficeXmlNode> insertedParagraphs) {
+            HashSet<OfficeXmlNode> targetOwnRemovals, HashSet<OfficeXmlNode> insertedBoxRuns) {
             if (!RedlineStories.TracksImages(options) || !options.TrackTextFindings ||
                 !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return;
             OfficeXmlNode body = BodyOf(target.Main);
@@ -141,10 +157,8 @@ namespace OfficeIMO.Word {
                         if (!alternate.DescendantElements(W, "txbxContent").Any() ||
                             alternate.DescendantElements(W, "del").Any(targetOwnRemovals.Contains) ||
                             alternate.DescendantElements(W, "moveFrom").Any()) continue;
-                        foreach (OfficeXmlNode box in alternate.DescendantElements(W, "txbxContent")) {
-                            foreach (OfficeXmlNode inner in box.Children(W, "p")) insertedParagraphs.Add(inner);
-                        }
                         OfficeXmlNode inserted = IsolateDrawingRun(alternate.Parent, alternate);
+                        insertedBoxRuns.Add(inserted);
                         WrapUntrackedRuns(paragraph, "ins", options, options.RevisionDate ?? DateTime.Now, candidate => candidate == inserted);
                         // No paragraph in a table-only body can retain the shape's mark.
                         if (tableOnly && !paragraph.Child(W, "pPr").Child(W, "sectPr").Exists) TrackParagraphMark(paragraph, "ins", options);

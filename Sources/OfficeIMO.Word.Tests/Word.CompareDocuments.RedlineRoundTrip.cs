@@ -947,7 +947,73 @@ namespace OfficeIMO.Tests {
             Assert.Equal(editedText, Assert.Single(accepted.Descendants<TextBoxContent>()).InnerText);
         }
 
+        [Fact]
+        public void CompareRedlineRestoresBoxedTable() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_box_table");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string file in new[] { source, target }) {
+                using var document = WordDocument.Create(file);
+                if (file == target) document.AddParagraph().AddTextBox("", WordImageTextWrapping.Square);
+                document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Schedule";
+                document.AddParagraph("Tail");
+                document.Save();
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(target, true)) {
+                var body = package.MainDocumentPart!.Document.Body!;
+                var table = body.Elements<Table>().Single();
+                table.Remove();
+                body.Descendants<TextBoxContent>().Single().PrependChild(table);
+            }
+            WordDocumentComparer.Compare(source, target, output);
+            foreach (bool accept in new[] { false, true }) {
+                using var result = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, accept), false);
+                var body = result.MainDocumentPart!.Document.Body!;
+                var table = Assert.Single(body.Descendants<Table>());
+                Assert.Equal(accept, table.Parent is TextBoxContent);
+                Assert.Equal("Schedule", Assert.Single(table.Descendants<TableCell>()).InnerText);
+                Assert.Equal("ScheduleTail", string.Concat(body.Descendants<Text>().Select(text => text.Text)));
+                Assert.Equal(accept ? new[] { "p", "p", "sectPr" } : new[] { "tbl", "p", "sectPr" }, body.ChildElements.Select(node => node.LocalName));
+                Assert.Equal(accept, body.Descendants<TextBoxContent>().Any());
+            }
+        }
+
         [Theory]
+        [InlineData("BackgroundImage.png")]
+        [InlineData("EvotecLogo.png")]
+        public void CompareRedlineRestoresBoxedPicture(string replacement) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_box_image_" + replacement);
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string file in new[] { source, target }) {
+                using var document = WordDocument.Create(file);
+                var holder = document.AddParagraph();
+                holder.AddImage(Path.Combine(_directoryWithImages, file == target ? replacement : "EvotecLogo.png"),
+                    OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                if (file == target) holder.AddTextBox("", WordImageTextWrapping.Square);
+                document.Save();
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(target, true)) {
+                var body = package.MainDocumentPart!.Document.Body!;
+                var picture = body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Single().Ancestors<DocumentFormat.OpenXml.Wordprocessing.Drawing>().First();
+                picture.Remove();
+                body.Descendants<TextBoxContent>().Single().Elements<Paragraph>().First().Append(new Run(picture));
+            }
+            WordDocumentComparer.Compare(source, target, output);
+            foreach (bool accept in new[] { false, true }) {
+                using var result = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, accept), false);
+                var main = result.MainDocumentPart!;
+                var body = main.Document.Body!;
+                var image = Assert.Single(body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+                Assert.Equal(accept, image.Ancestors<TextBoxContent>().Any());
+                Assert.Equal(accept, body.Descendants<TextBoxContent>().Any());
+                using var stream = main.GetPartById(image.Embed!.Value!).GetStream();
+                using var bytes = new MemoryStream();
+                stream.CopyTo(bytes);
+                Assert.Equal(File.ReadAllBytes(Path.Combine(_directoryWithImages, accept ? replacement : "EvotecLogo.png")), bytes.ToArray());
+            }
+        }
+
+        [Theory]
+        [InlineData("outside", "OneTwo")]
         [InlineData("spanning", "OneTwo")]
         [InlineData("first", "One")]
         [InlineData("suffix", "Address")]
@@ -971,7 +1037,11 @@ namespace OfficeIMO.Tests {
                 if (scenario == "suffix") first.Append(new Run(new Text("Prefix ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
                 first.Append(new BookmarkStart { Name = "Destination", Id = id }, new Run(new Text(scenario == "suffix" ? "Address" : "One")));
                 var last = scenario == "suffix" ? first : story.InsertAfter(new Paragraph(new Run(new Text("Two"))), first)!;
-                (scenario == "spanning" ? last : first).Append(new BookmarkEnd { Id = id });
+                if (scenario == "outside" && inBox) {
+                    last.Remove();
+                    body.InsertAfter(last, body.Elements<Paragraph>().First());
+                }
+                (scenario == "spanning" || (scenario == "outside" && !inBox) ? last : first).Append(new BookmarkEnd { Id = id });
             }
             Populate(source, false);
             Populate(target, true);
@@ -987,7 +1057,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(accept, start.Ancestors<TextBoxContent>().Any());
                 Assert.Equal(accept, end.Ancestors<TextBoxContent>().Any());
                 var range = body.Descendants().SkipWhile(node => node != start).TakeWhile(node => node != end);
-                Assert.Equal(expected, string.Concat(range.OfType<Text>().Select(text => text.Text)));
+                Assert.Equal(accept && scenario == "outside" ? "One" : expected, string.Concat(range.OfType<Text>().Select(text => text.Text)));
                 Assert.Equal(scenario == "suffix" ? "Prefix Address" : "OneTwo", string.Concat(body.Descendants<Text>().Select(t => t.Text)));
             }
         }
