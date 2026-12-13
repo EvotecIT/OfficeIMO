@@ -153,6 +153,7 @@ namespace OfficeIMO.Access.Tests {
             var design = new AccessDesign("Items", 7200, 420).Bind(app.Tables["Stock"])
                 .CalculatedTextBox("DayText", AccessExpression.Parse("=Format([RecordedAt],\"yyyy-mm-dd\")"), 0, 0, 2100, 360)
                 .ReportSections(420, 420)
+                .CalculatedTextBox("IsPaper", AccessExpression.Parse("=([ItemName])=\"PAPER \""), 2200, 0, 1500, 360)
                 .Label("Heading", "History", 0, 0, 1800, 360, AccessSection.ReportHeader)
                 .CalculatedTextBox("FirstTime", AccessExpression.Parse("=Min([RecordedAt])"), 0, 0, 2300, 360, AccessSection.ReportFooter)
                 .CalculatedTextBox("LastTime", AccessExpression.Parse("=Format(Max([RecordedAt]),\"hh:nn:ss\")"), 2400, 0, 1800, 360, AccessSection.ReportFooter)
@@ -168,6 +169,9 @@ namespace OfficeIMO.Access.Tests {
                 "=Sum([ItemName])", "=Count([ItemName])+Sum([itemname])" })
                 Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("FirstTime", AccessExpression.Parse(invalid)));
 
+            foreach (var invalid in new[] { "=[ItemName]=[InStock]", "=[RecordedAt]<[ItemName]", "=[ItemName]=1", "=\"I\"=[InStock]" })
+                Assert.Throws<NotSupportedException>(() => report.SetTextBoxExpression("IsPaper", AccessExpression.Parse(invalid)));
+
             var plan = report.PrepareReport();
             var first = new DateTime(2024, 2, 29, 8, 30, 45);
             var rows = new[] {
@@ -175,7 +179,10 @@ namespace OfficeIMO.Access.Tests {
                 new AccessRowValues { ["RecordedAt"] = null, ["ItemName"] = null, ["InStock"] = false },
                 new AccessRowValues { ["RecordedAt"] = first, ["ItemName"] = "Ink", ["InStock"] = false }
             };
-            var totals = plan.Evaluate("Stock", rows, Culture, Clock).Last().Values;
+            var sections = plan.Evaluate("Stock", rows, Culture, Clock).ToArray();
+            Assert.Equal(new object?[] { true, null, false },
+                sections.Where(section => section.Section == AccessSection.Detail).Select(section => section.Values["IsPaper"]));
+            var totals = sections.Last().Values;
             Assert.Equal(first, totals["FirstTime"]);
             Assert.Equal("16:30:45", totals["LastTime"]);
             Assert.Equal(2, totals["Named"]);

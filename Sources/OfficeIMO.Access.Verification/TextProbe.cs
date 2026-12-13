@@ -7,12 +7,31 @@ namespace OfficeIMO.Access.Verification {
             string?[] samples = { null, "", "   ", "  Paper  ", "\tText\t", "  \u0141\u00f3d\u017a  ", "Istanbul",
                 "A & \"B\"", "left\u00a0", "A\u0301B", "A\U0001F6B2B", new string('A', 255) };
             var rows = samples.Select((text, index) => new AccessRowValues { ["RowId"] = index + 1, ["Title"] = text }).ToArray();
+            string?[] keys = { null, "", " ", " A", "_", "_0", "0", "1", "1_", "i ", "I", "i  ", "I A", "i_", "i1", "Ia", "IA2", "z", new string('A', 255) };
+            var pairs = keys.SelectMany(x => keys.Select(y => new AccessRowValues { ["KeyA"] = x, ["KeyB"] = y })).ToArray();
+            var comparisons = new[] {
+                "=[KeyA]=[KeyB]", "=[KeyA]<>[KeyB]", "=[KeyA]<[KeyB]", "=[KeyA]<=[KeyB]", "=[KeyA]>[KeyB]", "=[KeyA]>=[KeyB]",
+                "=[KeyA]=\"I\"", "=\"i \"<([KeyB])"
+            }.Select(AccessExpression.Parse).ToArray();
+            var expected = pairs.Select(row => {
+                var context = new AccessExpressionContext(new CultureInfo("tr-TR"), DateTime.MinValue, row);
+                return comparisons.Select(expression => expression.Evaluate(context)).ToArray();
+            });
+            File.WriteAllText(Path.Combine(directory, "comparisons.json"), JsonSerializer.Serialize(expected));
             foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
                 using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
                 var table = model.Tables.Add("TextSamples");
                 table.Columns.Add("RowId", AccessDataType.Int32);
                 table.Columns.Add("Title", AccessDataType.ShortText, 255);
                 foreach (var row in rows) table.AppendRow(row);
+                var comparison = model.Tables.Add("TextPairs");
+                comparison.Columns.Add("PairId", AccessDataType.Int32);
+                comparison.Columns.Add("KeyA", AccessDataType.ShortText, 255);
+                comparison.Columns.Add("KeyB", AccessDataType.ShortText, 255);
+                for (int i = 0; i < pairs.Length; i++) {
+                    pairs[i]["PairId"] = i;
+                    comparison.AppendRow(pairs[i]);
+                }
                 model.Save(Path.Combine(directory, format == AccessFileFormat.Mdb ? "text.mdb" : "text.accdb"));
             }
 

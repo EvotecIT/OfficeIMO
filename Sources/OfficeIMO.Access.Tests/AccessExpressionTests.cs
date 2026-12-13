@@ -385,6 +385,21 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void TextComparisonsUseGeneralLegacyWeightsIndependentOfDisplayCulture() {
+            var values = new AccessRowValues { ["Code"] = "i ", ["Other"] = "I", ["Unknown"] = null };
+            var input = new AccessExpressionContext(new CultureInfo("tr-TR"), Clock, values);
+            object? Read(string source) => AccessExpression.Parse(source).Evaluate(input);
+            Assert.Equal(true, Read("=([Code])=([Other])"));
+            Assert.Equal(false, Read("=\"I\"<>[Code]"));
+            Assert.Equal(true, Read("=\"_\"<\"0\""));
+            Assert.Equal(true, Read("=[Code]>\"1\""));
+            Assert.Null(Read("=[Code]<=[Unknown]"));
+            Assert.Throws<NotSupportedException>(() => Read("=[Code]=\"Ł\""));
+            Assert.Throws<NotSupportedException>(() => Read("=[Code]=1"));
+            Assert.Throws<NotSupportedException>(() => Read("=Trim([Code])=\"i\""));
+        }
+
+        [Fact]
         public void DateComparisonsRespectTheEpochAndDoNotCoerceStringsOrNumbers() {
             var day = new DateTime(1899, 12, 29);
             var values = new AccessRowValues { ["Earlier"] = day, ["Later"] = day.AddTicks(1), ["Missing"] = null };

@@ -31,6 +31,7 @@ namespace OfficeIMO.Access {
             internal readonly Dictionary<string, EvaluateNode> Calculations = new(StringComparer.OrdinalIgnoreCase);
             private HashSet<string>? _argumentFields;
             internal readonly HashSet<string> NumericFields = new(StringComparer.OrdinalIgnoreCase);
+            internal readonly List<(string Left, string Right)> ComparedFields = new();
             internal readonly HashSet<string> OrderedFields = new(StringComparer.OrdinalIgnoreCase);
 
             private readonly Action<int, string>? _reference;
@@ -50,9 +51,12 @@ namespace OfficeIMO.Access {
 
             // Track direct field operands through parentheses. A function result
             // such as Len([Title]) has its own type, independent of the field.
-            private EvaluateNode Expression(int minimum, int depth, out string? direct) {
+            private EvaluateNode Expression(int minimum, int depth, out string? direct) =>
+                Expression(minimum, depth, out direct, out _);
+
+            private EvaluateNode Expression(int minimum, int depth, out string? direct, out bool literal) {
                 CheckLimits(depth);
-                var result = Primary(depth, out direct);
+                var result = Primary(depth, out direct, out literal);
                 while (true) {
                     char op = Peek();
                     bool modulo = op is 'M' or 'm' && IsModOperator();
@@ -62,28 +66,40 @@ namespace OfficeIMO.Access {
                     if (precedence < minimum) return result;
                     if (_argumentFields != null && precedence < 3) throw Invalid();
                     var left = result;
-                    if (direct != null && op != '&') NonTextFields.Add(direct);
-                    direct = null;
                     if (precedence == 1) {
                         if (!AccessComparisonSyntax.TryRead(_source, ref _position, out var comparison)) throw Invalid();
-                        var right = Expression(precedence + 1, depth + 1, out var field);
-                        if (field != null) NonTextFields.Add(field);
-                        result = context => Compare(comparison, left(context), right(context));
+                        var right = Expression(precedence + 1, depth + 1, out var field, out bool rightLiteral);
+                        bool allowText = (direct != null || literal) && (field != null || rightLiteral);
+                        if (direct != null && field != null) ComparedFields.Add((direct, field));
+                        TrackComparison(direct, rightLiteral, allowText);
+                        TrackComparison(field, literal, allowText);
+                        result = context => Compare(comparison, left(context), right(context), allowText);
                     } else {
+                        if (direct != null && op != '&') NonTextFields.Add(direct);
                         _position += modulo ? 3 : 1;
                         var right = Expression(precedence + 1, depth + 1, out var field);
                         if (field != null && op != '&') NonTextFields.Add(field);
                         result = context => Binary(modulo ? '%' : op, left(context), right(context), context.Culture);
                     }
+                    direct = null;
+                    literal = false;
                 }
             }
 
-            private EvaluateNode Primary(int depth, out string? direct) {
+            private void TrackComparison(string? field, bool otherIsTextLiteral, bool allowText) {
+                if (field == null) return;
+                if (allowText) OrderedFields.Add(field);
+                else NonTextFields.Add(field);
+                if (otherIsTextLiteral) TextFields.Add(field);
+            }
+
+            private EvaluateNode Primary(int depth, out string? direct, out bool literal) {
                 direct = null;
+                literal = false;
                 char first = Peek();
                 int start = _position;
                 if (Take('(')) {
-                    var value = Expression(1, depth + 1, out direct);
+                    var value = Expression(1, depth + 1, out direct, out literal);
                     Require(')');
                     return value;
                 }
@@ -115,8 +131,9 @@ namespace OfficeIMO.Access {
                         char c = _source[_position++];
                         if (c == '"') {
                             if (_position == _source.Length || _source[_position] != '"') {
-                                string literal = text.ToString();
-                                return _ => literal;
+                                literal = true;
+                                string content = text.ToString();
+                                return _ => content;
                             }
                             _position++;
                         }

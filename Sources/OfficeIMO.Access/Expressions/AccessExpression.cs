@@ -14,6 +14,7 @@ namespace OfficeIMO.Access {
         private readonly HashSet<string> _dateFields;
         private readonly HashSet<string> _nonTextFields;
         internal bool HasAggregate { get; }
+        internal IReadOnlyList<(string Left, string Right)> ComparedFields { get; }
 
         internal IEnumerable<string> OrderedFields => _orderedFields;
 
@@ -36,6 +37,7 @@ namespace OfficeIMO.Access {
             _dateFields = parser.DateFields;
             _nonTextFields = parser.NonTextFields;
             Fields = parser.Fields;
+            ComparedFields = parser.ComparedFields;
             _numericFields = parser.NumericFields;
             _orderedFields = parser.OrderedFields;
             AggregateFields = parser.AggregateFields;
@@ -65,18 +67,20 @@ namespace OfficeIMO.Access {
             _ => value
         };
 
-        private static bool? Compare(AccessComparison comparison, object? left, object? right) {
+        private static bool? Compare(AccessComparison comparison, object? left, object? right, bool allowText) {
             if (left == null || right == null) return null;
             left = NumericOperand(left);
             right = NumericOperand(right);
             int order;
-            if (left is DateTime first && right is DateTime second)
+            if (allowText && left is string x && right is string y)
+                order = AccessNativeWriter.CompareBytes(AccessNativeWriter.ReportTextKey(x), AccessNativeWriter.ReportTextKey(y));
+            else if (left is DateTime first && right is DateTime second)
                 order = CompareDates(RequireDate(first), RequireDate(second));
             else if (left is int or decimal && right is int or decimal)
                 order = Amount(left).CompareTo(Amount(right));
             else if (left is int or double && right is int or double)
                 order = (left is double a ? a : (int)left).CompareTo(right is double b ? b : (int)right);
-            else throw new NotSupportedException("Compare two dates or compatible numeric values.");
+            else throw new NotSupportedException("Compare two dates, compatible numeric values or General Legacy Short Text fields and literals.");
             return comparison switch {
                 AccessComparison.Equal => order == 0,
                 AccessComparison.NotEqual => order != 0,

@@ -214,9 +214,26 @@ try {
     )
     $totals = Get-Content -LiteralPath (Join-Path $root 'text-totals.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     if (($totals.limit -join ',') -ne '0,1,2,12') { throw 'Incomplete text summary cases.' }
+    $pairs = Get-Content -LiteralPath (Join-Path $root 'comparisons.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($pairs.Count -ne 361) { throw 'Incomplete Short Text pairs.' }
     $textChecks = foreach ($name in 'text.mdb','text.accdb') {
         $database = Open-AccessFixture $dao (Join-Path $root $name)
         try {
+            $cursor = $database.OpenRecordset("SELECT KeyA=KeyB, KeyA<>KeyB, KeyA<KeyB, KeyA<=KeyB, KeyA>KeyB, KeyA>=KeyB, KeyA='I', 'i '<KeyB FROM TextPairs ORDER BY PairId", 4)
+            try {
+                foreach ($pair in $pairs) {
+                    if ($cursor.EOF -or $pair.Count -ne 8 -or $cursor.Fields.Count -ne 8) { throw 'Incomplete text comparisons.' }
+                    for ($i = 0; $i -lt 8; $i++) {
+                        $observed = $cursor.Fields.Item($i).Value
+                        $expected = $pair[$i]
+                        $matchesValue = if ($null -eq $expected) { $observed -is [DBNull] }
+                            else { $observed -is [int16] -and $observed -eq -[int]$expected }
+                        if (!$matchesValue) { throw "$name comparison $i expected $expected, got $observed ($($observed.GetType().Name))." }
+                    }
+                    $cursor.MoveNext()
+                }
+                if (!$cursor.EOF) { throw 'Unexpected Short Text pairs.' }
+            } finally { $cursor.Close() }
             foreach ($case in $totals) {
                 $limit = [int]$case.limit
                 $cursor = $database.OpenRecordset("SELECT $($lengthColumns -join ',') FROM TextSamples WHERE RowId <= $limit", 4)

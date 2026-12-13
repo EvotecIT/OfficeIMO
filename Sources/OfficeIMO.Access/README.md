@@ -392,6 +392,8 @@ Supply the final query result. The evaluator preserves supplied duplicates for e
 
 ## Evaluate report sections
 
+Use `=IIf([Product]="Paper","Office","Other")` to compare a General Legacy Short Text field with a literal. You can also compare two such fields directly.
+
 Use `=Min([Product])` or `=Max([Product])` in a footer for General Legacy Short Text containing ASCII letters, digits, spaces and underscores. Both ignore Null and keep the first spelling when case or trailing spaces differ.
 
 For the grouped report above, supply rows ordered by `GroupId`, then `Units`, with nulls first. `OrderBy` stores a native detail sort level. Without it, Access can rearrange rows with the same group key. The streaming evaluator checks the supplied order and leaves sorting to the caller. For General Legacy Short Text group and detail keys, use ASCII letters, digits, spaces and underscores. Case and trailing spaces do not split groups. Underscores sort before digits, followed by letters. The supplied display culture does not change this order. The plan checks the report before reading any data. Each section exposes its layout in twips and values keyed by control name.

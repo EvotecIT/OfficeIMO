@@ -170,6 +170,11 @@ namespace OfficeIMO.Access {
                 if (!expression.AcceptsField(reference, type, SupportsReportKey(column)))
                     throw new NotSupportedException($"Unsupported use of {type} field '{reference}'. Check the field type required by the function or operator.");
             }
+            foreach (var pair in expression.ComparedFields) {
+                bool leftText = fields.OutputType(fields.Find(pair.Left)!) == AccessDataType.ShortText;
+                bool rightText = fields.OutputType(fields.Find(pair.Right)!) == AccessDataType.ShortText;
+                if (leftText != rightText) throw new NotSupportedException("Compare Short Text fields only with other Short Text fields or text literals.");
+            }
         }
 
         /// <summary>Add a command button without an event handler.</summary>
