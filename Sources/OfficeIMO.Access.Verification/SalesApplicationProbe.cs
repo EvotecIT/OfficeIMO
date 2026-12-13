@@ -137,14 +137,14 @@ internal static class SalesApplicationProbe {
             .TextBox("ItemCode", products["Sku"], 100, 0, 1200, 360)
             .TextBox("ItemUnits", lines["Units"], 1500, 0, 1000, 360)
             .TextBox("ItemPrice", lines["UnitPrice"], 2700, 0, 2000, 360)
-            .CalculatedTextBox("LineTotal", AccessExpression.Parse("=[Units]*[UnitPrice]"), 5000, 0, 2000, 360)
+            .CalculatedTextBox("LineTotal", AccessExpression.Parse("=Format([Units]*[UnitPrice],\"Currency\")"), 5000, 0, 2000, 360)
             .Label("TotalLabel", "Total", 2700, 0, 2000, 360, AccessSection.GroupFooter)
-            .CalculatedTextBox("InvoiceTotal", AccessExpression.Parse("=Sum([Units]*[UnitPrice])"), 5000, 0, 2000, 360, AccessSection.GroupFooter));
+            .CalculatedTextBox("InvoiceTotal", AccessExpression.Parse("=Format(Sum([Units]*[UnitPrice]),\"Currency\")"), 5000, 0, 2000, 360, AccessSection.GroupFooter));
         app.Reports.Add("MonthlySales", new AccessDesign("Monthly sales", 7200, 500)
             .GroupBy(orders["SalesMonth"], 420, 420)
             .TextBox("Period", orders["SalesMonth"], 100, 0, 1800, 360, AccessSection.GroupHeader)
             .TextBox("Sale", orders["Amount"], 100, 0, 1800, 360)
-            .CalculatedTextBox("MonthlyTotal", AccessExpression.Parse("=Sum([Amount])"), 100, 0, 1800, 360, AccessSection.GroupFooter));
+            .CalculatedTextBox("MonthlyTotal", AccessExpression.Parse("=Format(Sum([Amount]),\"Currency\")"), 100, 0, 1800, 360, AccessSection.GroupFooter));
         app.Reports.Add("CustomerDirectory", new AccessDesign("Customers", 7200, 500)
             .OrderBy(customers["Company"]).TextBox("Business", customers["Company"], 100, 0, 3000, 360)
             .TextBox("Location", customers["City"], 3200, 0, 2600, 360)
@@ -251,21 +251,21 @@ internal static class SalesApplicationProbe {
             File.WriteAllText($"{path}-{report}{suffix}.svg", svg);
         }
         var invoices = new[] {
-            (Order: 1, Total: 12m, Items: new[] { "P01", "2", Money(2.50m), "5", "P02", "1", Money(7), "7" }),
-            (Order: 2, Total: 5m, Items: new[] { "P01", "2", Money(2.50m), "5" }),
-            (Order: 3, Total: 21m, Items: new[] { "P02", "3", Money(7), "21" })
+            (Order: 1, Total: 12m, Items: new[] { "P01", "2", Money(2.50m), Money(5), "P02", "1", Money(7), Money(7) }),
+            (Order: 2, Total: 5m, Items: new[] { "P01", "2", Money(2.50m), Money(5) }),
+            (Order: 3, Total: 21m, Items: new[] { "P02", "3", Money(7), Money(21) })
         };
         var combined = new List<string>();
         foreach (var invoice in invoices) {
             var labels = new[] { "Invoice", invoice.Order.ToString(culture), "SKU", "Units", "Unit price", "Amount" }
-                .Concat(invoice.Items).Concat(new[] { "Total", invoice.Total.ToString(culture) }).ToArray();
+                .Concat(invoice.Items).Concat(new[] { "Total", Money(invoice.Total) }).ToArray();
             combined.AddRange(labels);
             Render("Invoice", "InvoiceLines", lines.Where(row => Equals(row["OrderId"], invoice.Order)).ToArray(),
-                "InvoiceTotal", labels, new object[] { invoice.Total }, $"-{invoice.Order}");
+                "InvoiceTotal", labels, new object[] { Money(invoice.Total) }, $"-{invoice.Order}");
         }
-        Render("Invoice", "InvoiceLines", lines, "InvoiceTotal", combined.ToArray(), new object[] { 12m, 5m, 21m });
+        Render("Invoice", "InvoiceLines", lines, "InvoiceTotal", combined.ToArray(), invoices.Select(invoice => Money(invoice.Total)).ToArray());
         Render("MonthlySales", "Orders", orders, "MonthlyTotal",
-            new[] { "202601", Money(12), Money(5), "17", "202602", Money(21), "21" }, new object[] { 17m, 21m });
+            new[] { "202601", Money(12), Money(5), Money(17), "202602", Money(21), Money(21) }, new[] { Money(17), Money(21) });
         Render("CustomerDirectory", "Customers", customers, "Location",
             new[] { "Atelier", "Łódź", "Bakery" }, new object?[] { "Łódź", null });
         Console.WriteLine($"{path}: {app.Relationships.Count} relationships, {app.Queries.Count} queries, {app.Forms.Count} forms, {app.Reports.Count} reports, {app.Macros.Count} macros, {app.GetVbaProject().Modules.Count} modules");

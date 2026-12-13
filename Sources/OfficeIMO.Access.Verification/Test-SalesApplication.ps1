@@ -60,7 +60,7 @@ function Test-DaoTotalsRoundTrip($Engine, $Extension, $Format) {
     try { Test-MonthlyRevenue $db.QueryDefs } finally { $db.Close() }
 }
 
-function Test-SalesEvents($Blobs, [bool]$Compact, [bool]$Edited) {
+function Test-SalesBindings($Blobs, [bool]$Compact, [bool]$Edited) {
     # Compare DAO bytes directly. Compact Jet uses the property slot and byte length.
     # Expanded ACE also stores the event code, string type, width and 32-bit length.
     function StringRecord([byte]$Slot, [byte]$Code, [string]$Target) {
@@ -74,6 +74,13 @@ function Test-SalesEvents($Blobs, [bool]$Compact, [bool]$Edited) {
         $matchesFound = @($Blobs.Values | Where-Object { $_.Contains($marker) })
         if ($matchesFound.Count -ne 1) { throw "Expected one designer containing $Control." }
         return $matchesFound[0]
+    }
+    $invoice = HostBlob 'InvoiceNumber'
+    $monthly = HostBlob 'MonthlyTotal'
+    if (!$invoice.Contains((StringRecord 221 27 '=Format([Units]*[UnitPrice],"Currency")')) -or
+        !$invoice.Contains((StringRecord 221 27 '=Format(Sum([Units]*[UnitPrice]),"Currency")')) -or
+        !$monthly.Contains((StringRecord 221 27 '=Format(Sum([Amount]),"Currency")'))) {
+        throw 'Missing Currency expression in the Invoice or MonthlySales text box sources.'
     }
     $customer = HostBlob 'CompanyText'
     $cover = HostBlob 'TitleText'
@@ -152,7 +159,7 @@ function Test-SalesDesigners($Database, [bool]$Compact, [bool]$Edited) {
     if ($found.CustomerKey -ne $found.EmployeeKey -or $found.ProductKey -eq $found.CustomerKey) {
         throw 'Lookup records belong to the wrong forms.'
     }
-    Test-SalesEvents $blobs $Compact $Edited
+    Test-SalesBindings $blobs $Compact $Edited
 }
 
 function Test-SalesCatalog($Database) {
