@@ -200,7 +200,7 @@ namespace OfficeIMO.Access {
                         if (args.Count == 5) throw Invalid();
                         args.Add(Expression(1, depth + 1, out var field));
                         if (field == null || function == "ISNULL" || (function == "IIF" && args.Count > 1)) continue;
-                        if (args.Count == 1 && function is "LEN" or "TRIM" or "LTRIM" or "RTRIM" or "UCASE" or "LCASE" or "LEFT" or "RIGHT" or "MID")
+                        if (args.Count == 1 && (function == "LEN" || IsTextProjection(function)))
                             TextFields.Add(field);
                         else if ((function, args.Count) is
                             ("YEAR" or "MONTH" or "DAY" or "HOUR" or "MINUTE" or "SECOND" or "DATEVALUE" or "TIMEVALUE" or "WEEKDAY", 1) or
@@ -276,7 +276,7 @@ namespace OfficeIMO.Access {
             }
 
             private static bool IsTextProjection(string name) =>
-                name is "TRIM" or "LTRIM" or "RTRIM" or "LEFT" or "RIGHT" or "MID";
+                name is "TRIM" or "LTRIM" or "RTRIM" or "UCASE" or "LCASE" or "LEFT" or "RIGHT" or "MID";
 
             private bool StartsTextProjection() {
                 if (Peek() is not (>= 'a' and <= 'z' or >= 'A' and <= 'Z')) return false;

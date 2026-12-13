@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace OfficeIMO.Access {
     /// <summary>Immutable summaries of one explicitly supplied report or group, computed in a single pass.</summary>
     public sealed class AccessAggregateScope {
@@ -5,15 +7,19 @@ namespace OfficeIMO.Access {
 
         private readonly Dictionary<string, Summary> _calculations = new(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>Summarizes plain fields and calculated aggregate arguments from the supplied expressions in one pass.</summary>
+        /// <summary>Summarizes the supplied expressions in one pass using invariant text casing.</summary>
         public static AccessAggregateScope ForExpressions(IEnumerable<AccessExpression> expressions,
-            IEnumerable<IReadOnlyDictionary<string, object?>> rows, CancellationToken cancellationToken = default) {
+            IEnumerable<IReadOnlyDictionary<string, object?>> rows, CancellationToken cancellationToken = default) =>
+            ForExpressions(expressions, rows, CultureInfo.InvariantCulture, cancellationToken);
+
+        /// <summary>Summarizes the supplied expressions in one pass. UCase and LCase use the supplied culture while reading rows.</summary>
+        public static AccessAggregateScope ForExpressions(IEnumerable<AccessExpression> expressions,
+            IEnumerable<IReadOnlyDictionary<string, object?>> rows, CultureInfo culture, CancellationToken cancellationToken = default) {
             if (expressions == null) throw new ArgumentNullException(nameof(expressions));
             if (rows == null) throw new ArgumentNullException(nameof(rows));
             cancellationToken.ThrowIfCancellationRequested();
+            var inputs = new AccessExpressionContext(culture, DateTime.MinValue);
             var group = new Group(expressions, cancellationToken);
-            // Aggregate arguments cannot consult culture, parameters, the clock or another scope.
-            var inputs = new AccessExpressionContext(System.Globalization.CultureInfo.InvariantCulture, DateTime.MinValue);
             foreach (var row in rows) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (row == null) throw new ArgumentException("A scope cannot contain a missing row.", nameof(rows));

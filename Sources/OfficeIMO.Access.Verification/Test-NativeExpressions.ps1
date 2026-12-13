@@ -108,8 +108,10 @@ try {
                         $value = $cursor.Fields.Item($i).Value
                         if ($value -is [DBNull]) { $value = $null }
                         $type = if ($null -ne $value) { $value.GetType().Name }
-                        # Windows PowerShell reads JSON fractions as Decimal. Compare the exact Double bits.
-                        $matchesValue = if ($type -eq 'Double') {
+                        # JSON number handling differs between Windows PowerShell and PowerShell 7.
+                        $matchesValue = if ($type -eq 'Decimal') {
+                            $value -eq [decimal]::Parse($item.value, [Globalization.CultureInfo]::InvariantCulture)
+                        } elseif ($type -eq 'Double') {
                             [BitConverter]::DoubleToInt64Bits($value).ToString('X16') -ceq $item.bits
                         } elseif ($type -eq 'Single') {
                             [BitConverter]::ToInt32([BitConverter]::GetBytes([single]$value), 0).ToString('X8') -ceq $item.bits
@@ -216,7 +218,10 @@ try {
         'Max(Len(Right([Title],3)))', 'Count(Mid([Title],2))',
         'First(LTrim([Title]))', 'Last(Right(Trim([Title]),1))',
         'Min(Left(Trim([Title]),0))', 'Max(Mid([Title],256))',
-        'Min(Mid([Title],8,1))', 'Max(Mid([Title],8,1))', 'Last([Title])'
+        'Min(Mid([Title],8,1))', 'Max(Mid([Title],8,1))', 'Last([Title])',
+        'Sum(Len(UCase(Trim([Title]))))', 'Count(LCase([Title]))',
+        'First(UCase([Title]))', 'Last(LCase(Left([Title],3)))',
+        'Min(LCase(Mid([Title],8,1)))', 'Max(UCase(Mid([Title],8,1)))'
     )
     $totals = Get-Content -LiteralPath (Join-Path $root 'text-totals.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     if (($totals.limit -join ',') -ne '0,1,2,12') { throw 'Incomplete text summary cases.' }

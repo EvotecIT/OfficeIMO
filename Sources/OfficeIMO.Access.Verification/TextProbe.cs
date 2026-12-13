@@ -52,14 +52,17 @@ namespace OfficeIMO.Access.Verification {
                 "=Sum(Len([Title]))", "=Avg(Len(Trim([Title])))", "=Count(Len([Title]))",
                 "=Min(Len([Title]))", "=Max(Len([Title]))", "=Sum(Len([Title])*[RowId])",
                 "=Sum(Len(LTrim([Title])))", "=Sum(Len(RTrim([Title])))",
-            "=Sum(Len(Mid(Trim([Title]),2,3)))", "=Avg(Len(Left([Title],3)))",
-            "=Max(Len(Right([Title],3)))", "=Count(Mid([Title],2))",
-            "=First(LTrim([Title]))", "=Last(Right(Trim([Title]),1))",
-            "=Min(Left(Trim([Title]),0))", "=Max(Mid([Title],256))",
-            "=Min(Mid([Title],8,1))", "=Max(Mid([Title],8,1))", "=Last([Title])"
+                "=Sum(Len(Mid(Trim([Title]),2,3)))", "=Avg(Len(Left([Title],3)))",
+                "=Max(Len(Right([Title],3)))", "=Count(Mid([Title],2))",
+                "=First(LTrim([Title]))", "=Last(Right(Trim([Title]),1))",
+                "=Min(Left(Trim([Title]),0))", "=Max(Mid([Title],256))",
+                "=Min(Mid([Title],8,1))", "=Max(Mid([Title],8,1))", "=Last([Title])",
+                "=Sum(Len(UCase(Trim([Title]))))", "=Count(LCase([Title]))",
+                "=First(UCase([Title]))", "=Last(LCase(Left([Title],3)))",
+                "=Min(LCase(Mid([Title],8,1)))", "=Max(UCase(Mid([Title],8,1)))"
             }.Select(AccessExpression.Parse).ToArray();
             var totals = new[] { 0, 1, 2, rows.Length }.Select(limit => {
-                var scope = AccessAggregateScope.ForExpressions(summaries, rows.Take(limit));
+                var scope = AccessAggregateScope.ForExpressions(summaries, rows.Take(limit), CultureInfo.CurrentCulture);
                 var context = new AccessExpressionContext(CultureInfo.CurrentCulture, new DateTime(2024, 1, 1), scope: scope);
                 return new { limit, values = summaries.Select(expression => {
                     var value = expression.Evaluate(context);

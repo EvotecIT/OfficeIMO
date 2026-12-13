@@ -585,8 +585,26 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void AggregateCasingUsesTheCultureAtCollectionTime() {
+            var expressions = new[] { "=First(UCase(Trim([Title])))", "=Last(LCase(Left([Title],1)))",
+                "=Sum(Len(UCase([Title])))", "=Count(LCase([Title]))" }.Select(s => AccessExpression.Parse(s)).ToArray();
+            var rows = new[] { new AccessRowValues { ["Title"] = " izmir " }, new AccessRowValues { ["Title"] = null },
+                new AccessRowValues { ["Title"] = "I" } };
+            var turkish = CultureInfo.GetCultureInfo("tr-TR");
+            var context = new AccessExpressionContext(CultureInfo.InvariantCulture, Clock,
+                scope: AccessAggregateScope.ForExpressions(expressions, rows, turkish));
+            Assert.Equal("İZMİR", expressions[0].Evaluate(context));
+            Assert.Equal("ı", expressions[1].Evaluate(context));
+            Assert.Equal(8d, expressions[2].Evaluate(context));
+            Assert.Equal(2, expressions[3].Evaluate(context));
+            var invariant = new AccessExpressionContext(turkish, Clock, scope: AccessAggregateScope.ForExpressions(expressions, rows));
+            Assert.Equal("IZMIR", expressions[0].Evaluate(invariant));
+            Assert.Equal("i", expressions[1].Evaluate(invariant));
+        }
+
+        [Fact]
         public void CalculatedAggregatesFailOnMissingOrUnsafeInputs() {
-            foreach (var invalid in new[] { "=Sum(Len(UCase([Title])))", "=Sum(Len(HostCall()))", "=Sum(Len(First([Title])))",
+            foreach (var invalid in new[] { "=Sum(Len(UCase([Title],1)))", "=Sum(Len(HostCall()))", "=Sum(Len(First([Title])))",
                 "=Sum(Left([Title],1))", "=Min(Mid([Title],0))", "=Last(Right([Title],-1))",
                 "=Count(Left([Title],[Width]))", "=Max(Mid([Title],1,2147483648))", "=Avg(Trim([Title]))",
                 "=Sum(DateDiff([Interval],[A],[B]))", "=Max(DatePart(\"invalid\",[A]))", "=Avg(Weekday([A],0))",

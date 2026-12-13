@@ -169,7 +169,8 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         var context = new AccessExpressionContext(System.Globalization.CultureInfo.InvariantCulture, new DateTime(2024, 12, 23), scope: scope);
         foreach (var expression in expressions) {
             var value = expression.Evaluate(context);
-            results.Add(new { group, expression = expression.Source, type = value?.GetType().Name, value,
+            results.Add(new { group, expression = expression.Source, type = value?.GetType().Name,
+                value = value is decimal amount ? amount.ToString(System.Globalization.CultureInfo.InvariantCulture) : value,
                 bits = value is double d ? BitConverter.DoubleToInt64Bits(d).ToString("X16") :
                     value is float f ? BitConverter.SingleToInt32Bits(f).ToString("X8") : null });
         }
