@@ -110,6 +110,7 @@ namespace OfficeIMO.Excel {
                     ? verticalStyle : null,
                 FontName = ExcelStylesheet.StyleCollection(font, "name").Attribute("val"),
                 IsFontFamilyExplicit = fontId != 0U,
+                OverridesTableFontColor = fontId != 0U && !HasSameFontColor(font, ExcelStylesheet.StyleEntry(stylesheet, "fonts", "font", 0U)),
                 FontSize = ExcelStylesheet.StyleCollection(font, "sz").DoubleAttribute("val") is double fontSize ? OfficeLength.Points(fontSize) : null,
                 FontColorArgb = ResolveColor(ExcelStylesheet.StyleCollection(font, "color")),
                 FillColorArgb = patternType == "solid" ? foreground ?? background : background,
@@ -132,6 +133,15 @@ namespace OfficeIMO.Excel {
                 Locked = protection.BooleanAttribute("locked") != false,
                 FormulaHidden = protection.BooleanAttribute("hidden") == true
             };
+        }
+
+        private static bool HasSameFontColor(OfficeXmlNode font, OfficeXmlNode defaultFont) {
+            OfficeXmlNode color = ExcelStylesheet.StyleCollection(font, "color");
+            OfficeXmlNode defaultColor = ExcelStylesheet.StyleCollection(defaultFont, "color");
+            return color.Attribute("rgb") == defaultColor.Attribute("rgb")
+                && color.Attribute("theme") == defaultColor.Attribute("theme")
+                && color.Attribute("tint") == defaultColor.Attribute("tint")
+                && color.Attribute("indexed") == defaultColor.Attribute("indexed");
         }
 
         private static IReadOnlyList<ExcelGradientFillStopInspectionInfo> CreateGradientStopSnapshots(ExcelGradientFillInfo gradient) =>

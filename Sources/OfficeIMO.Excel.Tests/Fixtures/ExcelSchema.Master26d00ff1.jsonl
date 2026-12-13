@@ -505,7 +505,7 @@
 {"File":"Website/Apps/OfficeIMO.Web.Converter/wwwroot/samples/basic.xlsx"}
 {"File":"Website/static/downloads/integrations/events/EventRegister.xlsx"}
 {"File":"Website/static/downloads/integrations/supplier/SupplierOffers.xlsx"}
-{"File":"Website/static/downloads/showcase/excel/report-workflow.xlsx","Findings":[{"Id":"Sch_AttributeValueDataTypeDetailed","Type":"Schema","PartUri":"/xl/worksheets/sheet1.xml","NodeName":"color","Description":"The attribute 'rgb' has invalid value 'C9ECD3'. The actual length according to data type 'hexBinary' is not equal to the specified length. The expected length is 4.","OwnedId":"conditional-format-color","Count":1,"Match":"'rgb' has invalid value 'C9ECD3'"},{"Id":"Sch_AttributeValueDataTypeDetailed","Type":"Schema","PartUri":"/xl/worksheets/sheet1.xml","NodeName":"color","Description":"The attribute 'rgb' has invalid value 'F8D7DA'. The actual length according to data type 'hexBinary' is not equal to the specified length. The expected length is 4.","OwnedId":"conditional-format-color","Count":1,"Match":"'rgb' has invalid value 'F8D7DA'"}]}
+{"File":"Website/static/downloads/showcase/excel/report-workflow.xlsx"}
 {"File":"Website/static/downloads/showcase/features/excel-charts/quarterly-sales.xlsx"}
 {"File":"Website/static/downloads/showcase/features/excel-conditional-formatting/capacity.xlsx"}
 {"File":"Website/static/downloads/showcase/features/excel-formulas/forecast.xlsx"}

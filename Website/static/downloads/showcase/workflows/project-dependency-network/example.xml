@@ -103,12 +103,15 @@
       <UID>1</UID>
       <ID>1</ID>
       <Name>Discovery</Name>
+      <IsNull>0</IsNull>
       <OutlineLevel>1</OutlineLevel>
       <Start>2026-10-05T08:00:00</Start>
       <Finish>2026-10-06T17:00:00</Finish>
       <Duration>PT16H0M0S</Duration>
       <DurationFormat>7</DurationFormat>
       <Work>PT0H0M0S</Work>
+      <EffortDriven>0</EffortDriven>
+      <Milestone>0</Milestone>
       <Summary>0</Summary>
       <Critical>1</Critical>
       <EarlyStart>2026-10-05T08:00:00</EarlyStart>
@@ -127,17 +130,22 @@
       <RemainingDuration>PT0H0M0S</RemainingDuration>
       <RemainingCost>0</RemainingCost>
       <RemainingWork>PT0H0M0S</RemainingWork>
+      <Active>1</Active>
+      <Manual>0</Manual>
     </Task>
     <Task>
       <UID>2</UID>
       <ID>2</ID>
       <Name>API design</Name>
+      <IsNull>0</IsNull>
       <OutlineLevel>1</OutlineLevel>
       <Start>2026-10-07T08:00:00</Start>
       <Finish>2026-10-08T17:00:00</Finish>
       <Duration>PT16H0M0S</Duration>
       <DurationFormat>7</DurationFormat>
       <Work>PT0H0M0S</Work>
+      <EffortDriven>0</EffortDriven>
+      <Milestone>0</Milestone>
       <Summary>0</Summary>
       <Critical>1</Critical>
       <EarlyStart>2026-10-07T08:00:00</EarlyStart>
@@ -159,18 +167,25 @@
       <PredecessorLink>
         <PredecessorUID>1</PredecessorUID>
         <Type>1</Type>
+        <LinkLag>0</LinkLag>
+        <LagFormat>7</LagFormat>
       </PredecessorLink>
+      <Active>1</Active>
+      <Manual>0</Manual>
     </Task>
     <Task>
       <UID>3</UID>
       <ID>3</ID>
       <Name>Interface design</Name>
+      <IsNull>0</IsNull>
       <OutlineLevel>1</OutlineLevel>
       <Start>2026-10-07T08:00:00</Start>
       <Finish>2026-10-08T17:00:00</Finish>
       <Duration>PT16H0M0S</Duration>
       <DurationFormat>7</DurationFormat>
       <Work>PT0H0M0S</Work>
+      <EffortDriven>0</EffortDriven>
+      <Milestone>0</Milestone>
       <Summary>0</Summary>
       <Critical>1</Critical>
       <EarlyStart>2026-10-07T08:00:00</EarlyStart>
@@ -191,18 +206,25 @@
       <PredecessorLink>
         <PredecessorUID>1</PredecessorUID>
         <Type>1</Type>
+        <LinkLag>0</LinkLag>
+        <LagFormat>7</LagFormat>
       </PredecessorLink>
+      <Active>1</Active>
+      <Manual>0</Manual>
     </Task>
     <Task>
       <UID>4</UID>
       <ID>4</ID>
       <Name>Migration plan</Name>
+      <IsNull>0</IsNull>
       <OutlineLevel>1</OutlineLevel>
       <Start>2026-10-07T08:00:00</Start>
       <Finish>2026-10-08T17:00:00</Finish>
       <Duration>PT16H0M0S</Duration>
       <DurationFormat>7</DurationFormat>
       <Work>PT0H0M0S</Work>
+      <EffortDriven>0</EffortDriven>
+      <Milestone>0</Milestone>
       <Summary>0</Summary>
       <Critical>0</Critical>
       <EarlyStart>2026-10-07T08:00:00</EarlyStart>
@@ -223,18 +245,25 @@
       <PredecessorLink>
         <PredecessorUID>1</PredecessorUID>
         <Type>1</Type>
+        <LinkLag>0</LinkLag>
+        <LagFormat>7</LagFormat>
       </PredecessorLink>
+      <Active>1</Active>
+      <Manual>0</Manual>
     </Task>
     <Task>
       <UID>5</UID>
       <ID>5</ID>
       <Name>Build and integrate</Name>
+      <IsNull>0</IsNull>
       <OutlineLevel>1</OutlineLevel>
       <Start>2026-10-09T08:00:00</Start>
       <Finish>2026-10-14T17:00:00</Finish>
       <Duration>PT32H0M0S</Duration>
       <DurationFormat>7</DurationFormat>
       <Work>PT0H0M0S</Work>
+      <EffortDriven>0</EffortDriven>
+      <Milestone>0</Milestone>
       <Summary>0</Summary>
       <Critical>1</Critical>
       <EarlyStart>2026-10-09T08:00:00</EarlyStart>
@@ -255,22 +284,31 @@
       <PredecessorLink>
         <PredecessorUID>2</PredecessorUID>
         <Type>1</Type>
+        <LinkLag>0</LinkLag>
+        <LagFormat>7</LagFormat>
       </PredecessorLink>
       <PredecessorLink>
         <PredecessorUID>3</PredecessorUID>
         <Type>1</Type>
+        <LinkLag>0</LinkLag>
+        <LagFormat>7</LagFormat>
       </PredecessorLink>
+      <Active>1</Active>
+      <Manual>0</Manual>
     </Task>
     <Task>
       <UID>6</UID>
       <ID>6</ID>
       <Name>Migration rehearsal</Name>
+      <IsNull>0</IsNull>
       <OutlineLevel>1</OutlineLevel>
       <Start>2026-10-09T08:00:00</Start>
       <Finish>2026-10-12T17:00:00</Finish>
       <Duration>PT16H0M0S</Duration>
       <DurationFormat>7</DurationFormat>
       <Work>PT0H0M0S</Work>
+      <EffortDriven>0</EffortDriven>
+      <Milestone>0</Milestone>
       <Summary>0</Summary>
       <Critical>0</Critical>
       <EarlyStart>2026-10-09T08:00:00</EarlyStart>
@@ -291,18 +329,25 @@
       <PredecessorLink>
         <PredecessorUID>4</PredecessorUID>
         <Type>1</Type>
+        <LinkLag>0</LinkLag>
+        <LagFormat>7</LagFormat>
       </PredecessorLink>
+      <Active>1</Active>
+      <Manual>0</Manual>
     </Task>
     <Task>
       <UID>7</UID>
       <ID>7</ID>
       <Name>Acceptance</Name>
+      <IsNull>0</IsNull>
       <OutlineLevel>1</OutlineLevel>
       <Start>2026-10-15T08:00:00</Start>
       <Finish>2026-10-16T17:00:00</Finish>
       <Duration>PT16H0M0S</Duration>
       <DurationFormat>7</DurationFormat>
       <Work>PT0H0M0S</Work>
+      <EffortDriven>0</EffortDriven>
+      <Milestone>0</Milestone>
       <Summary>0</Summary>
       <Critical>1</Critical>
       <EarlyStart>2026-10-15T08:00:00</EarlyStart>
@@ -323,22 +368,31 @@
       <PredecessorLink>
         <PredecessorUID>5</PredecessorUID>
         <Type>1</Type>
+        <LinkLag>0</LinkLag>
+        <LagFormat>7</LagFormat>
       </PredecessorLink>
       <PredecessorLink>
         <PredecessorUID>6</PredecessorUID>
         <Type>1</Type>
+        <LinkLag>0</LinkLag>
+        <LagFormat>7</LagFormat>
       </PredecessorLink>
+      <Active>1</Active>
+      <Manual>0</Manual>
     </Task>
     <Task>
       <UID>8</UID>
       <ID>8</ID>
       <Name>Release</Name>
+      <IsNull>0</IsNull>
       <OutlineLevel>1</OutlineLevel>
       <Start>2026-10-16T17:00:00</Start>
       <Finish>2026-10-16T17:00:00</Finish>
       <Duration>PT0H0M0S</Duration>
       <DurationFormat>7</DurationFormat>
       <Work>PT0H0M0S</Work>
+      <EffortDriven>0</EffortDriven>
+      <Milestone>0</Milestone>
       <Summary>0</Summary>
       <Critical>1</Critical>
       <EarlyStart>2026-10-16T17:00:00</EarlyStart>
@@ -359,7 +413,11 @@
       <PredecessorLink>
         <PredecessorUID>7</PredecessorUID>
         <Type>1</Type>
+        <LinkLag>0</LinkLag>
+        <LagFormat>7</LagFormat>
       </PredecessorLink>
+      <Active>1</Active>
+      <Manual>0</Manual>
     </Task>
   </Tasks>
 </Project>

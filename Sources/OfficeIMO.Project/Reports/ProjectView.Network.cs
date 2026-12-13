@@ -20,7 +20,7 @@ public sealed partial class ProjectView {
         string Predecessors(int index, bool measuring) => "From: " + string.Join(", ", incoming[Rows[index].Uid].Select(link =>
             link.PredecessorUid + " " + DependencyCode(link.Type) + (link.Lag.HasValue || link.LagPercent.HasValue ? " " + link.LagText : "")
             + " (p" + (measuring ? new string('8', Layout.MaxPages.ToString(System.Globalization.CultureInfo.InvariantCulture).Length) : pageNumbers[locations[link.PredecessorUid]].ToString(System.Globalization.CultureInfo.InvariantCulture)) + ")").DefaultIfEmpty("none"));
-        string Dates(int index) => Rows[index].Start?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + " → "
+        string Dates(int index) => Rows[index].Start?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + " – "
             + Rows[index].Finish?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         for (int i = 0; i < Rows.Count; i++) {
             token.ThrowIfCancellationRequested();

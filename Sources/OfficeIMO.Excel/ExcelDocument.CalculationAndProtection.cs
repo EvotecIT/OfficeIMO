@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Collections.Concurrent;
@@ -331,14 +332,21 @@ namespace OfficeIMO.Excel {
                     if (pendingSheet != null && string.Equals(sheet.Name, pendingSheet.Name, StringComparison.OrdinalIgnoreCase)) continue;
                     count += sheet.RecalculateSupportedFormulas(context);
                 }
-                if (count > 0) RefreshChartNumberCaches();
+                if (count > 0) RefreshStoredChartValues();
                 return count;
             });
         }
 
-        private void RefreshChartNumberCaches() {
-            foreach (ExcelSheet sheet in GetSheetsForLockedOperation()) {
-                foreach (ExcelChart chart in sheet.Charts) ExcelChartUtils.RefreshNumberCaches(chart.ChartPart, sheet);
+        // Charts keep a copy of the values they draw, which previews and other viewers show instead of the cells.
+        internal void RefreshStoredChartValues() {
+            if (LoadedPackageHasNoCharts()) return;
+            var sheets = new Dictionary<string, ExcelSheet>(StringComparer.OrdinalIgnoreCase);
+            foreach (ExcelSheet sheet in GetSheetsForLockedOperation()) sheets[sheet.Name] = sheet;
+            foreach (ExcelPartRef drawing in ExcelPartRef.WorksheetParts(this).Concat(ExcelPartRef.ChartsheetParts(this))
+                .Select(part => part.Drawings).Where(part => part.Exists).Distinct().ToList()) {
+                foreach (ExcelPartRef chart in drawing.PartsOfKind(ExcelPartKind.Chart)) {
+                    ExcelChartUtils.RefreshStoredValues(chart, name => sheets.TryGetValue(name, out ExcelSheet? sheet) ? sheet : null);
+                }
             }
         }
 

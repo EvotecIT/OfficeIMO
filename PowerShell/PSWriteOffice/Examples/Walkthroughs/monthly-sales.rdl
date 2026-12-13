@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition">
+  <DataSources>
+    <DataSource Name="Sales">
+      <ConnectionProperties><DataProvider>System.Data.DataSet</DataProvider><ConnectString>Supplied by the application</ConnectString></ConnectionProperties>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="Sales">
+      <Query><DataSourceName>Sales</DataSourceName><CommandText /></Query>
+      <Fields>
+        <Field Name="Region"><DataField>Region</DataField></Field>
+        <Field Name="Product"><DataField>Product</DataField></Field>
+        <Field Name="Units"><DataField>Units</DataField></Field>
+        <Field Name="Revenue"><DataField>Revenue</DataField></Field>
+      </Fields>
+    </DataSet>
+  </DataSets>
+  <ReportParameters>
+    <ReportParameter Name="Month"><DataType>String</DataType><Prompt>Month</Prompt></ReportParameter>
+  </ReportParameters>
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <ReportItems>
+          <Textbox Name="Title">
+            <Paragraphs><Paragraph><TextRuns><TextRun><Value>Monthly sales</Value><Style><FontSize>22pt</FontSize></Style></TextRun></TextRuns></Paragraph></Paragraphs>
+            <Top>0in</Top><Left>0in</Left><Height>0.45in</Height><Width>7in</Width>
+          </Textbox>
+          <Textbox Name="Period">
+            <Paragraphs><Paragraph><TextRuns><TextRun><Value>=Parameters!Month.Value &amp; " by region and product, revenue in EUR"</Value><Style><FontSize>11pt</FontSize></Style></TextRun></TextRuns></Paragraph></Paragraphs>
+            <Top>0.5in</Top><Left>0in</Left><Height>0.28in</Height><Width>7in</Width>
+          </Textbox>
+          <Tablix Name="SalesTable">
+            <TablixBody>
+            <TablixColumns><TablixColumn><Width>1.5in</Width></TablixColumn><TablixColumn><Width>2.2in</Width></TablixColumn><TablixColumn><Width>0.6in</Width></TablixColumn><TablixColumn><Width>0.9in</Width></TablixColumn></TablixColumns>
+            <TablixRows>
+              <TablixRow>
+                <Height>0.3in</Height>
+                <TablixCells>
+                  <TablixCell><CellContents><Textbox Name="Cell1"><Paragraphs><Paragraph><TextRuns><TextRun><Value>Region</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="Cell2"><Paragraphs><Paragraph><TextRuns><TextRun><Value>Product</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="Cell3"><Paragraphs><Paragraph><TextRuns><TextRun><Value>Units</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="Cell4"><Paragraphs><Paragraph><TextRuns><TextRun><Value>Revenue</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                </TablixCells>
+              </TablixRow>
+              <TablixRow>
+                <Height>0.28in</Height>
+                <TablixCells>
+                  <TablixCell><CellContents><Textbox Name="Cell5"><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!Region.Value</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="Cell6"><Paragraphs><Paragraph><TextRuns><TextRun><Value></Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="Cell7"><Paragraphs><Paragraph><TextRuns><TextRun><Value></Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="Cell8"><Paragraphs><Paragraph><TextRuns><TextRun><Value></Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                </TablixCells>
+              </TablixRow>
+              <TablixRow>
+                <Height>0.24in</Height>
+                <TablixCells>
+                  <TablixCell><CellContents><Textbox Name="Cell9"><Paragraphs><Paragraph><TextRuns><TextRun><Value></Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="Cell10"><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!Product.Value</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="Cell11"><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!Units.Value</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="Cell12"><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Fields!Revenue.Value</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                </TablixCells>
+              </TablixRow>
+              <TablixRow>
+                <Height>0.34in</Height>
+                <TablixCells>
+                  <TablixCell><CellContents><Textbox Name="Cell13"><Paragraphs><Paragraph><TextRuns><TextRun><Value></Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="Cell14"><Paragraphs><Paragraph><TextRuns><TextRun><Value>Subtotal</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="Cell15"><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Sum(Fields!Units.Value)</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="Cell16"><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Sum(Fields!Revenue.Value)</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                </TablixCells>
+              </TablixRow>
+              <TablixRow>
+                <Height>0.3in</Height>
+                <TablixCells>
+                  <TablixCell><CellContents><Textbox Name="Cell17"><Paragraphs><Paragraph><TextRuns><TextRun><Value>Total</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="Cell18"><Paragraphs><Paragraph><TextRuns><TextRun><Value></Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="Cell19"><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Sum(Fields!Units.Value, "Sales")</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="Cell20"><Paragraphs><Paragraph><TextRuns><TextRun><Value>=Sum(Fields!Revenue.Value, "Sales")</Value></TextRun></TextRuns></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                </TablixCells>
+              </TablixRow>
+            </TablixRows>
+            </TablixBody>
+            <TablixColumnHierarchy><TablixMembers><TablixMember /><TablixMember /><TablixMember /><TablixMember /></TablixMembers></TablixColumnHierarchy>
+            <TablixRowHierarchy>
+              <TablixMembers>
+                <TablixMember />
+                <TablixMember>
+                  <Group Name="RegionGroup"><GroupExpressions><GroupExpression>=Fields!Region.Value</GroupExpression></GroupExpressions></Group>
+                  <TablixMembers>
+                    <TablixMember />
+                    <TablixMember><Group Name="Details" /></TablixMember>
+                    <TablixMember />
+                  </TablixMembers>
+                </TablixMember>
+                <TablixMember />
+              </TablixMembers>
+            </TablixRowHierarchy>
+            <DataSetName>Sales</DataSetName>
+            <Top>1in</Top><Left>0in</Left><Height>1.46in</Height><Width>5.2in</Width>
+          </Tablix>
+        </ReportItems>
+        <Height>2.46in</Height>
+      </Body>
+      <Width>7in</Width>
+      <Page>
+        <PageFooter>
+          <Height>0.4in</Height><PrintOnFirstPage>true</PrintOnFirstPage><PrintOnLastPage>true</PrintOnLastPage>
+          <ReportItems>
+          <Textbox Name="PageNumber">
+            <Paragraphs><Paragraph><TextRuns><TextRun><Value>="Page " &amp; Globals!PageNumber &amp; " of " &amp; Globals!TotalPages</Value><Style><FontSize>9pt</FontSize></Style></TextRun></TextRuns></Paragraph></Paragraphs>
+            <Top>0.1in</Top><Left>0in</Left><Height>0.25in</Height><Width>7in</Width>
+          </Textbox>
+          </ReportItems>
+        </PageFooter>
+        <PageHeight>8in</PageHeight><PageWidth>8.5in</PageWidth>
+        <LeftMargin>0.75in</LeftMargin><RightMargin>0.75in</RightMargin><TopMargin>0.75in</TopMargin><BottomMargin>0.5in</BottomMargin>
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <Language>en-US</Language>
+</Report>

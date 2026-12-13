@@ -155,6 +155,8 @@ try { $database | Get-OfficeAccessRow -TableName Contacts | Format-Table }
 finally { $database | Close-OfficeAccess }
 ```
 
+To load a CSV file into a table with typed columns, follow the [CSV import example](/showcase/access-csv-import/) in C# or PowerShell.
+
 ## Design forms and reports
 
 Add tables first, then forms, reports and macros in the same document. Positions and sizes use `OfficeLength`, so you can work in inches, points or millimeters.
@@ -225,6 +227,8 @@ pages.SaveAsPdf("stock.pdf");
 pages.SaveAsHtml("stock.html");
 pages.SaveAsImages("stock-pages", new AccessImageExportOptions { Scale = 1.5 });
 ```
+
+<figure class="imo-docs-result"><a href="/downloads/showcase/workflows/access-equipment-loans/preview.png" data-pf-media><img src="/downloads/showcase/workflows/access-equipment-loans/preview.png" alt="An Access report that lists loaned equipment by category with due dates and the longest loan in each group" width="1123" height="792" loading="lazy" decoding="async" /></a><figcaption>A grouped report exported to PDF. The <a href="/showcase/access-equipment-loans/">equipment loans example</a> has the complete code for the tables, the query and the report.</figcaption></figure>
 
 Use `form.CreateFormPreview(rows)` for a drawing of a form. `AccessPreviewOptions` sets the culture, the clock for date expressions, the font and combo box labels.
 

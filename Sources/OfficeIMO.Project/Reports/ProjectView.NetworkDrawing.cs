@@ -107,7 +107,7 @@ public sealed partial class ProjectView {
                 Text(drawing, "#" + row.Uid + "  ·  " + status, x + padding + 10, y + 12, nodeWidth - 2 * padding - 10, 14, 9, color, true);
                 Text(drawing, row.Name, x + padding, y + titleTop, nodeWidth - 2 * padding, titleHeights[index], 13, Ink, true, true);
                 double dateY = y + titleTop + 8 + titleHeights[index];
-                string dates = (row.Start?.ToString("dd MMM yy", CultureInfo.InvariantCulture) ?? "—") + "  →  " + (row.Finish?.ToString("dd MMM yy", CultureInfo.InvariantCulture) ?? "—");
+                string dates = (row.Start?.ToString("dd MMM yy", CultureInfo.InvariantCulture) ?? "—") + " – " + (row.Finish?.ToString("dd MMM yy", CultureInfo.InvariantCulture) ?? "—");
                 Text(drawing, dates, x + padding, dateY, nodeWidth - 2 * padding, 16, 10, Muted);
                 Rect(drawing, x + padding, dateY + progressOffset, nodeWidth - 2 * padding, 3, Grid);
                 if (Layout.ShowProgress && row.PercentComplete.HasValue) {

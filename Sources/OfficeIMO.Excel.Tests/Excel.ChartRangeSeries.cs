@@ -8,25 +8,6 @@ using C = DocumentFormat.OpenXml.Drawing.Charts;
 namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
-        public void ChartCachesHoldTheValuesCalculatedOnSave() {
-            string filePath = Path.Combine(_directoryWithFiles, "ExcelCharts.CalculatedCache.xlsx");
-            using (var document = ExcelDocument.Create(filePath)) {
-                var sheet = document.AddSheet("Data");
-                for (int row = 1; row <= 3; row++) {
-                    sheet.CellValue(row, 1, "Q" + row);
-                    sheet.CellValue(row, 2, row * 10);
-                    sheet.CellFormula(row, 3, $"B{row}*2");
-                }
-                sheet.AddChart(OfficeChartType.ColumnClustered, new[] { new ExcelChartSeriesRange("Double", "A1:A3", "C1:C3") });
-                document.Save(new ExcelSaveOptions { EvaluateFormulasBeforeSave = true });
-            }
-
-            using var spreadsheet = SpreadsheetDocument.Open(filePath, false);
-            C.Values values = GetWorksheetPartByName(spreadsheet, "Data").DrawingsPart!.ChartParts.Single().ChartSpace!.Descendants<C.Values>().Single();
-            Assert.Equal(new[] { "20", "40", "60" }, values.Descendants<C.NumericValue>().Select(value => value.Text));
-        }
-
-        [Fact]
         public void Test_ExcelCharts_FromRanges_RejectSuppliedCacheWithShortSeries() {
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Data");

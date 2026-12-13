@@ -41,6 +41,19 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ExcelWorksheet_ImageShowsTrueAndFalseAsWords() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Report");
+            sheet.Cell(1, 1).Value(true);
+            sheet.Cell(1, 2).Value(false);
+            sheet.Cell(1, 3).Formula("1=1");
+            sheet.Cell(1, 4).Value(1);
+            document.Calculate();
+
+            Assert.Equal(new[] { "TRUE", "FALSE", "TRUE", "1" }, sheet.CreateVisualSnapshot().Cells.Select(cell => cell.Text));
+        }
+
+        [Fact]
         public void ExcelWorksheet_ImageExportRendersExplicitRangeInsteadOfPrintArea() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);

@@ -1,6 +1,0 @@
-{
-  "$schema": "../changes.schema.json",
-  "kind": "fixed",
-  "packages": ["OfficeIMO.Excel"],
-  "description": "Charts show the calculated values when formulas are calculated before saving. Charts created before the calculation kept the old numbers until Excel refreshed them."
-}

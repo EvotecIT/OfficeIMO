@@ -1138,6 +1138,18 @@
       "artifact": "/downloads/showcase/workflows/project-milestone-timeline/example.xml"
     }
   ],
+  "project-team-workload": [
+    {
+      "title": "Inspect Microsoft Project files",
+      "url": "/browser/inspect-project/",
+      "artifact": "/downloads/showcase/workflows/project-team-workload/example.xml"
+    },
+    {
+      "title": "Find hidden characters in text",
+      "url": "/browser/hidden-characters/",
+      "artifact": "/downloads/showcase/workflows/project-team-workload/example.xml"
+    }
+  ],
   "word-business-case": [
     {
       "title": "Word to PDF",
@@ -1633,6 +1645,93 @@
       "title": "Find hidden characters in text",
       "url": "/browser/hidden-characters/",
       "artifact": "/downloads/showcase/workflows/markdown-release-checklist/example.md"
+    }
+  ],
+  "reporting-monthly-sales": [
+    {
+      "title": "Inspect PDF",
+      "url": "/browser/inspect-pdf/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "PDF tables to Excel",
+      "url": "/browser/pdf-to-excel/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "PDF to HTML",
+      "url": "/browser/pdf-to-html/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "PDF to images",
+      "url": "/browser/pdf-to-images/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "PDF to PowerPoint",
+      "url": "/browser/pdf-to-powerpoint/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "PDF to Word",
+      "url": "/browser/pdf-to-word/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "Compress PDF",
+      "url": "/browser/compress-pdf/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "Delete pages",
+      "url": "/browser/delete-pages/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "Extract pages",
+      "url": "/browser/extract-pages/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "Extract PDF assets",
+      "url": "/browser/extract-pdf-assets/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "Protect PDF",
+      "url": "/browser/protect-pdf/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "Redact PDF text",
+      "url": "/browser/redact-pdf/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "Reorder pages",
+      "url": "/browser/reorder-pages/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "Rotate pages",
+      "url": "/browser/rotate-pages/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "Split PDF",
+      "url": "/browser/split-pdf/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "Unlock PDF",
+      "url": "/browser/unlock-pdf/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
     }
   ]
 }

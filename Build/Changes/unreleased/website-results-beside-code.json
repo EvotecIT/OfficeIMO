@@ -3,6 +3,6 @@
   "packages": [
     "Website"
   ],
-  "description": "56 showcase walkthroughs switch between C# and PowerShell and show the document each version writes. Selected Word, Excel, PowerPoint, PDF, Visio, OpenDocument, RTF and HTML guides show a picture of the result next to the sample.",
+  "description": "62 showcase walkthroughs switch between C# and PowerShell and show the document each version writes, with new examples for Project, Access and RDL reports. Selected guides show a picture of the result next to the sample.",
   "pr": 4505
 }
