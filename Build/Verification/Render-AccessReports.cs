@@ -162,8 +162,9 @@ void RenderSales() {
         var orders = Read("Orders", 4, "SalesMonth", "Amount");
         Render("MonthlySales", orders);
         Render("SalesCover", orders.GroupBy(r => (int)r["SalesMonth"]!).Select(g => new AccessRowValues {
-            ["Revenue"] = g.Sum(r => (decimal?)r["Amount"]), ["OrderCount"] = g.Count(),
-            ["PricedCount"] = g.Count(r => r["Amount"] != null)
+            ["SalesMonth"] = g.Key, ["Revenue"] = g.Sum(r => (decimal?)r["Amount"]), ["OrderCount"] = g.Count(),
+            ["PricedCount"] = g.Count(r => r["Amount"] != null),
+            ["LowAmount"] = g.Min(r => (decimal?)r["Amount"]), ["HighAmount"] = g.Max(r => (decimal?)r["Amount"])
         }).ToArray());
         Render("CustomerDirectory", Read("Customers", 2, "Company", "City", "Active"));
 

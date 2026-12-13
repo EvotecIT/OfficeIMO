@@ -225,7 +225,7 @@ internal static class SalesApplicationProbe {
         using var original = AccessDocument.Load(source);
         using var model = AccessDocument.Load(source);
         if (model.Tables.Count != 5 || model.Relationships.Count != 4 || model.Queries.Count != 5 ||
-            model.Queries["MonthlyRevenue"].Sql != "SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS [Gross], Count([Orders].[Amount]) AS [Priced]\nFROM [Orders]\nGROUP BY [Orders].[SalesMonth];" ||
+            model.Queries["MonthlyRevenue"].Sql != "SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS [Gross], Count([Orders].[Amount]) AS [Priced], Min([Orders].[Amount]) AS [Smallest], Max([Orders].[Amount]) AS [Largest]\nFROM [Orders]\nGROUP BY [Orders].[SalesMonth];" ||
             model.Queries["OrderSearch"].Parameters.Single().Name != "Buyer" ||
             !model.Queries["ChangeStatus"].Parameters.Select(p => p.Name).SequenceEqual(new[] { "IdToChange", "StatusText" }) ||
             !model.Queries["OrdersByMonth"].Sql.Contains("PIVOT [CustomerId]") ||
@@ -278,7 +278,8 @@ internal static class SalesApplicationProbe {
         Store("InvoiceLines", AccessJoin.Inner(lines["ProductId"], products["ProductId"],
             lines["OrderId"], products["Sku"], lines["Units"], lines["UnitPrice"]));
         Store("MonthlyRevenue", AccessTotals.GroupBy(orders["SalesMonth"])
-            .Sum(orders["Amount"], "Revenue").Count(orders["OrderId"], "OrderCount").Count(orders["Amount"], "PricedCount"));
+            .Sum(orders["Amount"], "Revenue").Count(orders["OrderId"], "OrderCount").Count(orders["Amount"], "PricedCount")
+            .Min(orders["Amount"], "LowAmount").Max(orders["Amount"], "HighAmount"));
         if (reportsOnly) return;
         Store("OrdersByMonth", new AccessCrosstab(orders["SalesMonth"], orders["OrderStatus"], orders["OrderId"]));
         Store("ChangeStatus", AccessAction.UpdateWhereEqual(orders["OrderId"], "OrderKey", orders["OrderStatus"], "NewStatus"));
@@ -354,12 +355,20 @@ internal static class SalesApplicationProbe {
             .OrderBy(customers["Company"]).TextBox("Business", customers["Company"], 100, 0, 3000, 360)
             .TextBox("Location", customers["City"], 3200, 0, 2600, 360)
             .CheckBox("ActiveCustomer", customers["Active"], 6000, 100, 360, 360));
-        return app.Reports.Add("SalesCover", new AccessDesign("Sales overview", 7200, 500)
+        return app.Reports.Add("SalesCover", new AccessDesign("Sales overview", 7800, 420)
             .Bind(app.Queries["MonthlyRevenue"])
-            .GroupBy("PricedCount", 420).OrderBy("Revenue")
-            .Label("TitleText", "Sales Management", 100, 0, 3000, 360)
-            .TextBox("GrossAmount", "Revenue", 3200, 0, 1800, 360)
-            .TextBox("OrderTally", "OrderCount", 5200, 0, 1600, 360));
+            .ReportSections(870, 60).GroupBy("PricedCount", 60).OrderBy("Revenue")
+            .Label("TitleText", "Sales Management", 100, 0, 3600, 360, AccessSection.ReportHeader)
+            .Label("MonthTitle", "Month", 100, 450, 1400, 360, AccessSection.ReportHeader)
+            .Label("RevenueTitle", "Revenue", 1600, 450, 1600, 360, AccessSection.ReportHeader)
+            .Label("CountTitle", "Count", 3300, 450, 900, 360, AccessSection.ReportHeader)
+            .Label("LowestTitle", "Lowest", 4300, 450, 1600, 360, AccessSection.ReportHeader)
+            .Label("HighestTitle", "Highest", 6000, 450, 1600, 360, AccessSection.ReportHeader)
+            .TextBox("Period", "SalesMonth", 100, 0, 1400, 360)
+            .TextBox("GrossAmount", "Revenue", 1600, 0, 1600, 360)
+            .TextBox("OrderTally", "OrderCount", 3300, 0, 900, 360)
+            .TextBox("MinimumPrice", "LowAmount", 4300, 0, 1600, 360)
+            .TextBox("MaximumPrice", "HighAmount", 6000, 0, 1600, 360));
     }
 
     private static byte[] Logo(bool edited) => OfficePngWriter.Encode(LogoImage(edited));
@@ -539,12 +548,15 @@ internal static class SalesApplicationProbe {
         Render("Invoice", "InvoiceLines", lines, "InvoiceTotal", combined.ToArray(), invoices.Select(invoice => Money(invoice.Total)).ToArray());
         // Supply grouped outputs without executing the saved query. The plan applies the report order.
         var coverRows = orders.GroupBy(r => (int)r["SalesMonth"]!).Select(g => new AccessRowValues {
-            ["Revenue"] = g.Sum(r => (decimal?)r["Amount"]), ["OrderCount"] = g.Count(),
-            ["PricedCount"] = g.Count(r => r["Amount"] != null)
+            ["SalesMonth"] = g.Key, ["Revenue"] = g.Sum(r => (decimal?)r["Amount"]), ["OrderCount"] = g.Count(),
+            ["PricedCount"] = g.Count(r => r["Amount"] != null),
+            ["LowAmount"] = g.Min(r => (decimal?)r["Amount"]), ["HighAmount"] = g.Max(r => (decimal?)r["Amount"])
         }).ToArray();
         int february = edited ? 1 : 2;
         Render("SalesCover", "MonthlyRevenue", coverRows, "OrderTally",
-            new[] { "Sales Management", Money(21), february.ToString(culture), "Sales Management", Money(17), "2" },
+            new[] { "Sales Management", "Month", "Revenue", "Count", "Lowest", "Highest",
+                "202602", Money(21), february.ToString(culture), Money(21), Money(21),
+                "202601", Money(17), "2", Money(5), Money(12) },
             new object[] { february, 2 });
         Render("MonthlySales", "Orders", orders, "MonthlyTotal",
             new[] { "202601", Money(12), Money(5), Money(17), "202602", Money(21), Money(21) }, new[] { Money(17), Money(21) });

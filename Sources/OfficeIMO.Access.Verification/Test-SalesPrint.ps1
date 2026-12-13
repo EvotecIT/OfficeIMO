@@ -1,7 +1,7 @@
 function Test-SalesReportQueries($Queries) {
     $expected = @{
         InvoiceLines = 'SELECT [OrderLines].[OrderId], [Products].[Sku], [OrderLines].[Units], [OrderLines].[UnitPrice] FROM OrderLines INNER JOIN Products ON [OrderLines].[ProductId] = [Products].[ProductId];'
-        MonthlyRevenue = 'SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS Revenue, Count([Orders].[OrderId]) AS OrderCount, Count([Orders].[Amount]) AS PricedCount FROM Orders GROUP BY [Orders].[SalesMonth];'
+        MonthlyRevenue = 'SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS Revenue, Count([Orders].[OrderId]) AS OrderCount, Count([Orders].[Amount]) AS PricedCount, Min([Orders].[Amount]) AS LowAmount, Max([Orders].[Amount]) AS HighAmount FROM Orders GROUP BY [Orders].[SalesMonth];'
     }
     foreach ($name in $expected.Keys) {
         $query = $Queries.Item($name)

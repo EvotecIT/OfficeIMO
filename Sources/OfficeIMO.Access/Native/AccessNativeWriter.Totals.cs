@@ -8,14 +8,16 @@ namespace OfficeIMO.Access {
             var key = records.SingleOrDefault(r => r.Attribute == 9)?.Expression;
             var group = table.Columns.SingleOrDefault(c => AccessJoin.Field(c) == key) ?? throw Unsupported();
             var totals = AccessTotals.GroupBy(group);
-            var sums = table.Columns.ToDictionary(c => AccessTotals.Expression(c, true), StringComparer.Ordinal);
-            var counts = table.Columns.ToDictionary(c => AccessTotals.Expression(c, false), StringComparer.Ordinal);
+            var expressions = new Dictionary<string, (AccessColumn Field, AccessTotals.Aggregate Function)>(StringComparer.Ordinal);
+            foreach (var function in new[] { AccessTotals.Aggregate.Sum, AccessTotals.Aggregate.Count,
+                                             AccessTotals.Aggregate.Min, AccessTotals.Aggregate.Max })
+                foreach (var field in table.Columns)
+                    expressions.Add(AccessTotals.Expression(field, function), (field, function));
             foreach (var output in records.Where(r => r.Attribute == 6).Skip(1)) {
                 if (output.Name1 is not string alias || output.Expression is not string expression || expression.Length > 150)
                     throw Unsupported();
-                if (sums.TryGetValue(expression, out var amount)) totals = totals.Sum(amount, alias);
-                else if (counts.TryGetValue(expression, out var field)) totals = totals.Count(field, alias);
-                else throw Unsupported();
+                if (!expressions.TryGetValue(expression, out var measure)) throw Unsupported();
+                totals = totals.Add(measure.Field, alias, measure.Function);
             }
             VerifyQueryLayout(document, totals, records);
             return totals;

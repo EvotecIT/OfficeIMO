@@ -36,14 +36,17 @@ function Test-SalesTotals($Database, $Sql, $ExpectedKeys, $ExpectedAmounts) {
 }
 
 function Test-SalesMonthlyAmounts($Database) {
-    $rows = $Database.OpenRecordset('SELECT [SalesMonth], Sum([Amount]), Count([OrderId]), Count([Amount]) FROM [Orders] GROUP BY [SalesMonth] ORDER BY [SalesMonth]', 4)
+    $rows = $Database.OpenRecordset('SELECT [SalesMonth], Sum([Amount]), Count([OrderId]), Count([Amount]), Min([Amount]), Max([Amount]) FROM [Orders] GROUP BY [SalesMonth] ORDER BY [SalesMonth]', 4)
     try {
         foreach ($month in 202601,202602) {
             $sum = if ($month -eq 202601) { 17 } else { 21 }
+            $low = if ($month -eq 202601) { 5 } else { 21 }
+            $high = if ($month -eq 202601) { 12 } else { 21 }
             $priced = if ($month -eq 202601) { 2 } else { 1 }
             if ($rows.EOF -or $rows.Fields.Item(0).Value -ne $month -or $rows.Fields.Item(1).Value -ne $sum -or
-                $rows.Fields.Item(2).Value -ne 2 -or $rows.Fields.Item(3).Value -ne $priced) {
-                throw "Incorrect revenue or order counts for $month."
+                $rows.Fields.Item(2).Value -ne 2 -or $rows.Fields.Item(3).Value -ne $priced -or
+                $rows.Fields.Item(4).Value -ne $low -or $rows.Fields.Item(5).Value -ne $high) {
+                throw "Incorrect revenue, range or order counts for $month."
             }
             $rows.MoveNext()
         }
@@ -54,10 +57,11 @@ function Test-SalesMonthlyAmounts($Database) {
 function Test-MonthlyRevenue($queries) {
     $totals = $queries.Item('MonthlyRevenue')
     $totals.Fields.Refresh()
-    if ($totals.Type -ne 0 -or $totals.Fields.Count -ne 4 -or $totals.Fields.Item('SalesMonth').Type -ne 4 -or
+    if ($totals.Type -ne 0 -or $totals.Fields.Count -ne 6 -or $totals.Fields.Item('SalesMonth').Type -ne 4 -or
         $totals.Fields.Item('Revenue').Type -ne 5 -or $totals.Fields.Item('OrderCount').Type -ne 4 -or
         $totals.Fields.Item('PricedCount').Type -ne 4 -or
-        $totals.SQL -notlike '*Sum(*Amount*) AS Revenue*Count(*OrderId*) AS OrderCount*Count(*Amount*) AS PricedCount*GROUP BY*SalesMonth*') {
+        $totals.Fields.Item('LowAmount').Type -ne 5 -or $totals.Fields.Item('HighAmount').Type -ne 5 -or
+        $totals.SQL -notlike '*Sum(*Amount*) AS Revenue*Count(*OrderId*) AS OrderCount*Count(*Amount*) AS PricedCount*Min(*Amount*) AS LowAmount*Max(*Amount*) AS HighAmount*GROUP BY*SalesMonth*') {
         throw "Unexpected grouped query definition $($totals.SQL)"
     }
 }
@@ -84,7 +88,7 @@ function New-DaoSales($Engine, $Path, $Format) {
         $queries = @{
             OrderSearch = 'PARAMETERS Buyer Long; SELECT [Orders].[OrderId], [Orders].[OrderedOn], [Orders].[Amount] FROM Orders WHERE [Orders].[CustomerId] = [Buyer] ORDER BY [Orders].[OrderId] DESC;'
             InvoiceLines = 'SELECT [OrderLines].[OrderId], [Products].[Sku], [OrderLines].[Units] FROM OrderLines INNER JOIN Products ON [OrderLines].[ProductId] = [Products].[ProductId];'
-            MonthlyRevenue = 'SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS Gross, Count([Orders].[Amount]) AS Priced FROM Orders GROUP BY [Orders].[SalesMonth];'
+            MonthlyRevenue = 'SELECT [Orders].[SalesMonth], Sum([Orders].[Amount]) AS Gross, Count([Orders].[Amount]) AS Priced, Min([Orders].[Amount]) AS Smallest, Max([Orders].[Amount]) AS Largest FROM Orders GROUP BY [Orders].[SalesMonth];'
             OrdersByMonth = 'TRANSFORM Count([OrderId]) SELECT [SalesMonth] FROM Orders GROUP BY [SalesMonth] PIVOT [CustomerId];'
             ChangeStatus = 'PARAMETERS IdToChange Long, StatusText Text(255); UPDATE Orders SET OrderStatus = [StatusText] WHERE [Orders].[OrderId] = [IdToChange];'
         }
@@ -175,8 +179,8 @@ function Test-SalesBindings($Blobs, [bool]$Compact, [bool]$Edited) {
         throw 'Missing grouped SalesCover record source or changed sort level.'
     }
     # Text box sources have a different slot from the two group-level sources.
-    foreach ($output in 'Revenue','OrderCount','PricedCount') {
-        $expected = $output -in 'Revenue',$tally
+    foreach ($output in 'SalesMonth','Revenue','OrderCount','PricedCount','LowAmount','HighAmount') {
+        $expected = $output -in 'SalesMonth','Revenue','LowAmount','HighAmount',$tally
         if ($cover.Contains((StringRecord 221 27 $output)) -ne $expected) { throw "Unexpected SalesCover binding for $output." }
     }
     $procedure = '[Event Procedure]'

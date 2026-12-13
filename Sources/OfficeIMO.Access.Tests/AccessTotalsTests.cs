@@ -13,12 +13,13 @@ namespace OfficeIMO.Access.Tests {
             var key = fields.Add("MonthNo", AccessDataType.Int32);
             var amount = fields.Add("Amount", AccessDataType.Currency);
             var id = fields.AddAutoNumber("OrderId");
-            var grouped = AccessTotals.GroupBy(key).Sum(amount, "Revenue");
+            var grouped = AccessTotals.GroupBy(key).Sum(amount, "Revenue")
+                .Min(amount, "Lowest").Max(amount, "Highest");
             var query = model.Queries.Add("Monthly", grouped.Count(id, "Entries"));
             Assert.Throws<ArgumentException>(() => fields.Add("revenue", AccessDataType.Int32));
             Assert.Throws<NotSupportedException>(() => fields.Remove("Amount"));
             key.Rename("Period");
-            string expected = "SELECT [Orders].[Period], Sum([Orders].[Amount]) AS [Revenue], Count([Orders].[OrderId]) AS [Entries]\nFROM [Orders]\nGROUP BY [Orders].[Period];";
+            string expected = "SELECT [Orders].[Period], Sum([Orders].[Amount]) AS [Revenue], Min([Orders].[Amount]) AS [Lowest], Max([Orders].[Amount]) AS [Highest], Count([Orders].[OrderId]) AS [Entries]\nFROM [Orders]\nGROUP BY [Orders].[Period];";
             Assert.Equal(expected, query.Sql);
             using var initial = new MemoryStream();
             model.Save(initial);
@@ -39,7 +40,8 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentException>(() => repeated.TextBox("Unknown", "Amount", 0, 0, 1000, 360));
             Assert.Throws<ArgumentException>(() => repeated.OrderBy(source["Amount"]));
             Assert.Throws<ArgumentException>(() => repeated.GroupBy(source["Amount"], 360));
-            loaded.Replace(AccessTotals.GroupBy(source["Period"]).Sum(source["Amount"], "Revenue").Count(source["OrderId"], "Entries"));
+            loaded.Replace(AccessTotals.GroupBy(source["Period"]).Sum(source["Amount"], "Revenue")
+                .Min(source["Amount"], "Lowest").Max(source["Amount"], "Highest").Count(source["OrderId"], "Entries"));
             using var saved = new MemoryStream();
             db.Save(saved);
             saved.Position = 0;
@@ -49,7 +51,9 @@ namespace OfficeIMO.Access.Tests {
             using var app = model.BuildApplication();
             source = app.Tables["Orders"].Columns;
             app.Reports.Add("Summary", new AccessDesign("Summary", 7200, 500).Bind(app.Queries["Monthly"])
-                .TextBox("Total", source["Amount"], 0, 0, 1500, 360)
+                .TextBox("Total", "Revenue", 0, 0, 1500, 360)
+                .TextBox("Low", "Lowest", 3200, 0, 1500, 360)
+                .TextBox("High", "Highest", 4800, 0, 1500, 360)
                 .TextBox("Number", source["OrderId"], 1600, 0, 1500, 360));
             using var output = new MemoryStream();
             app.Save(output);
@@ -59,9 +63,15 @@ namespace OfficeIMO.Access.Tests {
             var plan = copy.Reports["Summary"].PrepareReport();
             Assert.Equal(AccessDataType.Currency, plan.RequiredFields["Revenue"]);
             Assert.Equal(AccessDataType.Int32, plan.RequiredFields["Entries"]);
-            var rows = new[] { new AccessRowValues { ["Revenue"] = 17.50m, ["Entries"] = 2 } };
+            Assert.Equal(AccessDataType.Currency, plan.RequiredFields["Lowest"]);
+            Assert.Equal(AccessDataType.Currency, plan.RequiredFields["Highest"]);
+            var rows = new[] { new AccessRowValues {
+                ["Revenue"] = 17.50m, ["Entries"] = 2, ["Lowest"] = -2.5001m, ["Highest"] = 20.0001m
+            } };
             var detail = Assert.Single(plan.Evaluate("Monthly", rows, CultureInfo.InvariantCulture, new DateTime(2026, 1, 1)));
             Assert.Equal(17.50m, detail.Values["Total"]);
+            Assert.Equal(-2.5001m, detail.Values["Low"]);
+            Assert.Equal(20.0001m, detail.Values["High"]);
             Assert.Equal(2, detail.Values["Number"]);
         }
 
@@ -295,6 +305,8 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentException>(() => query.Replace(group));
             Assert.Throws<ArgumentException>(() => valid.Sum(other, "Total"));
             Assert.Throws<ArgumentException>(() => valid.Sum(key, "Total"));
+            Assert.Throws<ArgumentException>(() => valid.Min(key, "Low"));
+            Assert.Throws<ArgumentException>(() => valid.Max(other, "High"));
             Assert.Throws<ArgumentException>(() => valid.Count(price, "REVENUE"));
             Assert.Throws<ArgumentException>(() => valid.Count(price, "Period"));
             Assert.Equal(sql, query.Sql);
