@@ -19,13 +19,13 @@ public sealed class RtfSourceLossTests {
         + @"\pard\plain \ltrpar\ql \li0\ri0\sa160 \rtlch\fcs1 \af1\afs24\alang1025 \ltrch\fcs0 \f0\fs22\lang1033 {\rtlch\fcs1 \af1 \ltrch\fcs0 \insrsid1 Plain text\par}"
         + @"{\*\datastore STORE}}";
 
-    private static string Store(string item) => Convert.ToHexString(new byte[] { 1, 5, 0, 0 }.Concat(OfficeCompoundFileWriter.Write(new[] {
+    private static string Store(string item) => BitConverter.ToString(new byte[] { 1, 5, 0, 0 }.Concat(OfficeCompoundFileWriter.Write(new[] {
         new OfficeCompoundStream("MsoDataStore/Item1/Item", System.Text.Encoding.UTF8.GetBytes(item)),
         new OfficeCompoundStream("MsoDataStore/Item1/Properties", new byte[] { 60, 47, 62 })
-    })).ToArray());
+    })).ToArray()).Replace("-", string.Empty);
 
     private static RtfConversionReport EditAndSave(string rtf, string item = Boilerplate) {
-        RtfDocument document = RtfDocument.Parse(rtf.Replace("STORE", Store(item), StringComparison.Ordinal)).Document;
+        RtfDocument document = RtfDocument.Parse(rtf.Replace("STORE", Store(item))).Document;
         document.AddParagraph("Added");
         return document.ToRtf().Report;
     }
@@ -55,7 +55,7 @@ public sealed class RtfSourceLossTests {
     public void WhatWouldChangeTheDocumentIsLoss(string feature, string original, string changed) {
         Assert.Contains(original, Plain, StringComparison.Ordinal);
 
-        RtfConversionReport report = EditAndSave(Plain.Replace(original, changed, StringComparison.Ordinal));
+        RtfConversionReport report = EditAndSave(Plain.Replace(original, changed));
 
         Assert.True(report.HasLoss);
         Assert.Contains(report.NativeDiagnostics, item => item.Feature == feature && item.Action == RtfConversionAction.Omitted);
