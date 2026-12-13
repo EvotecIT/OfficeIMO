@@ -2,12 +2,21 @@ namespace OfficeIMO.PowerPoint {
     internal static partial class PowerPointLayoutEngine {
         /// <summary>Uses the same measured content zone and column allocation as the semantic renderer.</summary>
         internal static PowerPointLayoutRect[] AuthoringFrames(PowerPointLayoutContext context,
-            PowerPointLayoutSlide content, int count, double titleBottom) {
+            PowerPointLayoutSlide content, int count, double titleBottom,
+            PowerPointLayoutRect? templateSubtitle = null) {
             if (count < 1 || count > 2) throw new ArgumentOutOfRangeException(nameof(count));
             PowerPointLayoutRect zone = ContentZone(context, MeasureHeader(context, content));
             if (titleBottom > zone.Y - 12D) zone = zone.Inset(0, titleBottom + 12D - zone.Y, 0, 0);
+            if (templateSubtitle is { } subtitle && zone.Height > 0D &&
+                subtitle.X < zone.X + zone.Width && subtitle.X + subtitle.Width > zone.X &&
+                subtitle.Y < zone.Y + zone.Height && subtitle.Y + subtitle.Height > zone.Y) {
+                // The template decides where its subtitle goes, so the content takes the larger space above or below it.
+                double above = subtitle.Y - 12D - zone.Y;
+                double below = zone.Y + zone.Height - (subtitle.Y + subtitle.Height + 12D);
+                zone = below >= above ? zone.Inset(0, zone.Height - below, 0, 0) : zone.Inset(0, 0, 0, zone.Height - above);
+            }
             if (zone.Width <= 0D || zone.Height <= 0D)
-                throw new InvalidOperationException("The title leaves no content frame. Use another slide or explicit geometry.");
+                throw new InvalidOperationException("The title and subtitle leave no content frame. Use another slide or explicit geometry.");
             if (count == 1) return new[] { zone };
             return TwoContentFrames(context, zone, false, false);
         }

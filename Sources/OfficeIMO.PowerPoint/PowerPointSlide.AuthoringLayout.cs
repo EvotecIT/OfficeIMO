@@ -27,6 +27,16 @@ namespace OfficeIMO.PowerPoint {
             .Select(shape => shape.TryGetExportBoundsPoints(out _, out double top, out _, out double height) ? top + height : 0D)
             .DefaultIfEmpty(0D).Max();
 
+        private PowerPointLayoutRect[] AuthoringFrames(PowerPointLayoutContext context, PowerPointLayoutSlide content, int count, double titleBottom) =>
+            PowerPointLayoutEngine.AuthoringFrames(context, content, count, titleBottom, TemplateSubtitleFrame());
+
+        /// <summary>The frame of a subtitle that fills a layout placeholder. It stays where the template puts it.</summary>
+        private PowerPointLayoutRect? TemplateSubtitleFrame() {
+            PowerPointTextBox? subtitle = TextBoxes.FirstOrDefault(shape => !shape.Hidden && shape.PlaceholderType == PowerPointPlaceholderType.SubTitle);
+            return subtitle != null && subtitle.TryGetExportBoundsPoints(out double left, out double top, out double width, out double height)
+                ? new PowerPointLayoutRect(left, top, width, height) : null;
+        }
+
         private PowerPointLayoutBox GetAuthoringTitleBounds(string text) {
             PowerPointLayoutContext context = AuthoringContext();
             PowerPointLayoutSlide content = AuthoringHeader(text);
@@ -44,7 +54,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointTextBox? subtitle = LiveSubtitle();
             if (subtitle != null) header.Subtitle = _authoringHeader?.Subtitle;
             // Validate the measured title/content combination before mutating the native shape tree.
-            PowerPointLayoutEngine.AuthoringFrames(context, header, Math.Max(1, _authoringContent.Count), 0D);
+            AuthoringFrames(context, header, Math.Max(1, _authoringContent.Count), 0D);
             int originalCount = Shapes.Count;
             try {
                 PowerPointLayoutEngine.RenderHeader(context, new PowerPointLayoutWriter(this, context.Theme), header, decorate: false, subtitle: subtitle == null);
@@ -89,6 +99,12 @@ namespace OfficeIMO.PowerPoint {
                 native.Name = placeholder.Name;
                 native.PlaceholderType = placeholder.PlaceholderType;
                 native.PlaceholderIndex = placeholder.PlaceholderIndex;
+                try {
+                    ReflowAuthoringContent();
+                } catch {
+                    RemoveShape(native);
+                    throw;
+                }
                 return native;
             }
 
@@ -101,7 +117,7 @@ namespace OfficeIMO.PowerPoint {
             var previousSubtitle = _authoringSubtitle;
             try {
                 PruneAuthoringContent();
-                PowerPointLayoutEngine.AuthoringFrames(context, header, Math.Max(1, _authoringContent.Count), 0D);
+                AuthoringFrames(context, header, Math.Max(1, _authoringContent.Count), 0D);
                 PowerPointLayoutRect frame = AuthoringSubtitleFrame(context, header);
                 added = new PowerPointLayoutWriter(this, context.Theme).Text("Subtitle", frame,
                     context.Paragraph(header.Subtitle, PowerPointTextRole.Subtitle));
@@ -143,7 +159,7 @@ namespace OfficeIMO.PowerPoint {
         private void PreflightTitleReflow(OfficeLength top, OfficeLength height) {
             PruneAuthoringContent();
             if (_authoringContent.Count == 0) return;
-            PowerPointLayoutEngine.AuthoringFrames(AuthoringContext(), AuthoringHeader(), _authoringContent.Count,
+            AuthoringFrames(AuthoringContext(), AuthoringHeader(), _authoringContent.Count,
                 Math.Max(AuthoringHeaderBottom(), (top + height).ToPoints()));
         }
 
@@ -153,7 +169,7 @@ namespace OfficeIMO.PowerPoint {
                 if (_authoringContent.Count >= 2)
                     throw new InvalidOperationException("Automatic placement supports two content objects. Use another slide or explicit geometry.");
             }
-            PowerPointLayoutRect[] frames = PowerPointLayoutEngine.AuthoringFrames(AuthoringContext(), AuthoringHeader(),
+            PowerPointLayoutRect[] frames = AuthoringFrames(AuthoringContext(), AuthoringHeader(),
                 automatic ? _authoringContent.Count + 1 : 1, AuthoringHeaderBottom());
             return PowerPointLayoutEngine.PhysicalBox(frames[automatic ? _authoringContent.Count : 0]);
         }
@@ -174,7 +190,7 @@ namespace OfficeIMO.PowerPoint {
             ReflowAuthoringSubtitle();
             PruneAuthoringContent();
             if (_authoringContent.Count == 0) return;
-            PowerPointLayoutRect[] frames = PowerPointLayoutEngine.AuthoringFrames(AuthoringContext(), AuthoringHeader(),
+            PowerPointLayoutRect[] frames = AuthoringFrames(AuthoringContext(), AuthoringHeader(),
                 _authoringContent.Count, AuthoringHeaderBottom());
             for (int i = 0; i < _authoringContent.Count; i++) {
                 PowerPointShape shape = _authoringContent[i].Shape;

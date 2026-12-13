@@ -57,6 +57,32 @@ public partial class PowerPoint {
         Assert.Throws<InvalidOperationException>(() => slide.AddSubtitle("Second"));
     }
 
+    [Theory]
+    [InlineData(false, 120D)]
+    [InlineData(true, 120D)]
+    [InlineData(true, 400D)]
+    public void AddSubtitle_InATemplatePlaceholder_KeepsItsFrameAndTheBulletsClear(bool bulletsFirst, double top) {
+        using PowerPointDocument created = PowerPointDocument.Create();
+        int layout = created.GetLayoutIndex(PowerPointSlideLayoutType.Text);
+        created.SetLayoutPlaceholderBounds(0, layout, PowerPointPlaceholderType.SubTitle,
+            new PowerPointLayoutBox(OfficeLength.Points(60), OfficeLength.Points(top), OfficeLength.Points(600), OfficeLength.Points(90)), createIfMissing: true);
+        created.AddSlide(0, layout);
+        using PowerPointDocument template = PowerPointDocument.Load(new MemoryStream(created.ToBytes()));
+        PowerPointSlide slide = template.AddSlide(0, layout);
+
+        slide.AddTitle("Weekly service status");
+        if (bulletsFirst) slide.AddBullets(new[] { "North leads", "West is recovering" });
+        PowerPointTextBox subtitle = slide.AddSubtitle("Three regions");
+        if (!bulletsFirst) slide.AddBullets(new[] { "North leads", "West is recovering" });
+
+        PowerPointTextBox bullets = slide.TextBoxes.Single(box => box.Paragraphs.Count == 2);
+        Assert.Equal(top, subtitle.Top.ToPoints(), 1);
+        Assert.Equal(90D, subtitle.Height.ToPoints(), 1);
+        Assert.True(bullets.Height > OfficeLength.Zero);
+        Assert.True(bullets.Top >= subtitle.Top + subtitle.Height || bullets.Top + bullets.Height <= subtitle.Top,
+            $"Bullets {bullets.Top.ToPoints()}+{bullets.Height.ToPoints()} overlap the subtitle.");
+    }
+
     [Fact]
     public void AddSubtitle_AfterALongTitleWasSplit_KeepsBothTexts() {
         using PowerPointDocument deck = PowerPointDocument.Create();
