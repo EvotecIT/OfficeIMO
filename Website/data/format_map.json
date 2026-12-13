@@ -435,7 +435,7 @@
         "powershell"
       ],
       "cmdlet": "Save-OfficeAccess",
-      "example": "$db = Open-OfficeAccess -Path ./in.accdb; try { $db | Save-OfficeAccess -Path ./out.mdb -AsReport } finally { $db | Close-OfficeAccess }"
+      "example": "$db = Open-OfficeAccess -Path ./in.accdb; try { $db | Save-OfficeAccess -Path ./out.mdb -ReportVariable report } finally { $db | Close-OfficeAccess }"
     },
     {
       "id": "adf-html",
@@ -468,7 +468,7 @@
       "package": "OfficeIMO.AsciiDoc.Markdown",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "AsciiDocDocument.Parse(source).Document.ToMarkdown(options, out report)",
+      "api": "AsciiDocDocument.Parse(source).Document.ToMarkdown(options)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -495,7 +495,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibLatex).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.BibTex })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibLatex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibTex })",
       "surfaces": [
         "dotnet"
       ]
@@ -507,7 +507,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibLatex).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.CslJson })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibLatex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.CslJson })",
       "surfaces": [
         "dotnet"
       ]
@@ -519,7 +519,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibLatex).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.EndNoteXml })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibLatex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml })",
       "surfaces": [
         "dotnet"
       ]
@@ -531,7 +531,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibLatex).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.Nbib })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibLatex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Nbib })",
       "surfaces": [
         "dotnet"
       ]
@@ -543,7 +543,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibLatex).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.Ris })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibLatex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Ris })",
       "surfaces": [
         "dotnet"
       ]
@@ -555,7 +555,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibTex).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.BibLatex })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibTex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibLatex })",
       "surfaces": [
         "dotnet"
       ]
@@ -567,7 +567,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibTex).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.CslJson })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibTex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.CslJson })",
       "surfaces": [
         "dotnet"
       ]
@@ -579,7 +579,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibTex).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.EndNoteXml })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibTex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml })",
       "surfaces": [
         "dotnet"
       ]
@@ -591,7 +591,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibTex).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.Nbib })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibTex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Nbib })",
       "surfaces": [
         "dotnet"
       ]
@@ -603,7 +603,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibTex).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.Ris })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.BibTex).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Ris })",
       "surfaces": [
         "dotnet"
       ]
@@ -615,7 +615,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.CslJson).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.BibLatex })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.CslJson).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibLatex })",
       "surfaces": [
         "dotnet"
       ]
@@ -627,7 +627,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.CslJson).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.BibTex })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.CslJson).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibTex })",
       "surfaces": [
         "dotnet"
       ]
@@ -639,7 +639,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.CslJson).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.EndNoteXml })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.CslJson).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml })",
       "surfaces": [
         "dotnet"
       ]
@@ -651,7 +651,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.CslJson).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.Nbib })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.CslJson).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Nbib })",
       "surfaces": [
         "dotnet"
       ]
@@ -663,7 +663,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.CslJson).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.Ris })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.CslJson).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Ris })",
       "surfaces": [
         "dotnet"
       ]
@@ -675,7 +675,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.EndNoteXml).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.BibLatex })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.EndNoteXml).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibLatex })",
       "surfaces": [
         "dotnet"
       ]
@@ -687,7 +687,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.EndNoteXml).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.BibTex })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.EndNoteXml).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibTex })",
       "surfaces": [
         "dotnet"
       ]
@@ -699,7 +699,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.EndNoteXml).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.CslJson })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.EndNoteXml).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.CslJson })",
       "surfaces": [
         "dotnet"
       ]
@@ -711,7 +711,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.EndNoteXml).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.Nbib })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.EndNoteXml).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Nbib })",
       "surfaces": [
         "dotnet"
       ]
@@ -723,7 +723,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.EndNoteXml).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.Ris })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.EndNoteXml).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Ris })",
       "surfaces": [
         "dotnet"
       ]
@@ -735,7 +735,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Nbib).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.BibLatex })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.Nbib).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibLatex })",
       "surfaces": [
         "dotnet"
       ]
@@ -747,7 +747,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Nbib).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.BibTex })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.Nbib).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibTex })",
       "surfaces": [
         "dotnet"
       ]
@@ -759,7 +759,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Nbib).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.CslJson })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.Nbib).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.CslJson })",
       "surfaces": [
         "dotnet"
       ]
@@ -771,7 +771,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Nbib).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.EndNoteXml })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.Nbib).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml })",
       "surfaces": [
         "dotnet"
       ]
@@ -783,7 +783,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Nbib).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.Ris })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.Nbib).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Ris })",
       "surfaces": [
         "dotnet"
       ]
@@ -795,7 +795,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Ris).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.BibLatex })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.Ris).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibLatex })",
       "surfaces": [
         "dotnet"
       ]
@@ -807,7 +807,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Ris).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.BibTex })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.Ris).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.BibTex })",
       "surfaces": [
         "dotnet"
       ]
@@ -819,7 +819,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Ris).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.CslJson })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.Ris).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.CslJson })",
       "surfaces": [
         "dotnet"
       ]
@@ -831,7 +831,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Ris).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.EndNoteXml })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.Ris).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml })",
       "surfaces": [
         "dotnet"
       ]
@@ -843,7 +843,7 @@
       "package": "OfficeIMO.Bibliography",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "BibliographyDocument.Load(path, BibliographyFormat.Ris).Document.Save(outputPath, new BibliographyWriteOptions { Format = BibliographyFormat.Nbib })",
+      "api": "BibliographyDocument.Load(path, BibliographyFormat.Ris).Document.Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat.Nbib })",
       "surfaces": [
         "dotnet"
       ]
@@ -977,7 +977,7 @@
       "package": "OfficeIMO.Excel.Csv",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "CsvDocument.Load(stream).ToExcel(options, out report)",
+      "api": "CsvDocument.Load(stream).ToExcel(options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -1723,7 +1723,7 @@
       "package": "OfficeIMO.Email",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "EmailDocument.Load(path).Save(outputPath, EmailFileFormat.OutlookMsg)",
+      "api": "EmailDocument.Load(path).Save(outputPath, new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg })",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -1738,7 +1738,7 @@
       "package": "OfficeIMO.Email",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "EmailDocument.Load(path).Save(outputPath, EmailFileFormat.OutlookTemplate)",
+      "api": "EmailDocument.Load(path).Save(outputPath, new EmailSaveOptions { Format = EmailFileFormat.OutlookTemplate })",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -1753,7 +1753,7 @@
       "package": "OfficeIMO.Email",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "EmailDocument.Load(path).Save(outputPath, EmailFileFormat.Tnef)",
+      "api": "EmailDocument.Load(path).Save(outputPath, new EmailSaveOptions { Format = EmailFileFormat.Tnef })",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -1780,7 +1780,7 @@
       "package": "OfficeIMO.Email",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "EmailDocument.Load(path).Save(outputPath, EmailFileFormat.Eml)",
+      "api": "EmailDocument.Load(path).Save(outputPath, new EmailSaveOptions { Format = EmailFileFormat.Eml })",
       "surfaces": [
         "dotnet",
         "cli",
@@ -1797,7 +1797,7 @@
       "package": "OfficeIMO.Email",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "EmailDocument.Load(path).Save(outputPath, EmailFileFormat.OutlookTemplate)",
+      "api": "EmailDocument.Load(path).Save(outputPath, new EmailSaveOptions { Format = EmailFileFormat.OutlookTemplate })",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -1812,7 +1812,7 @@
       "package": "OfficeIMO.Email",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "EmailDocument.Load(path).Save(outputPath, EmailFileFormat.Tnef)",
+      "api": "EmailDocument.Load(path).Save(outputPath, new EmailSaveOptions { Format = EmailFileFormat.Tnef })",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -1827,7 +1827,7 @@
       "package": "OfficeIMO.Email",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "EmailDocument.Load(path).Save(outputPath, EmailFileFormat.Eml)",
+      "api": "EmailDocument.Load(path).Save(outputPath, new EmailSaveOptions { Format = EmailFileFormat.Eml })",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -1842,7 +1842,7 @@
       "package": "OfficeIMO.Email",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "EmailDocument.Load(path).Save(outputPath, EmailFileFormat.OutlookMsg)",
+      "api": "EmailDocument.Load(path).Save(outputPath, new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg })",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -1857,7 +1857,7 @@
       "package": "OfficeIMO.Email",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "EmailDocument.Load(path).Save(outputPath, EmailFileFormat.Tnef)",
+      "api": "EmailDocument.Load(path).Save(outputPath, new EmailSaveOptions { Format = EmailFileFormat.Tnef })",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -1922,7 +1922,7 @@
       "package": "OfficeIMO.Email",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "EmailDocument.Load(path).Save(outputPath, EmailFileFormat.Eml)",
+      "api": "EmailDocument.Load(path).Save(outputPath, new EmailSaveOptions { Format = EmailFileFormat.Eml })",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -1937,7 +1937,7 @@
       "package": "OfficeIMO.Email",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "EmailDocument.Load(path).Save(outputPath, EmailFileFormat.OutlookMsg)",
+      "api": "EmailDocument.Load(path).Save(outputPath, new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg })",
       "surfaces": [
         "dotnet",
         "cli",
@@ -1954,7 +1954,7 @@
       "package": "OfficeIMO.Email",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "EmailDocument.Load(path).Save(outputPath, EmailFileFormat.OutlookTemplate)",
+      "api": "EmailDocument.Load(path).Save(outputPath, new EmailSaveOptions { Format = EmailFileFormat.OutlookTemplate })",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -2156,7 +2156,7 @@
       "package": "OfficeIMO.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "PdfImageConverterExtensions.ToPdf(sources, options, out report)",
+      "api": "PdfImageConverterExtensions.ToPdf(sources, options)",
       "surfaces": [
         "dotnet"
       ]
@@ -2271,7 +2271,7 @@
       "package": "OfficeIMO.OneNote.Html",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "HtmlConversionDocument.Parse(html).ToOneNoteSection(options, out report)",
+      "api": "HtmlConversionDocument.Parse(html).ToOneNoteSection(options)",
       "surfaces": [
         "dotnet"
       ]
@@ -2570,7 +2570,7 @@
       "package": "OfficeIMO.PowerPoint.IWork",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote, readOptions).SaveAsPowerPoint(output, options)",
+      "api": "IWorkSourceDocument.Load(path, readOptions).SaveAsPowerPoint(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -2587,7 +2587,7 @@
       "package": "OfficeIMO.Latex.Markdown",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "LatexDocument.Parse(source).Document.ToMarkdown(options, out report)",
+      "api": "LatexDocument.Parse(source).Document.ToMarkdown(options)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -2626,7 +2626,7 @@
       "package": "OfficeIMO.AsciiDoc.Markdown",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "MarkdownDocument.Parse(markdown).ToAsciiDoc(options, out report)",
+      "api": "MarkdownDocument.Parse(markdown).ToAsciiDoc(options)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -2721,7 +2721,7 @@
       "package": "OfficeIMO.Latex.Markdown",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "MarkdownDocument.Parse(markdown).ToLatex(options, out report)",
+      "api": "MarkdownDocument.Parse(markdown).ToLatex(options)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -2788,7 +2788,7 @@
         "powershell"
       ],
       "cmdlet": "Save-OfficeAccess",
-      "example": "$db = Open-OfficeAccess -Path ./in.mdb; try { $db | Save-OfficeAccess -Path ./out.accdb -AsReport } finally { $db | Close-OfficeAccess }"
+      "example": "$db = Open-OfficeAccess -Path ./in.mdb; try { $db | Save-OfficeAccess -Path ./out.accdb -ReportVariable report } finally { $db | Close-OfficeAccess }"
     },
     {
       "id": "mhtml-jpeg",
@@ -3167,7 +3167,7 @@
       "package": "OfficeIMO.Jupyter.Markdown",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "JupyterDocument.Load(stream).ToMarkdown(options, out report)",
+      "api": "JupyterDocument.Load(stream).ToMarkdown(options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -3250,7 +3250,7 @@
       "package": "OfficeIMO.Excel.IWork",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers, readOptions).SaveAsExcel(output, options)",
+      "api": "IWorkSourceDocument.Load(path, readOptions).SaveAsExcel(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -3631,7 +3631,7 @@
       "package": "OfficeIMO.Markup.Word",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "OfficeMarkupParser.Parse(markup, options).Document.ToWord(exportOptions, out report)",
+      "api": "OfficeMarkupParser.Parse(markup, options).Document.ToWord(exportOptions)",
       "surfaces": [
         "dotnet"
       ]
@@ -3643,7 +3643,7 @@
       "package": "OfficeIMO.Markup.PowerPoint",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "OfficeMarkupParser.Parse(markup, options).Document.ToPowerPoint(exportOptions, out report)",
+      "api": "OfficeMarkupParser.Parse(markup, options).Document.ToPowerPoint(exportOptions)",
       "surfaces": [
         "dotnet"
       ]
@@ -3655,7 +3655,7 @@
       "package": "OfficeIMO.Markup.Excel",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "OfficeMarkupParser.Parse(markup, options).Document.ToExcel(exportOptions, out report)",
+      "api": "OfficeMarkupParser.Parse(markup, options).Document.ToExcel(exportOptions)",
       "surfaces": [
         "dotnet"
       ]
@@ -3772,7 +3772,7 @@
       "package": "OfficeIMO.Word.IWork",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages, readOptions).SaveAsWord(output, options)",
+      "api": "IWorkSourceDocument.Load(path, readOptions).SaveAsWord(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -3856,7 +3856,7 @@
       "package": "OfficeIMO.Pdf",
       "support": "Advanced",
       "fidelity": "FixedLayout",
-      "api": "PdfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format }, out report)",
+      "api": "PdfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -3919,7 +3919,7 @@
       "package": "OfficeIMO.Pdf",
       "support": "Advanced",
       "fidelity": "FixedLayout",
-      "api": "PdfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Png }, out report)",
+      "api": "PdfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Png })",
       "surfaces": [
         "dotnet",
         "browser",
@@ -3953,7 +3953,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "PdfDocument.Load(stream).ToRtf(options, out report)",
+      "api": "PdfDocument.Load(stream).ToRtf(options)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -3968,7 +3968,7 @@
       "package": "OfficeIMO.Pdf",
       "support": "Advanced",
       "fidelity": "FixedLayout",
-      "api": "PdfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format }, out report)",
+      "api": "PdfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -3983,7 +3983,7 @@
       "package": "OfficeIMO.Pdf",
       "support": "Advanced",
       "fidelity": "FixedLayout",
-      "api": "PdfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format }, out report)",
+      "api": "PdfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -3998,7 +3998,7 @@
       "package": "OfficeIMO.Pdf",
       "support": "Advanced",
       "fidelity": "FixedLayout",
-      "api": "PdfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format }, out report)",
+      "api": "PdfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -4031,7 +4031,7 @@
       "package": "OfficeIMO.PowerPoint.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "PowerPointDocument.Load(source, options, out var importReport).SaveAsPdf(destination)",
+      "api": "PowerPointDocument.Load(source, options).SaveAsPdf(destination)",
       "surfaces": [
         "dotnet"
       ]
@@ -4931,7 +4931,7 @@
       "package": "OfficeIMO.Excel.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "ExcelDocument.Load(source, options, out var importReport).SaveAsPdf(destination)",
+      "api": "ExcelDocument.Load(source, options).SaveAsPdf(destination)",
       "surfaces": [
         "dotnet"
       ]
@@ -4943,7 +4943,7 @@
       "package": "OfficeIMO.Excel.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "ExcelDocument.Load(source, options, out var importReport).SaveAsPdf(destination)",
+      "api": "ExcelDocument.Load(source, options).SaveAsPdf(destination)",
       "surfaces": [
         "dotnet"
       ]
