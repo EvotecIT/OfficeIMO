@@ -15,12 +15,13 @@ public enum OfficeProgressStage {
 /// <summary>Progress snapshot reported through <see cref="OfficeOutputOptions.Progress"/>.</summary>
 public sealed class OfficeProgress {
     /// <summary>Creates an immutable progress snapshot.</summary>
-    public OfficeProgress(OfficeProgressStage stage, int completedCount, int? totalCount = null, string? name = null, string? destinationPath = null) {
+    public OfficeProgress(OfficeProgressStage stage, int completedCount, int? totalCount = null, string? name = null, string? destinationPath = null, long? completedBytes = null) {
         Stage = stage;
         CompletedCount = completedCount;
         TotalCount = totalCount;
         Name = name;
         DestinationPath = destinationPath;
+        CompletedBytes = completedBytes;
     }
 
     /// <summary>Current stage.</summary>
@@ -37,4 +38,7 @@ public sealed class OfficeProgress {
 
     /// <summary>Normalized destination path of the current output when saving to a file.</summary>
     public string? DestinationPath { get; }
+
+    /// <summary>Source bytes processed so far when the operation counts them.</summary>
+    public long? CompletedBytes { get; }
 }

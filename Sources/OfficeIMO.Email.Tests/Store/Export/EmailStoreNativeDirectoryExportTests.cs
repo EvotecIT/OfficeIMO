@@ -15,7 +15,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
 
             EmailStoreExportReport report = session.ExportToNativeDirectory(root,
-                new EmailStoreNativeDirectoryExportOptions(format));
+                new EmailStoreNativeDirectoryExportOptions { Format = format });
             using EmailStoreSession reopened = EmailStoreSession.Open(root);
             string[] subjects = reopened.EnumerateItems().Select(reference =>
                 reopened.ReadSummary(reference).Subject ?? string.Empty).OrderBy(value => value).ToArray();
@@ -57,7 +57,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
 
             EmailStoreExportReport report = session.ExportToNativeDirectory(root,
-                new EmailStoreNativeDirectoryExportOptions(EmailStoreNativeDirectoryFormat.Maildir));
+                new EmailStoreNativeDirectoryExportOptions { Format = EmailStoreNativeDirectoryFormat.Maildir });
 
             EmailStoreExportEntry unread = Assert.Single(report.Entries,
                 entry => string.Equals(entry.MaildirFlags, string.Empty, StringComparison.Ordinal));
@@ -105,9 +105,10 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             using EmailStoreSession session = EmailStoreSession.Open(sourceRoot);
 
             EmailStoreExportReport report = session.ExportToNativeDirectory(destinationRoot,
-                new EmailStoreNativeDirectoryExportOptions(
-                    EmailStoreNativeDirectoryFormat.Maildir,
-                    preserveFolderHierarchy: false));
+                new EmailStoreNativeDirectoryExportOptions {
+                    Format = EmailStoreNativeDirectoryFormat.Maildir,
+                    Output = { PreserveFolderHierarchy = false }
+                });
 
             EmailStoreExportEntry entry = Assert.Single(report.Entries);
             Assert.True(entry.Succeeded, string.Join(Environment.NewLine,
@@ -161,9 +162,10 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             using EmailStoreSession session = EmailStoreSession.Open(sourceRoot);
 
             EmailStoreExportReport report = session.ExportToNativeDirectory(destinationRoot,
-                new EmailStoreNativeDirectoryExportOptions(
-                    EmailStoreNativeDirectoryFormat.Maildir,
-                    preserveFolderHierarchy: false));
+                new EmailStoreNativeDirectoryExportOptions {
+                    Format = EmailStoreNativeDirectoryFormat.Maildir,
+                    Output = { PreserveFolderHierarchy = false }
+                });
 
             Assert.False(report.HasErrors);
             Assert.Equal(2, report.SucceededCount);
@@ -182,13 +184,16 @@ public sealed class EmailStoreNativeDirectoryExportTests {
     }
 
     [Fact]
-    public void EmlxExportDoesNotReplaceAnExistingDestinationByDefault() {
+    public void EmlxExportKeepsAnExistingDestinationWhenFileConflictIsFail() {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-native-export-" + Guid.NewGuid().ToString("N"));
         try {
             using var source = new MemoryStream(CreateMailboxBytes());
             using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
-            var options = new EmailStoreNativeDirectoryExportOptions(
-                EmailStoreNativeDirectoryFormat.Emlx, maxItems: 1);
+            var options = new EmailStoreNativeDirectoryExportOptions {
+                FileConflict = OfficeFileConflictPolicy.Fail,
+                Format = EmailStoreNativeDirectoryFormat.Emlx,
+                Selection = { MaxItems = 1 }
+            };
             EmailStoreExportReport first = session.ExportToNativeDirectory(root, options);
             string path = Assert.Single(first.Entries).DestinationPath!;
             byte[] sentinel = Encoding.ASCII.GetBytes("existing destination");
@@ -217,16 +222,18 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             sourceDocument.Properties["Emlx:IsPartial"] = true;
             sourceDocument.Properties["Emlx:Flag:AttachmentCount"] = 37;
             string sourcePath = Path.Combine(sourceRoot, "source.partial.emlx");
-            EmailWriteResult sourceWrite = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions(
-                new EmailWriterOptions(conversionLossPolicy: EmailConversionLossPolicy.Warn))).Write(sourceDocument, sourcePath);
+            EmailWriteResult sourceWrite = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions {
+                LossPolicy = OfficeLossPolicy.Report
+            }).Write(sourceDocument, sourcePath);
             Assert.False(sourceWrite.HasErrors);
             using EmailStoreSession session = EmailStoreSession.Open(sourceRoot);
 
             EmailStoreExportReport report = session.ExportToNativeDirectory(destinationRoot,
-                new EmailStoreNativeDirectoryExportOptions(
-                    EmailStoreNativeDirectoryFormat.Emlx,
-                    preserveFolderHierarchy: false,
-                    messageOptions: new EmailWriterOptions(conversionLossPolicy: EmailConversionLossPolicy.Warn)));
+                new EmailStoreNativeDirectoryExportOptions {
+                    LossPolicy = OfficeLossPolicy.Report,
+                    Format = EmailStoreNativeDirectoryFormat.Emlx,
+                    Output = { PreserveFolderHierarchy = false }
+                });
 
             EmailStoreExportEntry entry = Assert.Single(report.Entries);
             Assert.True(entry.Succeeded, string.Join(Environment.NewLine,
@@ -244,7 +251,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
     }
 
     [Fact]
-    public void NativeDirectoryExportDoesNotReplaceAnExistingManifestByDefault() {
+    public void NativeDirectoryExportKeepsAnExistingManifestWhenFileConflictIsFail() {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-native-export-" + Guid.NewGuid().ToString("N"));
         try {
             Directory.CreateDirectory(root);
@@ -255,8 +262,11 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
 
             EmailStoreExportReport report = session.ExportToNativeDirectory(root,
-                new EmailStoreNativeDirectoryExportOptions(
-                    EmailStoreNativeDirectoryFormat.Maildir, maxItems: 1));
+                new EmailStoreNativeDirectoryExportOptions {
+                    FileConflict = OfficeFileConflictPolicy.Fail,
+                    Format = EmailStoreNativeDirectoryFormat.Maildir,
+                    Selection = { MaxItems = 1 }
+                });
 
             Assert.Null(report.ManifestPath);
             Assert.Equal(sentinel, File.ReadAllBytes(manifestPath));
@@ -285,9 +295,10 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             using EmailStoreSession session = EmailStoreSession.Open(sourceRoot);
 
             EmailStoreExportReport report = session.ExportToNativeDirectory(destinationRoot,
-                new EmailStoreNativeDirectoryExportOptions(
-                    EmailStoreNativeDirectoryFormat.Emlx,
-                    preserveFolderHierarchy: false));
+                new EmailStoreNativeDirectoryExportOptions {
+                    Format = EmailStoreNativeDirectoryFormat.Emlx,
+                    Output = { PreserveFolderHierarchy = false }
+                });
 
             Assert.False(report.HasErrors);
             Assert.Equal(2, report.SucceededCount);
@@ -332,10 +343,10 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             using EmailStoreSession session = EmailStoreSession.Open(sourceRoot);
 
             EmailStoreExportReport report = session.ExportToNativeDirectory(destinationRoot,
-                new EmailStoreNativeDirectoryExportOptions(
-                    EmailStoreNativeDirectoryFormat.Emlx,
-                    preserveFolderHierarchy: false,
-                    continueOnError: true));
+                new EmailStoreNativeDirectoryExportOptions {
+                    Format = EmailStoreNativeDirectoryFormat.Emlx,
+                    Output = { PreserveFolderHierarchy = false, ContinueOnError = true }
+                });
 
             Assert.Equal(2, report.Entries.Count);
             Assert.Equal(1, report.SucceededCount);
@@ -360,14 +371,14 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             File.WriteAllText(Path.Combine(sourceRoot, "02-valid.eml"),
                 "Subject: Valid\r\n\r\nSmall body\r\n");
             using EmailStoreSession session = EmailStoreSession.Open(sourceRoot);
-            var messageOptions = new EmailWriterOptions(maxOutputBytes: 4_096);
+            var messageOptions = new EmailWriterOptions { MaxOutputBytes = 4_096 };
 
             EmailStoreExportReport report = session.ExportToNativeDirectory(destinationRoot,
-                new EmailStoreNativeDirectoryExportOptions(
-                    EmailStoreNativeDirectoryFormat.Maildir,
-                    preserveFolderHierarchy: false,
-                    continueOnError: true,
-                    messageOptions: messageOptions));
+                new EmailStoreNativeDirectoryExportOptions {
+                    Format = EmailStoreNativeDirectoryFormat.Maildir,
+                    MessageOptions = messageOptions,
+                    Output = { PreserveFolderHierarchy = false, ContinueOnError = true }
+                });
 
             Assert.Equal(2, report.Entries.Count);
             Assert.True(report.SucceededCount == 1, string.Join(Environment.NewLine,
@@ -401,8 +412,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 session.ExportToNativeDirectory(destination,
-                    new EmailStoreNativeDirectoryExportOptions(
-                        EmailStoreNativeDirectoryFormat.Maildir)));
+                    new EmailStoreNativeDirectoryExportOptions { Format = EmailStoreNativeDirectoryFormat.Maildir }));
 
             Assert.Contains("source tree", exception.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(new[] { sourceMessage }, Directory.EnumerateFiles(
@@ -451,8 +461,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 session.ExportToNativeDirectory(destination,
-                    new EmailStoreNativeDirectoryExportOptions(
-                        EmailStoreNativeDirectoryFormat.Maildir)));
+                    new EmailStoreNativeDirectoryExportOptions { Format = EmailStoreNativeDirectoryFormat.Maildir }));
 
             Assert.Contains("source tree", exception.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(new[] { sourceMessage }, Directory.EnumerateFiles(
@@ -469,9 +478,14 @@ public sealed class EmailStoreNativeDirectoryExportTests {
     [InlineData(2)]
     [InlineData(int.MaxValue)]
     public void NativeDirectoryExportOptionsRejectUndefinedFormats(int value) {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new EmailStoreNativeDirectoryExportOptions(
-                (EmailStoreNativeDirectoryFormat)value));
+        using var source = new MemoryStream(CreateMailboxBytes());
+        using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
+        string destination = Path.Combine(Path.GetTempPath(), "officeimo-native-export-" + Guid.NewGuid().ToString("N"));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.ExportToNativeDirectory(destination,
+            new EmailStoreNativeDirectoryExportOptions { Format = (EmailStoreNativeDirectoryFormat)value }));
+
+        Assert.False(Directory.Exists(destination));
     }
 
     [Theory]
@@ -497,9 +511,11 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             });
             string sourcePath = Path.Combine(sourceRoot, sourceIsEmlx ? "source.emlx" : "source.eml");
             if (sourceIsEmlx) {
-                Assert.False(new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions(new EmailWriterOptions(conversionLossPolicy: EmailConversionLossPolicy.Warn))).Write(sourceDocument, sourcePath).HasErrors);
+                Assert.False(new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions {
+                    LossPolicy = OfficeLossPolicy.Report
+                }).Write(sourceDocument, sourcePath).HasErrors);
             } else {
-                Assert.False(new EmailDocumentWriter(new EmailWriterOptions(conversionLossPolicy: EmailConversionLossPolicy.Warn)).Write(
+                Assert.False(new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report }).Write(
                     sourceDocument, sourcePath, EmailFileFormat.Eml).HasErrors);
             }
             using EmailStoreSession session = EmailStoreSession.Open(sourceRoot,
@@ -510,8 +526,11 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             Assert.Null(Assert.Single(metadataOnly.Document.Attachments).Content);
 
             EmailStoreExportReport report = session.ExportToNativeDirectory(destinationRoot,
-                new EmailStoreNativeDirectoryExportOptions(format, preserveFolderHierarchy: false,
-                    messageOptions: new EmailWriterOptions(conversionLossPolicy: EmailConversionLossPolicy.Warn)));
+                new EmailStoreNativeDirectoryExportOptions {
+                    LossPolicy = OfficeLossPolicy.Report,
+                    Format = format,
+                    Output = { PreserveFolderHierarchy = false }
+                });
 
             Assert.False(report.HasErrors, string.Join(Environment.NewLine,
                 report.Diagnostics.Select(diagnostic => diagnostic.Code + ": " + diagnostic.Message)));

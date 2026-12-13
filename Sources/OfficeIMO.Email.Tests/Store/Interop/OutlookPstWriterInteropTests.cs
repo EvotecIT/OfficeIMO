@@ -293,7 +293,7 @@ public sealed partial class OutlookPstWriterInteropTests {
 
     private static void WriteInteropStore(string path, bool empty) {
         using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-            new EmailStorePstWriterOptions("OfficeIMO Interop"))) {
+            new EmailStorePstWriterOptions { DisplayName = "OfficeIMO Interop" })) {
             if (!empty) {
                 string folder = writer.AddFolder("OfficeIMO Synthetic");
                 var document = new EmailDocument {

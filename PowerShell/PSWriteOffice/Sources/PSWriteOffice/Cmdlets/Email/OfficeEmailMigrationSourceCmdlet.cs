@@ -26,15 +26,15 @@ public abstract class OfficeEmailMigrationSourceCmdlet : OfficeCmdlet, IDisposab
     [ValidateNotNullOrEmpty]
     public string OutputDirectory { get; set; } = string.Empty;
 
-    /// <summary>Blocks known loss by default. Warn and Allow publish permitted omissions with diagnostics.</summary>
+    /// <summary>Fail blocks known loss and is the default. Report publishes the messages with their losses. The result lists up to 256 warnings; the manifest in the output directory holds the loss codes of every message.</summary>
     [Parameter]
-    public EmailConversionLossPolicy LossPolicy { get; set; } = EmailConversionLossPolicy.Block;
+    public OfficeLossPolicy LossPolicy { get; set; } = OfficeLossPolicy.Fail;
 
     /// <summary>
     /// Maximum number of source items to inspect during migration. The default is 1,000,000.
     /// The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.
-    /// If additional items remain, migration reports loss. <c>Block</c> prevents publication.
-    /// <c>Warn</c> and <c>Allow</c> can publish a verified bundle of messages written within the limit.
+    /// If additional items remain, migration reports loss. <c>Fail</c> prevents publication.
+    /// <c>Report</c> can publish a verified bundle of messages written within the limit.
     /// </summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]

@@ -14,11 +14,19 @@ namespace PSWriteOffice.Cmdlets.Email;
 [Cmdlet(VerbsCommon.New, "OfficeEmailMailboxWriterOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(EmailMailboxWriterOptions))]
 public sealed class NewOfficeEmailMailboxWriterOptionsCommand : PSCmdlet {
-    /// <summary>Serialization policy applied independently to each message.</summary>
+    /// <summary>Settings for each message. Their loss and file conflict settings apply to the whole mailbox.</summary>
     [Parameter(ValueFromPipeline = true, ParameterSetName = "Options")] public EmailWriterOptions? MessageOptions { get; set; }
     /// <summary>Concrete mbox escaping convention to write.</summary>
     [Parameter] public MboxVariant Variant { get; set; } = MboxVariant.Mboxrd;
 
     /// <inheritdoc />
-    protected override void ProcessRecord() => WriteObject(new EmailMailboxWriterOptions(MessageOptions, Variant));
+    protected override void ProcessRecord() {
+        EmailWriterOptions message = MessageOptions ?? new EmailWriterOptions();
+        WriteObject(new EmailMailboxWriterOptions {
+            LossPolicy = message.LossPolicy,
+            FileConflict = message.FileConflict,
+            MessageOptions = message,
+            Variant = Variant
+        });
+    }
 }

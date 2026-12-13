@@ -16,6 +16,21 @@ public enum CpioArchiveFormat {
 public sealed class CpioArchiveWriterOptions : ArchiveWriterOptions {
     /// <summary>The ASCII header variant. Defaults to newc.</summary>
     public CpioArchiveFormat Format { get; set; }
+
+    /// <summary>Creates an independent copy.</summary>
+    public new CpioArchiveWriterOptions Clone() => (CpioArchiveWriterOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() => CopySharedTo(new CpioArchiveWriterOptions {
+        Format = Format
+    });
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        base.ValidateCore();
+        if (Format is not (CpioArchiveFormat.Newc or CpioArchiveFormat.Crc or CpioArchiveFormat.Odc))
+            throw new ArgumentOutOfRangeException(nameof(Format), "Cpio archives use the newc, crc or odc header.");
+    }
 }
 
 /// <summary>Writes deterministic newc, crc or odc cpio archives of portable regular files and directories.</summary>

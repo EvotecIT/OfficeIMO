@@ -28,8 +28,10 @@ public static partial class OfficeConverter {
         readReport.ThrowIfLoss();
 
         bool intoEml = target == EmailFileFormat.Eml;
-        var writer = new EmailDocumentWriter(new EmailWriterOptions(
-            includeBccHeader: intoEml, maxOutputBytes: settings.MaximumOutputBytes));
+        var writer = new EmailDocumentWriter(new EmailWriterOptions {
+            IncludeBccHeader = intoEml,
+            MaxOutputBytes = settings.MaximumOutputBytes
+        });
         bool acceptsSourceMetadataLoss = false;
         EmailWriteResult write;
         try {
@@ -37,8 +39,11 @@ public static partial class OfficeConverter {
             if (intoEml && !settings.FailOnLoss && HasOnlySourceMetadataLoss(
                 writer.AnalyzeConversion(read.Document, target).NativeDiagnostics)) {
                 acceptsSourceMetadataLoss = true;
-                writer = new EmailDocumentWriter(new EmailWriterOptions(EmailConversionLossPolicy.Warn,
-                    includeBccHeader: true, maxOutputBytes: settings.MaximumOutputBytes));
+                writer = new EmailDocumentWriter(new EmailWriterOptions {
+                    LossPolicy = OfficeLossPolicy.Report,
+                    IncludeBccHeader = true,
+                    MaxOutputBytes = settings.MaximumOutputBytes
+                });
             }
             write = await writer.WriteAsync(read.Document, output, target, token).ConfigureAwait(false);
         } catch (EmailLimitExceededException error) {

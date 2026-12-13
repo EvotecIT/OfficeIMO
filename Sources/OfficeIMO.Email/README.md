@@ -5,6 +5,7 @@
 `EmailMessageReader` provides a body and attachment metadata view over local email files and offline archives:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Email;
 
 EmailMessageReadResult result = EmailMessageReader.Read("Archive.pst",
@@ -15,7 +16,7 @@ foreach (OfficeIMO.Email.EmailMessage message in result.Messages) {
         message.Attachments.Where(a => a.FileName?.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) == true)
             .Select(a => a.Index));
     message.Save("copies/" + message.ExportName + ".eml",
-        options: new EmailWriterOptions(EmailConversionLossPolicy.Warn));
+        options: new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
 }
 ```
 
@@ -154,6 +155,7 @@ The package depends on `OfficeIMO.Rtf`, which owns RTF syntax and semantic conve
 ## Read and write a message
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("message.msg");
@@ -161,14 +163,14 @@ EmailDocument message = EmailDocument.Load("message.msg");
 Console.WriteLine(message.Subject);
 Console.WriteLine(message.Body.Text);
 
-var options = new EmailWriterOptions(EmailConversionLossPolicy.Warn);
+var options = new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report };
 EmailWriteResult result = message.Save("message.eml", options);
 foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
     Console.WriteLine(diagnostic.Message);
 }
 ```
 
-Choose `Warn` after reviewing the MSG metadata or other message features that EML cannot carry.
+Choose `Report` after reviewing the MSG metadata or other message features that EML cannot carry.
 
 `Save` infers EML, MSG, OFT, or TNEF from `.eml`, `.mime`, `.msg`, `.oft`, `.tnef`, or `winmail.dat`. The convenience methods throw `InvalidDataException` instead of silently returning a partial document or output when an error diagnostic is produced. Use the explicit overload only when the destination name has another extension:
 
@@ -180,18 +182,18 @@ The async API has the same shape:
 
 ```csharp
 EmailDocument message = await EmailDocument.LoadAsync("message.msg", cancellationToken: cancellationToken);
-var options = new EmailWriterOptions(EmailConversionLossPolicy.Warn);
+var options = new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report };
 await message.SaveAsync("message.eml", options, cancellationToken);
 ```
 
-Path-based saves replace an existing destination by default. Use `FailIfExists` when exporting into a shared or
+Path-based saves replace an existing destination by default. Set `FileConflict` to `Fail` when exporting into a shared or
 user-managed directory where claiming a new filename must be atomic and an existing artifact must remain unchanged:
 
 ```csharp
-await message.SaveWithConflictPolicyAsync(
+await message.SaveAsync(
     "message.eml",
-    EmailFileConflictPolicy.FailIfExists,
-    cancellationToken: cancellationToken);
+    new EmailWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail },
+    cancellationToken);
 ```
 
 Use `EmailDocumentReader` when the host needs custom limits, raw-source preservation, or structured diagnostics:
@@ -258,7 +260,7 @@ if (report.CanWrite) {
 }
 ```
 
-Use `EmailConversionLossPolicy.Warn` only when the application has made an explicit decision to accept a documented
+Use `OfficeLossPolicy.Report` only when the application has made an explicit decision to accept a documented
 loss. With that policy, opaque MAPI/TNEF metadata that has no portable EML equivalent is reported as a warning and
 the common message remains writable. Every artifact writer returns the same `EmailWriteResult`. `SourceSelection` says whether
 preserved bytes or regenerated model content was emitted, `AttachmentContentLifetime` records whether bounded content
@@ -271,7 +273,7 @@ another message or artifact model.
 ```csharp
 EmailDocument message = EmailDocument.Load("archive.eml", new EmailReaderOptions(preserveRawSource: true));
 message.Subject = "Revised archive summary";
-EmailWriteResult edit = message.Save("archive-edited.eml", new EmailWriterOptions(usePreservedRawSource: true));
+EmailWriteResult edit = message.Save("archive-edited.eml", new EmailWriterOptions { PreserveRawSource = true });
 ```
 
 With both options enabled, an eligible subject-only edit of a CRLF EML reports `PreservedSourceWithSubjectEdit`.
@@ -290,7 +292,8 @@ and Resource. `EMAIL_NATIVE_ADDRESS_UNRESOLVED_FOR_EML` stops the write when an 
 lacks a resolved SMTP mailbox. Use the resolved address or choose a native output format to retain it.
 
 Regenerating a message with DKIM, DomainKey, or ARC signatures is blocked by default because serialization can
-invalidate those signatures. Choose `new EmailWriterOptions(OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures)`
+invalidate those signatures. Set
+`SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures`
 to remove the signature chain from the output, or `PreserveSignatureMarkup` to retain it with an invalidation warning.
 The enum is in the `OfficeIMO` namespace. Neither option verifies signatures or overrides the separate S/MIME loss
 policy. Unchanged raw-source output preserves the original bytes and headers. Regenerated output omits retained
@@ -409,7 +412,7 @@ template.Save("updated.oft");
 `ToVCard(item)` exports an individual contact. Both return an editable document, a detached UTF-8 byte snapshot and
 diagnostics. Unchanged imported semantic content retains its unknown properties. Regeneration uses the same loss
 checks as EML conversion and blocks opaque recurrence, nonportable addresses or changed imported semantics by
-default. Select `EmailConversionLossPolicy.Warn` explicitly when reviewing a lossy projection. These exports do not
+default. Select `OfficeLossPolicy.Report` explicitly when reviewing a lossy projection. These exports do not
 preserve the mail envelope, ordinary attachments or transport signatures.
 
 When a message contains several projected calendar or contact MIME parts, export retains every matching part.
@@ -425,7 +428,7 @@ File.WriteAllBytes("meeting.ics", exported.ToBytes());
 
 EmailPortableContentExportResult<VCardDocument> cards =
     EmailPortableContentCollection.ToVCards(selectedContacts,
-        new EmailPortableContentExportOptions(maxOutputBytes: 8 * 1024 * 1024));
+        new EmailPortableContentExportOptions { MaxOutputBytes = 8 * 1024 * 1024 });
 File.WriteAllBytes("contacts.vcf", cards.ToBytes());
 ```
 
@@ -697,12 +700,12 @@ the exact source byte fingerprint, bounded source catalog, destination, conversi
 and verification journal. Resume rejects changed sources or options instead of silently continuing against different data:
 
 ```csharp
-var options = new EmailStorePstConversionOptions(
-    checkpointPath: "migration.checkpoint",
-    checkpointIntervalItems: 500,
-    partialResultPolicy: EmailStorePartialResultPolicy.RetainResumableState,
-    verifyAfterWrite: true,
-    failOnLoss: true);
+var options = new EmailStorePstConversionOptions {
+    CheckpointPath = "migration.checkpoint",
+    CheckpointIntervalItems = 500,
+    PartialResultPolicy = EmailStorePartialResultPolicy.RetainResumableState,
+    VerifyAfterWrite = true
+};
 
 EmailStorePstConversionReport migration = EmailStoreConverter.ConvertToPst(
     "source-mail", "destination.pst", conversionOptions: options);
@@ -715,8 +718,7 @@ ordinals, outcomes, and difference-path tokens without subjects, addresses, mess
 Use `DiscardIncompleteState` when an interrupted migration must not retain its writer-owned staging files.
 
 When converting an OST, an item explicitly marked as header-only is reported as an omission in PST, mbox,
-and Maildir output. A PST conversion with `FailOnLoss` or a mailbox conversion with `Block` refuses to publish
-that result. An item marked for download whose local completeness is unclear gets an informational diagnostic.
+and Maildir output. PST and mailbox conversions refuse to publish that result unless `LossPolicy` is `Report`. An item marked for download whose local completeness is unclear gets an informational diagnostic.
 Semantic verification compares the data available in the local source with the output. To include more mailbox
 content, let Outlook finish downloading it and use an updated copy of the OST.
 
@@ -730,7 +732,7 @@ the end; the destination must not exist yet or must be an empty directory.
 ```csharp
 EmailStoreMailboxConversionReport converted = EmailStoreConverter.ConvertMailbox(
     "archive.pst", "archive-mbox", EmailStoreMailboxFormat.Mbox,
-    options: new EmailStoreMailboxConversionOptions(EmailConversionLossPolicy.Warn));
+    options: new EmailStoreMailboxConversionOptions { LossPolicy = OfficeLossPolicy.Report });
 
 foreach (EmailStoreMailboxConversionFolder folder in converted.Folders) {
     Console.WriteLine($"{folder.Name}: {folder.SucceededCount} written, {folder.FailedCount} failed");
@@ -741,8 +743,10 @@ Console.WriteLine($"Committed: {converted.Committed}; loss reported: {converted.
 Mbox output writes one `mbox` file per folder inside nested `Name.mbox` directories, which keeps the folder tree
 (empty folders included) and can be reopened with `EmailStoreSession.Open`. Read, answered, flagged and deleted
 state is written as `Status` and `X-Status` headers in mbox and as `:2,` suffixes in Maildir, and dates travel with
-the messages. With `EmailConversionLossPolicy.Block`, messages that would lose content are refused and any reported
-loss discards the staged output; `Warn` and `Allow` commit what the destination can hold and list every loss in the
+the messages. Windows does not allow `:` in file names, so a Maildir written there keeps that state in its export
+manifest. OfficeIMO restores it when it reads the directory; other Maildir programs show the messages as new. With
+`WriteMaildirManifest = false` the state counts as a loss. With `OfficeLossPolicy.Fail`, messages that would lose content are refused and any reported
+loss discards the staged output; `Report` commits what the destination can hold and list every loss in the
 report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
 invalid.
 
@@ -884,7 +888,7 @@ entries reports `EMAIL_STORE_OLM_SALVAGE_SEARCH_LIMIT` instead of rescanning the
 attachment entry is damaged is recovered without that attachment and marked partial.
 OLM items are written as MSG by default. Conversion loss is reported in each item's diagnostics rather than
 rejecting the item. To reject lossy items instead, pass
-`new EmailStoreSalvageOptions(writerOptions: new EmailWriterOptions(EmailConversionLossPolicy.Block))`.
+`new EmailStoreSalvageOptions(writerOptions: new EmailWriterOptions())`.
 
 ### Apple Mail and Outlook for Mac
 
@@ -899,14 +903,14 @@ EMLX reads support XML and binary property lists. `document.Properties["Emlx:Met
 an ordinal, case-sensitive metadata dictionary. This is the authoritative editable catalog; flat
 `Emlx:Metadata:*` properties are read aliases and are used for writing only when no catalog exists. Editing and
 writing EMLX preserves unknown supported values and unknown flag bits while updating projected
-message flags. Unsupported or malformed trailers remain in `Emlx:RawMetadata`: `Block` rejects
-opaque metadata rewrites, while `Warn` and `Allow` copy the trailer unchanged and report that edits
-could not be reconciled. The default `Block` policy rejects exports that omit retained EMLX, OLM
+message flags. Unsupported or malformed trailers remain in `Emlx:RawMetadata`: `Fail` rejects
+opaque metadata rewrites, while `Report` copies the trailer unchanged and reports that edits
+could not be reconciled. The default `Fail` policy rejects exports that omit retained EMLX, OLM
 or MAPI/TNEF metadata, including regenerated embedded messages. Regenerated embedded messages also
 undergo the same calendar, contact and protected-content loss checks as the outer message, including
 task payloads synthesized from `TaskCommunication.EmbeddedTask`.
 Exact preserved MIME attachment payloads are copied without regenerating their projected models.
-Select `new EmailWriterOptions(EmailConversionLossPolicy.Warn)` to export
+Select `new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report }` to export
 the common message content with diagnostics for the omitted fields.
 
 Live EMLX, mbox and OLM sessions validate their source with a bounded SHA-256 before and after each
@@ -934,8 +938,8 @@ conversion. Apple’s `X-Apple-Content-Length` is retained as provenance; it is 
 decoded sibling length. Metadata reads also use a bounded temporary reconstruction to
 derive actual payload lengths. Selected streaming reads return session-owned content sources.
 Offline recovery cannot establish whether further content exists remotely, so partial
-sources retain a completeness diagnostic; `Block` rejects the conversion, while `Warn` and `Allow`
-accept it with that diagnostic. The [qualification runner](../../Build/Email/README.md)
+sources retain a completeness diagnostic; `Fail` rejects the conversion, while `Report`
+accepts it with that diagnostic. The [qualification runner](../../Build/Email/README.md)
 distinguishes the pinned independent storage fixture from native Apple Mail acceptance.
 
 OLM sessions retain summaries and one bounded XML entry, then project selected records. They
@@ -1053,7 +1057,7 @@ in-place NDB editing, append, in-place repair, and password/encryption authoring
 also owns distinct-destination verified compaction and query/size-based split; neither operation edits the open source.
 
 For exact pass-through of an ordinary unprotected artifact, read with `preserveRawSource: true` and write with
-`usePreservedRawSource: true`. Protected artifacts use safe unchanged pass-through automatically.
+`PreserveRawSource = true`. Protected artifacts use safe unchanged pass-through automatically.
 
 ## Dependency footprint
 

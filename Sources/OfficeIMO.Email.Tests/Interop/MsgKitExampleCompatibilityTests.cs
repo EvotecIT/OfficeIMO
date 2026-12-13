@@ -12,8 +12,7 @@ public sealed class MsgKitExampleCompatibilityTests {
             CreateMail(), CreateAppointment(), CreateContact(), CreateTask()
         };
         var reader = new EmailDocumentReader();
-        var writer = new EmailDocumentWriter(new EmailWriterOptions(
-            conversionLossPolicy: EmailConversionLossPolicy.Warn));
+        var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
 
         foreach (MsgKitArtifact artifact in artifacts) {
             EmailReadResult source = reader.ReadDocument(artifact.Bytes);

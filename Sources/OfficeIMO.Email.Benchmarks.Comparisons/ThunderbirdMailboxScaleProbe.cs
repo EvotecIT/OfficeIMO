@@ -42,9 +42,12 @@ internal static class ThunderbirdMailboxScaleProbe {
     }
 
     private static object Prepare(string source, int count) {
-        using (var writer = EmailStorePstWriter.Create(source, new EmailStorePstWriterOptions(
-                   maxItemCount: count, checkpointIntervalItems: count,
-                   maxIndexRecordsInMemory: 256, retainCheckpointOnDispose: false))) {
+        using (var writer = EmailStorePstWriter.Create(source, new EmailStorePstWriterOptions {
+            MaxItems = count,
+            CheckpointIntervalItems = count,
+            MaxIndexRecordsInMemory = 256,
+            RetainCheckpointOnDispose = false
+        })) {
             string parent = writer.AddFolder(ParentFolder);
             string nested = writer.AddFolder(NestedFolder, parent);
             writer.AddFolder(EmptyFolder, parent);
@@ -81,7 +84,7 @@ internal static class ThunderbirdMailboxScaleProbe {
     private static object Migrate(string source, int count, string destination) {
         long inputBytes = new FileInfo(source).Length;
         string inputSha256 = HashFile(source);
-        var options = new EmailStoreMailboxMigrationOptions(EmailConversionLossPolicy.Warn,
+        var options = new EmailStoreMailboxMigrationOptions(OfficeLossPolicy.Report,
             maxItems: count, checkpointInterval: CheckpointInterval);
         using var process = Process.GetCurrentProcess();
         using var memorySampler = process.PeakWorkingSet64 == 0 ? new EmailMimeMemorySampler(process) : null;

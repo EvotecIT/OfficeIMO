@@ -333,8 +333,8 @@ officeimo mailbox verify ./Migrated
 
 Planning checks the source catalog and destination without writing files or reading message payloads. The migration
 stages its output and publishes the bundle after verification. The JSON result reports whether it published and
-how many items it inspected, wrote, or skipped. The default `--loss-policy block` refuses publication when known
-loss would occur. Choose `warn` or `allow` to accept reported loss.
+how many items it inspected, wrote, or skipped. The default `--loss-policy fail` refuses publication when known
+loss would occur. Choose `report` to accept reported loss.
 
 After an interruption, use `migrate --resume` if the checkpoint directory reported by `plan` or the published
 bundle exists. Reuse the same source, destination, `--loss-policy`, and `--max-items`. Keep the checkpoint

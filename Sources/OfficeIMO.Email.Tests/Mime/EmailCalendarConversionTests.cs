@@ -331,7 +331,10 @@ public sealed class EmailCalendarConversionTests {
         Assert.Contains(write.Diagnostics, diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml &&
             diagnostic.Location == "recipients/0");
 
-        var warn = new EmailDocumentWriter(new EmailWriterOptions(EmailConversionLossPolicy.Warn) { RequirePortableMailboxAddresses = true });
+        var warn = new EmailDocumentWriter(new EmailWriterOptions {
+            LossPolicy = OfficeLossPolicy.Report,
+            RequirePortableMailboxAddresses = true
+        });
         byte[] accepted = warn.ToBytes(source, EmailFileFormat.Eml, out EmailWriteResult warned);
 
         Assert.Equal(EmailConversionLossDisposition.Accepted, warned.LossDisposition);
@@ -553,8 +556,12 @@ public sealed class EmailCalendarConversionTests {
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
 
         EmailDocument storeRoundTrip = new EmailDocumentReader().ReadDocument(
-            new EmailDocumentWriter(new EmailWriterOptions(conversionLossPolicy: EmailConversionLossPolicy.Warn)).ToBytes(document, EmailFileFormat.OutlookMsg)).Document;
-        byte[] regeneratedEml = new EmailDocumentWriter(new EmailWriterOptions(conversionLossPolicy: EmailConversionLossPolicy.Warn)).ToBytes(storeRoundTrip, EmailFileFormat.Eml);
+            new EmailDocumentWriter(new EmailWriterOptions {
+                LossPolicy = OfficeLossPolicy.Report
+            }).ToBytes(document, EmailFileFormat.OutlookMsg)).Document;
+        byte[] regeneratedEml = new EmailDocumentWriter(new EmailWriterOptions {
+            LossPolicy = OfficeLossPolicy.Report
+        }).ToBytes(storeRoundTrip, EmailFileFormat.Eml);
         using var stream = new MemoryStream(regeneratedEml);
         MimePart calendar = Assert.Single(MimeMessage.Load(stream).BodyParts.OfType<MimePart>(),
             part => part.ContentType.MimeType == "text/calendar");
@@ -713,7 +720,7 @@ public sealed class EmailCalendarConversionTests {
             new EmailAddress(null, "No Address")));
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(source, EmailFileFormat.Eml);
-        byte[] warned = new EmailDocumentWriter(new EmailWriterOptions(EmailConversionLossPolicy.Warn))
+        byte[] warned = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report })
             .ToBytes(source, EmailFileFormat.Eml);
         EmailAttachment calendar = Assert.Single(new EmailDocumentReader().ReadDocument(warned).Document.Attachments,
             attachment => string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase));
@@ -780,7 +787,7 @@ public sealed class EmailCalendarConversionTests {
         document.Subject = "Edited";
         document.Appointment!.Start = new DateTimeOffset(2026, 8, 1, 12, 0, 0, TimeSpan.Zero);
 
-        byte[] output = new EmailDocumentWriter(new EmailWriterOptions(EmailConversionLossPolicy.Warn))
+        byte[] output = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report })
             .ToBytes(document, EmailFileFormat.Eml);
         EmailAttachment calendar = Assert.Single(new EmailDocumentReader().ReadDocument(output).Document.Attachments,
             attachment => string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase));
@@ -804,7 +811,7 @@ public sealed class EmailCalendarConversionTests {
         document.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("attendee@example.com")));
 
-        byte[] output = new EmailDocumentWriter(new EmailWriterOptions(EmailConversionLossPolicy.Warn))
+        byte[] output = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report })
             .ToBytes(document, EmailFileFormat.Eml);
         EmailAttachment calendar = Assert.Single(new EmailDocumentReader().ReadDocument(output).Document.Attachments,
             attachment => string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase));

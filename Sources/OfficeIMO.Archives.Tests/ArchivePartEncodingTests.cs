@@ -85,7 +85,7 @@ public sealed class ArchivePartEncodingTests {
         var options = new ArchiveCompressionOptions();
         Assert.Throws<ArgumentOutOfRangeException>(() => options.PartSize = 64 * 1024 - 1);
         Assert.Throws<ArgumentOutOfRangeException>(() => options.MaxDegreeOfParallelism = 0);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ArchiveWriterOptions().PartSize = (1 << 30) + 1);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ArchiveWriterOptions { PartSize = (1 << 30) + 1 }.Validate());
     }
 
 #if NET5_0_OR_GREATER

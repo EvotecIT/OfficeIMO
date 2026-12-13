@@ -3920,12 +3920,12 @@
           ],
           "summary": "Review the source folders, checkpoint and output paths.",
           "usage": [
-            "officeimo mailbox plan <source.pst> <destination> [--loss-policy <block|warn|allow>] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
+            "officeimo mailbox plan <source.pst> <destination> [--loss-policy <fail|report>] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
           ],
           "options": [
             {
               "name": "--loss-policy",
-              "value": "<block|warn|allow>"
+              "value": "<fail|report>"
             },
             {
               "name": "--max-items",
@@ -3948,12 +3948,12 @@
           ],
           "summary": "Write and verify a Thunderbird mailbox bundle.",
           "usage": [
-            "officeimo mailbox migrate <source.pst> <destination> [--loss-policy <block|warn|allow>] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
+            "officeimo mailbox migrate <source.pst> <destination> [--loss-policy <fail|report>] [--max-items <count>] [--resume] [--checkpoint-interval <count>]"
           ],
           "options": [
             {
               "name": "--loss-policy",
-              "value": "<block|warn|allow>"
+              "value": "<fail|report>"
             },
             {
               "name": "--max-items",
@@ -3985,7 +3985,7 @@
         {
           "name": "--loss-policy",
           "value": "<policy>",
-          "description": "Block known loss by default, or record accepted loss as warnings or information."
+          "description": "Fail on known loss (the default), or report it as warnings and publish the result."
         },
         {
           "name": "--max-items",

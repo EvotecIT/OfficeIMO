@@ -314,15 +314,12 @@ public sealed class EmailStoreMailboxMigrationTests {
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_LOSS_BLOCKED");
     }
 
-    [Theory]
-    [InlineData(EmailConversionLossPolicy.Warn, EmailStoreDiagnosticSeverity.Warning)]
-    [InlineData(EmailConversionLossPolicy.Allow, EmailStoreDiagnosticSeverity.Information)]
-    public void PermissiveMigrationKeepsTheMessageAndReportsUnresolvedNativeAddresses(
-        EmailConversionLossPolicy policy, EmailStoreDiagnosticSeverity severity) {
+    [Fact]
+    public void PermissiveMigrationKeepsTheMessageAndReportsUnresolvedNativeAddresses() {
         using var fixture = new MailboxFixture(unresolvedAddresses: true);
 
         EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination,
-            new EmailStoreMailboxMigrationOptions(policy));
+            new EmailStoreMailboxMigrationOptions(OfficeLossPolicy.Report));
         Assert.True(report.IsCommitted);
         Assert.True(report.HasLoss);
         Assert.Equal(2, report.InspectedItems);
@@ -335,7 +332,7 @@ public sealed class EmailStoreMailboxMigrationTests {
         EmailStoreDiagnostic[] omissions = report.Diagnostics
             .Where(diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml).ToArray();
         Assert.True(omissions.Length == 5, string.Join("\n", omissions.Select(omission => omission.Location)));
-        Assert.All(omissions, omission => Assert.Equal(severity, omission.Severity));
+        Assert.All(omissions, omission => Assert.Equal(EmailStoreDiagnosticSeverity.Warning, omission.Severity));
         Assert.DoesNotContain(omissions, omission => omission.Location?.EndsWith("/headers/from", StringComparison.Ordinal) == true);
         Assert.Contains(omissions, omission => omission.Location?.EndsWith("/headers/sender", StringComparison.Ordinal) == true);
         Assert.Contains(omissions, omission => omission.Location?.Contains("/recipients/", StringComparison.Ordinal) == true);
@@ -375,11 +372,8 @@ public sealed class EmailStoreMailboxMigrationTests {
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml);
     }
 
-    [Theory]
-    [InlineData(EmailConversionLossPolicy.Warn, EmailStoreDiagnosticSeverity.Warning)]
-    [InlineData(EmailConversionLossPolicy.Allow, EmailStoreDiagnosticSeverity.Information)]
-    public void PlanReportsThunderbirdFolderRenamesBeforeWritingAndExportKeepsDistinctPortableFolders(
-        EmailConversionLossPolicy policy, EmailStoreDiagnosticSeverity severity) {
+    [Fact]
+    public void PlanReportsThunderbirdFolderRenamesBeforeWritingAndExportKeepsDistinctPortableFolders() {
         string prefix = new string('A', 55);
         using var fixture = new MailboxFixture(additionalFolders: new[] { prefix + " east", prefix + " west" });
 
@@ -393,10 +387,10 @@ public sealed class EmailStoreMailboxMigrationTests {
         Assert.False(Directory.Exists(blocked.CheckpointDirectory));
         Assert.False(Directory.Exists(fixture.Destination));
 
-        var options = new EmailStoreMailboxMigrationOptions(policy);
+        var options = new EmailStoreMailboxMigrationOptions(OfficeLossPolicy.Report);
         EmailStoreMailboxMigrationPlan plan = EmailStoreConverter.PlanMailboxMigration(fixture.Source, fixture.Destination, options);
         Assert.True(plan.CanMigrate);
-        Assert.Equal(new[] { severity, severity }, plan.Diagnostics
+        Assert.Equal(new[] { EmailStoreDiagnosticSeverity.Warning, EmailStoreDiagnosticSeverity.Warning }, plan.Diagnostics
             .Where(diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_FOLDER_RENAMED")
             .Select(diagnostic => diagnostic.Severity));
         EmailStoreMailboxMigrationReport accepted = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, options);
@@ -437,7 +431,7 @@ public sealed class EmailStoreMailboxMigrationTests {
     }
 
     private static EmailStoreMailboxMigrationOptions Options(bool resume = false) =>
-        new EmailStoreMailboxMigrationOptions(EmailConversionLossPolicy.Warn, resume: resume, checkpointInterval: 1);
+        new EmailStoreMailboxMigrationOptions(OfficeLossPolicy.Report, resume: resume, checkpointInterval: 1);
 
     private static EmailStoreMailboxMigrationReport Resume(MailboxFixture fixture) =>
         EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options(resume: true));

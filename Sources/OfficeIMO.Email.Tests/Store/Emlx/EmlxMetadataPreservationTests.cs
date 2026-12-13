@@ -20,8 +20,9 @@ public sealed class EmlxMetadataPreservationTests {
         original.MessageMetadata.IsRead = false;
         original.Subject = "Edited subject";
         using var portable = new MemoryStream();
-        EmailWriteResult portableResult = new EmailDocumentWriter(new EmailWriterOptions(
-            conversionLossPolicy: EmailConversionLossPolicy.Warn)).Write(original, portable);
+        EmailWriteResult portableResult = new EmailDocumentWriter(new EmailWriterOptions {
+            LossPolicy = OfficeLossPolicy.Report
+        }).Write(original, portable);
         Assert.Equal(EmailConversionLossDisposition.Accepted, portableResult.LossDisposition);
         Assert.Contains(portableResult.Diagnostics, item => item.Code == "EMAIL_EMLX_METADATA_NOT_REPRESENTED");
         Assert.Throws<InvalidDataException>(() => portableResult.ThrowIfLoss());
@@ -68,21 +69,19 @@ public sealed class EmlxMetadataPreservationTests {
     }
 
     [Theory]
-    [InlineData(EmailConversionLossPolicy.Block)]
-    [InlineData(EmailConversionLossPolicy.Warn)]
-    [InlineData(EmailConversionLossPolicy.Allow)]
-    public async Task OpaqueMetadataRequiresExplicitLossPolicyAndRetainsItsExactBytes(EmailConversionLossPolicy policy) {
+    [InlineData(OfficeLossPolicy.Fail)]
+    [InlineData(OfficeLossPolicy.Report)]
+    public async Task OpaqueMetadataRequiresExplicitLossPolicyAndRetainsItsExactBytes(OfficeLossPolicy policy) {
         byte[] raw = Encoding.UTF8.GetBytes("\r\nbplist00invalid-trailer");
         EmailDocument document = Read(raw, out _);
-        var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions(
-            messageOptions: new EmailWriterOptions(conversionLossPolicy: policy)));
+        var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { LossPolicy = policy });
         using var output = new MemoryStream();
         output.WriteByte(123);
         EmailWriteResult result = writer.Write(document, output);
 
         Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_EMLX_METADATA_OPAQUE");
         Assert.Throws<InvalidDataException>(() => result.ThrowIfLoss());
-        if (policy == EmailConversionLossPolicy.Block) {
+        if (policy == OfficeLossPolicy.Fail) {
             Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
             Assert.Equal(new byte[] { 123 }, output.ToArray());
         } else {

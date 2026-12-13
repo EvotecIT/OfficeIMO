@@ -14,7 +14,7 @@ public sealed class ZipFramedWriterTests {
         const string name = "large.bin";
         using var output = new ZipArchiveWriterTests.NonSeekableWriteStream();
         using var source = new HeaderProbeSource(sourceBytes);
-        using (var writer = new ZipArchiveWriter(output, new() { UseDataDescriptors = true, CompressionLevel = level }, leaveOpen: true)) {
+        using (var writer = new ZipArchiveWriter(output, new() { DataDescriptors = true, CompressionLevel = level }, leaveOpen: true)) {
             var failure = Assert.Throws<IOException>(() => writer.AddFile(name, source, compression: method));
             Assert.Equal(HeaderProbeSource.ReadFailure, failure.Message);
         }
@@ -51,7 +51,7 @@ public sealed class ZipFramedWriterTests {
         const uint crc = 0xa20af531;
         byte[] source = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("Zstandard ZIP sample.\n", 5000)));
         using var output = new ZipArchiveWriterTests.NonSeekableWriteStream();
-        using (var writer = new ZipArchiveWriter(output, new() { UseDataDescriptors = descriptors }, leaveOpen: true)) {
+        using (var writer = new ZipArchiveWriter(output, new() { DataDescriptors = descriptors }, leaveOpen: true)) {
             using Stream entry = writer.CreateEntry(name, compression: method);
             for (int start = 0; start < source.Length; start += 4093)
                 entry.Write(source, start, Math.Min(4093, source.Length - start));
@@ -105,7 +105,7 @@ public sealed class ZipFramedWriterTests {
         ArchiveCompression method, int emptyStreamBytes, bool descriptors) {
         using var output = new MemoryStream();
         using (var writer = new ZipArchiveWriter(output, new() {
-            Compression = method, UseDataDescriptors = descriptors
+            Compression = method, DataDescriptors = descriptors
         }, leaveOpen: true)) {
             writer.AddDirectory("tree");
             writer.AddFile("known.bin", Array.Empty<byte>());
@@ -133,7 +133,7 @@ public sealed class ZipFramedWriterTests {
     public void RejectsDefaultAndPerEntryAesFramedCompressionBeforeWriting(ArchiveCompression method) {
         using var output = new MemoryStream();
         var options = new ZipArchiveWriterOptions {
-            Compression = method, Password = "zip-test", UseDataDescriptors = true
+            Compression = method, Password = "zip-test", DataDescriptors = true
         };
         var failure = Assert.Throws<NotSupportedException>(() => new ZipArchiveWriter(output, options, leaveOpen: true));
         Assert.Contains("AES", failure.Message, StringComparison.Ordinal);
@@ -156,7 +156,7 @@ public sealed class ZipFramedWriterTests {
         using var output = new ZipArchiveWriterTests.NonSeekableWriteStream();
         using var source = new ZipArchiveWriterTests.FailingStream();
         using (var writer = new ZipArchiveWriter(output, new() {
-            Compression = method, UseDataDescriptors = true
+            Compression = method, DataDescriptors = true
         }, leaveOpen: true)) {
             Assert.Throws<IOException>(() => writer.AddFile(name, source));
         }

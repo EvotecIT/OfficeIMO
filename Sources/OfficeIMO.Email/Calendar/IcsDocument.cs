@@ -75,37 +75,39 @@ public sealed partial class IcsDocument {
     }
 
     /// <summary>Serializes this document to bytes.</summary>
-    public byte[] ToBytes(ContentLineWriterOptions? options = null) {
-        ValidateCalendars(_calendars);
-        return ContentLineCodec.Serialize(_calendars, options ?? ContentLineWriterOptions.Default,
-            calendar => UsesRfc6868(calendar)
-                ? ContentLineParameterEncoding.Rfc6868
-                : ContentLineParameterEncoding.Legacy);
-    }
+    public byte[] ToBytes(ContentLineWriterOptions? options = null) => SerializeCore(ContentLineWriterOptions.Snapshot(options));
 
     /// <summary>Serializes this document to text using the configured output encoding.</summary>
     public string Serialize(ContentLineWriterOptions? options = null) {
-        ContentLineWriterOptions effective = options ?? ContentLineWriterOptions.Default;
-        return effective.Encoding.GetString(ToBytes(effective));
+        ContentLineWriterOptions effective = ContentLineWriterOptions.Snapshot(options);
+        return effective.Encoding.GetString(SerializeCore(effective));
     }
 
     /// <summary>Atomically saves this document to a file.</summary>
     public void Save(string filePath, ContentLineWriterOptions? options = null) =>
-        ContentLineDocumentIO.Write(filePath, ToBytes(options));
+        ContentLineDocumentIO.Write(filePath, SerializeCore, ContentLineWriterOptions.Snapshot(options));
 
     /// <summary>Saves this document to a caller-owned stream without closing it.</summary>
     public void Save(Stream stream, ContentLineWriterOptions? options = null) =>
-        ContentLineDocumentIO.Write(stream, ToBytes(options));
+        ContentLineDocumentIO.Write(stream, SerializeCore, ContentLineWriterOptions.Snapshot(options));
 
     /// <summary>Asynchronously atomically saves this document to a file.</summary>
     public Task SaveAsync(string filePath, ContentLineWriterOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        ContentLineDocumentIO.WriteAsync(filePath, ToBytes(options), cancellationToken);
+        ContentLineDocumentIO.WriteAsync(filePath, SerializeCore, ContentLineWriterOptions.Snapshot(options), cancellationToken);
 
     /// <summary>Asynchronously saves to a caller-owned stream without closing it.</summary>
     public Task SaveAsync(Stream stream, ContentLineWriterOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        ContentLineDocumentIO.WriteAsync(stream, ToBytes(options), cancellationToken);
+        ContentLineDocumentIO.WriteAsync(stream, SerializeCore, ContentLineWriterOptions.Snapshot(options), cancellationToken);
+
+    private byte[] SerializeCore(ContentLineWriterOptions options) {
+        ValidateCalendars(_calendars);
+        return ContentLineCodec.Serialize(_calendars, options,
+            calendar => UsesRfc6868(calendar)
+                ? ContentLineParameterEncoding.Rfc6868
+                : ContentLineParameterEncoding.Legacy);
+    }
 
     private static IcsDocument FromComponents(IReadOnlyList<ContentLineComponent> components) {
         ValidateCalendars(components);

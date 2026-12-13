@@ -54,7 +54,7 @@ public sealed class EmailStorePstConversionReport : OfficeConversionReport {
     public bool WasTruncated { get; }
     /// <summary>Number of items written.</summary>
     public int ConvertedItems { get; }
-    /// <summary>Number of items skipped after a reported read or fidelity failure.</summary>
+    /// <summary>Number of items skipped after a reported read or fidelity failure. Search-folder copies that were not selected are inspected but not counted here.</summary>
     public int SkippedItems { get; }
     /// <summary>Post-write semantic verification, or null when verification was disabled.</summary>
     public EmailStorePstVerificationReport? Verification { get; }

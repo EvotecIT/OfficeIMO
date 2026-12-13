@@ -49,7 +49,18 @@ public sealed class ArchiveWriterContractTests {
             Assert.False(File.Exists(path));
         }
         Assert.True(File.Exists(path));
-        Assert.Throws<IOException>(() => ArchiveWriter.Create(path, ArchiveFormat.Zip));
+        Assert.Throws<IOException>(() => ArchiveWriter.Create(path, ArchiveFormat.Zip, new ArchiveWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
+
+        byte[] published = File.ReadAllBytes(path);
+        using (ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Zip, new ArchiveWriterOptions { MaxOutputBytes = 1024 })) {
+            Assert.Throws<IOException>(() => {
+                writer.Add(ArchiveWriteEntry.File("large.bin", new byte[4096], compression: ArchiveCompression.Stored));
+                writer.Finish();
+            });
+        }
+        Assert.Equal(published, File.ReadAllBytes(path));
+        using (ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Zip)) writer.Add(ArchiveWriteEntry.File("b.txt", new byte[] { 2 }));
+        using (ArchiveReader reader = ArchiveReader.Open(path)) Assert.Equal("b.txt", Assert.Single(reader.Entries).Path);
 
         string failed = Path.Combine(fixture.Root, "out", "failed.zip");
         using (ArchiveWriter writer = ArchiveWriter.Create(failed, ArchiveFormat.Zip)) {
@@ -60,12 +71,46 @@ public sealed class ArchiveWriterContractTests {
     }
 
     [Fact]
+    public void FailedZipEditKeepsTheArchiveAndDoesNotReportCompletion() {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "edited.zip");
+        using (ArchiveWriter writer = ArchiveWriter.Create(path, ArchiveFormat.Zip))
+            writer.Add(ArchiveWriteEntry.File("kept.bin", new byte[4096], compression: ArchiveCompression.Stored));
+        byte[] original = File.ReadAllBytes(path);
+        var stages = new List<OfficeProgressStage>();
+
+        Assert.Throws<IOException>(() => ArchiveEditor.Update(path, edits => edits.Add(ArchiveWriteEntry.File("new.txt", new byte[] { 1 })),
+            new ArchiveWriterOptions { MaxOutputBytes = 1024, Progress = new StageRecorder(stages) }));
+
+        Assert.Equal(original, File.ReadAllBytes(path));
+        Assert.DoesNotContain(OfficeProgressStage.Completed, stages);
+
+        // Cancelling after the last entry still comes before the archive is replaced.
+        using var cancellation = new CancellationTokenSource();
+        Assert.ThrowsAny<OperationCanceledException>(() => ArchiveEditor.Update(path, edits => edits.Add(ArchiveWriteEntry.File("new.txt", new byte[] { 1 })),
+            new ArchiveWriterOptions { Progress = new StageRecorder(stages, cancellation.Cancel) }, cancellationToken: cancellation.Token));
+        Assert.Equal(original, File.ReadAllBytes(path));
+        Assert.DoesNotContain(OfficeProgressStage.Completed, stages);
+
+        ArchiveEditor.Update(path, edits => edits.Add(ArchiveWriteEntry.File("new.txt", new byte[] { 1 })),
+            new ArchiveWriterOptions { Progress = new StageRecorder(stages) });
+        Assert.Single(stages, stage => stage == OfficeProgressStage.Completed);
+    }
+
+    private sealed class StageRecorder(List<OfficeProgressStage> stages, Action? report = null) : IProgress<OfficeProgress> {
+        public void Report(OfficeProgress value) {
+            stages.Add(value.Stage);
+            report?.Invoke();
+        }
+    }
+
+    [Fact]
     public void CreateRejectsSingleStreamsMismatchedOptionsAndForeignEntryCompression() {
         Assert.Throws<ArgumentException>(() => ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.GZip));
         Assert.Throws<ArgumentException>(() => ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.Tar, new ZipArchiveWriterOptions()));
         Assert.Throws<ArgumentException>(() => ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.Zip,
             new ArchiveWriterOptions { CabCompression = ArchiveCompression.Lzx }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ArchiveWriterOptions { CabCompression = ArchiveCompression.Deflate });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ArchiveWriterOptions { CabCompression = ArchiveCompression.Deflate }.Validate());
         using ArchiveWriter tar = ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.Tar);
         Assert.Throws<NotSupportedException>(() =>
             tar.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1 }, compression: ArchiveCompression.Deflate)));
@@ -86,12 +131,15 @@ public sealed class ArchiveWriterContractTests {
 
     [Fact]
     public void ProgressCountsEntriesAndBytes() {
-        var reports = new List<ArchiveProgress>();
-        var options = new ArchiveWriterOptions { Progress = new SynchronousProgress<ArchiveProgress>(reports.Add) };
+        var reports = new List<OfficeProgress>();
+        var options = new ArchiveWriterOptions { Progress = new SynchronousProgress<OfficeProgress>(reports.Add) };
         TestArchives.Write(ArchiveFormat.Tar, new MemoryStream(), Entries("tar"), options);
-        Assert.Equal(new[] { 1, 2, 3 }, reports.Select(report => report.EntriesProcessed));
-        Assert.Equal("docs/b.bin", reports[reports.Count - 1].EntryPath);
-        Assert.Equal(6 + 300_000, reports[reports.Count - 1].BytesProcessed);
+        OfficeProgress[] added = reports.Where(report => report.Stage == OfficeProgressStage.Rendering).ToArray();
+        Assert.Equal(new[] { 1, 2, 3 }, added.Select(report => report.CompletedCount));
+        Assert.Equal("docs/b.bin", added[2].Name);
+        Assert.Equal(6 + 300_000, added[2].CompletedBytes);
+        Assert.Equal(OfficeProgressStage.Completed, reports[reports.Count - 1].Stage);
+        Assert.Equal(3, reports[reports.Count - 1].TotalCount);
     }
 
     [Fact]

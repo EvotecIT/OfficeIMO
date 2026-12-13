@@ -484,12 +484,12 @@ $powerShellCatalog = Get-Content -LiteralPath $powerShellCatalogPath -Raw | Conv
 if ($powerShellCatalog.module.version -cne $psWriteOfficeVersion) {
     Add-Failure 'The PSWriteOffice catalog version must match the imported module manifest.'
 }
-$examplesPrefix = "https://github.com/EvotecIT/OfficeIMO/tree/$($psWriteOfficeSource[0].Ref)/PowerShell/PSWriteOffice/Examples"
+$examplesPrefix = "https://github.com/EvotecIT/OfficeIMO/tree/master/PowerShell/PSWriteOffice/Examples"
 foreach ($family in @($powerShellCatalog.families)) {
     $examplesUrl = [string] $family.examplesUrl
     if ($examplesUrl -cne $examplesPrefix -and
         -not $examplesUrl.StartsWith($examplesPrefix + '/', [StringComparison]::Ordinal)) {
-        Add-Failure "PowerShell family '$($family.id)' must link to examples from the imported release."
+        Add-Failure "PowerShell family '$($family.id)' must link to the examples on the master branch."
         continue
     }
 }
@@ -546,14 +546,14 @@ if ($powerShellExample.Count -ne 1) {
 
     $commandMetadataPath = Join-Path $SiteRoot 'data\apidocs\powershell\command-metadata.json'
     $commandMetadata = Get-Content -LiteralPath $commandMetadataPath -Raw | ConvertFrom-Json
-    $sourcePrefix = "https://github.com/EvotecIT/OfficeIMO/blob/$($psWriteOfficeSource[0].Ref)/PowerShell/PSWriteOffice/"
+    $sourcePrefix = "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/"
     foreach ($command in @($commandMetadata.commands | Where-Object sourcePath)) {
         $relativeSourcePath = (($command.sourcePath -replace '\\', '/') -split '/' |
             ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/'
         $expectedSourceUrl = $sourcePrefix + $relativeSourcePath
         if ([int] $command.sourceLine -gt 0) { $expectedSourceUrl += "#L$($command.sourceLine)" }
         if ($command.sourceUrl -cne $expectedSourceUrl) {
-            Add-Failure "PowerShell command '$($command.name)' must link to its source path and line in the imported release."
+            Add-Failure "PowerShell command '$($command.name)' must link to its source path and line on the master branch."
         }
     }
     $commandByName = @{}

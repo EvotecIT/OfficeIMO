@@ -10,10 +10,9 @@ namespace OfficeIMO.Word {
         /// Tracks image findings. <paramref name="targetOwnRemovals"/> holds the target's own <c>w:moveFrom</c> and
         /// <c>w:del</c> elements, read before paragraphs were rewritten: pictures in moved-from or deleted copies added
         /// since then aren't part of the target the comparison numbered, so they're left out of its image indices.
-        /// A removed picture whose paragraph went in whole as a deleted copy (<paramref name="deletedParagraphs"/>, keyed
-        /// by source paragraph) is already in the redline.
+        /// Pictures carried by whole source paragraphs are restored with their owning block.
         /// </summary>
-        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnRemovals, IReadOnlyDictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphs, List<(OfficeXmlNode Row, Func<bool> Insert)> rowObjects) {
+        private static void ApplyImageFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnRemovals, List<(OfficeXmlNode Row, Func<bool> Insert)> rowObjects, BoxMoves moves, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
             List<RedlineImageContainer> targetContainers = GetRedlineImageContainers(targetDocument);
             List<RedlineImageEntry> sourceImages = GetRedlineImageEntries(sourceDocument);
             List<RedlineImageEntry> targetImages = GetRedlineImageEntries(targetDocument, targetOwnRemovals);
@@ -22,12 +21,60 @@ namespace OfficeIMO.Word {
             var insertedBeforeImageAnchors = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             var insertedAfterImageAnchors = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
 
-            // A whole paragraph copy also carries pictures inside its text boxes.
-            bool CopiedWithParagraph(OfficeXmlNode run) {
-                for (var parent = run.Parent; parent.Exists; parent = parent.Parent) {
-                    if (parent.Is(W, "p") && deletedParagraphs.ContainsKey(parent)) return true;
+            // The shape already supplies the insertion. Keep the old image outside
+            // it, otherwise rejecting the drawing also removes the deleted run.
+            if (moves.Runs.Count != 0) {
+                foreach (var pair in RedlinePairs(result, WordComparisonScope.Image, sourceImages.Count, targetImages.Count)) {
+                    var original = sourceImages[pair.SourceIndex];
+                    var edited = targetImages[pair.TargetIndex];
+                    var holder = InsertedBoxHolder(edited.Run, moves.Runs);
+                    if (!holder.Exists || moves.Restores(original.Run)) continue;
+                    var source = AncestorW(original.Run, "p");
+                    var paragraph = targetForSourceParagraph(source);
+                    bool retained = paragraph.Exists && paragraph.IsAttached && (moves.KeptCells.ContainsKey(source) ||
+                        BlockContainer(paragraph).Is(W, "body") && GetParagraphText(source).Length != 0 &&
+                        GetParagraphText(source) == GetParagraphText(paragraph));
+                    void Restore(OfficeXmlNode destination) {
+                        var copy = CloneImageRunForPart(destination, original, edited.Part, targetDocument);
+                        if (!copy.Exists) {
+                            // If an ancillary source relationship is unavailable,
+                            // the same picture in this part already has usable ids.
+                            if (GetRedlineImageIdentity(original) != GetRedlineImageIdentity(edited)) return;
+                            copy = CloneImageOnlyRun(destination, edited);
+                            WordDrawingIdAllocator.Reassign(targetDocument.Document!, copy);
+                            RefreshClonedVmlIds(targetDocument, copy);
+                        }
+                        var deletion = WrapRunAsDeleted(destination, copy, options);
+                        var before = retained ? RetainedPictureAnchor(original, source, destination) : default;
+                        edited.Restored = before.Exists ? destination.InsertBefore(deletion, before) : destination.Append(deletion);
+                    }
+                    if (HasAncestorW(source, "tc")) {
+                        // A cell rewrite can replace the paragraph. A whole row
+                        // deletion can also have brought the picture back already.
+                        moves.StandaloneHolders.Add(holder);
+                        moves.PendingPictures.Add((source, () => {
+                            if (retained && paragraph.IsAttached && RestorationAnchor(paragraph).Exists) {
+                                Restore(paragraph);
+                                return;
+                            }
+                            var container = moves.NearestContainer(source, BodyOf(targetDocument.Main));
+                            if (container.Is(W, "tc")) {
+                                Restore(BlocksIn(container, "p").FirstOrDefault() is { Exists: true } p
+                                    ? p : container.Append(container.CreateElement(W, "p")));
+                            } else {
+                                var anchor = container.Is(W, "tbl") ? container : holder;
+                                var line = anchor.InsertAfterSelf(anchor.CreateElement(W, "p"));
+                                TrackParagraphMark(line, "del", options);
+                                Restore(line);
+                            }
+                        }));
+                    } else {
+                        if (retained) moves.StandaloneHolders.Add(holder);
+                        Restore(retained ? paragraph : holder);
+                    }
+                    rewrittenTargetImages.Add(pair.TargetIndex);
+                    insertedSourceImages.Add(pair.SourceIndex);
                 }
-                return false;
             }
 
             List<WordComparisonFinding> imageFindings = result.Findings
@@ -58,7 +105,7 @@ namespace OfficeIMO.Word {
                         // the new one is only inserted.
                         // The same holds for a picture in a table of a removed content control, which comes back in its cell.
                         if (modifiedSourceIndex >= 0 && modifiedSourceIndex < sourceImages.Count &&
-                            (CopiedWithParagraph(sourceImages[modifiedSourceIndex].Run) ||
+                            (moves.Restores(sourceImages[modifiedSourceIndex].Run) ||
                              RedlineStories.Active?.KeepsPictureInDeletedBlockControlTable(sourceImages[modifiedSourceIndex].Run) == true)) {
                             if (modifiedTargetIndex >= 0 && modifiedTargetIndex < targetImages.Count && !rewrittenTargetImages.Contains(modifiedTargetIndex) &&
                                 WrapImageRunAsInserted(targetImages[modifiedTargetIndex], options)) {
@@ -88,7 +135,7 @@ namespace OfficeIMO.Word {
                 if (deletedSourceIndex < 0 || deletedSourceIndex >= sourceImages.Count || insertedSourceImages.Contains(deletedSourceIndex)) continue;
                 RedlineImageEntry deletedImage = sourceImages[deletedSourceIndex];
                 // A picture whose paragraph went in whole as a deleted copy is already in the redline.
-                if (CopiedWithParagraph(deletedImage.Run)) continue;
+                if (moves.Restores(deletedImage.Run)) continue;
                 if (RedlineStories.Active?.KeepsPictureInDeletedBlockControlTable(deletedImage.Run) == true) continue;
                 bool InsertDeleted() => InsertDeletedImageRun(sourceImages, deletedImage, targetContainers, targetImages, targetDocument, options, insertedBeforeImageAnchors, insertedAfterImageAnchors);
                 // A source header, footer or note the target lacks is written whole, its pictures with it.
@@ -98,6 +145,86 @@ namespace OfficeIMO.Word {
                     rowObjects.Add((row, InsertDeleted));
                 } else if (InsertDeleted()) {
                     insertedSourceImages.Add(deletedSourceIndex);
+                }
+            }
+        }
+
+        // The text of these paired paragraphs is unchanged. Use the text
+        // preceding the source drawing to find its position among the edited runs.
+        private static OfficeXmlNode RetainedPictureAnchor(RedlineImageEntry picture, OfficeXmlNode source, OfficeXmlNode target) {
+            // Both maps include tabs and breaks and use the same whitespace
+            // rules as SplitAt. A drawing can also sit inside AlternateContent.
+            var drawing = WordTextMap.Build(source).Atoms.FirstOrDefault(atom =>
+                atom.Element == picture.ImageElement || picture.ImageElement.IsInside(atom.Element));
+            if (drawing == null) return default;
+            var next = WordTextMap.Build(target).AtomAt(drawing.Start);
+            if (next == null) return default;
+            if (next.Hazard == WordTextHazard.None && next.Run.Parent == target) {
+                WordRange.SplitAt(target, drawing.Start);
+                return WordTextMap.Build(target).AtomAt(drawing.Start)?.Run ?? default;
+            }
+            return TopLevelChild(target, next.InlineNode);
+        }
+
+        private static void TrackDeletedMarkup(OfficeXmlNode control, WordComparisonOptions options) {
+            var start = control.Parent.InsertBefore(control.CreateElement(W, "customXmlDelRangeStart"), control);
+            SetRevisionAttributes(start, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+            control.InsertAfterSelf(control.CreateElement(W, "customXmlDelRangeEnd")).SetAttribute(W, "id", start.Attribute(W, "id")!);
+        }
+
+        private static void RestoreTextBoxAnchor(OfficeXmlNode source, OfficeXmlNode holder, WordComparisonOptions options) {
+            var content = CreateDeletedContent(source, holder, options, options.RevisionDate ?? DateTime.Now, keepPictures: HasPictures(source));
+            // A leading bookmark spans both alternatives. Starting it after the inserted
+            // drawing would leave an empty range when the deleted text goes away.
+            var shape = holder.Children(W, "ins").ToList().FirstOrDefault(run => HasDescendant(run, W, "txbxContent"));
+            foreach (var child in content) {
+                if (shape.Exists && child.Is(W, "bookmarkStart")) {
+                    holder.InsertBefore(child, shape);
+                } else if (child.Is(W, "sdt")) {
+                    // The run revisions remove the control's value. Track its
+                    // markup too, so acceptance leaves no empty control.
+                    var outer = holder.Append(child);
+                    foreach (var control in outer.DescendantElements(W, "sdt").Prepend(outer).ToList()) {
+                        TrackDeletedMarkup(control, options);
+                    }
+                    shape = default;
+                } else {
+                    holder.Append(child);
+                    if (child.Is(W, "del")) shape = default;
+                }
+            }
+            if (!options.TrackFormattingFindings) return;
+            if (!SameParagraphProperties(source, holder, options)) ApplyParagraphFormattingFinding(source, holder, options);
+            if (options.CompareEffectiveFormatting && !SameProperties(MarkProperties(source), MarkProperties(holder))) {
+                ApplyParagraphMarkFormattingChange(source, holder, options);
+            }
+        }
+
+        // A text box can contain no image relationship. Tracking just the paragraphs
+        // inside its drawing leaves the shape and the fallback text on rejection.
+        private static void TrackAddedTextBoxes(WordPackageView source, WordPackageView target, WordComparisonOptions options,
+            HashSet<OfficeXmlNode> targetOwnRemovals, HashSet<OfficeXmlNode> insertedBoxRuns) {
+            if (!RedlineStories.TracksImages(options) || !options.TrackTextFindings ||
+                !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return;
+            OfficeXmlNode body = BodyOf(target.Main);
+            OfficeXmlNode original = BodyOf(source.Main);
+            if (!body.DescendantElements(W, "txbxContent").Any() || original.DescendantElements(W, "txbxContent").Any()) return;
+            bool tableOnly = BlocksIn(original, "tbl").Any() && !BlocksIn(original, "p").Any();
+
+            foreach (OfficeXmlNode paragraph in BlocksIn(body, "p").ToList()) {
+                foreach (OfficeXmlNode run in paragraph.Children(W, "r").ToList()) {
+                    foreach (OfficeXmlNode alternate in run.Children(Mc, "AlternateContent").ToList()) {
+                        // The word diff may already have revised text inside the new
+                        // shape. Only pre-existing deletions belong to the edited input.
+                        if (!alternate.DescendantElements(W, "txbxContent").Any() ||
+                            alternate.DescendantElements(W, "del").Any(targetOwnRemovals.Contains) ||
+                            alternate.DescendantElements(W, "moveFrom").Any()) continue;
+                        OfficeXmlNode inserted = IsolateDrawingRun(alternate.Parent, alternate);
+                        insertedBoxRuns.Add(inserted);
+                        WrapUntrackedRuns(paragraph, "ins", options, options.RevisionDate ?? DateTime.Now, candidate => candidate == inserted);
+                        // No paragraph in a table-only body can retain the shape's mark.
+                        if (tableOnly && !paragraph.Child(W, "pPr").Child(W, "sectPr").Exists) TrackParagraphMark(paragraph, "ins", options);
+                    }
                 }
             }
         }
@@ -284,21 +411,22 @@ namespace OfficeIMO.Word {
                 sourceEntry.ContainerImageIndex,
                 GetRedlineImageIdentity,
                 GetRedlineImageIdentity, out _);
-            RedlineImageEntry? nextImage = targetImages
-                .Where(image => string.Equals(image.PartKey, targetContainer.PartKey, StringComparison.Ordinal) && image.ContainerImageIndex >= targetImageIndex)
-                .OrderBy(image => image.ContainerImageIndex)
-                .FirstOrDefault();
-            if (nextImage != null && nextImage.Run.IsAttached) {
-                InsertBeforeImageAnchor(nextImage.Run, deleted, insertedBeforeImageAnchors);
+            // Preserve target indices for matching, but use the outside copy
+            // of a moved picture to keep its deleted neighbours in source order.
+            OfficeXmlNode Anchor(int index) {
+                if (index < 0 || index >= targetPartImages.Count) return default;
+                var image = targetPartImages[index];
+                return RestorationAnchor(image.Restored.Exists ? image.Restored : image.Run);
+            }
+            var next = Anchor(targetImageIndex);
+            if (next.Exists && next.IsAttached) {
+                InsertBeforeImageAnchor(next, deleted, insertedBeforeImageAnchors);
                 return true;
             }
 
-            RedlineImageEntry? previousImage = targetImages
-                .Where(image => string.Equals(image.PartKey, targetContainer.PartKey, StringComparison.Ordinal) && image.ContainerImageIndex < targetImageIndex)
-                .OrderByDescending(image => image.ContainerImageIndex)
-                .FirstOrDefault();
-            if (previousImage != null && previousImage.Run.IsAttached) {
-                InsertAfterImageAnchor(previousImage.Run, deleted, insertedAfterImageAnchors);
+            var previous = Anchor(targetImageIndex - 1);
+            if (previous.Exists && previous.IsAttached) {
+                InsertAfterImageAnchor(previous, deleted, insertedAfterImageAnchors);
                 return true;
             }
 
@@ -394,13 +522,13 @@ namespace OfficeIMO.Word {
 
             // A leading picture on its own line and the blank paragraph after it
             // need separate marks when the whole opening is replaced.
-            if (sourceParagraphIndex == 0 && sourceParagraph.Parent.Is(W, "body") &&
+            if (sourceParagraphIndex == 0 && IsBodySibling(sourceParagraph) &&
                 targetParagraphs[0].Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists &&
                 sourceParagraph.NextSibling.Is(W, "p") && GetParagraphText(sourceParagraph.NextSibling).Length == 0 &&
                 GetParagraphText(sourceParagraph).Length == 0 && sourceParagraph.Descendants(W, "drawing").Count == 1) {
                 OfficeXmlNode firstRemoved = targetParagraphs.FirstOrDefault(p =>
                     !p.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists);
-                if (firstRemoved.Exists && firstRemoved.Parent.Is(W, "body") && firstRemoved.Child(W, "ins").Exists &&
+                if (firstRemoved.Exists && IsBodySibling(firstRemoved) && firstRemoved.Child(W, "ins").Exists &&
                     firstRemoved.Child(W, "del").IsNone &&
                     firstRemoved.Child(W, "pPr").Child(W, "rPr").Child(W, "del").Exists) {
                     OfficeXmlNode copy = firstRemoved.Parent.InsertBefore(firstRemoved.CreateElement(W, "p"), firstRemoved);
@@ -422,7 +550,7 @@ namespace OfficeIMO.Word {
             for (int distance = 0; distance < targetParagraphs.Count; distance++) {
                 foreach (int index in new[] { targetParagraphIndex + distance, targetParagraphIndex - distance }) {
                     // Word also rejects a drawing nested in a text box.
-                    if (index < 0 || index >= targetParagraphs.Count || HasAncestorW(targetParagraphs[index], "txbxContent") ||
+                    if (index < 0 || index >= targetParagraphs.Count || RestorationAnchor(targetParagraphs[index], block: true) != targetParagraphs[index] ||
                         IsInTextOnlyContentControl(targetParagraphs[index])) continue;
                     OfficeXmlNode paragraph = targetParagraphs[index];
                     bool followsBox = index > 0 && HasAncestorW(targetParagraphs[index - 1], "txbxContent");
@@ -827,6 +955,8 @@ namespace OfficeIMO.Word {
             internal OfficeXmlNode Run { get; }
 
             internal OfficeXmlNode ImageElement { get; }
+
+            internal OfficeXmlNode Restored { get; set; }
         }
     }
 }

@@ -73,10 +73,11 @@ officeimo agent inspect-email message.msg
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("message.msg");
-var options = new EmailWriterOptions(EmailConversionLossPolicy.Warn);
+var options = new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report };
 EmailWriteResult converted = message.Save("message.eml", options);
 foreach (EmailDiagnostic diagnostic in converted.Diagnostics) {
     Console.WriteLine(diagnostic.Message);
@@ -146,11 +147,12 @@ if (report.CanWrite) {
 To write anyway after showing the user what is lost, use a writer with an explicit loss policy:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("meeting.msg");
 
-var writer = new EmailDocumentWriter(new EmailWriterOptions(EmailConversionLossPolicy.Warn));
+var writer = new EmailDocumentWriter(new EmailWriterOptions { LossPolicy = OfficeLossPolicy.Report });
 EmailWriteResult result = writer.Write(message, "meeting.eml", EmailFileFormat.Eml);
 
 foreach (EmailDiagnostic diagnostic in result.Diagnostics) {

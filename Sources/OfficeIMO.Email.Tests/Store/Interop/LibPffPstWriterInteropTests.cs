@@ -14,7 +14,7 @@ public sealed class LibPffPstWriterInteropTests {
         string exportTarget = Path.Combine(directory, "semantic-export");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions("OfficeIMO libpff Interop"))) {
+                new EmailStorePstWriterOptions { DisplayName = "OfficeIMO libpff Interop" })) {
                 string folder = writer.AddFolder("OfficeIMO Synthetic");
                 var document = new EmailDocument {
                     Subject = "OfficeIMO synthetic libpff item",

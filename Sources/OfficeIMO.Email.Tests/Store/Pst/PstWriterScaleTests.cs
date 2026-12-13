@@ -27,11 +27,12 @@ public sealed class PstWriterScaleTests {
             };
             document.Body.Text = "A small deterministic body proves high item cardinality without a private corpus.";
             using var writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions(
-                    maxItemCount: itemCount,
-                    checkpointIntervalItems: itemCount,
-                    maxIndexRecordsInMemory: 256,
-                    retainCheckpointOnDispose: false));
+                new EmailStorePstWriterOptions {
+                    MaxItems = itemCount,
+                    CheckpointIntervalItems = itemCount,
+                    MaxIndexRecordsInMemory = 256,
+                    RetainCheckpointOnDispose = false
+                });
             string folder = writer.AddFolder("Scale");
             ForceCollection();
             long retainedBefore = GC.GetTotalMemory(forceFullCollection: false);

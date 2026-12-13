@@ -123,60 +123,26 @@ function Sync-DocumentationToc {
     $toc | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $TocPath -Encoding utf8
 }
 
-function Set-PSWriteOfficeDocumentationSnapshot {
-    param(
-        [Parameter(Mandatory)][string] $SiteRootPath,
-        [Parameter(Mandatory)] $Source
-    )
+# Links keep the branch they have in the source pages. Writing the current commit into them would
+# change every page on each refresh; the bundle and documentation manifests record the source commit.
+function Update-PSWriteOfficeCommandCounts {
+    param([Parameter(Mandatory)][string] $SiteRootPath)
 
-    $repository = [regex]::Escape($Source.Repo)
-    $module = Import-PowerShellDataFile -LiteralPath (Join-Path $SiteRootPath 'data/apidocs/powershell/PSWriteOffice.psd1')
-    $sourceRef = [Uri]::EscapeDataString($Source.Ref)
-    # Only floating repository refs change. Explicit historical tags, other
-    # repositories, URL suffixes and branches such as main-next retain their meaning.
-    $pattern = '(?<prefix>https://(?:github\.com/' + $repository +
-        '/(?:blob|tree)/|raw\.githubusercontent\.com/' + $repository +
-        '/))(?:main|master)(?=[/?#\s"''<>)]|$)'
-    $replacement = [System.Text.RegularExpressions.MatchEvaluator] {
-        param($match)
-        $match.Groups['prefix'].Value + $sourceRef
-    }
     $catalogPath = Join-Path $SiteRootPath 'data/pswriteoffice_command_catalog.json'
     $catalog = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json -Depth 20
-    # A family's examples belong to this module version even if its catalog was
-    # previously pinned. Historical links in guide prose are handled separately.
-    $examplesPattern = '^(?<prefix>https://github\.com/' + $repository +
-        '/tree/)[^/]+(?=/PowerShell/PSWriteOffice/Examples(?:[/#?]|$))'
-    $catalogChanged = $catalog.sourceCommit -cne $Source.Ref
-    $catalog | Add-Member -NotePropertyName sourceCommit -NotePropertyValue $Source.Ref -Force
+    $summaryCount = [regex]::new('\b\d+(?= exported commands\b)|(?<=\bexports )\d+(?= commands\b)')
+    $changed = $false
     foreach ($family in @($catalog.families)) {
-        $examplesUrl = [regex]::Replace([string] $family.examplesUrl, $examplesPattern, $replacement)
-        if ($examplesUrl -cne $family.examplesUrl) {
-            $family.examplesUrl = $examplesUrl
-            $catalogChanged = $true
+        $path = Join-Path $SiteRootPath "content/docs/pswriteoffice/$($family.id)/index.md"
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+        $content = [IO.File]::ReadAllText($path)
+        $updated = $summaryCount.Replace($content, [string] $family.commandCount, 1)
+        if ($content -cne $updated) {
+            [IO.File]::WriteAllText($path, $updated, [Text.UTF8Encoding]::new($false))
+            $changed = $true
         }
     }
-    if ($catalogChanged) {
-        [IO.File]::WriteAllText($catalogPath, ($catalog | ConvertTo-Json -Depth 20 -Compress) + [Environment]::NewLine)
-    }
-
-    $pagesChanged = $false
-    $documentationRoot = Join-Path $SiteRootPath 'content/docs/pswriteoffice'
-    foreach ($page in Get-ChildItem -LiteralPath $documentationRoot -Filter '*.md' -File -Recurse) {
-        $content = [IO.File]::ReadAllText($page.FullName)
-        $pinnedContent = [regex]::Replace($content, $pattern, $replacement)
-        $family = @($catalog.families | Where-Object id -CEQ $page.Directory.Name)
-        if ($page.Name -ceq 'index.md' -and $family.Count -eq 1) {
-            # Imported and fallback summaries follow the same catalog totals.
-            $summaryCount = [regex]::new('\b\d+(?= exported commands\b)|(?<=\bexports )\d+(?= commands\b)')
-            $pinnedContent = $summaryCount.Replace($pinnedContent, [string] $family[0].commandCount, 1)
-        }
-        if ($content -cne $pinnedContent) {
-            [IO.File]::WriteAllText($page.FullName, $pinnedContent, [Text.UTF8Encoding]::new($false))
-            $pagesChanged = $true
-        }
-    }
-    [PSCustomObject]@{ CatalogUpdated = $catalogChanged; DocumentationUpdated = $pagesChanged }
+    return $changed
 }
 
 function New-DocumentationPageEvidence {

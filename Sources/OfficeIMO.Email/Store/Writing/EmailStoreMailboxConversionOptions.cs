@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.Store;
@@ -13,60 +14,70 @@ public enum EmailStoreMailboxFormat {
     Maildir = 1
 }
 
-/// <summary>Selection, bounds and loss policy for <see cref="EmailStoreConverter.ConvertMailbox(string, string, EmailStoreMailboxFormat, EmailStoreReaderOptions?, EmailStoreMailboxConversionOptions?, CancellationToken)"/>.</summary>
-public sealed class EmailStoreMailboxConversionOptions {
-    /// <summary>Creates whole-mailbox conversion options.</summary>
-    /// <param name="lossPolicy">
-    /// <see cref="EmailConversionLossPolicy.Block"/> refuses messages that would lose content and discards the staged
-    /// output when any loss is reported. <see cref="EmailConversionLossPolicy.Warn"/> and
-    /// <see cref="EmailConversionLossPolicy.Allow"/> write what the destination can hold, remove DKIM and ARC
-    /// signatures that the regenerated message would invalidate, commit the output and keep every loss in the report.
-    /// </param>
-    /// <param name="continueOnError">Whether later messages are attempted after one fails to convert.</param>
-    /// <param name="maxItems">Maximum number of messages attempted across all folders.</param>
-    /// <param name="writeManifest">Whether Maildir output carries the preservation manifest with received times and flags.</param>
-    /// <param name="mboxVariant">Escaping convention for mbox output.</param>
-    public EmailStoreMailboxConversionOptions(
-        EmailConversionLossPolicy lossPolicy = EmailConversionLossPolicy.Warn,
-        bool continueOnError = true,
-        int maxItems = 1_000_000,
-        bool writeManifest = true,
-        MboxVariant mboxVariant = MboxVariant.Mboxrd) {
-        if (!Enum.IsDefined(typeof(EmailConversionLossPolicy), lossPolicy)) {
-            throw new ArgumentOutOfRangeException(nameof(lossPolicy));
-        }
-        if (!Enum.IsDefined(typeof(MboxVariant), mboxVariant) || mboxVariant == MboxVariant.Auto) {
-            throw new ArgumentOutOfRangeException(nameof(mboxVariant));
-        }
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxItems);
-        LossPolicy = lossPolicy;
-        ContinueOnError = continueOnError;
-        MaxItems = maxItems;
-        WriteManifest = writeManifest;
-        MboxVariant = mboxVariant;
-        MessageOptions = new EmailWriterOptions(
-            lossPolicy == EmailConversionLossPolicy.Block
-                ? OfficeSignatureMutationPolicy.BlockSave
-                : OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures,
-            lossPolicy,
-            // An archive keeps Bcc recipients (sent items carry them); dropping them is a transport default.
-            includeBccHeader: true);
+/// <summary>Settings for <see cref="EmailStoreConverter.ConvertMailbox(string, string, EmailStoreMailboxFormat, EmailStoreReaderOptions?, EmailStoreMailboxConversionOptions?, CancellationToken)"/>.</summary>
+/// <remarks>
+/// <see cref="OfficeLossPolicy.Fail"/> refuses messages that would lose content and discards the staged output when any loss is
+/// reported. <see cref="OfficeLossPolicy.Report"/> writes what the destination can hold, removes DKIM and ARC signatures that the
+/// regenerated message would invalidate, commits the output and keeps every loss in the report. The destination directory must be
+/// new or empty whatever <see cref="OfficeOutputOptions.FileConflict"/> says.
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> covers the whole conversion and has no limit by default.
+/// </remarks>
+[PowerForge.Fluent.Fluent]
+public sealed class EmailStoreMailboxConversionOptions : OfficeOutputOptions {
+    /// <summary>Creates options with the defaults.</summary>
+    public EmailStoreMailboxConversionOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
+        MaxOutputBytes = long.MaxValue;
     }
 
-    /// <summary>What happens to lossy messages and to the staged output when a loss is reported.</summary>
-    public EmailConversionLossPolicy LossPolicy { get; }
+    /// <summary>Whether later messages are attempted after one fails to convert. Defaults to true.</summary>
+    public bool ContinueOnError { get; set; } = true;
 
-    /// <summary>Whether later messages are attempted after one fails to convert.</summary>
-    public bool ContinueOnError { get; }
+    /// <summary>Maximum messages attempted across all folders. There is no limit by default.</summary>
+    public int MaxItems { get; set; } = int.MaxValue;
 
-    /// <summary>Maximum number of messages attempted across all folders.</summary>
-    public int MaxItems { get; }
+    /// <summary>Whether Maildir output carries the preservation manifest with received times and flags. Mbox output keeps them in message headers instead.</summary>
+    public bool WriteMaildirManifest { get; set; } = true;
 
-    /// <summary>Whether Maildir output carries the preservation manifest.</summary>
-    public bool WriteManifest { get; }
+    /// <summary>Escaping convention for mbox output. Defaults to <see cref="MboxVariant.Mboxrd"/>.</summary>
+    public MboxVariant MboxVariant { get; set; } = MboxVariant.Mboxrd;
 
-    /// <summary>Escaping convention for mbox output.</summary>
-    public MboxVariant MboxVariant { get; }
+    internal EmailWriterOptions CreateMessageOptions() => new EmailWriterOptions {
+        LossPolicy = LossPolicy,
+        SignatureMutationPolicy = LossPolicy == OfficeLossPolicy.Fail
+            ? OfficeSignatureMutationPolicy.BlockSave
+            : OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures,
+        // An archive keeps Bcc recipients (sent items carry them); dropping them is a transport default.
+        IncludeBccHeader = true
+    };
 
-    internal EmailWriterOptions MessageOptions { get; }
+    /// <summary>Creates an independent copy, including nested settings.</summary>
+    public EmailStoreMailboxConversionOptions Clone() => (EmailStoreMailboxConversionOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new EmailStoreMailboxConversionOptions {
+            ContinueOnError = ContinueOnError,
+            MaxItems = MaxItems,
+            WriteMaildirManifest = WriteMaildirManifest,
+            MboxVariant = MboxVariant
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Mailbox");
+        OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
+        EmailMailboxWriterOptions.ValidateVariant(MboxVariant, nameof(MboxVariant));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems, nameof(MaxItems));
+    }
+
+    /// <summary>The validated copy one export works with.</summary>
+    internal static EmailStoreMailboxConversionOptions Snapshot(EmailStoreMailboxConversionOptions? options) {
+        EmailStoreMailboxConversionOptions copy = options?.Clone() ?? new EmailStoreMailboxConversionOptions();
+        copy.Validate();
+        return copy;
+    }
 }

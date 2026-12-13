@@ -66,7 +66,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
         string path = TemporaryPstPath();
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions("Outlook-compatible store"))) {
+                new EmailStorePstWriterOptions { DisplayName = "Outlook-compatible store" })) {
                 string folder = writer.AddFolder("Inbox", EmailStoreSpecialFolderKind.Inbox);
                 writer.AddItem(folder, CreateDocument());
                 writer.Complete();
@@ -130,8 +130,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
         string checkpoint = Path.Combine(directory, "resumed.checkpoint");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions(checkpointPath: checkpoint,
-                    checkpointIntervalItems: 1))) {
+                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1 })) {
                 string folder = writer.AddFolder("Inbox");
                 var document = new EmailDocument { Subject = "Before resume" };
                 document.Attachments.Add(new EmailAttachment {
@@ -185,8 +184,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
         string checkpoint = Path.Combine(directory, "resumed.checkpoint");
         try {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path,
-                new EmailStorePstWriterOptions(checkpointPath: checkpoint,
-                    checkpointIntervalItems: 1))) {
+                new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1 })) {
                 string folder = writer.AddFolder("Inbox");
                 var document = new EmailDocument { Subject = "Before interrupted migration" };
                 document.Attachments.Add(new EmailAttachment {

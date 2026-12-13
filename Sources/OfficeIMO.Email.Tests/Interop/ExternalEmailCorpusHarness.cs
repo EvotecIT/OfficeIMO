@@ -56,8 +56,9 @@ internal static class ExternalEmailCorpusHarness {
     static ExternalEmailCorpusHarness() => MsgReaderOracle.RegisterCodePages();
 
     private static readonly EmailDocumentReader Reader = new EmailDocumentReader();
-    private static readonly EmailDocumentWriter Writer = new EmailDocumentWriter(new EmailWriterOptions(
-        conversionLossPolicy: EmailConversionLossPolicy.Warn));
+    private static readonly EmailDocumentWriter Writer = new EmailDocumentWriter(new EmailWriterOptions {
+        LossPolicy = OfficeLossPolicy.Report
+    });
 
     internal static string? FindRepository(string name) {
         foreach (string? root in new[] {
@@ -120,8 +121,7 @@ internal static class ExternalEmailCorpusHarness {
             "The recovered malformed-artifact subject differs from MimeKit.");
         Check(read.Document.RawSource != null,
             "Malformed recovery did not retain the independently produced source bytes.");
-        byte[] emitted = new EmailDocumentWriter(new EmailWriterOptions(
-            usePreservedRawSource: true)).ToBytes(
+        byte[] emitted = new EmailDocumentWriter(new EmailWriterOptions { PreserveRawSource = true }).ToBytes(
             read.Document, EmailFileFormat.Eml, out EmailWriteResult result);
         Check(result.UsedPreservedSource,
             "An unchanged malformed artifact was regenerated instead of preserved.");
@@ -296,8 +296,9 @@ internal static class ExternalEmailCorpusHarness {
         foreach (EmailMailboxEntryReadResult entry in entries.Where(value => value.HasErrors)) {
             Check(entry.Entry.Document.RawSource != null,
                 "Malformed mailbox recovery did not retain the message source.");
-            byte[] preserved = new EmailDocumentWriter(new EmailWriterOptions(
-                usePreservedRawSource: true)).ToBytes(entry.Entry.Document, EmailFileFormat.Eml,
+            byte[] preserved = new EmailDocumentWriter(new EmailWriterOptions {
+                PreserveRawSource = true
+            }).ToBytes(entry.Entry.Document, EmailFileFormat.Eml,
                 out EmailWriteResult result);
             Check(result.UsedPreservedSource && preserved.SequenceEqual(entry.Entry.Document.RawSource!),
                 "Malformed mailbox recovery did not emit the exact retained message source.");
@@ -307,8 +308,9 @@ internal static class ExternalEmailCorpusHarness {
 
         var mailbox = new EmailMailbox();
         foreach (EmailMailboxEntryReadResult entry in entries) mailbox.Messages.Add(entry.Entry);
-        byte[] rewritten = new EmailMailboxWriter(new EmailMailboxWriterOptions(
-            new EmailWriterOptions(usePreservedRawSource: true))).ToBytes(mailbox);
+        byte[] rewritten = new EmailMailboxWriter(new EmailMailboxWriterOptions {
+            MessageOptions = new EmailWriterOptions { PreserveRawSource = true }
+        }).ToBytes(mailbox);
         using var stream = new MemoryStream(rewritten);
         int rewrittenCount = CountMimeKitMbox(stream);
         Check(rewrittenCount == entries.Length, "MimeKit did not reopen every rewritten mailbox entry.");

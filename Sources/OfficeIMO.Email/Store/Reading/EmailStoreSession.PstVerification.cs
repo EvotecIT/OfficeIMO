@@ -89,7 +89,7 @@ public sealed partial class EmailStoreSession {
                 bool isMatch;
                 if (readSourceItem != null) {
                     EmailStoreItem sourceItem = readSourceItem(mapping.Source, readOptions, cancellationToken);
-                    comparison = EmailSemanticComparer.Compare(
+                    comparison = PstWriterProjection.Compare(
                         sourceItem.Document, destinationItem.Document, semanticOptions, cancellationToken);
                     isMatch = comparison.IsMatch;
                 } else {

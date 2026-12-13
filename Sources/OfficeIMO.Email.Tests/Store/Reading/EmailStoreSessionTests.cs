@@ -259,7 +259,9 @@ public sealed class EmailStoreSessionTests {
             using var source = new MemoryStream(PstTestFileBuilder.Create());
             using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
 
-            EmailStoreExportReport report = session.ExportToDirectory(destination, new EmailStoreExportOptions(writerOptions: new EmailWriterOptions(conversionLossPolicy: EmailConversionLossPolicy.Warn)));
+            EmailStoreExportReport report = session.ExportToDirectory(destination, new EmailStoreExportOptions {
+                LossPolicy = OfficeLossPolicy.Report
+            });
 
             EmailStoreExportEntry entry = Assert.Single(report.Entries);
             Assert.True(entry.Succeeded);
@@ -281,17 +283,22 @@ public sealed class EmailStoreSessionTests {
     }
 
     [Fact]
-    public void Export_does_not_replace_existing_artifacts_without_explicit_policy() {
+    public void Export_keeps_existing_artifacts_when_file_conflict_is_fail() {
         string destination = Path.Combine(Path.GetTempPath(), "officeimo-store-export-" + Guid.NewGuid().ToString("N"));
         try {
             using var source = new MemoryStream(PstTestFileBuilder.Create());
             using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
-            EmailStoreExportReport first = session.ExportToDirectory(destination, new EmailStoreExportOptions(writerOptions: new EmailWriterOptions(conversionLossPolicy: EmailConversionLossPolicy.Warn)));
+            EmailStoreExportReport first = session.ExportToDirectory(destination, new EmailStoreExportOptions {
+                LossPolicy = OfficeLossPolicy.Report
+            });
             string path = Assert.Single(first.Entries).DestinationPath!;
             byte[] sentinel = Encoding.ASCII.GetBytes("existing artifact");
             File.WriteAllBytes(path, sentinel);
 
-            EmailStoreExportReport second = session.ExportToDirectory(destination, new EmailStoreExportOptions(writerOptions: new EmailWriterOptions(conversionLossPolicy: EmailConversionLossPolicy.Warn)));
+            EmailStoreExportReport second = session.ExportToDirectory(destination, new EmailStoreExportOptions {
+                FileConflict = OfficeFileConflictPolicy.Fail,
+                LossPolicy = OfficeLossPolicy.Report
+            });
 
             Assert.Equal(1, first.SucceededCount);
             EmailStoreExportEntry failed = Assert.Single(second.Entries);
@@ -345,8 +352,9 @@ public sealed class EmailStoreSessionTests {
             using var source = new MemoryStream(PstTestFileBuilder.Create());
             using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
 
-            EmailStoreMboxExportReport report = session.ExportToMbox(destination, new EmailStoreMboxExportOptions(
-                writerOptions: new EmailMailboxWriterOptions(new EmailWriterOptions(conversionLossPolicy: EmailConversionLossPolicy.Warn))));
+            EmailStoreMboxExportReport report = session.ExportToMbox(destination, new EmailStoreMboxExportOptions {
+                LossPolicy = OfficeLossPolicy.Report
+            });
 
             Assert.Equal(Path.GetFullPath(destination), report.DestinationPath);
             Assert.Equal(1, report.SucceededCount);
@@ -362,7 +370,7 @@ public sealed class EmailStoreSessionTests {
     }
 
     [Fact]
-    public void Mbox_export_refuses_existing_destination_by_default() {
+    public void Mbox_export_keeps_an_existing_destination_when_asked() {
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-store-mbox-" + Guid.NewGuid().ToString("N"));
         string destination = Path.Combine(directory, "archive.mbox");
         try {
@@ -371,10 +379,11 @@ public sealed class EmailStoreSessionTests {
             using var source = new MemoryStream(PstTestFileBuilder.Create());
             using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
 
-            EmailStoreMboxExportReport report = session.ExportToMbox(destination);
+            EmailStoreMboxExportReport report = session.ExportToMbox(destination,
+                new EmailStoreMboxExportOptions { FileConflict = OfficeFileConflictPolicy.Fail });
 
             Assert.Null(report.DestinationPath);
-            Assert.True(report.HasErrors);
+            Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_DESTINATION_EXISTS");
             Assert.Equal("existing", File.ReadAllText(destination));
         } finally {
             if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
@@ -389,7 +398,7 @@ public sealed class EmailStoreSessionTests {
             using EmailStoreSession session = CreateSession(new AttachmentAccessDeniedBackend());
 
             EmailStoreMboxExportReport report = session.ExportToMbox(destination,
-                new EmailStoreMboxExportOptions(continueOnError: true));
+                new EmailStoreMboxExportOptions { LossPolicy = OfficeLossPolicy.Report });
 
             Assert.Equal(2, report.Entries.Count);
             Assert.Equal(1, report.SucceededCount);
@@ -414,9 +423,7 @@ public sealed class EmailStoreSessionTests {
             using EmailStoreSession session = CreateSession(new AttachmentAccessDeniedBackend());
 
             EmailStoreMboxExportReport report = session.ExportToMbox(destination,
-                new EmailStoreMboxExportOptions(
-                    EmailStoreMboxExportFidelityPolicy.FailOnLoss,
-                    continueOnError: true));
+                new EmailStoreMboxExportOptions());
 
             Assert.Null(report.DestinationPath);
             Assert.False(File.Exists(destination));

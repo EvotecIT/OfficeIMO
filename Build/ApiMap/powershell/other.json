@@ -5115,7 +5115,7 @@
             },
             {
               "name": "LossPolicy",
-              "type": "OfficeIMO.Email.EmailConversionLossPolicy",
+              "type": "OfficeLossPolicy",
               "mandatory": false
             },
             {
@@ -5155,7 +5155,7 @@
             },
             {
               "name": "LossPolicy",
-              "type": "OfficeIMO.Email.EmailConversionLossPolicy",
+              "type": "OfficeLossPolicy",
               "mandatory": false
             },
             {
@@ -5185,7 +5185,7 @@
         {
           "title": "Inspect an interrupted migration",
           "description": "Checks the plan with the same options used to create the checkpoint.",
-          "code": "Get-OfficeEmailMigrationPlan -Path Archive.pst -OutputDirectory Migrated -LossPolicy Warn -CheckpointInterval 32 -Resume"
+          "code": "Get-OfficeEmailMigrationPlan -Path Archive.pst -OutputDirectory Migrated -LossPolicy Report -CheckpointInterval 32 -Resume"
         }
       ]
     },
@@ -5218,7 +5218,7 @@
             },
             {
               "name": "LossPolicy",
-              "type": "OfficeIMO.Email.EmailConversionLossPolicy",
+              "type": "OfficeLossPolicy",
               "mandatory": false
             },
             {
@@ -5258,7 +5258,7 @@
             },
             {
               "name": "LossPolicy",
-              "type": "OfficeIMO.Email.EmailConversionLossPolicy",
+              "type": "OfficeLossPolicy",
               "mandatory": false
             },
             {
@@ -5288,7 +5288,7 @@
         {
           "title": "Resume a migration",
           "description": "Continues from the durable checkpoint using the same options as the interrupted migration.",
-          "code": "Convert-OfficeEmailStore -Path Archive.pst -OutputDirectory Migrated -LossPolicy Warn -CheckpointInterval 32 -Resume"
+          "code": "Convert-OfficeEmailStore -Path Archive.pst -OutputDirectory Migrated -LossPolicy Report -CheckpointInterval 32 -Resume"
         }
       ]
     },
@@ -5633,7 +5633,13 @@
               "notes": "Replaces -ConversionLossPolicy. Default fails on loss (old Block, unchanged); -AllowLoss writes and warns about each loss (old Warn/Allow)."
             },
             {
-              "name": "UsePreservedRawSource",
+              "name": "FileConflict",
+              "type": "OfficeFileConflictPolicy",
+              "mandatory": false,
+              "notes": "Replace (the default) or Fail, which keeps an existing file."
+            },
+            {
+              "name": "PreserveRawSource",
               "type": "switch",
               "mandatory": false
             },
@@ -5759,7 +5765,7 @@
         {
           "title": "Write a mailbox with message settings",
           "description": "Uses the preserved raw source of each message where possible.",
-          "code": "$message = New-OfficeEmailWriterOptions -UsePreservedRawSource\n$options = New-OfficeEmailMailboxWriterOptions -MessageOptions $message -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\copy.mbox -Options $options"
+          "code": "$message = New-OfficeEmailWriterOptions -PreserveRawSource\n$options = New-OfficeEmailMailboxWriterOptions -MessageOptions $message -Variant Mboxrd\nSave-OfficeEmailMailbox -Document $mailbox -Path .\\Archive\\copy.mbox -Options $options"
         }
       ]
     },

@@ -284,7 +284,7 @@ public sealed partial class MhtmlDocument {
 
     /// <summary>Serializes the archive to deterministic MHTML bytes.</summary>
     public byte[] ToBytes(EmailWriterOptions? options = null) =>
-        new EmailDocumentWriter(options ?? EmailWriterOptions.Default).ToBytes(_mimeDocument, EmailFileFormat.Eml);
+        new EmailDocumentWriter(options ?? new EmailWriterOptions()).ToBytes(_mimeDocument, EmailFileFormat.Eml);
 
     /// <summary>Saves the archive to a file.</summary>
     public void Save(string path, EmailWriterOptions? options = null) {

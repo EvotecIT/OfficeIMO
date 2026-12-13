@@ -18,7 +18,7 @@ internal static class Zip64WriterEvidence {
             string path = Path.Combine(args[0], name);
             using (var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write)) {
                 using ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.Zip,
-                    new ZipArchiveWriterOptions { UseDataDescriptors = useDescriptors });
+                    new ZipArchiveWriterOptions { DataDescriptors = useDescriptors });
                 writer.Add(ArchiveWriteEntry.File("large.bin", () => new ProbePayload()));
             }
             using var archive = ZipFile.OpenRead(path);

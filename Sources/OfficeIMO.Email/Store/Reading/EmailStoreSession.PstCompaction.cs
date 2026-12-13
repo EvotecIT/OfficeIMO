@@ -110,19 +110,19 @@ public sealed partial class EmailStoreSession {
         if (!plan.IsExecutable) throw new InvalidOperationException(
             "The PST compaction plan has blocking diagnostics and cannot be executed.");
         EmailStorePstCompactionOptions effective = plan.Options;
-        var conversionOptions = new EmailStorePstConversionOptions(
-            overwriteExisting: effective.OverwriteExisting,
-            failOnLoss: effective.FailOnLoss,
-            continueOnItemError: effective.ContinueOnItemError,
-            includeAssociatedItems: effective.IncludeAssociatedItems,
-            includeOrphanedItems: effective.IncludeOrphanedItems,
-            includeSearchFolders: effective.IncludeSearchFolders,
-            maxItems: effective.MaxItems,
-            maxNestedMessageDepth: effective.MaxNestedMessageDepth,
-            displayName: effective.DisplayName,
-            verifyAfterWrite: true,
-            verificationOptions: effective.VerificationOptions,
-            maxVerificationIssues: effective.MaxVerificationIssues);
+        var conversionOptions = new EmailStorePstConversionOptions {
+            FileConflict = effective.OverwriteExisting ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
+            LossPolicy = effective.FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report,
+            ContinueOnError = effective.ContinueOnItemError,
+            IncludeAssociatedItems = effective.IncludeAssociatedItems,
+            IncludeOrphanedItems = effective.IncludeOrphanedItems,
+            IncludeSearchFolders = effective.IncludeSearchFolders,
+            MaxItems = effective.MaxItems,
+            MaxNestedMessageDepth = effective.MaxNestedMessageDepth,
+            DisplayName = effective.DisplayName,
+            VerificationOptions = effective.VerificationOptions,
+            MaxVerificationIssues = effective.MaxVerificationIssues
+        };
         EmailStorePstConversionReport conversion = ExportToPst(
             plan.DestinationPath, conversionOptions, cancellationToken);
         return new EmailStorePstCompactionReport(plan, conversion);

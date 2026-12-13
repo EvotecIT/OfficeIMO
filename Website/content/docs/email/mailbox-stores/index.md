@@ -100,21 +100,23 @@ $mailbox | Save-OfficeEmailMailbox -Path .\copy.mbox
 
 ## Convert an OST, OLM, or mbox store to PST
 
-`ExportToPst` and `EmailStoreConverter.ConvertToPst` write a new PST and, by default, verify it against the source after writing.
+`ExportToPst` and `EmailStoreConverter.ConvertToPst` write a new PST and, by default, verify it against the source after writing. A conversion that would lose content stops and leaves the destination unchanged; the examples set `LossPolicy` to `Report`, which skips what cannot be read and lists every loss in the report.
 
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Email.Store;
 
 using EmailStoreSession source = EmailStoreSession.Open("mailbox.ost");
 
 EmailStorePstConversionReport report = source.ExportToPst(
     "mailbox-export.pst",
-    new EmailStorePstConversionOptions(
-        continueOnItemError: true,
-        includeAssociatedItems: true,
-        includeOrphanedItems: true));
+    new EmailStorePstConversionOptions {
+        LossPolicy = OfficeLossPolicy.Report,
+        IncludeAssociatedItems = true,
+        IncludeOrphanedItems = true
+    });
 
 Console.WriteLine($"Converted: {report.ConvertedItems}");
 Console.WriteLine($"Skipped: {report.SkippedItems}");
@@ -124,6 +126,7 @@ Console.WriteLine($"Verified: {report.Verification?.IsSuccessful}");
 For a path-to-path conversion with explicit input limits:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Email.Store;
 
 var readerOptions = new EmailStoreReaderOptions(
@@ -135,7 +138,7 @@ EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
     "archive.olm",
     "archive.pst",
     readerOptions,
-    new EmailStorePstConversionOptions(continueOnItemError: true));
+    new EmailStorePstConversionOptions { LossPolicy = OfficeLossPolicy.Report });
 
 Console.WriteLine($"{report.ConvertedItems} converted, {report.SkippedItems} skipped");
 ```
@@ -159,9 +162,10 @@ using EmailStoreSession source = EmailStoreSession.Open("source.ost");
 
 EmailStorePstConversionReport report = source.ExportToPst(
     "destination.pst",
-    new EmailStorePstConversionOptions(
-        verificationOptions: verificationOptions,
-        verificationManifestPath: "destination.verification.tsv"));
+    new EmailStorePstConversionOptions {
+        VerificationOptions = verificationOptions,
+        VerificationManifestPath = "destination.verification.tsv"
+    });
 
 if (report.Verification is { IsSuccessful: false } verification) {
     foreach (EmailStorePstVerificationIssue issue in verification.Issues) {
