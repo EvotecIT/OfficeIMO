@@ -266,7 +266,7 @@ content is not written; set `LossPolicy` to `Report` to write it and keep each l
 replaced unless `FileConflict` is `Fail`. `Selection` picks the folder and items, `Output` the directory layout and
 failure handling, and `MaxOutputBytes` limits the whole export. Per-item failures and fidelity warnings remain visible in the export report. Maildir export
 creates `tmp`, `new`, and `cur`; when the destination file system cannot represent the `:2,` flag suffix, flags stay
-in the preservation manifest, where OfficeIMO reads them back, and the report mentions it. Without the manifest they count as a loss. `EmailStoreEmlxWriter` is also public for writing
+in the preservation manifest, where OfficeIMO reads them back, and the report mentions it. Without the manifest they count as a loss. Each export replaces the manifest, so use a new directory for every Maildir export there. `EmailStoreEmlxWriter` is also public for writing
 one EMLX artifact directly. Store export, mbox, recovery, merge, and split reports implement
 `OfficeConversionReport`; inspect `Diagnostics` or call `ThrowIfLoss()` to distinguish approximations,
 omissions, and failures. A single mbox file is checked while it is

@@ -364,6 +364,8 @@ public sealed class EmailStoreMailboxConversionTests {
             // The layout Windows gets: backslashes in the path, and the flags only in their own column.
             File.WriteAllText(Path.Combine(root, "officeimo-email-store-export.tsv"),
                 "ItemId\tFolderId\tAssociated\tRecovered\tSucceeded\tBytes\tRelativePath\tMaildirFlags\tDiagnosticCount\tReceivedAtUtc\r\n" +
+                // Rows of messages that were deleted since do not matter.
+                string.Concat(Enumerable.Repeat("0\tinbox\tfalse\tfalse\ttrue\t20\tInbox\\new\\gone.officeimo\tS\t0\t\r\n", 2_000)) +
                 "1\tinbox\tfalse\tfalse\ttrue\t20\tInbox\\new\\" + message + "\tFRS\t0\t\r\n");
 
             using EmailStoreSession session = EmailStoreSession.Open(root);
@@ -372,6 +374,24 @@ public sealed class EmailStoreMailboxConversionTests {
             // Another program moves a message to cur when it takes it over, and its own state counts from then on.
             Assert.Equal(restored, document.MessageMetadata.IsRead == true);
             Assert.Equal(restored, document.Properties.TryGetValue("Emlx:Flag:Answered", out object? answered) && answered is true);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void OversizedManifestRowIsReportedAndKeepsTheMessagesReadable() {
+        string root = CreateRoot();
+        try {
+            foreach (string name in new[] { "cur", "new", "tmp" }) Directory.CreateDirectory(Path.Combine(root, "Inbox", name));
+            File.WriteAllText(Path.Combine(root, "Inbox", "new", "item.0123.officeimo"), "Subject: Kept\r\n\r\nBody");
+            File.WriteAllText(Path.Combine(root, "officeimo-email-store-export.tsv"),
+                "RelativePath\tMaildirFlags\n" + new string('x', 70_000) + "\tS\n");
+
+            using EmailStoreSession session = EmailStoreSession.Open(root);
+
+            Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_MAILDIR_MANIFEST_UNREADABLE");
+            Assert.True(ReadAll(session).ContainsKey("Kept"));
         } finally {
             Directory.Delete(root, recursive: true);
         }
