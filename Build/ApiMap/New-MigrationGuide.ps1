@@ -195,8 +195,8 @@ if ($Version -ne '3.6') {
     $index.Add('')
     $index.Add($release.intro.Trim())
     $index.Add('')
-    $index.Add('| Area | Packages | Changes |')
-    $index.Add('| --- | --- | --- |')
+    $index.Add('| Area | Packages |')
+    $index.Add('| --- | --- |')
     foreach ($area in $areas) {
         $lines = [System.Collections.Generic.List[string]]::new()
         $lines.Add("# $($release.title): $($area.title)")
@@ -222,7 +222,7 @@ if ($Version -ne '3.6') {
         }
         while ($lines[$lines.Count - 1] -eq '') { $lines.RemoveAt($lines.Count - 1) }
         $outputs["$($area.id).md"] = ($lines -join "`n") + "`n"
-        $index.Add("| [$($area.title)]($($area.id).md) | $packages | $(@($area.entries).Count) |")
+        $index.Add("| [$($area.title)]($($area.id).md) | $packages |")
     }
     $outputs['README.md'] = ($index -join "`n") + "`n"
 

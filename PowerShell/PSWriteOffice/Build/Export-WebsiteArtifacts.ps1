@@ -8,8 +8,9 @@ assemblies, the manifest and help must match the source. -ArtifactsOnly limits t
 writes to ArtifactsRoot; the native build still regenerates Docs. BuildOutputRoot holds
 the retained build staging directory. Command metadata uses a clean child process of the
 same PowerShell host. BuildOutputRoot and custom ArtifactsRoot must be outside the
-source checkout. The default WebsiteArtifacts target refreshes the tracked snapshot;
-commit that output before another export. Requires PSPublishModule 3.0.197 or newer
+source checkout. The default WebsiteArtifacts target refreshes the tracked
+release snapshot; refresh it for a release, not with each command change. Commit that
+output before another export. Requires PSPublishModule 3.0.197 or newer
 to include PowerShell's WhatIf and Confirm switches in the generated syntax.
 .EXAMPLE
 ./Build/Export-WebsiteArtifacts.ps1 -RepositoryRoot ./release-source -ArtifactsRoot ../website-api -BuildOutputRoot ../website-builds -ArtifactsOnly
