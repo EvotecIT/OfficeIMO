@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
                 yield return new object[] { "body", "wrapper", wrapper };
                 yield return new object[] { "body", "bookmark", wrapper };
             }
-            foreach (string extent in new[] { "keptCellRow", "keptCellTab", "keptCellBreak" }) {
+            foreach (string extent in new[] { "keptCellInserted", "keptCellChanged", "keptCellRow", "keptCellTab", "keptCellBreak" }) {
                 yield return new object[] { "cell", "picture", extent };
             }
             yield return new object[] { "cell", "picture", "keptCellMiddle" };
@@ -26,6 +26,7 @@ namespace OfficeIMO.Tests {
                 yield return new object[] { location, "picture", "keptCell" };
                 yield return new object[] { location, "picture", "keptCellReplacement" };
             }
+            yield return new object[] { "cell", "table", "nestedOut" };
             yield return new object[] { "body", "table", "boxFirst" };
             yield return new object[] { "body", "table", "between" };
             yield return new object[] { "body", "control", "nested" };
@@ -94,6 +95,11 @@ namespace OfficeIMO.Tests {
                     var picture = first.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single();
                     picture.Remove();
                     var runWithPicture = new Run(picture);
+                    if (edited && extent == "keptCellInserted") {
+                        block.GetFirstChild<TableGrid>()!.Append(new GridColumn { Width = "1200" });
+                        block.GetFirstChild<TableRow>()!.PrependChild(new TableCell(new Paragraph(new Run(new Text("New")))));
+                    }
+                    if (edited && extent == "keptCellChanged") first.Descendants<Text>().First().Text = "City";
                     if (edited && extent == "keptCellRow") block.Append(new TableRow(new TableCell(new Paragraph(new Run(new Text("Extra row"))))));
                     if (extent == "keptCellTab") first.Append(new Run(new TabChar()));
                     if (extent == "keptCellBreak") first.Append(new Run(new Break()));
@@ -141,6 +147,16 @@ namespace OfficeIMO.Tests {
                     if (extent == "outside") last = tail;
                 }
 
+                if (extent == "nestedOut") {
+                    var outer = new TableCell(new Paragraph(new Run(new Text("Kept"))));
+                    if (!edited) {
+                        block.Remove();
+                        outer.Append(block);
+                    }
+                    outer.Append(new Paragraph());
+                    body.PrependChild(new Table(new TableProperties(), new TableGrid(new GridColumn { Width = "1200" }), new TableRow(outer)));
+                    continue;
+                }
                 if (extent is "between" or "boxFirst") {
                     var table = new Table(new TableProperties(), new TableGrid(new GridColumn { Width = "1200" }),
                         new TableRow(new TableCell(new Paragraph(new Run(new Text("Kept"))))));
@@ -240,6 +256,13 @@ namespace OfficeIMO.Tests {
                         Assert.Equal(File.ReadAllBytes(expected[i]), bytes.ToArray());
                     }
                     if (picturesOnly) continue;
+                    if (extent == "keptCellChanged") {
+                        var cell = Assert.Single(body.Descendants<TableCell>());
+                        Assert.Equal(accept ? "City" : "Address", cell.InnerText);
+                        if (!accept) Assert.Same(cell, pictures[0].Ancestors<TableCell>().First());
+                        Assert.Equal(new[] { "Tail" }, body.Elements<Paragraph>().Where(p => !p.Descendants<TextBoxContent>().Any()).Select(p => p.InnerText));
+                        continue;
+                    }
                     if (extent == "mergedRun") {
                         var paragraph = Assert.Single(body.Descendants<Paragraph>(), p => p.InnerText == "BeforeAfter");
                         Assert.Equal(place == "body" ? 0 : place == "cell" ? 1 : 2, paragraph.Ancestors<Table>().Count());
@@ -254,6 +277,11 @@ namespace OfficeIMO.Tests {
                 }
                 var text = Assert.Single(body.Descendants<Text>(), t => t.Text == "Address");
                 Assert.Equal(accept && !retainedText, text.Ancestors<TextBoxContent>().Any());
+                if (extent == "nestedOut") {
+                    Assert.Equal(accept ? "Kept" : "KeptAddress", Assert.Single(body.Elements<Table>()).InnerText);
+                    Assert.Equal(accept ? 1 : 2, text.Ancestors<Table>().Count());
+                    continue;
+                }
                 if (extent is "customXml" or "blockControl") {
                     if (kind == "sourceWrapper") {
                         Assert.Equal(new[] { "Address", "Tail" }, body.Elements()
@@ -316,6 +344,10 @@ namespace OfficeIMO.Tests {
                         break;
                     case "picture":
                         var blip = Assert.Single(body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+                        if (extent == "keptCellInserted") {
+                            Assert.Equal(accept ? new[] { "New", "Address" } : new[] { "Address" },
+                                body.Elements<Table>().Single().Descendants<TableCell>().Select(c => c.InnerText).Where(value => value.Length > 0));
+                        }
                         if (extent == "keptCellRow") {
                             Assert.Equal(accept ? new[] { "Address", "Extra row" } : new[] { "Address" },
                                 body.Elements<Table>().Single().Elements<TableRow>().Select(r => r.InnerText));

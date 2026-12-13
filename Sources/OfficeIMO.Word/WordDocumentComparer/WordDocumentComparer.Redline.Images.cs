@@ -31,19 +31,47 @@ namespace OfficeIMO.Word {
                     if (!holder.Exists || moves.Restores(original.Run)) continue;
                     var source = AncestorW(original.Run, "p");
                     var paragraph = targetForSourceParagraph(source);
-                    bool retained = moves.KeptCells.ContainsKey(source) ||
-                        paragraph.Exists && BlockContainer(paragraph).Is(W, "body") &&
-                        GetParagraphText(source).Length != 0 && GetParagraphText(source) == GetParagraphText(paragraph);
-                    if (!retained) {
-                        if (!BlockContainer(source).Is(W, "body")) continue;
-                        paragraph = holder;
+                    bool retained = paragraph.Exists && paragraph.IsAttached && (moves.KeptCells.ContainsKey(source) ||
+                        BlockContainer(paragraph).Is(W, "body") && GetParagraphText(source).Length != 0 &&
+                        GetParagraphText(source) == GetParagraphText(paragraph));
+                    void Restore(OfficeXmlNode destination) {
+                        var copy = CloneImageRunForPart(destination, original, edited.Part, targetDocument);
+                        if (!copy.Exists) {
+                            // If an ancillary source relationship is unavailable,
+                            // the same picture in this part already has usable ids.
+                            if (GetRedlineImageIdentity(original) != GetRedlineImageIdentity(edited)) return;
+                            copy = CloneImageOnlyRun(destination, edited);
+                            WordDrawingIdAllocator.Reassign(targetDocument.Document!, copy);
+                            RefreshClonedVmlIds(targetDocument, copy);
+                        }
+                        var deletion = WrapRunAsDeleted(destination, copy, options);
+                        var before = retained ? RetainedPictureAnchor(original, source, destination) : default;
+                        edited.Restored = before.Exists ? destination.InsertBefore(deletion, before) : destination.Append(deletion);
                     }
-                    var copy = CloneImageRunForPart(paragraph, original, edited.Part, targetDocument);
-                    if (!copy.Exists) continue;
-                    var deletion = WrapRunAsDeleted(paragraph, copy, options);
-                    if (retained) moves.StandaloneHolders.Add(holder);
-                    var before = retained ? RetainedPictureAnchor(original, source, paragraph) : default;
-                    edited.Restored = before.Exists ? paragraph.InsertBefore(deletion, before) : paragraph.Append(deletion);
+                    if (HasAncestorW(source, "tc")) {
+                        // A cell rewrite can replace the paragraph. A whole row
+                        // deletion can also have brought the picture back already.
+                        moves.StandaloneHolders.Add(holder);
+                        moves.PendingPictures.Add((source, () => {
+                            if (retained && paragraph.IsAttached && RestorationAnchor(paragraph).Exists) {
+                                Restore(paragraph);
+                                return;
+                            }
+                            var container = moves.NearestContainer(source, BodyOf(targetDocument.Main));
+                            if (container.Is(W, "tc")) {
+                                Restore(BlocksIn(container, "p").FirstOrDefault() is { Exists: true } p
+                                    ? p : container.Append(container.CreateElement(W, "p")));
+                            } else {
+                                var anchor = container.Is(W, "tbl") ? container : holder;
+                                var line = anchor.InsertAfterSelf(anchor.CreateElement(W, "p"));
+                                TrackParagraphMark(line, "del", options);
+                                Restore(line);
+                            }
+                        }));
+                    } else {
+                        if (retained) moves.StandaloneHolders.Add(holder);
+                        Restore(retained ? paragraph : holder);
+                    }
                     rewrittenTargetImages.Add(pair.TargetIndex);
                     insertedSourceImages.Add(pair.SourceIndex);
                 }

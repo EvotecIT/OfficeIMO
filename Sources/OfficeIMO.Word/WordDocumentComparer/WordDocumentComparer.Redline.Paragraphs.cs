@@ -1615,7 +1615,7 @@ namespace OfficeIMO.Word {
             if (targetLocalIndex >= 0 && targetLocalIndex < targetPartEntries.Count) {
                 OfficeXmlNode anchor = RestorationAnchor(targetPartEntries[targetLocalIndex].Paragraph, block: true, sourceEntry.Paragraph);
                 anchor = OutsideContentControlsOf(anchor, sourceEntry.Paragraph);
-                return anchor.Parent.InsertBefore(paragraph, anchor);
+                if (anchor.Exists && anchor.IsAttached) return anchor.Parent.InsertBefore(paragraph, anchor);
             }
 
             if (!targetContainer.IsNone) {

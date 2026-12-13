@@ -272,6 +272,15 @@ namespace OfficeIMO.Word {
                 if (!trackedRows.Contains(item.Row)) item.Insert();
             }
             ApplyTableFindings(sourceTables, targetTables, trackedRows, target, result, options, TargetForSourceParagraph, stories.Boxes);
+            foreach (var picture in stories.Boxes.PendingPictures) {
+                if (!InRestoredRow(picture.Source) && !stories.KeepsPictureInDeletedBlockControlTable(picture.Source)) picture.Restore();
+            }
+            bool InRestoredRow(OfficeXmlNode node) {
+                for (; node.Exists; node = node.Parent) {
+                    if (node.Is(W, "tr") && trackedRows.Contains(node)) return true;
+                }
+                return false;
+            }
             stories.Boxes.TrackStandaloneHolders(BodyOf(source.Main), TargetForSourceParagraph, options);
             foreach (var item in rowControls) {
                 if (!trackedRows.Contains(item.Row)) item.Insert();

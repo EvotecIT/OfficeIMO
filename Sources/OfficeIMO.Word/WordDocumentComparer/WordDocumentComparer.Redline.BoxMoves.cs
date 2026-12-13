@@ -67,8 +67,31 @@ namespace OfficeIMO.Word {
                     child.Children().ToList().All(node => node.Is(W, "rPr") || node.Is(W, "t") && node.InnerText.Length == 0);
             }
 
+            internal HashSet<OfficeXmlNode> MovedTables { get; } = new();
             internal HashSet<OfficeXmlNode> BoxedTables { get; } = new();
             internal Dictionary<OfficeXmlNode, OfficeXmlNode> KeptCells { get; } = new();
+            private readonly Dictionary<OfficeXmlNode, OfficeXmlNode> _survivors = new();
+            internal List<(OfficeXmlNode Source, Action Restore)> PendingPictures { get; } = new();
+
+            // Work outwards from the original location. Never put a deleted
+            // copy in a row or drawing that rejection will remove.
+            internal OfficeXmlNode NearestContainer(OfficeXmlNode source, OfficeXmlNode body) {
+                for (var node = source.Parent; node.Exists; node = node.Parent) {
+                    if (!_survivors.TryGetValue(node, out var target) || !target.IsAttached || RestorationAnchor(target).IsNone) continue;
+                    if (!node.Is(W, "tr")) return target;
+                    // A deleted cell has no direct match. Prefer its nearest
+                    // surviving sibling over a new cell at the same index.
+                    var cells = RowCells(node);
+                    int index = cells.FindIndex(cell => source.IsInside(cell));
+                    foreach (var i in Enumerable.Range(0, cells.Count).OrderBy(i => Math.Abs(i - index))) {
+                        if (_survivors.TryGetValue(cells[i], out var sibling) && sibling.IsAttached) return sibling;
+                    }
+                    var first = RowCells(target).FirstOrDefault();
+                    if (first.Exists) return first;
+                }
+                return body;
+            }
+
             internal List<MatchedIndexPair> TablePairs { get; } = new();
             internal Dictionary<string, string> Permissions { get; } = new(StringComparer.Ordinal);
             private readonly List<OfficeXmlNode> _originals = new();
@@ -92,17 +115,26 @@ namespace OfficeIMO.Word {
                 if (RedlineStories.IncludesScope(options, WordComparisonScope.Table)) {
                     var rows = result.Findings.Where(finding => finding.Scope == WordComparisonScope.TableRow)
                         .ToLookup(finding => TryParseTableRowLocation(finding.Location, out int table, out _) ? table : -1);
+                    var cells = result.Findings.Where(finding => finding.Scope == WordComparisonScope.TableCell)
+                        .ToLookup(finding => TryParseTableCellLocation(finding.Location, out int table, out int row, out _)
+                            ? (table, finding.DeletedCellTargetRow ?? row) : (-1, -1));
                     foreach (var pair in RedlinePairs(result, WordComparisonScope.Table, sources.Count, targets.Count)) {
                         var original = sources[pair.SourceIndex].Table;
                         var edited = targets[pair.TargetIndex].Table;
-                        if (BlockContainer(original).Is(W, "body")) {
-                            if (BoxedTables.Count != 0) TablePairs.Add(pair);
-                            if (BoxedTables.Contains(edited)) Add(original, edited);
+                        if (BoxedTables.Contains(edited) && sources[pair.SourceIndex].PartKey == BodyPartKey) {
+                            // Only the outermost moved table needs a copy. Its
+                            // nested rows come back with the enclosing cell.
+                            if (MovedTables.Contains(AncestorW(original, "tbl"))) continue;
+                            MovedTables.Add(original);
+                            TablePairs.Add(pair);
+                            Add(original, edited);
+                        } else if (BoxedTables.Count != 0 && BlockContainer(original).Is(W, "body")) {
+                            TablePairs.Add(pair);
                         }
                         // Nested tables have their own row findings and table index.
                         if (sources[pair.SourceIndex].PartKey == BodyPartKey && targets[pair.TargetIndex].PartKey == BodyPartKey &&
                             !HasAncestorW(edited, "txbxContent")) {
-                            PairRetainedCells(original, edited, rows[pair.TargetIndex]);
+                            PairRetainedCells(original, edited, rows[pair.TargetIndex], row => cells[(pair.TargetIndex, row)]);
                         }
                     }
                 }
@@ -119,17 +151,23 @@ namespace OfficeIMO.Word {
 
             // The paragraph matcher excludes cells. Keep the corresponding
             // paragraph for range endpoints and pictures in unchanged cells.
-            private void PairRetainedCells(OfficeXmlNode original, OfficeXmlNode edited, IEnumerable<WordComparisonFinding> rows) {
+            private void PairRetainedCells(OfficeXmlNode original, OfficeXmlNode edited, IEnumerable<WordComparisonFinding> rows,
+                Func<int, IEnumerable<WordComparisonFinding>> cellChanges) {
+                _survivors[original] = edited;
                 var sourceRows = TableRows(original);
                 var targetRows = TableRows(edited);
                 foreach (var row in RedlinePairs(rows, sourceRows.Count, targetRows.Count)) {
+                    _survivors[sourceRows[row.SourceIndex]] = targetRows[row.TargetIndex];
                     var cells = RowCells(sourceRows[row.SourceIndex]);
                     var retained = RowCells(targetRows[row.TargetIndex]);
-                    for (int i = 0; i < Math.Min(cells.Count, retained.Count); i++) {
-                        var paragraphs = BlocksIn(cells[i], "p").ToList();
+                    foreach (var pair in RedlinePairs(cellChanges(row.TargetIndex), cells.Count, retained.Count)) {
+                        var cell = cells[pair.SourceIndex];
+                        var target = retained[pair.TargetIndex];
+                        _survivors[cell] = target;
+                        var paragraphs = BlocksIn(cell, "p").ToList();
                         if (!paragraphs.Any(p => HasPictures(p) || p.Children().ToList().Any(node =>
                             IsPermission(node) || IsCommentMarker(node) || node.Is(W, "bookmarkStart") || node.Is(W, "bookmarkEnd")))) continue;
-                        var targets = BlocksIn(retained[i], "p").ToList();
+                        var targets = BlocksIn(target, "p").ToList();
                         foreach (var match in FindMatchingIndexes(paragraphs.Select(GetParagraphText).ToList(),
                             targets.Select(GetParagraphText).ToList(), StringComparer.Ordinal)) {
                             KeptCells[paragraphs[match.SourceIndex]] = targets[match.TargetIndex];
