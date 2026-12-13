@@ -80,27 +80,21 @@ using OfficeIMO.Access;
 using OfficeIMO.Workflows;
 
 using var source = AccessDocument.Load("customers.accdb");
-var export = AccessDataWorkflow.ExportTable(source, "Customers", "customers.csv", maxRows: 10000);
-Console.WriteLine(export.RowsWritten);
+var export = source.Tables["Customers"].SaveAsCsv("customers.csv", new AccessTableExportOptions { MaxRows = 10_000 });
+Console.WriteLine(export.ItemsWritten);
 ```
 
-Choose a CSV or XLSX destination for a scalar table. CSV escapes formula-like text and represents null and empty text as blank fields.
-For a table with attachments, call `AccessDataWorkflow.ExportAttachments(source, "Customers", "Files", "customer-files")`.
-The directory must be new. The result maps generated names to the stored file metadata.
+Use `SaveAsExcel` for an XLSX workbook. CSV escapes formula-like text and represents null and empty text as blank fields. An existing file is replaced unless you set `FileConflict`. To extract attachments, call `source.Tables["Customers"].ExportAttachments("Files", "customer-files")` from `OfficeIMO.Access`. The directory must be new. The result maps generated names to the stored file metadata.
 
 ### Export an Access report
 
-Use `AccessReportWorkflow.Prepare` to capture [paginated Access report pages](../OfficeIMO.Access/README.md) once. The returned `ReportResult` supports PDF, fixed HTML and PNG exports after the database has closed. It keeps paper dimensions, margins, clipping, page numbers and control positions. It contains no datasets or editable report definition.
-
-Reference `OfficeIMO.Reporting.Html` for `SaveAsFixedHtml`. Supply a regular TrueType font that you have permission to embed for PDF and raster output. Fixed HTML uses inline SVG and requests that family on the viewer’s system. Printing at the intended size requires a browser that supports named CSS pages.
+Prepare a report, supply its rows and save the [paginated pages](../OfficeIMO.Access/README.md#draw-report-pages) as PDF, HTML or images. Paper size, margins, clipping, page numbers and control positions stay the same in each format.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Access;
-using OfficeIMO.Pdf;
-using OfficeIMO.Reporting.Html;
-using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Drawing;
 using OfficeIMO.Workflows;
-using System.Globalization;
 
 using var source = AccessDocument.Load("inventory.accdb");
 var plan = source.Reports["StockSummary"].PrepareReport();
@@ -108,34 +102,19 @@ var rows = new[] {
     new AccessRowValues { ["Item"] = "Paper", ["Units"] = 12 },
     new AccessRowValues { ["Item"] = "Ink", ["Units"] = 3 }
 };
-var paper = new AccessReportPageSettings(11908, 16840, 360, 360, 360, 360);
-var pages = plan.Paginate("Stock", rows, CultureInfo.InvariantCulture,
-    new DateTime(2025, 1, 23), paper);
-var font = PdfEmbeddedFontFamily.FromFiles("Arial", "arial.ttf");
-var result = AccessReportWorkflow.Prepare(pages, font, maxPages: 100);
-result.SaveAsPdf("StockSummary.pdf");
-result.SaveAsFixedHtml("StockSummary.html");
-result.SavePageAsPng(1, "StockSummary.png", dpi: 144);
+var paper = new AccessReportPageSettings(OfficePageSizes.A4, OfficeLength.Inches(0.25));
+var pages = plan.Paginate(rows, paper).ToArray();
+
+pages.SaveAsPdf("StockSummary.pdf");
+pages.SaveAsHtml("StockSummary.html", new AccessHtmlExportOptions { Title = "Stock summary" });
+pages.SaveAsImages("StockSummary", new AccessImageExportOptions { Scale = 1.5 });
 ```
 
-The example expects a report bound to `Stock` with `Item` and `Units` fields. Supply filtered and ordered rows for the report. Access events, macros and saved queries stay inert. Composition consumes the page sequence once and rejects empty input or a page count above `maxPages` before returning a document. Pass a cancellation token to `Paginate` and your chosen export method to cancel either step.
+The example expects a report with `Item` and `Units` fields. Supply filtered and ordered rows for the report. Access events, macros and saved queries stay inert. `ToArray` keeps the pages for several exports. For one large PDF or HTML file, pass the sequence from `Paginate` directly so each page is read once.
 
-Preparation defaults to 1,000 pages and accepts up to 100,000 controls and four million characters in string values across the report. `Prepare`, `CreatePdf` and `ToFixedHtml` each accept up to 64 MiB of embedded PNG data per report. Every placement counts, including repeated logos. Split larger reports into batches before export. To work directly with a PDF document use `AccessReportWorkflow.CreatePdf`. To generate an HTML string with each page’s default font use `AccessReportWorkflow.ToFixedHtml`.
+PDF text is embedded and searchable. Set `AccessPdfExportOptions.Font` to choose the font. Without it the export embeds the installed Arial, Liberation Sans or Arimo and fails when none is available. Images use the same fallback. Set `FontFamily` and register the font bytes in `Fonts` for output that does not depend on the computer. HTML uses inline SVG with a page per sheet and requests the font on the viewer's system.
 
-For batch image export, supply a list of paginated pages and register the report font. A scale of 1 produces 96 dpi. The example uses 144 dpi and limits the input to 100 pages before writing any files.
-
-```csharp
-var imagePages = plan.Paginate("Stock", rows, CultureInfo.InvariantCulture,
-    new DateTime(2025, 1, 23), paper).Take(101).ToArray();
-if (imagePages.Length > 100) throw new InvalidOperationException("Report exceeds 100 pages.");
-
-var images = new AccessReportImageOptions { Scale = 1.5, MaxOutputs = 100 };
-images.Fonts.Add("Arial", File.ReadAllBytes("arial.ttf"));
-var report = AccessReportWorkflow.SaveAsImages(imagePages, "StockSummary", images);
-Console.WriteLine(report.ItemsWritten);
-```
-
-`AccessReportImageOptions` defaults to PNG and rejects lossy substitutions. `PageSelector` uses one-based positions in the supplied list and preserves repeats. `ToImages` returns encoded images or delivers each to a consumer. `SaveAsImages` writes individual files and returns a conversion report. Both offer asynchronous overloads. A failure or cancellation can leave previously delivered images or saved files in place.
+All three exports fail instead of dropping content. Set `LossPolicy = OfficeLossPolicy.Report` to accept reductions and read them in the returned report. `MaxPages` limits PDF and HTML, and `MaxOutputs` limits images. Each export accepts up to 64 MiB of embedded PNG data per report, counting every placement. A scale of 1 produces 96 dpi images. `PageSelector` uses one-based positions and preserves repeats. Every method has an asynchronous overload, and `ToPdf`, `ToHtml` and `ToImages` return the output in memory.
 
 ## Print a document
 
