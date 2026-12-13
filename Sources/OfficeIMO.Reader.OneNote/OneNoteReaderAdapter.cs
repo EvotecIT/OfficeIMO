@@ -250,14 +250,14 @@ internal static partial class OneNoteReaderAdapter {
     }
 
     private static OneNoteMarkdownExportOptions CreateProjectionValidationOptions(ReaderOneNoteOptions options) {
-        return new OneNoteMarkdownExportOptions {
+        return OneNoteMarkdownExportOptions.CreateEffective(new OneNoteMarkdownExportOptions {
             // Reader metadata counts all related pages even when their chunk projection is disabled.
             IncludeConflictPages = true,
             IncludeVersionHistory = true,
             MaxSectionGroupDepth = Math.Min(OneNoteSaveOptions.MaximumTraversalDepth, options.NotebookOptions.MaxSectionGroupDepth),
             MaxPageRelationshipDepth = Math.Min(OneNoteSaveOptions.MaximumTraversalDepth, options.OneNoteOptions.MaxPageRelationshipDepth),
             MaxContentDepth = Math.Min(OneNoteSaveOptions.MaximumTraversalDepth, options.OneNoteOptions.MaxPropertySetDepth)
-        }.CloneValidated();
+        });
     }
 
     private static IEnumerable<NotebookSectionScope> EnumerateNotebookSections(OneNoteNotebook notebook, string notebookName) {

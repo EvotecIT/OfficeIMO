@@ -31,10 +31,10 @@ public static partial class OneNoteMarkdownConverterExtensions {
     private static OneNoteMarkdownExportOptions CreateTrackedOptions(
         OneNoteMarkdownExportOptions? options,
         out HashSet<OneNoteBinaryElement> resolvedAssets) {
-        OneNoteMarkdownExportOptions operation = (options ?? new OneNoteMarkdownExportOptions()).Clone();
+        OneNoteMarkdownExportOptions operation = OneNoteMarkdownExportOptions.CreateEffective(options);
         resolvedAssets = new HashSet<OneNoteBinaryElement>();
-        Func<OneNoteBinaryElement, string?>? resolver = OneNoteEmbeddedAssets.Compose(operation.AssetUriResolver, operation.EmbedImages);
-        operation.EmbedImages = false;
+        Func<OneNoteBinaryElement, string?>? resolver = OneNoteEmbeddedAssets.Compose(operation.AssetUriResolver, operation.EmbedsImages);
+        operation.ImageExportMode = OfficeImageExportMode.Placeholder;
         operation.AssetUriResolver = resolver;
         if (resolver == null) return operation;
 

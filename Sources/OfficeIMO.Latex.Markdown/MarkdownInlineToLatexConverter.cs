@@ -156,7 +156,7 @@ internal sealed class ConversionState {
             .ToDictionary(static group => group.Key, static group => group.First(), StringComparer.Ordinal);
     }
     internal MarkdownLatexExportOptions Options { get; }
-    internal string LineEnding => Options.LineEnding;
+    internal string LineEnding => Options.LineBreak;
     internal HashSet<string> Packages { get; } = new HashSet<string>(StringComparer.Ordinal);
     internal HashSet<string> TheoremEnvironments { get; } = new HashSet<string>(StringComparer.Ordinal);
     internal bool TitleConsumed { get; set; }

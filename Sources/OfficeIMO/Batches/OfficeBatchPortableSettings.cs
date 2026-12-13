@@ -38,11 +38,11 @@ internal sealed class OfficeBatchPortableSettings {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PortableJupyterPdfSettings? JupyterPdf { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public JupyterHtmlExportOptions? JupyterHtml { get; set; }
+    public PortableJupyterHtmlSettings? JupyterHtml { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public JupyterWordExportOptions? JupyterWord { get; set; }
+    public PortableJupyterWordSettings? JupyterWord { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public JupyterMarkdownExportOptions? JupyterMarkdown { get; set; }
+    public PortableJupyterMarkdownSettings? JupyterMarkdown { get; set; }
 
     internal OfficeConversionOptions CreateOptions() => new OfficeConversionOptions {
         SourceFormat = SourceFormat, SourceExtension = SourceExtension,
@@ -54,8 +54,8 @@ internal sealed class OfficeBatchPortableSettings {
         Excel = WorksheetLayout == null ? null : new ExcelPdfExportOptions { WorksheetLayout = WorksheetLayout.Value },
         PdfHtml = HtmlProfile == null ? null : new PdfHtmlExportOptions { Profile = HtmlProfile.Value },
         PlainText = TextEncoding == null && TabSize == 8 ? null : new PdfTextImportOptions { EncodingName = TextEncoding, TabSize = TabSize },
-        JupyterPdf = JupyterPdf?.CreateOptions(), JupyterHtml = JupyterHtml?.Clone(),
-        JupyterWord = JupyterWord?.Clone(), JupyterMarkdown = JupyterMarkdown?.Clone()
+        JupyterPdf = JupyterPdf?.CreateOptions(), JupyterHtml = JupyterHtml?.CreateOptions(),
+        JupyterWord = JupyterWord?.CreateOptions(), JupyterMarkdown = JupyterMarkdown?.CreateOptions()
     }.Clone();
 
     internal static OfficeBatchPortableSettings Capture(OfficeConversionOptions options) {
@@ -72,8 +72,8 @@ internal sealed class OfficeBatchPortableSettings {
             RasterDpi = Dpi(options.PdfWord?.PageImages) ?? Dpi(options.PdfPowerPoint?.PageImages),
             WorksheetLayout = options.Excel?.WorksheetLayout, HtmlProfile = options.PdfHtml?.Profile,
             TextEncoding = options.PlainText?.EncodingName, TabSize = options.PlainText?.TabSize ?? 8,
-            JupyterPdf = CaptureNotebookPdf(options.JupyterPdf), JupyterHtml = options.JupyterHtml?.Clone(),
-            JupyterWord = options.JupyterWord?.Clone(), JupyterMarkdown = options.JupyterMarkdown?.Clone()
+            JupyterPdf = CaptureNotebookPdf(options.JupyterPdf), JupyterHtml = PortableJupyterHtmlSettings.Capture(options.JupyterHtml),
+            JupyterWord = PortableJupyterWordSettings.Capture(options.JupyterWord), JupyterMarkdown = PortableJupyterMarkdownSettings.Capture(options.JupyterMarkdown)
         };
         if (result.TextEncoding?.Length > 128) throw new InvalidDataException("Text encoding names cannot exceed 128 characters.");
         OfficeConversionOptions baseline = result.CreateOptions();
@@ -127,6 +127,14 @@ internal sealed class OfficeBatchPortableSettings {
         return new PortableJupyterPdfSettings(options.IncludeCode, options.IncludeOutputs, options.IncludeExecutionCounts,
             metadata.Title, metadata.Author, options.LossPolicy == OfficeLossPolicy.Fail);
     }
+
+    /// <summary>Output limits, conflict handling, culture and progress belong to the run, so a saved notebook job can't carry them.</summary>
+    internal static void RequireDefaultOutput(OfficeOutputOptions options) {
+        if (options.Culture != null || options.Progress != null || options.FileConflict != OfficeFileConflictPolicy.Replace ||
+            options.MaxOutputBytes != OfficeOutputOptions.DefaultMaxOutputBytes)
+            throw new NotSupportedException("Saved notebook jobs retain content and title settings. File conflict, output limit, culture and progress settings remain execution-only.");
+    }
+
     // Saved batches keep the raster resolution as DPI; page images store it as a scale of 96 DPI.
     private static PdfImageExportOptions PageImages(PdfImageExportOptions defaults, double? dpi) {
         var images = defaults;
@@ -151,4 +159,47 @@ internal sealed record PortableJupyterPdfSettings(bool IncludeCode, bool Include
         options.MarkdownOptions.PdfOptions.Metadata.Author = Author;
         return options;
     }
+}
+
+internal sealed record PortableJupyterWordSettings(bool IncludeCode, bool IncludeOutputs, bool IncludeExecutionCounts,
+    string? Title, string? Author, bool FailOnLoss) {
+    internal static PortableJupyterWordSettings? Capture(JupyterWordExportOptions? options) {
+        if (options == null) return null;
+        OfficeBatchPortableSettings.RequireDefaultOutput(options);
+        return new PortableJupyterWordSettings(options.IncludeCode, options.IncludeOutputs, options.IncludeExecutionCounts,
+            options.Title, options.Author, options.LossPolicy == OfficeLossPolicy.Fail);
+    }
+
+    internal JupyterWordExportOptions CreateOptions() => new JupyterWordExportOptions {
+        IncludeCode = IncludeCode, IncludeOutputs = IncludeOutputs, IncludeExecutionCounts = IncludeExecutionCounts,
+        Title = Title, Author = Author, LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
+    };
+}
+
+internal sealed record PortableJupyterMarkdownSettings(bool IncludeCode, bool IncludeOutputs, bool IncludeExecutionCounts,
+    bool PreserveMarkdownSource, string? Title, string? Author, bool FailOnLoss, int MaxImageBytes) {
+    internal static PortableJupyterMarkdownSettings? Capture(JupyterMarkdownExportOptions? options) {
+        if (options == null) return null;
+        OfficeBatchPortableSettings.RequireDefaultOutput(options);
+        return new PortableJupyterMarkdownSettings(options.IncludeCode, options.IncludeOutputs, options.IncludeExecutionCounts,
+            options.PreserveMarkdownSource, options.Title, options.Author, options.LossPolicy == OfficeLossPolicy.Fail, options.MaxImageBytes);
+    }
+
+    internal JupyterMarkdownExportOptions CreateOptions() => new JupyterMarkdownExportOptions {
+        IncludeCode = IncludeCode, IncludeOutputs = IncludeOutputs, IncludeExecutionCounts = IncludeExecutionCounts,
+        PreserveMarkdownSource = PreserveMarkdownSource, Title = Title, Author = Author, MaxImageBytes = MaxImageBytes,
+        LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
+    };
+}
+
+internal sealed record PortableJupyterHtmlSettings(PortableJupyterMarkdownSettings ProjectionOptions, bool Fragment,
+    OfficeIMO.Markdown.MarkdownHtmlStyle Style, bool IncludeInteractiveWidgets, bool IncludeInteractiveCharts, bool FailOnLoss) {
+    internal static PortableJupyterHtmlSettings? Capture(JupyterHtmlExportOptions? options) => options == null ? null :
+        new PortableJupyterHtmlSettings(PortableJupyterMarkdownSettings.Capture(options.ProjectionOptions)!, options.Fragment, options.Style,
+            options.IncludeInteractiveWidgets, options.IncludeInteractiveCharts, options.FailOnLoss);
+
+    internal JupyterHtmlExportOptions CreateOptions() => new JupyterHtmlExportOptions {
+        ProjectionOptions = ProjectionOptions.CreateOptions(), Fragment = Fragment, Style = Style,
+        IncludeInteractiveWidgets = IncludeInteractiveWidgets, IncludeInteractiveCharts = IncludeInteractiveCharts, FailOnLoss = FailOnLoss
+    };
 }

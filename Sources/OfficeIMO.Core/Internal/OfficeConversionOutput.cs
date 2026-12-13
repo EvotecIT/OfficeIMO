@@ -16,6 +16,13 @@ internal static class OfficeConversionOutput {
         return value;
     }
 
+    /// <summary>Encodes a converted value; when the writer refuses it, the exception keeps the conversion's own report.</summary>
+    internal static byte[] Encode(OfficeConversionReport report, Func<byte[]> encode) {
+        byte[] bytes = Array.Empty<byte>();
+        OfficeConversionFailures.Run(report, () => bytes = encode());
+        return bytes;
+    }
+
     internal static byte[] Text(string text, Encoding? encoding = null) => (encoding ?? Utf8NoBom).GetBytes(text);
 
     internal static OfficeConversionReport Save(OfficeConversionReport report, string path, byte[] bytes,

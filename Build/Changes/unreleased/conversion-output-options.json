@@ -1,0 +1,28 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Word.OpenDocument",
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.PowerPoint.OpenDocument",
+    "OfficeIMO.AsciiDoc.Markdown",
+    "OfficeIMO.Latex.Markdown",
+    "OfficeIMO.Rtf.Markdown",
+    "OfficeIMO.Word.Rtf",
+    "OfficeIMO.OneNote.Markdown",
+    "OfficeIMO.Jupyter.Markdown",
+    "OfficeIMO.Jupyter.Word",
+    "PSWriteOffice"
+  ],
+  "description": "OpenDocument, RTF, AsciiDoc, LaTeX, OneNote and Jupyter conversions share `OfficeOutputOptions`, so `LossPolicy`, `FileConflict` and `MaxOutputBytes` work the same way in each. Text conversions take their writer settings, including line breaks and encoding, from one `Output` property, and `UnsupportedContent` says whether content the target can't express is kept in a readable form or left out.",
+  "pr": 4441,
+  "breaking": [
+    "other-formats/opendocument-conversion-options-base",
+    "other-formats/onenote-markdown-options-base",
+    "other-formats/jupyter-conversion-options-base",
+    "rtf-asciidoc-latex/text-conversion-options-base",
+    "pswriteoffice/opendocument-option-cmdlets"
+  ]
+}

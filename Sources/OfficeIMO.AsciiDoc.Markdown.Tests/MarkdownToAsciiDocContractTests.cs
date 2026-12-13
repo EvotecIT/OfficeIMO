@@ -95,7 +95,7 @@ public sealed class MarkdownToAsciiDocContractTests {
     public void RequestedLineEnding_IsUsedThroughoutGeneratedSource() {
         MarkdownDocument document = MarkdownDocument.Parse("# Title\n\nParagraph\n");
 
-        var result = document.ToAsciiDoc(new MarkdownAsciiDocExportOptions { LineEnding = "\r\n" }, out OfficeIMO.OfficeConversionReport conversionReport6);
+        var result = document.ToAsciiDoc(new MarkdownAsciiDocExportOptions { Output = { NewLine = "\r\n" } }, out OfficeIMO.OfficeConversionReport conversionReport6);
         var resultReport = (MarkdownToAsciiDocReport)conversionReport6;
 
         Assert.DoesNotContain("\n", resultReport.GeneratedSource.Replace("\r\n", string.Empty), StringComparison.Ordinal);

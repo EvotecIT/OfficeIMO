@@ -8,9 +8,8 @@ internal static class AsciiDocToMarkdownConverter {
         AsciiDocMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
-        options ??= new AsciiDocMarkdownExportOptions();
-        if (options.MaximumBlockNestingDepth < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaximumBlockNestingDepth must be positive.");
-        options = options.WithReferences(options.References ?? AsciiDocReferenceCatalog.Create(document, options.MaximumBlockNestingDepth));
+        options = AsciiDocMarkdownExportOptions.CreateEffective(options);
+        options = options.WithReferences(options.References ?? AsciiDocReferenceCatalog.Create(document, options.MaxBlockNestingDepth));
 
         var markdown = MarkdownDocument.Create();
         var diagnostics = new List<AsciiDocMarkdownConversionDiagnostic>();
@@ -20,7 +19,7 @@ internal static class AsciiDocToMarkdownConverter {
                 .SelectMany(static item => item.AttachedBlocks));
         AddFrontMatter(document, markdown, options, diagnostics);
 
-        foreach (AsciiDocBlockContext context in document.GetBlockContexts(null, true, options.MaximumBlockNestingDepth)) {
+        foreach (AsciiDocBlockContext context in document.GetBlockContexts(null, true, options.MaxBlockNestingDepth)) {
             cancellationToken.ThrowIfCancellationRequested();
             AsciiDocBlock block = context.Block;
             if (attachedBlocks.Contains(block)) continue;
@@ -38,9 +37,8 @@ internal static class AsciiDocToMarkdownConverter {
         AsciiDocMarkdownExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(block);
         ArgumentNullException.ThrowIfNull(attributes);
-        options ??= new AsciiDocMarkdownExportOptions();
-        if (options.MaximumBlockNestingDepth < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaximumBlockNestingDepth must be positive.");
-        options = options.WithReferences(options.References ?? AsciiDocReferenceCatalog.CreateForBlock(block, attributes, options.MaximumBlockNestingDepth));
+        options = AsciiDocMarkdownExportOptions.CreateEffective(options);
+        options = options.WithReferences(options.References ?? AsciiDocReferenceCatalog.CreateForBlock(block, attributes, options.MaxBlockNestingDepth));
         var markdown = MarkdownDocument.Create();
         var diagnostics = new List<AsciiDocMarkdownConversionDiagnostic>();
         AddBlock(markdown, block, attributes, options, diagnostics);
@@ -67,7 +65,7 @@ internal static class AsciiDocToMarkdownConverter {
         AsciiDocMarkdownExportOptions options,
         List<AsciiDocMarkdownConversionDiagnostic> diagnostics,
         int depth = 0) {
-        if (depth >= options.MaximumBlockNestingDepth) throw new System.IO.InvalidDataException("AsciiDoc conversion exceeds MaximumBlockNestingDepth.");
+        if (depth >= options.MaxBlockNestingDepth) throw new System.IO.InvalidDataException("AsciiDoc conversion exceeds MaxBlockNestingDepth.");
         switch (block) {
             case AsciiDocBlankLine:
             case AsciiDocAttributeEntry:
@@ -124,7 +122,7 @@ internal static class AsciiDocToMarkdownConverter {
         MarkdownDocument target,
         AsciiDocMarkdownExportOptions options,
         List<AsciiDocMarkdownConversionDiagnostic> diagnostics) {
-        AsciiDocAttributeEntry[] attributes = source.GetAttributeEntries(options.MaximumBlockNestingDepth).ToArray();
+        AsciiDocAttributeEntry[] attributes = source.GetAttributeEntries(options.MaxBlockNestingDepth).ToArray();
         if (attributes.Length == 0) return;
 
         if (!options.IncludeDocumentAttributesAsFrontMatter) {
@@ -343,8 +341,8 @@ internal static class AsciiDocToMarkdownConverter {
         var attached = new HashSet<AsciiDocBlock>(children.BlocksOfType<AsciiDocListBlock>()
             .SelectMany(static list => list.Items).SelectMany(static item => item.AttachedBlocks));
         int diagnosticStart = diagnostics.Count;
-        int remainingDepth = options.MaximumBlockNestingDepth - depth - 1;
-        if (remainingDepth < 1) throw new System.IO.InvalidDataException("AsciiDoc conversion exceeds MaximumBlockNestingDepth.");
+        int remainingDepth = options.MaxBlockNestingDepth - depth - 1;
+        if (remainingDepth < 1) throw new System.IO.InvalidDataException("AsciiDoc conversion exceeds MaxBlockNestingDepth.");
         foreach (AsciiDocBlockContext child in children.GetBlockContextsFromSnapshot(attributes, true, remainingDepth))
             if (!attached.Contains(child.Block)) AddBlock(result, child.Block, child.Attributes, options, diagnostics, depth + 1);
         // Child documents retain local syntax spans. Map conversion evidence back
@@ -408,7 +406,7 @@ internal static class AsciiDocToMarkdownConverter {
         string feature,
         AsciiDocMarkdownExportOptions options,
         List<AsciiDocMarkdownConversionDiagnostic> diagnostics) {
-        if (options.PreserveUnsupportedAsSource) {
+        if (options.UnsupportedContent == OfficeUnsupportedContentMode.Keep) {
             target.Code("asciidoc", source.OriginalText);
             Report(diagnostics, code, AsciiDocMarkdownDiagnosticSeverity.Warning, AsciiDocMarkdownConversionOutcome.SourceFallback,
                 feature, "No equivalent Markdown semantic node is available; original AsciiDoc source was retained in a fenced block.", source);

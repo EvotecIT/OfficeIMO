@@ -6,7 +6,7 @@ public sealed class CanonicalConversionTests {
     [InlineData(true)]
     public async Task SavesRetainDestinationAndNativeEvidence(bool asynchronous) {
         MarkdownDocument source = MarkdownDocument.Parse("# Title\n\n**Bold** and *italic*.\n\n---\n");
-        var options = new MarkdownLatexExportOptions { LineEnding = "\r\n" };
+        var options = new MarkdownLatexExportOptions { Output = { NewLine = "\r\n" } };
         OfficeConversionResult<LatexDocument> converted = await source.ToLatexAsync(options);
         MarkdownToLatexReport report = Assert.IsType<MarkdownToLatexReport>(converted.Report);
         Assert.Null(report.OutputPath);

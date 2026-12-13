@@ -167,11 +167,12 @@ officeimo convert slides.odp slides.pptx
 
 ## Reject conversions that lose content
 
-Set `LossPolicy` on the adapter options to make a conversion throw instead of returning a lossy result. `ThrowOnSkippedOrUnsupported` accepts documented approximations; `ThrowOnAnyLoss` rejects those too.
+Set `LossPolicy = OfficeLossPolicy.Fail` on the adapter options to make a conversion throw instead of returning a lossy result. It rejects documented approximations too. To accept those, keep the default `Report` and call `RequireNoSkippedOrUnsupported()` on the conversion report.
 
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenDocument;

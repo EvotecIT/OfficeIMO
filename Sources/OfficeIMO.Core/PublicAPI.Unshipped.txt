@@ -116,6 +116,12 @@ OfficeIMO.OfficeChartType.Pareto = 41 -> OfficeIMO.OfficeChartType
 *REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MaxCharactersInPart.get -> long
 *REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MaxCharactersInPart.set -> void
 *REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.OfficeOpenXmlLoadSettings() -> void
+OfficeIMO.OfficeImageExportMode
+OfficeIMO.OfficeImageExportMode.Auto = 0 -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.OfficeImageExportMode.Embedded = 1 -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.OfficeImageExportMode.Files = 2 -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.OfficeImageExportMode.None = 4 -> OfficeIMO.OfficeImageExportMode
+OfficeIMO.OfficeImageExportMode.Placeholder = 3 -> OfficeIMO.OfficeImageExportMode
 OfficeIMO.OfficeOpenXmlPackageOptions
 OfficeIMO.OfficeOpenXmlPackageOptions.CompatibilityLevel.get -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
 OfficeIMO.OfficeOpenXmlPackageOptions.CompatibilityLevel.set -> void
@@ -126,6 +132,9 @@ OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityTargetVersion.set -> vo
 OfficeIMO.OfficeOpenXmlPackageOptions.MaxCharactersInPart.get -> long
 OfficeIMO.OfficeOpenXmlPackageOptions.MaxCharactersInPart.set -> void
 OfficeIMO.OfficeOpenXmlPackageOptions.OfficeOpenXmlPackageOptions() -> void
+OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.OfficeUnsupportedContentMode.Keep = 0 -> OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.OfficeUnsupportedContentMode.Omit = 1 -> OfficeIMO.OfficeUnsupportedContentMode
 OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.get -> bool
 OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.set -> void
 OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.get -> bool

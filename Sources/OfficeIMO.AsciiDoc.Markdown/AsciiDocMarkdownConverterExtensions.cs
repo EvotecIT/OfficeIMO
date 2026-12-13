@@ -12,47 +12,58 @@ public static class AsciiDocMarkdownConverterExtensions {
     public static MarkdownDocument ToMarkdown(this AsciiDocDocument document, AsciiDocMarkdownExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        var result = AsciiDocToMarkdownConverter.Convert(document, options, cancellationToken);
+        AsciiDocMarkdownExportOptions effective = AsciiDocMarkdownExportOptions.CreateEffective(options);
+        var result = AsciiDocToMarkdownConverter.Convert(document, effective, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeConversionOutput.Complete(result.Value, result.Report, options?.FailOnLoss == true, out report);
+        return OfficeConversionOutput.Complete(result.Value, result.Report, effective.LossPolicy == OfficeLossPolicy.Fail, out report);
     }
 
     /// <summary>Converts asynchronously and returns the model and completed report.</summary>
     public static Task<OfficeConversionResult<MarkdownDocument>> ToMarkdownAsync(this AsciiDocDocument document,
-        AsciiDocMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeConversionOutput.RunAsync(() => (document.ToMarkdown(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+        AsciiDocMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
+        AsciiDocMarkdownExportOptions effective = AsciiDocMarkdownExportOptions.CreateEffective(options);
+        return OfficeConversionOutput.RunAsync(() => (document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+    }
 
     /// <summary>Writes converted Markdown and returns the report, including native evidence.</summary>
     public static OfficeConversionReport SaveAsMarkdown(this AsciiDocDocument document,
         string path, AsciiDocMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
-        MarkdownDocument value = document.ToMarkdown(options, out OfficeConversionReport report, cancellationToken);
+        AsciiDocMarkdownExportOptions effective = AsciiDocMarkdownExportOptions.CreateEffective(options);
+        MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Text(value.ToMarkdown()));
+        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output, cancellationToken));
+        return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
     }
 
     /// <summary>Writes converted Markdown and returns the report, including native evidence.</summary>
     public static OfficeConversionReport SaveAsMarkdown(this AsciiDocDocument document,
         Stream stream, AsciiDocMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
-        MarkdownDocument value = document.ToMarkdown(options, out OfficeConversionReport report, cancellationToken);
+        AsciiDocMarkdownExportOptions effective = AsciiDocMarkdownExportOptions.CreateEffective(options);
+        MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(value.ToMarkdown()));
+        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output, cancellationToken));
+        OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
         return report;
     }
 
     /// <summary>Asynchronously writes converted Markdown and returns the report, including native evidence.</summary>
     public static async Task<OfficeConversionReport> SaveAsMarkdownAsync(this AsciiDocDocument document,
         string path, AsciiDocMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
-        MarkdownDocument value = document.ToMarkdown(options, out OfficeConversionReport report, cancellationToken);
+        AsciiDocMarkdownExportOptions effective = AsciiDocMarkdownExportOptions.CreateEffective(options);
+        MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return await OfficeConversionOutput.SaveAsync(report, path, OfficeConversionOutput.Text(value.ToMarkdown()), cancellationToken).ConfigureAwait(false);
+        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output, cancellationToken));
+        return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes converted Markdown and returns the report, including native evidence.</summary>
     public static async Task<OfficeConversionReport> SaveAsMarkdownAsync(this AsciiDocDocument document,
         Stream stream, AsciiDocMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
-        MarkdownDocument value = document.ToMarkdown(options, out OfficeConversionReport report, cancellationToken);
+        AsciiDocMarkdownExportOptions effective = AsciiDocMarkdownExportOptions.CreateEffective(options);
+        MarkdownDocument value = document.ToMarkdown(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeConversionOutput.SaveAsync(report, stream, OfficeConversionOutput.Text(value.ToMarkdown()), cancellationToken).ConfigureAwait(false);
+        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output, cancellationToken));
+        await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
         return report;
     }
 
@@ -64,47 +75,58 @@ public static class AsciiDocMarkdownConverterExtensions {
     public static AsciiDocDocument ToAsciiDoc(this MarkdownDocument document, MarkdownAsciiDocExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        var result = MarkdownToAsciiDocConverter.Convert(document, options, cancellationToken);
+        MarkdownAsciiDocExportOptions effective = MarkdownAsciiDocExportOptions.CreateEffective(options);
+        var result = MarkdownToAsciiDocConverter.Convert(document, effective, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeConversionOutput.Complete(result.Value, result.Report, options?.FailOnLoss == true, out report);
+        return OfficeConversionOutput.Complete(result.Value, result.Report, effective.LossPolicy == OfficeLossPolicy.Fail, out report);
     }
 
     /// <summary>Converts asynchronously and returns the model and completed report.</summary>
     public static Task<OfficeConversionResult<AsciiDocDocument>> ToAsciiDocAsync(this MarkdownDocument document,
-        MarkdownAsciiDocExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeConversionOutput.RunAsync(() => (document.ToAsciiDoc(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+        MarkdownAsciiDocExportOptions? options = null, CancellationToken cancellationToken = default) {
+        MarkdownAsciiDocExportOptions effective = MarkdownAsciiDocExportOptions.CreateEffective(options);
+        return OfficeConversionOutput.RunAsync(() => (document.ToAsciiDoc(effective, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
+    }
 
     /// <summary>Writes converted AsciiDoc and returns the report, including native evidence.</summary>
     public static OfficeConversionReport SaveAsAsciiDoc(this MarkdownDocument document,
         string path, MarkdownAsciiDocExportOptions? options = null, CancellationToken cancellationToken = default) {
-        AsciiDocDocument value = document.ToAsciiDoc(options, out OfficeConversionReport report, cancellationToken);
+        MarkdownAsciiDocExportOptions effective = MarkdownAsciiDocExportOptions.CreateEffective(options);
+        AsciiDocDocument value = document.ToAsciiDoc(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Text(((MarkdownToAsciiDocReport)report).GeneratedSource));
+        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output));
+        return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
     }
 
     /// <summary>Writes converted AsciiDoc and returns the report, including native evidence.</summary>
     public static OfficeConversionReport SaveAsAsciiDoc(this MarkdownDocument document,
         Stream stream, MarkdownAsciiDocExportOptions? options = null, CancellationToken cancellationToken = default) {
-        AsciiDocDocument value = document.ToAsciiDoc(options, out OfficeConversionReport report, cancellationToken);
+        MarkdownAsciiDocExportOptions effective = MarkdownAsciiDocExportOptions.CreateEffective(options);
+        AsciiDocDocument value = document.ToAsciiDoc(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(((MarkdownToAsciiDocReport)report).GeneratedSource));
+        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output));
+        OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
         return report;
     }
 
     /// <summary>Asynchronously writes converted AsciiDoc and returns the report, including native evidence.</summary>
     public static async Task<OfficeConversionReport> SaveAsAsciiDocAsync(this MarkdownDocument document,
         string path, MarkdownAsciiDocExportOptions? options = null, CancellationToken cancellationToken = default) {
-        AsciiDocDocument value = document.ToAsciiDoc(options, out OfficeConversionReport report, cancellationToken);
+        MarkdownAsciiDocExportOptions effective = MarkdownAsciiDocExportOptions.CreateEffective(options);
+        AsciiDocDocument value = document.ToAsciiDoc(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return await OfficeConversionOutput.SaveAsync(report, path, OfficeConversionOutput.Text(((MarkdownToAsciiDocReport)report).GeneratedSource), cancellationToken).ConfigureAwait(false);
+        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output));
+        return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes converted AsciiDoc and returns the report, including native evidence.</summary>
     public static async Task<OfficeConversionReport> SaveAsAsciiDocAsync(this MarkdownDocument document,
         Stream stream, MarkdownAsciiDocExportOptions? options = null, CancellationToken cancellationToken = default) {
-        AsciiDocDocument value = document.ToAsciiDoc(options, out OfficeConversionReport report, cancellationToken);
+        MarkdownAsciiDocExportOptions effective = MarkdownAsciiDocExportOptions.CreateEffective(options);
+        AsciiDocDocument value = document.ToAsciiDoc(effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeConversionOutput.SaveAsync(report, stream, OfficeConversionOutput.Text(((MarkdownToAsciiDocReport)report).GeneratedSource), cancellationToken).ConfigureAwait(false);
+        byte[] bytes = OfficeConversionOutput.Encode(report, () => value.ToBytes(effective.Output));
+        await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
         return report;
     }
 
@@ -117,8 +139,9 @@ public static class AsciiDocMarkdownConverterExtensions {
     public static MarkdownDocument ToMarkdown(this AsciiDocBlock block, AsciiDocDocumentAttributes attributes,
         AsciiDocMarkdownExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        var result = AsciiDocToMarkdownConverter.ConvertBlock(block, attributes, options);
+        AsciiDocMarkdownExportOptions effective = AsciiDocMarkdownExportOptions.CreateEffective(options);
+        var result = AsciiDocToMarkdownConverter.ConvertBlock(block, attributes, effective);
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeConversionOutput.Complete(result.Value, result.Report, options?.FailOnLoss == true, out report);
+        return OfficeConversionOutput.Complete(result.Value, result.Report, effective.LossPolicy == OfficeLossPolicy.Fail, out report);
     }
 }

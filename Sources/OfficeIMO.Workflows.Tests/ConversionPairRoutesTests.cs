@@ -168,7 +168,7 @@ public sealed class ConversionPairRoutesTests {
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() =>
             OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Markdown, output, OfficeDocumentFormat.AsciiDoc,
                 new OfficeConversionOptions { FailOnLoss = true, RouteOptions = new OfficeWorkflowRouteOptions {
-                    MarkdownAsciiDoc = new MarkdownAsciiDocExportOptions { PreserveUnsupportedAsSource = false }
+                    MarkdownAsciiDoc = new MarkdownAsciiDocExportOptions { UnsupportedContent = OfficeIMO.OfficeUnsupportedContentMode.Omit }
                 } }));
         Assert.True(error.Report.HasLoss);
         Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission);

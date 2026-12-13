@@ -25,7 +25,9 @@ internal static class ReaderAsciiDocOptionsCloner {
     internal static ReaderAsciiDocOptions Clone(ReaderAsciiDocOptions? options) {
         ReaderAsciiDocOptions source = options ?? new ReaderAsciiDocOptions();
         AsciiDocParseOptions parse = source.ParseOptions ?? new AsciiDocParseOptions();
-        AsciiDocMarkdownExportOptions markdown = source.MarkdownOptions ?? new AsciiDocMarkdownExportOptions();
+        AsciiDocMarkdownExportOptions markdown = source.MarkdownOptions?.Clone() ?? new AsciiDocMarkdownExportOptions();
+        // The reader returns conversion losses as chunk warnings, so a loss never stops the read.
+        markdown.LossPolicy = OfficeLossPolicy.Report;
         return new ReaderAsciiDocOptions {
             ChunkByBlock = source.ChunkByBlock,
             IncludeComments = source.IncludeComments,
@@ -41,15 +43,7 @@ internal static class ReaderAsciiDocOptionsCloner {
                 MaxTableColumnCount = parse.MaxTableColumnCount,
                 MaxTableSpan = parse.MaxTableSpan
             },
-            MarkdownOptions = new AsciiDocMarkdownExportOptions {
-                IncludeDocumentAttributesAsFrontMatter = markdown.IncludeDocumentAttributesAsFrontMatter,
-                PreserveUnsupportedAsSource = markdown.PreserveUnsupportedAsSource,
-                PreserveCommentsAsSource = markdown.PreserveCommentsAsSource,
-                ExpandDocumentAttributes = markdown.ExpandDocumentAttributes,
-                MaximumBlockNestingDepth = markdown.MaximumBlockNestingDepth,
-                References = markdown.References,
-                UndefinedAttributeBehavior = markdown.UndefinedAttributeBehavior
-            }
+            MarkdownOptions = markdown
         };
     }
 }

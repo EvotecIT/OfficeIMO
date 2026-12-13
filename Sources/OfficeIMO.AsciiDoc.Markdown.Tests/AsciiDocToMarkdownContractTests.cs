@@ -50,7 +50,7 @@ public sealed class AsciiDocToMarkdownContractTests {
         AsciiDocDocument document = AsciiDocDocument.Parse("|===\n|a |b\n|===\n").Document;
 
         var result = document.ToMarkdown(new AsciiDocMarkdownExportOptions {
-            PreserveUnsupportedAsSource = false
+            UnsupportedContent = OfficeIMO.OfficeUnsupportedContentMode.Omit
         }, out OfficeIMO.OfficeConversionReport conversionReport3);
         var resultReport = (AsciiDocToMarkdownReport)conversionReport3;
 

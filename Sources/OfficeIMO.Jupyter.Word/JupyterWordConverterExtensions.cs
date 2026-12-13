@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Jupyter.Markdown;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Markdown;
@@ -15,7 +16,7 @@ public static class JupyterWordConverterExtensions {
     public static WordDocument ToWord(this JupyterDocument notebook, JupyterWordExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(notebook);
-        options = (options ?? new JupyterWordExportOptions()).Clone();
+        options = JupyterWordExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         using var projection = notebook.ToMarkdown(new JupyterMarkdownExportOptions {
             IncludeCode = options.IncludeCode,
@@ -32,7 +33,7 @@ public static class JupyterWordConverterExtensions {
         try {
             report = new OfficeConversionReport("Jupyter Notebook", "DOCX", itemsWritten: sourceReport.ItemsWritten,
                 elapsed: timer.Elapsed, diagnostics: sourceReport.Diagnostics.Concat(targetReport.Diagnostics));
-            if (options.FailOnLoss) report.ThrowIfLoss();
+            if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             cancellationToken.ThrowIfCancellationRequested();
             return word;
         } catch {
@@ -44,7 +45,7 @@ public static class JupyterWordConverterExtensions {
     /// <summary>Creates an editable Word document and returns the model and conversion report together.</summary>
     public static Task<OfficeConversionResult<WordDocument>> ToWordAsync(this JupyterDocument notebook,
         JupyterWordExportOptions? options = null, CancellationToken cancellationToken = default) {
-        JupyterWordExportOptions? snapshot = options?.Clone();
+        JupyterWordExportOptions snapshot = JupyterWordExportOptions.CreateEffective(options);
         return Task.Run(() => {
             WordDocument word = notebook.ToWord(snapshot, out OfficeConversionReport report, cancellationToken);
             return new OfficeConversionResult<WordDocument>(word, report);
@@ -68,19 +69,20 @@ public static class JupyterWordConverterExtensions {
         if (!string.Equals(Path.GetExtension(path), ".docx", StringComparison.OrdinalIgnoreCase)) {
             throw new ArgumentException("The notebook Word report requires a .docx destination.", nameof(path));
         }
-        var converted = await notebook.ToWordAsync(options, cancellationToken).ConfigureAwait(false);
+        JupyterWordExportOptions effective = JupyterWordExportOptions.CreateEffective(options);
+        var converted = await notebook.ToWordAsync(effective, cancellationToken).ConfigureAwait(false);
         using WordDocument word = converted.Value;
-        await word.SaveAsync(path, cancellationToken).ConfigureAwait(false);
-        return new OfficeConversionReport(converted.Report.Source, converted.Report.Target, path,
-            converted.Report.ItemsWritten, converted.Report.Elapsed, converted.Report.Diagnostics);
+        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => word.ToBytes());
+        return await OfficeConversionOutput.SaveAsync(converted.Report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Saves an editable DOCX report to a caller-owned stream after loss checks complete.</summary>
     public static async Task<OfficeConversionReport> SaveAsWordAsync(this JupyterDocument notebook, Stream stream,
         JupyterWordExportOptions? options = null, CancellationToken cancellationToken = default) {
-        var converted = await notebook.ToWordAsync(options, cancellationToken).ConfigureAwait(false);
+        JupyterWordExportOptions effective = JupyterWordExportOptions.CreateEffective(options);
+        var converted = await notebook.ToWordAsync(effective, cancellationToken).ConfigureAwait(false);
         using WordDocument word = converted.Value;
-        await word.SaveAsync(stream, cancellationToken).ConfigureAwait(false);
-        return converted.Report;
+        byte[] bytes = OfficeConversionOutput.Encode(converted.Report, () => word.ToBytes());
+        return await OfficeConversionOutput.SaveAsync(converted.Report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 }

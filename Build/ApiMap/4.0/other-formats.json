@@ -679,6 +679,104 @@
         "OneNoteSaveOptions.Clone"
       ],
       "replacement": "`OneNoteSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()`. `MaxOutputBytes` comes from the base class with the same 512 MiB default. Section, table-of-contents and package path saves honour `FileConflict`; a notebook directory save still never overwrites files. Section stream saves replace a seekable stream's previous contents. `Culture` and `Progress` are rejected."
+    },
+    {
+      "id": "opendocument-conversion-options-base",
+      "title": "OpenDocument conversion options use the shared output options",
+      "action": "change",
+      "old": [
+        "OdfConversionLossPolicy",
+        "ExcelOpenDocumentConversionOptions.MaximumExpandedCells",
+        "WordOpenDocumentConversionOptions.MaxConvertedImageBytes"
+      ],
+      "new": [
+        "OfficeLossPolicy",
+        "ExcelOpenDocumentConversionOptions.MaxCells",
+        "WordOpenDocumentConversionOptions.MaxTotalImageBytes"
+      ],
+      "replacement": "`WordOpenDocumentConversionOptions`, `ExcelOpenDocumentConversionOptions` and `PowerPointOpenDocumentConversionOptions` derive from `OfficeOutputOptions`, so saves honour `FileConflict` and `MaxOutputBytes`.\n\n- `OfficeLossPolicy.Report` stays the default. `Fail` rejects approximations too, as `ThrowOnAnyLoss` did. For the old `ThrowOnSkippedOrUnsupported`, keep `Report` and call `RequireNoSkippedOrUnsupported()` on the conversion report.\n- A failed Draw conversion reports the losses of every page, not only the first page with a loss.",
+      "renames": [
+        {
+          "old": "OdfConversionLossPolicy.ReportOnly",
+          "new": "OfficeLossPolicy.Report"
+        },
+        {
+          "old": "OdfConversionLossPolicy.ThrowOnAnyLoss",
+          "new": "OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "ExcelOpenDocumentConversionOptions.MaximumExpandedCells",
+          "new": "ExcelOpenDocumentConversionOptions.MaxCells"
+        },
+        {
+          "old": "ExcelOpenDocumentConversionOptions.MaximumRowLayoutRows",
+          "new": "ExcelOpenDocumentConversionOptions.MaxRowLayoutRows"
+        },
+        {
+          "old": "ExcelOpenDocumentConversionOptions.MaximumRows",
+          "new": "ExcelOpenDocumentConversionOptions.MaxRows"
+        },
+        {
+          "old": "ExcelOpenDocumentConversionOptions.MaximumColumns",
+          "new": "ExcelOpenDocumentConversionOptions.MaxColumns"
+        },
+        {
+          "old": "WordOpenDocumentConversionOptions.MaxConvertedImageBytes",
+          "new": "WordOpenDocumentConversionOptions.MaxTotalImageBytes"
+        },
+        {
+          "old": "WordOpenDocumentConversionOptions.MaxConvertedTableCells",
+          "new": "WordOpenDocumentConversionOptions.MaxTableCells"
+        },
+        {
+          "old": "WordOpenDocumentConversionOptions.MaxConvertedTableTextCharacters",
+          "new": "WordOpenDocumentConversionOptions.MaxTableTextCharacters"
+        }
+      ]
+    },
+    {
+      "id": "onenote-markdown-options-base",
+      "title": "OneNote to Markdown options use the shared output options",
+      "action": "change",
+      "old": [
+        "OneNoteMarkdownExportOptions.FailOnLoss",
+        "OneNoteMarkdownExportOptions.EmbedImages"
+      ],
+      "new": [
+        "OneNoteMarkdownExportOptions.LossPolicy",
+        "OneNoteMarkdownExportOptions.ImageExportMode"
+      ],
+      "replacement": "`OneNoteMarkdownExportOptions` derives from `OfficeOutputOptions`; `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. `ImageExportMode` replaces `EmbedImages` and still writes placeholders by default.",
+      "renames": [
+        {
+          "old": "FailOnLoss = true",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
+        },
+        {
+          "old": "EmbedImages = true",
+          "new": "ImageExportMode = OfficeImageExportMode.Embedded"
+        }
+      ]
+    },
+    {
+      "id": "jupyter-conversion-options-base",
+      "title": "Jupyter to Markdown and Word options use the shared output options",
+      "action": "change",
+      "old": [
+        "JupyterMarkdownExportOptions.FailOnLoss",
+        "JupyterWordExportOptions.FailOnLoss"
+      ],
+      "new": [
+        "JupyterMarkdownExportOptions.LossPolicy",
+        "JupyterWordExportOptions.LossPolicy"
+      ],
+      "replacement": "`JupyterMarkdownExportOptions` and `JupyterWordExportOptions` derive from `OfficeOutputOptions`; `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`. Limits are checked when a conversion starts, not when the property is set.",
+      "renames": [
+        {
+          "old": "FailOnLoss = true",
+          "new": "LossPolicy = OfficeLossPolicy.Fail"
+        }
+      ]
     }
   ]
 }
