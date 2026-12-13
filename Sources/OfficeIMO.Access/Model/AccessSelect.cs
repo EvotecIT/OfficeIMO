@@ -11,28 +11,29 @@ namespace OfficeIMO.Access {
             _aliases != null && _aliases.TryGetValue(field, out var output) && output.Calculation != null
                 ? output.Calculation.ResultType : field.DataType;
 
-        internal string Output(AccessColumn field) => Field(field) +
-            (_aliases != null && _aliases.TryGetValue(field, out var output) ? output.Calculation?.Sql(this) : null);
+        internal string Output(AccessColumn field) => _aliases != null && _aliases.TryGetValue(field, out var output) &&
+            output.Calculation != null ? output.Calculation.Sql(this, field) : Field(field);
 
         private bool HasAlias(string name) => _aliases != null && _aliases.Values.Any(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Names an explicit output field. UNION ordering uses the first projection's output names.</summary>
-        public AccessSelect As(AccessColumn field, string alias) => Project(field, alias, "");
+        public AccessSelect As(AccessColumn field, string alias) => Project(field, alias, "", Array.Empty<string>());
 
         /// <summary>Replace an explicit numeric output with a named calculation. The output type follows the operators and numeric operands.</summary>
-        /// <remarks>Use local fields and integer constants, for example =[Price]*[Units], =[Distance]/1000 or =[Code] Mod 10.</remarks>
+        /// <remarks>Use local fields and integer constants, for example =[Price]*[Units], =[Distance]/1000 or =Abs([Code] Mod 10). Wrap the result in Abs, Fix, Int or Sgn.</remarks>
         public AccessSelect As(AccessColumn field, string alias, AccessExpression expression) {
             CheckField(field);
             if (expression == null) throw new ArgumentNullException(nameof(expression));
-            string prefix = $"=[{field.Name}]";
-            if (!expression.Source.StartsWith(prefix, StringComparison.Ordinal) || expression.Source.Length == prefix.Length)
+            string core = AccessProjectionCalculation.Unwrap(expression.Source.Substring(1), out var functions);
+            string prefix = $"[{field.Name}]";
+            if (!core.StartsWith(prefix, StringComparison.Ordinal) || (functions.Length == 0 && core.Length == prefix.Length))
                 throw new ArgumentException("Calculate from the selected field.", nameof(expression));
-            return Project(field, alias, expression.Source.Substring(prefix.Length));
+            return Project(field, alias, core.Substring(prefix.Length), functions);
         }
 
-        internal AccessSelect Project(AccessColumn field, string alias, string suffix, bool qualified = false) {
+        internal AccessSelect Project(AccessColumn field, string alias, string suffix, string[] functions, bool qualified = false) {
             CheckField(field);
-            var calculation = suffix.Length == 0 ? null : AccessProjectionCalculation.Parse(field, suffix, qualified);
+            var calculation = suffix.Length == 0 && functions.Length == 0 ? null : AccessProjectionCalculation.Parse(field, suffix, qualified, functions);
             AccessNativeWriter.ValidateName(AccessNamedObject.ValidateName(alias));
             if (_columns == null || !_columns.Contains(field))
                 throw new ArgumentException("Alias an explicitly projected field.", nameof(field));

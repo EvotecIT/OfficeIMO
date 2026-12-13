@@ -104,6 +104,18 @@ For a plain alias use `new AccessSelect(code).As(code, "Output Code")`. Choose a
 
 Saved queries can mix Byte, Int16, Int32, Yes/No, Currency, Single and Double fields with `+`, `-` and `*`. A positive integer constant can divide a term with `/`. Integer division and `Mod` yield Int32 for the affected term. For example, `=[Weight]*[Price] Mod 10` produces Int32 while `=[Price]+[Distance] Mod 2` produces Currency. OfficeIMO determines each result type before checking UNION branches and designer bindings. For example, with a Currency price and a Single rate, `=[Price]*[Rate]` produces Double while `=[Price]+[Rate]` produces Currency.
 
+To sort a UNION by the size of a price change, give the calculated field an alias in the first SELECT. With `Price` and `PreviousPrice` in the same table and a Double field named `archivedMagnitude` in the second table, both branches return Double.
+
+```csharp
+var change = new AccessSelect(price).As(price, "Magnitude",
+    AccessExpression.Parse("=Abs([Price]-[PreviousPrice])"));
+var history = new AccessSelect(archivedMagnitude);
+var byChange = new AccessUnion(change, history, all: true).OrderBy(price, true);
+database.Queries.Add("ByChange", byChange);
+```
+
+Use `Fix` to truncate, `Int` to round down or `Sgn` to return the sign as an Int16. Functions can wrap the entire field or calculation, including another supported function.
+
 `new AccessSelect(price).As(price, "HalfPrice", AccessExpression.Parse("=[Price]/2"))` can be combined with a Double field in a UNION. When evaluating a report, supply `HalfPrice` as a `double` even though `Price` is Currency. `PrepareReport().RequiredFields` lists the expected types under the output names.
 
 Use `new AccessUnion(first, second, all: true)` to combine two unordered projections and retain duplicate rows. Append another projection with `.Union(third, all: true)`. Each step has its own duplicate policy. All projections must have matching scalar types and no parameters. Omit `all` for distinct rows. To sort the combined output, call `new AccessUnion(first, second).OrderBy(item, descending: true)` with a projected column from `first`. The branches stay unordered. Both `AccessSelect` and `AccessUnion` support `.OrderBy(item).ThenBy(id, descending: true)` to break ties. For a UNION, `.OrderByOrdinal(2, descending: true).ThenByOrdinal(1)` sorts by the second output column and breaks ties with the first. Positions start at one and can be mixed with named keys. Each output column can appear only once. Calling `OrderBy` or `OrderByOrdinal` again replaces the previous ordering. On a loaded database, `Replace` can swap the two branches or change duplicate handling. `Dependencies` lists each distinct source table once.

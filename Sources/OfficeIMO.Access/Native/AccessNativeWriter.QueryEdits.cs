@@ -63,9 +63,12 @@ namespace OfficeIMO.Access {
             var fields = table.Columns.ToDictionary(c => $"[{table.Name}].[{c.Name}]", StringComparer.Ordinal);
             var columns = new AccessColumn[outputs.Length];
             var suffixes = new string[outputs.Length];
+            var functions = new string[outputs.Length][];
             string prefix = $"[{table.Name}].[";
             for (int i = 0; i < outputs.Length; i++) {
                 var (expression, alias) = outputs[i];
+                expression = AccessProjectionCalculation.Unwrap(expression, out functions[i]);
+                if (functions[i].Length != 0 && alias == null) throw Unsupported();
                 if (!expression.StartsWith(prefix, StringComparison.Ordinal)) throw Unsupported();
                 int end = expression.IndexOf(']', prefix.Length) + 1;
                 if (end == 0 || (end != expression.Length && alias == null) ||
@@ -77,7 +80,7 @@ namespace OfficeIMO.Access {
             if (columns.Distinct().Count() != columns.Length) throw Unsupported();
             var projection = new AccessSelect(columns);
             for (int i = 0; i < outputs.Length; i++)
-                if (outputs[i].Alias is string alias) projection = projection.Project(columns[i], alias, suffixes[i], qualified: true);
+                if (outputs[i].Alias is string alias) projection = projection.Project(columns[i], alias, suffixes[i], functions[i], qualified: true);
             return projection;
         }
 

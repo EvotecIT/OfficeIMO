@@ -531,6 +531,51 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void NumericFunctionAliasesKeepQueryTypesAndOrderingAfterReopen(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var fields = model.Tables.Add("Samples").Columns;
+            var price = fields.Add("Price", AccessDataType.Currency);
+            var active = fields.Add("Active", AccessDataType.Boolean);
+            var rate = fields.Add("Rate", AccessDataType.Single);
+            var level = fields.Add("LevelId", AccessDataType.Byte);
+            var offset = fields.Add("OffsetId", AccessDataType.Int32);
+            var source = new AccessSelect(price, active, rate, level);
+            var computed = source.As(price, "Amount", AccessExpression.Parse("=Fix([Price])"))
+                .As(active, "Direction", AccessExpression.Parse("=Int(Sgn([Active]))"))
+                .As(rate, "Gap", AccessExpression.Parse("=abs([Rate]-[OffsetId])"))
+                .As(level, "Bucket", AccessExpression.Parse("=Int([LevelId])"));
+            Assert.Throws<ArgumentException>(() => new AccessUnion(computed, source));
+            Assert.Throws<ArgumentException>(() => source.As(rate, "Bad", AccessExpression.Parse("=Abs([LevelId])")));
+            Assert.Throws<ArgumentException>(() => source.As(rate, "Bad", AccessExpression.Parse("=Abs([Rate])+1")));
+            var other = new AccessSelect(price, fields.Add("SignId", AccessDataType.Int16),
+                fields.Add("Distance", AccessDataType.Double), offset);
+            model.Queries.Add("Listing", new AccessUnion(computed, other, all: true).OrderBy(rate, true).ThenBy(active));
+            model.Queries.Add("Prices", computed);
+            offset.Rename("Baseline");
+            Assert.Contains("Abs([Samples].[Rate]-[Samples].[Baseline]) AS [Gap]", model.Queries["Prices"].Sql);
+            Assert.EndsWith("ORDER BY [Gap] DESC, [Direction];", model.Queries["Listing"].Sql);
+            using var app = model.BuildApplication();
+            var columns = app.Tables["Samples"].Columns;
+            app.Reports.Add("Summary", new AccessDesign("Readings", 7200, 420).Bind(app.Queries["Listing"])
+                .TextBox("Charge", columns["Price"], 0, 0, 1200, 360)
+                .TextBox("SignValue", columns["Active"], 1400, 0, 1200, 360)
+                .TextBox("Difference", columns["Rate"], 2800, 0, 1200, 360)
+                .TextBox("Bin", columns["LevelId"], 4200, 0, 1200, 360));
+            using var output = new MemoryStream();
+            app.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var required = copy.Reports["Summary"].PrepareReport().RequiredFields;
+            Assert.Equal(AccessDataType.Currency, required["Amount"]);
+            Assert.Equal(AccessDataType.Int16, required["Direction"]);
+            Assert.Equal(AccessDataType.Double, required["Gap"]);
+            Assert.Equal(AccessDataType.Int32, required["Bucket"]);
+            Assert.Equal(model.Queries["Prices"].Sql, copy.Queries["Prices"].Sql);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void UnionAliasesRetainTermTypesWhenIntegerDivisionAndRemainderMixWithMeasures(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var fields = model.Tables.Add("Samples").Columns;

@@ -7,23 +7,43 @@ namespace OfficeIMO.Access {
     internal sealed class AccessProjectionCalculation {
         private readonly (string Operator, AccessColumn? Field, string? Literal)[] _terms;
 
+        private readonly string[] _functions;
         internal AccessDataType ResultType { get; }
 
-        private AccessProjectionCalculation((string, AccessColumn?, string?)[] terms, AccessDataType resultType) {
+        private AccessProjectionCalculation((string, AccessColumn?, string?)[] terms, string[] functions, AccessDataType resultType) {
             _terms = terms;
+            _functions = functions;
             ResultType = resultType;
         }
 
         internal IEnumerable<AccessColumn> Fields => _terms.Select(t => t.Field).OfType<AccessColumn>();
 
-        internal string Sql(AccessSelect select) {
+        internal string Sql(AccessSelect select, AccessColumn first) {
             var result = new StringBuilder();
+            foreach (string function in _functions) result.Append(function).Append('(');
+            result.Append(select.Field(first));
             foreach (var term in _terms)
                 result.Append(term.Operator).Append(term.Field == null ? term.Literal : select.Field(term.Field));
-            return result.ToString();
+            return result.Append(')', _functions.Length).ToString();
         }
 
-        internal static AccessProjectionCalculation Parse(AccessColumn first, string suffix, bool qualified) {
+        // The same restricted syntax is used for authored expressions and native query records.
+        internal static string Unwrap(string expression, out string[] functions) {
+            var names = new List<string>();
+            while (expression.Length >= 5 && expression[3] == '(' && expression[expression.Length - 1] == ')') {
+                string name = expression.Substring(0, 3).ToUpperInvariant() switch {
+                    "ABS" => "Abs", "FIX" => "Fix", "INT" => "Int", "SGN" => "Sgn", _ => ""
+                };
+                if (name.Length == 0) break;
+                if (names.Count >= 32) throw new NotSupportedException("The calculation exceeds the nesting limit.");
+                names.Add(name);
+                expression = expression.Substring(4, expression.Length - 5);
+            }
+            functions = names.ToArray();
+            return expression;
+        }
+
+        internal static AccessProjectionCalculation Parse(AccessColumn first, string suffix, bool qualified, string[] functions) {
             static bool Supports(AccessColumn field) => field.DataType is AccessDataType.Byte or AccessDataType.Int16
                 or AccessDataType.Int32 or AccessDataType.Boolean or AccessDataType.Currency or AccessDataType.Single or AccessDataType.Double;
             NotSupportedException Invalid() => new NotSupportedException(
@@ -66,7 +86,18 @@ namespace OfficeIMO.Access {
                     throw Invalid();
                 terms.Add((op, null, literal));
             }
-            return new AccessProjectionCalculation(terms.ToArray(), InferType(first.DataType, terms));
+            var type = terms.Count == 0 ? first.DataType : InferType(first.DataType, terms);
+            for (int i = functions.Length - 1; i >= 0; i--) {
+                type = functions[i] switch {
+                    "Abs" => AccessDataType.Double,
+                    "Sgn" => AccessDataType.Int16,
+                    _ when type is AccessDataType.Boolean or AccessDataType.Int16 => AccessDataType.Int16,
+                    _ when type == AccessDataType.Byte => AccessDataType.Int32,
+                    _ when type == AccessDataType.Single => AccessDataType.Double,
+                    _ => type
+                };
+            }
+            return new AccessProjectionCalculation(terms.ToArray(), functions, type);
         }
 
         // Infer metadata only. In DAO a Currency operand wins over Double for

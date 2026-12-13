@@ -61,14 +61,14 @@ namespace OfficeIMO.Access {
                 string output = sql.Substring(start.Length, split - start.Length);
                 if (output == "*") return AccessSelect.All(table);
                 if (QualifiedWildcard(table, output) is AccessSelect wildcard) return wildcard;
-                if (output.Length < 3 || output[0] != '[' || output[output.Length - 1] != ']') throw Unsupported();
-                // Split only at adjacent bracketed identifiers. Commas inside names are literal.
-                var identifiers = output.Substring(1, output.Length - 2)
-                    .Split(new[] { "], [" }, StringSplitOptions.None);
+                if (output.Length < 3 || output[output.Length - 1] != ']') throw Unsupported();
+                // Every output ends with a bracketed field or alias. The next may start with a function.
+                var identifiers = output.Substring(0, output.Length - 1)
+                    .Split(new[] { "], " }, StringSplitOptions.None);
                 if (identifiers.Length > 255) throw Unsupported();
                 var outputs = new (string Expression, string? Alias)[identifiers.Length];
                 for (int i = 0; i < identifiers.Length; i++) {
-                    string item = "[" + identifiers[i] + "]";
+                    string item = identifiers[i] + "]";
                     int separator = item.IndexOf(" AS [", StringComparison.Ordinal);
                     outputs[i] = separator < 0 ? (item, null)
                         : (item.Substring(0, separator), item.Substring(separator + 5, item.Length - separator - 6));
