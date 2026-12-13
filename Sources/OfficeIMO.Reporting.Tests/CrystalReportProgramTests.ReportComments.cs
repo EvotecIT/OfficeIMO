@@ -15,8 +15,8 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("=North warehouse\r\nGround floor", 38d)]
     public void NativeReportCommentsUseTheStoredTextAndGrowTheReportHeader(string comments, double firstRowTop) {
         using var source = NativeReportComments(OfficeOleProperty.String(6, comments));
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
-        var result = RunNativeReportComments(definition, ReportOutputs.Pdf | ReportOutputs.TabularXlsx);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
+        var result = RunNativeReportComments(definition, ReportOutputs.Pdf | ReportOutputs.ExcelData);
         var firstRow = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>(), text => text.Value == "Order A");
         Assert.Equal(firstRowTop, firstRow.Rectangle.Top);
         Assert.Equal((short)7, Assert.IsType<short>(Assert.Single(Assert.Single(result.Tables).Rows.Cast<DataRow>())[0]));
@@ -28,7 +28,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(expectedLines, Lines(Assert.Single(rendered.Pages).ExtractText()));
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_REPORT_HEADER_TEXT_GROWTH"
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
         rdl.Position = 0;
@@ -47,8 +47,8 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void MissingReportCommentsAreNotTreatedAsAnAuthoredEmptyValue() {
         using var source = NativeReportComments(null);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
-        _ = definition.Compile(ReportOutputs.TabularXlsx);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
+        _ = definition.Compile(ReportOutputs.ExcelData);
         var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
         Assert.Contains("report comments are missing", error.Message);
@@ -57,7 +57,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void GrowingReportCommentsDoNotExportWithAFixedSectionBackground() {
         using var source = NativeReportComments(OfficeOleProperty.String(6, "First\r\nSecond"), colorRef: 0x332211);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         var result = RunNativeReportComments(definition, ReportOutputs.Pdf);
         var background = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportFilledBox>());
         Assert.Equal(0x112233, background.FillRgb);
@@ -67,17 +67,17 @@ public sealed partial class CrystalReportProgramTests {
         byte[] existing = [1, 2, 3];
         rdl.Write(existing, 0, existing.Length);
         rdl.Position = 0;
-        var error = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        var error = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report));
         Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_GROWING_TEXT");
         Assert.Equal(existing, rdl.ToArray());
     }
 
-    private static ReportResult RunNativeReportComments(ReportDefinition definition, ReportOutputs outputs) {
+    private static ReportResult RunNativeReportComments(ReportDocument definition, ReportOutputs outputs) {
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)7, "Order A");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         return definition.Compile(outputs).Prepare(options).Run();
     }

@@ -25,17 +25,17 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { 5, 6, 7 }, program.ParameterBindings.Where(binding => binding.IsCommand).Select(binding => binding.Identifier));
         var basis = Assert.Single(program.Parameters, parameter => parameter.Name == "Posting basis");
         Assert.Equal(new[] { ("Due", "Due date"), ("Document", "Document date") },
-            basis.GetChoices().Select(choice => (Assert.IsType<string>(choice.Value), choice.Label)));
+            basis.Choices.Select(choice => (Assert.IsType<string>(choice.Value), choice.Label)));
 
-        var definition = new ReportDefinition("Crystal-Classic-Records", [program.Dataset], [], CultureInfo.InvariantCulture,
+        var definition = new ReportDocument("Crystal-Classic-Records", [program.Dataset], [], CultureInfo.InvariantCulture,
             parameters: program.Parameters);
-        var plan = definition.Compile(ReportOutputs.DataJson);
+        var plan = definition.Compile(ReportOutputs.Json);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)7, "Due");
         rows.Rows.Add((short)8, "Document");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [program.Dataset.Name] = rows } };
+        var options = new ReportData { Tables = { [program.Dataset.Name] = rows } };
         options.Parameters.Set("LanguageCode", 11);
         options.Parameters.Set("Posting basis", "Due");
         options.Parameters.Set("Account", "BP1");
@@ -66,7 +66,7 @@ public sealed partial class CrystalReportProgramTests {
         var detail = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 20), [
             new ReportTextItem(new ReportRectangle(0, 0, 180, 15), [new CrystalStaticExpression("Description", field)], 10)
         ], detailDataset: program.Dataset.Name);
-        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [program.Dataset], [
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, [program.Dataset], [
             new ReportSection(220, 320, 12, 12, 12, 12, 20, [detail], new ReportPageBands([], [], []))
         ], CultureInfo.GetCultureInfo("en-US"), parameters: program.Parameters);
 
@@ -85,9 +85,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add((short)10, "a\uFF1Fb");
         rows.Rows.Add((short)11, "a\uFF03b");
         rows.Rows.Add((short)12, "a\uFF3Bb");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [program.Dataset.Name] = rows } };
+        var options = new ReportData { Tables = { [program.Dataset.Name] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var plan = definition.Compile(ReportOutputs.DataJson);
+        var plan = definition.Compile(ReportOutputs.Json);
         foreach (var (pattern, expected) in new (string Pattern, short[] Rows)[] {
             ("", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), ("ab", [1, 2]), ("aB", [1, 2]),
             ("a?b", [3, 4, 7, 8, 9, 10, 11, 12]), ("a??b", [6]), ("#", [3]), ("[", [7]),
@@ -99,7 +99,7 @@ public sealed partial class CrystalReportProgramTests {
         }
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item =>
             item.Code == "RDL_EXPORT_CRYSTAL_WILDCARD_LIMITS" && item.LossKind == OfficeConversionLossKind.Omission);
         XNamespace ns = "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";

@@ -5,13 +5,13 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 public static partial class RdlReport {
-    /// <summary>Gets the inert estate inspector for RDL and RDLC files.</summary>
-    public static ReportEstateFormat EstateFormat { get; } = new("RDL", [".rdl", ".rdlc"], InspectEstate);
+    /// <summary>Gets the RDL and RDLC format for <see cref="ReportInventory"/>.</summary>
+    public static ReportFormat Format { get; } = new("RDL", [".rdl", ".rdlc"], InspectDefinition);
 
-    /// <summary>Gets the estate inspector for RDL definitions stored in the candidate report exchange format.</summary>
-    public static ReportEstateFormat ExchangeEstateFormat { get; } = new("RDL exchange", [".report.json"], InspectExchangeEstate);
+    /// <summary>The inventory format for RDL definitions stored in the internal exchange format.</summary>
+    internal static ReportFormat ExchangeFormat { get; } = new("RDL exchange", [".report.json"], InspectExchange);
 
-    private static ReportEstateInspection InspectEstate(Stream source, CancellationToken token) {
+    private static ReportInventoryInspection InspectDefinition(Stream source, CancellationToken token) {
         var document = ReadDocument(source, token);
         var reader = new RdlReader(document);
         var root = document.Root!;
@@ -37,7 +37,7 @@ public static partial class RdlReport {
                 Name = (string?)element.Attribute("Name"),
                 Type = (string?)element.Element(ns + "DataType")
             }).Where(parameter => !string.IsNullOrEmpty(parameter.Name))
-            .Select(parameter => new ReportEstateParameter(parameter.Name!, parameter.Type switch {
+            .Select(parameter => new ReportInventoryParameter(parameter.Name!, parameter.Type switch {
                 "Boolean" => typeof(bool),
                 "DateTime" => typeof(DateTime),
                 "Float" => typeof(double),
@@ -52,24 +52,24 @@ public static partial class RdlReport {
             // Ambiguous declarations will be diagnosed by the normal definition reader.
         }
 
-        ReportEstateInspection inspected;
+        ReportInventoryInspection inspected;
         try {
             inspected = DescribeDefinition(reader.Read(), features, token);
         } catch (ReportException exception) {
-            inspected = new ReportEstateInspection(reader.Profile, Features: features,
-                Finding: new ReportEstateFinding(exception.Code, ReportEstateStatus.Blocked));
+            inspected = new ReportInventoryInspection(reader.Profile, Features: features,
+                Finding: new ReportInventoryFinding(exception.Code, ReportInventoryStatus.Blocked));
         }
         return inspected with { HasExternalDataBinding = external, DeclaredDatasets = datasets, DeclaredParameters = parameters };
     }
 
-    private static ReportEstateInspection InspectExchangeEstate(Stream source, CancellationToken token) {
+    private static ReportInventoryInspection InspectExchange(Stream source, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         using var reader = new StreamReader(source, new UTF8Encoding(false, true), false, 4096, leaveOpen: true);
         string document;
         try {
             document = reader.ReadToEnd();
         } catch (DecoderFallbackException) {
-            return new ReportEstateInspection(Finding: new ReportEstateFinding("REPORT_ESTATE_INVALID_ENCODING", ReportEstateStatus.Blocked));
+            return new ReportInventoryInspection(Finding: new ReportInventoryFinding("REPORT_INVENTORY_INVALID_ENCODING", ReportInventoryStatus.Blocked));
         }
         token.ThrowIfCancellationRequested();
         var definition = ReadExchange(document);
@@ -92,10 +92,10 @@ public static partial class RdlReport {
         }
     }
 
-    private static ReportEstateInspection DescribeDefinition(ReportDefinition definition,
+    private static ReportInventoryInspection DescribeDefinition(ReportDocument definition,
         IReadOnlyDictionary<string, int> features, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        if (definition.PrintDiagnostic is not null) return new ReportEstateInspection(Definition: definition, Features: features);
+        if (definition.PrintDiagnostic is not null) return new ReportInventoryInspection(Definition: definition, Features: features);
 
         string? normalized = null;
         try {
@@ -104,8 +104,8 @@ public static partial class RdlReport {
             // A compiled definition can exceed the candidate exchange schema's narrower fingerprint profile.
         }
         token.ThrowIfCancellationRequested();
-        return new ReportEstateInspection(Definition: definition, Features: features,
-            Fingerprint: normalized is null ? null : ReportEstate.Hash(Encoding.UTF8.GetBytes(normalized)),
+        return new ReportInventoryInspection(Definition: definition, Features: features,
+            Fingerprint: normalized is null ? null : ReportInventory.Hash(Encoding.UTF8.GetBytes(normalized)),
             FingerprintMethod: normalized is null ? null : "rdl-exchange-definition-v0-sha256");
     }
 }

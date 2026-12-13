@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Word;
 
@@ -16,35 +15,25 @@ internal sealed partial class ReportDocxWriter {
         _token = token;
     }
 
-    internal static OfficeConversionReport Write(ReportResult source, Stream destination, string? path,
-        OfficeConversionLossPolicy lossPolicy, CancellationToken token) {
-        if (lossPolicy is not (OfficeConversionLossPolicy.Block or OfficeConversionLossPolicy.Allow)) {
-            throw new ArgumentOutOfRangeException(nameof(lossPolicy));
-        }
-        var timer = Stopwatch.StartNew();
+    internal static ReportWritten Write(ReportResult source, Stream destination, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         using var document = WordDocument.Create();
         var writer = new ReportDocxWriter(document, source.WorkLimit, token);
         writer.WriteSections(source.FlowSections);
         token.ThrowIfCancellationRequested();
-        if (lossPolicy == OfficeConversionLossPolicy.Block && writer._diagnostics.Any(d => d.LossKind == OfficeConversionLossKind.Omission)) {
-            throw new OfficeConversionException("The selected DOCX export policy blocks omitted content.",
-                new OfficeConversionReport("Prepared report", "DOCX", null, 0, timer.Elapsed, writer._diagnostics));
-        }
-
         byte[] bytes = document.ToBytes();
         if (bytes.LongLength > source.WorkLimit) {
             throw new ReportException("REPORT_WORK_LIMIT", "DOCX", "The serialized DOCX exceeds the run work limit.");
         }
         token.ThrowIfCancellationRequested();
-        ReportResult.WriteBytes(destination, bytes, token);
-        return new OfficeConversionReport("Prepared report", "DOCX", path, source.FlowSections.Count, timer.Elapsed, writer._diagnostics);
+        destination.Write(bytes, 0, bytes.Length);
+        return new ReportWritten(source.FlowSections.Count, writer._diagnostics);
     }
 
     private void WriteSections(IReadOnlyList<ReportFlowSection> sections) {
+        // Reflowing is what an editable document is for, so it is a note rather than a loss.
         _diagnostics.Add(new OfficeDiagnostic("REPORT_DOCX_LAYOUT", OfficeDiagnosticSeverity.Information,
-            "Editable paragraphs and tables reflow. Exact positions, band heights and page breaks are omitted.",
-            lossKind: OfficeConversionLossKind.Approximation));
+            "Editable paragraphs and tables reflow. Exact positions, band heights and page breaks are omitted."));
         if (sections.Any(section => section.HasDetailColumns)) _diagnostics.Add(ReportFlowSection.ColumnLayoutLoss);
         var body = new Story(_document);
         for (int index = 0; index < sections.Count; index++) {

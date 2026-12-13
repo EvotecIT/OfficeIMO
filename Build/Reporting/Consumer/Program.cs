@@ -26,10 +26,10 @@ using var rows = definition.CreateDataTable("Sales", new[] {
     new { Region = "South", Amount = 7.5m },
     new { Region = "North", Amount = 27.5m }
 });
-var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US") };
-options.SetData("Sales", rows);
-var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx | ReportOutputs.Csv |
-    ReportOutputs.FixedHtml | ReportOutputs.Docx | ReportOutputs.Rtf | ReportOutputs.LayoutXlsx);
+var options = new ReportData { Culture = CultureInfo.GetCultureInfo("en-US") };
+options.SetTable("Sales", rows);
+var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData | ReportOutputs.Csv |
+    ReportOutputs.HtmlPages | ReportOutputs.Word | ReportOutputs.Rtf | ReportOutputs.ExcelPages);
 var result = plan.Prepare(options).Run();
 if (result.PageCount != 1) throw new InvalidDataException("Expected one regional sales page.");
 result.SaveAsPdf(sales + ".pdf");
@@ -43,27 +43,27 @@ Console.WriteLine("RegionalSales: " + definition.Profile);
 
 if (args.Length == 2) {
     string? encoded = Environment.GetEnvironmentVariable("REPORTING_TEST_KEY");
-    var read = new CrystalReportOptions { FormatKey = encoded == null ? null : Convert.FromBase64String(encoded) };
-    var entry = ReportEstate.Inspect(args[1], CrystalReportImport.CreateEstateFormat(read));
+    var read = new CrystalReportLoadOptions { FormatKey = encoded == null ? null : Convert.FromBase64String(encoded) };
+    var entry = ReportInventory.Inspect(args[1], CrystalReport.CreateFormat(read));
     if (entry.DeclaredSavedRows != 3) throw new InvalidDataException(entry.Finding?.Code ?? "Expected three orders.");
-    var parameters = CrystalReportImport.ReadParameters(args[1], read);
-    var formulas = CrystalReportImport.ReadFormulas(args[1], read);
-    var orders = CrystalReportImport.Load(args[1], read, useSavedData: true);
+    var parameters = CrystalReport.ReadParameters(args[1], read);
+    var formulas = CrystalReport.ReadFormulas(args[1], read);
+    var orders = CrystalReport.Load(args[1], read, useSavedData: true);
     if (parameters.Count != orders.Parameters.Count || formulas.Count == 0) throw new InvalidDataException("Unexpected order declarations.");
-    var snapshot = CrystalReportImport.ExtractSavedRecords(args[1], read);
+    var snapshot = CrystalReport.ExtractSavedRecords(args[1], read);
     using var storedRows = snapshot.CopyData("SavedRecords");
     if (storedRows.Rows.Count != 3) throw new InvalidDataException("Expected three stored orders.");
     snapshot.SaveAsTabularXlsx(Path.Combine(output, "StoredOrders.xlsx"));
-    var orderResult = orders.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(new ReportRunOptions()).Run();
+    var orderResult = orders.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(new ReportData()).Run();
     if (orderResult.PageCount != 1) throw new InvalidDataException("Expected one order page.");
     orderResult.SaveAsPdf(Path.Combine(output, "Orders.pdf"));
     orderResult.SaveAsTabularXlsx(Path.Combine(output, "Orders.xlsx"));
-    var pushed = CrystalReportImport.Load(args[1], read);
+    var pushed = CrystalReport.Load(args[1], read);
     using var applicationRows = pushed.CreateDataTable("Records");
     for (int i = 1; i <= 60; i++) applicationRows.Rows.Add($"APP-{i:D3}", "Application customer", 10d);
-    var bindings = new ReportRunOptions();
-    bindings.SetData("Records", applicationRows);
-    var batch = pushed.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(bindings).Run();
+    var bindings = new ReportData();
+    bindings.SetTable("Records", applicationRows);
+    var batch = pushed.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(bindings).Run();
     if (batch.PageCount < 2) throw new InvalidDataException("Expected a second page of application orders.");
     batch.SaveAsPdf(Path.Combine(output, "Pushed.pdf"));
     batch.SaveAsTabularXlsx(Path.Combine(output, "Pushed.xlsx"));

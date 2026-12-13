@@ -26,7 +26,7 @@ public sealed partial class CrystalReportProgramTests {
         var detail = new ReportPositionedBandItem(new(0, 0, 0, 17), [], program.Dataset.Name);
         var body = new ReportPositionedGroupItem(program.Dataset.Name, [], detail, []);
         var section = new ReportSection(310, 350, 8, 8, 8, 8, 17, [body], new ReportPageBands([header], [], []));
-        var report = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [program.Dataset], [section],
+        var report = new ReportDocument(ReportDocument.CrystalPositionedProfile, [program.Dataset], [section],
             CultureInfo.GetCultureInfo("en-US"));
         using var rows = new DataTable();
         foreach (var column in program.Dataset.FieldTypes!) rows.Columns.Add(column.Key, column.Value);
@@ -37,9 +37,9 @@ public sealed partial class CrystalReportProgramTests {
             rows.Rows.Add("A", new DateTime(2026, 1, 1), 14, 3.25d);
             rows.Rows.Add("A", new DateTime(2026, 2, 1), 15, DBNull.Value);
         }
-        var plan = report.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml, OfficeConversionLossPolicy.Allow);
+        var plan = report.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive, OfficeLossPolicy.Report);
         Assert.Equal(2, plan.Diagnostics.Count(issue => issue.Code == "REPORT_CHART_PRESENTATION_APPROXIMATION"));
-        var output = plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [program.Dataset.Name] = rows } }).Run();
+        var output = plan.Prepare(new ReportData { Tables = { [program.Dataset.Name] = rows } }).Run();
         var images = Assert.Single(output.Pages).Items.OfType<PlacedReportImage>().ToArray();
         Assert.Equal(new[] { new ReportRectangle(12, 12, 130, 105), new ReportRectangle(146, 12, 130, 105) },
             images.Select(image => image.Rectangle));
@@ -64,7 +64,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Same(images[1].Bytes, flowImages[1].Bytes);
 
         using var rdl = new MemoryStream();
-        var diagnostics = RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        var diagnostics = ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
         Assert.Equal(2, diagnostics.Diagnostics.Count(issue => issue.Code == "RDL_EXPORT_CRYSTAL_CHART_APPEARANCE"));
         Assert.Contains(diagnostics.Diagnostics, issue => issue.Code == "RDL_EXPORT_CRYSTAL_CALCULATED_SUM_ORDER");
         var document = XDocument.Load(rdl);
@@ -127,9 +127,9 @@ public sealed partial class CrystalReportProgramTests {
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(source))
         ]));
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 360);
-        _ = definition.Compile(ReportOutputs.TabularXlsx);
-        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow));
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 360);
+        _ = definition.Compile(ReportOutputs.ExcelData);
+        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
         Assert.Contains(diagnostic, error.Message);
     }

@@ -18,14 +18,14 @@ public sealed partial class CrystalReportProgramTests {
                 conditionalPageHeader: false, pageHeight: 2240, suppressBlank: (false, true),
                 detailBorder: detailBorder ? (0, [0, 0, 1, 0]) : null)];
         using var source = BlankSectionReport(contents);
-        var (report, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (report, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Columns.Add("Items.Caption", typeof(string));
         rows.Rows.Add((short)1, DBNull.Value, "First selected");
         rows.Rows.Add((short)2, "Detail", "First printed");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var text = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
@@ -33,7 +33,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(detailBorder ? 3 : 2, text.Length);
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
         Assert.Equal(!detailBorder, conversion.Diagnostics.Any(item => item.Code == "RDL_EXPORT_CRYSTAL_PAGE_RECORD_SUPPRESSION"));
     }
 
@@ -42,7 +42,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(true)]
     public void RdlBlankDetailVisibilityUsesEveryVisibleObjectAndKeepsTheLastPlacedRecord(bool secondDetail) {
         using var source = BlankPositionedDetailReport(secondDetail);
-        var (report, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (report, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -56,7 +56,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(7d, "", "show", "use");
         rows.Rows.Add(0d, "Last row", "show", "use");
         rows.Rows.Add(DBNull.Value, "", "show", "use");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var items = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().Where(item => item.Value.Length != 0).ToArray();
@@ -64,7 +64,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(50d, items[2].Rectangle.Top - items[0].Rectangle.Top);
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
         var xml = XDocument.Load(rdl);
         XNamespace ns = xml.Root!.Name.Namespace;
         string hidden = Assert.Single(xml.Descendants(ns + "TablixMember").Where(member => member.Element(ns + "TablixMembers") is null)
@@ -110,7 +110,7 @@ public sealed partial class CrystalReportProgramTests {
                 includePageHeader: false, pageFooterName: "@Last label", pageFooterIndex: 7, pageHeight: 2240,
                 suppressBlank: (false, true))];
         using var source = BlankSectionReport(contents);
-        var (report, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (report, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -120,15 +120,15 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add((short)3, string.Empty);
         rows.Rows.Add((short)4, "Last visible", "Visible row note");
         rows.Rows.Add((short)5, DBNull.Value, "Final selected row note");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.ExcelData).Prepare(options).Run();
 
         var items = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
         Assert.Equal(new[] { "First visible", "Last visible", "Final selected row note", "Last visible" }, items.Select(item => item.Value));
         Assert.Equal(25d, items[1].Rectangle.Top - items[0].Rectangle.Top);
         Assert.Equal(5, Assert.Single(result.Tables).Rows.Count);
-        var flowOnly = report.Compile(ReportOutputs.FlowHtml).Prepare(options).Run();
+        var flowOnly = report.Compile(ReportOutputs.HtmlResponsive).Prepare(options).Run();
         foreach (var output in new[] { result, flowOnly }) {
             var section = Assert.Single(output.FlowSections);
             Assert.Equal("Final selected row note", Assert.IsType<PlacedReportText>(Assert.Single(section.Body.Last().Items)).Value);
@@ -142,7 +142,7 @@ public sealed partial class CrystalReportProgramTests {
             .. RecordScopedPageLayout(headerName: "Items.Caption", headerPool: 0, headerIndex: 2, includeReportFooter: false,
                 conditionalPageHeader: false, pageHeight: 1440, suppressBlank: (true, false))];
         using var source = BlankSectionReport(contents);
-        var (report, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (report, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -150,7 +150,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add((short)1, "First row", DBNull.Value);
         rows.Rows.Add((short)2, "Second row", "Unused caption");
         rows.Rows.Add((short)3, "Third row", "Next page caption");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
 
@@ -164,12 +164,12 @@ public sealed partial class CrystalReportProgramTests {
         byte[] contents = [.. DeclarativeDefinition(),
             .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false, pageHeight: 800, suppressBlank: (false, true))];
         using var source = BlankSectionReport(contents);
-        var (report, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (report, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)7, DBNull.Value);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = report.Compile(ReportOutputs.Pdf);
 

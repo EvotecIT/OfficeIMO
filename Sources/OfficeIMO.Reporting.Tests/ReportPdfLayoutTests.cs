@@ -15,8 +15,8 @@ public sealed class ReportPdfLayoutTests {
             ReportTextAlignment.Right, isFieldHeading: heading, appearance: new ReportTextAppearance(Italic: !heading, TextRgb: 0,
                 BackgroundRgb: null, Frame: false, Shadow: false));
         var section = new ReportSection(200, 80, 5, 5, 5, 5, 10.5, [amount], UseStandardFontMetrics: true);
-        var report = new ReportDefinition("RightAlignedAmount", Array.Empty<ReportDataset>(), [section], CultureInfo.InvariantCulture);
-        var result = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions()).Run();
+        var report = new ReportDocument("RightAlignedAmount", Array.Empty<ReportDataset>(), [section], CultureInfo.InvariantCulture);
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(new ReportData()).Run();
         using var output = new MemoryStream();
 
         result.SaveAsPdf(output);
@@ -33,10 +33,10 @@ public sealed class ReportPdfLayoutTests {
         var text = new ReportTextItem(new ReportRectangle(0, 0, width, 11.05),
             new[] { new Literal(expected) }, 10, clipOverflow: true);
         var section = new ReportSection(200, 80, 5, 5, 5, 5, 11.05, new[] { text }, UseStandardFontMetrics: true);
-        var report = new ReportDefinition("FixedFontSubstitution", Array.Empty<ReportDataset>(),
+        var report = new ReportDocument("FixedFontSubstitution", Array.Empty<ReportDataset>(),
             new[] { section }, CultureInfo.InvariantCulture);
 
-        var result = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions()).Run();
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(new ReportData()).Run();
         using var output = new MemoryStream();
         result.SaveAsPdf(output);
         output.Position = 0;

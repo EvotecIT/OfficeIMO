@@ -16,7 +16,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("<>", 17, 13)]
     public void NativeBooleanFormulaControlsVisibilityInPdfAndRdl(string operation, int shown, int hidden) {
         using var source = BooleanReport(operation);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         var plan = definition.Compile(ReportOutputs.Pdf);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
@@ -24,7 +24,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.DueDate", typeof(DateTime));
         rows.Columns.Add("Items.DisplayDate", typeof(DateTime));
         rows.Rows.Add((short)7, "Marker", new DateTime(2026, 12, 4), new DateTime(2026, 12, 8));
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 9);
         options.Parameters.Set("ObjectId@", shown);
 
@@ -41,7 +41,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("12/8/2026", rendered.ExtractText());
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var xml = XDocument.Load(rdl);
         var ns = xml.Root!.Name.Namespace;
         var parameter = Assert.Single(xml.Descendants(ns + "ReportParameter"), item =>
@@ -57,7 +57,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("{?ObjectId@} = 13", true, "Declarative formula attributes")]
     public void NativeBooleanRejectsNumericResultsOrUnknownAttributes(string expression, bool badFlags, string reason) {
         using var source = BooleanReport("=", result: expression, badFlags: badFlags);
-        var error = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(source, [], useSavedData: false, 360));
+        var error = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(source, [], useSavedData: false, 360));
 
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
         Assert.StartsWith("IsInvoice", error.Location);
@@ -67,9 +67,9 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeBooleanDisplayStillDiagnosesTheUnqualifiedTextStyle() {
         using var source = BooleanReport("=", showBooleanField: true);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
 
-        Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
+        Assert.Equal(ReportOutputs.ExcelData, definition.Compile(ReportOutputs.ExcelData).Outputs);
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Contains("Native Boolean field display", failure.Message);
     }
@@ -79,7 +79,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("not IsNull({Items.Code})", false, "12/9/2026,12/8/2026")]
     public void NativeFieldBooleanBindsTheQualifiedRowFieldInPdfAndRdl(string predicate, bool includeReference, string visible) {
         using var source = FieldBooleanReport(predicate, includeReference ? [Reference("Items.Code", 0, 0)] : []);
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(int));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -88,14 +88,14 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(7, "Matches", new DateTime(2026, 12, 4), new DateTime(2026, 12, 8));
         rows.Rows.Add(0, "Different", new DateTime(2026, 12, 5), new DateTime(2026, 12, 9));
         rows.Rows.Add(DBNull.Value, "Missing", new DateTime(2026, 12, 6), new DateTime(2026, 12, 10));
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 9);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
         Assert.Equal(visible.Split(','), result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>().Select(text => text.Value));
         Assert.Equal(3, Assert.Single(result.Tables).Rows.Count);
 
         using var editable = new MemoryStream();
-        RdlReport.Save(definition, editable, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, editable, OfficeLossPolicy.Report);
         var xml = XDocument.Load(editable);
         XNamespace ns = xml.Root!.Name.Namespace;
         var field = Assert.Single(xml.Descendants(ns + "Field"), item => item.Element(ns + "DataField")?.Value == "Items.Code");
@@ -112,7 +112,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("not IsNull({Items.Unbound})", 14, "Unresolved declarative formula name")]
     public void NativeFieldBooleanRejectsAnUnqualifiedFieldMarker(string predicate, int version, string reason) {
         using var source = FieldBooleanReport(predicate, [], version);
-        var error = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(source, [], useSavedData: false, 360));
+        var error = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(source, [], useSavedData: false, 360));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
         Assert.Equal("Matches", error.Location);
         Assert.Contains(reason, error.Message);
@@ -138,12 +138,12 @@ public sealed partial class CrystalReportProgramTests {
         using var source = new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(content)), new OfficeCompoundStream("PromptManager", new byte[16])
         ]));
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)7, "Marker");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 9);
         options.Parameters.Set("ObjectId@", objectId);
 

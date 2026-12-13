@@ -45,7 +45,7 @@ public sealed class ReportParameter {
     public bool RestrictsToChoices => _choiceValues is not null;
 
     /// <summary>Returns the declared choices in order. Values and labels may contain sensitive report data.</summary>
-    public IReadOnlyList<ReportParameterChoice> GetChoices() => _choices;
+    public IReadOnlyList<ReportParameterChoice> Choices => _choices;
 
     internal (object Value, bool IsFixed)? SavedValue { get; private init; }
 

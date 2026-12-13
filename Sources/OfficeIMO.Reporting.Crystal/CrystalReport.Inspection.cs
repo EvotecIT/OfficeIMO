@@ -2,7 +2,7 @@ using OfficeIMO.Internal;
 
 namespace OfficeIMO.Reporting.Crystal;
 
-public static partial class CrystalReportImport {
+public static partial class CrystalReport {
     /// <summary>Inventories native declarations and checks the data and print definitions without running the report.</summary>
     /// <remarks>The count describes the saved-record catalog. Inspection leaves saved-row payloads unread.</remarks>
     internal static CrystalReportInspection InspectReport(Stream source, byte[]? formatKey, int defaultPrintMarginTwips,

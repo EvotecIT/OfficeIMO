@@ -66,7 +66,7 @@ internal sealed partial class CrystalReportProgram {
             && _parameterBindings.Select(binding => binding.IsCommand).SequenceEqual(new[] { true, true, false, false, false })
             && _parameters.Take(2).All(input => input.Name.StartsWith("@", StringComparison.Ordinal))
             && _parameters.Skip(2).All(input => input.ValueType == typeof(string) && !input.IsOptional
-                && !input.AllowsMultipleValues && input.GetChoices().Count == 0), "Procedure group parameters");
+                && !input.AllowsMultipleValues && input.Choices.Count == 0), "Procedure group parameters");
     }
 
     private void BindNestedGroups(bool isVersionEleven, bool hasChildren, bool tabularOnly, bool procedureGroups) {

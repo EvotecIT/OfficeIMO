@@ -21,9 +21,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         for (short i = 1; i <= 5; i++) rows.Rows.Add(i, $"Shipment {i}");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var output = report.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.LayoutXlsx).Prepare(options).Run();
+        var output = report.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.ExcelPages).Prepare(options).Run();
 
         Assert.Equal(2, output.Pages.Count);
         var first = output.Pages[0].Items.ToArray();
@@ -47,18 +47,18 @@ public sealed partial class CrystalReportProgramTests {
         using var rdl = new MemoryStream();
         if (underlay) {
             rdl.WriteByte(42);
-            var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(report, rdl));
+            var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(report, rdl));
             Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_SECTION_UNDERLAY");
             Assert.Equal(new byte[] { 42 }, rdl.ToArray());
             rdl.SetLength(0);
 
             using var worksheet = new MemoryStream();
             worksheet.WriteByte(42);
-            var layout = Assert.Throws<ReportException>(() => output.SaveAsLayoutXlsx(worksheet, OfficeConversionLossPolicy.Allow, default));
+            var layout = Assert.Throws<ReportException>(() => output.SaveAsLayoutXlsx(worksheet, OfficeLossPolicy.Report, default));
             Assert.Contains("floating drawing would cover", layout.Message);
             Assert.Equal(new byte[] { 42 }, worksheet.ToArray());
         }
-        RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
         var root = XDocument.Load(rdl).Root!;
         var ns = root.Name.Namespace;
         var image = Assert.Single(root.Descendants(ns + "Image"));
@@ -76,7 +76,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)1, "Shipment 1");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var prepared = report.Compile(ReportOutputs.Pdf).Prepare(options);
         var error = Assert.Throws<ReportException>(() => prepared.Run());
@@ -87,7 +87,7 @@ public sealed partial class CrystalReportProgramTests {
     public void RdlUnderlayReportsRelocationBelowThePhysicalPageHeader() {
         var report = ReadReportHeaderUnderlay(underlay: true, withPhysicalHeader: true);
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, issue => issue.Code == "RDL_EXPORT_CRYSTAL_SECTION_UNDERLAY_PAGE_HEADER"
             && issue.LossKind == OfficeConversionLossKind.Omission);
         var root = XDocument.Load(rdl).Root!;
@@ -98,7 +98,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("40pt", (string?)picture.Element(ns + "Top"));
     }
 
-    private static ReportDefinition ReadReportHeaderUnderlay(bool underlay, bool withPageFooter = false,
+    private static ReportDocument ReadReportHeaderUnderlay(bool underlay, bool withPageFooter = false,
         bool transparentBackground = false, bool withPhysicalHeader = false) {
         byte[] underlayPicture = Picture(1000, 1000, 1200, 300, alternateReference: false, left: 0, top: 400);
         byte[] formulas = transparentBackground ? PrintCondition("Section_Back_Color", 2, "crNoColor", []) : [];
@@ -110,6 +110,6 @@ public sealed partial class CrystalReportProgramTests {
                 (400, InlineCalculatedTextObject(InlineLiteralRun("Details by shipment")), false)],
             underlayReportHeader: underlay ? 1 : null, underlayBackground: transparentBackground ? (7, 0xeeeeee) : null)];
         using var source = BlankSectionReport(contents, new OfficeCompoundStream("Embedding 1/CONTENTS", EmbeddedBitmap()));
-        return CrystalReportImport.LoadReport(source, [], useSavedData: false, 360).Definition;
+        return CrystalReport.LoadReport(source, [], useSavedData: false, 360).Definition;
     }
 }

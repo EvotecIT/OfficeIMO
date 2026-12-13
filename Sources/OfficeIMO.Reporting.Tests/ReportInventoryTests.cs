@@ -6,9 +6,9 @@ using OfficeIMO.Reporting.Rdl;
 
 namespace OfficeIMO.Reporting.Tests;
 
-public sealed class ReportEstateTests {
+public sealed class ReportInventoryTests {
     [Fact]
-    public void MixedEstateKeepsSourceAndDefinitionIdentitiesAndRedactsConnectionDetails() {
+    public void MixedInventoryKeepsSourceAndDefinitionIdentitiesAndRedactsConnectionDetails() {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
         try {
             string nested = Directory.CreateDirectory(Path.Combine(directory, "Archived & current")).FullName;
@@ -38,11 +38,11 @@ public sealed class ReportEstateTests {
             document.Save(withChart);
             File.WriteAllText(malformed, "<Report>");
 
-            var formats = new ReportEstateOptions {
+            var formats = new ReportInventoryOptions {
                 Recurse = true, MaxDegreeOfParallelism = 2,
-                Formats = [CrystalReportImport.EstateFormat, RdlReport.EstateFormat, RdlReport.ExchangeEstateFormat]
+                Formats = [CrystalReport.Format, RdlReport.Format, RdlReport.ExchangeFormat]
             };
-            var result = ReportEstate.Scan(directory, formats);
+            var result = ReportInventory.Scan(directory, formats);
             Assert.Equal(new[] { "Archived & current/byte-copy.rdlc", "Archived & current/regional.report.json", "malformed.rdl",
                 "regional.rdlc", "with-chart.rdl", "with-parameters.rdl" }, result.Entries.Select(item => item.RelativePath));
             using var sha256 = SHA256.Create();
@@ -51,18 +51,18 @@ public sealed class ReportEstateTests {
             Assert.Equal("RDL-2016", originalEntry.Profile);
             Assert.Equal(originalHash, originalEntry.SourceSha256);
             Assert.True(originalEntry.HasExternalDataBinding);
-            Assert.Equal(ReportEstateStatus.DefinitionCompiled, originalEntry.Readiness[ReportOutputs.Pdf].Status);
+            Assert.Equal(ReportInventoryStatus.Supported, originalEntry.Readiness[ReportOutputs.Pdf].Status);
             Assert.Equal(new[] { "Archived & current/byte-copy.rdlc", "regional.rdlc" },
                 Assert.Single(result.IdenticalSources).Value);
             Assert.Equal(new[] { "Archived & current/byte-copy.rdlc", "Archived & current/regional.report.json", "regional.rdlc" },
                 Assert.Single(result.IdenticalDefinitions).Value);
 
             var blocked = result.Entries.Single(item => item.RelativePath == "with-chart.rdl");
-            Assert.Equal(ReportEstateStatus.Blocked, blocked.Readiness[ReportOutputs.Pdf].Status);
+            Assert.Equal(ReportInventoryStatus.Blocked, blocked.Readiness[ReportOutputs.Pdf].Status);
             Assert.Equal("RDL_UNSUPPORTED", blocked.Readiness[ReportOutputs.Pdf].Code);
-            Assert.Equal(ReportEstateStatus.DefinitionCompiled, blocked.Readiness[ReportOutputs.TabularXlsx].Status);
+            Assert.Equal(ReportInventoryStatus.Supported, blocked.Readiness[ReportOutputs.ExcelData].Status);
             var uncompiled = result.Entries.Single(item => item.RelativePath == "with-parameters.rdl");
-            Assert.Equal(ReportEstateStatus.Blocked, uncompiled.Readiness[ReportOutputs.TabularXlsx].Status);
+            Assert.Equal(ReportInventoryStatus.Blocked, uncompiled.Readiness[ReportOutputs.ExcelData].Status);
             Assert.True(uncompiled.HasExternalDataBinding);
             Assert.Equal("Sales", Assert.Single(uncompiled.DatasetNames));
             var parameter = Assert.Single(uncompiled.Parameters);
@@ -75,8 +75,8 @@ public sealed class ReportEstateTests {
             Assert.Equal(1, result.UnknownDataBindingCount);
             Assert.Equal("RDL_INVALID_XML", result.Entries.Single(item => item.RelativePath == "malformed.rdl").Finding?.Code);
 
-            string json = Path.Combine(directory, "estate.json");
-            string html = Path.Combine(directory, "estate.html");
+            string json = Path.Combine(directory, "inventory.json");
+            string html = Path.Combine(directory, "inventory.html");
             result.SaveAsJson(json);
             result.SaveAsHtml(html);
             string jsonText = File.ReadAllText(json);
@@ -101,27 +101,27 @@ public sealed class ReportEstateTests {
     }
 
     [Fact]
-    public void EstateLimitsAndCancellationKeepTheResultAndPreviousOutputConsistent() {
+    public void InventoryLimitsAndCancellationKeepTheResultAndPreviousOutputConsistent() {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
         try {
             File.WriteAllText(Path.Combine(directory, "too-large.rdl"), new string('X', 1025));
             File.WriteAllText(Path.Combine(directory, "invalid.rdl"), "<Report>");
-            var formats = new ReportEstateOptions { MaxFileBytes = 1024, Formats = [RdlReport.EstateFormat] };
-            var result = ReportEstate.Scan(directory, formats);
+            var formats = new ReportInventoryOptions { MaxFileBytes = 1024, Formats = [RdlReport.Format] };
+            var result = ReportInventory.Scan(directory, formats);
             var oversized = result.Entries.Single(item => item.RelativePath == "too-large.rdl");
-            Assert.Equal("REPORT_ESTATE_FILE_LIMIT", oversized.Finding?.Code);
+            Assert.Equal("REPORT_INVENTORY_FILE_LIMIT", oversized.Finding?.Code);
             Assert.Null(oversized.SourceSha256);
             Assert.Equal("RDL_INVALID_XML", result.Entries.Single(item => item.RelativePath == "invalid.rdl").Finding?.Code);
 
             formats.MaxEntries = 1;
-            var truncated = Assert.Throws<ReportException>(() => ReportEstate.Scan(directory, formats));
-            Assert.Equal("REPORT_ESTATE_ENTRY_LIMIT", truncated.Code);
+            var truncated = Assert.Throws<ReportException>(() => ReportInventory.Scan(directory, formats));
+            Assert.Equal("REPORT_INVENTORY_ENTRY_LIMIT", truncated.Code);
 
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
             Assert.ThrowsAny<OperationCanceledException>(() =>
-                ReportEstate.Scan(directory, formats, cancellation.Token));
-            string destination = Path.Combine(directory, "estate.json");
+                ReportInventory.Scan(directory, formats, cancellation.Token));
+            string destination = Path.Combine(directory, "inventory.json");
             File.WriteAllText(destination, "Existing inventory");
             string[] contents = Directory.GetFiles(directory).OrderBy(path => path, StringComparer.Ordinal).ToArray();
             Assert.ThrowsAny<OperationCanceledException>(() => result.SaveAsJson(destination, cancellation.Token));

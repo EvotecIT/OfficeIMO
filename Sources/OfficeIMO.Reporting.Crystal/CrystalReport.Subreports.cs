@@ -6,10 +6,10 @@ using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
 
-public static partial class CrystalReportImport {
+public static partial class CrystalReport {
     /// <summary>Compiles an explicitly selected embedded report whose placements have no parent data links.</summary>
     /// <remarks>Any saved data comes from that report's own compound storage, including for on-demand placements.</remarks>
-    internal static (ReportDefinition Definition, DataTable? SavedData) LoadIndependentChildReport(Stream source, byte[] formatKey,
+    internal static (ReportDocument Definition, DataTable? SavedData) LoadIndependentChildReport(Stream source, byte[] formatKey,
         int subdocument, bool useSavedData, int defaultPrintMarginTwips, OfficeLegacyImportLimits? limits = null,
         CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false) {
         if (subdocument <= 0) throw new ArgumentOutOfRangeException(nameof(subdocument));
@@ -46,7 +46,7 @@ public static partial class CrystalReportImport {
     }
 
     /// <summary>Compiles an embedded child for the typed application rows and parameters supplied by its linked data plan.</summary>
-    internal static ReportDefinition LoadLinkedChildReport(Stream source, byte[] formatKey, int subdocument, int defaultPrintMarginTwips,
+    internal static ReportDocument LoadLinkedChildReport(Stream source, byte[] formatKey, int subdocument, int defaultPrintMarginTwips,
         OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false) {
         if (subdocument <= 0) throw new ArgumentOutOfRangeException(nameof(subdocument));
         return ReadFromCompound(source, limits, "crystal-subreport-definition", cancellationToken, (compound, settings) => {

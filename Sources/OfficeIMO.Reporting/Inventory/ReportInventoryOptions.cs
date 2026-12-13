@@ -1,7 +1,7 @@
 namespace OfficeIMO.Reporting;
 
-/// <summary>Controls format registration, discovery and work limits for a report estate scan.</summary>
-public sealed class ReportEstateOptions {
+/// <summary>Controls which formats a report inventory reads and how much work it may do.</summary>
+public sealed class ReportInventoryOptions {
     /// <summary>Gets or sets whether to inspect child folders.</summary>
     public bool Recurse { get; set; }
 
@@ -14,10 +14,10 @@ public sealed class ReportEstateOptions {
     /// <summary>Gets or sets the largest source snapshot accepted per report file, in bytes.</summary>
     public int MaxFileBytes { get; set; } = 64 * 1024 * 1024;
 
-    private IReadOnlyList<ReportEstateFormat> _formats = Array.Empty<ReportEstateFormat>();
+    private IReadOnlyList<ReportFormat> _formats = Array.Empty<ReportFormat>();
 
-    /// <summary>Gets or sets the report formats to inspect, such as <c>RdlReport.EstateFormat</c>. Setting the list copies it.</summary>
-    public IReadOnlyList<ReportEstateFormat> Formats {
+    /// <summary>Gets or sets the report formats to inspect, such as <c>RdlReport.Format</c>. Setting the list copies it.</summary>
+    public IReadOnlyList<ReportFormat> Formats {
         get => _formats;
         set {
             ArgumentNullException.ThrowIfNull(value);

@@ -15,10 +15,10 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         for (short i = 1; i <= 7; i++) rows.Rows.Add(i, $"Row {i}");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
 
-        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.ExcelData).Prepare(options).Run();
 
         Assert.Collection(output.Pages,
             page => Assert.Equal(new[] { ("Row 1", 10d), ("Row 2", 35d), ("Row 3", 60d) }, Text(page)),
@@ -27,11 +27,11 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(Enumerable.Range(1, 7).Select(value => (short)value), output.EvaluatedRecords["Records"].Table.Rows
             .Cast<DataRow>().Select(row => Assert.IsType<short>(row["Items.Code"])));
         Assert.Empty(Assert.Single(output.FlowSections).Header.Items);
-        var reading = definition.Compile(ReportOutputs.FlowHtml).Prepare(options).Run();
+        var reading = definition.Compile(ReportOutputs.HtmlResponsive).Prepare(options).Run();
         Assert.Empty(Assert.Single(reading.FlowSections).Header.Items);
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_PAGE_SECTION_HEIGHT"
             && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         rdl.Position = 0;
@@ -55,7 +55,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         rows.Rows.Add((short)8, "Tall detail");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
 
         var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
@@ -124,17 +124,17 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(6, "C1", 0d, "Yes");
         rows.Rows.Add(7, "C2", 100d, "Yes");
         rows.Rows.Add(8, "C3", 100d, "Yes");
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         options.Parameters.Set("LanguageCode", 11d);
 
-        var combined = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        var combined = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive).Prepare(options).Run();
         Assert.Collection(combined.Pages,
             first => Check(first, ["A1", "A2", "A3"], [10, 35, 60]),
             second => Check(second, ["2/4", "B1", "B2"], [10, 30, 55]),
             third => Check(third, ["C1", "C2", "C3"], [10, 35, 60]),
             last => Check(last, ["4/4", "C3"], [10, 30]));
-        var flowOnly = definition.Compile(ReportOutputs.FlowHtml).Prepare(options).Run();
+        var flowOnly = definition.Compile(ReportOutputs.HtmlResponsive).Prepare(options).Run();
         foreach (var report in new[] { combined, flowOnly }) {
             var flow = Assert.Single(report.FlowSections);
             Assert.Empty(flow.Header.Items);
@@ -143,13 +143,13 @@ public sealed partial class CrystalReportProgramTests {
 
         using var filtered = rows.Clone();
         filtered.ImportRow(rows.Rows[0]);
-        options.SetData("Records", filtered);
-        var empty = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        options.Tables["Records"] = filtered;
+        var empty = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive).Prepare(options).Run();
         Assert.All(Assert.Single(empty.Pages).Items.OfType<PlacedReportText>(), item => Assert.Equal(string.Empty, item.Value));
         Assert.Empty(Assert.Single(empty.FlowSections).Header.Items);
 
         using var rdl = new MemoryStream();
-        var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report));
         Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_SECTION_VISIBILITY");
         Assert.Equal(0, rdl.Length);
 

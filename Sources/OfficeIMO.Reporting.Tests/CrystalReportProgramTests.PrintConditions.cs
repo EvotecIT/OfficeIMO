@@ -19,8 +19,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("B", 1000m);
         rows.Rows.Add("A", 399.9999m);
         rows.Rows.Add("C", 1000.0001m);
-        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US")
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportData {
+            Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US")
         }).Run();
 
         var subtotals = result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>()
@@ -30,7 +30,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new int?[] { 0xff0000, 0x000000, 0x000000 }, subtotals.Select(item => item.Appearance.TextRgb));
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var report = XDocument.Load(rdl);
         XNamespace ns = report.Root!.Name.Namespace;
         string group = Assert.Single(report.Descendants(ns + "Group"), item => item.Element(ns + "GroupExpressions") is not null)
@@ -50,7 +50,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(reason, definition.PrintDiagnostic!.Message);
     }
 
-    private static ReportDefinition GroupSubtotalWithConditionalFont(string groupField, int summaryOrdinal) {
+    private static ReportDocument GroupSubtotalWithConditionalFont(string groupField, int summaryOrdinal) {
         const string measure = "Accounts.Amount";
         const string summary = "Sum of " + measure;
         const int fontSlot = 6;
@@ -90,7 +90,7 @@ public sealed partial class CrystalReportProgramTests {
             .. RecordScopedPageLayout(includePageHeader: false, pageHeight: 2800,
                 reportFooterObject: DiscountVisibilityField("@ClosingCaption", 8, 9, numeric: false, left: 0))];
         using var native = BlankSectionReport(source);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -98,7 +98,7 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.End", typeof(DateTime));
         var timestamp = new DateTime(2026, 8, 15, 11, 30, 0);
         rows.Rows.Add((short)1, "Detail", timestamp, timestamp);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 9d);
         var plan = definition.Compile(ReportOutputs.Pdf);
         Assert.Equal(new[] { "Detail" }, ReadTexts());
@@ -108,7 +108,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { "Detail", "Closing" }, ReadTexts());
 
         using var output = new MemoryStream();
-        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var report = XDocument.Load(output);
         XNamespace ns = report.Root!.Name.Namespace;
         var footer = report.Descendants(ns + "Tablix").Last();
@@ -155,12 +155,12 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(3, "Hide", cutoff, cutoff.AddDays(3));
         rows.Rows.Add(4, "no due date", DBNull.Value, cutoff.AddDays(4));
         rows.Rows.Add(5, DBNull.Value, cutoff, cutoff.AddDays(5));
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         options.Parameters.Set("LanguageCode", 11d);
         options.Parameters.Set("Cutoff", cutoff.AddHours(17));
 
-        var report = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        var report = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive).Prepare(options).Run();
         var texts = Assert.Single(report.Pages).Items.OfType<PlacedReportText>().ToArray();
         Assert.Equal(new[] { "12/5/2026", "12/7/2026", "12/8/2026" }, texts.Select(text => text.Value));
         Assert.Equal(new int?[] { 0xff0000, 0x008000, fallbackColor }, texts.Select(text => text.Appearance.TextRgb));
@@ -178,7 +178,7 @@ public sealed partial class CrystalReportProgramTests {
         }
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_TEXT_LENGTH" &&
             diagnostic.LossKind == OfficeConversionLossKind.Omission);
         XNamespace rdlNs = "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";

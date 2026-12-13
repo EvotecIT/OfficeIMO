@@ -9,15 +9,15 @@ public sealed partial class CrystalReportProgramTests {
     public void ProcedureGroupsUseCallerRowsAndFirstPageRecordWithoutQuerying() {
         var report = ProcedureGroups();
         using var rows = report.CreateDataTable("Records");
-        var options = new ReportRunOptions();
+        var options = new ReportData();
         options.Parameters.Set("@When", new DateTime(2026, 2, 1, 13, 30, 0));
         options.Parameters.Set("@Id", 12d);
         options.Parameters.Set("Heading", "Register");
         options.Parameters.Set("Left", "West");
         options.Parameters.Set("Right", "East");
         for (int i = 12; i >= 0; i--) rows.Rows.Add(i == 0 ? "A" : "Z", $"Item{i:D2}", i * 1d);
-        options.SetData("Records", rows);
-        var plan = report.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx);
+        options.Tables["Records"] = rows;
+        var plan = report.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData);
         var result = plan.Prepare(options).Run();
         using var selected = result.CopyData("Records");
         Assert.Equal(13, selected.Rows.Count);
@@ -47,7 +47,7 @@ public sealed partial class CrystalReportProgramTests {
     public void ProcedureGroupsRejectInconsistentDisplayAndRunningReferences(string damage) =>
         Assert.Throws<ReportException>(() => ProcedureGroups(damage).Compile(ReportOutputs.Pdf));
 
-    private static ReportDefinition ProcedureGroups(string damage = "") {
+    private static ReportDocument ProcedureGroups(string damage = "") {
         byte[] orders = [.. Enumerable.Range(1, 2).SelectMany(level => Formula($"Group #{level} Order", 5,
             "if IsNull ({" + GroupField + "})\r\nthen 2\r\nelse 2", [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8],
             Reference(GroupField, 0, 0), [0, 0, 1, .. new byte[16]]))];

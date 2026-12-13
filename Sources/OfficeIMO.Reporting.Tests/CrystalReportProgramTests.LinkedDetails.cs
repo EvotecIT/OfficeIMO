@@ -13,8 +13,8 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void RdlUsesTheTypedLanguageAndCountExpressionsFromNativeLinkedData() {
         using var source = LinkedDetailReport(localize: true, delivery: true, fieldEvaluation: 1).Report;
-        var native = CrystalReportImport.ReadLinkedDataPlan(source, []);
-        var plan = CrystalReportImport.ReadLinkedDataExchange(ReportLinkedDataSerializer.Write(native));
+        var native = CrystalReport.ReadLinkedDataPlan(source, []);
+        var plan = CrystalReport.ReadLinkedDataExchange(ReportLinkedDataSerializer.Write(native));
         var dataset = plan.ParentDataset!;
         var child = Assert.Single(plan.Children);
         var language = Assert.Single(child.Links, link => link.ChildParameter == "Language").Formula!;
@@ -22,11 +22,11 @@ public sealed partial class CrystalReportProgramTests {
             conditions: new ReportTextConditions(child.SuppressCondition, null, false, false));
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16), [text], dataset.Name);
         var section = new ReportSection(200, 150, 5, 5, 5, 5, 16, [band], new ReportPageBands([], [], []));
-        var report = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [dataset], [section],
+        var report = new ReportDocument(ReportDocument.CrystalPositionedProfile, [dataset], [section],
             CultureInfo.GetCultureInfo("en-US"), parameters: plan.ParentParameters);
 
         using var output = new MemoryStream();
-        RdlReport.Save(report, output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(report, output, OfficeLossPolicy.Report);
         var xml = XDocument.Load(output);
         XNamespace ns = xml.Root!.Name.Namespace;
         var box = Assert.Single(xml.Descendants(ns + "Textbox"));
@@ -46,17 +46,17 @@ public sealed partial class CrystalReportProgramTests {
         using var source = report;
         var limits = new OfficeLegacyImportLimits { MaxResourceBytes = decodedBytes };
 
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 240, limits);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 240, limits);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(int));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Columns.Add("Lines.LineNum", typeof(int));
         rows.Rows.Add(42, "First row", 18);
         rows.Rows.Add(43, "Second row", 25);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 9);
 
-        var data = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var data = definition.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
 
         Assert.Equal(new[] { 18, 25 }, Assert.Single(data.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<int>(row["Lines.LineNum"])));
         var print = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
@@ -72,7 +72,7 @@ public sealed partial class CrystalReportProgramTests {
         var (report, _) = LinkedDetailReport(conflict, ordinal);
         using var source = report;
 
-        var error = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(source, [], useSavedData: false, 240));
+        var error = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(source, [], useSavedData: false, 240));
 
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
         Assert.Contains(diagnostic, error.Message);
@@ -85,10 +85,10 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(true, 1)]
     public void LinkedDetailResolvesOnlyVisibleRowsUsingTheNativeCountAndLanguageFormulas(bool delivery, byte fieldEvaluation) {
         using var source = LinkedDetailReport(localize: true, delivery: delivery, fieldEvaluation: fieldEvaluation).Report;
-        var native = CrystalReportImport.ReadLinkedDataPlan(source, []);
-        var plan = CrystalReportImport.ReadLinkedDataExchange(ReportLinkedDataSerializer.Write(native));
+        var native = CrystalReport.ReadLinkedDataPlan(source, []);
+        var plan = CrystalReport.ReadLinkedDataExchange(ReportLinkedDataSerializer.Write(native));
         source.Position = 0;
-        Assert.Null(CrystalReportImport.InspectReport(source, [], 240).DataDiagnostic);
+        Assert.Null(CrystalReport.InspectReport(source, [], 240).DataDiagnostic);
         using var parent = new DataTable();
         Type countType = fieldEvaluation == 1 ? typeof(double) : typeof(int);
         Assert.Equal(countType, plan.ParentDataset?.FieldTypes?["Items.Code"]);
@@ -100,7 +100,7 @@ public sealed partial class CrystalReportProgramTests {
         parent.Rows.Add(delivery ? [occurringCount, 21, 3, 0] : [occurringCount, 21, 3]);
         parent.Rows.Add(delivery ? [0, 22, 3, 0] : [0, 22, 3]);
         parent.Rows.Add(delivery ? [0, 23, 9, 2] : [2, 23, 9]);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent } };
+        var options = new ReportData { Tables = { ["Records"] = parent } };
         options.Parameters.Set("LanguageCode", 9);
         using var child = new DataTable();
         child.Columns.Add("Quantity", typeof(int));
@@ -133,7 +133,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(2, false, "Linked formula attributes")]
     public void NativeDetailRejectsUnqualifiedMetadataInTheDeliveryCondition(byte fieldEvaluation, bool unusedDependency, string diagnostic) {
         using var source = LinkedDetailReport(delivery: true, fieldEvaluation: fieldEvaluation, unusedDependency: unusedDependency).Report;
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.ReadLinkedDataPlan(source, []));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.ReadLinkedDataPlan(source, []));
 
         Assert.Equal("CRYSTAL_SUBREPORT_UNSUPPORTED", failure.Code);
         Assert.Contains(diagnostic, failure.Message);
@@ -143,16 +143,16 @@ public sealed partial class CrystalReportProgramTests {
     public void EmptyFlaggedSelectionRetainsTheRowsOnlyInTheLinkedDetailChild() {
         var flagged = Formula("Record Selection", 1, flags: [0, 0, 1, .. new byte[7], 1, .. new byte[5], 1, 0, 0]);
         using var source = LinkedDetailReport(childSelection: flagged).Report;
-        var child = CrystalReportImport.LoadLinkedChildReport(source, [], 1, 240);
+        var child = CrystalReport.LoadLinkedChildReport(source, [], 1, 240);
         using var rows = new DataTable();
         rows.Columns.Add("Code", typeof(int));
         rows.Columns.Add("Label", typeof(string));
         rows.Rows.Add(42, "First row");
         rows.Rows.Add(77, "Second row");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 9);
 
-        var result = child.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = child.Compile(ReportOutputs.ExcelData).Prepare(options).Run();
 
         Assert.Equal(new[] { 42, 77 }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<int>(row["Items.Code"])));
         var root = Assert.Throws<ReportException>(() => Compile(DeclarativeDefinition(recordSelection: flagged), promptLength: 16));
@@ -161,7 +161,7 @@ public sealed partial class CrystalReportProgramTests {
         var active = Formula("Record Selection", 1, "{Items.Code}>=42", dependency: Reference("Items.Code", 0, 0),
             flags: [0, 0, 1, .. new byte[7], 1, .. new byte[5], 1, 0, 0]);
         using var activeSource = LinkedDetailReport(childSelection: active).Report;
-        var error = Assert.Throws<ReportException>(() => CrystalReportImport.LoadLinkedChildReport(activeSource, [], 1, 240));
+        var error = Assert.Throws<ReportException>(() => CrystalReport.LoadLinkedChildReport(activeSource, [], 1, 240));
         Assert.Contains("Formula attributes", error.Message);
     }
 

@@ -18,8 +18,8 @@ public sealed class ReportRtfTests {
         records.Rows.Add("North", 10m);
         records.Rows.Add("South", 7.5m);
         records.Rows.Add("North", 27.5m);
-        var result = RdlReport.Load(source).Compile(outputs).Prepare(new ReportRunOptions {
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Sales"] = records }
+        var result = RdlReport.Load(source).Compile(outputs).Prepare(new ReportData {
+            Tables = { ["Sales"] = records }
         }).Run();
 
         using var artifact = new MemoryStream();
@@ -27,7 +27,7 @@ public sealed class ReportRtfTests {
         Assert.True(artifact.CanWrite);
         Assert.Equal(pages, result.PageCount);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_RTF_LAYOUT"
-            && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+            && diagnostic.LossKind == OfficeConversionLossKind.None);
         artifact.Position = 0;
         var document = RtfDocument.Load(artifact).Document;
         Assert.Equal(12240, document.PageSetup.PaperWidthTwips);
@@ -59,13 +59,13 @@ public sealed class ReportRtfTests {
         var picture = new ReportImageItem(new ReportRectangle(0, 20, 32, 16), png);
         var bands = new ReportPageBands(Array.Empty<ReportItem>(), Array.Empty<ReportItem>(), new[] { page }, RequiresPageScope: true);
         var section = Section(new ReportItem[] { text, picture }, bands);
-        var result = Definition(section).Compile(ReportOutputs.Rtf).Prepare(new ReportRunOptions()).Run();
+        var result = Definition(section).Compile(ReportOutputs.Rtf).Prepare(new ReportData()).Run();
         using var rejected = new MemoryStream();
         var blocked = Assert.Throws<OfficeConversionException>(() => result.SaveAsRtf(rejected));
         Assert.Equal(0, rejected.Length);
         Assert.Contains(blocked.Report.Diagnostics, diagnostic => diagnostic.Code == "REPORT_RTF_PAGE_FIELDS");
         using var artifact = new MemoryStream();
-        var conversion = result.SaveAsRtf(artifact, OfficeConversionLossPolicy.Allow);
+        var conversion = result.SaveAsRtf(artifact, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_RTF_PAGE_FIELDS"
             && diagnostic.Location == "Section 1" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_RTF_DECORATION");
@@ -101,8 +101,8 @@ public sealed class ReportRtfTests {
             new ReportTextItem(new ReportRectangle(49, 0.75, 74, 9), new[] { new Field("Name") }, 8, flowLabel: "Name")
         };
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 190, 10), fields, "Rows");
-        var definition = new ReportDefinition("Rows", new[] { dataset }, new[] { Section(new[] { band }) }, CultureInfo.InvariantCulture);
-        var result = definition.Compile(ReportOutputs.Rtf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Rows"] = records } }).Run();
+        var definition = new ReportDocument("Rows", new[] { dataset }, new[] { Section(new[] { band }) }, CultureInfo.InvariantCulture);
+        var result = definition.Compile(ReportOutputs.Rtf).Prepare(new ReportData { Tables = { ["Rows"] = records } }).Run();
         using var artifact = new MemoryStream();
         var conversion = result.SaveAsRtf(artifact);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_RTF_DETAIL_TABLE");
@@ -123,9 +123,9 @@ public sealed class ReportRtfTests {
         var nested = Table("Outer", 0, Table("Middle", 0, Table("Inner", 0, empty, leaf)));
         var rule = new ReportHorizontalRule(new ReportRectangle(0, 11, 40, 0), 1);
         var result = Definition(Section(new ReportItem[] { nested, rule, Table("Other", 12, last) }))
-            .Compile(ReportOutputs.Rtf).Prepare(new ReportRunOptions()).Run();
+            .Compile(ReportOutputs.Rtf).Prepare(new ReportData()).Run();
         using var artifact = new MemoryStream();
-        result.SaveAsRtf(artifact, OfficeConversionLossPolicy.Allow);
+        result.SaveAsRtf(artifact, OfficeLossPolicy.Report);
         artifact.Position = 0;
         var tables = RtfDocument.Load(artifact).Document.Blocks.OfType<RtfTable>().ToArray();
         Assert.Equal(2, tables.Length);
@@ -140,7 +140,7 @@ public sealed class ReportRtfTests {
     public void RtfRejectsEncodedTextBeyondTheWorkLimitBeforeWriting() {
         var text = new ReportTextItem(new ReportRectangle(0, 0, 90, 10), new[] { new Literal(new string('é', 1000)) }, 8);
         var result = Definition(Section(new ReportItem[] { text })).Compile(ReportOutputs.Rtf)
-            .Prepare(new ReportRunOptions { MaxWork = 1100 }).Run();
+            .Prepare(new ReportData { MaxWork = 1100 }).Run();
         using var artifact = new MemoryStream();
         var error = Assert.Throws<ReportException>(() => result.SaveAsRtf(artifact));
         Assert.Equal("REPORT_WORK_LIMIT", error.Code);
@@ -153,16 +153,16 @@ public sealed class ReportRtfTests {
         var link = new ReportTextItem(new ReportRectangle(0, 12, 100, 10), new[] { new Literal("Linked") }, 8) {
             ToolTip = "Screen tip", Hyperlink = "https://example.test/"
         };
-        var standalone = Definition(Section(new ReportItem[] { hint })).Compile(ReportOutputs.Rtf).Prepare(new ReportRunOptions()).Run();
+        var standalone = Definition(Section(new ReportItem[] { hint })).Compile(ReportOutputs.Rtf).Prepare(new ReportData()).Run();
         using var rejected = new MemoryStream();
         var blocked = Assert.Throws<OfficeConversionException>(() => standalone.SaveAsRtf(rejected));
         Assert.Contains(blocked.Report.Diagnostics, diagnostic => diagnostic.Code == "REPORT_RTF_TOOLTIPS"
             && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.Equal(0, rejected.Length);
-        Assert.Contains(standalone.SaveAsRtf(rejected, OfficeConversionLossPolicy.Allow).Diagnostics,
+        Assert.Contains(standalone.SaveAsRtf(rejected, OfficeLossPolicy.Report).Diagnostics,
             diagnostic => diagnostic.Code == "REPORT_RTF_TOOLTIPS");
 
-        var linked = Definition(Section(new ReportItem[] { link })).Compile(ReportOutputs.Rtf).Prepare(new ReportRunOptions()).Run();
+        var linked = Definition(Section(new ReportItem[] { link })).Compile(ReportOutputs.Rtf).Prepare(new ReportData()).Run();
         using var artifact = new MemoryStream();
         Assert.DoesNotContain(linked.SaveAsRtf(artifact).Diagnostics, diagnostic => diagnostic.Code == "REPORT_RTF_TOOLTIPS");
         Assert.Contains("Screen tip", System.Text.Encoding.ASCII.GetString(artifact.ToArray()), StringComparison.Ordinal);
@@ -171,7 +171,7 @@ public sealed class ReportRtfTests {
     [Fact]
     public void RtfReplacesTheContentsOfAReusedSeekableStream() {
         var text = new ReportTextItem(new ReportRectangle(0, 0, 100, 10), new[] { new Literal("Short") }, 8);
-        var result = Definition(Section(new ReportItem[] { text })).Compile(ReportOutputs.Rtf).Prepare(new ReportRunOptions()).Run();
+        var result = Definition(Section(new ReportItem[] { text })).Compile(ReportOutputs.Rtf).Prepare(new ReportData()).Run();
         using var expected = new MemoryStream();
         result.SaveAsRtf(expected);
 
@@ -188,7 +188,7 @@ public sealed class ReportRtfTests {
         var first = new ReportTextItem(new ReportRectangle(0, 0, 100, 10), new[] { new Literal("First section") }, 8);
         var invalid = new ReportImageItem(new ReportRectangle(0, 0, 10, 10), new byte[] { 137, 80, 78, 71 });
         var result = Definition(Section(new ReportItem[] { first }), Section(new ReportItem[] { invalid }))
-            .Compile(ReportOutputs.Rtf).Prepare(new ReportRunOptions()).Run();
+            .Compile(ReportOutputs.Rtf).Prepare(new ReportData()).Run();
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
         try {
             string path = Path.Combine(directory, "report.rtf");
@@ -213,7 +213,7 @@ public sealed class ReportRtfTests {
 
     private static RtfTableCell TableCell(RtfTable table) => Assert.Single(Assert.Single(table.Rows).Cells);
 
-    private static ReportDefinition Definition(params ReportSection[] sections) =>
+    private static ReportDocument Definition(params ReportSection[] sections) =>
         new("Positioned", Array.Empty<ReportDataset>(), sections, CultureInfo.InvariantCulture);
 
     private sealed class Literal(string value, bool dependsOnPage = false) : ReportExpression("Literal") {

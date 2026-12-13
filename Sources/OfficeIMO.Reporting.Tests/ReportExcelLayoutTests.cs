@@ -16,11 +16,11 @@ public sealed class ReportExcelLayoutTests {
 
     [Fact]
     public void CustomPaperIsRejectedByDefaultAndReportedWhenAllowedInAReusedStream() {
-        var custom = new ReportDefinition("LayoutXlsx", Array.Empty<ReportDataset>(), [
+        var custom = new ReportDocument("LayoutXlsx", Array.Empty<ReportDataset>(), [
             new ReportSection(400, 400, 6, 6, 6, 6, 36, new[] {
                 new ReportPositionedBandItem(new ReportRectangle(0, 0, 108, 36), new[] { Text(0, 0, 60, 12, "Custom") })
             })
-        ], CultureInfo.InvariantCulture).Compile(ReportOutputs.LayoutXlsx).Prepare(new ReportRunOptions()).Run();
+        ], CultureInfo.InvariantCulture).Compile(ReportOutputs.ExcelPages).Prepare(new ReportData()).Run();
         byte[] existing = { 1, 2, 3 };
         using var output = new MemoryStream();
         output.Write(existing, 0, existing.Length);
@@ -29,7 +29,7 @@ public sealed class ReportExcelLayoutTests {
         Assert.Equal(existing, output.ToArray());
 
         output.Write(new byte[1 << 20], 0, 1 << 20);
-        var allowed = custom.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow);
+        var allowed = custom.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report);
         var substitution = Assert.Single(allowed.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_PAPER_SIZE");
         Assert.Equal(OfficeConversionLossKind.Approximation, substitution.LossKind);
         Assert.Equal(0, output.Position);
@@ -167,13 +167,13 @@ public sealed class ReportExcelLayoutTests {
         using var output = new MemoryStream();
         if (!accepted) {
             output.Write(before, 0, before.Length);
-            var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+            var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default));
             Assert.Equal("REPORT_XLSX_LAYOUT", failure.Code);
             Assert.Equal(before, output.ToArray());
             return;
         }
 
-        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         Assert.Contains(conversion.Diagnostics, issue => issue.Code == "REPORT_XLSX_TEXT_SIZE" && issue.LossKind == OfficeConversionLossKind.Approximation);
         Assert.Equal(11, Assert.Single(result.Pages[0].Items.OfType<PlacedReportText>()).FontSize);
         output.Position = 0;
@@ -204,7 +204,7 @@ public sealed class ReportExcelLayoutTests {
         Assert.Equal(before, output.ToArray());
 
         output.SetLength(0);
-        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         Assert.Contains(conversion.Diagnostics, issue => issue.Code == "REPORT_XLSX_TEXT_SIZE"
             && issue.LossKind == OfficeConversionLossKind.Approximation);
         Assert.DoesNotContain(conversion.Diagnostics, issue => issue.Code == "REPORT_XLSX_RULE_POSITION");
@@ -229,7 +229,7 @@ public sealed class ReportExcelLayoutTests {
             appearance: new ReportTextAppearance { FontFamily = "Arial" });
         var result = Prepare(Section(underneath, rule, caption) with { UseStandardFontMetrics = true });
         using var output = new MemoryStream();
-        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         Assert.Contains(conversion.Diagnostics, issue => issue.Code == "REPORT_XLSX_TEXT_REGION");
         Assert.DoesNotContain(conversion.Diagnostics, issue => issue.Code == "REPORT_XLSX_TEXT_SIZE");
 
@@ -267,14 +267,14 @@ public sealed class ReportExcelLayoutTests {
         if (!accepted) {
             output.Write(before, 0, before.Length);
             var failure = Assert.Throws<ReportException>(() =>
-                result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+                result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default));
             Assert.Equal("REPORT_XLSX_LAYOUT", failure.Code);
             Assert.Contains(earlierCaption ? "would cross another positioned item" : "floating drawing would cover", failure.Message);
             Assert.Equal(before, output.ToArray());
             return;
         }
 
-        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_RULE_POSITION"
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
         Assert.Equal(ruleTop + 6, Assert.Single(result.Pages[0].Items.OfType<PlacedReportRule>()).Rectangle.Top);
@@ -309,7 +309,7 @@ public sealed class ReportExcelLayoutTests {
             byte[] before = [1, 2, 3];
             using var output = new MemoryStream();
             output.Write(before, 0, before.Length);
-            var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+            var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default));
             Assert.Equal("REPORT_XLSX_LAYOUT", failure.Code);
             Assert.Contains("would cross another positioned item", failure.Message);
             Assert.Equal(before, output.ToArray());
@@ -326,7 +326,7 @@ public sealed class ReportExcelLayoutTests {
             appearance: new ReportTextAppearance { FontFamily = "Arial" });
         var result = Prepare(Section(caption, rule, foreground) with { UseStandardFontMetrics = true });
         using var output = new MemoryStream();
-        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         Assert.Contains(conversion.Diagnostics, issue => issue.Code == "REPORT_XLSX_RULE_POSITION");
         output.Position = 0;
         using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
@@ -348,7 +348,7 @@ public sealed class ReportExcelLayoutTests {
         var result = Prepare(Section(reverseRules ? secondRule : firstRule, reverseRules ? firstRule : secondRule,
             firstNumber, secondNumber) with { UseStandardFontMetrics = true });
         using var output = new MemoryStream();
-        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         Assert.Equal(2, conversion.Diagnostics.Count(issue => issue.Code == "REPORT_XLSX_RULE_POSITION"));
         output.Position = 0;
         using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
@@ -367,7 +367,7 @@ public sealed class ReportExcelLayoutTests {
         }
         var page = new ReportPage(120, 840, boxes, UseStandardFontMetrics: true);
         using var accepted = new MemoryStream();
-        PrepareWithBudget(10_000).SaveAsLayoutXlsx(accepted, OfficeConversionLossPolicy.Allow, default);
+        PrepareWithBudget(10_000).SaveAsLayoutXlsx(accepted, OfficeLossPolicy.Report, default);
         accepted.Position = 0;
         using var workbook = new ZipArchive(accepted, ZipArchiveMode.Read);
         Assert.Equal(41, Read(workbook, "xl/worksheets/sheet1.xml").Descendants(Xlsx + "c").Count(cell => cell.Element(Xlsx + "v") is not null));
@@ -375,11 +375,11 @@ public sealed class ReportExcelLayoutTests {
         byte[] before = [1, 2, 3];
         using var denied = new MemoryStream();
         denied.Write(before, 0, before.Length);
-        var error = Assert.Throws<ReportException>(() => PrepareWithBudget(180).SaveAsLayoutXlsx(denied, OfficeConversionLossPolicy.Allow, default));
+        var error = Assert.Throws<ReportException>(() => PrepareWithBudget(180).SaveAsLayoutXlsx(denied, OfficeLossPolicy.Report, default));
         Assert.Equal("REPORT_WORK_LIMIT", error.Code);
         Assert.Equal(before, denied.ToArray());
 
-        ReportResult PrepareWithBudget(int work) => new(ReportOutputs.LayoutXlsx, [page], new Dictionary<string, DataTable>(),
+        ReportResult PrepareWithBudget(int work) => new(ReportOutputs.ExcelPages, [page], new Dictionary<string, DataTable>(),
             new Dictionary<string, ReportEvaluatedRecords>()) { WorkLimit = work };
         static PlacedReportText Caption(double top) => new(new(4, top, 48, 12), "X", 8, ReportTextAlignment.Left) {
             Appearance = new ReportTextAppearance { FontFamily = "Arial" }
@@ -442,7 +442,7 @@ public sealed class ReportExcelLayoutTests {
         }
 
         using var output = new MemoryStream();
-        var report = result.SaveAsLayoutXlsx(output, radius == 0 ? OfficeConversionLossPolicy.Block : OfficeConversionLossPolicy.Allow, default);
+        var report = result.SaveAsLayoutXlsx(output, radius == 0 ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report, default);
         if (radius > 0) {
             Assert.Single(report.Diagnostics, item => item.Code == cornerLoss && item.LossKind == OfficeConversionLossKind.Omission);
         } else {
@@ -470,7 +470,7 @@ public sealed class ReportExcelLayoutTests {
         var result = Prepare(boxCoversText ? Section(text, fill) : Section(fill, text));
         using var output = new MemoryStream();
 
-        var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+        var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default));
 
         Assert.Equal("REPORT_XLSX_LAYOUT", failure.Code);
         Assert.Contains("covers previously painted text or crosses an editable cell range", failure.Message);
@@ -488,13 +488,13 @@ public sealed class ReportExcelLayoutTests {
         var result = Prepare(crossesStroke ? Section(text, line, outline) : Section(text, line, inner, outline));
         using var output = new MemoryStream();
         if (crossesStroke) {
-            var error = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+            var error = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default));
             Assert.Contains("outline would move behind a drawing", error.Message);
             Assert.Equal(0, output.Length);
             return;
         }
 
-        result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         output.Position = 0;
         using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
         var sheet = Read(workbook, "xl/worksheets/sheet1.xml");
@@ -507,7 +507,7 @@ public sealed class ReportExcelLayoutTests {
         var outline = new ReportFilledBox(new ReportRectangle(0, 0, 59.65, 34), null, 3) { Stroke = new ReportBoxStroke(0x004080, 1) };
         var result = Prepare(Section(outline, Text(60.2, 8, 36, 12, 27.5m, "F2")));
         using var output = new MemoryStream();
-        result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         output.Position = 0;
         using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
         Assert.Equal(27.5m, (decimal)Assert.Single(Read(workbook, "xl/worksheets/sheet1.xml").Descendants(Xlsx + "v")));
@@ -518,7 +518,7 @@ public sealed class ReportExcelLayoutTests {
         var line = new PlacedReportRule(new ReportRectangle(4, 6, 60, 0), .75);
         var fill = new PlacedReportFilledBox(new ReportRectangle(0, 6, 108, 12), 0x123456, 0) { IsSectionBackground = true };
         var page = new ReportPage(120, 48, new PlacedReportItem[] { line, fill }, true);
-        var result = new ReportResult(ReportOutputs.LayoutXlsx, new[] { page }, new Dictionary<string, DataTable>(),
+        var result = new ReportResult(ReportOutputs.ExcelPages, new[] { page }, new Dictionary<string, DataTable>(),
             new Dictionary<string, ReportEvaluatedRecords>()) { WorkLimit = 100 };
         using var output = new MemoryStream();
 
@@ -585,9 +585,9 @@ public sealed class ReportExcelLayoutTests {
         var result = Prepare(Section(Text(0, 0, 96, 12, "Wednesday Group", family: "Arial"),
             Text(42, 0, 28, 12, 12345.5m, "F2", family: "Arial")));
         using var output = new MemoryStream();
-        Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Block, default));
+        Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Fail, default));
         Assert.Equal(0, output.Length);
-        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         Assert.Equal(1, conversion.ItemsWritten);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_TEXT_REGION"
             && diagnostic.Location == "Page 1, item 1" && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
@@ -611,7 +611,7 @@ public sealed class ReportExcelLayoutTests {
         byte[] existing = output.ToArray();
         var overlap = Prepare(Section(Text(0, 0, 60, 12, "Visible foreground", family: "Arial"),
             Text(5, 0, 60, 12, "Overlap", family: "Arial")));
-        var failure = Assert.Throws<ReportException>(() => overlap.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+        var failure = Assert.Throws<ReportException>(() => overlap.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default));
         Assert.Contains("Overlapping textboxes", failure.Message);
         Assert.Equal(existing, output.ToArray());
     }
@@ -631,13 +631,13 @@ public sealed class ReportExcelLayoutTests {
         Assert.Contains("Overlapping textboxes", strict.Message);
         Assert.Empty(output.ToArray());
         if (!accepted) {
-            var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+            var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default));
             Assert.Contains("Overlapping textboxes", failure.Message);
             Assert.Empty(output.ToArray());
             return;
         }
 
-        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         Assert.Equal(2, conversion.Diagnostics.Count(item => item.Code == "REPORT_XLSX_TEXT_REGION"));
         Assert.DoesNotContain(conversion.Diagnostics, item => item.Code is "REPORT_XLSX_TEXT_SIZE" or "REPORT_XLSX_TEXT_FONT");
         Assert.Equal(width - amountLeft, result.Pages[0].Items[0].Rectangle.Width);
@@ -665,7 +665,7 @@ public sealed class ReportExcelLayoutTests {
         var result = Prepare(Section(link, Text(0, 0, 82, 15, "Freight", family: "Arial")));
         using var output = new MemoryStream();
         output.WriteByte(42);
-        var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+        var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default));
         Assert.Contains("Overlapping textboxes", failure.Message);
         Assert.Equal(new byte[] { 42 }, output.ToArray());
     }
@@ -679,7 +679,7 @@ public sealed class ReportExcelLayoutTests {
         Assert.Equal("MMMMMM\nMMMMMM", placed.WrappedText);
 
         using var output = new MemoryStream();
-        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "REPORT_XLSX_TEXT_WRAP");
         Assert.DoesNotContain(conversion.Diagnostics, item => item.Code == "REPORT_XLSX_TEXT_SIZE");
         output.Position = 0;
@@ -701,11 +701,11 @@ public sealed class ReportExcelLayoutTests {
         var result = Prepare(Section(box, text));
         using var output = new MemoryStream();
         if (fitsInside) {
-            var report = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Block, default);
+            var report = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Fail, default);
             Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_BOX_OUTLINE");
         } else {
             output.WriteByte(42);
-            var error = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+            var error = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default));
             Assert.Contains("replace part of the box outline", error.Message);
             Assert.Equal(new byte[] { 42 }, output.ToArray());
         }
@@ -720,7 +720,7 @@ public sealed class ReportExcelLayoutTests {
             runFormats: [default, new ReportTextRunFormat { Bold = true }]);
         var result = Prepare(Section(text));
         using var output = new MemoryStream();
-        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         Assert.Single(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_TEXT_SIZE");
         output.Position = 0;
         using var workbook = OfficeIMO.Excel.ExcelDocument.Load(output);
@@ -754,13 +754,13 @@ public sealed class ReportExcelLayoutTests {
         Assert.Contains("Overlapping textboxes", strict.Message);
         Assert.Empty(output.ToArray());
         if (!accepted) {
-            var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+            var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default));
             Assert.Contains("Overlapping textboxes", failure.Message);
             Assert.Empty(output.ToArray());
             return;
         }
 
-        var converted = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        var converted = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         Assert.Single(converted.Diagnostics, item => item.Code == "REPORT_XLSX_TEXT_REGION");
         Assert.DoesNotContain(converted.Diagnostics, item => item.Code is "REPORT_XLSX_TEXT_SIZE" or "REPORT_XLSX_TEXT_FONT");
         Assert.Equal(11.05, result.Pages[0].Items[0].Rectangle.Height);
@@ -781,7 +781,7 @@ public sealed class ReportExcelLayoutTests {
         var result = Prepare(Section(Text(0, 0, 96, 11.06, "Group A", family: "Arial"),
             Text(42, 11.06, 28, 12, "Side", family: "Arial")));
         using var output = new MemoryStream();
-        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         Assert.DoesNotContain(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_TEXT_REGION");
         output.Position = 0;
         using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
@@ -793,7 +793,7 @@ public sealed class ReportExcelLayoutTests {
     public void LayoutCannotShrinkTextWithUnqualifiedFontWidths() {
         var result = Prepare(Section(Text(0, 0, 30, 12, new string('i', 10), family: "Courier New")));
         using var output = new MemoryStream();
-        var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+        var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default));
         Assert.Contains("too narrow", failure.Message);
         Assert.Equal(0, output.Length);
     }
@@ -804,10 +804,10 @@ public sealed class ReportExcelLayoutTests {
             .Select(column => Text(column * 10, row * 12, 10, 12, "i"))).ToArray();
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 180, 540), items);
         var section = new ReportSection(LetterWidth, LetterHeight, 5, 5, 5, 5, 540, new[] { band });
-        var definition = new ReportDefinition("LayoutXlsx", Array.Empty<ReportDataset>(), new[] { section }, CultureInfo.InvariantCulture);
-        var result = definition.Compile(ReportOutputs.LayoutXlsx).Prepare(new ReportRunOptions { MaxWork = 5500 }).Run();
+        var definition = new ReportDocument("LayoutXlsx", Array.Empty<ReportDataset>(), new[] { section }, CultureInfo.InvariantCulture);
+        var result = definition.Compile(ReportOutputs.ExcelPages).Prepare(new ReportData { MaxWork = 5500 }).Run();
         using var output = new MemoryStream();
-        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         Assert.DoesNotContain(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_TEXT_REGION");
         output.Position = 0;
         using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
@@ -822,7 +822,7 @@ public sealed class ReportExcelLayoutTests {
         var result = Prepare(Section(title));
         using var output = new MemoryStream();
         Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output));
-        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_TEXT_SHADOW"
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
 
@@ -847,14 +847,14 @@ public sealed class ReportExcelLayoutTests {
             Text(0, 0, 96, 24, "A long heading that crosses the rule\nAnother line", family: "Arial"),
             Text(42, 13, 30, 11, "Side", family: "Arial")));
         using var output = new MemoryStream(new byte[] { 1, 2, 3 });
-        var failure = Assert.Throws<ReportException>(() => source.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+        var failure = Assert.Throws<ReportException>(() => source.SaveAsLayoutXlsx(output, OfficeLossPolicy.Report, default));
         Assert.Contains("floating drawing would cover", failure.Message);
         Assert.Equal(new byte[] { 1, 2, 3 }, output.ToArray());
     }
 
     private static ReportResult Prepare(params ReportSection[] sections) =>
-        new ReportDefinition("LayoutXlsx", Array.Empty<ReportDataset>(), sections, CultureInfo.InvariantCulture)
-            .Compile(ReportOutputs.LayoutXlsx).Prepare(new ReportRunOptions()).Run();
+        new ReportDocument("LayoutXlsx", Array.Empty<ReportDataset>(), sections, CultureInfo.InvariantCulture)
+            .Compile(ReportOutputs.ExcelPages).Prepare(new ReportData()).Run();
 
     private static ReportSection Section(params ReportItem[] items) =>
         new(LetterWidth, LetterHeight, 6, 6, 6, 6, 36, new[] {

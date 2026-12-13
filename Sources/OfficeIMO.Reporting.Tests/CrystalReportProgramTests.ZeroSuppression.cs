@@ -32,14 +32,14 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(negative);
         rows.Rows.Add(positive);
         rows.Rows.Add(DBNull.Value);
-        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         var visible = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
         var expected = hiddenByDefault ? new object?[] { negative, positive } : [negative, positive, null];
         Assert.Equal(expected, visible.Select(text => text.ScalarValue));
         Assert.Equal(new[] { 43d, 68d, 93d }.Take(expected.Length), visible.Select(text => text.Rectangle.Top));
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         XNamespace ns = "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";
         XNamespace designer = "http://schemas.microsoft.com/SQLServer/reporting/reportdesigner";
         var report = XDocument.Load(rdl);
@@ -70,8 +70,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(0.001d);
         rows.Rows.Add(-12.5d);
         rows.Rows.Add(DBNull.Value);
-        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US"), Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx).Prepare(options).Run();
+        var options = new ReportData { Culture = CultureInfo.GetCultureInfo("en-US"), Tables = { ["Records"] = rows } };
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelPages).Prepare(options).Run();
         var texts = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
         Assert.Equal(new[] { "", "0.00", "-12.50", "" }, texts.Select(text => text.Value));
         Assert.Equal(new object?[] { 0d, 0.001d, -12.5d, null }, texts.Select(text => text.ScalarValue));
@@ -79,7 +79,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.All(texts, text => Assert.True(text.Appearance.Frame));
 
         using var xlsx = new MemoryStream();
-        result.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Allow);
+        result.SaveAsLayoutXlsx(xlsx, OfficeLossPolicy.Report);
         xlsx.Position = 0;
         using var workbook = new ZipArchive(xlsx, ZipArchiveMode.Read);
         using var sheet = workbook.GetEntry("xl/worksheets/sheet1.xml")!.Open();
@@ -98,7 +98,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.NotEqual(0, (int)cellStyle.Attribute("borderId")!);
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         var report = XDocument.Load(rdl);
         var ns = report.Root!.Name.Namespace;
         var textbox = Assert.Single(report.Descendants(ns + "Textbox"));
@@ -109,7 +109,7 @@ public sealed partial class CrystalReportProgramTests {
             Assert.Single(textbox.Descendants(ns + "Format")).Value);
     }
 
-    private static ReportDefinition ReadNativeZeroSuppression(CrystalSavedFieldType type, bool hiddenByDefault, bool formatZero = false) {
+    private static ReportDocument ReadNativeZeroSuppression(CrystalSavedFieldType type, bool hiddenByDefault, bool formatZero = false) {
         bool currency = type == CrystalSavedFieldType.Currency;
         byte[] numberFormat = Record(0x00f9, Record(0x00f8, Word(formatZero ? 1 : 0),
             [currency ? (byte)3 : (byte)1], Word(currency ? 1 : 0), Word(1), Word(2), [9, currency ? (byte)2 : (byte)0],
@@ -118,7 +118,7 @@ public sealed partial class CrystalReportProgramTests {
         return ReadNativeNumericField(type, numberFormat, conditionalZeroVisibility: !formatZero, hiddenByDefault, frame: formatZero);
     }
 
-    private static ReportDefinition ReadNativeNumericField(CrystalSavedFieldType type, byte[] numberFormat,
+    private static ReportDocument ReadNativeNumericField(CrystalSavedFieldType type, byte[] numberFormat,
         bool conditionalZeroVisibility = false, bool hiddenByDefault = false, bool frame = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] SectionFormat() => Record(0x00ff,

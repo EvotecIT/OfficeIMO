@@ -113,7 +113,7 @@ public sealed class RdlReaderContractTests {
     public void ConsumingTrailingBodyWhitespaceSurvivesSavingAndTheExchangeDocument() {
         var definition = Load(Definition("<ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>", Table, bodyHeight: "10in"));
         using var saved = new MemoryStream();
-        RdlReport.Save(definition, saved);
+        ReportResultExports.SaveRdl(definition, saved);
         saved.Position = 0;
 
         foreach (var restored in new[] { RdlReport.Load(saved), RdlReport.ReadExchange(RdlReport.WriteExchange(definition)) }) {
@@ -128,7 +128,7 @@ public sealed class RdlReaderContractTests {
     public void DetailFieldSortingPreservesTheStaticScopeAndRoundTrips(string direction, string expected) {
         var definition = Load(SortedDetails("=Fields!Amount.Value", direction));
         using var saved = new MemoryStream();
-        RdlReport.Save(definition, saved);
+        ReportResultExports.SaveRdl(definition, saved);
         saved.Position = 0;
         foreach (var report in new[] { definition, RdlReport.Load(saved), RdlReport.ReadExchange(RdlReport.WriteExchange(definition)) }) {
             var result = Run(report, 5m, DBNull.Value, 10m, 2m);
@@ -150,7 +150,7 @@ public sealed class RdlReaderContractTests {
     public void MultipleDetailKeysLeaveDataOutputsAvailable() {
         var report = Load(SortedDetails("=Fields!Amount.Value",
             "</SortExpression><SortExpression><Value>=Fields!Amount.Value</Value>"));
-        report.Compile(ReportOutputs.TabularXlsx | ReportOutputs.Csv);
+        report.Compile(ReportOutputs.ExcelData | ReportOutputs.Csv);
         Assert.Equal("RDL_UNSUPPORTED", Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf)).Code);
     }
 
@@ -161,8 +161,8 @@ public sealed class RdlReaderContractTests {
         data.Columns.Add("Amount", typeof(string));
         foreach (var value in new[] { "Zulu", "East", "east", "Able", "EAST" }) data.Rows.Add(value);
         var plan = report.Compile(ReportOutputs.Pdf);
-        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US") };
-        options.SetData("Data", data);
+        var options = new ReportData { Culture = CultureInfo.GetCultureInfo("en-US") };
+        options.Tables["Data"] = data;
         var values = plan.Prepare(options).Run().Pages.Single().Items.OfType<PlacedReportText>().Select(item => item.Value);
         Assert.Equal(new[] { "Zulu", "Able", "East", "east", "EAST", "Zulu" }, values);
         options.MaxWork = 19;
@@ -192,17 +192,17 @@ public sealed class RdlReaderContractTests {
 
     private static ReportResult Run(string definition, params object[] values) => Run(Load(definition), values);
 
-    private static ReportResult Run(ReportDefinition definition, params object[] values) {
+    private static ReportResult Run(ReportDocument definition, params object[] values) {
         var data = new DataTable();
         data.Columns.Add("Amount", typeof(object));
         foreach (object value in values) data.Rows.Add(value);
-        return definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
+        return definition.Compile(ReportOutputs.Pdf).Prepare(new ReportData {
             Culture = CultureInfo.InvariantCulture,
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Data"] = data },
+            Tables = { ["Data"] = data },
         }).Run();
     }
 
-    private static ReportDefinition Load(string definition) {
+    private static ReportDocument Load(string definition) {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(definition));
         return RdlReport.Load(source);
     }

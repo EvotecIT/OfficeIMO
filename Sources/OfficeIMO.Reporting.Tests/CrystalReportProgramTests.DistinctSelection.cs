@@ -19,9 +19,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("West", "A", "B", "C", "D", "Visible", "Low", 2, day, 70d);
         rows.Rows.Add("West", "A", "B", "C", "D", "Visible", "Low", 1, day.AddDays(1), 80d);
         rows.Rows.Add("Skip", "A", "B", "C", "D", "Visible", "Low", 1, day, 90d);
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
-        var result = definition.Compile(ReportOutputs.DataXml | ReportOutputs.Pdf).Prepare(options).Run();
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
+        var result = definition.Compile(ReportOutputs.Xml | ReportOutputs.Pdf).Prepare(options).Run();
         using var data = result.CopyData("Records");
         Assert.Equal(new[] { 1, 2, 2 }, data.Rows.Cast<System.Data.DataRow>().Select(row => (int)row[7]));
         using var xml = new MemoryStream();
@@ -48,9 +48,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("East", "A", "B", "C", "D", "Alpha", "First", 1, day, 1e16);
         rows.Rows.Add("East", "A", "B", "C", "D", "Beta", "First", 2, day, 1d);
         rows.Rows.Add("East", "A", "B", "C", "D", "Alpha", "First", 3, day, -1e16);
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
-        var result = definition.Compile(ReportOutputs.DataXml).Prepare(options).Run();
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
+        var result = definition.Compile(ReportOutputs.Xml).Prepare(options).Run();
         using var xml = new MemoryStream();
         result.SaveAsDataXml(xml);
         xml.Position = 0;
@@ -81,7 +81,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);
     }
 
-    private static ReportDefinition DistinctSelectionReport(string key = "Stage6", string predicate = "> 1", int ordinal = 1,
+    private static ReportDocument DistinctSelectionReport(string key = "Stage6", string predicate = "> 1", int ordinal = 1,
         byte setup = 10, int width = 14998, int orientation = 2) {
         string[] fields = [GroupField, .. Enumerable.Range(2, 6).Select(i => "Accounts.Stage" + i)];
         var orders = fields.SelectMany((field, i) => Formula($"Group #{i + 1} Order", 5,

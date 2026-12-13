@@ -26,7 +26,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         for (int i = 1; i <= 7; i++) rows.Rows.Add(i, $"Line {i}");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
 
@@ -58,7 +58,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         for (int i = 1; i <= 7; i++) rows.Rows.Add(i, $"Line {i}");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
 
@@ -81,9 +81,9 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         for (int i = 1; i <= 7; i++) rows.Rows.Add(i, $"Line {i}");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.LayoutXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.ExcelPages).Prepare(options).Run();
         Assert.True(result.PageCount > 1);
         for (int i = 0; i < result.PageCount; i++) {
             var items = result.Pages[i].Items;
@@ -106,10 +106,10 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Empty(workbook.ToArray());
 
         using var rdl = new MemoryStream();
-        var strict = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl));
+        var strict = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl));
         Assert.Contains(strict.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_BOX_ROUNDING");
         Assert.Empty(rdl.ToArray());
-        var export = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var export = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(export.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_BOX_ROUNDING" &&
             item.LossKind == OfficeConversionLossKind.Approximation);
         var doc = XDocument.Load(rdl);
@@ -134,7 +134,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(diagnostic, failure.Message);
     }
 
-    private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadPageHeaderObject(
+    private static (ReportDocument Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadPageHeaderObject(
         byte[] item, bool includeReportHeader = true, CrystalPrintResources? resources = null, bool laterHeader = false,
         bool boxAuthoredLast = false, int? producerMajor = null) {
         byte[] formulas = [

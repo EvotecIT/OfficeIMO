@@ -731,8 +731,8 @@ internal sealed partial class CrystalLayoutReader {
     };
 
     private static object ReadDataRefreshValue(ReportScope scope, bool timeOnly) {
-        var refresh = scope.DataRefreshedAt ?? throw new ReportException("REPORT_DATA_REFRESH_MISSING",
-            nameof(ReportRunOptions.DataRefreshedAt), "Supply the data retrieval time and local offset in the report run options.");
+        var refresh = scope.RefreshedAt ?? throw new ReportException("REPORT_DATA_REFRESH_MISSING",
+            nameof(ReportData.RefreshedAt), "Supply the data retrieval time and local offset in the report run options.");
         if (timeOnly) return refresh.TimeOfDay;
         return refresh.Date;
     }

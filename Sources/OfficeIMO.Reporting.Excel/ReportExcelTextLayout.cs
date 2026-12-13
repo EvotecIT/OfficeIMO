@@ -11,14 +11,14 @@ internal sealed partial class ReportExcelTextLayout {
     private readonly ReportPage _page;
     private readonly string _name;
     private readonly OfficeTextMeasurer _measurer;
-    private readonly OfficeConversionLossPolicy _policy;
+    private readonly OfficeLossPolicy _policy;
     private readonly List<OfficeDiagnostic> _diagnostics;
     private readonly Dictionary<OfficeFontStyle, OfficeTrueTypeFont?> _verdanaFaces;
     private readonly CancellationToken _token;
     private bool _reportedNumericDisplayPrecision;
 
     internal ReportExcelTextLayout(ReportPage page, string name, OfficeTextMeasurer measurer,
-        OfficeConversionLossPolicy policy, List<OfficeDiagnostic> diagnostics,
+        OfficeLossPolicy policy, List<OfficeDiagnostic> diagnostics,
         Dictionary<OfficeFontStyle, OfficeTrueTypeFont?> verdanaFaces, CancellationToken token) {
         _page = page;
         _name = name;
@@ -30,7 +30,7 @@ internal sealed partial class ReportExcelTextLayout {
     }
 
     internal PlacedReportText PrepareCellText(PlacedReportText text, CultureInfo culture, string location) {
-        if (_policy == OfficeConversionLossPolicy.Allow && text.NumericDisplayPrecision is int precision
+        if (_policy == OfficeLossPolicy.Report && text.NumericDisplayPrecision is int precision
             && text.ScalarValue is decimal exact) {
             decimal displayed = decimal.Round(exact, precision, MidpointRounding.AwayFromZero);
             // Excel chooses its negative format section before rounding. Keep the report's positive zero display.
@@ -48,7 +48,7 @@ internal sealed partial class ReportExcelTextLayout {
         }
         if (text.HasDisplayOverride && !Equals(text.ScalarValue ?? string.Empty, text.Value)) {
             const string message = "The worksheet cell uses the report's display text in place of its original typed value.";
-            if (_policy == OfficeConversionLossPolicy.Block) {
+            if (_policy == OfficeLossPolicy.Fail) {
                 throw ReportExcelExtensions.LayoutError(location, message);
             }
             _diagnostics.Add(new OfficeDiagnostic("REPORT_XLSX_DISPLAY_STRING", OfficeDiagnosticSeverity.Warning,
@@ -57,7 +57,7 @@ internal sealed partial class ReportExcelTextLayout {
         }
         if (text.WrappedText is not { } wrapped ||
             wrapped == text.Value.Replace("\r\n", "\n").Replace('\r', '\n')) return text;
-        if (_policy == OfficeConversionLossPolicy.Block) {
+        if (_policy == OfficeLossPolicy.Fail) {
             throw ReportExcelExtensions.LayoutError(location, "The worksheet cell needs explicit line breaks to keep its prepared wrapping.");
         }
         Approximation("REPORT_XLSX_TEXT_WRAP", location, "The cell value includes explicit line breaks to preserve the prepared text wrapping.");
@@ -71,16 +71,16 @@ internal sealed partial class ReportExcelTextLayout {
         var bounds = ReportExcelPageGrid.Snap(text.Rectangle);
         if (ruleClearance is double bottom) bounds = bounds with { Height = Math.Min(bounds.Height, bottom - bounds.Top) };
         bool useWorksheetLineHeight = ruleClearance.HasValue;
-        var known = _policy == OfficeConversionLossPolicy.Allow || text.StyledRuns is not null || text.Alignment == ReportTextAlignment.Justify
+        var known = _policy == OfficeLossPolicy.Report || text.StyledRuns is not null || text.Alignment == ReportTextAlignment.Justify
             ? ResolveAdjustmentFont(text, ref remainingWork) : null;
         var sameFamily = known is { } original && string.Equals(family, original.Family, StringComparison.OrdinalIgnoreCase) ? known : null;
         var fit = Measure(text, text.FontSize, location, ref remainingWork, sameFamily is { Face: null }, sameFamily?.Face, useWorksheetLineHeight);
-        bool substituteStyledFont = _policy == OfficeConversionLossPolicy.Allow && text.StyledRuns is not null
+        bool substituteStyledFont = _policy == OfficeLossPolicy.Report && text.StyledRuns is not null
             && known.HasValue && !sameFamily.HasValue;
         if (fit.Fits(bounds, exactHeight: useWorksheetLineHeight) && !substituteStyledFont && (!useWorksheetLineHeight || sameFamily.HasValue)) {
             return (text.FontSize, fit.Lines > 1, family);
         }
-        if (_policy == OfficeConversionLossPolicy.Allow && known is { } selected) {
+        if (_policy == OfficeLossPolicy.Report && known is { } selected) {
             var projected = text with { Appearance = text.Appearance with { FontFamily = selected.Family } };
             double size = text.FontSize;
             bool substituted = sameFamily is null;

@@ -45,7 +45,7 @@ internal sealed partial class RdlReader {
 
     internal string Profile => "RDL-" + _version;
 
-    internal ReportDefinition Read() {
+    internal ReportDocument Read() {
         var datasets = ReadDatasets();
         _datasets = datasets.ToDictionary(dataset => dataset.Name, StringComparer.Ordinal);
         _scopeNames.UnionWith(_datasets.Keys);
@@ -72,12 +72,12 @@ internal sealed partial class RdlReader {
 
             string? inheritedDataset = datasets.Count == 1 ? datasets[0].Name : null;
             bool consumeWhitespace = HasTrueValue(_root, "ConsumeContainerWhitespace");
-            return new ReportDefinition(Profile, datasets,
+            return new ReportDocument(Profile, datasets,
                 sections.Select(section => ReadSection(section, inheritedDataset, consumeWhitespace)).ToArray(), culture) {
                 SourceMetadata = metadata
             };
         } catch (ReportException exception) when (exception.Code == "RDL_UNSUPPORTED") {
-            return new ReportDefinition(Profile, datasets, Array.Empty<ReportSection>(), CultureInfo.InvariantCulture, exception) {
+            return new ReportDocument(Profile, datasets, Array.Empty<ReportSection>(), CultureInfo.InvariantCulture, exception) {
                 SourceMetadata = metadata
             };
         }

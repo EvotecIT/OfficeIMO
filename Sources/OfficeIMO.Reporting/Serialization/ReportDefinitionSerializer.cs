@@ -7,7 +7,7 @@ namespace OfficeIMO.Reporting.Serialization;
 
 /// <summary>Exchanges the supported dataset and recursive layout graph while the producer owns expressions.</summary>
 internal static partial class ReportDefinitionSerializer {
-    internal static string Write(ReportDefinition definition, Func<ReportExpression, string> expressionLanguage) {
+    internal static string Write(ReportDocument definition, Func<ReportExpression, string> expressionLanguage) {
         if (definition.PrintDiagnostic is not null || definition.Parameters.Count != 0
             || definition.Datasets.Any(dataset => dataset.FieldTypes is not null || dataset.Execution is not null)
             || definition.Sections.Any(section => section.PageBands is not null || section.UseStandardFontMetrics ||
@@ -61,7 +61,7 @@ internal static partial class ReportDefinitionSerializer {
         }
     }
 
-    internal static ReportDefinition Read(string document, Func<string, bool> supportsProfile,
+    internal static ReportDocument Read(string document, Func<string, bool> supportsProfile,
         Func<string, string, ReportExpressionScope, bool, ReportExpression> readExpression, bool useRdlTextMetrics) {
         var value = ReportSerializationJson.Read(document, DefinitionSchema);
         string profile = String(value, "profile");
@@ -77,7 +77,7 @@ internal static partial class ReportDefinitionSerializer {
 
         var datasets = ReadDatasets(Property(value, "datasets"));
         var reader = new LayoutReader(datasets, readExpression);
-        return new ReportDefinition(profile, datasets.Values.ToArray(),
+        return new ReportDocument(profile, datasets.Values.ToArray(),
             Property(value, "sections").Items.Select(section => reader.ReadSection(section, useRdlTextMetrics)).ToArray(), culture) {
             SourceMetadata = ReadMetadata(value)
         };

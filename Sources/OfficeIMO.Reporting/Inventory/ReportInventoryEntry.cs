@@ -2,21 +2,24 @@ using System.Collections.ObjectModel;
 
 namespace OfficeIMO.Reporting;
 
-/// <summary>Indicates what an inert inspection established about one output.</summary>
-public enum ReportEstateStatus {
-    /// <summary>The available inspection did not establish the output's definition readiness.</summary>
+/// <summary>What an inventory established about one output of a report.</summary>
+public enum ReportInventoryStatus {
+    /// <summary>The file could not be read far enough to tell.</summary>
     Unknown,
 
-    /// <summary>A known input, format or compile failure prevents compiling this output.</summary>
+    /// <summary>A known problem prevents this output.</summary>
     Blocked,
 
-    /// <summary>The definition compiled for the output. Data binding, rendering and producer acceptance remain separate.</summary>
-    DefinitionCompiled
+    /// <summary>The report can be saved as this output with differences that the export reports.</summary>
+    Approximate,
+
+    /// <summary>The report layout is fully supported for this output. Problems in the data itself can still stop an export.</summary>
+    Supported
 }
 
 /// <summary>A redacted inspection diagnostic with a stable code.</summary>
-public sealed record ReportEstateFinding {
-    internal ReportEstateFinding(string code, ReportEstateStatus status) {
+public sealed record ReportInventoryFinding {
+    internal ReportInventoryFinding(string code, ReportInventoryStatus status) {
         Code = code;
         Status = status;
     }
@@ -25,12 +28,12 @@ public sealed record ReportEstateFinding {
     public string Code { get; }
 
     /// <summary>Gets the resulting readiness status.</summary>
-    public ReportEstateStatus Status { get; }
+    public ReportInventoryStatus Status { get; }
 }
 
-/// <summary>A parameter declaration found by the estate inspector.</summary>
-public sealed record ReportEstateParameter {
-    internal ReportEstateParameter(string name, Type? valueType) {
+/// <summary>A parameter declaration found by an inventory.</summary>
+public sealed record ReportInventoryParameter {
+    internal ReportInventoryParameter(string name, Type? valueType) {
         Name = name;
         ValueType = valueType;
     }
@@ -42,13 +45,12 @@ public sealed record ReportEstateParameter {
     public Type? ValueType { get; }
 }
 
-/// <summary>The source identity, format facts and compile readiness of one report in an estate.</summary>
-public sealed class ReportEstateEntry {
+/// <summary>One report file in an inventory.</summary>
+public sealed class ReportInventoryEntry {
     private static readonly IReadOnlyDictionary<string, int> NoFeatures =
         new ReadOnlyDictionary<string, int>(new Dictionary<string, int>());
 
-
-    internal ReportEstateEntry(string relativePath, string format, string? sourceSha256, ReportEstateInspection inspection) {
+    internal ReportInventoryEntry(string relativePath, string format, string? sourceSha256, ReportInventoryInspection inspection) {
         RelativePath = relativePath;
         Format = format;
         SourceSha256 = sourceSha256;
@@ -61,14 +63,15 @@ public sealed class ReportEstateEntry {
         DatasetNames = inspection.DeclaredDatasets is { } datasets ? Array.AsReadOnly(datasets.ToArray())
             : inspection.Definition?.DatasetNames ?? Array.Empty<string>();
         var parameters = inspection.DeclaredParameters ?? inspection.Definition?.Parameters
-            .Select(parameter => new ReportEstateParameter(parameter.Name, parameter.ValueType)).ToArray();
-        Parameters = parameters is null ? Array.Empty<ReportEstateParameter>() : Array.AsReadOnly(parameters.ToArray());
+            .Select(parameter => new ReportInventoryParameter(parameter.Name, parameter.ValueType)).ToArray();
+        Parameters = parameters is null ? Array.Empty<ReportInventoryParameter>() : Array.AsReadOnly(parameters.ToArray());
         DeclaredSavedRows = inspection.DeclaredSavedRows;
         HasExternalDataBinding = inspection.HasExternalDataBinding ?? inspection.Definition?.SourceMetadata?.HasExternalDataBinding;
+        IsEncrypted = inspection.IsEncrypted;
         Finding = inspection.Finding;
         SavedDataFinding = inspection.SavedDataFinding;
-        Readiness = new ReadOnlyDictionary<ReportOutputs, ReportEstateFinding>(
-            ReportDefinition.AllOutputs.ToDictionary(output => output, output => InspectOutput(inspection, output)));
+        Readiness = new ReadOnlyDictionary<ReportOutputs, ReportInventoryFinding>(
+            ReportDocument.AllOutputs.ToDictionary(output => output, output => InspectOutput(inspection, output)));
     }
 
     /// <summary>Gets the path relative to the scanned folder.</summary>
@@ -96,32 +99,36 @@ public sealed class ReportEstateEntry {
     public IReadOnlyList<string> DatasetNames { get; }
 
     /// <summary>Gets the parameter names and types exposed by the inspected definition.</summary>
-    public IReadOnlyList<ReportEstateParameter> Parameters { get; }
+    public IReadOnlyList<ReportInventoryParameter> Parameters { get; }
 
     /// <summary>Gets the saved record count declared by the source catalog, when available.</summary>
     public int? DeclaredSavedRows { get; }
+
+    /// <summary>Gets whether the report content is encrypted, for formats that support it.</summary>
+    public bool? IsEncrypted { get; }
 
     /// <summary>Gets whether inspection identified an external data binding, when known.</summary>
     public bool? HasExternalDataBinding { get; }
 
     /// <summary>Gets the diagnostic for a failure or unknown definition profile, if any.</summary>
-    public ReportEstateFinding? Finding { get; }
+    public ReportInventoryFinding? Finding { get; }
 
     /// <summary>Gets the diagnostic for a known saved data blocker, if any.</summary>
-    public ReportEstateFinding? SavedDataFinding { get; }
+    public ReportInventoryFinding? SavedDataFinding { get; }
 
-    /// <summary>Gets the inert definition readiness for each output.</summary>
-    public IReadOnlyDictionary<ReportOutputs, ReportEstateFinding> Readiness { get; }
+    /// <summary>Gets what is known about each output.</summary>
+    public IReadOnlyDictionary<ReportOutputs, ReportInventoryFinding> Readiness { get; }
 
-    private static ReportEstateFinding InspectOutput(ReportEstateInspection inspection, ReportOutputs output) {
+    private static ReportInventoryFinding InspectOutput(ReportInventoryInspection inspection, ReportOutputs output) {
         if (inspection.Definition is not { } definition) {
-            return inspection.Finding ?? new ReportEstateFinding("REPORT_ESTATE_DEFINITION_UNKNOWN", ReportEstateStatus.Unknown);
+            return inspection.Finding ?? new ReportInventoryFinding("REPORT_INVENTORY_DEFINITION_UNKNOWN", ReportInventoryStatus.Unknown);
         }
         try {
-            definition.Compile(output);
-            return new ReportEstateFinding("REPORT_ESTATE_DEFINITION_COMPILED", ReportEstateStatus.DefinitionCompiled);
+            var losses = definition.Compile(output, OfficeLossPolicy.Report).Diagnostics;
+            return losses.Count == 0 ? new ReportInventoryFinding("REPORT_DEFINITION_SUPPORTED", ReportInventoryStatus.Supported)
+                : new ReportInventoryFinding(losses[0].Code, ReportInventoryStatus.Approximate);
         } catch (ReportException exception) {
-            return new ReportEstateFinding(exception.Code, ReportEstateStatus.Blocked);
+            return new ReportInventoryFinding(exception.Code, ReportInventoryStatus.Blocked);
         }
     }
 }

@@ -23,6 +23,9 @@
     <ProjectReference Include="../OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="/" />
     <None Include="../../Assets/OfficeIMO.png" Pack="true" PackagePath="/" Link="OfficeIMO.png" />
   </ItemGroup>

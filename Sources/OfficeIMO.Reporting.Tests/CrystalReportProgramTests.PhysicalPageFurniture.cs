@@ -10,7 +10,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void RdlFitsGrowingPageTextIntoItsPhysicalBandWithReportLevelContent() {
         using var source = PhysicalPageFurnitureReport();
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -21,14 +21,14 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add((short)3, "Record C", "Third caption");
         rows.Rows.Add((short)4, "Record D", "Fourth caption");
         rows.Rows.Add((short)5, "Record E", "Fifth caption");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Contains(result.Pages[0].Items.OfType<PlacedReportText>(), text => text.Value == longCaption && text.Rectangle.Height > 20);
         Assert.Contains(result.Pages.Last().Items.OfType<PlacedReportText>(), text => text.Value == "End of statement");
 
         using var output = new MemoryStream();
-        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         string[] losses = ["RDL_EXPORT_CRYSTAL_PAGE_TEXT_GROWTH", "RDL_EXPORT_CRYSTAL_PAGE_SECTION_HEIGHT",
             "RDL_EXPORT_CRYSTAL_PAGE_RECORD_REPORT_BANDS", "RDL_EXPORT_CRYSTAL_PAGE_HEADER_ORDER"];
         Assert.All(losses, code => Assert.Contains(conversion.Diagnostics, item => item.Code == code && item.LossKind == OfficeConversionLossKind.Omission));
@@ -48,7 +48,7 @@ public sealed partial class CrystalReportProgramTests {
         string destination = Path.GetTempFileName();
         try {
             File.WriteAllText(destination, "existing");
-            var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, destination));
+            var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, destination));
             Assert.All(losses, code => Assert.Contains(failure.Report.Diagnostics, item => item.Code == code));
             Assert.Equal("existing", File.ReadAllText(destination));
         } finally {

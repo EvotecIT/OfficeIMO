@@ -39,7 +39,7 @@ internal sealed partial class RdlWriter {
         return $"Parameters!{binding.PrintDateName}.Value";
     }
 
-    private XElement WritePositionedReport(ReportDefinition definition) {
+    private XElement WritePositionedReport(ReportDocument definition) {
         const string location = "Crystal report";
         if (definition.Sections.Count != 1 || definition.Datasets.Count != 1 ||
             definition.Sections[0] is not { PageBands: { } pageBands, Items.Count: > 0 } section ||
@@ -72,7 +72,7 @@ internal sealed partial class RdlWriter {
         var parameterNames = new HashSet<string>(parameters.Values, StringComparer.OrdinalIgnoreCase);
         string printDate = ReserveEnvironmentParameter("PrintDate", parameterNames);
         string? refresh = pageBands.RequiresDataRefresh || _packageChildren?.Values.Any(child => child.DataRefreshParameter is not null) == true
-            ? ReserveEnvironmentParameter("DataRefreshedAt", parameterNames) : null;
+            ? ReserveEnvironmentParameter("RefreshedAt", parameterNames) : null;
         var binding = new PositionedBinding(dataset, fields, parameters, groupName, printDate, refresh);
         var chart = section.Items.OfType<ReportCrossTabChartItem>().FirstOrDefault();
         var matrix = section.Items.Count == (chart is null ? 1 : 2)

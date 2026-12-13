@@ -11,13 +11,13 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void RdlNestedPageTitlePreservesOrdinalLiteralChoicesAndFallbacks() {
         using var source = NestedPageTitleReport();
-        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(int));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Columns.Add("Items.Locale", typeof(int));
         rows.Rows.Add(1, "Detail", 9);
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        var options = new ReportData { Tables = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf);
         foreach (var (locale, kind, expected) in new (int?, double, string)[] {
@@ -31,7 +31,7 @@ public sealed partial class CrystalReportProgramTests {
         }
 
         using var output = new MemoryStream();
-        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         var document = XDocument.Load(output);
         XNamespace ns = document.Root!.Name.Namespace;
         string title = Assert.Single(document.Descendants(ns + "PageHeader").Descendants(ns + "Value")).Value;

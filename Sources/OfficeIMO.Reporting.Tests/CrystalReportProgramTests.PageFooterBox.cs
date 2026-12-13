@@ -17,9 +17,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         for (short i = 1; i <= 3; i++) rows.Rows.Add(i, $"Order {i}");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelPages).Prepare(options).Run();
         Assert.Equal(2, result.PageCount);
 
         using var pdf = new MemoryStream();
@@ -35,7 +35,7 @@ public sealed partial class CrystalReportProgramTests {
         }
 
         using var rdl = new MemoryStream();
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         rdl.Position = 0;
         var report = XElement.Load(rdl);
         XNamespace r = report.Name.Namespace;
@@ -48,7 +48,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("Solid", (string?)border.Element(r + "Style"));
 
         using var xlsx = new MemoryStream();
-        var conversion = result.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(xlsx, OfficeLossPolicy.Report, default);
         Assert.Equal(2, conversion.Diagnostics.Count(item => item.Code == "REPORT_XLSX_BOX_OUTLINE"));
         xlsx.Position = 0;
         using var archive = new ZipArchive(xlsx, ZipArchiveMode.Read, leaveOpen: true);
@@ -86,7 +86,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeFooterBoxRejectsAnEndAnchorInAnotherAuthoredSection() {
         var definition = ReadOutlinedFooterBox(endSection: 0);
-        _ = definition.Compile(ReportOutputs.TabularXlsx);
+        _ = definition.Compile(ReportOutputs.ExcelData);
         var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
         Assert.Contains("In-band drawing section reference", error.Message);
@@ -98,12 +98,12 @@ public sealed partial class CrystalReportProgramTests {
         _ = definition.Compile(ReportOutputs.Pdf);
         using var rdl = new MemoryStream();
         rdl.WriteByte(42);
-        var error = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        var error = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report));
         Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_BOX_OUTLINE");
         Assert.Equal(new byte[] { 42 }, rdl.ToArray());
     }
 
-    private static ReportDefinition ReadOutlinedFooterBox(int endSection, int strokeTwips = 20) {
+    private static ReportDocument ReadOutlinedFooterBox(int endSection, int strokeTwips = 20) {
         byte[] box = [
             .. Record(0x00ac, Record(0x00a9, Record(0x009e, Dword(6000), Dword(240), new byte[8], Name("Footer box"), Dword(-1),
                 Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0],
@@ -118,6 +118,6 @@ public sealed partial class CrystalReportProgramTests {
         byte[] contents = [.. DeclarativeDefinition(), .. RecordScopedPageLayout(
             includePageHeader: false, includeReportFooter: false, pageFooterBackground: box)];
         using var source = BlankSectionReport(contents);
-        return CrystalReportImport.LoadReport(source, [], useSavedData: false, 360).Definition;
+        return CrystalReport.LoadReport(source, [], useSavedData: false, 360).Definition;
     }
 }

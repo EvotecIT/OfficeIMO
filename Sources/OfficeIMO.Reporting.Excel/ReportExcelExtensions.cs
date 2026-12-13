@@ -1,41 +1,64 @@
 using System.Data;
-using System.Diagnostics;
 using System.Globalization;
 using System.Text;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel;
 
 namespace OfficeIMO.Reporting.Excel;
 
-/// <summary>Exports prepared report data and pages to Excel workbooks.</summary>
+/// <summary>Saves reports as Excel workbooks.</summary>
 public static partial class ReportExcelExtensions {
-    /// <summary>Writes the prepared workbook to a file and replaces an existing destination only after a successful export.</summary>
-    public static OfficeConversionReport SaveAsTabularXlsx(this ReportResult report, string path, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(report);
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        string destination = Path.GetFullPath(path);
-        var timer = Stopwatch.StartNew();
-        report.WriteFile(destination, ReportOutputs.TabularXlsx, stream => WriteTabularXlsx(report, stream, cancellationToken), cancellationToken);
-        return new OfficeConversionReport("Prepared report", "Tabular XLSX", destination, report.Tables.Count(), timer.Elapsed);
-    }
-
-    /// <summary>Writes one worksheet per prepared dataset to a caller-owned stream.</summary>
+    /// <summary>Saves the report as an Excel workbook.</summary>
+    /// <param name="report">The loaded report.</param>
+    /// <param name="path">The file to write. An existing file stays untouched when the export fails.</param>
+    /// <param name="data">The rows and parameter values, or null to use the ones attached by <see cref="ReportDocument.WithData"/> or saved in the report.</param>
+    /// <param name="options">Output settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the export.</param>
+    /// <returns>What was written and every difference from the report's layout.</returns>
     /// <remarks>
-    /// A seekable stream receives only the completed workbook and is rewound after a successful export.
-    /// Worksheet names follow the dataset names, shortened and numbered when needed to stay unique in the workbook.
+    /// <see cref="ReportExcelExportOptions.Layout"/> picks rows per dataset or worksheets that look like the pages. Page
+    /// worksheets may need small changes to box and font sizes so every value gets its own cell; the returned report lists them,
+    /// and <see cref="OfficeLossPolicy.Fail"/> stops the export instead.
     /// </remarks>
-    public static OfficeConversionReport SaveAsTabularXlsx(this ReportResult report, Stream destination,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(destination);
-        var timer = Stopwatch.StartNew();
-        OfficeStreamWriter.Write(destination, stream => WriteTabularXlsx(report, stream, cancellationToken));
-        return new OfficeConversionReport("Prepared report", "Tabular XLSX", null, report.Tables.Count(), timer.Elapsed);
+    public static OfficeConversionReport SaveAsExcel(this ReportDocument report, string path, ReportData? data = null,
+        ReportExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportExcelExportOptions.CreateEffective(options);
+        return ReportExporter.Save(report, path, data, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
     }
 
-    private static void WriteTabularXlsx(ReportResult report, Stream destination, CancellationToken cancellationToken) {
-        ArgumentNullException.ThrowIfNull(report);
-        ArgumentNullException.ThrowIfNull(destination);
-        report.Require(ReportOutputs.TabularXlsx);
+    /// <summary>Writes the report as an Excel workbook to a stream and leaves the stream open.</summary>
+    /// <remarks>
+    /// <see cref="ReportExcelExportOptions.Layout"/> picks rows per dataset or worksheets that look like the pages. Page
+    /// worksheets may need small changes to box and font sizes so every value gets its own cell; the returned report lists them,
+    /// and <see cref="OfficeLossPolicy.Fail"/> stops the export instead.
+    /// </remarks>
+    public static OfficeConversionReport SaveAsExcel(this ReportDocument report, Stream destination, ReportData? data = null,
+        ReportExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportExcelExportOptions.CreateEffective(options);
+        return ReportExporter.Save(report, destination, data, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
+    }
+
+    /// <summary>Asynchronously saves the report as an Excel workbook.</summary>
+    public static Task<OfficeConversionReport> SaveAsExcelAsync(this ReportDocument report, string path, ReportData? data = null,
+        ReportExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportExcelExportOptions.CreateEffective(options);
+        return ReportExporter.SaveAsync(report, path, data, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
+    }
+
+    /// <summary>Asynchronously writes the report as an Excel workbook to a stream and leaves the stream open.</summary>
+    public static Task<OfficeConversionReport> SaveAsExcelAsync(this ReportDocument report, Stream destination, ReportData? data = null,
+        ReportExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = ReportExcelExportOptions.CreateEffective(options);
+        return ReportExporter.SaveAsync(report, destination, data, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
+    }
+
+    private static ReportOutputs OutputFor(ReportExcelExportOptions options) =>
+        options.Layout == ReportExcelLayout.Data ? ReportOutputs.ExcelData : ReportOutputs.ExcelPages;
+
+    private static Func<ReportResult, Stream, CancellationToken, ReportWritten> WriterFor(ReportExcelExportOptions options) =>
+        options.Layout == ReportExcelLayout.Data ? WriteData : (report, destination, token) => WritePages(report, destination, OfficeLossPolicy.Report, token);
+
+    internal static ReportWritten WriteData(ReportResult report, Stream destination, CancellationToken cancellationToken) {
+        report.Require(ReportOutputs.ExcelData);
         cancellationToken.ThrowIfCancellationRequested();
 
         foreach (DataTable table in report.Tables) {
@@ -53,6 +76,7 @@ public static partial class ReportExcelExtensions {
             workbook.Abort();
             throw;
         }
+        return new ReportWritten(report.Tables.Count());
     }
 
     /// <summary>Applies Excel's worksheet-name rules and numbers a name that is already taken, ignoring case.</summary>

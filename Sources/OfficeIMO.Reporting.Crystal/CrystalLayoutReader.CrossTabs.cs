@@ -215,7 +215,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool HasCalendarMatrix => _crossTabs.Count == 1
         && _crossTabs[0].ColumnGrouping == ReportCrossTabGrouping.CalendarYear;
 
-    private ReportDefinition MakeCrossTabLayout(double width, double height, int[] margins, double rightMarginOverlap,
+    private ReportDocument MakeCrossTabLayout(double width, double height, int[] margins, double rightMarginOverlap,
         bool letterPageRectangleSetup) {
         var headers = Bands(0x008d);
         bool annual = HasCalendarMatrix;
@@ -309,7 +309,7 @@ internal sealed partial class CrystalLayoutReader {
             RightMarginOverlap = rightMarginOverlap,
             PaginationDiagnostic = paginationDiagnostic
         };
-        return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [_dataset], [section],
+        return new ReportDocument(ReportDocument.CrystalPositionedProfile, [_dataset], [section],
             CultureInfo.GetCultureInfo("en-US"), parameters: _parameters) {
             PageFontDiagnostic = DescribePageFontSubstitution()
         };

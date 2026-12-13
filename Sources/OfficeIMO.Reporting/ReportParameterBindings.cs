@@ -1,13 +1,19 @@
 namespace OfficeIMO.Reporting;
 
-/// <summary>Caller-supplied parameter values for one report preparation.</summary>
+/// <summary>The parameter values supplied for a report.</summary>
 public sealed class ReportParameterBindings {
     private readonly Dictionary<string, object?> _values = new(StringComparer.Ordinal);
 
     internal ReportParameterBindings() { }
 
+    internal ReportParameterBindings Clone() {
+        var copy = new ReportParameterBindings();
+        foreach (var pair in _values) copy._values.Add(pair.Key, pair.Value is Array values ? values.Clone() : pair.Value);
+        return copy;
+    }
+
     /// <summary>Sets a scalar value or a one-dimensional array for a parameter that accepts multiple values.</summary>
-    /// <remarks>A null value or an empty array clears an optional parameter. Preparation snapshots the array.</remarks>
+    /// <remarks>A null value or an empty array clears an optional parameter.</remarks>
     public void Set(string name, object? value) {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         _values[name] = value;

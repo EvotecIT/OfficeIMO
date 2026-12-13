@@ -16,8 +16,8 @@ public sealed partial class CrystalReportProgramTests {
     public void NativePieChartsRejectUnqualifiedScopeSubtypeAndStyle(byte type, byte subtype, int option, int summaryIndex, string reason) {
         var report = ReadSummaryOperationsReport(reportHeaderExtra: FitToBoxChartWithUnknownStyle(option, summaryIndex,
             SummaryIdentifier, [type, subtype], optionsLength: 280));
-        _ = report.Compile(ReportOutputs.TabularXlsx);
-        var failure = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow));
+        _ = report.Compile(ReportOutputs.ExcelData);
+        var failure = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
         Assert.Contains(reason, failure.Message);
     }
@@ -36,8 +36,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("Earlier", 100d, 14, "Skip");
         rows.Rows.Add("Later", 4d, 15, "Live");
 
-        var plan = report.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow);
-        var result = plan.Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var plan = report.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report);
+        var result = plan.Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         var image = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportImage>());
         Assert.True(OfficePngReader.TryDecode(image.Bytes, out var png));
         var plot = ReadPiePlot(png!);
@@ -47,7 +47,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(type == OfficeChartType.Doughnut ? (byte)0 : byte.MaxValue, plot.CenterAlpha);
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_CHART_APPEARANCE"
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
         var doc = XDocument.Load(rdl);
@@ -63,7 +63,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Fields!Accounts_Region.Value", Assert.Single(group.Descendants(ns + "GroupExpression")).Value);
     }
 
-    private static ReportDefinition CreateGroupedPieReport(OfficeChartType type) {
+    private static ReportDocument CreateGroupedPieReport(OfficeChartType type) {
         var source = ReadSummaryOperationsReport();
         var dataset = Assert.Single(source.Datasets);
         var group = dataset.Execution!.Group!;
@@ -74,7 +74,7 @@ public sealed partial class CrystalReportProgramTests {
         var detail = new ReportPositionedBandItem(new(0, 0, 0, 17), [], dataset.Name);
         var body = new ReportPositionedGroupItem(dataset.Name, [], detail, []);
         var section = new ReportSection(310, 350, 8, 8, 8, 8, 17, [body], new ReportPageBands([header], [], []));
-        return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [dataset], [section], source.DefaultCulture);
+        return new ReportDocument(ReportDocument.CrystalPositionedProfile, [dataset], [section], source.DefaultCulture);
     }
 
     private static (int Earlier, int Later, int Zero, byte CenterAlpha) ReadPiePlot(OfficeRasterImage png) {

@@ -23,9 +23,9 @@ internal static class ReferenceScenarios {
                 string[] fields = line.Split(',');
                 sales.Rows.Add(fields[0], fields[1].Length == 0 ? DBNull.Value : decimal.Parse(fields[1], CultureInfo.InvariantCulture));
             }
-            var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US") };
-            options.SetData("Sales", sales);
-            var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx | ReportOutputs.Docx).Prepare(options).Run();
+            var options = new ReportData { Culture = CultureInfo.GetCultureInfo("en-US") };
+            options.SetTable("Sales", sales);
+            var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelPages | ReportOutputs.Word).Prepare(options).Run();
             result.SaveAsPdf(Path.Combine(output, "Report.pdf"));
             result.SaveAsLayoutXlsx(Path.Combine(output, "Report.xlsx"));
             result.SaveAsDocx(Path.Combine(output, "Report.docx"));

@@ -43,12 +43,12 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(false)]
     public void NativeNumericParameterEnforcesItsAuthoredBounds(bool command) {
         using var native = BoundedNumericCommandReport(-2.25, 12.5, command);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 360);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(1, "Item");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var plan = definition.Compile(ReportOutputs.Pdf);
 
@@ -64,14 +64,14 @@ public sealed partial class CrystalReportProgramTests {
         }
 
         using var editable = new MemoryStream();
-        var conversion = RdlReport.Save(definition, editable, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, editable, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_PARAMETER_LIMITS"
             && item.Location == "Amount" && item.LossKind == OfficeConversionLossKind.Omission);
         using var strict = new MemoryStream();
         byte[] existing = [1, 2, 3];
         strict.Write(existing, 0, existing.Length);
         strict.Position = 0;
-        var refused = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, strict, OfficeConversionLossPolicy.Block));
+        var refused = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, strict, OfficeLossPolicy.Fail));
         Assert.Contains(refused.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_PARAMETER_LIMITS"
             && item.Location == "Amount");
         Assert.Equal(existing, strict.ToArray());
@@ -83,7 +83,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(-2.25, double.PositiveInfinity)]
     public void NativeNumericCommandParameterRejectsInvalidAuthoredBounds(double minimum, double maximum) {
         using var native = BoundedNumericCommandReport(minimum, maximum);
-        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(native, [], useSavedData: false, 360));
+        var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(native, [], useSavedData: false, 360));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
         Assert.Contains("Numeric parameter bounds", failure.Message, StringComparison.Ordinal);
     }
@@ -92,13 +92,13 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeNumericCommandParameterRemainsBoundedWithAnIndependentHeaderChild() {
         using var native = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
             underlaidHeaderLeft: 3200, parentParameter: LanguageParameter("Amount", 0, command: true, bounds: (1, 14)));
-        var (definition, _) = CrystalReportImport.LoadReport(native, new byte[16], useSavedData: false, 240);
+        var (definition, _) = CrystalReport.LoadReport(native, new byte[16], useSavedData: false, 240);
         using var parent = HeaderChildRows(19);
         using var child = HeaderChildRows(42);
         int requests = 0;
-        var options = new ReportRunOptions {
+        var options = new ReportData {
             Culture = CultureInfo.InvariantCulture,
-            Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = parent },
+            Tables = { ["Records"] = parent },
             SubreportResolver = (request, _) => {
                 Assert.Empty(request.Parameters);
                 requests++;

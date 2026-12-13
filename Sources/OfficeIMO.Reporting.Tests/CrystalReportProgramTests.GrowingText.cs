@@ -21,8 +21,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(label);
         rows.Rows.Add("Next record");
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx)
-            .Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData)
+            .Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         var items = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
         Assert.Equal(new[] { (18d, (double)height), (18d + height, (double)height) },
             items.Select(item => (item.Rectangle.Top, item.Rectangle.Height)));
@@ -65,8 +65,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("Short row");
         rows.Rows.Add(last);
 
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx | ReportOutputs.LayoutXlsx).Prepare(options).Run();
+        var options = new ReportData { Tables = { ["Records"] = rows } };
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData | ReportOutputs.ExcelPages).Prepare(options).Run();
         Assert.Equal(2, result.PageCount);
         var firstPage = result.Pages[0].Items.OfType<PlacedReportText>().ToArray();
         Assert.Equal(new[] { first, "Short row" }, firstPage.Select(text => text.Value));
@@ -93,11 +93,11 @@ public sealed partial class CrystalReportProgramTests {
         var strict = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(workbook));
         Assert.Contains("explicit line breaks", strict.Message);
         Assert.Equal(0, workbook.Length);
-        var conversion = result.SaveAsLayoutXlsx(workbook, OfficeConversionLossPolicy.Allow, default);
+        var conversion = result.SaveAsLayoutXlsx(workbook, OfficeLossPolicy.Report, default);
         Assert.Equal(2, conversion.Diagnostics.Count(item => item.Code == "REPORT_XLSX_TEXT_WRAP"));
 
         using var rdl = new MemoryStream();
-        var export = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var export = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(export.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_DETAIL_TEXT_GROWTH" &&
             item.LossKind == OfficeConversionLossKind.Approximation);
         var document = XDocument.Load(rdl);
@@ -115,11 +115,11 @@ public sealed partial class CrystalReportProgramTests {
         var growing = Assert.IsType<ReportTextItem>(Assert.Single(band.Items));
         var fixedText = new ReportTextItem(growing.Rectangle, growing.Runs, growing.FontSize);
         var overlapping = new ReportPositionedBandItem(band.Rectangle, [growing, fixedText], band.DetailDataset);
-        var report = new ReportDefinition(definition.Profile, definition.Datasets, [section with { Items = [overlapping] }],
+        var report = new ReportDocument(definition.Profile, definition.Datasets, [section with { Items = [overlapping] }],
             definition.DefaultCulture, parameters: definition.Parameters);
 
         using var rdl = new MemoryStream();
-        var unsupported = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow));
+        var unsupported = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(report, rdl, OfficeLossPolicy.Report));
         Assert.Contains(unsupported.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_GROWING_TEXT");
         Assert.Equal(0, rdl.Length);
     }
@@ -130,7 +130,7 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add("M");
-        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } }).Run();
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
         var item = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>());
         Assert.Equal(9, item.Rectangle.Width);
         Assert.Equal(12.5, item.Rectangle.Height);
@@ -149,18 +149,18 @@ public sealed partial class CrystalReportProgramTests {
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
         Assert.Contains("Growing text object options", failure.Message);
-        Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
+        Assert.Equal(ReportOutputs.ExcelData, definition.Compile(ReportOutputs.ExcelData).Outputs);
     }
 
-    private static ReportDefinition LoadGrowingTextReport(int labelWidth = 2200, byte[]? growthExtension = null) =>
+    private static ReportDocument LoadGrowingTextReport(int labelWidth = 2200, byte[]? growthExtension = null) =>
         LoadPrinterTextReport(labelWidth, 250, growLabel: true, growthExtension: growthExtension);
 
-    private static ReportDefinition LoadPrinterTextReport(int labelWidth, int labelHeight, bool growLabel, byte[]? growthExtension) {
+    private static ReportDocument LoadPrinterTextReport(int labelWidth, int labelHeight, bool growLabel, byte[]? growthExtension) {
         byte[] source = PrinterPageDefinition(1, 9, "", 11904, 16836, 100, 2, [], 2,
             growLabel: growLabel, labelWidth: labelWidth, growthExtension: growthExtension, labelHeight: labelHeight);
         byte[] contents = [0xa4, 0, 0xff, 0xff, 7, 0, 0, 6, 0, 0, 1, 0, 0, 0, .. OfficeZlibCodec.Compress(source)];
         byte[] container = OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", contents)]);
         using var file = new MemoryStream(container);
-        return CrystalReportImport.LoadReport(file, [], false, 240).Definition;
+        return CrystalReport.LoadReport(file, [], false, 240).Definition;
     }
 }

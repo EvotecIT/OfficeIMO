@@ -40,8 +40,8 @@ public sealed class ReportModelContractTests {
 
     private static ReportResult Run(params ReportItem[] bands) {
         var section = new ReportSection(200, 200, 5, 5, 5, 5, 20 * bands.Length, bands);
-        var report = new ReportDefinition("Model", Array.Empty<ReportDataset>(), [section], CultureInfo.InvariantCulture);
-        return report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions()).Run();
+        var report = new ReportDocument("Model", Array.Empty<ReportDataset>(), [section], CultureInfo.InvariantCulture);
+        return report.Compile(ReportOutputs.Pdf).Prepare(new ReportData()).Run();
     }
 
     private static ReportTextItem Text(object value) =>

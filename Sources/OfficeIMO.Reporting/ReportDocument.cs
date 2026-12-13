@@ -4,8 +4,13 @@ using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting;
 
-/// <summary>A report definition with no open data connections or active run state.</summary>
-public sealed class ReportDefinition {
+/// <summary>A loaded report. It holds the layout and parameters, and never opens a data connection.</summary>
+/// <remarks>
+/// Load one with the format package, for example <c>RdlReport.Load</c> or <c>CrystalReport.Load</c>, then save it with the
+/// extension methods of the output packages. Each save takes the rows and parameter values as <see cref="ReportData"/>.
+/// Instances are safe to share between threads.
+/// </remarks>
+public sealed partial class ReportDocument {
     internal static IReadOnlyList<ReportOutputs> AllOutputs { get; } =
 #if NET5_0_OR_GREATER
         Enum.GetValues<ReportOutputs>();
@@ -15,8 +20,8 @@ public sealed class ReportDefinition {
 
     internal const string CrystalPositionedProfile = "Crystal-Classic-PositionedBands";
     internal const ReportOutputs PaginatedOutputs =
-        ReportOutputs.Pdf | ReportOutputs.LayoutXlsx | ReportOutputs.Png | ReportOutputs.FixedHtml;
-    internal const ReportOutputs FlowOutputs = ReportOutputs.FlowHtml | ReportOutputs.Rtf | ReportOutputs.Docx;
+        ReportOutputs.Pdf | ReportOutputs.ExcelPages | ReportOutputs.Images | ReportOutputs.HtmlPages;
+    internal const ReportOutputs FlowOutputs = ReportOutputs.HtmlResponsive | ReportOutputs.Rtf | ReportOutputs.Word;
     internal const ReportOutputs PresentationOutputs = PaginatedOutputs | FlowOutputs;
 
     private readonly IReadOnlyList<ReportDataset> _datasets;
@@ -24,7 +29,7 @@ public sealed class ReportDefinition {
     private readonly CultureInfo _defaultCulture;
     private readonly ReportException? _printDiagnostic;
 
-    internal ReportDefinition(string profile, IReadOnlyList<ReportDataset> datasets,
+    internal ReportDocument(string profile, IReadOnlyList<ReportDataset> datasets,
         IReadOnlyList<ReportSection> sections, CultureInfo defaultCulture, ReportException? printDiagnostic = null,
         IReadOnlyList<ReportParameter>? parameters = null) {
         Profile = profile;
@@ -36,13 +41,13 @@ public sealed class ReportDefinition {
         Parameters = parameters is null ? Array.Empty<ReportParameter>() : new ReportReadOnlyList<ReportParameter>(parameters);
     }
 
-    /// <summary>Gets the input format and profile identifier recognized by the importer.</summary>
+    /// <summary>Gets the input format and profile identifier recognized by the loader.</summary>
     public string Profile { get; }
 
-    /// <summary>Gets the names of the data bindings the report expects.</summary>
+    /// <summary>Gets the names of the datasets the report reads its rows from.</summary>
     public IReadOnlyList<string> DatasetNames { get; }
 
-    /// <summary>Gets the parameters declared by the recognized report profile.</summary>
+    /// <summary>Gets the parameters the report declares.</summary>
     public IReadOnlyList<ReportParameter> Parameters { get; }
 
     /// <summary>Creates an empty input table with the column names and types required by a binding.</summary>
@@ -67,7 +72,7 @@ public sealed class ReportDefinition {
         ReportInputTable.Populate(CreateDataTable(datasetName), rows, columnMap, maxRows, maxCells, cancellationToken);
 
     // Only the root binding uses saved rows here. Positioned child snapshots belong to their invocation plan.
-    internal ReportDefinition WithSavedRows(DataTable rows) =>
+    internal ReportDocument WithSavedRows(DataTable rows) =>
         new(Profile, [_datasets.Single() with { SavedRows = rows }], _sections, _defaultCulture, _printDiagnostic, Parameters) {
             SourceMetadata = SourceMetadata, PageFontDiagnostic = PageFontDiagnostic, PositionedSubreports = PositionedSubreports
         };
@@ -80,17 +85,15 @@ public sealed class ReportDefinition {
     internal OfficeDiagnostic? PageFontDiagnostic { get; init; }
     internal ReportPositionedSubreports? PositionedSubreports { get; init; }
 
-    /// <summary>Validates the requested outputs and creates an immutable plan for independent runs.</summary>
-    public ReportPlan Compile(ReportOutputs outputs) => Compile(outputs, OfficeConversionLossPolicy.Block);
+    internal ReportPlan Compile(ReportOutputs outputs) => Compile(outputs, OfficeLossPolicy.Fail);
 
-    /// <summary>Compiles the requested outputs with an explicit policy for recognized presentation differences.</summary>
-    public ReportPlan Compile(ReportOutputs outputs, OfficeConversionLossPolicy lossPolicy) {
-        const ReportOutputs dataOutputs = ReportOutputs.DataJson | ReportOutputs.DataXml;
-        const ReportOutputs supported = PresentationOutputs | ReportOutputs.TabularXlsx | ReportOutputs.Csv | dataOutputs;
+    internal ReportPlan Compile(ReportOutputs outputs, OfficeLossPolicy lossPolicy) {
+        const ReportOutputs dataOutputs = ReportOutputs.Json | ReportOutputs.Xml;
+        const ReportOutputs supported = PresentationOutputs | ReportOutputs.ExcelData | ReportOutputs.Csv | dataOutputs;
         if (outputs == 0 || (outputs & ~supported) != 0) {
             throw new ArgumentOutOfRangeException(nameof(outputs));
         }
-        if (lossPolicy is not (OfficeConversionLossPolicy.Block or OfficeConversionLossPolicy.Allow)) {
+        if (lossPolicy is not (OfficeLossPolicy.Fail or OfficeLossPolicy.Report)) {
             throw new ArgumentOutOfRangeException(nameof(lossPolicy));
         }
 
@@ -99,7 +102,7 @@ public sealed class ReportDefinition {
             throw new ReportException(issue.Code, issue.Location, issue.Message, issue.InnerException);
         }
 
-        if ((outputs & ReportOutputs.TabularXlsx) != 0 && _datasets.Count == 0) {
+        if ((outputs & ReportOutputs.ExcelData) != 0 && _datasets.Count == 0) {
             throw new ReportException("REPORT_XLSX_EMPTY", "Report", "Tabular export requires a dataset.");
         }
         if ((outputs & ReportOutputs.Csv) != 0 && _datasets.Count == 0) {
@@ -110,7 +113,7 @@ public sealed class ReportDefinition {
         }
 
         var diagnostics = presentation ? DescribeAcceptedLosses(outputs) : Array.Empty<ReportAcceptedLoss>();
-        if (lossPolicy == OfficeConversionLossPolicy.Block && diagnostics.Length != 0) {
+        if (lossPolicy == OfficeLossPolicy.Fail && diagnostics.Length != 0) {
             var diagnostic = diagnostics[0].Diagnostic;
             throw new ReportException(diagnostic.Code, diagnostic.Location ?? "Report", diagnostic.Message);
         }
@@ -121,7 +124,7 @@ public sealed class ReportDefinition {
     /// <summary>Describes the presentation losses for the requested outputs and records which outputs each one affects.</summary>
     private ReportAcceptedLoss[] DescribeAcceptedLosses(ReportOutputs outputs) {
         var children = PositionedSubreports?.Invocations().Select(child => child.Definition).Distinct().ToArray()
-            ?? Array.Empty<ReportDefinition>();
+            ?? Array.Empty<ReportDocument>();
         IEnumerable<OfficeDiagnostic> Describe(ReportOutputs selected) =>
             DescribePresentationLoss(selected).Concat(children.SelectMany(child => child.DescribePresentationLoss(selected)));
 
@@ -142,7 +145,7 @@ public sealed class ReportDefinition {
             foreach (var chart in SectionCharts(section)) yield return chart.Diagnostic;
             foreach (var diagnostic in section.PresentationDiagnostics) yield return diagnostic;
             if ((outputs & PaginatedOutputs) != 0 && section.PaginationDiagnostic is { } pagination) yield return pagination;
-            if ((outputs & ReportOutputs.Png) != 0 && section.PageBands is { } bands
+            if ((outputs & ReportOutputs.Images) != 0 && section.PageBands is { } bands
                 && bands.FirstPageHeader.Concat(bands.Header).Concat(bands.Footer).OfType<ReportPositionedBandItem>()
                     .Any(band => band.Items.Any(item => item.Hyperlink is not null))) {
                 yield return new OfficeDiagnostic("REPORT_PNG_HYPERLINK", OfficeDiagnosticSeverity.Warning,
@@ -150,7 +153,7 @@ public sealed class ReportDefinition {
                     lossKind: OfficeConversionLossKind.Omission);
             }
         }
-        const ReportOutputs renderedPages = ReportOutputs.Pdf | ReportOutputs.Png | ReportOutputs.FixedHtml;
+        const ReportOutputs renderedPages = ReportOutputs.Pdf | ReportOutputs.Images | ReportOutputs.HtmlPages;
         if ((outputs & renderedPages) != 0 && PageFontDiagnostic is { } font) yield return font;
         if ((outputs & FlowOutputs) != 0 && _sections.Any(section => section.HasDetailColumns)) yield return ReportFlowSection.ColumnLayoutLoss;
         if ((outputs & FlowOutputs) != 0 && _sections.SelectMany(section => section.Items).OfType<ReportCrossTabItem>()

@@ -18,9 +18,9 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         for (short i = 1; i <= 5; i++) rows.Rows.Add(i, $"Row {i}");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelPages).Prepare(options).Run();
         Assert.Equal(2, result.PageCount);
         var placed = Assert.Single(result.Pages[0].Items.OfType<PlacedReportFilledBox>());
         Assert.Equal(17.975, placed.CornerRadius, 3);
@@ -39,7 +39,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(35.95d, outline.Shape.Height, 2);
 
         using var rdl = new MemoryStream();
-        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, issue => issue.Code == "RDL_EXPORT_CRYSTAL_BOX_ROUNDING");
         var xml = XDocument.Load(rdl);
         XNamespace ns = xml.Root!.Name.Namespace;
@@ -49,10 +49,10 @@ public sealed partial class CrystalReportProgramTests {
 
         using var xlsx = new MemoryStream();
         xlsx.WriteByte(42);
-        Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Block, default));
+        Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(xlsx, OfficeLossPolicy.Fail, default));
         Assert.Equal(new byte[] { 42 }, xlsx.ToArray());
         xlsx.SetLength(0);
-        var workbook = result.SaveAsLayoutXlsx(xlsx, OfficeConversionLossPolicy.Allow, default);
+        var workbook = result.SaveAsLayoutXlsx(xlsx, OfficeLossPolicy.Report, default);
         Assert.Contains(workbook.Diagnostics, issue => issue.Code == "REPORT_XLSX_BOX_ROUNDING");
         Assert.Contains(workbook.Diagnostics, issue => issue.Code == "REPORT_XLSX_BOX_OUTLINE");
         xlsx.Position = 0;
@@ -84,8 +84,8 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add((short)1, "Detail");
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
         var box = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportFilledBox>());
@@ -94,7 +94,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Null(box.Stroke);
     }
 
-    private static ReportDefinition ReadNativeReportHeaderOutline(int endSection = 0, int secondCorner = 375, bool filled = false) {
+    private static ReportDocument ReadNativeReportHeaderOutline(int endSection = 0, int secondCorner = 375, bool filled = false) {
         byte[] box = [
             .. Record(0x00ac, Record(0x00a9, Record(0x009e, Dword(4920), Dword(719), new byte[8], Name("Header outline"), Dword(-1),
                 Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0], Enumerable.Repeat(byte.MaxValue, 8).ToArray()),
@@ -110,6 +110,6 @@ public sealed partial class CrystalReportProgramTests {
         byte[] contents = [.. DeclarativeDefinition(), .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
             pageHeight: 4500, detailHeight: 500, reportHeaderBands: [(2240, box, false)])];
         using var input = BlankSectionReport(contents);
-        return CrystalReportImport.LoadReport(input, [], useSavedData: false, 360).Definition;
+        return CrystalReport.LoadReport(input, [], useSavedData: false, 360).Definition;
     }
 }

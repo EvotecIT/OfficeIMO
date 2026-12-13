@@ -25,10 +25,10 @@ public sealed partial class CrystalReportProgramTests {
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         rows.Rows.Add(1, "Record");
-        var options = new ReportRunOptions();
-        options.SetData("Records", rows);
+        var options = new ReportData();
+        options.Tables["Records"] = rows;
         options.Parameters.Set("LanguageCode", 11d);
-        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FixedHtml).Prepare(options).Run();
+        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlPages).Prepare(options).Run();
         var title = Assert.Single(output.Pages).Items.OfType<PlacedReportText>().First();
         Assert.Equal("First\nSecond", title.Value);
         Assert.Equal(title.Value, title.ScalarValue);
@@ -50,7 +50,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.DoesNotContain("report-line", classes);
         Assert.Contains(body.Descendants(), x => x.Value == "Record");
         using var rdl = new MemoryStream();
-        var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        var failure = Assert.Throws<OfficeConversionException>(() => ReportResultExports.SaveRdl(definition, rdl, OfficeLossPolicy.Report));
         Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_HTML_FIELD");
         Assert.Equal(0, rdl.Length);
     }

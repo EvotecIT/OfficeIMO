@@ -14,7 +14,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(false, 560)]
     public void NativeMailingLabelsPlaceBlankSlotsAndFitOnlyCompleteRows(bool hasAuthoredPaper, double width) {
         using var native = MailingLabelReport(hasAuthoredPaper);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200, defaultPaperTwips: (11200, 2100));
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200, defaultPaperTwips: (11200, 2100));
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
@@ -23,31 +23,31 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add(3, "C");
         rows.Rows.Add(4, "D");
         rows.Rows.Add(5, "E");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
 
-        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
         Assert.Collection(result.Pages,
             first => Assert.Equal(new[] { ("B", 280d, 10d), ("C", 10d, 45d), ("D", 280d, 45d) }, TextPositions(first)),
             last => Assert.Equal(new[] { ("E", 10d, 10d) }, TextPositions(last)));
         Assert.All(result.Pages, page => Assert.Equal((width, 105d), (page.Width, page.Height)));
         Assert.Equal(5, Assert.Single(result.Tables).Rows.Count);
         Assert.Equal("REPORT_FLOW_DETAIL_COLUMNS",
-            Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.FlowHtml)).Code);
-        var flow = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.Docx | ReportOutputs.Rtf,
-            OfficeConversionLossPolicy.Allow).Prepare(options).Run();
+            Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.HtmlResponsive)).Code);
+        var flow = definition.Compile(ReportOutputs.Pdf | ReportOutputs.HtmlResponsive | ReportOutputs.Word | ReportOutputs.Rtf,
+            OfficeLossPolicy.Report).Prepare(options).Run();
         Assert.Equal(new[] { "B", "C", "D", "E" }, Assert.Single(flow.FlowSections).Body.SelectMany(band => band.Items)
             .OfType<PlacedReportText>().Where(item => item.Value.Length != 0).Select(item => item.Value));
         using var html = new MemoryStream();
         using var word = new MemoryStream();
         using var rtf = new MemoryStream();
-        Assert.All(new[] { flow.SaveAsFlowHtml(html), flow.SaveAsDocx(word, OfficeConversionLossPolicy.Allow),
-            flow.SaveAsRtf(rtf, OfficeConversionLossPolicy.Allow) }, flowConversion =>
+        Assert.All(new[] { flow.SaveAsFlowHtml(html), flow.SaveAsDocx(word, OfficeLossPolicy.Report),
+            flow.SaveAsRtf(rtf, OfficeLossPolicy.Report) }, flowConversion =>
             Assert.Contains(flowConversion.Diagnostics, item => item.Code == "REPORT_FLOW_DETAIL_COLUMNS"
                 && item.LossKind == OfficeConversionLossKind.Omission));
 
         using var output = new MemoryStream();
-        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var conversion = ReportResultExports.SaveRdl(definition, output, OfficeLossPolicy.Report);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_DETAIL_COLUMNS"
             && item.LossKind == OfficeConversionLossKind.Omission);
         var report = XDocument.Load(output);
@@ -58,14 +58,14 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void NativeMailingLabelRowUsesTheTallestColumnBeforeTheNextRow() {
         using var native = MailingLabelReport(growing: true);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(1, "Left");
         rows.Rows.Add(2, "Top\nMiddle\nBottom");
         rows.Rows.Add(3, "Next");
-        var options = new ReportRunOptions { Data = new Dictionary<string, DataTable>(StringComparer.Ordinal) { ["Records"] = rows } };
+        var options = new ReportData { Tables = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
 
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
@@ -84,11 +84,11 @@ public sealed partial class CrystalReportProgramTests {
     public void NativeMailingLabelsWithUnknownSettingsKeepTabularAccess(bool hasPaper, int direction, bool duplicate,
         int columnWidth, string reason) {
         using var native = MailingLabelReport(hasPaper, direction, duplicate, columnWidth: columnWidth);
-        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 200);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
         Assert.Contains(reason, failure.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
+        Assert.Equal(ReportOutputs.ExcelData, definition.Compile(ReportOutputs.ExcelData).Outputs);
     }
 
     private static IEnumerable<(string Text, double X, double Y)> TextPositions(ReportPage page) =>

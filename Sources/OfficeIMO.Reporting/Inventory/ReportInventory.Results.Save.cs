@@ -5,21 +5,21 @@ using OfficeIMO.Reporting.Data;
 
 namespace OfficeIMO.Reporting;
 
-public sealed partial class ReportEstateResult {
-    /// <summary>Writes the inventory and duplicate groups as UTF-8 JSON using an atomic file commit.</summary>
+public sealed partial class ReportInventory {
+    /// <summary>Writes the inventory and duplicate groups as UTF-8 JSON and replaces an existing file only on success.</summary>
     public OfficeConversionReport SaveAsJson(string path, CancellationToken cancellationToken = default) =>
-        Save(path, "Estate JSON", WriteJson, cancellationToken);
+        Save(path, "JSON", WriteJson, cancellationToken);
 
-    /// <summary>Writes a standalone UTF-8 HTML inventory using an atomic file commit.</summary>
+    /// <summary>Writes a standalone UTF-8 HTML inventory and replaces an existing file only on success.</summary>
     public OfficeConversionReport SaveAsHtml(string path, CancellationToken cancellationToken = default) =>
-        Save(path, "Estate HTML", WriteHtml, cancellationToken);
+        Save(path, "HTML", WriteHtml, cancellationToken);
 
     private OfficeConversionReport Save(string path, string target, Action<Stream, CancellationToken> write, CancellationToken token) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string destination = Path.GetFullPath(path);
         var timer = System.Diagnostics.Stopwatch.StartNew();
         OfficeFileCommit.WriteAtomically(destination, stream => write(stream, token), token);
-        return new OfficeConversionReport("Report estate", target, destination, Entries.Count, timer.Elapsed);
+        return new OfficeConversionReport("Report inventory", target, destination, Entries.Count, timer.Elapsed);
     }
 
     private void WriteJson(Stream destination, CancellationToken token) {
@@ -46,7 +46,7 @@ public sealed partial class ReportEstateResult {
         token.ThrowIfCancellationRequested();
     }
 
-    private static JsonData Describe(ReportEstateEntry entry) => Object(
+    private static JsonData Describe(ReportInventoryEntry entry) => Object(
         ("path", Text(entry.RelativePath)), ("format", Text(entry.Format)), ("profile", Text(entry.Profile)),
         ("sourceSha256", Text(entry.SourceSha256)), ("definitionFingerprint", Text(entry.DefinitionFingerprint)),
         ("fingerprintMethod", Text(entry.FingerprintMethod)), ("datasets", Strings(entry.DatasetNames)),
@@ -55,24 +55,25 @@ public sealed partial class ReportEstateResult {
             Object(("name", Text(parameter.Name)), ("type", Text(parameter.ValueType?.FullName)))))),
         ("declaredSavedRows", entry.DeclaredSavedRows is int rows ? JsonData.CreateNumber(rows) : JsonData.CreateNull()),
         ("savedDataFinding", entry.SavedDataFinding is { } savedData ? Describe(savedData) : JsonData.CreateNull()),
+        ("encrypted", entry.IsEncrypted is bool encrypted ? JsonData.CreateBoolean(encrypted) : JsonData.CreateNull()),
         ("externalDataBinding", entry.HasExternalDataBinding is bool connected ? JsonData.CreateBoolean(connected) : JsonData.CreateNull()),
         ("finding", entry.Finding is { } finding ? Describe(finding) : JsonData.CreateNull()),
         ("readiness", JsonData.CreateObject(entry.Readiness.Select(item => Pair(item.Key.ToString(), Describe(item.Value))))));
 
-    private static JsonData Describe(ReportEstateFinding finding) =>
+    private static JsonData Describe(ReportInventoryFinding finding) =>
         Object(("status", Text(finding.Status.ToString())), ("code", Text(finding.Code)));
 
     private void WriteHtml(Stream destination, CancellationToken token) {
         using var output = new StreamWriter(destination, ReportDataValue.Utf8, 4096, leaveOpen: true);
         output.Write("""
             <!doctype html>
-            <html lang="en"><head><meta charset="utf-8"><title>Report Estate</title>
+            <html lang="en"><head><meta charset="utf-8"><title>Report inventory</title>
             <style>body{font:1rem system-ui,sans-serif;margin:2rem;color:#172135}table{border-collapse:collapse;width:100%}
             th,td{border:1px solid #bec6d2;padding:.65rem;text-align:left;vertical-align:top}
             th{background:#edf1f6}ul{padding-left:1.2rem;margin:.2rem 0}code{overflow-wrap:anywhere}</style></head>
-            <body><main><h1>Report Estate</h1>
+            <body><main><h1>Report inventory</h1>
             """);
-        output.Write(FormattableString.Invariant($"<p>{Entries.Count} reports. Readiness describes definition compilation.</p>"));
+        output.Write(FormattableString.Invariant($"<p>{Entries.Count} reports. An output is listed as Approximate when it can be saved with reported differences.</p>"));
         output.Write(FormattableString.Invariant($"<p>External data binding identified for {ExternalDataBindingCount} reports. Unknown data binding for {UnknownDataBindingCount} reports.</p>"));
         WriteGroup("Identical source files", IdenticalSources);
         WriteGroup("Matching definition fingerprints", IdenticalDefinitions);
