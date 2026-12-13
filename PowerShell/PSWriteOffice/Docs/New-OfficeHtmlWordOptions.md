@@ -11,7 +11,7 @@ Creates native HTML-to-Word options for Convert-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeHtmlWordOptions [-Font <string>] [-BasePath <string>] [-StylesheetPath <string[]>] [-StylesheetContent <string[]>] [-IncludeListStyles] [-ContinueNumbering] [-SupportsHeadingNumbering] [-RenderPreAsTable] [-TableCaptionPosition <WordHtmlTableCaptionPosition>] [-SectionTagHandling <WordHtmlSectionTagHandling>] [-DefaultParagraphStyle <string>] [-PreferDocumentStyles] [-IgnoreCssFormatting] [<CommonParameters>]
+New-OfficeHtmlWordOptions [-Font <string>] [-BasePath <string>] [-StylesheetPath <string[]>] [-StylesheetContent <string[]>] [-IncludeListStyles] [-ContinueNumbering] [-SupportsHeadingNumbering] [-PreformattedTextAsTable] [-TableCaptionPosition <WordHtmlTableCaptionPosition>] [-SectionTagHandling <WordHtmlSectionTagHandling>] [-DefaultParagraphStyle <string>] [-PreferDocumentStyles] [-IgnoreCssFormatting] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,7 +21,7 @@ Creates native HTML-to-Word options for Convert-OfficeDocument.
 
 ### EXAMPLE 1
 ```powershell
-$options = New-OfficeHtmlWordOptions -StylesheetPath ./report.css -RenderPreAsTable
+$options = New-OfficeHtmlWordOptions -StylesheetPath ./report.css -PreformattedTextAsTable
 Convert-OfficeDocument -Path ./Report.html -To Word -OutputPath ./Report.docx -Options $options
 ```
 
@@ -140,8 +140,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -RenderPreAsTable
-Render preformatted blocks inside a single-cell table.
+### -PreformattedTextAsTable
+Place preformatted blocks in a single-cell table.
 
 ```yaml
 Type: SwitchParameter

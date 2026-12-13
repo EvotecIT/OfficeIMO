@@ -44,7 +44,7 @@ public class RtfToHtmlComparisonBenchmarks {
     /// <summary>Parses RTF and renders HTML through OfficeIMO's public format owners.</summary>
     [Benchmark(Baseline = true, Description = "OfficeIMO")]
     [BenchmarkCategory("library:OfficeIMO", "case:Default")]
-    public string OfficeIMO() => RtfDocument.Parse(_rtf).Document.ToHtml();
+    public string OfficeIMO() => RtfDocument.Parse(_rtf).Document.ToHtml(new RtfHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } });
 
     /// <summary>Parses the same RTF and renders HTML through RtfPipe.</summary>
     [Benchmark(Description = "RtfPipe")]

@@ -342,3 +342,11 @@ source.SaveAsWord("report.docx", new IWorkConversionOptions {
     FileConflict = OfficeFileConflictPolicy.Fail
 });
 ```
+
+## ONIX product metadata
+
+`BookOnixExportOptions` describes the product record, not how a file is written, so it is now `BookOnixProductMetadata`. Its members are unchanged, and the first parameter of `BookProject.ExportOnix` is `metadata`.
+
+| Before | After |
+| --- | --- |
+| `BookOnixExportOptions` | `BookOnixProductMetadata` |
