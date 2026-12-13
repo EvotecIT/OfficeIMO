@@ -129,6 +129,26 @@ function Test-SalesBindings($Blobs, [bool]$Compact, [bool]$Edited) {
     return $order.Replace($doubleClick, $click)
 }
 
+function Test-SalesImageBounds($hex, $picture, $tag, $size, [bool]$Edited) {
+    # Expanded image controls store four Int16 dimensions directly before the name.
+    if ($picture -eq 'InvoiceLogo') {
+        $left = if ($Edited) { 6040 } else { 6640 }
+        $top = 0
+    } else {
+        $left = if ($Edited) { 300 } else { 100 }
+        $top = 30
+    }
+    $bounds = [byte[]](103,0)
+    $codes = 54,141,150,44
+    $values = $left,$top,($size * 15),($size * 15)
+    for ($i = 0; $i -lt 4; $i++) {
+        $bounds += [byte[]](($i + 96),0,0,0,$codes[$i],0,3,0,0,0,4,0,0,0,2,0,0,0)
+        $bounds += [BitConverter]::GetBytes([int16]$values[$i])
+    }
+    $bounds += [byte[]](220,0,0,0,20,0,10,0,0,0,4,0,0,0,($picture.Length * 2),0,0,0)
+    if (!$hex.Contains([BitConverter]::ToString($bounds) + '-' + $tag)) { throw "Unexpected bounds for $picture." }
+}
+
 function Test-SalesDesigners($Database, [bool]$Compact, [bool]$Edited) {
     # DAO exposes the carrier bytes without opening a form or running a lookup.
     $expected = @{
@@ -161,6 +181,7 @@ function Test-SalesDesigners($Database, [bool]$Compact, [bool]$Edited) {
                             $tag = [BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes($picture))
                             if ($hex.Contains($tag)) {
                                 $size = if ($invoice) { 24 } else { 48 }
+                                Test-SalesImageBounds $hex $picture $tag $size $Edited
                                 $color = if ($invoice -and $Edited) { '5A-5E-00' } else { '58-31-1A' }
                                 $prefix = [byte[]](223,0,0,0,188,0,11,0,0,0,0,0,255,255)
                                 $length = $size * $size * 3

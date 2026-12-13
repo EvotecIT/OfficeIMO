@@ -60,6 +60,49 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void MovingAnImagePreservesItsPixelsAndConstrainsTheSurroundingLayout() {
+            using var model = AccessDocument.Create();
+            using var app = model.BuildApplication();
+            var raster = new OfficeRasterImage(3, 2);
+            for (int y = 0; y < 2; y++)
+                for (int x = 0; x < 3; x++)
+                    raster.SetPixel(x, y, x == y ? OfficeColor.White : OfficeColor.FromRgb(10, 30, 70));
+            var design = new AccessDesign("Product", 1500, 900).EmbeddedImage("Photo", raster, 10, 20);
+            var form = app.Forms.Add("Editor", design);
+            var report = app.Reports.Add("Listing", design);
+            long revision = app.Revision;
+            using (app.BeginUpdate()) {
+                form.SetControlBounds("Photo", 300, 400, 45, 30);
+                Assert.Equal(15, Assert.Single(form.CreateFormPreview().Images).Projection.Placement.X);
+            }
+            Assert.Equal(revision, app.Revision);
+            Assert.Equal(0.5, Assert.Single(form.CreateFormPreview().Images).Projection.Placement.X);
+            foreach (var host in new[] { form, report }) {
+                Assert.Throws<ArgumentException>(() => host.SetControlBounds("Photo", 0, 0, 60, 30));
+                Assert.Throws<ArgumentException>(() => host.SetControlBounds("Photo", 0, 0, 45, 45));
+                host.SetControlBounds("Photo", 600, 240, 45, 30);
+                Assert.Throws<ArgumentOutOfRangeException>(() => host.SetWidth(644));
+                Assert.Throws<ArgumentOutOfRangeException>(() => host.SetSectionHeight(AccessSection.Detail, 269));
+                host.SetWidth(645);
+                host.SetSectionHeight(AccessSection.Detail, 270);
+            }
+            using var output = new MemoryStream();
+            app.Save(output);
+            output.Position = 0;
+            using var saved = AccessDocument.Load(output);
+            foreach (var host in new[] { saved.Forms["Editor"], saved.Reports["Listing"] }) {
+                var section = Assert.Single(host.Definition!.Children);
+                var image = Assert.Single(section.Children);
+                Assert.Equal(645, host.Definition.Width);
+                Assert.Equal(270, section.Height);
+                Assert.Equal(600, image.Left);
+                Assert.Equal(240, image.Top);
+                Assert.True(image.TryDecodeEmbeddedImage(out var pixels));
+                Assert.Equal(raster.GetPixels(), pixels!.GetPixels());
+            }
+        }
+
+        [Fact]
         public void BitmapBudgetAppliesAcrossControlsAndRemovalReleasesIt() {
             using var model = AccessDocument.Create();
             using var app = model.BuildApplication();

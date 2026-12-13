@@ -200,7 +200,7 @@ namespace OfficeIMO.Access {
                 root.Properties.Any(p => p.NativeCode == 377) && root.Children.Count == 1
                 ? AccessNativeDatabase.CompactEdit.EmptyFormSize : GeometryEdit;
             Document.EditGeometry(this, section.HasValue ? "designer.height" : "designer.width", (bytes, _, limit) =>
-                AccessNativeDesigner.Resize(bytes, section, size, limit, cancellationToken, edit), cancellationToken, edit);
+                AccessNativeDesigner.Resize(bytes, section, size, limit, cancellationToken, edit, Document.Profile), cancellationToken, edit);
         }
 
         /// <summary>Sets the form or report width in twips. All controls must fit within the new width.</summary>
@@ -211,12 +211,12 @@ namespace OfficeIMO.Access {
         public void SetSectionHeight(AccessSection section, int height, CancellationToken cancellationToken = default) =>
             Resize(section, height, cancellationToken);
 
-        /// <summary>Moves and resizes a label, text box, check box, button or qualified compact combo box within its section. All dimensions are in twips.</summary>
+        /// <summary>Moves and resizes a label, text box, check box, button or qualified compact combo box within its section. ACE 12 embedded images can move at their original size. All dimensions are in twips.</summary>
         public void SetControlBounds(string controlName, int left, int top, int width, int height, CancellationToken cancellationToken = default) {
             var edit = GeometryEdit;
             Document.EditGeometry(this, "designer.bounds", (bytes, delta, limit) =>
                 AccessNativeDesigner.SetControlBounds(bytes, controlName, left, top, width, height, limit, cancellationToken,
-                    edit, delta), cancellationToken, edit);
+                    edit, delta, Document.Profile), cancellationToken, edit);
         }
 
         /// <summary>Sets a calculation in Detail, a form or page section, or an aggregate in a report or group footer.</summary>

@@ -766,7 +766,7 @@ form.ReplaceEmbeddedImage("Brand", alternate);
 app.Save("products.accdb");
 ```
 
-Use an opaque replacement of the same dimensions. The report keeps the original image. Embedded controls are independent of `Resources` and require no shared resource catalog. See [bitmap coverage and limits](SUPPORT.md#embedded-control-bitmaps).
+Use an opaque replacement of the same dimensions. The report keeps the original image. To move the form image, call `form.SetControlBounds("Brand", 300, 120, logo.Width * 15, logo.Height * 15)`. Keep the original size in twips and ensure the new position fits in the section. Embedded controls are independent of `Resources` and require no shared resource catalog. See [bitmap coverage and limits](SUPPORT.md#embedded-control-bitmaps).
 
 ## Read an embedded control image
 

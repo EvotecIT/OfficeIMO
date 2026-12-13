@@ -1,7 +1,7 @@
 namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
         internal static byte[] SetControlBounds(byte[] bytes, string controlName, int left, int top, int width, int height,
-            int maximumNodes, CancellationToken cancellation, AccessNativeDatabase.CompactEdit edit, byte[]? delta) {
+            int maximumNodes, CancellationToken cancellation, AccessNativeDatabase.CompactEdit edit, byte[]? delta, AccessFormatProfile profile) {
             bool desktopLabel = edit == AccessNativeDatabase.CompactEdit.DesktopReportGeometry;
             bool expanded = edit == AccessNativeDatabase.CompactEdit.ExpandedReportGeometry;
             if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a control name.", nameof(controlName));
@@ -17,10 +17,12 @@ namespace OfficeIMO.Access {
             if (matches.Length != 1) throw new ArgumentException("Choose a unique control in an editable section.", nameof(controlName));
             var (owner, target) = matches[0];
             bool hasTabs = ValidateGeometryTabs(root, owner);
-            uint first = desktopLabel || expanded ? 96U : GeometryId(target, root.ExtendedCompact, hasTabs);
+            uint first = desktopLabel || expanded ? 96U : GeometryId(target, root.ExtendedCompact, hasTabs, profile);
             if (owner.Height is not int sectionHeight || sectionHeight is < 1 or > 31680)
                 throw new NotSupportedException("The section requires an explicit height.");
             AccessDesign.ValidateBounds(sectionWidth, sectionHeight, left, top, width, height);
+            if (target.NativeKind == 103 && (target.Width != width || target.Height != height))
+                throw new ArgumentException("Keep the embedded image at its native size.", target.Width != width ? nameof(width) : nameof(height));
 
             if (root.ExtendedCompact || desktopLabel || expanded) {
                 foreach (var other in owner.Children) {
@@ -47,7 +49,7 @@ namespace OfficeIMO.Access {
             return result;
         }
 
-        internal static byte[] Resize(byte[] bytes, AccessSection? section, int size, int maximumNodes, CancellationToken cancellation, AccessNativeDatabase.CompactEdit edit) {
+        internal static byte[] Resize(byte[] bytes, AccessSection? section, int size, int maximumNodes, CancellationToken cancellation, AccessNativeDatabase.CompactEdit edit, AccessFormatProfile profile) {
             if (size is < 1 or > 31680) throw new ArgumentOutOfRangeException(section.HasValue ? "height" : "width");
             int kind = section switch {
                 null => 0,
@@ -103,7 +105,7 @@ namespace OfficeIMO.Access {
                 bool hasTabs = ValidateGeometryTabs(root, owner);
                 foreach (var control in owner.Children) {
                     cancellation.ThrowIfCancellationRequested();
-                    uint first = desktopReport || expanded ? 96U : GeometryId(control, root.ExtendedCompact, hasTabs);
+                    uint first = desktopReport || expanded ? 96U : GeometryId(control, root.ExtendedCompact, hasTabs, profile);
                     int start = !section.HasValue ? Coordinate(control, first, 54) :
                         expanded ? control.LayoutTop : Coordinate(control, first + 1, 141);
                     int extent = section.HasValue ? Coordinate(control, first + 3, 44) : Coordinate(control, first + 2, 150);
@@ -165,7 +167,7 @@ namespace OfficeIMO.Access {
         }
 
         // Left, Top, Width and Height occupy four consecutive native IDs.
-        private static uint GeometryId(AccessDesignerNode control, bool extendedCompact, bool hasTabs = false) {
+        private static uint GeometryId(AccessDesignerNode control, bool extendedCompact, bool hasTabs = false, AccessFormatProfile? profile = null) {
             if (extendedCompact) {
                 if (control.Children.Count != 0 || string.IsNullOrEmpty(control.Name) ||
                     control.NativeKind is not (100 or 109 or 111) ||
@@ -173,6 +175,10 @@ namespace OfficeIMO.Access {
                         159 or 379 or 261 or 346 or 93 or 91) && !IsEventCode(p.NativeCode)))
                     throw new NotSupportedException("Unsupported compact control layout.");
                 return control.NativeKind == 111 ? 99U : 96U;
+            }
+            if (control.NativeKind == 103 && profile == AccessFormatProfile.Ace12) {
+                AccessDesignReader.RequireBitmap(control);
+                return 96;
             }
             if (control.NativeKind == 111 && control.Children.Count == 0) {
                 ValidateComboProperties(control);

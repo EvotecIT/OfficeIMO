@@ -45,7 +45,7 @@ internal static class SalesApplicationProbe {
                 cover.SetCaption("Sales summary");
                 cover.BindTextBox("OrderTally", "PricedCount");
                 if (format == AccessFileFormat.Accdb)
-                    app.Reports["Invoice"].ReplaceEmbeddedImage("InvoiceLogo", LogoImage(true, 2));
+                    EditInvoiceLogo(app);
             }
             string path = Path.Combine(output, name);
             app.Save(path, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
@@ -73,7 +73,8 @@ internal static class SalesApplicationProbe {
             loaded.Reports["SalesCover"].BindTextBox("OrderTally", "PricedCount");
             if (loaded.Format == AccessFileFormat.Accdb) {
                 if (origin == SalesOrigin.NewModel) loaded.Resources.Single().ReplacePng(Logo(true));
-                loaded.Reports["Invoice"].ReplaceEmbeddedImage("InvoiceLogo", LogoImage(true, 2));
+                loaded.Forms["LineEditor"].SetControlBounds("LineLogo", 300, 30, 720, 720);
+                EditInvoiceLogo(loaded);
             }
             loaded.Macros["ReviewOrder"].SetActions(AccessMacroAction.MessageBox("Confirm the order details."), AccessMacroAction.StopMacro);
             loaded.Reports["SalesCover"].CodeBehind("Private Sub Report_Open(ByRef Cancel As Integer)\r\nEnd Sub\r\n");
@@ -444,6 +445,12 @@ internal static class SalesApplicationProbe {
             .TextBox("MaximumPrice", "HighAmount", 6000, 0, 1600, 360));
     }
 
+    private static void EditInvoiceLogo(AccessDocument app) {
+        var invoice = app.Reports["Invoice"];
+        invoice.SetControlBounds("InvoiceLogo", 6040, 0, 360, 360);
+        invoice.ReplaceEmbeddedImage("InvoiceLogo", LogoImage(true, 2));
+    }
+
     private static byte[] Logo(bool edited) => OfficePngWriter.Encode(LogoImage(edited));
 
     private static OfficeRasterImage LogoImage(bool edited, int scale = 1) {
@@ -533,7 +540,8 @@ internal static class SalesApplicationProbe {
             var drawing = editor.CreateContinuousFormPreview("OrderLines", lines, CultureInfo.InvariantCulture,
                 new DateTime(2026, 1, 1), lookups: new[] { lookup });
             if (app.Format == AccessFileFormat.Accdb &&
-                !OfficeRasterImageDecoder.Decode(drawing.Images.Single().Bytes).GetPixels().SequenceEqual(LogoImage(false).GetPixels()))
+                (drawing.Images.Single().Projection.Placement.X != (edited ? 15 : 5) ||
+                 !OfficeRasterImageDecoder.Decode(drawing.Images.Single().Bytes).GetPixels().SequenceEqual(LogoImage(false).GetPixels())))
                 throw new InvalidDataException("The embedded form logo changed.");
             string preview = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point);
             var codes = XDocument.Parse(preview).Descendants(XName.Get("text", "http://www.w3.org/2000/svg"))
@@ -599,6 +607,7 @@ internal static class SalesApplicationProbe {
             if (report == "Invoice" && app.Format == AccessFileFormat.Accdb) {
                 var pixels = LogoImage(edited, 2).GetPixels();
                 if (pageDrawing.Images.Count != expected.Length || pageDrawing.Images.Any(i =>
+                    i.Projection.Placement.X != (edited ? 320 : 350) ||
                     !OfficeRasterImageDecoder.Decode(i.Bytes).GetPixels().SequenceEqual(pixels)))
                     throw new InvalidDataException("Unexpected invoice logo.");
             }
