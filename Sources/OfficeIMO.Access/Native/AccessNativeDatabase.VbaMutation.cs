@@ -117,10 +117,26 @@ namespace OfficeIMO.Access {
         internal static byte[] WriteObjectDirectory(IReadOnlyDictionary<string, int> slots) {
             using MemoryStream output = new MemoryStream(); using BinaryWriter writer = new BinaryWriter(output, Encoding.Unicode, true);
             writer.Write(0);
-            foreach (var pair in slots.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase)) {
-                byte[] name = AccessNativeBinary.Unicode.GetBytes(pair.Key); writer.Write((byte)4); writer.Write(checked((byte)(name.Length + 4))); writer.Write(name); writer.Write(pair.Value);
-            }
+            foreach (var pair in slots.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+                WriteDirectoryEntry(writer, pair.Key, pair.Value);
             writer.Flush(); return output.ToArray();
+        }
+
+        private static void WriteDirectoryEntry(BinaryWriter writer, string name, int slot) {
+            byte[] bytes = AccessNativeBinary.Unicode.GetBytes(name);
+            writer.Write((byte)4);
+            writer.Write(checked((byte)(bytes.Length + 4)));
+            writer.Write(bytes);
+            writer.Write(slot);
+        }
+
+        private static byte[] AppendDirectoryEntry(byte[] original, string name, int slot) {
+            using var output = new MemoryStream();
+            using var writer = new BinaryWriter(output);
+            writer.Write(original);
+            WriteDirectoryEntry(writer, name, slot);
+            writer.Flush();
+            return output.ToArray();
         }
     }
 }

@@ -24,7 +24,7 @@ namespace OfficeIMO.Access {
         public void Remove(string name, CancellationToken cancellationToken = default) =>
             Document.RemoveApplicationObject(this[name], cancellationToken);
 
-        /// <summary>Creates a non-startup macro in a loaded Jet 4 or ACE 12 application.</summary>
+        /// <summary>Creates a non-startup macro in a loaded Jet 4 or ACE 12 application or a populated single-stream ACE 14 macro catalog.</summary>
         public AccessMacro Add(string name, params AccessMacroAction[] actions) =>
             Document.AddMacro(name, actions);
     }

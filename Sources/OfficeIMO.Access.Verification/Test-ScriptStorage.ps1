@@ -1,0 +1,102 @@
+# Read the Scripts directory and storage through DAO without opening a desktop database.
+function Read-ScriptStorage($Engine, [string] $Path) {
+    $db = Open-AccessFixture $Engine $Path
+    try {
+        $scripts = $db.Containers.Item('Scripts').Documents
+        $rows = $db.OpenRecordset('SELECT [Id], [ParentId], [Name], [Lv] FROM [MSysAccessStorage]', 4)
+        $records = @{}
+        try {
+            while (!$rows.EOF) {
+                if ($records.Count -ge 128) { throw 'Unexpected fixture storage size.' }
+                $field = $rows.Fields.Item(3)
+                $size = [int]$field.FieldSize()
+                if ($size -gt 1MB) { throw 'Unexpected fixture payload size.' }
+                $bytes = [byte[]]@()
+                if ($size -gt 0) { $bytes = [byte[]]$field.GetChunk(0, $size) }
+                $id = [int]$rows.Fields.Item(0).Value
+                $records.Add($id, [pscustomobject]@{
+                    Id = $id
+                    Parent = $rows.Fields.Item(1).Value
+                    Name = $rows.Fields.Item(2).Value
+                    Bytes = $bytes
+                })
+                $rows.MoveNext()
+            }
+        } finally { $rows.Close() }
+        function Find-ChildRecord($Parent, $Name) {
+            $matches = @($records.Values | Where-Object { $_.Parent -eq $Parent -and $_.Name -ceq $Name })
+            if ($matches.Count -ne 1) { throw "Expected one storage record for $Parent/$Name." }
+            return $matches[0]
+        }
+        $folder = @($records.Values | Where-Object Name -ceq 'Scripts')
+        if ($folder.Count -ne 1) { throw 'Missing Scripts storage.' }
+        $directory = Find-ChildRecord $folder[0].Id "$([char]3)DirData"
+        $data = $directory.Bytes
+        if ([BitConverter]::ToInt32($data, 0) -ne 0) { throw 'Unexpected script directory header.' }
+        $blobs = @{}
+        $slots = [Collections.Generic.HashSet[int]]::new()
+        for ($offset = 4; $offset -lt $data.Length; $offset += $length + 2) {
+            $length = [int]$data[$offset + 1]
+            if ($data[$offset] -ne 4 -or $length -lt 6 -or ($length % 2) -or $offset + 2 + $length -gt $data.Length) {
+                throw 'Malformed script directory entry.'
+            }
+            $name = [Text.Encoding]::Unicode.GetString($data, $offset + 2, $length - 4)
+            $slot = [BitConverter]::ToInt32($data, $offset + $length - 2)
+            if ($slot -lt 0 -or !$slots.Add($slot)) { throw "Invalid or duplicate slot for $name." }
+            if ($scripts.Item($name).Name -cne $name) { throw "Missing DAO script $name." }
+            $storage = Find-ChildRecord $folder[0].Id ([string]$slot)
+            $blobs.Add($name, (Find-ChildRecord $storage.Id 'Blob'))
+        }
+        if ($blobs.Count -ne $scripts.Count) { throw 'DAO catalog and script directory differ.' }
+        return [pscustomobject]@{ Entries = $records; Blobs = $blobs; Directory = $directory }
+    } finally { $db.Close() }
+}
+
+function Test-ScriptStorage($Root, $Probe) {
+    $engine = New-Object -ComObject DAO.DBEngine.120
+    try {
+        $source = Join-Path $PSScriptRoot '../OfficeIMO.Access.Tests/Fixtures'
+        $original = Join-Path $Root 'original.accdb'
+        Copy-Item -LiteralPath (Join-Path $source 'Designer/designer-ace12.accdb') -Destination $original
+        $originalHash = (Get-FileHash -LiteralPath $original).Hash
+        $before = Read-ScriptStorage $engine $original
+        $ace12 = Join-Path $Root 'ace12.accdb'
+        $ace14 = Join-Path $Root 'ace14.accdb'
+        dotnet $Probe --edit-macro (Join-Path $source 'Application/objects-ace12.accdb') $ace12
+        if ($LASTEXITCODE) { throw 'ACE 12 macro authoring failed.' }
+        dotnet $Probe --edit-macro $original $ace14
+        if ($LASTEXITCODE) { throw 'ACE 14 macro authoring failed.' }
+        $reference = Read-ScriptStorage $engine $ace12
+        $editedHash = (Get-FileHash -LiteralPath $ace14).Hash
+        $after = Read-ScriptStorage $engine $ace14
+        if ((Get-FileHash -LiteralPath $original).Hash -ne $originalHash -or
+            (Get-FileHash -LiteralPath $ace14).Hash -ne $editedHash) {
+            throw 'Unexpected changes to a macro fixture during verification.'
+        }
+        if ($after.Blobs.Count -ne 5 -or $after.Entries.Count -ne $before.Entries.Count + 6) {
+            throw 'Unexpected ACE 14 script or storage count.'
+        }
+        foreach ($entry in $before.Entries.Values) {
+            $current = $after.Entries[$entry.Id]
+            if (!$current -or $current.Name -cne $entry.Name -or $current.Parent -ne $entry.Parent) {
+                throw "Changed storage identity $($entry.Id)."
+            }
+            if ($entry.Id -eq $before.Blobs.StopHere.Id) { continue }
+            if ($entry.Id -eq $before.Directory.Id) {
+                if (![Linq.Enumerable]::SequenceEqual($entry.Bytes, [byte[]]$current.Bytes[0..($entry.Bytes.Length-1)])) {
+                    throw 'Changed the original Scripts directory prefix.'
+                }
+            } elseif (![Linq.Enumerable]::SequenceEqual($entry.Bytes, $current.Bytes)) {
+                throw "Changed unrelated storage payload $($entry.Id)."
+            }
+        }
+        foreach ($name in 'NewMacro','BrowseItems','BatchNotice','StopHere') {
+            $other = if ($name -eq 'StopHere') { 'FixtureMacro' } else { $name }
+            if (![Linq.Enumerable]::SequenceEqual($reference.Blobs[$other].Bytes, $after.Blobs[$name].Bytes)) {
+                throw "Action bytes differ for $name."
+            }
+        }
+        [pscustomobject]@{ Scripts = $after.Blobs.Count; StorageRows = $after.Entries.Count
+            DaoVersion = $engine.Version; Sha256 = $editedHash }
+    } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($engine) }
+}

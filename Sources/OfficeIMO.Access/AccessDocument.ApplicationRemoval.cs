@@ -8,7 +8,7 @@ namespace OfficeIMO.Access {
             CatalogStatus == AccessCatalogStatus.Decoded && DataMacros.Count == 0 &&
             Macros.CatalogStatus == AccessCatalogStatus.Decoded &&
             Macros.All(m => AccessMacroCollection.IsBindableName(m.Name) && m.HasDefinition &&
-                m.StoragePath != null && m.Streams.Count == 1 && m.Streams[0].Path == m.StoragePath + "Blob") &&
+                HasSingleMacroStream(m)) &&
             SystemTables.Any(t => t.Name == "MSysAccessStorage") &&
             !Catalog.Any(entry => entry.Name.StartsWith("MSysNavPane", StringComparison.OrdinalIgnoreCase));
 

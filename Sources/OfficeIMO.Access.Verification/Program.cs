@@ -389,7 +389,10 @@ if (args.Length == 3 && args[0] == "--edit-macro") {
     document.Macros.Add("NewMacro", AccessMacroAction.Beep,
         AccessMacroAction.MessageBox("Ready", "Inventory", AccessMessageIcon.Information, beep: false),
         AccessMacroAction.StopAllMacros);
-    if (document.Macros.Count > 1) document.Macros["FixtureMacro"].SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+    if (document.Macros.Count > 1) {
+        string existing = document.Profile == AccessFormatProfile.Ace14 ? "StopHere" : "FixtureMacro";
+        document.Macros[existing].SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+    }
     document.Macros.Add("BrowseItems", AccessMacroAction.Hourglass(true), AccessMacroAction.ShowAllRecords,
         AccessMacroAction.GoToPage(1), AccessMacroAction.GoToPage(2, 0), AccessMacroAction.GoToPage(3, 120, 240),
         AccessMacroAction.FindNext, AccessMacroAction.Hourglass(false));

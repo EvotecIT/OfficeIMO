@@ -68,8 +68,13 @@ namespace OfficeIMO.Access {
             if (_applicationStreams.Keys.Any(key => key.StartsWith(path, StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidDataException("A new application object would overwrite an existing storage.");
             slots.Add(name, slot);
+            // Desktop ACE 14 script directories preserve insertion order, including
+            // startup entries. Append only the new slot after the validated prefix.
+            byte[] updatedDirectory = _document.Profile == AccessFormatProfile.Ace14 && type == -32766 && directory != null
+                ? AppendDirectoryEntry(directory.Payload.GetBytes(), name, slot)
+                : WriteObjectDirectory(slots);
             var replacements = new Dictionary<string, byte[]> {
-                [directoryPath] = WriteObjectDirectory(slots),
+                [directoryPath] = updatedDirectory,
                 [path + "Blob"] = payload
             };
             if (typeInfo != null) {

@@ -335,12 +335,17 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData("Application/objects-jet4.mdb")]
         [InlineData("Application/objects-ace12.accdb")]
+        [InlineData("Designer/designer-ace12.accdb")]
         public void MacroCreationTracksIdentityThroughRollbackAndSave(string file) {
             using var document = AccessDocument.Load(Fixture(file));
-            var original = document.Macros["FixtureMacro"];
+            string existing = document.Profile == AccessFormatProfile.Ace14 ? "StopHere" : "FixtureMacro";
+            var original = document.Macros[existing];
+            int macroCount = document.Macros.Count;
+            Assert.True(document.Capabilities.Single(c => c.Operation == "application.macro.create").IsSupported);
+            Assert.True(document.Capabilities.Single(c => c.Operation == "application.macro.edit").IsSupported);
             var count = document.Catalog.Count;
             Assert.Throws<ArgumentException>(() => document.Macros.Add("AutoExec", AccessMacroAction.Beep));
-            Assert.Throws<ArgumentException>(() => document.Macros.Add("fixturemacro", AccessMacroAction.StopMacro));
+            Assert.Throws<ArgumentException>(() => document.Macros.Add(existing.ToLowerInvariant(), AccessMacroAction.StopMacro));
             AccessMacro discarded;
             using (document.BeginUpdate()) {
                 discarded = document.Macros.Add("Review", AccessMacroAction.StopAllMacros);
@@ -349,7 +354,8 @@ namespace OfficeIMO.Access.Tests {
                 discarded.SetActions(AccessMacroAction.Beep);
             }
             Assert.Equal(count, document.Catalog.Count);
-            Assert.Same(original, Assert.Single(document.Macros));
+            Assert.Equal(macroCount, document.Macros.Count);
+            Assert.Same(original, document.Macros[existing]);
             Assert.Throws<InvalidOperationException>(() => discarded.SetActions(AccessMacroAction.StopMacro));
             var created = document.Macros.Add("Review", AccessMacroAction.StopAllMacros);
             document.Macros.Add("Another", AccessMacroAction.Beep);
@@ -359,7 +365,21 @@ namespace OfficeIMO.Access.Tests {
             using var reopened = AccessDocument.Load(stream);
             Assert.Single(reopened.Macros["Review"].Definition!.Actions, AccessMacroAction.StopAllMacros);
             Assert.Single(reopened.Macros["Another"].Definition!.Actions, AccessMacroAction.Beep);
-            Assert.Single(reopened.Macros["FixtureMacro"].Definition!.Actions, AccessMacroAction.StopMacro);
+            Assert.Single(reopened.Macros[existing].Definition!.Actions, AccessMacroAction.StopMacro);
+            Assert.Equal(macroCount + 2, reopened.Macros.Count);
+            if (document.Profile == AccessFormatProfile.Ace14) {
+                using var baseline = AccessDocument.Load(Fixture(file));
+                var streams = reopened.ApplicationStreams.ToDictionary(s => s.Path);
+                Assert.Equal(baseline.ApplicationStreams.Count + 2, streams.Count);
+                foreach (var prior in baseline.ApplicationStreams) {
+                    var bytes = streams[prior.Path].Payload.GetBytes();
+                    if (prior.Path == "Scripts/\u0003DirData")
+                        Assert.Equal(prior.Payload.GetBytes(), bytes.Take(prior.Payload.Length));
+                    else Assert.Equal(prior.Payload.GetBytes(), bytes);
+                }
+                Assert.Equal(baseline.DataMacros.Single().Xml, reopened.DataMacros.Single().Xml);
+                Assert.False(reopened.Capabilities.Single(c => c.Operation == "application.macro.remove").IsSupported);
+            }
         }
 
         [Theory]
@@ -438,6 +458,8 @@ namespace OfficeIMO.Access.Tests {
             var macro = document.Macros[name];
             var source = document.VbaProject.Modules.Select(m => (m.Name, m.Source)).ToArray();
             if (document.Profile == AccessFormatProfile.Ace14) {
+                Assert.True(document.Capabilities.Single(c => c.Operation == "application.macro.edit").IsSupported);
+                Assert.False(document.Capabilities.Single(c => c.Operation == "application.macro.create").IsSupported);
                 Assert.Throws<NotSupportedException>(() => document.Macros["AutoExec"].SetActions(AccessMacroAction.Beep));
                 Assert.Throws<NotSupportedException>(() => document.Macros.Add("Another", AccessMacroAction.Beep));
             }

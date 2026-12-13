@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string] $OutputDirectory,
-    [Parameter(Mandatory)][string] $ArtifactsDirectory
+    [Parameter(Mandatory)][string] $ArtifactsDirectory,
+    [switch] $StorageOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,6 +13,12 @@ $build = [IO.Path]::GetFullPath($ArtifactsDirectory)
 dotnet build (Join-Path $PSScriptRoot 'OfficeIMO.Access.Verification.csproj') -c Release --artifacts-path $build
 if ($LASTEXITCODE) { throw 'The verification consumer build failed.' }
 $probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.Access.Verification.dll'
+if ($StorageOnly) {
+    . (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
+    . (Join-Path $PSScriptRoot 'Test-ScriptStorage.ps1')
+    Test-ScriptStorage $root $probe
+    return
+}
 function Test-NoticeExport([string] $File) {
     $text = Get-Content -LiteralPath $File -Raw
     $tokens = [regex]::Matches($text, '(Action|Argument) ="([^"]*)"') | ForEach-Object { $_.Groups[2].Value }
